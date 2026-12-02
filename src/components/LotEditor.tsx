@@ -16,7 +16,7 @@ import { ZONES } from "@/lib/damage";
 import { cleanPhoto } from "@/lib/photoPrep";
 import { money } from "@/lib/format";
 import type { Depot } from "@/lib/types";
-import { useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
 
 export interface SellerInfo {
   inviteUrl: string | null;
@@ -49,8 +49,11 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
   useEffect(() => { db.from("consultants").select("id, name").eq("active", true).order("sort").then(({ data }: { data: { id: string; name: string }[] | null }) => setConsultants(data || [])); }, [db]);
   const [depots, setDepots] = useState<Depot[]>([]);
   useEffect(() => { db.from("depots").select("id, name, suburb, state, postcode, hours, active").order("state").order("suburb").then(({ data }: { data: Depot[] | null }) => setDepots(data || [])); }, [db]);
-  const [sales, setSales] = useState<{ id: number; title: string; mode: string; starts_at?: string | null; live_status?: string }[]>([]);
-  useEffect(() => { db.from("sales").select("id, title, mode, starts_at, live_status").order("created_at", { ascending: false }).limit(50).then(({ data }: { data: { id: number; title: string; mode: string }[] | null }) => setSales(data || [])); }, [db]);
+  const [sales, setSales] = useState<{ id: number; title: string; mode: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean }[]>([]);
+  useEffect(() => { db.from("sales").select("id, title, mode, starts_at, live_status, closes_at, weekly").order("created_at", { ascending: false }).limit(50).then(({ data }: { data: { id: number; title: string; mode: string }[] | null }) => setSales(data || [])); }, [db]);
+  // how our auctions run (settings auction.format): the weekly auction (migration 40), or the live room
+  const weeklyFormat = useAuctionFormat() === "weekly";
+  const weeklyOpen = (x: { mode: string; closes_at?: string | null }) => x.mode === "timed" && !!x.closes_at && new Date(x.closes_at).getTime() > Date.now() + 24 * 3600000;
   // Every vehicle is sold in a live auction (settings: auction.live_only): no timed end, Buy Now or tender here.
   // every vehicle in a live auction (from the root layout, so the editor never flashes the timed-auction fields)
   const liveOnly = useLiveOnly();
@@ -187,7 +190,18 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
       if (f.statutory_warranty === "" || f.statutory_warranty == null) missing.push("Statutory warranty");
       if (!String(p.seller_address || "").trim()) missing.push("Pickup address (Seller, private)");
     }
-    if (liveOnly) {
+    if (liveOnly && weeklyFormat) {
+      const sale = sales.find((x) => x.id === Number(f.sale_id));
+      if (!sale || !weeklyOpen(sale)) missing.push("The weekly auction it's offered in (one that closes more than a day from now)");
+      if (f.buy_now_price) missing.push("No Buy Now price (every vehicle is sold at auction)");
+      if (f.method === "tender") missing.push("Sold by auction, not tender");
+      // the estimate is optional in the weekly format; one that's entered still has to follow the rule, with its grounds
+      if (f.estimate_low || f.estimate_high) {
+        const est = estimateProblem(Number(f.estimate_low) || null, Number(f.estimate_high) || null, p.reserve_price === "" || p.reserve_price == null ? null : Number(p.reserve_price));
+        if (est) missing.push(`Auction estimate (${est.replace(/\.$/, "")})`);
+        if (String(p.estimate_basis || "").trim().length < ESTIMATE_BASIS_MIN) missing.push("What the estimate is based on");
+      }
+    } else if (liveOnly) {
       const sale = sales.find((x) => x.id === Number(f.sale_id));
       if (!sale || sale.mode !== "live") missing.push("The live auction it's offered in");
       if (f.buy_now_price) missing.push("No Buy Now price (every vehicle is sold in a live auction)");
@@ -207,7 +221,8 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
     if (!inLive && new Date(String(f.ends_at)).getTime() < Date.now() + 3600000) { setMsg({ kind: "bad", text: "The end time must be at least an hour away." }); return; }
     if (f.registration === "registered" && f.rego_expiry && String(f.rego_expiry) < new Date().toISOString().slice(0, 10)) { setMsg({ kind: "bad", text: "The registration has expired. Renew it, or list the vehicle as unregistered." }); return; }
     if (!photos.length && !confirm("This vehicle has no photos yet. Publish anyway?")) return;
-    await save({ status: "live", starts_at: f.starts_at || new Date().toISOString(), ...(hasBids ? {} : { current_bid: Number(f.start_price || 100) }) }, "Published. It's live on the site.");
+    // in a weekly auction the database sets its times from the auction (bidding opens when the auction does)
+    await save({ status: "live", ...(liveOnly && weeklyFormat ? {} : { starts_at: f.starts_at || new Date().toISOString() }), ...(hasBids ? {} : { current_bid: Number(f.start_price || 100) }) }, liveOnly && weeklyFormat ? "Published. It's on the site, and bidding opens when its auction does." : "Published. It's live on the site.");
   }
 
   const liveVideos = vids.filter((v) => v.status === "pending" || v.status === "approved");
@@ -619,19 +634,20 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Auction</h2>
         <div className="grid3">
           {inp("start_price", "Opening bid ($)", { inputMode: "numeric" })}
-          <label className="field"><span>Reserve ($, private)</span><input className="input" inputMode="numeric" value={(p.reserve_price as string) ?? ""} onChange={setPriv("reserve_price")} placeholder="Leave empty for no reserve" /><span className="hint">Never above the low end of the estimate. The seller can lower it until the hammer falls.</span></label>
+          <label className="field"><span>Reserve ($, private)</span><input className="input" inputMode="numeric" value={(p.reserve_price as string) ?? ""} onChange={setPriv("reserve_price")} placeholder="Leave empty for no reserve" /><span className="hint">Never above the low end of the estimate (if there is one). The seller can lower it until the hammer falls.</span></label>
           {!liveOnly && inp("buy_now_price", "Buy Now price ($, optional)", { inputMode: "numeric" })}
         </div>
         <div className="grid3" data-testid="estimate-fields">
           {inp("estimate_low", "Auction estimate, low ($)", { inputMode: "numeric", placeholder: "e.g. 14000" })}
           {inp("estimate_high", "Auction estimate, high ($)", { inputMode: "numeric", placeholder: Number(f.estimate_low) > 0 ? `up to ${estimateMaxHigh(Number(f.estimate_low))}` : "e.g. 17000" })}
           <span className="hint" style={{ alignSelf: "center" }} data-testid="estimate-check">{(() => {
+            if (liveOnly && weeklyFormat && !f.estimate_low && !f.estimate_high) return "Optional in the weekly auction. Leave both empty for none.";
             const r = p.reserve_price === "" || p.reserve_price == null ? null : Number(p.reserve_price);
             const e = estimateProblem(Number(f.estimate_low) || null, Number(f.estimate_high) || null, r);
             return e || "Looks right: shown on the listing with the all-in amounts.";
           })()}</span>
         </div>
-        <label className="field"><span>What the estimate is based on (private, required)</span>
+        <label className="field"><span>What the estimate is based on (private, {liveOnly && weeklyFormat ? "required with an estimate" : "required"})</span>
           <textarea className="input" value={(p.estimate_basis as string) ?? ""} onChange={setPriv("estimate_basis")} placeholder="e.g. Three 2014-2016 Isuzu FVZ tippers with 350-420,000 km sold at auction in the last 90 days: $64,000, $69,500, $72,000. Condition from the seller's photos and video: average." data-testid="estimate-basis" />
           <span className="hint">Kept on file, never shown. A statement about a future price needs reasonable grounds, and this record is them: recent comparable sales (ours or published results), price guides, and the condition shown. Keep the range honest: at most 25% wide (or $1,000), and never pitched low to draw bidders or high to please the seller.</span>
         </label>
@@ -643,7 +659,9 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
             : `Locked into the buyer's premium when bidding opened${f.fees && (f.fees as Row).transport != null ? `: ${money(Number((f.fees as Row).transport))}` : ""}.`}</span>
         </label>
         )}
-        <label className="field" style={{ maxWidth: 520 }}><span>{liveOnly ? "Live auction it's offered in (required)" : "Part of a sale (optional)"}</span><select className="input" value={String(f.sale_id || "")} onChange={(e) => setF({ ...f, sale_id: e.target.value ? Number(e.target.value) : null })} data-testid="sale-select"><option value="">{liveOnly ? "Choose the live auction…" : "Not part of a sale"}</option>{sales.filter((x) => !liveOnly || (x.mode === "live" && x.live_status !== "ended") || x.id === Number(f.sale_id)).map((x) => <option key={x.id} value={x.id}>{x.title}{x.mode === "live" ? ` (live auction${x.starts_at ? `, ${new Date(x.starts_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""})` : ""}</option>)}</select><span className="hint">{liveOnly ? "Every vehicle is offered by the auctioneer in a live auction and sold under the hammer. Buyers can leave early bids as soon as it's published. Set up auctions in " : "Group a fleet's vehicles in one sale page, or put it in a live auction. Set up sales in "}<a className="blue" href="/admin/sale-events">Sales</a>.</span></label>
+        {liveOnly && weeklyFormat
+          ? <label className="field" style={{ maxWidth: 560 }}><span>Weekly auction it&apos;s offered in (required)</span><select className="input" value={String(f.sale_id || "")} onChange={(e) => setF({ ...f, sale_id: e.target.value ? Number(e.target.value) : null })} data-testid="sale-select"><option value="">Choose the weekly auction…</option>{sales.filter((x) => weeklyOpen(x) || x.id === Number(f.sale_id)).sort((a, b) => String(a.closes_at || "").localeCompare(String(b.closes_at || ""))).map((x) => <option key={x.id} value={x.id}>{x.title}{x.starts_at ? ` (opens ${new Date(x.starts_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })})` : ""}</option>)}</select><span className="hint">Bidding opens when the auction opens (Monday 11am) and the truck closes with it (Thursday 8pm, Brisbane time); a late bid extends its close. The auction needs its auctioneer named. The weekly auctions are made for the weeks ahead automatically; set the auctioneer or add another in <a className="blue" href="/admin/sale-events">Sales</a>.</span></label>
+          : <label className="field" style={{ maxWidth: 520 }}><span>{liveOnly ? "Live auction it's offered in (required)" : "Part of a sale (optional)"}</span><select className="input" value={String(f.sale_id || "")} onChange={(e) => setF({ ...f, sale_id: e.target.value ? Number(e.target.value) : null })} data-testid="sale-select"><option value="">{liveOnly ? "Choose the live auction…" : "Not part of a sale"}</option>{sales.filter((x) => !liveOnly || (x.mode === "live" && x.live_status !== "ended") || x.id === Number(f.sale_id)).map((x) => <option key={x.id} value={x.id}>{x.title}{x.mode === "live" ? ` (live auction${x.starts_at ? `, ${new Date(x.starts_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""})` : ""}</option>)}</select><span className="hint">{liveOnly ? "Every vehicle is offered by the auctioneer in a live auction and sold under the hammer. Buyers can leave early bids as soon as it's published. Set up auctions in " : "Group a fleet's vehicles in one sale page, or put it in a live auction. Set up sales in "}<a className="blue" href="/admin/sale-events">Sales</a>.</span></label>}
         {sales.find((x) => x.id === Number(f.sale_id))?.mode === "live" && inp("sale_order", "Order in the live auction (1 goes first)", { inputMode: "numeric" })}
         {!liveOnly && (
           <>

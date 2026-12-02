@@ -5,7 +5,10 @@ const ROWS: [string, string][] = [["outbid", "You've been outbid"], ["ending", "
 // With every vehicle in a live auction, "ending" is the hour-before reminder and there are no Buy Now prices to drop.
 const LIVE_ROWS: [string, string][] = ROWS.filter(([k]) => k !== "price_drop").map(([k, l]) => [k, k === "ending" ? "Watched vehicle due in the live auction within the hour" : l]);
 
-export function NotifySettings({ initial, token, liveOnly }: { initial: Record<string, { sms: boolean; email: boolean }>; token?: string; liveOnly?: boolean }) {
+// The weekly auction (migration 40): no Buy Now prices to drop, and "ending" is a watched truck's close.
+const WEEKLY_ROWS: [string, string][] = ROWS.filter(([k]) => k !== "price_drop");
+
+export function NotifySettings({ initial, token, liveOnly, weekly }: { initial: Record<string, { sms: boolean; email: boolean }>; token?: string; liveOnly?: boolean; weekly?: boolean }) {
   const [n, setN] = useState(initial);
   const [saved, setSaved] = useState(false);
   async function flip(k: string, ch: "sms" | "email") {
@@ -17,7 +20,7 @@ export function NotifySettings({ initial, token, liveOnly }: { initial: Record<s
   return (
     <div id="notifications">
       <h2 className="d3" style={{ fontSize: 36, marginBottom: 8 }}>Notifications.</h2>
-      {(liveOnly ? LIVE_ROWS : ROWS).map(([k, label]) => (
+      {(liveOnly && weekly ? WEEKLY_ROWS : liveOnly ? LIVE_ROWS : ROWS).map(([k, label]) => (
         <div className="check" key={k} style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <b>{label}</b>
           <span style={{ display: "flex", gap: 18 }}>

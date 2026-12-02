@@ -9,9 +9,10 @@ import { rightsLine } from "@/lib/listing";
 import { ackCheck, feesLine } from "@/lib/transport";
 import { ackPayLine, winPayLine } from "@/lib/deposits";
 
-/** How the winner pays, in one sentence (by PayID or bank transfer; or, the old way, by card). */
+/** How the winner pays, in one sentence (by PayID or bank transfer, with the hold on their card where there is one;
+ *  or, the old way, by card). */
 export function payNoteFor(preview: ReturnType<typeof priceBreakdown>, cardLabel: string | null) {
-  const line = winPayLine(preview);
+  const line = winPayLine(preview, undefined, cardLabel);
   if (line) return line;
   return preview.mode === "card"
     ? `Charged in full to ${cardLabel || "your card"} as soon as the auction ends.`
@@ -23,10 +24,11 @@ export const isBigJump = (typed: number, minNext: number) => typed >= 50_000 || 
 
 // The confirm step for a bid, shared by the vehicle page, the watchlist and the live room: the all-in price at the full
 // maximum, how payment works, the as-is acknowledgement and the consumer-rights line. Nothing is placed until it's
-// confirmed. In a live auction a bid can be withdrawn until the hammer falls (withdrawable), and it says so.
+// confirmed. A bid can be withdrawn until the hammer falls: in a live auction (withdrawable), or until a weekly auction
+// closes (withdrawable "close"), and it says so.
 export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace, onClose, changeLabel = "Change amount", withdrawable = false }: {
   lot: Pick<Lot, "title" | "seller_type"> & { collect_from?: string | null }; typed: number; minNext: number; fees: Fees; cardLabel: string | null; busy: boolean;
-  onPlace: () => void; onClose: () => void; changeLabel?: string; withdrawable?: boolean;
+  onPlace: () => void; onClose: () => void; changeLabel?: string; withdrawable?: boolean | "close";
 }) {
   const [sure, setSure] = useState(false);
   const [ack, setAck] = useState(false);
@@ -34,7 +36,7 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
   const bigJump = isBigJump(typed, minNext);
   return (
     <Modal title={`Confirm your maximum: ${money(typed)}`} onClose={onClose}>
-      <p className="muted" style={{ fontSize: 16 }}>{lot.title}. We&apos;ll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. <b data-testid="confirm-withdraw">{withdrawable ? "It's binding unless you withdraw it before the hammer falls." : "Bids can't be withdrawn."}</b></p>
+      <p className="muted" style={{ fontSize: 16 }}>{lot.title}. We&apos;ll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. <b data-testid="confirm-withdraw">{withdrawable === "close" ? "It's binding unless you withdraw it before the auction closes." : withdrawable ? "It's binding unless you withdraw it before the hammer falls." : "Bids can't be withdrawn."}</b></p>
       <div className="allin" style={{ border: 0, padding: 0 }}>
         <div><span className="muted">If you win at your full maximum</span><span>{money(preview.price)}</span></div>
         <div><span className="muted">{feesLine(preview.transport, preview.adminFee)}</span><span>{money(preview.subtotal - preview.price, true)}</span></div>
@@ -49,7 +51,7 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
       )}
       <label style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14, lineHeight: 1.5, padding: "14px 16px", borderRadius: 16, background: "var(--panel)" }}>
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0, accentColor: "#2F5BFF" }} />
-        <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode)}, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>
+        <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode, undefined, preview.hold)}, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>
       </label>
       <p className="hint" style={{ margin: 0 }} data-testid="rights-auction">{rightsLine("auction", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
       <button className="btn btn-blue" onClick={onPlace} disabled={busy || !ack || (bigJump && !sure)}>{busy ? "Placing bid…" : `Place bid of up to ${money(typed)}`}</button>

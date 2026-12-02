@@ -6,27 +6,32 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import type { DepositSummary, Fees, Lot } from "@/lib/types";
 import { payMode, depositFor, priceBreakdown, lotFees } from "@/lib/fees";
 import { bidIncrement, dateLong, dateTime, money } from "@/lib/format";
+import { whenBrisbane } from "@/lib/auctionFormat";
+import { useAuctionFormat, useSellCategories, useWeeklyLine } from "@/components/SiteSettings";
+import { sellNoun } from "@/lib/vehicles";
 import { Countdown } from "@/components/Countdown";
 import { WatchButton } from "@/components/WatchButton";
 import { Modal } from "@/components/Modal";
 import { BidConfirm, payNoteFor } from "@/components/BidConfirm";
 import { premiumLabel, feesLine } from "@/lib/transport";
 import { DepositNeed, DepositShort } from "@/components/deposit/DepositNeed";
-import { buyNowPayLine } from "@/lib/deposits";
+import { buyNowPayLine, termsChangesLine } from "@/lib/deposits";
 import { consumerRights } from "@/lib/listing";
 import { ESTIMATE_NOTE, RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 
-type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
-export type LotSale = { slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string } | null;
+type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
+export type LotSale = { slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;
 /** a vehicle that didn't sell, once it's back in an auction */
 export type LotRelist = { id: number; sale: { slug: string; title: string; starts_at?: string | null } | null } | null;
 type Hist = { amount: number; created_at: string; bidder_tag: string; bidder_mask?: string; is_auto: boolean }[];
 
 const STEP_NAMES: Record<number, string> = { 2: "Your details", 3: "Verify mobile", 4: "Bidding deposit (refundable)", 5: "Verify your ID" };
+// step 4 in the card-hold mode (migration 40)
+const STEP_NAMES_HOLD: Record<number, string> = { ...STEP_NAMES, 4: "Add a credit or debit card" };
 const pick = (x: Partial<Live>): Partial<Live> => {
   const o: Partial<Live> = {};
-  for (const k of ["status", "current_bid", "bid_count", "ends_at", "reserve_met", "leader_id", "decision_by", "winner_id", "sold_price", "sold_via", "buy_now_price", "live_state"] as const) {
+  for (const k of ["status", "current_bid", "bid_count", "ends_at", "reserve_met", "reserve_near", "leader_id", "decision_by", "winner_id", "sold_price", "sold_via", "buy_now_price", "live_state"] as const) {
     if (x[k] !== undefined) (o as Record<string, unknown>)[k] = x[k];
   }
   return o;
@@ -131,6 +136,19 @@ export function BidPanel(props: {
   const upNow = live.live_state === "open" && live.status === "live";
   const ended = live.status !== "live" || (!waiting && live.ends_at ? endsMs <= Date.now() : false);
   const liveSale = props.sale && props.sale.mode === "live" && live.live_state ? props.sale : null;
+  const format = useAuctionFormat();
+  const noun = sellNoun(useSellCategories());
+  const weeklyLine = useWeeklyLine();
+  // a weekly auction (migration 40): bidding opens when the auction does (Monday 11am), so until then there's no form
+  const weekly = props.sale && props.sale.mode !== "live" && props.sale.closes_at ? props.sale : null;
+  const opensMs = lot.starts_at ? new Date(lot.starts_at).getTime() - skew : 0;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!opensMs || opensMs <= Date.now()) return;
+    const t = setTimeout(() => setNow(Date.now()), Math.min(opensMs - Date.now() + 500, 2 ** 31 - 1));
+    return () => clearTimeout(t);
+  }, [opensMs]);
+  const notOpen = !!opensMs && opensMs > now;
   const extendLine = liveSale ? "When the auctioneer offers it, each bid resets the countdown so everyone can answer." : "Bids in the last 10 minutes add 10 minutes.";
   const leading = leaderIsMe;
   const typed = Number(String(amount).replace(/[^0-9]/g, "")) || 0;
@@ -149,7 +167,7 @@ export function BidPanel(props: {
     e.preventDefault();
     setMsg(null); setShort(null);
     if (needsSetup()) return;
-    if (props.isSeller) { setMsg({ kind: "bad", text: "This is your vehicle, so you can't bid on it." }); return; }
+    if (props.isSeller) { setMsg({ kind: "bad", text: `This is your ${noun}, so you can't bid on it.` }); return; }
     if (typed < minNext) { setMsg({ kind: "bad", text: `Enter ${money(minNext)} or more.` }); return; }
     setConfirm(true);
   }
@@ -172,16 +190,18 @@ export function BidPanel(props: {
     void sync();
   }
 
-  // A bid can be withdrawn until the hammer falls (an early bid, or a bid while the vehicle is up).
+  // A bid can be withdrawn until the hammer falls: an early bid, a bid while it's up in a live auction, or a bid in a
+  // weekly auction until it closes (Sale of Goods Act 1896 (Qld) s 59).
   async function withdraw() {
-    if (!window.confirm(waiting ? "Withdraw your early bid? You can bid again any time before the hammer falls." : "Withdraw your bid now? The price is worked out again without it, and the countdown gives the room a moment to answer.")) return;
+    if (!window.confirm(weekly ? "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close."
+      : waiting ? "Withdraw your early bid? You can bid again any time before the hammer falls." : "Withdraw your bid now? The price is worked out again without it, and the countdown gives the room a moment to answer.")) return;
     setBusy(true); setMsg(null);
     const res = await fetch("/api/bid", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: lot.id }) });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { setMsg({ kind: "bad", text: data.error || "Couldn't withdraw your bid." }); return; }
     setMyMax(null); setLeaderIsMe(false);
-    setMsg({ kind: "ok", text: "Your bid has been withdrawn. You won't buy this vehicle unless you bid again." });
+    setMsg({ kind: "ok", text: `Your bid has been withdrawn. You won't buy this ${noun} unless you bid again.` });
     void sync();
   }
 
@@ -207,6 +227,7 @@ export function BidPanel(props: {
   const reserveTag = !lot.has_reserve
     ? <span className="tag" style={{ background: "var(--panel)" }}>No reserve</span>
     : live.reserve_met ? <span className="tag" style={{ background: "var(--mint)" }}>Reserve met · will sell</span>
+    : live.reserve_near ? <span className="tag" style={{ background: "var(--lime)" }} data-testid="reserve-near">Next bid meets reserve</span>
     : <span className="tag" style={{ background: "var(--sun)" }}>Reserve not met</span>;
 
   let body: React.ReactNode;
@@ -227,7 +248,14 @@ export function BidPanel(props: {
             <button className="btn btn-dark" style={{ height: 48, fontSize: 15 }} onClick={() => { if (!needsSetup()) setBuyOpen(true); }}>Buy now</button>
           </div>
         )}
-        {liveSale && upNow ? (
+        {notOpen ? (
+          <div className="soft" style={{ background: "var(--sun)" }} data-testid="not-open">
+            <b>Bidding opens {whenBrisbane(lot.starts_at as string)} (Brisbane time).</b>
+            <span>Watch it and we&apos;ll remind you before it closes. Get set up to bid now: it takes a few minutes.</span>
+            {userId && missing.length ? <Link className="btn btn-blue" href={`/join?step=${missing[0]}&next=/lot/${lot.id}`} style={{ height: 48, fontSize: 15, alignSelf: "flex-start" }}>Get set up to bid</Link> : null}
+            {!userId && <Link className="btn btn-blue" href={`/join?next=/lot/${lot.id}`} style={{ height: 48, fontSize: 15, alignSelf: "flex-start" }}>Register to bid</Link>}
+          </div>
+        ) : liveSale && upNow ? (
           // the vehicle is up: bids are placed in the live room, after the auction's conditions
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="bid-in-room">
             <Link className="btn btn-blue" href={`/live/${liveSale.slug}`} style={{ height: 60, fontSize: 18 }}>Bid in the live room</Link>
@@ -245,22 +273,23 @@ export function BidPanel(props: {
           {short && <DepositShort need={short.need} have={short.have} amount={short.amount} lotId={lot.id} />}
           {msg && <div className={`notice ${msg.kind}`} role="status">{msg.text}</div>}
           <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>{leading ? "Raise my max" : waiting ? "Review early bid" : "Review bid"}</button>
-          {myMax != null && (waiting || upNow) && <button type="button" className="linkbtn" onClick={withdraw} disabled={busy} data-testid="withdraw-bid">{waiting ? "Withdraw my early bid" : "Withdraw my bid"}</button>}
-          {liveSale && <span className="hint">You can withdraw a bid until the hammer falls. When the vehicle sells, the highest bid buys it.</span>}
+          {myMax != null && (waiting || upNow || weekly) && <button type="button" className="linkbtn" onClick={withdraw} disabled={busy} data-testid="withdraw-bid">{waiting ? "Withdraw my early bid" : "Withdraw my bid"}</button>}
+          {liveSale && <span className="hint">You can withdraw a bid until the hammer falls. When the {noun} sells, the highest bid buys it.</span>}
+          {weekly && <span className="hint">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? " if it meets the reserve" : ""}.</span>}
         </form>
         )}
         <div className="allin">
           <b style={{ fontSize: 16 }}>If you win at {money(preview.price)}, you pay</b>
           <div><span className="muted">Winning bid</span><span>{money(preview.price)}</span></div>
-          <div><span className="muted">{premiumLabel(fees)}</span><span>{money(preview.premium, true)}</span></div>
-          <div><span className="muted">GST on premium</span><span>{money(preview.gst, true)}</span></div>
+          <div><span className="muted">{premiumLabel(fees, preview.price)}</span><span>{money(preview.premium, true)}</span></div>
           {preview.adminFee > 0 && <div><span className="muted">Admin fee</span><span>{money(preview.adminFee, true)}</span></div>}
+          <div><span className="muted">{preview.adminGst && preview.adminFee > 0 ? "GST on premium and admin fee" : "GST on premium"}</span><span>{money(preview.gst, true)}</span></div>
           {preview.surcharge > 0 && <div><span className="muted">Card surcharge</span><span>{money(preview.surcharge, true)}</span></div>}
           <div className="tot"><span>All-in</span><span>{money(preview.total, true)}</span></div>
           <div className="hint">No surcharge. {lot.gst_status === "inc" ? "The vehicle price includes GST (GST-registered seller)." : "Private sale: no GST on the vehicle price."}</div>
           <div style={{ fontSize: 14, lineHeight: 1.45, padding: "12px 14px", borderRadius: 14, background: "var(--panel)" }}>{payNote}</div>
         </div>
-        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={!!liveSale} />}
+        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : weekly ? "close" : false} />}
         {buyOpen && bn && bnPrev && (
           <Modal title={`Buy it now for ${money(bn)}?`} onClose={() => setBuyOpen(false)}>
             <p className="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</p>
@@ -308,7 +337,7 @@ export function BidPanel(props: {
         <span className="muted">{lot.not_offered ? "The auction finished before it was offered, so it wasn't sold and nobody owes anything." : live.bid_count ? "Bidding didn't reach the seller's reserve, so it wasn't sold and nobody owes anything. Its highest bidder hears from one of our sales consultants." : "It wasn't sold."}{props.relist ? "" : " It may be offered at a later auction: watch it, or save a search, to hear when."}</span>
         {props.relist && (
           <>
-            <span style={{ fontWeight: 700 }} data-testid="relisted">{relistBackLine(props.relist.sale?.starts_at)}</span>
+            <span style={{ fontWeight: 700 }} data-testid="relisted">{relistBackLine(props.relist.sale?.starts_at, format)}</span>
             <Link className="btn btn-dark" href={`/lot/${props.relist.id}`} style={{ height: 48, fontSize: 15, alignSelf: "flex-start" }}>See the new listing</Link>
           </>
         )}
@@ -347,22 +376,26 @@ export function BidPanel(props: {
           <span>{live.bid_count} {live.bid_count === 1 ? "bid" : "bids"}{rt ? " · live" : ""}</span>
           {waiting && !ended && <span>Offered in the live auction, about <b>{dateTime(live.ends_at)}</b></span>}
           {upNow && !ended && <span>Up now · selling in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /></span>}
-          {!waiting && !upNow && !ended && <span>Ends in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /> · {dateTime(live.ends_at)}</span>}
+          {!waiting && !upNow && !ended && !notOpen && <span>Ends in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /> · {dateTime(live.ends_at)}</span>}
+          {notOpen && !ended && <span>Closes {weekly?.closes_at ? whenBrisbane(live.ends_at || weekly.closes_at) : dateTime(live.ends_at)} (Brisbane time)</span>}
           {ended && <span><b>Closed</b></span>}
         </div>
+        {weekly && !ended && weekly.auctioneer && <span className="hint" style={{ margin: 0 }} data-testid="bid-auctioneer">Weekly online auction. Auctioneer: <b>{weekly.auctioneer}</b>.</span>}
         {body}
         <WatchButton lotId={lot.id} initial={props.watched} title={lot.title} variant="button" />
         {gate && (
           <Modal title="Finish verifying to bid." onClose={() => setGate(false)}>
-            <p className="muted" style={{ fontSize: 17 }}>{payMode(fees) === "deposit" ? "Every buyer verifies their mobile and ID once and adds a refundable bidding deposit (by PayID or bank transfer, never a card). It keeps every auction genuine." : "Every buyer verifies their mobile and ID once. It's free, there's no deposit, and it keeps every auction genuine."}</p>
-            <ul style={{ margin: 0, paddingLeft: 20, fontWeight: 600 }}>{missing.map((n) => <li key={n}>{STEP_NAMES[n]}</li>)}</ul>
+            <p className="muted" style={{ fontSize: 17 }}>{payMode(fees) === "deposit" ? "Every buyer verifies their mobile and ID once and adds a refundable bidding deposit (by PayID or bank transfer, never a card). It keeps every auction genuine."
+              : payMode(fees) === "hold" ? `Every buyer verifies their mobile and photo ID once and adds a credit or debit card. Nothing is charged: if you win, we hold ${money(fees.hold_amount ?? 1000)} on it until your payment clears. It keeps every auction genuine.`
+              : "Every buyer verifies their mobile and ID once. It's free, there's no deposit, and it keeps every auction genuine."}</p>
+            <ul style={{ margin: 0, paddingLeft: 20, fontWeight: 600 }}>{missing.map((n) => <li key={n}>{(payMode(fees) === "hold" ? STEP_NAMES_HOLD : STEP_NAMES)[n]}</li>)}</ul>
             <Link className="btn btn-blue" href={`/join?step=${missing[0]}&next=/lot/${lot.id}`}>Continue</Link>
             <button className="btn btn-soft" onClick={() => setGate(false)}>Not now</button>
           </Modal>
         )}
         {termsOpen && (
           <Modal title="We've updated our terms." onClose={() => setTermsOpen(false)}>
-            <p className="muted" style={{ fontSize: 16 }}>Before you bid again, please read and accept the current <Link className="blue" href="/terms" target="_blank">Terms of Sale</Link> and <Link className="blue" href="/privacy" target="_blank">Privacy Policy</Link>. The main changes: a vehicle that&apos;s passed in can be sold after the auction, by a written offer you sign, with the cooling-off period your state gives (never in Victoria); and we never give a statutory warranty, so we only sell where none applies.</p>
+            <p className="muted" style={{ fontSize: 16 }}>Before you bid again, please read and accept the current <Link className="blue" href="/terms" target="_blank">Terms of Sale</Link> and <Link className="blue" href="/privacy" target="_blank">Privacy Policy</Link>. {termsChangesLine(props.fees, format === "weekly" ? weeklyLine : null)}</p>
             <button className="btn btn-blue" onClick={acceptTerms} disabled={busy}>{busy ? "Saving…" : "I accept the terms"}</button>
             <button className="btn btn-soft" onClick={() => setTermsOpen(false)}>Not now</button>
           </Modal>

@@ -18,7 +18,9 @@ import { coolingOffAd } from "@/lib/afterAuction";
 export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boolean; cover?: string | null; fees?: Fees }) {
   const ends = lot.ends_at ? new Date(lot.ends_at).getTime() : 0;
   const soon = lot.status === "live" && ends - Date.now() < 86400000;
-  const label = lot.status === "live" ? (lot.live_state === "waiting" ? `Live auction · ${dayShort(lot.ends_at)}` : lot.live_state === "open" ? "Up now, live" : null)
+  // a weekly auction that hasn't opened yet shows when bidding opens (migration 40)
+  const opens = lot.status === "live" && !lot.live_state && lot.starts_at && new Date(lot.starts_at).getTime() > Date.now() ? lot.starts_at : null;
+  const label = lot.status === "live" ? (lot.live_state === "waiting" ? `Live auction · ${dayShort(lot.ends_at)}` : lot.live_state === "open" ? "Up now, live" : opens ? `Opens ${dayShort(opens)}` : null)
     : lot.status === "sold" ? "Sold" : lot.status === "offers" ? "Make an offer" : lot.status === "referred" ? "Under offer" : lot.status === "passed" ? "Passed in" : "Ended";
   const tender = lot.method === "tender" && lot.status === "live";
   const fl = fees ? lotFees(fees, lot) : null;

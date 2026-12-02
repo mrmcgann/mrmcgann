@@ -118,8 +118,9 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
         const until = await addBusinessDays(new Date(from), 1);
         if (Date.now() < until.getTime()) return fail(`The buyer has until ${whenText(until)} to pay (Terms of sale, sections 8 and 11). Cancel after that.`);
       }
-      // claim the cancellation so a double click (or a payment landing now) can't run it twice
-      const { data: claimed } = await db.from("invoices").update({ status: "cancelled" }).eq("id", b.invoiceId).eq("status", inv.status).select("id");
+      // claim the cancellation so a double click (or a payment landing now) can't run it twice (with its reason, so the
+      // clock never mistakes it for one that releases the hold on the buyer's card)
+      const { data: claimed } = await db.from("invoices").update({ status: "cancelled", cancel_reason: "buyer_default" }).eq("id", b.invoiceId).eq("status", inv.status).select("id");
       if (!claimed?.length) return fail("This invoice changed while you were looking at it. Reload the page.");
       const { data: feeRow } = await db.from("settings").select("value").eq("key", "fees").single();
       const f = { ...((feeRow?.value || {}) as Record<string, number>), ...((inv.lots?.fees || {}) as Record<string, number>) };
@@ -137,10 +138,18 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
         } catch { feeNote += " We'll contact you to collect it."; }
       } else if (fee && env.testMode) { feeNote += " It has been charged to your card."; charged = fee; }
       await db.from("invoices").update({ status: "cancelled", cancel_fee: fee || null, cancel_reason: "buyer_default" }).eq("id", b.invoiceId);
+      // The hold on their card (pay mode "hold"): taken now and kept, as the deposit a buyer who doesn't pay loses
+      // (Terms of sale, section 11). One taken earlier, when it was still unpaid as the hold was about to lapse, is kept too.
+      let holdKept = Number(inv.hold_taken || 0);
+      const { settleHoldNow } = await import("@/lib/holds");
+      const settled = await settleHoldNow(String(b.invoiceId)).catch(() => null);
+      if (settled?.action === "capture" && settled.status === "captured") holdKept += settled.amount;
+      if (holdKept > 0) feeNote = ` The ${money(holdKept, true)} held on your card has been taken and kept (Terms of sale, section 11).`;
+      else if (settled?.action === "capture") feeNote = " We couldn't take the amount held on your card, so we'll contact you about it.";
       await db.from("seller_payouts").update({ status: "cancelled", hold_reason: "Sale cancelled" }).eq("invoice_id", b.invoiceId).neq("status", "paid");
       await db.from("lots").update({ status: "passed" }).eq("id", inv.lot_id);
       // Seller agreement, section 9: the seller gets half of a kept deposit or a charged cancellation fee.
-      const kept = inv.status === "deposit_paid" ? Number(inv.card_amount) : charged;
+      const kept = inv.status === "deposit_paid" ? Number(inv.card_amount) + holdKept : charged;
       const half = Math.round(kept * 50) / 100;
       if (half > 0) {
         await db.from("seller_payouts").insert({ lot_id: inv.lot_id, invoice_id: inv.id, seller_id: inv.lots?.seller_id || null, kind: "forfeit", sale_price: kept,
@@ -152,7 +161,7 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       const { data: auctionSet } = await db.from("settings").select("value").eq("key", "auction").maybeSingle();
       const liveOnly = (auctionSet?.value as { live_only?: boolean } | null)?.live_only === true;
       await notifySeller(inv.lot_id, "The buyer didn't pay, so the sale is cancelled",
-        `${liveOnly ? "We'll call you about offering it again at our next live auction, at no extra cost." : "We'll call you about offering it to the next bidder or relisting at no extra cost."}${half > 0 ? ` We'll also pay you ${money(half, true)}, half of what the buyer forfeited.` : ""}`, "/sell/dashboard", `cancelled:${inv.id}`);
+        `${liveOnly ? "We'll call you about offering it again at our next auction, at no extra cost." : "We'll call you about offering it to the next bidder or relisting at no extra cost."}${half > 0 ? ` We'll also pay you ${money(half, true)}, half of what the buyer forfeited.` : ""}`, "/sell/dashboard", `cancelled:${inv.id}`);
       revalidateTag(`lot-${inv.lot_id}`);
       return done();
     }
@@ -164,9 +173,14 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       const { data: inv } = await db.from("invoices").select("*, lots(title)").eq("id", b.invoiceId).single();
       if (!inv) return fail("Not found");
       if (!["paid", "deposit_paid", "payment_failed", "pending_charge"].includes(inv.status)) return fail("This sale is already cancelled, or a card charge is running right now. Reload in a minute.");
-      const { data: claimed } = await db.from("invoices").update({ status: "cancelled" }).eq("id", b.invoiceId).eq("status", inv.status).select("id");
+      const { data: claimed } = await db.from("invoices").update({ status: "cancelled", cancel_reason: `not_buyer_fault: ${reason}` }).eq("id", b.invoiceId).eq("status", inv.status).select("id");
       if (!claimed?.length) return fail("This invoice changed while you were looking at it. Reload the page.");
       const bank = inv.pay_method === "bank";
+      // the hold on their card (pay mode "hold"): released if it's still held, refunded if it was taken
+      const { settleHoldNow } = await import("@/lib/holds");
+      const settled = await settleHoldNow(String(inv.id)).catch(() => null);
+      const holdBack = settled?.action === "refund" && settled.status === "refunded" ? settled.amount : 0;
+      const holdReleased = settled?.action === "release" && settled.status === "released" ? settled.amount : 0;
       const cardPaid = !bank && ["paid", "deposit_paid"].includes(inv.status) && inv.paid_at ? Number(inv.card_amount) : 0;
       const bankPaid = inv.status === "paid" && inv.mode === "deposit" ? Number(inv.balance_due) : 0;
       // Paid by bidding deposit: the deposit that went onto the invoice goes back into their deposit straight away.
@@ -188,8 +202,11 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       else if (cardPaid > 0) notes.push(`Refund ${money(cardPaid, true)} to the buyer's card in Stripe.`);
       if (bankPaid > 0) notes.push(`Pay ${money(bankPaid, true)} back to the account the buyer paid the balance from.`);
       if (depositBack > 0) notes.push(`${money(depositBack, true)} went back into the buyer's bidding deposit.`);
-      await db.from("invoices").update({ cancel_reason: `not_buyer_fault: ${reason}`, refunded_amount: cardPaid + bankPaid + depositBack || null,
-        refunded_at: cardPaid + bankPaid + depositBack ? new Date().toISOString() : null, refund_note: notes.join(" ") || null }).eq("id", inv.id);
+      if (holdBack > 0) notes.push(`${money(holdBack, true)} taken from the buyer's card was refunded.`);
+      if (holdReleased > 0) notes.push(`The ${money(holdReleased, true)} hold on the buyer's card was released.`);
+      if (settled && !holdBack && !holdReleased) notes.push("The hold on the buyer's card couldn't be settled just now: the clock tries again every minute (Admin, Invoices shows it).");
+      await db.from("invoices").update({ cancel_reason: `not_buyer_fault: ${reason}`, refunded_amount: cardPaid + bankPaid + depositBack + holdBack || null,
+        refunded_at: cardPaid + bankPaid + depositBack + holdBack ? new Date().toISOString() : null, refund_note: notes.join(" ") || null }).eq("id", inv.id);
       const { data: pay } = await db.from("seller_payouts").select("id, status").eq("invoice_id", inv.id).maybeSingle();
       if (pay?.status === "paid") notes.push("The seller was already paid: recover it under the seller agreement (sections 11 and 13).");
       else if (pay) await db.from("seller_payouts").update({ status: "cancelled", hold_reason: `Sale cancelled: ${reason}` }).eq("id", pay.id);
@@ -202,10 +219,11 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       await db.from("lots").update({ status: "passed" }).eq("id", inv.lot_id);
       const parts = [
         cardPaid ? `${money(cardPaid, true)} to your card${cardDone ? " (it usually shows within 5 to 10 business days)" : ""}` : "",
+        holdBack ? `${money(holdBack, true)} to your card (it usually shows within 5 to 10 business days)` : "",
         depositBack ? `${money(depositBack, true)} back into your bidding deposit (withdraw it any time from Account → Bidding deposit)` : "",
         bankPaid ? `${money(bankPaid, true)} to the account you paid the balance from` : "",
       ].filter(Boolean);
-      const refundText = parts.length === 0 ? "Nothing was paid, so there's nothing to refund."
+      const refundText = parts.length === 0 ? `Nothing was paid, so there's nothing to refund.${holdReleased ? ` We've released the ${money(holdReleased, true)} hold on your card.` : ""}`
         : `We're refunding everything you paid: ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0]}.`;
       await notify(inv.buyer_id, "account", `Sale cancelled and refunded: ${inv.ref}`, `We've cancelled your purchase of the ${inv.lots?.title}. Reason: ${reason}. ${refundText} Call us if you have any questions.`, `/account/invoices/${inv.id}`, { dedupe: `refund-cancel:${inv.id}` });
       await notifySeller(inv.lot_id, "The sale has been cancelled", `We've cancelled the sale of your ${inv.lots?.title} and refunded the buyer. Reason: ${reason}. Your consultant will call you about what happens next.`, "/sell/dashboard", `refund-cancel:${inv.id}`);
@@ -641,8 +659,16 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       const lotSeconds = Math.round(Number(b.lotSeconds) || 60), extendSeconds = Math.round(Number(b.extendSeconds) || 20);
       if (live && (lotSeconds < 20 || lotSeconds > 600)) return fail("Offer each vehicle for 20 seconds to 10 minutes.");
       if (live && (extendSeconds < 5 || extendSeconds > 120)) return fail("The reset after a bid must be 5 to 120 seconds.");
-      Object.assign(row, { mode: live ? "live" : "timed", starts_at: live && startsAt ? startsAt.toISOString() : null,
-        auctioneer: live ? String(b.auctioneer || "").trim().slice(0, 120) || null : null, lot_seconds: live ? lotSeconds : 60, extend_seconds: live ? extendSeconds : 20,
+      // a timed auction with an open and a close (the weekly auction, migration 40): its vehicles open and close with it,
+      // and its auctioneer is named on every listing in it while bidding is open (Queensland law)
+      const closesAt = !live && b.closesAt ? new Date(String(b.closesAt)) : null;
+      if (closesAt && Number.isNaN(closesAt.getTime())) return fail("Choose when the auction closes.");
+      if (closesAt && (!startsAt || startsAt >= closesAt)) return fail("Choose when bidding opens, before it closes.");
+      const gapSeconds = Math.round(Number(b.gapSeconds) || 0);
+      if (closesAt && (gapSeconds < 0 || gapSeconds > 600)) return fail("Space the closes 0 to 600 seconds apart.");
+      Object.assign(row, { mode: live ? "live" : "timed", starts_at: (live || closesAt) && startsAt ? startsAt.toISOString() : null,
+        closes_at: closesAt ? closesAt.toISOString() : null, gap_seconds: closesAt ? gapSeconds : 0,
+        auctioneer: live || closesAt ? String(b.auctioneer || "").trim().slice(0, 120) || null : null, lot_seconds: live ? lotSeconds : 60, extend_seconds: live ? extendSeconds : 20,
         auto_advance: b.autoAdvance !== false });
       const q = b.id ? db.from("sales").update(row).eq("id", Number(b.id)).select("id").single() : db.from("sales").insert(row).select("id").single();
       const { data, error } = await q;
@@ -793,7 +819,14 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       if (b.key === "security" && (typeof b.value !== "object" || b.value === null || typeof b.value.admin_mfa !== "boolean" || Object.keys(b.value).length !== 1)) return fail("Choose whether admins need two-step sign-in.");
       if (b.key === "fees" && Number(b.value?.surcharge_rate) > 0) return fail("Card surcharges on Visa, Mastercard and eftpos are banned from 1 October 2026. Keep it at 0.");
       if (b.key === "fees" && (Number(b.value?.late_interest_rate) < 0 || Number(b.value?.late_interest_rate) > 20)) return fail("Keep interest on overdue balances between 0 and 20% a year. A higher rate risks being an unfair term.");
-      if (b.key === "fees" && b.value?.pay_mode !== undefined && !["transfer", "deposit"].includes(String(b.value.pay_mode))) return fail("Choose no deposit or bidding deposit.");
+      if (b.key === "fees" && b.value?.pay_mode !== undefined && !["hold", "transfer", "deposit"].includes(String(b.value.pay_mode))) return fail("Choose the card hold, no deposit or bidding deposit.");
+      // the tiered premium and the card hold (migration 40)
+      if (b.key === "fees" && b.value?.premium_rate_high !== undefined && !(Number(b.value.premium_rate_high) >= 0 && Number(b.value.premium_rate_high) <= 0.3)) return fail("Keep the premium rate above the tier between 0 and 0.3 (30%).");
+      if (b.key === "fees" && (b.value?.premium_rate_high !== undefined) !== (b.value?.premium_tier !== undefined)) return fail("A tiered premium needs both the rate above the tier and the tier itself (or neither).");
+      if (b.key === "fees" && b.value?.premium_tier !== undefined && !(Number(b.value.premium_tier) >= 1000)) return fail("The tier must be at least $1,000.");
+      if (b.key === "fees" && b.value?.pay_mode === "hold" && !(Number(b.value?.hold_amount) >= 100 && Number(b.value?.hold_high) >= Number(b.value?.hold_amount) && Number(b.value?.hold_high_from) > 0)) return fail("Set the card hold: at least $100, the bigger hold no less than it, and the price the bigger hold starts from.");
+      if (b.key === "fees" && b.value?.hold_high !== undefined && Number(b.value.hold_high) > 10000) return fail("Keep the card hold at $10,000 or less: a bigger hold risks being an unfair deposit.");
+      if (b.key === "auction" && b.value?.format !== undefined && !["weekly", "live"].includes(String(b.value.format))) return fail("Choose the weekly or the live auction.");
       if (b.key === "fees" && b.value?.deposit_rate !== undefined && !(Number(b.value.deposit_rate) >= 0.02 && Number(b.value.deposit_rate) <= 0.5)) return fail("Keep the bidding deposit between 0.02 (2%) and 0.5 (50%) of the bid limit.");
       if (b.key === "fees" && b.value?.deposit_min !== undefined && !(Number(b.value.deposit_min) >= 50)) return fail("The minimum bidding deposit must be at least $50.");
       if (b.key === "fees" && b.value?.deposit_cap !== undefined && Number(b.value.deposit_cap) !== 0 && !(Number(b.value.deposit_cap) >= Number(b.value.deposit_min ?? 0))) return fail("The no-limit deposit must be 0 (no cap) or at least the minimum deposit.");

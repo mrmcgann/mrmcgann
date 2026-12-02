@@ -10,6 +10,7 @@ import { Tracker } from "@/components/Tracker";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { SiteSettingsProvider } from "@/components/SiteSettings";
 import { getSettingsCached } from "@/lib/cache";
+import { auctionFormat, weeklyLine } from "@/lib/auctionFormat";
 import { navMenus, sellCategories, sellStates } from "@/lib/vehicles";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-jakarta" });
@@ -17,8 +18,8 @@ const APP_STORE_ID = /id(\d{6,12})/.exec(process.env.NEXT_PUBLIC_APP_STORE_URL |
 const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: { default: "Super Trucker · Live online truck auctions", template: "%s · Super Trucker" },
-  description: "Live online truck auctions in Queensland. Inspect it yourself or send our mobile mechanic, an estimate on every listing, PPSR searched, all-in prices shown.",
+  title: { default: "Super Trucker · Weekly online truck auctions", template: "%s · Super Trucker" },
+  description: "Weekly online truck auctions in Queensland: bid Monday to Thursday. Inspect it yourself or send our mobile mechanic, PPSR searched, all-in prices shown.",
   metadataBase: new URL(env.siteUrl),
   // iPhone Safari shows an "Open in the app" banner once the app is on the App Store.
   ...(APP_STORE_ID ? { itunes: { appId: APP_STORE_ID } } : {}),
@@ -34,7 +35,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en-AU" className={`${jakarta.variable} ${fraunces.variable}`}>
       <body>
         <ViewerProvider>
-        <SiteSettingsProvider liveOnly={settings.auction?.live_only === true} categories={cats} states={states}>
+        <SiteSettingsProvider liveOnly={settings.auction?.live_only === true} categories={cats} states={states}
+          format={auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0])} weekly={weeklyLine(settings.auction as Parameters<typeof weeklyLine>[0])}>
         {env.testMode && (
           <div className="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div>
         )}

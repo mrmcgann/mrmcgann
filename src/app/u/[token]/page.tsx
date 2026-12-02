@@ -22,7 +22,7 @@ export default async function ManageAlerts({ params }: { params: Promise<{ token
           <form action={`/api/unsubscribe?t=${encodeURIComponent(token)}`} method="post">
             <button className="btn btn-dark">Unsubscribe from all optional alerts</button>
           </form>
-          <NotifySettings initial={p.notify} token={token} liveOnly={settings.auction?.live_only === true} />
+          <NotifySettings initial={p.notify} token={token} liveOnly={settings.auction?.live_only === true} weekly={settings.auction?.format !== "live"} />
         </div>
       )}
     </div>

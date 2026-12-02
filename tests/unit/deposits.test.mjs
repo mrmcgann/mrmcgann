@@ -1,13 +1,16 @@
 // Bidding deposits: node --experimental-strip-types tests/unit/deposits.test.mjs
 // The same rules as deposit_for_with() / deposit_summary() / price_breakdown_with() in the database.
 import { depositFor, bidLimit, priceBreakdown, payMode, lotFees } from '../../src/lib/fees.ts';
-import { cleanRef, payerMatches, limitChoices, limitLine, depositSteps, depositWhat, depositShortBy, winPayLine, buyNowPayLine, ackPayLine, joinSteps } from '../../src/lib/deposits.ts';
+import { cleanRef, payerMatches, limitChoices, limitLine, depositSteps, depositWhat, depositShortBy, winPayLine, buyNowPayLine, ackPayLine, joinSteps, holdSteps, holdLine, termsChangesLine } from '../../src/lib/deposits.ts';
+import { holdFor, premiumRate, invoiceGst } from '../../src/lib/fees.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
-const F = { ...DEFAULT_FEES, pay_mode: 'deposit' };
-const TF = { ...DEFAULT_FEES }; // the default: no deposit
+// the fees before migration 40 (one rate, a $140 floor, no admin fee), for the deposit and no-deposit modes
+const OLD = { premium_rate: 0.06, premium_rate_high: undefined, premium_tier: undefined, premium_min: 140, admin_fee: 0, admin_gst: false };
+const F = { ...DEFAULT_FEES, ...OLD, pay_mode: 'deposit' };
+const TF = { ...DEFAULT_FEES, ...OLD, pay_mode: 'transfer' }; // no deposit and no card
 
 // The rule: 10% of the amount, at least $500, at most $5,000 (the same answers as the database test)
 ok('deposit: minimum', depositFor(1000, F) === 500 && depositFor(5000, F) === 500);
@@ -71,14 +74,36 @@ ok('short: raising your own bid counts what this vehicle already holds', deposit
 ok('short: nothing when covered', depositShortBy(5000, F, d).short === 0);
 
 
-// The default, like Turners: no deposit; the winner pays the whole amount by transfer
-ok('no deposit is the default', payMode(DEFAULT_FEES) === 'transfer' && payMode({}) === 'transfer' && payMode({ pay_mode: 'deposit' }) === 'deposit');
+// No deposit and no card, like Turners: the winner pays the whole amount by transfer
+ok('the card hold is the default; an unset mode is no deposit', payMode(DEFAULT_FEES) === 'hold' && payMode({}) === 'transfer' && payMode({ pay_mode: 'deposit' }) === 'deposit');
 const t = priceBreakdown(8000, TF);
 ok('no deposit: the whole amount by transfer, nothing up front, no surcharge', t.payMode === 'transfer' && t.cardBase === 0 && t.cardAmount === 0 && t.surcharge === 0 && t.balanceDue === t.subtotal && t.total === t.subtotal && t.subtotal === 8528, JSON.stringify(t));
-ok('no deposit: what the bidder is told', winPayLine(t) === 'If you win, pay the $8,528.00 by PayID or bank transfer within 2 business days (your lender can pay it if you\'re using finance). No deposit, no card, no surcharge.' && buyNowPayLine(t).startsWith('Pay the $8,528.00 by PayID'));
+ok('no deposit: what the bidder is told', winPayLine(t) === 'If you win, pay the $8,528.00 by PayID or bank transfer within 3 business days (your lender can pay it if you\'re using finance). No deposit, no card, no surcharge.' && winPayLine(t, 2).includes('within 2 business days') && buyNowPayLine(t).startsWith('Pay the $8,528.00 by PayID'));
 ok('no deposit: agreeing to pay or lose the account', ackPayLine('transfer').includes('my account closed') && ackPayLine('deposit').includes('lose that deposit'));
 ok('no deposit: four steps to bid, no payment step', JSON.stringify(joinSteps('transfer')) === '[1,2,3,5]' && JSON.stringify(joinSteps(undefined)) === '[1,2,3,5]' && JSON.stringify(joinSteps('deposit')) === '[1,2,3,5,4]');
 ok('card mode words stay with the old code', winPayLine(priceBreakdown(1000, { ...TF, pay_mode: 'card' })) === null);
+
+// Truck Dealers Australia's fees and the hold on the winner's card (migration 40), the defaults: the database test's answers
+const H = { ...DEFAULT_FEES };
+const f40 = priceBreakdown(40000, H), f43 = priceBreakdown(43000, H), f150 = priceBreakdown(150000, H), f800 = priceBreakdown(800, H), f300 = priceBreakdown(300, H);
+ok('fees: $40,000 pays 13.5% ($5,400) and the $300 admin fee, GST on both: $46,270 all-in', f40.rate === 0.135 && f40.premium === 5400 && f40.adminFee === 300 && f40.gst === 570 && f40.total === 46270, JSON.stringify(f40));
+ok('fees: $43,000 pays 9.9% of the whole bid: $47,557 before GST, $48,012.70 all-in', f43.rate === 0.099 && f43.premium === 4257 && f43.price + f43.premium + f43.adminFee === 47557 && f43.gst === 455.7 && f43.total === 48012.7, JSON.stringify(f43));
+ok('fees: $150,000: $166,665 all-in; no floor: $800 pays $108, $1,248.80 all-in', f150.premium === 14850 && f150.total === 166665 && f800.premium === 108 && f800.total === 1248.8, JSON.stringify([f150, f800]));
+ok('fees: the rate is one rate on the whole bid, the tier included at the lower rate only above it', premiumRate(40000, H) === 0.135 && premiumRate(40001, H) === 0.099 && premiumRate(40001, OLD) === 0.06
+  && premiumRate(50000, { ...H, premium_rate_high: 0 }) === 0.135 && premiumRate(50000, { ...H, premium_tier: null }) === 0.135);
+ok('hold: the whole amount by transfer; the hold is no payment and no surcharge', f40.payMode === 'hold' && f40.balanceDue === f40.total && f40.cardAmount === 0 && f40.surcharge === 0, JSON.stringify(f40));
+ok('hold: $1,000, $5,000 from $100,000, never more than the invoice', f40.hold === 1000 && f150.hold === 5000 && f300.hold === f300.total && f300.total < 1000
+  && holdFor(99999, 120000, H) === 1000 && holdFor(100000, 120000, H) === 5000 && holdFor(500, 0, H) === 0, JSON.stringify([f40.hold, f150.hold, f300]));
+ok('hold: what the bidder is told, with their card', winPayLine(f40, 3, 'Visa ending 4242') === 'If you win, we hold $1,000.00 on your Visa ending 4242 and you pay the $46,270.00 by PayID or bank transfer within 3 business days (your lender can pay it if you\'re using finance). We release the hold when it clears. No surcharge.'
+  && ackPayLine('hold', 3, 1000).includes('$1,000.00 is held on my card') && ackPayLine('hold', 3, 1000).includes('the held amount is taken and kept'));
+ok('hold: a card is the fourth step to bid', JSON.stringify(joinSteps('hold')) === '[1,2,3,5,4]' && holdSteps(H)[2][1].startsWith('We hold $1,000 on your card ($5,000 if the price is $100,000 or more)') && !holdSteps({ ...H, hold_high: 0 })[2][1].includes('if the price is'));
+ok('tax invoice: an admin fee before GST has its GST on the GST line, never counted twice; an older one includes it',
+  JSON.stringify(invoiceGst({ gst: 570, admin_fee: 300, admin_gst: true, vehicle_gst: 0 })) === JSON.stringify({ gstLabel: 'GST on premium and admin fee', adminLabel: 'Admin fee', total: 570 })
+  && invoiceGst({ gst: 48, admin_fee: 55, admin_gst: false, vehicle_gst: 727.27 }).total === 780.27 && invoiceGst({ gst: 48, admin_fee: 0 }).gstLabel === 'GST on premium');
+ok('the terms-change notice follows the settings', termsChangesLine(H, 'Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)') === "The main changes: our auctions now run weekly online (bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)); the buyer's premium is 13.5% of a winning bid up to $40,000 and 9.9% above, with a $300 admin fee, plus GST; and you need a credit or debit card on file: when you win we hold $1,000 on it ($5,000 from $100,000) until your payment clears."
+  && termsChangesLine(TF, null) === "The main changes: the buyer's premium is 6% of a winning bid, plus GST.", termsChangesLine(H, 'X'));
+ok('hold: its state in words', holdLine({ status: 'held', amount: 1000 }, 'Visa ending 4242') === '$1,000.00 is held on Visa ending 4242. We release it when your payment clears.'
+  && /Your purchase still stands/.test(holdLine({ status: 'failed', amount: 1000, failure: 'Your card was declined.' })) && holdLine({ status: 'released', amount: 5000 }).startsWith('The $5,000.00 hold') && holdLine(null) === null);
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

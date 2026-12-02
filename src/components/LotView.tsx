@@ -101,6 +101,8 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
   // Super Trucker: the truck stays where it is kept, buyers view it there by appointment and collect it there.
   const atSeller = collectFrom(lot) === "seller";
   const auctionAt = sale?.mode === "live" && sale.starts_at ? sale.starts_at : lot.ends_at;
+  // one of our weekly auctions (migration 40): a timed auction with a closing time
+  const weeklySale = !!sale && sale.mode !== "live" && !!sale.closes_at;
 
   return (
     <>
@@ -119,6 +121,7 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
           <span className="eyebrow" style={{ color: "var(--urgent)" }}>Lot {lot.id}{place ? ` · ${atSeller ? "Kept in" : "Collect from"} ${place}` : ""}{regoTag(lot) ? ` · ${regoTag(lot)}` : ""}</span>
           {sale && sale.mode === "live" && lot.live_state
             ? <Link className="tag live-tag" href={`/live/${sale.slug}`} data-testid="lot-sale">{lot.live_state === "open" ? "Up now in the live auction ›" : lot.live_state === "waiting" ? `Live auction: ${sale.title}, ${dateTime(sale.starts_at)} ›` : `Offered in the live auction: ${sale.title} ›`}</Link>
+            : sale && weeklySale ? <Link className="tag" href={`/sales/${sale.slug}`} style={{ background: "var(--sun)" }} data-testid="lot-sale">{sale.title} ›</Link>
             : sale && <Link className="tag" href={`/sales/${sale.slug}`} style={{ background: "var(--panel)" }} data-testid="lot-sale">Part of the {sale.title} ›</Link>}
           {lot.method === "tender" && <span className="tag" style={{ background: "var(--lilac)" }} data-testid="lot-tender">Sold by tender</span>}
           <h1 className="d2" style={{ fontSize: "clamp(44px,7vw,96px)" }}>{lot.short_title || lot.title}.</h1>
@@ -324,8 +327,10 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
               <div className="noticebar" data-testid="auction-notice">
                 {warrantySign(lot.statutory_warranty) && <b style={{ fontSize: 16 }} data-testid="warranty-sign">{warrantySign(lot.statutory_warranty)}</b>}
                 {coolingOffSign(lot.state) && <b style={{ fontSize: 16 }} data-testid="cooling-sign">{coolingOffSign(lot.state)}</b>}
-                <span>{premiumLabel(fl)}, plus GST{Number(fl.admin_fee) > 0 ? " and the admin fee" : ""}, applies to this sale: the all-in amounts include {Number(fl.admin_fee) > 0 ? "them" : "it"}.</span>
-                <span>Sold in a live auction, under the hammer, by Super Trucker as agent for the owner. Only registered, verified bidders can bid. <Link className="blue" href="/terms#t-live" style={{ fontWeight: 700 }}>Auction rules ›</Link></span>
+                <span data-testid="premium-statement">{premiumLabel(fl)}{Number(fl.admin_fee) > 0 ? ` and a ${money(Number(fl.admin_fee))} admin fee` : ""}, plus GST, applies to this sale: the all-in amounts include {Number(fl.admin_fee) > 0 ? "them" : "it"}.</span>
+                {weeklySale
+                  ? <span data-testid="auction-rules">Sold in our weekly online auction, under the hammer, by Super Trucker as agent for the owner{sale?.auctioneer ? <>. Auctioneer: <b data-testid="auctioneer">{sale.auctioneer}</b></> : ""}. Only registered, verified bidders can bid. <Link className="blue" href="/terms#t-weekly" style={{ fontWeight: 700 }}>Auction rules ›</Link></span>
+                  : <span data-testid="auction-rules">Sold in a live auction, under the hammer, by Super Trucker as agent for the owner. Only registered, verified bidders can bid. <Link className="blue" href="/terms#t-live" style={{ fontWeight: 700 }}>Auction rules ›</Link></span>}
               </div>
             )}
             {["live", "scheduled", "offers", "referred"].includes(lot.status) && (

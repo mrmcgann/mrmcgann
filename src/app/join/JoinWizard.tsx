@@ -13,13 +13,14 @@ import { STATES } from "@/lib/grades";
 import { DEFAULT_FEES, type Profile } from "@/lib/types";
 import { DepositPay } from "@/components/deposit/DepositPay";
 import type { Bank } from "@/components/deposit/PayBox";
-import { depositSteps, joinSteps } from "@/lib/deposits";
+import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { safePath } from "@/lib/safePath";
 import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 
 type Me = { user: { id: string; email: string } | null; profile: Profile | null; missing: number[];
-  config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" } };
+  config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" | "hold";
+    hold?: { hold_amount?: number; hold_high?: number; hold_high_from?: number } } };
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripeJs = () => (stripePromise ??= loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ""));
 
@@ -265,6 +266,34 @@ export function JoinWizard() {
         <button type="button" className="linkbtn" style={{ alignSelf: "center", color: "var(--muted)" }} onClick={finish}>Finish for now. We&apos;ll text you when it arrives</button>
       </div>
     );
+  } else if (step === 4 && p?.pay_mode === "hold") {
+    // Like Truck Dealers Australia (migration 40): a credit or debit card on file to bid, held on only when you win.
+    form = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 15, width: "min(520px,100%)" }} data-testid="join-card">
+        <H t="Add a credit or debit card." sub="Needed to bid. Nothing is charged to add it. If you win, we hold an amount on it until your payment clears." />
+        <ol className="dep-steps compact">
+          {holdSteps({ ...DEFAULT_FEES, ...(me.config.hold || {}) }).map(([t, x], i) => <li key={t}><span className="n">{i + 1}</span><b>{t}</b><span>{x}</span></li>)}
+        </ol>
+        {p?.payment_method_id && !p.card_expired && !clientSecret && (
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: 18, borderRadius: 18, border: "2px solid var(--mint)" }}>
+            <span className="tick"><Tick /></span><b style={{ flexGrow: 1 }}>{p.card_brand} ending {p.card_last4} is on file.</b>
+            <button className="linkbtn" onClick={finish}>Keep it</button>
+          </div>
+        )}
+        {p?.card_expired && !clientSecret && <div className="notice bad">Your {p.card_brand} ending {p.card_last4} has expired. Add your new card to keep bidding.</div>}
+        {clientSecret ? (
+          <Elements stripe={getStripeJs()} options={{ clientSecret, appearance: { theme: "stripe", variables: { colorPrimary: "#2F5BFF", borderRadius: "14px", fontFamily: "system-ui" } } }}>
+            <CardForm onSaved={advance} />
+          </Elements>
+        ) : (
+          <>
+            {errors.card && <div className="notice bad">{errors.card}</div>}
+            <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} onClick={startCard} disabled={busy}>{busy ? "Loading…" : p?.payment_method_id ? "Replace card" : me.config.stripe ? "Add a card" : "Add a test card (test mode)"}</button>
+            <span className="hint">Credit and debit cards in your name. Prepaid cards can&apos;t be used. Cards are handled by Stripe: Super Trucker never sees or stores your card number.</span>
+          </>
+        )}
+      </div>
+    );
   } else if (step === 4 && p?.pay_mode === "card") {
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 15, width: "min(500px,100%)" }}>
@@ -312,7 +341,7 @@ export function JoinWizard() {
   } else {
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <H t="You're ready to bid." sub={p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 2 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
+        <H t="You're ready to bid." sub={p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode === "hold" ? "Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 3 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
         <button className="btn btn-blue" onClick={finish}>Continue</button>
       </div>
     );
@@ -321,7 +350,7 @@ export function JoinWizard() {
   return (
     <div className="wrap">
       <div className="join">
-        <AuthSide heading={<>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)} />
+        <AuthSide heading={<>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)} cardStep={(p?.pay_mode ?? me?.config.payMode) === "hold"} />
         <div className="formwrap">{form}</div>
       </div>
     </div>

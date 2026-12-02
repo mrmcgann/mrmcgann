@@ -32,7 +32,7 @@ export interface LotBundle {
   videos: LotVideo[];
   consultant: Consultant | null;
   corrections: Correction[];
-  sale: Pick<Sale, "id" | "slug" | "title" | "mode" | "starts_at" | "live_status"> | null;
+  sale: Pick<Sale, "id" | "slug" | "title" | "mode" | "starts_at" | "live_status" | "closes_at" | "weekly" | "auctioneer"> | null;
   /** the depot the buyer collects from (public parts only) */
   depot?: Pick<Depot, "id" | "name" | "suburb" | "state" | "postcode" | "hours"> | null;
   /** a vehicle that didn't sell, once it's back in an auction: its new listing (relisted drafts aren't public) */
@@ -57,7 +57,7 @@ export function getLotCached(id: number) {
         ? db.from("consultants").select(CONSULTANT_COLS).or(`id.eq.${lot.consultant_id},is_default.eq.true`).eq("active", true)
         : db.from("consultants").select(CONSULTANT_COLS).eq("is_default", true).eq("active", true),
       db.from("lot_corrections").select("field, label, before, after, created_at").eq("lot_id", id).order("created_at").limit(100),
-      lot.sale_id ? db.from("sales").select("id, slug, title, mode, starts_at, live_status").eq("id", lot.sale_id).maybeSingle() : Promise.resolve({ data: null }),
+      lot.sale_id ? db.from("sales").select("id, slug, title, mode, starts_at, live_status, closes_at, weekly, auctioneer").eq("id", lot.sale_id).maybeSingle() : Promise.resolve({ data: null }),
       lot.depot_id ? db.from("depots").select("id, name, suburb, state, postcode, hours").eq("id", lot.depot_id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     const cs = (consultants || []) as Consultant[];

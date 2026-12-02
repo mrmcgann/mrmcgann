@@ -16,7 +16,7 @@ import { BidConfirm } from "@/components/BidConfirm";
 import { DepositNeed, DepositShort } from "@/components/deposit/DepositNeed";
 import { RemindSwitch, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
-import { useLiveOnly } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
 
 // The watchlist: every vehicle you're watching or have bid on. Prices, bids and times update live (Realtime
 // Broadcast on lot:<id>, the same as the vehicle page, with a slow edge-cached re-check), the vehicle closing next
@@ -64,7 +64,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { items: WatchItem[]; fees: Fees; userId: string; initialTab: string; initialSort: string }) {
   const v = useViewer();
-  const liveOnly = useLiveOnly();
+  const format = useAuctionFormat();
+  const liveOnly = useLiveOnly() && format === "live";
   // with every vehicle in a live auction, "ending" is when it's offered
   const word = (l: string) => (liveOnly ? ({ "Ending today": "Up today", "Ending soonest": "Up next" } as Record<string, string>)[l] || l : l);
   const router = useRouter();
@@ -388,6 +389,8 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
   onPlaced: (i: WatchItem, max: number, data: { status: string; current_bid: number; ends_at: string; extended?: boolean }) => void; onTerms: () => void;
 }) {
   const f = useMemo(() => lotFees(fees, i), [fees, i]);
+  // in the weekly auction a bid can be withdrawn until it closes (migration 40)
+  const weeklyFormat = useAuctionFormat() === "weekly";
   const min = nextBid(i);
   const raising = i.my_max != null && i.my_max >= min;
   const [amount, setAmount] = useState(String(raising ? (i.my_max as number) + bidIncrement(i.my_max as number) : min));
@@ -408,7 +411,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
     onPlaced(i, typed, data);
     onClose();
   }
-  if (stage === "confirm") return <BidConfirm lot={{ title: i.title, seller_type: i.seller_type ?? null }} typed={typed} minNext={min} fees={f} cardLabel={cardLabel} busy={busy} onPlace={place} onClose={() => setStage("amount")} withdrawable={i.live_state === "waiting" || i.live_state === "open"} />;
+  if (stage === "confirm") return <BidConfirm lot={{ title: i.title, seller_type: i.seller_type ?? null }} typed={typed} minNext={min} fees={f} cardLabel={cardLabel} busy={busy} onPlace={place} onClose={() => setStage("amount")} withdrawable={i.live_state === "waiting" || i.live_state === "open" ? true : weeklyFormat && i.method !== "tender" ? "close" : false} />;
   const preview = priceBreakdown(typed || min, f);
   return (
     <Modal title={raising ? "Raise your maximum" : "Your maximum bid"} onClose={onClose}>

@@ -195,21 +195,28 @@ insert into public.partners (kind, slug, name, licence, blurb, features, pds_url
   ('warranty', 'sample-warranty', 'Sample Warranty Co', 'AFSL 000004 (sample)', 'Mechanical breakdown cover with optional 24/7 roadside assistance.', '{"terms": "1 to 3 years", "roadside": "Optional", "claim_limit": "Up to the vehicle''s value", "excess": "From $0", "age_limit": "Under 15 years and 250,000 km"}', 'https://example.com/pds', 'https://example.com/tmd', 'https://example.com/warranty?ref=tyrebiter', 'We may receive a commission from Sample Warranty Co if you buy.', true, true, 1, true);
 insert into public.partner_private (partner_id, lead_email) select id, 'partners@tyrebiter.com.au' from public.partners where sample and kind in ('transport', 'warranty');
 
--- A sample live auction. Every vehicle is sold in a live auction (like Turners Live), so the sample vehicles wait in
--- this one, taking early bids, each with a sample auction estimate (its basis kept on file) and, where its state needs
--- one to transfer the registration, the seller's certificate. The clock never runs it (auto_advance is off): start it
--- from Admin → Live auctions to see how a sale runs, and delete it with the sample vehicles. Before launch, every
--- real sale names your licensed auctioneer.
+-- The sample auction. Every vehicle is sold at auction. In the weekly format (migration 40, the default: like Truck
+-- Dealers Australia) the sample vehicles go into the next weekly auction with at least a day of bidding left, named
+-- with a sample auctioneer; in the live format they wait in a sample live auction (like Turners Live) that the clock
+-- never runs (auto_advance is off: start it from Admin → Live auctions). Each has a sample auction estimate (its basis
+-- kept on file) and, where its state needs one to transfer the registration, the seller's certificate. Delete them
+-- with the sample vehicles. Before launch, every real auction names your licensed auctioneer.
 do $$
 declare v_today date := (now() at time zone 'Australia/Brisbane')::date; v_days int; v_sale bigint;
 begin
   if not public.live_only() then return; end if;
-  v_days := (4 - extract(isodow from v_today)::int + 7) % 7;  -- the next Thursday at least 2 days away, 7pm Brisbane time
-  if v_days < 2 then v_days := v_days + 7; end if;
-  insert into public.sales (slug, title, intro, published, mode, starts_at, auctioneer, auto_advance, lot_seconds, extend_seconds)
-  values ('sample-live-auction', 'Sample live auction', 'Sample vehicles, to show how our live auctions work.', true, 'live',
-          ((v_today + v_days) + time '19:00') at time zone 'Australia/Brisbane', 'Sample Auctioneer', false, 60, 20)
-  returning id into v_sale;
+  if public.weekly_format() then
+    perform public.ensure_weekly_sales(null);
+    select id into v_sale from public.sales where weekly and closes_at > now() + interval '1 day' order by closes_at limit 1;
+    update public.sales set auctioneer = coalesce(auctioneer, 'Sample Auctioneer') where id = v_sale;
+  else
+    v_days := (4 - extract(isodow from v_today)::int + 7) % 7;  -- the next Thursday at least 2 days away, 7pm Brisbane time
+    if v_days < 2 then v_days := v_days + 7; end if;
+    insert into public.sales (slug, title, intro, published, mode, starts_at, auctioneer, auto_advance, lot_seconds, extend_seconds)
+    values ('sample-live-auction', 'Sample live auction', 'Sample vehicles, to show how our live auctions work.', true, 'live',
+            ((v_today + v_days) + time '19:00') at time zone 'Australia/Brisbane', 'Sample Auctioneer', false, 60, 20)
+    returning id into v_sale;
+  end if;
   update public.lots set gvm_kg = 22500 where id = 10590 and gvm_kg is null;
   update public.lots l set buy_now_price = null, method = 'auction', sale_id = v_sale, sale_order = o.n,
          estimate_low = o.lo, estimate_high = o.hi, roadworthy_note = null
@@ -223,7 +230,7 @@ begin
   update public.lots set roadworthy_issued_on = v_today - 3
    where sale_id = v_sale and registration = 'registered'
      and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;
-  perform public.live_estimates(v_sale);
+  if not public.weekly_format() then perform public.live_estimates(v_sale); end if;
 end $$;
 
 -- Only what we sell, where we sell it: with the catalogue set to trucks in Queensland (where we sell first), the

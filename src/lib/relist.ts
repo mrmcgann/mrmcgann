@@ -1,8 +1,10 @@
-// Relisting a vehicle that didn't sell (migration 25): it goes into the next live auction for its state, inside the
+// Relisting a vehicle that didn't sell (migration 25): it goes into the next auction for its state (the next weekly
+// auction since migration 40, or the next live auction in the live format), inside the
 // seller's 90-day authority, with the state's own rules checked against the new auction's date. Pure, shared by the
 // website and the app. The database does the relisting (relist_auto) and enforces the rules (lot_publish_check).
 import { certNeeded, certState } from "./transfer.ts";
 import { dateTime, money } from "./format.ts";
+import type { AuctionFormat } from "./auctionFormat.ts";
 
 /** The seller agreement is the written authority to sell, for 90 days from signing (seller agreement s 1). */
 export const AUTHORITY_DAYS = 90;
@@ -30,13 +32,14 @@ export type RelistFacts = {
 export type RelistStep = { text: string; warn?: boolean };
 
 /** What staff do before a relisted vehicle can go live, with its state's rule for the new auction's date. */
-export function relistSteps(f: RelistFacts, now = new Date()): RelistStep[] {
+export function relistSteps(f: RelistFacts, now = new Date(), format: AuctionFormat = "weekly"): RelistStep[] {
   const steps: RelistStep[] = [];
+  const kind = format === "live" ? "live auction" : "weekly auction";
   steps.push(f.saleTitle && f.saleAt
-    ? { text: `It goes into ${f.saleTitle} on ${dateTime(f.saleAt)}. Choose a different live auction in the editor if that doesn't suit.` }
-    : { text: "Choose the live auction it goes into (in the editor).", warn: true });
-  steps.push({ text: "Agree the reserve with the seller. They can lower it, and it has to sit at or below the new estimate's low end." });
-  steps.push({ text: `Set a fresh estimate and write down its grounds${f.notOffered ? " (it wasn't offered last time)" : f.passedAt ? `: bidding stopped at ${money(f.passedAt)} last time` : ": nobody bid last time"}.` });
+    ? { text: `It goes into ${f.saleTitle}, ${format === "live" ? "on" : "opening"} ${dateTime(f.saleAt)}. Choose a different ${kind} in the editor if that doesn't suit.` }
+    : { text: `Choose the ${kind} it goes into (in the editor).`, warn: true });
+  steps.push({ text: format === "live" ? "Agree the reserve with the seller. They can lower it, and it has to sit at or below the new estimate's low end." : "Agree the reserve with the seller. They can lower it (and if there's an estimate, it has to sit at or below its low end)." });
+  steps.push({ text: `${format === "live" ? "Set a fresh estimate and write down its grounds" : "If it has an estimate, set a fresh one and write down its grounds"}${f.notOffered ? " (it wasn't offered last time)" : f.passedAt ? `: bidding stopped at ${money(f.passedAt)} last time` : ": nobody bid last time"}.` });
   steps.push({ text: "Run a fresh PPSR search, and tick the listing checks again against the seller's photos, video and records." });
   const st = certState({ state: f.state, rego_state: f.regoState });
   const cert = f.registration === "registered" ? certNeeded(st, f.year, f.category, f.gvm, now) : null;
@@ -56,13 +59,17 @@ export function relistSteps(f: RelistFacts, now = new Date()): RelistStep[] {
 }
 
 /** What the seller is told about the next auction (the dashboard, in step with relist_seller_text in the database). */
-export function relistSellerLine(saleAt?: string | null): string {
-  return saleAt
+export function relistSellerLine(saleAt?: string | null, format: AuctionFormat = "weekly"): string {
+  if (format === "live") return saleAt
     ? `We're offering it again in our live auction on ${dateTime(saleAt)} (Brisbane time).`
     : "We're offering it again at our next live auction, and we'll tell you the date.";
+  return saleAt
+    ? `We're offering it again in our weekly auction opening ${dateTime(saleAt)} (Brisbane time).`
+    : "We're offering it again in a coming weekly auction, and we'll tell you the date.";
 }
 
 /** The listing of a vehicle that was passed in, once it's back in an auction. */
-export function relistBackLine(saleAt?: string | null): string {
-  return saleAt ? `It's back, in our live auction on ${dateTime(saleAt)} (Brisbane time).` : "It's back for auction.";
+export function relistBackLine(saleAt?: string | null, format: AuctionFormat = "weekly"): string {
+  if (!saleAt) return "It's back for auction.";
+  return format === "live" ? `It's back, in our live auction on ${dateTime(saleAt)} (Brisbane time).` : `It's back, in our weekly auction opening ${dateTime(saleAt)} (Brisbane time).`;
 }

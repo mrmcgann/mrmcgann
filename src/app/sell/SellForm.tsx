@@ -273,7 +273,7 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
         <ol className="sf-next">
           <li><b>We call you within 1 business day</b> with a price guide{done.reserve ? " and to talk through your reserve" : " and to confirm you're happy with no reserve"}.</li>
           <li><b>You verify your ID.</b> We text you a link: about 2 minutes in your browser, plus a photo of the rego papers and the account we pay you into.</li>
-          <li><b>You send us a short walkaround video</b> (we tell you exactly what to film) and any photos still missing. We check them and the papers from here: we don&apos;t need to visit to list it. Then it goes into our next live auction, with an estimate on the listing.</li>
+          <li><b>You send us a short walkaround video</b> (we tell you exactly what to film) and any photos still missing. We check them and the papers from here: we don&apos;t need to visit to list it. Then it goes into our next weekly auction (bidding Monday to Thursday).</li>
           <li><b>Viewings by appointment only.</b> We agree every visit with you and tell you who&apos;s coming. Once the buyer has paid us in full, they collect it from you with a release code.</li>
         </ol>
         <div className="pill-row"><Link className="btn btn-dark" href="/auctions">Browse auctions</Link><Link className="btn" style={{ background: "#FFFFFF" }} href="/seller-agreement">Read the agreement again</Link></div>

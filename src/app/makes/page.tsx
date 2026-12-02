@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 export const revalidate = 600;
 export const metadata: Metadata = {
   title: "Browse trucks by make",
-  description: "Trucks for sale by live online auction in Queensland, by make and model.",
+  description: "Trucks for sale by online auction in Queensland, by make and model.",
   alternates: { canonical: `${env.siteUrl}/makes` },
 };
 
@@ -23,7 +23,7 @@ export default async function Makes() {
   return (
     <div className="wrap" style={{ paddingBlock: "clamp(40px,6vw,72px)", display: "flex", flexDirection: "column", gap: 28 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 820 }}>
-        <span className="eyebrow" style={{ color: "var(--urgent)" }}>Live auctions · {sellPlace(sellStates(selling))}</span>
+        <span className="eyebrow" style={{ color: "var(--urgent)" }}>Truck auctions · {sellPlace(sellStates(selling))}</span>
         <h1 className="d2">Browse by make.</h1>
         <p className="lede" style={{ margin: 0 }}>Pick a make to see what&apos;s up for auction now and what similar {cats.length === 1 ? `${cats[0].one}s` : "vehicles"} have sold for.</p>
       </div>

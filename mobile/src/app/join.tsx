@@ -7,12 +7,13 @@ import { maskMobile } from "@/lib/format";
 import { api, ApiError, errText } from "~/lib/api";
 import { SITE } from "~/lib/env";
 import { supabase } from "~/lib/supabase";
-import { STEP_NAMES, useSession } from "~/lib/session";
+import { stepName, useSession } from "~/lib/session";
+import { usePayments } from "~/lib/pay";
 import type { Me } from "~/lib/types";
 import { Button, Check, Field, LinkText, Loading, Notice, Screen, Segmented, Select, Soft, T } from "~/ui/kit";
 import { Icon } from "~/ui/art";
 import { DepositPay } from "~/ui/Deposit";
-import { depositSteps, joinSteps } from "@/lib/deposits";
+import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { DEFAULT_FEES } from "@/lib/types";
 import { C, F } from "~/ui/theme";
 
@@ -132,6 +133,23 @@ export default function Join() {
     try { const r = await api<{ status: string }>("/api/identity/refresh", { method: "POST" }); setIdState(r.status); if (r.status === "verified") await advance(); }
     catch (e) { setErrors({ id: errText(e) }); }
   }
+  // Step 4 in the card-hold mode: save a card in Stripe's own sheet (we never see the number), then record it
+  const { saveCard } = usePayments();
+  async function addCard() {
+    setBusy(true); setErrors({});
+    try {
+      const r = await api<{ clientSecret?: string; test?: boolean }>("/api/stripe/setup", { method: "POST" });
+      if (!r.test) {
+        if (!r.clientSecret) throw new Error("We couldn't start adding your card. Try again.");
+        const res = await saveCard(r.clientSecret);
+        if ("cancelled" in res) { setBusy(false); return; }
+        if ("error" in res) throw new Error(res.error);
+        await api("/api/stripe/card-saved", { body: { setupIntentId: r.clientSecret.split("_secret_")[0] } });
+      }
+      await advance();
+    } catch (e) { setErrors({ card: errText(e) }); }
+    setBusy(false);
+  }
   async function startId() {
     setBusy(true); setErrors({});
     try {
@@ -238,6 +256,29 @@ export default function Join() {
         {p?.payment_ok ? <Button kind="soft" title="Continue" onPress={() => advance()} /> : null}
       </>
     );
+  } else if (step === 4 && p?.pay_mode === "hold") {
+    // like Truck Dealers Australia (migration 40): a credit or debit card on file to bid, held on only when you win
+    const fees = config?.fees || DEFAULT_FEES;
+    body = (
+      <>
+        <T v="d3">Add a credit or debit card.</T>
+        <T v="muted">Needed to bid. Nothing is charged to add it. If you win, we hold an amount on it until your payment clears.</T>
+        <Soft>
+          {holdSteps(fees, config?.payDays ?? 3).map(([t, x], i) => (
+            <View key={t} style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.ink, alignItems: "center", justifyContent: "center", marginTop: 1 }}><Text style={{ fontFamily: F.heavy, fontSize: 12, color: C.lime }}>{i + 1}</Text></View>
+              <T v="body" style={{ flex: 1, fontSize: 14, lineHeight: 20 }}><Text style={{ fontFamily: F.bold }}>{t}. </Text>{x}</T>
+            </View>
+          ))}
+        </Soft>
+        {p?.payment_method_id && !p.card_expired ? <Notice kind="ok">{p.card_brand} ending {p.card_last4} is on file.</Notice> : null}
+        {p?.card_expired ? <Notice kind="bad">Your {p.card_brand} ending {p.card_last4} has expired. Add your new card to keep bidding.</Notice> : null}
+        {errors.card ? <Notice kind="bad">{errors.card}</Notice> : null}
+        <Button testID="add-card" title={p?.payment_method_id ? "Replace card" : me.config.stripe ? "Add a card" : "Add a test card (test mode)"} busy={busy} onPress={addCard} />
+        {p?.payment_method_id && !p.card_expired ? <Button kind="soft" title="Keep this card" onPress={() => advance()} /> : null}
+        <T v="small">Credit and debit cards in your name. Prepaid cards can't be used. Cards are handled by Stripe: Super Trucker never sees or stores your card number.</T>
+      </>
+    );
   } else if (step === 5) {
     const st = idState ?? p?.id_status;
     body = (
@@ -262,7 +303,9 @@ export default function Join() {
       <>
         <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} strokeWidth={3} /></View>
         <T v="d3">You're ready to bid.</T>
-        <T v="muted">{p?.pay_mode === "deposit" ? "Mobile and ID verified, and your bidding deposit has arrived." : "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 2 business days."}</T>
+        <T v="muted">{p?.pay_mode === "deposit" ? "Mobile and ID verified, and your bidding deposit has arrived."
+          : p?.pay_mode === "hold" ? `Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within ${config?.payDays ?? 3} business days.`
+          : `Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within ${config?.payDays ?? 3} business days.`}</T>
         <Button testID="join-done" title="Continue" onPress={finish} />
       </>
     );
@@ -270,7 +313,7 @@ export default function Join() {
   return (
     <Screen keyboard testID={`join-step-${step}`}>
       {step <= 5 ? progress : null}
-      {step > 1 && step <= 5 ? <T v="eyebrow">Step {pos} of {order.length} · {STEP_NAMES[step]}</T> : null}
+      {step > 1 && step <= 5 ? <T v="eyebrow">Step {pos} of {order.length} · {stepName(step, p?.pay_mode)}</T> : null}
       {body}
       {step > 1 && step <= 5 ? <Pressable onPress={finish} accessibilityRole="button"><Text style={{ fontFamily: F.semibold, color: C.muted, textAlign: "center" }}>I'll finish this later</Text></Pressable> : null}
     </Screen>

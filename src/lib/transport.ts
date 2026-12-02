@@ -61,10 +61,16 @@ export const depotPlace = (d: { suburb?: string | null; state?: string | null } 
   d?.suburb ? `${d.suburb}${d.state ? `, ${d.state}` : ""}` : "";
 
 /** The buyer's premium label: "Buyer's premium (10% + $250 transport to our depot)". */
-export function premiumLabel(f: { premium_rate: number; transport?: number | null }): string {
-  const pct = Math.round(Number(f.premium_rate || 0) * 1000) / 10;
+/** "Buyer's premium (6%)"; with a tiered premium (migration 40) the rate for this price, or both rates when there's no
+ *  price: "Buyer's premium (13.5% up to $40,000, 9.9% above)" (the whole bid at one rate: the Terms say it exactly). */
+export function premiumLabel(f: { premium_rate: number; premium_rate_high?: number | null; premium_tier?: number | null; transport?: number | null }, price?: number): string {
+  const pc = (x: number) => `${Math.round(Number(x || 0) * 1000) / 10}%`;
+  const tiered = Number(f.premium_rate_high) > 0 && Number(f.premium_tier) > 0;
+  const rate = !tiered ? pc(f.premium_rate)
+    : price != null ? pc(price > Number(f.premium_tier) ? Number(f.premium_rate_high) : f.premium_rate)
+    : `${pc(f.premium_rate)} up to ${money(Number(f.premium_tier))}, ${pc(Number(f.premium_rate_high))} above`;
   const t = Number(f.transport) || 0;
-  return `Buyer's premium (${pct}%${t > 0 ? ` + ${money(t)} transport to our depot` : ""})`;
+  return `Buyer's premium (${rate}${t > 0 ? ` + ${money(t)} transport to our depot` : ""})`;
 }
 
 /** The fees beside an all-in price: "Premium and GST", with the transport or an admin fee named only when there is one. */

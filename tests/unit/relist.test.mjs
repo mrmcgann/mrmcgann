@@ -12,8 +12,10 @@ const sale = { saleTitle: 'Thursday night live', saleAt: '2026-11-05T09:00:00Z' 
 ok('authority: 90 days from signing', AUTHORITY_DAYS === 90 && authorityEnds('2026-10-01T00:00:00Z')?.toISOString() === '2026-12-30T00:00:00.000Z');
 ok('authority: none without a signature', authorityEnds(null) === null && authorityEnds('not a date') === null);
 
-let s = relistSteps({ ...sale, state: 'VIC', registration: 'registered', year: 2015, category: 'cars', signedAt: '2026-10-01T00:00:00Z', passedAt: 5450 }, now);
-ok('steps: the auction it goes into', /It goes into Thursday night live on/.test(texts(s)), texts(s));
+let s = relistSteps({ ...sale, state: 'VIC', registration: 'registered', year: 2015, category: 'cars', signedAt: '2026-10-01T00:00:00Z', passedAt: 5450 }, now, 'live');
+ok('steps: the auction it goes into', /It goes into Thursday night live, on/.test(texts(s)), texts(s));
+const sw = relistSteps({ ...sale, state: 'QLD', registration: 'unregistered', year: 2015, category: 'trucks', signedAt: '2026-10-01T00:00:00Z', passedAt: 5450 }, now);
+ok('steps: the weekly auction it goes into, and the estimate only if it has one (the weekly format)', /It goes into Thursday night live, opening .*Choose a different weekly auction/.test(texts(sw)) && /If it has an estimate, set a fresh one.*\$5,450/.test(texts(sw)), texts(sw));
 ok('steps: reserve, a fresh estimate (with where bidding stopped), a fresh PPSR and the listing checks', /Agree the reserve with the seller/.test(texts(s)) && /fresh estimate.*\$5,450/.test(texts(s)) && /fresh PPSR search/.test(texts(s)) && /listing checks again/.test(texts(s)), texts(s));
 ok('steps: Victoria, the roadworthy certificate less than 30 days before the new auction', /Victoria: the roadworthy certificate must be issued less than 30 days before the auction \(5 Nov 2026\)/.test(texts(s)), texts(s));
 ok('steps: inside the authority, no warning', /authority to sell ends on 30 Dec 2026/.test(texts(s)) && s.every((x) => !x.warn), JSON.stringify(s));
@@ -29,16 +31,18 @@ s = relistSteps({ state: 'NSW', registration: 'registered', year: 2015, category
 ok('steps: New South Wales needs a fresh inspection report for the new date', /New South Wales: the inspection report must be issued in the 42 days before the auction/.test(texts(s)), texts(s));
 ok('steps: no certificate step where the state needs none (WA)', !/certificate|inspection report/.test(texts(relistSteps({ state: 'WA', registration: 'registered', year: 2015, category: 'trucks', gvm: 16000, signedAt: '2026-10-01T00:00:00Z' }, now))));
 ok('steps: a Queensland heavy truck checks its certificate of inspection', /certificate of inspection must still be current/.test(texts(relistSteps({ state: 'QLD', registration: 'registered', year: 2015, category: 'trucks', gvm: 16000, signedAt: '2026-10-01T00:00:00Z' }, now))));
-ok('steps: no auction yet: choose one (a warning)', s[0].warn === true && /Choose the live auction/.test(s[0].text), JSON.stringify(s[0]));
+ok('steps: no auction yet: choose one (a warning)', s[0].warn === true && /Choose the weekly auction/.test(s[0].text) && /Choose the live auction/.test(relistSteps({ state: 'QLD' }, now, 'live')[0].text), JSON.stringify(s[0]));
 s = relistSteps({ ...sale, state: 'ACT', registration: 'registered', year: 2015, category: 'cars' }, now);
 ok('steps: another state with a certificate (ACT inspection)', /ACT: it needs a current roadworthy inspection/.test(texts(s)), texts(s));
 ok('steps: no signed agreement: send the link (a warning)', s.some((x) => x.warn && /send the seller the agreement link/.test(x.text)), texts(s));
 s = relistSteps({ ...sale, state: 'VIC', registration: 'unregistered', year: 2015, category: 'cars', signedAt: '2026-10-01T00:00:00Z' }, now);
 ok('steps: unregistered: no certificate', !/certificate/.test(texts(s)), texts(s));
 
-ok('seller: the next auction, with its date', /^We're offering it again in our live auction on .+ \(Brisbane time\)\.$/.test(relistSellerLine(sale.saleAt)), relistSellerLine(sale.saleAt));
-ok('seller: the next auction, date to come', relistSellerLine(null) === "We're offering it again at our next live auction, and we'll tell you the date.");
-ok('listing: back in an auction', /^It's back, in our live auction on/.test(relistBackLine(sale.saleAt)) && relistBackLine(null) === "It's back for auction.");
+ok('seller: the next live auction, with its date', /^We're offering it again in our live auction on .+ \(Brisbane time\)\.$/.test(relistSellerLine(sale.saleAt, 'live')), relistSellerLine(sale.saleAt, 'live'));
+ok('seller: the next live auction, date to come', relistSellerLine(null, 'live') === "We're offering it again at our next live auction, and we'll tell you the date.");
+ok('seller: the next weekly auction, with when it opens (the weekly format, migration 40)', /^We're offering it again in our weekly auction opening .+ \(Brisbane time\)\.$/.test(relistSellerLine(sale.saleAt)), relistSellerLine(sale.saleAt));
+ok('seller: a coming weekly auction, date to come', relistSellerLine(null) === "We're offering it again in a coming weekly auction, and we'll tell you the date.");
+ok('listing: back in an auction', /^It's back, in our weekly auction opening/.test(relistBackLine(sale.saleAt)) && /^It's back, in our live auction on/.test(relistBackLine(sale.saleAt, 'live')) && relistBackLine(null) === "It's back for auction.");
 
 const sql = fs.readFileSync(new URL('../../supabase/migrations/20261025000025_relist_by_state.sql', import.meta.url), 'utf8');
 ok('database: the seller hears the same words', sql.includes("We''re offering it again in our live auction on") && sql.includes("We''re offering it again at our next live auction, and we''ll tell you the date."));

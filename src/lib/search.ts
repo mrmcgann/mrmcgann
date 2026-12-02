@@ -371,7 +371,7 @@ export function heading(f: SearchFilters) {
   if (f.cat === "cheap") return "Under $5,000.";
   if (f.cat && CAT[f.cat]) return `${CAT[f.cat].label}.`;
   if (f.q) return "Search results.";
-  return "Live auctions.";
+  return "Auctions.";
 }
 
 // ---------------------------------------------------------------------------

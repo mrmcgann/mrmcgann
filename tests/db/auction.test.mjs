@@ -13,6 +13,8 @@ const c = new pg.Client({ ...PG, database: 'supertrucker_test' });
 await c.connect();
 await c.query(fs.readFileSync(ROOT + '/tests/db/supabase_base.sql', 'utf8'));
 for (const f of fs.readdirSync(M + 'migrations').sort()) { await c.query(fs.readFileSync(M + 'migrations/' + f, 'utf8')); }
+// the real fees and auction settings, as the migrations leave them (the weekly block at the end restores them)
+const WEEKLY_REAL = (await c.query(`select (select value from settings where key = 'fees') f, (select value from settings where key = 'auction') a`)).rows[0];
 // Most checks below were written before every vehicle was sold in a live auction (auction.live_only, on by default), so
 // they run with it off, and the seed keeps its sample vehicles as timed auctions; the live-only checks at the end switch
 // it back on (and the seed's sample live auction is checked there too).
@@ -30,6 +32,15 @@ const NEW_WAY = { categories: ['trucks'], states: ['QLD','NSW','WA'], collection
 await c.query(`update settings set value = value || $1::jsonb where key = 'selling'`, [JSON.stringify(OLD_WAY)]);
 await c.query(`update settings set value = value || '{"premium_rate": 0.015}' where key = 'fees'`);
 await c.query(`update settings set value = value || '{"exclusivity_days": 30}' where key = 'auction'`);
+// Super Trucker the Truck Dealers Australia way (migration 40): weekly timed auctions, a tiered premium, a $300 admin
+// fee before GST, a card on file with a hold on it when you win, 3 business days to pay. The older checks below run
+// with one premium rate, a $140 floor, no admin fee, 2 business days and the live format; the weekly block at the end
+// restores the real settings (read before the migration's are changed here) and checks the new way.
+await c.query(`update settings set value = value - 'premium_rate_high' - 'premium_tier' - 'admin_gst' || '{"premium_min": 140, "admin_fee": 0}' where key = 'fees'`);
+// ...and with migration 35's market benchmark, which migration 40 removes (we now charge what they charge)
+await c.query(`update settings set value = value || '{"benchmark": {"bands": [{"to": 2000, "fee": 495}, {"to": 5000, "fee": 550}, {"to": 10000, "fee": 710}, {"to": 13000, "rate": 0.07}], "flat": 650, "rate": 0.0165, "heavy_rate": 0.099}}' where key = 'fees'`);
+await c.query(`update settings set value = value || '{"format": "live", "payment_days": 2}' where key = 'auction'`);
+await c.query(`delete from sales where weekly`);
 await c.query(fs.readFileSync(M + 'seed.sql', 'utf8'));
 // The checks below were written for card payments; the bidding-deposit checks at the end switch to deposits (the default).
 await c.query(`update settings set value = value || '{"pay_mode": "card"}' where key = 'fees'`);
@@ -40,12 +51,12 @@ await c.query(`update lots set transport_fee = 0, fees = case when fees is null 
 await c.query(`alter table lots enable trigger lot_transport_lock`);
 
 let pass = 0, failN = 0; const fails = [];
-const ok = (name, cond, extra='') => { if (cond) pass++; else { failN++; fails.push(name + ' ' + extra); } };
+const ok = (name, cond, extra='') => { if (cond) pass++; else { failN++; fails.push(name + ' ' + extra); if (process.env.DBTEST_VERBOSE) console.log('FAIL ' + name + ' ' + extra); } };
 const U = { A: '11111111-1111-1111-1111-111111111111', B: '22222222-2222-2222-2222-222222222222', ADM: '33333333-3333-3333-3333-333333333333', NEW: '44444444-4444-4444-4444-444444444444',
   C: 'c0c0c0c0-0000-4000-8000-00000000000c', D: 'd0d0d0d0-0000-4000-8000-00000000000d' };
 await c.query(`insert into auth.users (id,email) values ('${U.A}','a@x.au'),('${U.B}','b@x.au'),('${U.ADM}','admin@x.au'),('${U.NEW}','new@x.au')`);
 // Verify A and B as the service role would; make ADM admin via SQL editor (postgres)
-await c.query(`update profiles set details_done=true, first_name='Amy', last_name='Ash', mobile='0411111111', mobile_verified=true, payment_method_id='pm_a', card_brand='Visa', card_last4='4242', id_status='verified', terms_version='2026-11-17' where id in ('${U.A}','${U.B}')`);
+await c.query(`update profiles set details_done=true, first_name='Amy', last_name='Ash', mobile='0411111111', mobile_verified=true, payment_method_id='pm_a', card_brand='Visa', card_last4='4242', id_status='verified', terms_version='2026-12-02' where id in ('${U.A}','${U.B}')`);
 await c.query(`update profiles set role='admin' where id='${U.ADM}'`);
 
 // Run a query as a role with JWT claims, inside a transaction (like PostgREST)
@@ -198,14 +209,14 @@ r = await as('A', `select * from my_bids()`); ok('my bids lists every lot bid on
 // ---------- terms version ----------
 await c.query(`update profiles set terms_version='2020-01-01' where id='${U.A}'`);
 r = await as('A', `select place_bid(10611, 900000)`); ok('outdated terms block bidding', r.error?.includes('terms_outdated'), r.error);
-await c.query(`update profiles set terms_version='2026-11-17' where id='${U.A}'`);
+await c.query(`update profiles set terms_version='2026-12-02' where id='${U.A}'`);
 r = await as('A', `update profiles set terms_version='x' where id='${U.A}'`); ok('members cannot set terms version themselves', r.error?.includes('protected_field'), r.error);
 
 // ---------- seller agency agreement, publish gate, seller can't bid ----------
 const S = '55555555-5555-5555-5555-555555555555';
 U.S = S;
 await c.query(`insert into auth.users (id,email) values ('${S}','seller@x.au')`);
-await c.query(`update profiles set details_done=true, first_name='Sam', last_name='Seller', mobile='0499999999', mobile_verified=true, id_status='verified', terms_version='2026-11-17', payment_method_id='pm_s' where id='${S}'`);
+await c.query(`update profiles set details_done=true, first_name='Sam', last_name='Seller', mobile='0499999999', mobile_verified=true, id_status='verified', terms_version='2026-12-02', payment_method_id='pm_s' where id='${S}'`);
 r = await as('ADM', `insert into lots (status,title,ends_at,start_price) values ('draft','Seller car', now()+interval '2 days', 500) returning id`); const SL = r.rows?.[0]?.id;
 await as('ADM', `insert into lot_private (lot_id, seller_phone, seller_email) values (${SL}, '0499 999 999', 'seller@x.au')`);
 r = await as('ADM', `update lots set status='live' where id=${SL}`); ok('cannot publish before the seller signs', r.error?.includes('not_ready'), r.error);
@@ -891,7 +902,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('fees: a fee change never applies to a vehicle already live', Number(r.rows?.[0]?.t) === Number(before) && Number(r.rows[0].n) > Number(before), JSON.stringify(r.rows));
   r = await as('service', `select create_invoice(10980, '${U.B}', 10000, 'auction') id`); const FI = r.rows?.[0]?.id;
   r = await as('service', `select total from invoices where id = '${FI}'`); ok('fees: the invoice uses the fees locked on the vehicle', Number(r.rows?.[0]?.total) === Number(before), JSON.stringify(r.rows));
-  r = await as('service', `select terms_version from invoices where id = '${FI}'`); ok('terms: each invoice records the terms version the buyer accepted', r.rows?.[0]?.terms_version === '2026-11-17', JSON.stringify(r.rows));
+  r = await as('service', `select terms_version from invoices where id = '${FI}'`); ok('terms: each invoice records the terms version the buyer accepted', r.rows?.[0]?.terms_version === '2026-12-02', JSON.stringify(r.rows));
   await c.query(`insert into lots (id, status, title, start_price, ends_at) values (10981, 'live', 'New fees ute', 1000, now() + interval '3 days')`);
   r = await as('service', `select (fees->>'premium_rate')::numeric p from lots where id = 10981`); ok('fees: vehicles listed after the change get the new fees', Number(r.rows?.[0]?.p) === 0.02);
   await c.query(`update settings set value = value || '{"premium_rate": 0.015}' where key = 'fees'`);
@@ -1137,8 +1148,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 {
   await c.query(`update settings set value = value || '{"pay_mode": "deposit", "deposit_rate": 0.10, "deposit_min": 500, "deposit_cap": 5000}' where key = 'fees'`);
   await c.query(`insert into auth.users (id,email) values ('${U.C}','c@x.au'),('${U.D}','d@x.au')`);
-  await c.query(`update profiles set details_done=true, first_name='Cal', last_name='Cole', mobile='0433333333', mobile_verified=true, id_status='verified', terms_version='2026-11-17' where id = '${U.C}'`);
-  await c.query(`update profiles set details_done=true, first_name='Dee', last_name='Dunn', mobile='0444444444', mobile_verified=true, id_status='verified', terms_version='2026-11-17' where id = '${U.D}'`);
+  await c.query(`update profiles set details_done=true, first_name='Cal', last_name='Cole', mobile='0433333333', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id = '${U.C}'`);
+  await c.query(`update profiles set details_done=true, first_name='Dee', last_name='Dunn', mobile='0444444444', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id = '${U.D}'`);
   await c.query(`insert into lots (id, status, title, start_price, ends_at, buy_now_price) values
     (20001, 'live', 'Deposit ute one', 1000, now() + interval '3 days', null),
     (20002, 'live', 'Deposit ute two', 1000, now() + interval '3 days', null),
@@ -1237,8 +1248,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   Object.assign(U, { E: 'e0e0e0e0-0000-4000-8000-00000000000e', F: 'f0f0f0f0-0000-4000-8000-00000000000f', G: '9a9a9a9a-0000-4000-8000-00000000009a', H: 'abababab-0000-4000-8000-0000000000ab' });
   await c.query(`update settings set value = value || '{"pay_mode": "transfer"}' where key = 'fees'`);
   await c.query(`insert into auth.users (id,email) values ('${U.E}','e@x.au'),('${U.F}','f@x.au'),('${U.H}','h@x.au')`);
-  await c.query(`update profiles set details_done=true, first_name='Eve', last_name='Elder', dob='1990-05-01', mobile='0455555555', mobile_verified=true, id_status='verified', terms_version='2026-11-17' where id='${U.E}'`);
-  await c.query(`update profiles set details_done=true, first_name='Fay', last_name='Ford', dob='1985-02-02', mobile='0466666666', mobile_verified=true, id_status='verified', terms_version='2026-11-17' where id='${U.F}'`);
+  await c.query(`update profiles set details_done=true, first_name='Eve', last_name='Elder', dob='1990-05-01', mobile='0455555555', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id='${U.E}'`);
+  await c.query(`update profiles set details_done=true, first_name='Fay', last_name='Ford', dob='1985-02-02', mobile='0466666666', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id='${U.F}'`);
   await c.query(`insert into lots (id, status, title, start_price, ends_at, buy_now_price) values
     (20011, 'live', 'Transfer ute', 1000, now() + interval '3 days', null),
     (20012, 'live', 'Transfer van', 1000, now() + interval '3 days', 40000),
@@ -1269,13 +1280,13 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // ... and can't come back with a new account
   await c.query(`insert into auth.users (id,email) values ('${U.G}','eve.again@x.au')`);
-  await c.query(`update profiles set details_done=true, first_name='EVE', last_name='elder', dob='1990-05-01', mobile='0499990000', mobile_verified=true, terms_version='2026-11-17' where id='${U.G}'`);
+  await c.query(`update profiles set details_done=true, first_name='EVE', last_name='elder', dob='1990-05-01', mobile='0499990000', mobile_verified=true, terms_version='2026-12-02' where id='${U.G}'`);
   r = await as('service', `select suspended from profiles where id = '${U.G}'`); ok('ban: a new account is fine until it verifies an ID', r.rows?.[0]?.suspended === false);
   await c.query(`update profiles set id_status='verified' where id='${U.G}'`);
   r = await as('service', `select suspended, suspended_reason from profiles where id = '${U.G}'`);
   ok('ban: the same person verifying a new account is suspended (case and spacing ignored)', r.rows?.[0]?.suspended === true && r.rows[0].suspended_reason.startsWith('Matches an account closed for'), JSON.stringify(r.rows));
   r = await as('G', `select place_bid(20013, 9000) r`); ok('ban: and can\'t bid', r.error?.includes('account_suspended'), r.error);
-  await c.query(`update profiles set details_done=true, first_name='Hal', last_name='Hart', dob='1970-01-01', mobile='+61 455 555 555', id_status='verified', terms_version='2026-11-17' where id='${U.H}'`);
+  await c.query(`update profiles set details_done=true, first_name='Hal', last_name='Hart', dob='1970-01-01', mobile='+61 455 555 555', id_status='verified', terms_version='2026-12-02' where id='${U.H}'`);
   r = await as('service', `select suspended from profiles where id = '${U.H}'`); ok('ban: not yet: the mobile is only checked once it is verified', r.rows?.[0]?.suspended === false);
   await c.query(`update profiles set mobile_verified = true where id='${U.H}'`);
   r = await as('service', `select suspended from profiles where id = '${U.H}'`); ok('ban: the banned mobile, written another way, verified on a new account', r.rows?.[0]?.suspended === true);
@@ -1569,7 +1580,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('B', `select place_bid(${order[0]}, 3000)`); ok("live: no bid in the room until the auction's conditions are accepted", r.error?.includes('enter_first'), r.error);
   r = await as('anon', `select enter_sale(${SA})`); ok('live: only members accept the conditions', !!r.error);
   r = await as('B', `select enter_sale(${SA}) t`); ok('live: B accepts the conditions on entering the room', !!r.rows?.[0]?.t, r.error);
-  r = await as('service', `select terms_version from sale_entries where sale_id = ${SA} and user_id = '${U.B}'`); ok('live: recorded with the version of the terms', r.rows?.[0]?.terms_version === '2026-11-17', JSON.stringify(r.rows));
+  r = await as('service', `select terms_version from sale_entries where sale_id = ${SA} and user_id = '${U.B}'`); ok('live: recorded with the version of the terms', r.rows?.[0]?.terms_version === '2026-12-02', JSON.stringify(r.rows));
   r = await as('A', `select count(*)::int n from sale_entries`); ok("live: members see only their own entries", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
   r = await as('B', `insert into sale_entries (sale_id, user_id) values (${SA}, '${U.A}')`); ok('live: entries are written only by enter_sale', !!r.error);
   r = await as('B', `select place_bid(${order[0]}, 3000) r`); ok('live: an online bid in the last seconds', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r));
@@ -1706,7 +1717,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select live_only() x`); ok('live only: the switch is on, and anyone can read it', r.rows?.[0]?.x === true, r.error);
   U.X = '7e7e7e7e-0000-4000-8000-00000000007e';
   await c.query(`insert into auth.users (id, email) values ('${U.X}', 'xan@x.au')`);
-  await c.query(`update profiles set details_done=true, first_name='Xan', last_name='Xavier', dob='1981-03-03', mobile='0477777001', mobile_verified=true, id_status='verified', terms_version='2026-11-17' where id='${U.X}'`);
+  await c.query(`update profiles set details_done=true, first_name='Xan', last_name='Xavier', dob='1981-03-03', mobile='0477777001', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id='${U.X}'`);
   await c.query(`update settings set value = value || '{"require_checks": false}' where key = 'selling'`);
   r = await as('ADM', `insert into sales (slug, title, published, mode, starts_at, lot_seconds, extend_seconds, auctioneer) values ('lo-thursday', 'Thursday night live', true, 'live', now() + interval '2 days', 30, 15, 'Pat Gavel') returning id`);
   const LS = r.rows?.[0]?.id; ok('live only: staff create a live auction', !!LS, r.error);
@@ -2062,7 +2073,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select l.status, l.sold_via, l.winner_id, l.sold_price, i.sold_via iv, i.price, o.status os, o.signed_name, o.terms_version, o.invoice_id = i.id same
     from lots l join invoices i on i.lot_id = l.id join second_chance_offers o on o.lot_id = l.id where l.id = ${AA.QLD}`);
   ok('after: the vehicle is sold after the auction, the invoice made, the signature and terms version kept', r.rows?.[0]?.status === 'sold' && r.rows[0].sold_via === 'after_auction' && r.rows[0].winner_id === U.A
-    && Number(r.rows[0].sold_price) === 8250 && r.rows[0].iv === 'after_auction' && r.rows[0].os === 'accepted' && r.rows[0].signed_name === 'amy ash' && r.rows[0].terms_version === '2026-11-17' && r.rows[0].same, JSON.stringify(r.rows));
+    && Number(r.rows[0].sold_price) === 8250 && r.rows[0].iv === 'after_auction' && r.rows[0].os === 'accepted' && r.rows[0].signed_name === 'amy ash' && r.rows[0].terms_version === '2026-12-02' && r.rows[0].same, JSON.stringify(r.rows));
   r = await as('service', `select status from lots where relisted_from = ${AA.QLD}`); ok('after: its relist for the next auction is cancelled', r.rows?.length === 1 && r.rows[0].status === 'cancelled', JSON.stringify(r.rows));
   await as('service', `select queue_status_notices()`);
   r = await as('service', `select (select body from outbox where dedupe_key like 'seller-sold:${AA.QLD}%' limit 1) s, (select body from notifications where user_id = '${U.B}' and title = 'The Brisbane ute has sold') b`);
@@ -2296,7 +2307,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const VW = r.rows?.[0]?.v?.id, VREF = r.rows?.[0]?.v?.ref; ok('viewing: a verified member asks for a time', !!VW && /^VW-/.test(VREF || ''), r.error);
   r = await as('service', `select ack_text, ack_version, ack_at, address_sent_at, viewing_ack_text() t from viewings where id = '${VW}'`);
   const ackTs = (fs.readFileSync(ROOT + '/src/lib/viewings.ts', 'utf8').match(/export const viewingAck = \(days: number\) =>\s*`([^`]+)`/) || [])[1]?.replace('${days}', '90');
-  ok('viewing: what they agreed to is kept word for word, with the terms version and the time', r.rows?.[0]?.ack_text === r.rows[0].t && r.rows[0].ack_version === '2026-11-17' && !!r.rows[0].ack_at && r.rows[0].address_sent_at === null, JSON.stringify(r.rows));
+  ok('viewing: what they agreed to is kept word for word, with the terms version and the time', r.rows?.[0]?.ack_text === r.rows[0].t && r.rows[0].ack_version === '2026-12-02' && !!r.rows[0].ack_at && r.rows[0].address_sent_at === null, JSON.stringify(r.rows));
   ok('viewing: the agreement names us, the 90 days, the premium, the address and the owner being told', /Super Trucker/.test(r.rows[0].t) && /within 90 days after/.test(r.rows[0].t) && /buyer's premium/.test(r.rows[0].t)
     && /won't share it/.test(r.rows[0].t) && /gives the owner my name/.test(r.rows[0].t) && /no road test/.test(r.rows[0].t), r.rows[0].t);
   ok('viewing: the website shows the same words the database records', ackTs === r.rows[0].t, JSON.stringify([ackTs, r.rows[0].t]));
@@ -2337,7 +2348,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('mechanic: a verified member books our mechanic, at the set fee', !!MI && /^IN-/.test(MREF || '') && Number(r.rows[0].v.fee) === 495, JSON.stringify(r.rows || r.error));
   r = await as('service', `select ack_text, ack_version, inspection_ack_text(495) t, fee from mechanic_inspections where id = '${MI}'`);
   const mackTs = (fs.readFileSync(ROOT + '/src/lib/inspections.ts', 'utf8').match(/export const inspectionAck = \(fee: number\) =>\s*`([^`]+)`/) || [])[1]?.replace('${feeText(fee)}', '495');
-  ok('mechanic: what they agreed to is kept word for word, with the terms version', r.rows?.[0]?.ack_text === r.rows[0].t && r.rows[0].ack_version === '2026-11-17' && Number(r.rows[0].fee) === 495, JSON.stringify(r.rows));
+  ok('mechanic: what they agreed to is kept word for word, with the terms version', r.rows?.[0]?.ack_text === r.rows[0].t && r.rows[0].ack_version === '2026-12-02' && Number(r.rows[0].fee) === 495, JSON.stringify(r.rows));
   ok('mechanic: the agreement says no road test, an opinion on the day, the owner is told, faults go on the listing, and the refund rule',
     /no road test/.test(r.rows[0].t) && /opinion on the day/.test(r.rows[0].t) && /owner is told what the mechanic finds/.test(r.rows[0].t)
     && /added to the listing for every bidder/.test(r.rows[0].t) && /full refund until 24 hours before/.test(r.rows[0].t) && /\$495 including GST/.test(r.rows[0].t), r.rows[0].t);
@@ -2555,7 +2566,241 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok("appointment: an appointment that has ended can't be countersigned", r.error?.includes('already countersigned') || r.error?.includes('already ended'), r.error);
 }
 
-// ---------- the seed as it really runs (live-only on): its sample vehicles wait in a sample live auction ----------
+// ---------- The weekly auction, Truck Dealers Australia's fees, a card on file and a hold when you win (migration 40) ----------
+{
+  await c.query(`update settings set value = $1::jsonb where key = 'fees'`, [JSON.stringify(WEEKLY_REAL.f)]);
+  await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true,
+    weekly: { ...WEEKLY_REAL.a.weekly, auctioneer: 'Pat Gavel' } })]);
+  await c.query(`update settings set value = value || $1::jsonb where key = 'selling'`, [JSON.stringify({ ...NEW_WAY, states: ['QLD'], require_checks: true })]);
+  ok('weekly: the migration sets the weekly auction, the tiered premium, the $300 admin fee before GST, the card hold and 3 business days to pay',
+    WEEKLY_REAL.a.format === 'weekly' && Number(WEEKLY_REAL.a.payment_days) === 3 && WEEKLY_REAL.a.live_only === true
+    && Number(WEEKLY_REAL.f.premium_rate) === 0.135 && Number(WEEKLY_REAL.f.premium_rate_high) === 0.099 && Number(WEEKLY_REAL.f.premium_tier) === 40000
+    && Number(WEEKLY_REAL.f.admin_fee) === 300 && WEEKLY_REAL.f.admin_gst === true && Number(WEEKLY_REAL.f.premium_min) === 0 && WEEKLY_REAL.f.pay_mode === 'hold'
+    && Number(WEEKLY_REAL.f.hold_amount) === 1000 && Number(WEEKLY_REAL.f.hold_high) === 5000 && Number(WEEKLY_REAL.f.hold_high_from) === 100000 && WEEKLY_REAL.f.benchmark === undefined,
+    JSON.stringify(WEEKLY_REAL));
+  let r = await as('anon', `select weekly_format() w, live_only() l`); ok('weekly: the format is the weekly auction, still sold only under the hammer', r.rows?.[0]?.w === true && r.rows[0].l === true, r.error);
+
+  // the weekly auctions themselves
+  await c.query(`delete from sales where weekly`);
+  r = await as('service', `select ensure_weekly_sales(3) n`); const made = Number(r.rows?.[0]?.n);
+  r = await as('service', `select id, slug, title, intro, starts_at, closes_at, auctioneer, published, mode,
+      extract(isodow from starts_at at time zone 'Australia/Brisbane')::int od, to_char(starts_at at time zone 'Australia/Brisbane', 'HH24:MI') ot,
+      extract(isodow from closes_at at time zone 'Australia/Brisbane')::int cd, to_char(closes_at at time zone 'Australia/Brisbane', 'HH24:MI') ct from sales where weekly order by closes_at`);
+  const W = r.rows || [];
+  ok("weekly: the coming weeks' auctions, open Monday 11am, closing Thursday 8pm, Brisbane time", made >= 3 && W.length === made
+    && W.every((x) => x.od === 1 && x.ot === '11:00' && x.cd === 4 && x.ct === '20:00' && x.mode === 'timed' && x.published && new Date(x.closes_at) > new Date() && x.auctioneer === 'Pat Gavel'), JSON.stringify(W));
+  ok('weekly: each named for the day it closes, saying when bidding opens and closes', /^Weekly auction, closes Thursday \d{1,2} [A-Z][a-z]+ \d{4}$/.test(W[0]?.title || '')
+    && /^Bidding opens Monday \d{1,2} [A-Z][a-z]+ at 11am and closes Thursday \d{1,2} [A-Z][a-z]+ from 8pm, Brisbane time\. A late bid extends the close\.$/.test(W[0]?.intro || ''), JSON.stringify(W[0]));
+  r = await as('service', `select ensure_weekly_sales(3) n`); ok('weekly: made once (running it again adds nothing)', Number(r.rows?.[0]?.n) === 0, JSON.stringify(r.rows));
+  r = await as('A', `select ensure_weekly_sales(3)`); ok('weekly: only the clock makes them', !!r.error, r.error);
+  await c.query(`update settings set value = value || '{"format": "live"}' where key = 'auction'`);
+  r = await as('service', `select ensure_weekly_sales(6) n`); ok('weekly: none are made in the live format', Number(r.rows?.[0]?.n) === 0, JSON.stringify(r.rows));
+  await c.query(`update settings set value = value || '{"format": "weekly"}' where key = 'auction'`);
+  const NEXT = W.find((x) => new Date(x.starts_at) - Date.now() > 864e5);   // next week's, not open yet
+  r = await as('ADM', `insert into sales (slug, title, published, mode, starts_at, closes_at, auctioneer) values
+      ('wk-open', 'Open now', true, 'timed', now() - interval '1 day', now() + interval '3 days', 'Pat Gavel'),
+      ('wk-soon', 'Closes soon', true, 'timed', now() - interval '3 days', now() + interval '12 hours', 'Pat Gavel'),
+      ('wk-other', 'Another week', true, 'timed', now() + interval '6 days', now() + interval '9 days', 'Pat Gavel') returning id, slug`);
+  const SALE = Object.fromEntries((r.rows || []).map((x) => [x.slug, Number(x.id)]));
+  ok('weekly: staff can add a timed auction with its own open and close', Object.keys(SALE).length === 3, r.error);
+
+  const mkw = async (sale, o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
+        vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, gvm_kg, plates_note, sale_id, odometer)
+      values (${id}, 'draft', '2015 Hino 500 Tipper', 'trucks', 'tipper', 2015, 'Hino', '500', 'QLD', 'Rocklea', '4106', ${o.start ?? 5000}, now() + interval '30 days', 'unregistered', 'auction', '${U.S}',
+        'JHDFG8JLMXX${String(id).padStart(6, '0')}', now(), 'none', 'drives', false, listing_check_keys(), 16000, 'Registration expired in March, plates handed in', ${sale}, 300000)`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address) values (${id}, ${o.reserve === undefined ? 'null' : o.reserve}, now(), '12 Sample Street, Rocklea QLD 4106')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, signed_at, fees, disclosures, appointment, countersigned_at, copy_sent_at) values (${id}, '${U.S}', 'test', 'Sam Seller', now() - interval '2 days', '{}', '{}', '{"title":"test"}', now(), now())`);
+    return id;
+  };
+  const pub = (id) => as('ADM', `update lots set status = 'live' where id = ${id} returning status`);
+
+  // a truck in a weekly auction takes its times from it
+  const N = (await c.query(`select id, starts_at, closes_at from sales where slug = $1`, [NEXT.slug])).rows[0];
+  const L1 = await mkw(N.id);
+  r = await as('service', `select starts_at, ends_at, live_state, sale_order from lots where id = ${L1}`);
+  ok('weekly: a truck put into a weekly auction opens and closes with it', new Date(r.rows?.[0]?.starts_at).getTime() === new Date(N.starts_at).getTime()
+    && new Date(r.rows[0].ends_at).getTime() === new Date(N.closes_at).getTime() && r.rows[0].live_state === null && Number(r.rows[0].sale_order) >= 1, JSON.stringify(r.rows));
+  r = await pub(L1); ok('weekly: it goes live without an estimate (optional in the weekly format)', r.rows?.[0]?.status === 'live', r.error);
+  const LE = await mkw(N.id);
+  await c.query(`update lots set estimate_low = 20000, estimate_high = 24000 where id = ${LE}`);
+  r = await pub(LE); ok('weekly: an estimate that is shown needs its grounds on file (Terms s 3)', r.error?.includes('what the estimate is based on'), r.error);
+  await c.query(`update lot_private set estimate_basis = 'Three Hino 500 tippers sold this year for $21,000 to $25,000' where lot_id = ${LE}`);
+  r = await pub(LE); ok('weekly: with its grounds, it goes live showing the estimate', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('service', `select fees->>'premium_rate' a, fees->>'premium_rate_high' b, fees->>'premium_tier' t, fees->>'admin_fee' f, fees->>'admin_gst' g, fees ? 'benchmark' bm from lots where id = ${L1}`);
+  ok("weekly: Truck Dealers Australia's fees are locked on it when it goes live", Number(r.rows?.[0]?.a) === 0.135 && Number(r.rows[0].b) === 0.099 && Number(r.rows[0].t) === 40000
+    && Number(r.rows[0].f) === 300 && r.rows[0].g === 'true' && r.rows[0].bm === false, JSON.stringify(r.rows));
+  r = await as('A', `select place_bid(${L1}, 9000) r`); ok("weekly: no bids before the auction opens on Monday", !!r.error && !r.rows?.[0]?.r?.status, JSON.stringify(r.rows || r.error));
+  const L2 = await mkw(SALE['wk-soon']);
+  r = await pub(L2); ok('weekly: not into an auction that closes within a day', r.error?.includes('closes within a day'), r.error);
+  await c.query(`update sales set auctioneer = null where id = ${SALE['wk-open']}`);
+  const L3 = await mkw(SALE['wk-open'], { start: 9000, reserve: 10000 });
+  r = await pub(L3); ok("weekly: not until the auction's auctioneer is named (it shows on the listing all auction)", r.error?.includes('name the auctioneer'), r.error);
+  await c.query(`update sales set auctioneer = 'Pat Gavel' where id = ${SALE['wk-open']}`);
+  r = await pub(L3); ok('weekly: with the auctioneer named, it goes live', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('ADM', `insert into sales (slug, title, published, mode, starts_at, auctioneer) values ('wk-live', 'Live one', true, 'live', now() + interval '4 days', 'Pat Gavel') returning id`);
+  const LIVE = Number(r.rows?.[0]?.id);
+  const L4 = await mkw(LIVE);
+  r = await pub(L4); ok('weekly: in the weekly format a truck goes into a weekly auction, not a live one', r.error?.includes('choose the weekly auction'), r.error);
+
+  // next bid meets reserve (the reserve itself never shows)
+  r = await as('service', `select reserve_near from lots where id = ${L3}`); ok('reserve: no sign while the opening bid is under the reserve', r.rows?.[0]?.reserve_near === false, JSON.stringify(r.rows));
+  r = await as('A', `select place_bid(${L3}, 9800) r`); ok('weekly: a card on file and a verified ID: A bids', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select current_bid, reserve_near from lots where id = ${L3}`); ok('reserve: still under after the first bid', r.rows?.[0]?.reserve_near === false, JSON.stringify(r.rows));
+  r = await as('B', `select place_bid(${L3}, 9900) r`);
+  r = await as('service', `select current_bid, reserve_met, reserve_near, lot_live_payload(lots) p from lots where id = ${L3}`);
+  ok('reserve: "next bid meets reserve" when the next bid would reach it', Number(r.rows?.[0]?.current_bid) === 9900 && r.rows[0].reserve_met === false && r.rows[0].reserve_near === true
+    && r.rows[0].p.reserve_near === true && !('reserve_price' in r.rows[0].p), JSON.stringify(r.rows));
+  const L6 = await mkw(SALE['wk-open'], { start: 9000, reserve: 10000 }); await pub(L6);
+  r = await as('service', `select reserve_near from lots where id = ${L6}`); const n6 = r.rows?.[0]?.reserve_near;
+  await c.query(`update lot_private set reserve_price = 9000 where lot_id = ${L6}`);
+  r = await as('service', `select reserve_near from lots where id = ${L6}`); ok('reserve: a lowered reserve recomputes the sign', n6 === false && r.rows?.[0]?.reserve_near === true, JSON.stringify([n6, r.rows]));
+  r = await as('ADM', `update lots set sale_id = ${SALE['wk-other']} where id = ${L3}`); ok("weekly: a truck with bids can't move to another auction", r.error?.includes('already has bids'), r.error);
+  // staff moving an auction's times: the trucks without bids follow it; those with bids move later (an extension), never earlier
+  const L5 = await mkw(SALE['wk-open']); await pub(L5);
+  await as('ADM', `update sales set closes_at = closes_at + interval '1 hour' where id = ${SALE['wk-open']}`);
+  const sameClose = async () => (await as('service', `select l.id, l.ends_at = s.closes_at same from lots l join sales s on s.id = l.sale_id where l.id in (${L3}, ${L5}) order by l.id`)).rows || [];
+  let sc = await sameClose();
+  ok("weekly: a later close moves every truck in the auction, with bids or without (an extension, Terms s 17)", sc.find((x) => Number(x.id) === L5)?.same === true && sc.find((x) => Number(x.id) === L3)?.same === true, JSON.stringify(sc));
+  await as('ADM', `update sales set closes_at = closes_at - interval '30 minutes' where id = ${SALE['wk-open']}`);
+  sc = await sameClose();
+  ok("weekly: an earlier close moves the trucks without bids, never one with bids", sc.find((x) => Number(x.id) === L5)?.same === true && sc.find((x) => Number(x.id) === L3)?.same === false, JSON.stringify(sc));
+
+  // a bid can be withdrawn until the auction closes (Sale of Goods Act 1896 (Qld) s 59), and a late withdrawal extends it
+  r = await as('B', `select withdraw_bid(${L3}) j`);
+  ok('weekly: a bidder can withdraw their bid until the auction closes', r.rows?.[0]?.j?.leader_changed === true, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set ends_at = now() + interval '3 minutes' where id = ${L3}`);
+  r = await as('A', `select withdraw_bid(${L3}) j`);
+  r = await as('service', `select ends_at > now() + interval '9 minutes' ext, bid_count from lots where id = ${L3}`);
+  ok('weekly: a withdrawal in the last minutes extends the close the way a late bid does', r.rows?.[0]?.ext === true && Number(r.rows[0].bid_count) === 0, JSON.stringify(r.rows));
+  await as('A', `select place_bid(${L3}, 9800)`);
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${L3}`);
+  r = await as('A', `select withdraw_bid(${L3})`); ok('weekly: not once it has closed', r.error?.includes('withdraw_closed'), r.error);
+
+  // the fees, Truck Dealers Australia's way
+  r = await as('service', `select price_breakdown_with(40000, f) a, price_breakdown_with(43000, f) b, price_breakdown_with(150000, f) c, price_breakdown_with(800, f) d from (select value f from settings where key = 'fees') s`);
+  const fa = r.rows?.[0]?.a || {}, fb = r.rows?.[0]?.b || {}, fc = r.rows?.[0]?.c || {}, fd = r.rows?.[0]?.d || {};
+  ok('fees: $40,000 pays 13.5% ($5,400) and the $300 admin fee, GST on both: $46,270 all-in', Number(fa.rate) === 0.135 && Number(fa.premium) === 5400 && Number(fa.gst) === 570 && Number(fa.admin_fee) === 300 && Number(fa.total) === 46270, JSON.stringify(fa));
+  ok("fees: $43,000 pays 9.9% of the whole bid: their own example, $47,557 before GST", Number(fb.rate) === 0.099 && Number(fb.premium) === 4257 && Number(fb.price) + Number(fb.premium) + Number(fb.admin_fee) === 47557
+    && Number(fb.gst) === 455.7 && Number(fb.total) === 48012.7, JSON.stringify(fb));
+  ok('fees: $150,000 pays 9.9%: $166,665 all-in', Number(fc.premium) === 14850 && Number(fc.total) === 166665, JSON.stringify(fc));
+  r = await as('service', `select price_breakdown_with(50000, value || '{"premium_rate_high": 0}') a, price_breakdown_with(50000, value - 'premium_tier') b from settings where key = 'fees'`);
+  ok('fees: a tier set to 0 or left empty means one rate for every price', Number(r.rows?.[0]?.a?.rate) === 0.135 && Number(r.rows[0].b.rate) === 0.135, JSON.stringify(r.rows));
+  ok('fees: no premium floor, all of it paid by transfer (the hold is not a payment)', Number(fd.premium) === 108 && Number(fd.total) === 1248.8 && Number(fd.balance_due) === 1248.8 && Number(fd.card_amount) === 0, JSON.stringify(fd));
+
+  // a listing locked before migration 40 keeps the fees it was locked with
+  const OLDL = await mkw(SALE['wk-open']); await pub(OLDL);
+  await c.query(`update lots set fees = '{"premium_rate": 0.06, "premium_min": 140, "admin_fee": 0, "transport": 0}' where id = ${OLDL}`);
+  r = await as('service', `select lot_price_breakdown(${OLDL}, 50000) b`);
+  ok('fees: a truck locked at 6% before the change still prices at 6% (no tiers, no admin fee)', Number(r.rows?.[0]?.b?.premium) === 3000 && Number(r.rows[0].b.total) === 53300 && Number(r.rows[0].b.admin_fee) === 0, JSON.stringify(r.rows));
+
+  // a card on file to bid
+  U.Y = 'e1e1e1e1-0000-4000-8000-0000000000e1';
+  await c.query(`insert into auth.users (id, email) values ('${U.Y}', 'y@x.au')`);
+  await c.query(`update profiles set details_done=true, first_name='Yas', last_name='York', dob='1988-08-08', mobile='0488888001', mobile_verified=true, id_status='verified', terms_version='2026-12-02' where id='${U.Y}'`);
+  r = await as('service', `select can_bid('${U.Y}') b`); ok('card: verified mobile and ID, but no card: not yet', r.rows?.[0]?.b === false, JSON.stringify(r.rows));
+  r = await as('Y', `select me() m`); ok("card: the member's page says a card is still needed", r.rows?.[0]?.m?.pay_mode === 'hold' && r.rows[0].m.payment_ok === false && r.rows[0].m.card_expired === false, JSON.stringify(r.rows?.[0]?.m && { pm: r.rows[0].m.pay_mode, ok: r.rows[0].m.payment_ok }));
+  r = await as('Y', `update profiles set payment_method_id = 'pm_fake' where id = '${U.Y}'`); ok("card: members can't put a card on their own profile", r.error?.includes('protected_field'), r.error);
+  r = await as('Y', `update profiles set card_funding = 'credit' where id = '${U.Y}'`); ok("card: or its details", r.error?.includes('protected_field'), r.error);
+  await c.query(`update profiles set payment_method_id = 'pm_y', card_brand = 'Visa', card_last4 = '4242', card_funding = 'debit', card_exp_month = 1, card_exp_year = 2020 where id = '${U.Y}'`);
+  r = await as('Y', `select can_bid('${U.Y}') b, me() m`); ok('card: an expired card is no good for a hold', r.rows?.[0]?.b === false && r.rows[0].m.card_expired === true && r.rows[0].m.payment_ok === false, JSON.stringify(r.rows?.[0]?.b));
+  await c.query(`update profiles set card_exp_year = extract(year from now())::int + 2 where id = '${U.Y}'`);
+  r = await as('Y', `select can_bid('${U.Y}') b, me() m`); ok('card: a credit or debit card in date: ready to bid', r.rows?.[0]?.b === true && r.rows[0].m.payment_ok === true, JSON.stringify(r.rows?.[0]?.b));
+
+  // the hold on the winner's card
+  const HL = [];
+  for (let k = 0; k < 6; k++) { const id = await mkw(SALE['wk-open']); await pub(id); HL.push(id); }
+  const inv = async (lot, price, who = 'B') => (await as('service', `select create_invoice(${lot}, '${U[who]}', ${price}, 'auction') i`)).rows?.[0]?.i;
+  const I1 = await inv(HL[0], 50000), I2 = await inv(HL[1], 120000), I3 = await inv(HL[2], 500), I4 = await inv(HL[3], 30000), I5 = await inv(HL[4], 20000), I6 = await inv(HL[5], 25000);
+  r = await as('service', `select i.id, i.due_at = business_days_from(i.created_at, 3) due3, i.total, h.amount, h.status, h.user_id from invoices i left join card_holds h on h.invoice_id = i.id
+    where i.id in ('${I1}','${I2}','${I3}') order by i.price`);
+  const byPrice = r.rows || [];
+  ok('hold: a win gets a hold to place: $1,000, $5,000 from $100,000, never more than the invoice', byPrice.length === 3 && byPrice[0].status === 'pending'
+    && Number(byPrice[0].amount) === Number(byPrice[0].total) && Number(byPrice[0].total) < 1000 && Number(byPrice[1].amount) === 1000 && Number(byPrice[2].amount) === 5000 && byPrice.every((x) => x.user_id === U.B), JSON.stringify(byPrice));
+  ok('hold: the balance is due in 3 business days', byPrice.every((x) => x.due3 === true), JSON.stringify(byPrice));
+  r = await as('service', `select bool_and(admin_gst) a from invoices where id in ('${I1}', '${I2}', '${I3}')`);
+  ok('invoice: the admin fee is recorded as before GST, so the tax invoice never counts its GST twice', r.rows?.[0]?.a === true, JSON.stringify(r.rows));
+  r = await as('B', `select invoice_id from card_holds`); ok('hold: the buyer sees their own holds', (r.rows || []).length === 6, JSON.stringify(r.rows || r.error));
+  r = await as('A', `select invoice_id from card_holds`); ok("hold: and nobody else's", (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('B', `update card_holds set status = 'released' where invoice_id = '${I1}'`); ok("hold: members can't change a hold", !!r.error, r.error);
+  r = await as('B', `select * from claim_card_holds(10, null)`); ok('hold: only the clock claims holds', !!r.error, r.error);
+  r = await as('service', `select * from claim_card_holds(20, null)`);
+  const cl = r.rows || [];
+  ok('hold: the clock claims each new hold to place, with the card to use', cl.length === 6 && cl.every((x) => x.action === 'place' && x.payment_method_id === 'pm_a' && x.invoice_ref), JSON.stringify(cl));
+  r = await as('service', `select count(*)::int n from claim_card_holds(20, null)`); ok('hold: a claimed hold is not handed out twice', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  const H = Object.fromEntries(cl.map((x) => [x.invoice_id, Number(x.hold_id)]));
+  r = await as('service', `select card_hold_done(${H[I1]}, 'place', true, 'pi_1') x`);
+  r = await as('service', `select status, stripe_pi, expires_at between now() + interval '4 days 17 hours' and now() + interval '4 days 19 hours' exp,
+      capture_after between now() + interval '4 days 15 hours' and now() + interval '4 days 17 hours' cap from card_holds where id = ${H[I1]}`);
+  ok("hold: placed; when the card company doesn't say how long it lasts, it's taken (if unpaid) 2 hours before a Visa hold we place would lapse (4 days 18 hours)",
+    r.rows?.[0]?.status === 'held' && r.rows[0].stripe_pi === 'pi_1' && r.rows[0].exp === true && r.rows[0].cap === true, JSON.stringify(r.rows));
+  await as('service', `select card_hold_done(${H[I3]}, 'place', false, null, 'Your card was declined.')`);
+  r = await as('service', `select status, failure from card_holds where id = ${H[I3]}`); ok('hold: a declined card is recorded', r.rows?.[0]?.status === 'failed' && /declined/.test(r.rows[0].failure), JSON.stringify(r.rows));
+  await as('service', `select card_hold_done(${H[I2]}, 'place', false, null, 'Stripe busy', true)`);
+  r = await as('service', `select action from claim_card_holds(20, null) where invoice_id = '${I2}'`); ok('hold: a hold Stripe was too busy for is tried again', r.rows?.[0]?.action === 'place', JSON.stringify(r.rows));
+  for (const i of [I2, I4, I5, I6]) await as('service', `select card_hold_done(${H[i]}, 'place', true, 'pi_${i.slice(0, 6)}', null, false, now() + interval '7 days')`);
+  r = await as('service', `select capture_after between now() + interval '5 days 23 hours' and now() + interval '6 days 1 hour' six from card_holds where id = ${H[I2]}`);
+  ok('hold: a 7-day hold (most cards) is taken, if still unpaid, 6 days after it was placed (settings hold_days)', r.rows?.[0]?.six === true, JSON.stringify(r.rows));
+  // paid in full: released
+  await as('service', `update invoices set status = 'paid' where id = '${I1}'`);
+  r = await as('service', `select action from claim_card_holds(20, '${I1}')`); ok('hold: paid in full, the hold is released', r.rows?.[0]?.action === 'release', JSON.stringify(r.rows));
+  await as('service', `select card_hold_done(${H[I1]}, 'release', true)`);
+  r = await as('service', `select status, released_at is not null r from card_holds where id = ${H[I1]}`); ok('hold: released', r.rows?.[0]?.status === 'released' && r.rows[0].r, JSON.stringify(r.rows));
+  // still unpaid when the hold is 6 days old: taken, and it comes off what's owed
+  await as('service', `update invoices set status = 'deposit_paid' where id in ('${I2}', '${I4}', '${I5}', '${I6}')`);
+  r = await as('service', `select count(*)::int n from claim_card_holds(20, '${I2}')`); ok('hold: not taken before 6 days', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  await c.query(`update card_holds set capture_after = now() - interval '1 minute' where id = ${H[I2]}`);
+  r = await as('service', `select action from claim_card_holds(20, '${I2}')`); ok('hold: unpaid after 6 days, the hold is taken', r.rows?.[0]?.action === 'capture', JSON.stringify(r.rows));
+  const before2 = Number((await c.query(`select balance_due from invoices where id = '${I2}'`)).rows[0].balance_due);
+  r = await as('service', `select card_hold_done(${H[I2]}, 'capture', true) x`);
+  const after2 = (await c.query(`select balance_due, hold_taken, status from invoices where id = '${I2}'`)).rows[0];
+  ok("hold: what's taken comes off the balance", r.rows?.[0]?.x?.applied === true && Number(after2.hold_taken) === 5000 && Number(after2.balance_due) === before2 - 5000 && after2.status === 'deposit_paid', JSON.stringify([r.rows, after2]));
+  // cancelled because the buyer didn't pay: taken and kept
+  await as('service', `update invoices set status = 'cancelled', cancel_reason = 'buyer_default' where id = '${I4}'`);
+  r = await as('service', `select action from claim_card_holds(20, '${I4}')`); ok("hold: a sale cancelled because the buyer didn't pay takes the hold", r.rows?.[0]?.action === 'capture', JSON.stringify(r.rows));
+  const before4 = Number((await c.query(`select balance_due from invoices where id = '${I4}'`)).rows[0].balance_due);
+  r = await as('service', `select card_hold_done(${H[I4]}, 'capture', true) x`);
+  const after4 = (await c.query(`select balance_due, hold_taken from invoices where id = '${I4}'`)).rows[0];
+  ok('hold: and keeps it (it is not applied to a sale that is cancelled)', r.rows?.[0]?.x?.kept === true && Number(after4.hold_taken) === 1000 && Number(after4.balance_due) === before4, JSON.stringify([r.rows, after4]));
+  // cancelled through no fault of the buyer: released if held, refunded if taken (and nothing until the reason is known)
+  await as('service', `update invoices set status = 'cancelled' where id = '${I5}'`);
+  r = await as('service', `select count(*)::int n from claim_card_holds(20, '${I5}')`); ok('hold: a cancelled sale with no reason yet is left alone', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  await as('service', `update invoices set cancel_reason = 'not_buyer_fault: title problem' where id = '${I5}'`);
+  r = await as('service', `select action from claim_card_holds(20, '${I5}')`); ok("hold: a sale cancelled through no fault of the buyer releases the hold", r.rows?.[0]?.action === 'release', JSON.stringify(r.rows));
+  await as('service', `select card_hold_done(${H[I5]}, 'release', true)`);
+  await c.query(`update card_holds set capture_after = now() - interval '1 minute' where id = ${H[I6]}`);
+  await as('service', `select action from claim_card_holds(20, '${I6}')`);
+  await as('service', `select card_hold_done(${H[I6]}, 'capture', true)`);
+  await as('service', `update invoices set status = 'cancelled', cancel_reason = 'not_buyer_fault: damaged before handover' where id = '${I6}'`);
+  r = await as('service', `select action from claim_card_holds(20, '${I6}')`); ok('hold: one already taken is refunded', r.rows?.[0]?.action === 'refund', JSON.stringify(r.rows));
+  await as('service', `select card_hold_done(${H[I6]}, 'refund', true)`);
+  r = await as('service', `select h.status, i.refunded_amount from card_holds h join invoices i on i.id = h.invoice_id where h.id = ${H[I6]}`);
+  ok('hold: refunded, and recorded on the invoice', r.rows?.[0]?.status === 'refunded' && Number(r.rows[0].refunded_amount) === 1000, JSON.stringify(r.rows));
+  // paid before the hold was placed: there's nothing to hold
+  const HL7 = await mkw(SALE['wk-open']); await pub(HL7);
+  const I7 = await inv(HL7, 15000);
+  await as('service', `update invoices set status = 'paid' where id = '${I7}'`);
+  r = await as('service', `select count(*)::int n from claim_card_holds(20, '${I7}')`);
+  const h7 = (await c.query(`select status from card_holds where invoice_id = '${I7}'`)).rows[0];
+  ok('hold: paid before it was placed, it is never placed', r.rows?.[0]?.n === 0 && h7?.status === 'cancelled', JSON.stringify([r.rows, h7]));
+  // only in the hold mode
+  await c.query(`update settings set value = value || '{"pay_mode": "transfer"}' where key = 'fees'`);
+  const HL8 = await mkw(SALE['wk-open']); await pub(HL8);
+  const I8 = await inv(HL8, 15000);
+  r = await as('service', `select count(*)::int n from card_holds where invoice_id = '${I8}'`); ok('hold: none when the money is taken another way', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  await c.query(`update settings set value = value || '{"pay_mode": "hold"}' where key = 'fees'`);
+
+  // passed in: back into the next weekly auction at least 2 days away
+  const PI = await mkw(SALE['wk-open']); await pub(PI);
+  await c.query(`update lots set status = 'passed' where id = ${PI}`);
+  r = await as('service', `select relist_auto(${PI}) x`);
+  const rx = r.rows?.[0]?.x || {};
+  r = await as('service', `select s.weekly, s.starts_at >= now() + interval '2 days' later, l.status from lots l join sales s on s.id = l.sale_id where l.id = ${Number(rx.lot) || 0}`);
+  ok('weekly: a truck passed in goes into a coming weekly auction (2 days away or more) as a draft', !!rx.lot && r.rows?.[0]?.weekly === true && r.rows[0].later === true && r.rows[0].status === 'draft', JSON.stringify([rx, r.rows]));
+}
+
+// ---------- the seed as it really runs (weekly auctions, migration 40): its sample vehicles are in the next weekly auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
   await sa.query('drop database if exists supertrucker_seedcheck'); await sa.query('create database supertrucker_seedcheck'); await sa.end();
@@ -2563,17 +2808,24 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await sc.query(fs.readFileSync(ROOT + '/tests/db/supabase_base.sql', 'utf8'));
   for (const f of fs.readdirSync(M + 'migrations').sort()) { await sc.query(fs.readFileSync(M + 'migrations/' + f, 'utf8')); }
   await sc.query(fs.readFileSync(M + 'seed.sql', 'utf8'));
-  let q = await sc.query(`select slug, mode, live_status, auctioneer, auto_advance, published, extract(isodow from starts_at at time zone 'Australia/Brisbane')::int dow,
-    to_char(starts_at at time zone 'Australia/Brisbane', 'HH24:MI') t, starts_at > now() + interval '1 day' later from sales`);
-  const sale = q.rows[0] || {};
-  ok('seed: a sample live auction, on a Thursday at 7pm (Brisbane), that the clock never runs by itself', q.rows.length === 1 && sale.slug === 'sample-live-auction' && sale.mode === 'live' && sale.live_status === 'scheduled'
-    && sale.auctioneer === 'Sample Auctioneer' && sale.auto_advance === false && sale.published && sale.dow === 4 && sale.t === '19:00' && sale.later, JSON.stringify(q.rows));
+  let q = await sc.query(`select s.id, slug, mode, weekly, auctioneer, published, starts_at, closes_at,
+    extract(isodow from starts_at at time zone 'Australia/Brisbane')::int odow, to_char(starts_at at time zone 'Australia/Brisbane', 'HH24:MI') ot,
+    extract(isodow from closes_at at time zone 'Australia/Brisbane')::int cdow, to_char(closes_at at time zone 'Australia/Brisbane', 'HH24:MI') ct,
+    closes_at > now() + interval '1 day' later, (select count(*)::int from lots where sale_id = s.id) n from sales s order by closes_at`);
+  const sale = q.rows.find((x) => x.n > 0) || {};
+  ok('seed: weekly auctions for the weeks ahead, each open Monday 11am to Thursday 8pm (Brisbane), and no live auction', q.rows.length >= 4
+    && q.rows.every((x) => x.weekly && x.mode === 'timed' && x.published && x.odow === 1 && x.ot === '11:00' && x.cdow === 4 && x.ct === '20:00' && /^weekly-\d{4}-\d{2}-\d{2}$/.test(x.slug)),
+    JSON.stringify(q.rows));
+  ok('seed: the sample trucks are in the first with a day of bidding left, named with a sample auctioneer', sale.later === true && sale.auctioneer === 'Sample Auctioneer'
+    && q.rows.filter((x) => x.n > 0).length === 1 && q.rows.filter((x) => x.later && new Date(x.closes_at) < new Date(sale.closes_at)).length === 0, JSON.stringify(q.rows));
   q = await sc.query(`select l.id, l.live_state, l.method, l.buy_now_price, l.estimate_low::int lo, l.estimate_high::int hi, p.reserve_price, char_length(coalesce(p.estimate_basis, '')) basis,
     l.registration, l.roadworthy_issued_on, roadworthy_needed(coalesce(l.rego_state, l.state), l.year, l.category, l.gvm_kg) cert, l.ends_at > now() future,
-    l.category, l.state, l.collect_from, l.depot_id, l.transport_fee, l.in_person_viewing, l.sale_order, l.fees->>'premium_rate' rate, l.fees->>'transport' tow, l.plates_note, p.seller_address
+    l.category, l.state, l.collect_from, l.depot_id, l.transport_fee, l.in_person_viewing, l.sale_order, l.fees->>'premium_rate' rate, l.fees->>'transport' tow, l.plates_note, p.seller_address,
+    l.fees->>'premium_rate_high' rate_high, l.fees->>'premium_tier' tier, l.fees->>'admin_fee' admin, l.fees->>'admin_gst' admin_gst, l.starts_at, l.ends_at
     from lots l join lot_private p on p.lot_id = l.id where l.status = 'live' order by l.sale_order`);
   const lots = q.rows;
-  ok('seed: every sample vehicle waits in it, with no Buy Now', lots.length === 6 && lots.every((x) => x.live_state === 'waiting' && x.method === 'auction' && x.buy_now_price === null && x.future), JSON.stringify(lots));
+  ok('seed: every sample truck is in it, timed to its open and close, with no Buy Now', lots.length === 6 && lots.every((x) => x.live_state === null && x.method === 'auction' && x.buy_now_price === null && x.future
+    && new Date(x.starts_at).getTime() === new Date(sale.starts_at).getTime() && new Date(x.ends_at).getTime() === new Date(sale.closes_at).getTime()), JSON.stringify(lots));
   ok('seed: each has an estimate within the rule, above the reserve, with its basis on file', lots.every((x) => x.lo > 0 && x.hi >= x.lo && x.hi <= Math.max(x.lo * 1.25, x.lo + 1000)
     && (x.reserve_price === null || Number(x.reserve_price) <= x.lo) && x.basis >= 20), JSON.stringify(lots));
   ok("seed: the seller's certificate where the state needs one to transfer the registration", lots.every((x) => (x.registration === 'registered' && x.cert) ? !!x.roadworthy_issued_on : x.roadworthy_issued_on === null), JSON.stringify(lots));
@@ -2583,7 +2835,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('seed: the site as it launches: Queensland only, our mobile mechanic on at $495', q.rows[0].s.join() === 'QLD' && q.rows[0].m === true && q.rows[0].f === 495, JSON.stringify(q.rows));
   ok('seed: collected from the seller: no depot, no tow in the premium, viewing by appointment, the address on file', lots.every((x) => x.collect_from === 'seller' && x.depot_id === null
     && Number(x.transport_fee || 0) === 0 && Number(x.tow) === 0 && x.in_person_viewing === true && !!x.seller_address), JSON.stringify(lots.map((x) => [x.id, x.collect_from, x.depot_id, x.transport_fee, x.tow, x.in_person_viewing])));
-  ok('seed: the premium is 6%', lots.every((x) => Number(x.rate) === 0.06), JSON.stringify(lots.map((x) => x.rate)));
+  ok("seed: Truck Dealers Australia's fees: 13.5% to $40,000, 9.9% above, and a $300 admin fee before GST", lots.every((x) => Number(x.rate) === 0.135 && Number(x.rate_high) === 0.099
+    && Number(x.tier) === 40000 && Number(x.admin) === 300 && x.admin_gst === 'true'), JSON.stringify(lots.map((x) => [x.rate, x.rate_high, x.tier, x.admin, x.admin_gst])));
+  q = await sc.query(`select value->>'pay_mode' pm, value->'benchmark' b from settings where key = 'fees'`);
+  ok('seed: a card hold to bid, and no market benchmark', q.rows[0]?.pm === 'hold' && q.rows[0].b === null, JSON.stringify(q.rows));
   q = await sc.query(`select configuration, gcm_kg, cab, suspension, engine_hp from lots where id = 10703`);
   ok('seed: the sample prime mover has its truck specifications', q.rows[0]?.configuration === '6x4' && q.rows[0].gcm_kg === 90000 && q.rows[0].cab === 'sleeper' && q.rows[0].suspension === 'air' && q.rows[0].engine_hp === 600, JSON.stringify(q.rows));
   ok('seed: the truck sold without plates says why', lots.filter((x) => x.registration === 'unregistered').every((x) => (x.plates_note || '').length > 10)

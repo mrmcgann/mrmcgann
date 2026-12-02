@@ -7,8 +7,10 @@ where they're kept (sections 15 to 18, and the changes marked "Super Trucker" in
 2026: Queensland first, then New South Wales and Western Australia (sections 5 and 18); our own mobile mechanic as the
 second way to inspect a truck (section 19); and the words when a truck is passed in below the reserve (section 1). On 20
 November 2026: the seller's appointment on Queensland's approved form, Form 9, with the 30-day written notice either side
-can give, and why Form 12 doesn't apply to our truck auctions (section 20). Each position below
-is built into the engine (the database), the wording (`src/content/legal.ts`, `src/lib/listing.ts` and friends), or
+can give, and why Form 12 doesn't apply to our truck auctions (section 20). On 2 December 2026: run the way Truck
+Dealers Australia runs its online auction, in Queensland, with what the law makes us keep: a weekly timed online
+auction, their buyer's premium and admin fee, and a credit or debit card on file with a hold on it when you win
+(section 21, and the changes marked "weekly" in sections 2 and 3). Each position below is built into the engine (the database), the wording (`src/content/legal.ts`, `src/lib/listing.ts` and friends), or
 both. If a rule changes in one place, change it in the other, and update this register.
 
 A lawyer gives the finished set a final read before launch (late February or early March 2027). That review is a
@@ -17,9 +19,12 @@ listed at the end.
 
 ## The model in one paragraph
 
-Super Trucker (a Queensland company) sells trucks for their owners, as their agent, in live online auctions conducted
-by a licensed auctioneer, at the fall of the hammer: to start, trucks only (settings `selling.categories`) kept in
-Queensland (`selling.states`), then New South Wales and Western Australia. Every listing has an auction estimate. A truck
+Super Trucker (a Queensland company) sells trucks for their owners, as their agent, in a weekly timed online auction
+conducted by a licensed auctioneer (the live room stays for special sales), at the fall of the hammer, which in the
+weekly auction is the close: to start, trucks only (settings `selling.categories`) kept in Queensland
+(`selling.states`), then New South Wales and Western Australia. Bidders verify their mobile and photo ID and save a
+credit or debit card; the winner's card carries a hold while they pay the whole price by bank transfer within 3
+business days (section 21). A listing may show an auction estimate, with its grounds on file. A truck
 passed in (or whose buyer didn't pay) goes into a later auction: trucks are never sold privately after the auction,
 because a goods vehicle is covered by the consumer guarantees at any price outside an auction (section 15). Super
 Trucker never gives a statutory warranty: none applies to an owner's truck sold at auction in any of the three states,
@@ -51,23 +56,23 @@ it (`lots.collect_from` 'depot'), and the sections that describe it stay for the
 
 | Position | Built in | Source |
 | --- | --- | --- |
-| Each lot is a separate contract, made at the fall of the hammer. | `close_one_lot` (sold only when the countdown ends or the auctioneer knocks it down); `admin_live_due` knocks it down only once the countdown has really run out, so a bid in the last seconds keeps it open | Sale of Goods Act 1923 (NSW) s 60(1)(a)-(b); Sale of Goods Act 1896 (Qld) s 59 and the other states' equivalents |
-| A bidder may retract a bid until the hammer falls: early bids can be withdrawn until the vehicle is offered, live bids until the countdown ends; the price is recalculated as if the bid was never made. | `withdraw_bid()`, `remove_bids_core()`; BidPanel and live room buttons; Terms s 6 | SGA (NSW) s 60(1)(b) ("any bidder may retract his or her bid") |
+| Each lot is a separate contract, made at the fall of the hammer. Weekly: the hammer falls when bidding on the truck closes, and a bid in the last 10 minutes moves the close to 10 minutes after it (section 21). | `close_one_lot` (sold only when the countdown ends or the auctioneer knocks it down); `admin_live_due` knocks it down only once the countdown has really run out, so a bid in the last seconds keeps it open; weekly: `close_due_lots` at `ends_at`, `bid_extends_auction` | Sale of Goods Act 1923 (NSW) s 60(1)(a)-(b); Sale of Goods Act 1896 (Qld) s 59 and the other states' equivalents |
+| A bidder may retract a bid until the hammer falls: early bids can be withdrawn until the vehicle is offered, live bids until the countdown ends; the price is recalculated as if the bid was never made. Weekly: until bidding on the truck closes, and a withdrawal in the last 10 minutes extends the close the way a late bid does, so the others can answer the lower price. | `withdraw_bid()` (weekly branch: migration 40), `remove_bids_core()`; BidPanel, watchlist and live room buttons; Terms s 6 | SGA (NSW) s 60(1)(b) ("any bidder may retract his or her bid"); SGA (Qld) s 59 |
 | No seller bids, and the auctioneer never bids for the seller (no vendor bids at all). | `bid_guard` (seller and their mobile blocked); no vendor-bid function exists; Terms s 6, agreement s 5 | SGA (NSW) s 60(1)(c)-(d); MDCA Regulation 2014 (Qld) s 29; CAV guidance (owner can't bid; dummy bidding banned) |
 | Only registered (verified) bidders can bid, and bidders are told so. | `bid_gate`; live room rules text | MDCA Regulation 2014 (Qld) s 28(2) |
-| The auctioneer's name is displayed for the whole auction; a live auction can't start without it. | `admin_live_start`, `live_sweep` (auctioneer required); live room pill | MDCA Regulation 2014 (Qld) s 12 |
+| The auctioneer's name is displayed for the whole auction; a live auction can't start without it. Weekly: a truck can't go live in an auction with no auctioneer named, and the name is on its listing and bid box while bidding is open. | `admin_live_start`, `live_sweep` (auctioneer required); live room pill; weekly: `lot_publish_check`, `ensure_weekly_sales` (settings `auction.weekly.auctioneer`), LotView, BidPanel | MDCA Regulation 2014 (Qld) s 12 |
 | Before bidding in the live room, every bidder reads the auction’s conditions (the key points of the Terms of Sale, in plain words, each linked to its section) and ticks to accept them; we record who accepted, when and which version of the terms, and a bid in the room isn’t taken without it. On the listing, every bid has its own confirm step with the as is, where is acknowledgement. | `src/lib/conditions.ts`; `enter_sale()`, `sale_entries`, `place_bid` (`enter_first`); BidConfirm; Terms s 6 | Terms that aren’t brought to a party’s notice before the contract is made don’t bind them: Oceanic Sun Line Special Shipping Co Inc v Fay (1988) 165 CLR 197; ACL s 24(3) (a term is transparent if it is in reasonably plain language, legible, presented clearly and readily available) |
 | The auction never starts before its published start time: bidders plan around it, and the Terms promise it. | `admin_live_start` refuses before `starts_at`; the clock (`live_sweep`) starts it then; Terms s 6 | Terms s 6 (the contract with registered bidders); ACL s 18 (misleading or deceptive conduct) |
-| The buyer's premium is agreed by the seller in writing, stated in every written advertisement for the auction, displayed to each person bidding online during the auction. | Seller agreement s 3; LotCard terms line, listing notice, live room terms line; Terms s 7 | MDCA Regulation 2014 (Qld) s 6; Qld "Buying at auction" |
+| The buyer's premium is agreed by the seller in writing, stated in every written advertisement for the auction, displayed to each person bidding online during the auction. Weekly: the tiered premium is stated with both rates and the tier, and the admin fee beside it (section 21). | Seller agreement s 3; LotCard terms line, listing notice, live room terms line, BidPanel (`premiumLabel`); Terms s 7; Form 9 Part 7 (`premiumWords`) | MDCA Regulation 2014 (Qld) s 6; Qld "Buying at auction" |
 | The reserve is recorded (the store book); the seller's instructions (lowering it) are followed and recorded. | `lot_private.reserve_price`, `seller_decisions` (lower_reserve/remove_reserve, via portal or admin) | MDCA Regulation 2014 (Qld) ss 14(2)(c), 24(1) |
 
 ## 3. The auction estimate
 
 | Position | Built in | Source |
 | --- | --- | --- |
-| An estimate is a representation about a future matter: it needs reasonable grounds, and without evidence of them it's taken to be misleading. So every estimate has a written basis on file (comparable sales, price guides, condition), with who wrote it and when. | `lot_private.estimate_basis/by/at`; publish check needs 20+ characters | ACL s 4(1)-(2) |
+| An estimate is a representation about a future matter: it needs reasonable grounds, and without evidence of them it's taken to be misleading. So every estimate has a written basis on file (comparable sales, price guides, condition), with who wrote it and when. Weekly: an estimate is optional, but one that's shown needs both ends and its basis. | `lot_private.estimate_basis/by/at`; publish check needs 20+ characters (weekly: when there's an estimate) | ACL s 4(1)-(2) |
 | The reserve is never above the low estimate (otherwise the estimate would mislead). The range is at most 25% wide (or $1,000), so it means something. | `reserve_within_estimate` / `estimate_above_reserve` triggers; `lots_estimate_range` check; `estimateProblem()` | ACL ss 4, 18, 29(1)(i) (false or misleading representations about price) |
-| A changed estimate on a listed vehicle is a correction: shown, bidders and watchers told, not offered for 24 hours. | `lot_corrections_log` (estimate fields), `live_advance` 24-hour hold | ACL s 18 |
+| A changed estimate on a listed vehicle is a correction: shown, bidders and watchers told, not offered for 24 hours (weekly: at least 24 hours of bidding left). | `lot_corrections_log` (estimate fields), `live_advance` 24-hour hold | ACL s 18 |
 | A vehicle passed in and relisted gets a fresh estimate with fresh grounds: the old one (which bidding didn't reach) isn't carried over. | `admin_relist` (estimate and its basis left out) | ACL s 4 |
 | The all-in amount is shown beside every estimate and bid, at least as prominently. | LotCard, BidPanel, live room, home page, compare, watchlist and the app's equivalents (same size and weight) | ACL s 48 (single price; s 48(5) prominence) |
 
@@ -193,8 +198,8 @@ Standard-form terms are tested for significant imbalance, legitimate interest an
 penalties from 9 November 2023 (small businesses: under 100 employees or $10 million turnover are protected too). The
 terms keep: an ACL carve-out; liability for our own negligence; no termination for any reason; notice before changes,
 never applied to a sale already made; reasons for suspension; a capped, proportionate deposit forfeit ("the deposit or
-nothing, never both", a genuine pre-estimate, never more than actual loss); and indemnities reduced where we caused the
-loss. Sources: ACL Part 2-3 (ss 23-28); ACCC "Unfair contract terms"; Paciocco v ANZ Banking Group [2016] HCA 28
+nothing, never both", a genuine pre-estimate, never more than actual loss), and the same for a card hold kept when a
+buyer doesn't pay (section 21); and indemnities reduced where we caused the loss. Sources: ACL Part 2-3 (ss 23-28); ACCC "Unfair contract terms"; Paciocco v ANZ Banking Group [2016] HCA 28
 (penalties: a sum is a penalty only if out of all proportion to the legitimate interest protected). `tests/unit/legal.test.mjs`
 checks these protections stay in.
 
@@ -385,6 +390,30 @@ Form 9.
 | Form 12 doesn't apply to our truck auctions. It carries two notices. The cooling-off statement must be given before a buyer signs (s 102), but it sits in the cooling-off division, which doesn't apply to sales by auction or to consignment sales for an owner who isn't a dealer (s 100(2)), and whose "used motor vehicle" excludes a commercial vehicle (s 98): a truck is built mainly for carrying or hauling goods. The statutory warranty notice is only for a warranted vehicle (Schedule 1 s 6), and a commercial vehicle or a vehicle sold on consignment for a non-licensee owner isn't one (Schedule 1 s 3). The Queensland government's summary ("whenever they sell a used vehicle") describes the usual dealer sale, not ours. Our Queensland listings still say "No cooling-off period—sale on consignment" near the price, and every buyer's paperwork says no cooling-off period and no statutory warranty apply (`buyerNotice()`). | `coolingOffSign` / `coolingOffAd`, `buyerNotice()`; never a statutory warranty (section 6) | MDCA Act ss 98 (definition of used motor vehicle, para (b)), 100(2)(a)-(b), 102; Schedule 1 ss 1 (commercial vehicle), 3 (warranted vehicle), 6; Motor Dealers and Chattel Auctioneers Regulation 2014 (Qld) s 9 |
 | Who must be "in charge": each place where the company carries on business needs an individual licensee in charge of it. "In charge" means the person personally supervises, manages or controls the business there. It doesn't mean being on site every hour: a licensee who runs the business from Brisbane and supervises the auctions while out meeting sellers is in charge. For a stretch when they can't supervise at all (a long holiday, an illness), the company asks Fair Trading to appoint a substitute licensee. | Launch list (below) | MDCA Act s 11 (meaning of in charge), ss 51-55 (substitute licensee; s 53 the chief executive's appointment) |
 
+## 21. The weekly online auction, Truck Dealers Australia's fees and the card hold (2 December 2026)
+
+Rory's decision: run the way Truck Dealers Australia (truckdealers.com.au) runs its online auction, in Queensland,
+selling owners' trucks for them: a weekly timed online auction (bidding opens Monday 11am and closes Thursday from 8pm,
+Brisbane time), their buyer's premium and admin fee, payment by bank transfer within 3 business days, and a credit or
+debit card on file with a hold on it when you win. Migration `20261202000040_weekly_auctions.sql` builds it; settings
+`auction.format` ('weekly', or 'live' for the live room) and `fees.pay_mode` ('hold') switch it. What we kept, and why:
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A weekly timed online auction is a sale by auction: the auctioneer is the owner's agent, conducting it electronically. So section 1 holds as it is: the quality guarantees don't apply, and nothing is sold after the auction. Each truck is its own lot and contract. | `weekly_format()`, `ensure_weekly_sales()` (the clock makes the coming weeks' auctions, named for the day they close), `sales.closes_at`/`weekly`; `lot_method_rules` and `lot_publish_check` give each truck its auction's times; Terms ss 1, 6 (`#t-weekly`) | ACL s 2 (definition of "sale by auction"); SGA (Qld) s 59 |
+| The hammer falls when bidding on a truck closes. A bid in the last 10 minutes moves that truck's close to 10 minutes after it, every time, so nobody wins by bidding in the last second. Staff can extend an auction (after an outage, Terms s 17): every truck still open moves later, and one with bids never earlier, and a truck whose bidding has closed is never reopened. | `close_due_lots`/`close_one_lot` at `ends_at`; `bid_extends_auction` (`auction.extend_minutes`); `sale_times_follow`; Terms ss 6, 17 | SGA (Qld) s 59 (a sale by auction is complete when the auctioneer announces it by the fall of the hammer "or in other customary manner"; until then a bidder may retract); Terms s 6 |
+| Bids stay retractable until the close, as in the live room (section 2): the price is worked out again without the bid, and a withdrawal in the last 10 minutes extends the close. | `withdraw_bid()` (weekly branch), `remove_bids_core()`; BidPanel and watchlist; Terms s 6 | SGA (Qld) s 59 |
+| Photo ID stays, before anyone bids, with a card besides: the auctioneer may register a bidder only on satisfactory evidence of identity, and that applies to an online auction too. | `can_bid` (verified mobile, verified ID, a card in date: `card_ok`); `bid_gate`; join step 4 is the card | MDCA Regulation 2014 (Qld) s 28(2), (4)(b) |
+| Their buyer's premium: 13.5% of a winning bid up to and including $40,000, or 9.9% of the whole bid above that (not just the part above), plus a $300 admin fee per truck, with GST on both. It's stated with both rates and the tier wherever the premium is (listings, the bid box, advertisements, the Terms with a worked example, Form 9), and it's in every all-in price. A truck listed before the change keeps the fees it was locked with. The "cheaper than every competitor" check (migration 35) is gone: we charge what they charge. | `price_breakdown_with()`, `lot_price_breakdown()` (the tier only from a lot's own fees once locked); TS `priceBreakdown`/`premiumRate`/`lotFees`; `premiumLabel()`; `{{PREMIUM_RATES}}`, `{{PREMIUM_EXAMPLE}}`, `{{ADMIN_FEE_PART}}`; `premiumWords()` | MDCA Regulation 2014 (Qld) s 6 (section 2); ACL s 48 (one all-in price, compulsory fees included) |
+| A credit or debit card to bid (not prepaid: it can't take a hold). Nothing is charged to bid and there's no surcharge. When you win we place a hold (an authorisation, not a payment) of $1,000, or $5,000 from a price of $100,000, never more than the invoice, and the whole price is paid by PayID or bank transfer within 3 business days. The hold is released when the payment clears. | `card_holds`, `invoice_card_hold`, `claim_card_holds` (claimed for 5 minutes), `card_hold_done`; `src/lib/holds.ts` (Stripe, manual capture, off session, an idempotency key for every call); `/api/stripe/card-saved` refuses prepaid cards; Terms ss 7, 8; Help | Contract (Terms s 8) |
+| A hold lasts only as long as the card scheme allows, and a hold we place (off session) on a Visa card lapses after 4 days 18 hours (most other cards: 7 days). So a hold still unpaid is taken 2 hours before Stripe says it lapses (or 6 days after it was placed, if sooner), and what's taken comes off what's owed; the rest stays due on the due date. Taken that way, it's a part-payment of the price, never an extra charge. | `card_hold_done(…, p_expires)` (`expires_at`, `capture_after`; unknown means the Visa window); holds.ts reads `capture_before`; the buyer is told the new balance; Terms s 8 | Stripe, "Place a hold on a payment method" (authorisation validity windows; Visa merchant-initiated holds shortened to 5 days from 14 April 2024) |
+| A buyer who doesn't pay loses the held amount when we cancel (taken then, if it wasn't already), half to the seller: the same capped, proportionate forfeit as the bidding deposit (section 10), "the held amount or nothing, never both". We don't charge their flat $5,000 cancellation fee: on a cheaper truck it would be out of all proportion to the loss, a penalty, and an unfair term in a standard form contract. A sale cancelled through no fault of the buyer releases the hold, or refunds what was taken. | admin `cancel-invoice` (`settleHoldNow`, the forfeit payout), `refund-cancel`; `claim_card_holds` leaves a cancelled sale alone until its reason is recorded; Terms s 11; seller agreement s 9 | Paciocco v Australia and New Zealand Banking Group Ltd [2016] HCA 28; ACL ss 23-25 |
+| A hold that's taken is money paid for the truck, so it's trust money like any other payment for it, and a refund of it goes back to the card. | `invoices.hold_taken`, `refunded_amount`; Terms s 8 | Agents Financial Administration Act 2014 (Qld) (trust money) |
+| The card is held by Stripe; we keep only its brand, last four digits, expiry and whether it's credit or debit, to show it and check it's in date. | `profiles.card_*` (members can't change them: `protect_profile_card`); Privacy policy | Privacy Act 1988 (Cth), APP 11 |
+| No Buy It Now: a goods vehicle carries the consumer guarantees at any price outside an auction (section 15), so offers and sales after the auction stay off too. | `live_only()` stays on, and now means "sold only under the hammer" | Section 15 |
+| "Next bid meets reserve", as their listings show it: a bid of the next amount would reach the reserve. The reserve itself never shows, and the sign is worked out again on every bid and every change to the reserve, so it's true when it's shown. | `lots.reserve_near` (`lot_reserve_near`, `lot_private_reserve_near`), sent with every price; BidPanel | ACL s 18 |
+| The estimate is optional in the weekly auction; one that's shown keeps every rule in section 3. | `lot_publish_check` (weekly branch), LotEditor | ACL s 4 |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document
@@ -399,7 +428,11 @@ says nothing takes away the protections of the buyer's or seller's own state.
   an auctioneer's licence under the Auction Sales Act 1973 (section 18). List only in states where they're held.
 - For the Queensland launch, only the Queensland licences are needed; New South Wales and Western Australia wait until
   theirs are held (switch them on in `selling.states`).
-- The licensed auctioneer, whose name goes on each live sale.
+- The licensed auctioneer, whose name goes on every weekly auction (Admin → Settings for the weeks ahead, or per auction
+  in Sales: nothing can be listed in an auction without one) and on each live sale.
+- Stripe, for the cards and holds (section 21): a live account with card payments on, its keys in the environment, and
+  where a hold that's taken ends up. It's money paid for the truck, so it goes into the trust account; Stripe pays it out
+  less its fee, so decide with the accountant how the fee is met without coming out of trust money.
 - The company's Queensland motor dealer licence number and expiry date, in Admin → Settings: every seller's appointment
   form (Form 9) prints them, and nobody can sign until they're there (section 20). The licensee in charge of the
   business (section 20: personally supervising it, not on site around the clock; a substitute licensee for long
@@ -426,6 +459,8 @@ says nothing takes away the protections of the buyer's or seller's own state.
   "use or permit" offence for unregistered vehicles (section 14).
 
 ## Sources
+
+- Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
 
 - Australian Consumer Law, Schedule 2 to the Competition and Consumer Act 2010 (Cth): https://classic.austlii.edu.au/au/legis/cth/consol_act/caca2010265/sch2.html
 - ACCC, consumer guarantees and auctions: https://www.accc.gov.au/node/231

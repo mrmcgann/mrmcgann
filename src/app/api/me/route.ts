@@ -15,6 +15,8 @@ export async function GET(req: Request) {
     missing: user ? missingSteps(profile) : [1, 2, 3, 4, 5],
     watched,
     config: { stripe: has.stripe && Boolean(env.stripePublishable), testMode: env.testMode, sms: has.twilioVerify, payId: payIdEnabled(), payMode: payMode(fees),
+      // the hold on a winner's card, as the settings have it (sign-up shows it before the card is added)
+      hold: { hold_amount: fees.hold_amount, hold_high: fees.hold_high, hold_high_from: fees.hold_high_from },
       bank: { name: env.bankName, bsb: env.bankBsb, account: env.bankAccount, payId: env.payId || null } },
   });
   res.headers.set("Cache-Control", "private, no-store");

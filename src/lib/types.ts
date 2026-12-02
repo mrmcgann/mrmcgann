@@ -49,6 +49,8 @@ export interface Lot {
   tyre_tread: string | null;
   has_reserve: boolean;
   reserve_met: boolean;
+  /** The next bid would reach the reserve (migration 40): shown as "Next bid meets reserve", never the reserve itself. */
+  reserve_near?: boolean;
   buy_now_price: number | null;
   start_price: number;
   current_bid: number;
@@ -177,6 +179,12 @@ export interface Profile {
   payment_method_id: string | null;
   card_brand: string | null;
   card_last4: string | null;
+  /** credit, debit (prepaid cards aren't taken), and its expiry: a hold needs a card in date. */
+  card_funding?: string | null;
+  card_exp_month?: number | null;
+  card_exp_year?: number | null;
+  /** from me(): a card is saved but past its expiry month */
+  card_expired?: boolean;
   id_status: "none" | "pending" | "verified" | "failed";
   role: "buyer" | "admin";
   suspended: boolean;
@@ -188,7 +196,7 @@ export interface Profile {
   deposit_ref?: string | null;
   bpay_crn?: string | null;
   // from me()
-  pay_mode?: "transfer" | "deposit" | "card";
+  pay_mode?: "transfer" | "deposit" | "card" | "hold";
   payment_ok?: boolean;
   deposit?: DepositSummary | null;
   watch_count?: number;
@@ -217,6 +225,8 @@ export interface Invoice {
   transport?: number;
   gst: number;
   admin_fee: number;
+  /** the admin fee is before GST, which is in gst with the premium's (migration 40); false: it includes its GST */
+  admin_gst?: boolean | null;
   subtotal: number;
   mode: "card" | "deposit";
   card_amount: number;
@@ -246,6 +256,24 @@ export interface Invoice {
   /** "bank": paid from the bidding deposit and by PayID or bank transfer (no card). */
   pay_method?: "card" | "bank";
   deposit_applied?: number;
+  /** A hold on the winner's card that was taken (migration 40): off the balance while unpaid, kept if they didn't pay. */
+  hold_taken?: number;
+}
+
+/** The hold on a winner's card (public.card_holds), as the buyer and staff see it. */
+export interface CardHold {
+  id: number;
+  invoice_id: string;
+  amount: number;
+  status: "pending" | "placing" | "held" | "failed" | "releasing" | "released" | "capturing" | "captured" | "refunding" | "refunded" | "cancelled";
+  failure?: string | null;
+  held_at?: string | null;
+  /** when the card company lets the hold go (a Visa hold we place: 4 days 18 hours; most others 7 days) */
+  expires_at?: string | null;
+  capture_after?: string | null;
+  captured_at?: string | null;
+  released_at?: string | null;
+  refunded_at?: string | null;
 }
 
 export interface Fees {
@@ -268,8 +296,21 @@ export interface Fees {
   withdrawal_fee?: number;
   late_interest_rate?: number;
   /** "deposit": bidders pay a refundable bidding deposit by PayID or bank transfer, and the price the same way (no cards).
-   *  "card": the old way (card on file, charged when they win). */
-  pay_mode?: "transfer" | "deposit" | "card";
+   *  "card": the old way (card on file, charged when they win).
+   *  "hold" (migration 40, like Truck Dealers Australia): a credit or debit card on file to bid; when they win, an amount is
+   *  held on it (hold_amount, or hold_high from hold_high_from) and the whole price is paid by PayID or bank transfer. */
+  pay_mode?: "transfer" | "deposit" | "card" | "hold";
+  /** A lower premium rate on a whole bid above premium_tier (13.5% up to and including $40,000, 9.9% above). */
+  premium_rate_high?: number;
+  premium_tier?: number;
+  /** The admin fee is before GST, and GST is added to it (migration 40). Absent on fees locked before. */
+  admin_gst?: boolean;
+  /** The hold on the winner's card (pay_mode "hold"): hold_amount, or hold_high when the price is hold_high_from or more,
+   *  never more than the invoice; taken if still unpaid just before it lapses (or hold_days after it's placed, if sooner). */
+  hold_amount?: number;
+  hold_high?: number;
+  hold_high_from?: number;
+  hold_days?: number;
   /** The deposit needed to bid an amount: deposit_rate of it, at least deposit_min, at most deposit_cap (0 = no cap). */
   deposit_rate?: number;
   deposit_min?: number;
@@ -279,10 +320,11 @@ export interface Fees {
 }
 
 export const DEFAULT_FEES: Fees = {
-  premium_rate: 0.06, premium_min: 140, admin_fee: 0, surcharge_rate: 0, card_limit: 5000,
-  nrd_low: 500, nrd_high: 1000, nrd_split: 20000, cancel_fee: 250, cancel_above: 1000,
+  premium_rate: 0.135, premium_rate_high: 0.099, premium_tier: 40000, premium_min: 0, admin_fee: 300, admin_gst: true,
+  surcharge_rate: 0, card_limit: 5000, nrd_low: 500, nrd_high: 1000, nrd_split: 20000, cancel_fee: 250, cancel_above: 1000,
   storage_per_day: 50, seller_fee_rate: 0, seller_fee_min: 0, withdrawal_fee: 250, late_interest_rate: 10,
-  pay_mode: "transfer", deposit_rate: 0.1, deposit_min: 500, deposit_cap: 5000,
+  pay_mode: "hold", deposit_rate: 0.1, deposit_min: 500, deposit_cap: 5000,
+  hold_amount: 1000, hold_high: 5000, hold_high_from: 100000, hold_days: 6,
 };
 
 /** A bidder's deposit right now (public.deposit_summary). limit is null when there's no limit. */
@@ -327,6 +369,11 @@ export interface Sale {
   published: boolean;
   mode?: "timed" | "live";
   starts_at?: string | null;
+  /** A timed auction's close (the weekly auction, migration 40): its vehicles close then. */
+  closes_at?: string | null;
+  /** One of the weekly auctions the clock makes (Monday 11am to Thursday 8pm, Brisbane time). */
+  weekly?: boolean;
+  gap_seconds?: number;
   auctioneer?: string | null;
   live_status?: "scheduled" | "running" | "paused" | "ended";
   current_lot_id?: number | null;

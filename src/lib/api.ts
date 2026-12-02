@@ -32,7 +32,7 @@ export function friendly(message: string | undefined) {
     const n = Number(m.split("withdraw_too_much:")[1]);
     return n > 0 ? `You can withdraw up to ${money(n)} right now. The rest is holding vehicles you're winning.` : "Your whole deposit is holding vehicles you're winning. You can withdraw it once you're not winning anything.";
   }
-  if (m.includes("auction_closed")) return "This auction has closed.";
+  if (m.includes("auction_closed")) return "This auction isn't open for bids right now: it hasn't opened yet, or it has closed.";
   if (m.includes("max_not_higher")) return "You're already winning. Enter a higher amount to raise your maximum.";
   if (m.includes("too_low")) {
     const n = Number(m.split("too_low:")[1]);

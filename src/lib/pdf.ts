@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
+import { invoiceGst } from "@/lib/fees";
 
 /** The site's own address, without the https://, for the paperwork. */
 const siteHost = () => env.siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -123,14 +124,17 @@ export async function invoicePdf(invoiceId: string): Promise<{ bytes: Uint8Array
   s.row(`Vehicle price (sold as agent for the seller${privateSale ? ", private sale, no GST" : ""})`, aud(inv.price));
   if (!privateSale) s.row("   includes GST on the vehicle (seller is GST-registered)", aud(inv.vehicle_gst));
   s.row(Number(inv.transport) > 0 ? `Buyer's premium (includes ${aud(inv.transport)} transport to our depot)` : "Buyer's premium", aud(inv.premium));
-  s.row("GST on buyer's premium", aud(inv.gst));
-  if (Number(inv.admin_fee) > 0) s.row("Administration fee (includes GST)", aud(inv.admin_fee));
+  // an admin fee before GST (migration 40) has its GST on the GST line, with the premium's; an older one includes it
+  const adminBefore = !!(inv as { admin_gst?: boolean | null }).admin_gst && Number(inv.admin_fee) > 0;
+  if (adminBefore) s.row("Administration fee", aud(inv.admin_fee));
+  s.row(adminBefore ? "GST on buyer's premium and administration fee" : "GST on buyer's premium", aud(inv.gst));
+  if (Number(inv.admin_fee) > 0 && !adminBefore) s.row("Administration fee (includes GST)", aud(inv.admin_fee));
   if (Number(inv.surcharge) > 0) s.row("Card surcharge", aud(inv.surcharge));
   if (Number(inv.storage_fee) > 0) s.row("Storage", aud(inv.storage_fee));
   s.rule();
   const total = Number(inv.total) + Number(inv.storage_fee || 0);
   s.row("Total (AUD)", aud(total), { bold: true });
-  const gstTotal = Number(inv.gst) + Math.round(Number(inv.admin_fee) / 11 * 100) / 100 + Number(inv.vehicle_gst || 0);
+  const gstTotal = invoiceGst(inv as Parameters<typeof invoiceGst>[0]).total;
   s.row("Total GST included", aud(gstTotal));
   s.line(10);
 

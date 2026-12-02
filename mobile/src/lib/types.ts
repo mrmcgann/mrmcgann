@@ -28,8 +28,10 @@ export interface AppConfig {
   stripe: boolean;
   sms: boolean;
   stores?: { ios: string | null; android: string | null };
-  /** every vehicle is sold in a live auction (no timed auctions, Buy Now, tenders or offers) */
+  /** every vehicle is sold only under the hammer (no Buy Now, tenders or offers) */
   liveOnly?: boolean; payDays?: number;
+  /** how the auctions run (migration 40): "weekly" (timed, Monday to Thursday) or "live" (the live room); the week in words */
+  auctionFormat?: "weekly" | "live"; weeklyLine?: string;
   /** our mobile mechanic (migration 38): taking bookings, and its fee including GST */
   mechanic?: { on: boolean; fee: number };
   /** what we sell and where it's kept (settings selling.categories / selling.states) */
@@ -58,7 +60,9 @@ export interface LotBundle {
   warranty?: boolean;
   transporter?: Partner | null;
   corrections?: Correction[];
-  sale?: { id: number; slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string } | null;
+  sale?: { id: number; slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string;
+    /** a weekly auction (migration 40): its close and its auctioneer, named on the listing */
+    closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;
   /** the depot the buyer collects from */
   depot?: { id: string; name: string; suburb: string; state: string; postcode: string; hours: string | null } | null;
   /** a vehicle that didn't sell, once it's back in an auction: its new listing */
@@ -80,7 +84,7 @@ export interface MyLotState {
   questions: { question: string; answer: string | null; status: string }[];
 }
 
-export type LiveState = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state" | "tender_count"> & { server_time?: string };
+export type LiveState = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state" | "tender_count"> & { server_time?: string };
 
 export interface HomeData { ending: AppLot[]; featured: AppLot | null; fresh: AppLot[]; cats: Record<string, number>; cheap: number; total: number;
   /** live auctions on now or starting in the next week (newer servers only) */
@@ -107,6 +111,8 @@ export interface InvoiceDetail {
   gstTotal: number;
   /** Null when there's no transfer step for this sale (yet). Missing from older servers. */
   transfer?: TransferRow | null;
+  /** the hold on the buyer's card (migration 40); missing from older servers */
+  hold?: { amount: number; status: string; failure?: string | null; capture_after?: string | null } | null;
   /** Certificate of sale (PDF, needs the session), once paid in full. */
   certificateUrl?: string | null;
   collection: { id: string; status: string; preferred_day: string; preferred_time: string; confirmed_for: string | null; collector_name: string | null; release_code: string; collected_at: string | null } | null;

@@ -3,7 +3,7 @@
 // recorded (enter_sale, migration 24), and place_bid refuses a bid in the room without it. Change them with the Terms.
 // Pure: website, server and phone app.
 
-export type PayMode = "transfer" | "deposit" | "card";
+export type PayMode = "transfer" | "deposit" | "card" | "hold";
 export type Condition = { head: string; text: string; terms: string };
 
 /** How a win is paid for, as a condition of entry. */
@@ -12,12 +12,14 @@ function payCondition(mode: PayMode, days: number): Condition {
   if (mode === "deposit") return { head, terms: "t-payment",
     text: `If the hammer falls on your bid, the deposit for the price goes towards it straight away, and you pay the balance by PayID or bank transfer within ${days} business days. If you don't, the sale can be cancelled, you lose that deposit and your account is closed.` };
   if (mode === "card") return { head: "Payment when you win.", terms: "t-payment", text: "If the hammer falls on your bid, payment is taken from your card straight away." };
+  if (mode === "hold") return { head, terms: "t-payment",
+    text: `If the hammer falls on your bid, we hold an amount on your card ($1,000, or $5,000 from $100,000) and you pay the all-in amount by PayID or bank transfer within ${days} business days; the hold is released when it clears. If you don't pay, the held amount is taken and kept, the sale can be cancelled and your account is closed.` };
   return { head, terms: "t-payment",
     text: `If the hammer falls on your bid, pay the all-in amount by PayID or bank transfer within ${days} business days. If you don't, the sale can be cancelled and your account closed.` };
 }
 
 export function auctionConditions(o: { payMode: PayMode; payDays?: number }): Condition[] {
-  const days = o.payDays ?? 2;
+  const days = o.payDays ?? 3;
   return [
     { head: "We sell for the owner.", terms: "t-agent",
       text: "Super Trucker sells each vehicle as its owner's agent, in an auction run by our licensed auctioneer. Your contract is with the owner, on our Terms of Sale. Every sale goes through us: if you buy a vehicle we introduced you to from its owner some other way, you owe us our buyer's premium." },

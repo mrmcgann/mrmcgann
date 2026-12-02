@@ -2,6 +2,7 @@ import { getFeesCached, getSettingsCached } from "@/lib/cache";
 import { env, has } from "@/lib/env";
 import { mechanicFee, mechanicOn } from "@/lib/inspections";
 import { sellCategories, sellStates } from "@/lib/vehicles";
+import { auctionFormat, weeklyLine } from "@/lib/auctionFormat";
 
 // Settings the app reads at start-up. "minVersion" (settings key "app") lets us ask
 // people on a very old build to update, e.g. after a change to the terms or the API:
@@ -22,10 +23,13 @@ export async function GET() {
     stripe: has.stripe && Boolean(env.stripePublishable),
     sms: has.twilioVerify,
     stores: { ios: process.env.NEXT_PUBLIC_APP_STORE_URL || null, android: process.env.NEXT_PUBLIC_PLAY_STORE_URL || null },
-    // every vehicle is sold in a live auction (no timed auctions, Buy Now, tenders or offers)
+    // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
-    // business days to pay for a vehicle won (the live room's conditions say it)
-    payDays: Number((settings.auction as { payment_days?: number } | undefined)?.payment_days) || 2,
+    // how the auctions run (migration 40): "weekly" (Monday to Thursday, timed) or "live"; and the week in words
+    auctionFormat: auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0]),
+    weeklyLine: weeklyLine(settings.auction as Parameters<typeof weeklyLine>[0]),
+    // business days to pay for a vehicle won
+    payDays: Number((settings.auction as { payment_days?: number } | undefined)?.payment_days) || 3,
     // our mobile mechanic: whether it's taking bookings, and its fee (including GST)
     mechanic: { on: mechanicOn(settings.selling as { mechanic?: unknown }), fee: mechanicFee(settings.selling as { mechanic_fee?: unknown }) },
     // what we sell and where it's kept (settings selling.categories / selling.states): the app's wording follows them

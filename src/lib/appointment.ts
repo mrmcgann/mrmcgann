@@ -59,7 +59,11 @@ export interface AppointmentInput {
   reserve: number | null;
   /** the day the seller signs, YYYY-MM-DD (Brisbane) */
   startOn: string;
-  fees: { sellerRate: number; sellerMin: number; withdrawal: number; preInspection: number; premiumRate: number; premiumMin: number; adminFee: number; exclusivityDays: number };
+  fees: { sellerRate: number; sellerMin: number; withdrawal: number; preInspection: number; premiumRate: number; premiumMin: number; adminFee: number; exclusivityDays: number;
+    /** Truck Dealers Australia's tier (migration 40): the lower rate on the whole price above it */
+    premiumRateHigh?: number | null; premiumTier?: number | null;
+    /** GST is added to the admin fee (true, the default), or it's included (false) */
+    adminGst?: boolean };
   assignOk: boolean;
   agreementVersion: string;
 }
@@ -84,9 +88,18 @@ export function brisbaneToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Brisbane", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-/** The premium as the form's buyer's premium line: "6% of the price (at least $140), plus GST". */
+const tiered = (f: AppointmentInput["fees"]) => Number(f.premiumRateHigh) > 0 && Number(f.premiumTier) > 0;
+
+/** The premium as the form's buyer's premium line: "6% of the price (at least $140), plus GST", or with a tier
+ *  "13.5% of the price (9.9% of the whole price if it's over $40,000), plus GST, and an admin fee of $300 plus GST". */
 export function premiumWords(f: AppointmentInput["fees"]): string {
-  return `${pct(f.premiumRate)} of the price${f.premiumMin > 0 ? ` (at least ${aud(f.premiumMin)})` : ""}, plus GST${f.adminFee > 0 ? `, and an admin fee of ${aud(f.adminFee)} plus GST` : ""}`;
+  const notes = [tiered(f) ? `${pct(Number(f.premiumRateHigh))} of the whole price if it's over ${aud(Number(f.premiumTier))}` : "", f.premiumMin > 0 ? `at least ${aud(f.premiumMin)}` : ""].filter(Boolean);
+  const admin = f.adminFee > 0 ? `, and an admin fee of ${aud(f.adminFee)} ${f.adminGst === false ? "(including GST)" : "plus GST"}` : "";
+  return `${pct(f.premiumRate)} of the price${notes.length ? ` (${notes.join("; ")})` : ""}, plus GST${admin}`;
+}
+/** The premium on an actual sale price, for the amount owed on a sale around us: "6% of the actual sale price". */
+export function premiumOnSale(f: AppointmentInput["fees"]): string {
+  return `${pct(f.premiumRate)} of the actual sale price${tiered(f) ? ` (${pct(Number(f.premiumRateHigh))} of all of it if it's over ${aud(Number(f.premiumTier))})` : ""}`;
 }
 /** Our seller fee, or that there isn't one. */
 export function sellerFeeWords(f: AppointmentInput["fees"]): string {
@@ -138,7 +151,7 @@ export function buildAppointment(i: AppointmentInput): Appointment {
       items: [rows([
         ["Commission on a sale through our auction", sellerFeeWords(f)],
         ["When payable", "When the vehicle is sold: taken from the sale proceeds before we pay you"],
-        ["If it's sold another way during this appointment", `An amount equal to the buyer's premium we would have earned: ${pct(f.premiumRate)} of the actual sale price, plus GST${f.sellerRate > 0 ? ", and the commission above" : ""} (Annexure A, section 2)`],
+        ["If it's sold another way during this appointment", `An amount equal to the buyer's premium we would have earned: ${premiumOnSale(f)}, plus GST${f.sellerRate > 0 ? ", and the commission above" : ""} (Annexure A, section 2)`],
         [`If it's sold in the ${f.exclusivityDays} days after this appointment ends to a buyer we introduced`, `The same amount (Annexure A, section 2)`],
         ["When those are payable", "Within 7 days of our invoice"],
       ]), text("Percentage commission is worked out only on the actual sale price.")] },

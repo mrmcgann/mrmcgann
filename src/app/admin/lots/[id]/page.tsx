@@ -144,7 +144,8 @@ export default async function EditLot({ params }: { params: Promise<{ id: string
             It goes into the next auction, unless it&apos;s sold after the auction first where its state allows it (from lot {lot.relisted_from}&apos;s page; this listing can&apos;t go live while an offer there is open). Before it can go live:</p>
           <ul style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6, fontSize: 15 }}>
             {relistSteps({ state: lot.state, regoState: lot.rego_state, registration: lot.registration, year: lot.year, category: lot.category, gvm: lot.gvm_kg,
-              saleTitle: relistSale?.title ?? null, saleAt: relistSale?.starts_at ?? null, signedAt: agreement?.signed_at ?? null, passedAt: origin?.bid_count && !origin.not_offered ? Number(origin.current_bid) : null, notOffered: !!origin?.not_offered })
+              saleTitle: relistSale?.title ?? null, saleAt: relistSale?.starts_at ?? null, signedAt: agreement?.signed_at ?? null, passedAt: origin?.bid_count && !origin.not_offered ? Number(origin.current_bid) : null, notOffered: !!origin?.not_offered }, new Date(),
+              settingRows.find((r) => r.key === "auction")?.value?.format === "live" ? "live" : "weekly")
               .map((st, i) => <li key={i} style={st.warn ? { color: "var(--urgent)", fontWeight: 600 } : undefined}>{st.text}</li>)}
           </ul>
           <span className="pill-row"><AdminAction action="relist-decline" payload={{ lotId }} label="The seller doesn't want it offered again" confirmText="Cancel this relist? The seller keeps the vehicle; there's no fee while it's a draft." tone="soft" /></span>

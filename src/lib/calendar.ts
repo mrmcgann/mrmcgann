@@ -2,7 +2,9 @@
 // (from auction_calendar() in the database), and an .ics file people can add to their own calendar. Pure.
 
 export type CalSale = { id: number; slug: string; title: string; mode: "timed" | "live"; state: string | null; starts_at: string | null;
-  live_status: string; seller_label: string | null; first_end: string | null; last_end: string | null; count: number };
+  live_status: string; seller_label: string | null; first_end: string | null; last_end: string | null; count: number;
+  /** a timed auction's close, and whether it's one of the weekly auctions (migration 40) */
+  closes_at?: string | null; weekly?: boolean; auctioneer?: string | null };
 export type CalDay = { day: string; timed: number; tenders: number; cats: Record<string, number> | null };
 export type Calendar = { sales: CalSale[]; days: CalDay[] };
 export type IcsEvent = { uid: string; title: string; start: string; end?: string | null; url: string; description?: string; location?: string };
@@ -36,13 +38,15 @@ export function icsCalendar(name: string, events: IcsEvent[], now = new Date().t
 /** Calendar events for the sales on the calendar (live sales at their start; fleet sales over their closing window). */
 export function saleEvents(sales: CalSale[], site: string): IcsEvent[] {
   return sales.flatMap((s) => {
-    const start = s.mode === "live" ? s.starts_at : s.first_end;
+    // a weekly auction is an event from when bidding opens to when it closes
+    const weekly = s.mode !== "live" && !!s.closes_at;
+    const start = s.mode === "live" ? s.starts_at : weekly ? (s.starts_at || s.first_end) : s.first_end;
     if (!start) return [];
     const url = s.mode === "live" ? `${site}/live/${s.slug}` : `${site}/sales/${s.slug}`;
     return [{
-      uid: `sale-${s.id}@tyrebiter.com.au`, start, end: s.mode === "live" ? null : s.last_end, url,
-      title: s.mode === "live" ? `Live auction: ${s.title}` : `Sale closing: ${s.title}`,
-      description: `${s.count} vehicle${s.count === 1 ? "" : "s"}. ${s.mode === "live" ? "Bid online as the auctioneer offers each one, or bid early now." : "Vehicles close a few minutes apart."} ${url}`,
+      uid: `sale-${s.id}@tyrebiter.com.au`, start, end: s.mode === "live" ? null : weekly ? (s.last_end || s.closes_at) : s.last_end, url,
+      title: s.mode === "live" ? `Live auction: ${s.title}` : weekly ? s.title : `Sale closing: ${s.title}`,
+      description: `${s.count} vehicle${s.count === 1 ? "" : "s"}. ${s.mode === "live" ? "Bid online as the auctioneer offers each one, or bid early now." : weekly ? "Bid online any time while it's open. A late bid extends that one's close." : "Vehicles close a few minutes apart."} ${url}`,
       location: s.state ? `Online · vehicles in ${s.state}` : "Online",
     }];
   });

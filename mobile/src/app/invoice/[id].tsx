@@ -16,6 +16,7 @@ import { PayRows } from "~/ui/Deposit";
 import { TransferStep } from "~/ui/Transfer";
 import { C, F } from "~/ui/theme";
 import { buyerPickupLine, buyerTransportLine } from "@/lib/transport";
+import { holdLine } from "@/lib/deposits";
 
 const TIMES: [string, string][] = [["Morning (8 am – 12 pm)", "Morning (8 am – 12 pm)"], ["Afternoon (12 – 4 pm)", "Afternoon (12 – 4 pm)"]];
 const REASONS: [string, string][] = [
@@ -111,6 +112,7 @@ export default function InvoiceScreen() {
         <Soft bg={C.sun} testID="balance-due">
           <T v="strong">{Number(inv.deposit_applied) > 0 ? `${money(inv.deposit_applied || 0, true)} of your bidding deposit has gone towards it. Balance due: ${money(inv.balance_due, true)}.` : `Pay ${money(inv.balance_due, true)} by ${dateLong(inv.due_at)}.`}</T>
           <T v="body">{`Pay by PayID or bank transfer${Number(inv.deposit_applied) > 0 ? ` by ${dateLong(inv.due_at)}` : ""}, from an account in your name (or your lender can pay us if you're using finance). Use your invoice number as the reference.`}</T>
+          {holdLine(d.hold, me?.profile?.card_brand ? `your ${me.profile.card_brand} ending ${me.profile.card_last4}` : null) ? <T v="body" testID="hold-line">{holdLine(d.hold, me?.profile?.card_brand ? `your ${me.profile.card_brand} ending ${me.profile.card_last4}` : null)}</T> : null}
           <PayRows amount={Number(inv.balance_due)} reference={d.bank.reference} crn={d.bank.crn} bank={d.bank} payIdOn={!!me?.config.payId} requestUrl={`/api/invoices/${inv.id}/payid`} requestLabel={`Get a PayID for ${money(inv.balance_due, true)}`}
             note={fromSeller ? "Once it clears, we confirm it here and by text, lodge the seller's notice of disposal, and you book a time to collect it from the seller." : "Once it clears, we confirm it here and by text. Then our transport partner brings it to our depot, and we take you through the transfer of ownership and collection."} />
         </Soft>

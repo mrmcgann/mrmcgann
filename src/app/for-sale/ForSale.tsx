@@ -37,7 +37,7 @@ export function ForSalePage({ cat, state, data }: { cat: CategoryKey; state: str
         ...(live.length ? [itemListJsonLd(live, env.siteUrl)] : []),
       ]) }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 820 }}>
-        <span className="eyebrow" style={{ color: "var(--urgent)" }}>{state ? <><Link href={`/for-sale/${cat}`}>{c.label}</Link> · {where}</> : `Live auctions · ${place}`}</span>
+        <span className="eyebrow" style={{ color: "var(--urgent)" }}>{state ? <><Link href={`/for-sale/${cat}`}>{c.label}</Link> · {where}</> : `Auctions · ${place}`}</span>
         <h1 className="d2" data-testid="forsale-title">{forSaleTitle(cat, state)}.</h1>
         <p className="lede" style={{ margin: 0 }}>
           {live.length ? `${live.length}${live.length > 48 ? "+" : ""} ${live.length === 1 ? c.one : c.label.toLowerCase()} up for auction online in ${state ? where : place} right now.` : `No ${c.label.toLowerCase()} are up for auction${state ? ` in ${where}` : ""} right now. Save a search and we'll tell you when one is listed.`}

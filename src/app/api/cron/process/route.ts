@@ -57,6 +57,16 @@ export async function GET(req: Request) {
   // 2. Take payment for new invoices straight away
   await guard("charge winners", async () => { s.charged = await processCharges(Math.min(90_000, left() - 150_000)); });
 
+  // 2b. The hold on each winner's card (migration 40): placed on a win, released when paid, taken if unpaid after 6
+  //     days or kept when the sale is cancelled for non-payment, refunded if cancelled through no fault of the buyer
+  await guard("card holds", async () => {
+    const { processHolds } = await import("@/lib/holds");
+    s.holds = await processHolds(Math.min(30_000, Math.max(5_000, left() - 140_000)));
+  });
+
+  // 2c. The weekly auctions for the coming weeks (once an hour; nothing to do in the live format)
+  if (new Date().getMinutes() === 4) await guard("weekly auctions", async () => { s.weeklySales = Number((await call("ensure_weekly_sales", { p_weeks: null })) || 0); });
+
   // 3. Referral / offers / sold / passed alerts (buyers, watchers, losing bidders, sellers)
   s.statusNotices = 0;
   await guard("status alerts", async () => {
@@ -99,7 +109,7 @@ export async function GET(req: Request) {
       .eq("status", "deposit_paid").lt("due_at", new Date().toISOString()).limit(500);
     for (const i of (late || []) as unknown as { id: string; ref: string; buyer_id: string; balance_due: number; lots: { title: string } }[]) {
       await db.rpc("queue_notice", { p_user: i.buyer_id, p_kind: "account", p_title: `Your balance for the ${i.lots?.title} is overdue`,
-        p_body: `Please pay the ${money(i.balance_due, true)} balance within 1 business day, reference ${i.ref}. If it isn't paid, we may cancel the sale (you'd lose the deposit that went towards it) and offer the vehicle to the next bidder. Call us if something's holding you up.`,
+        p_body: `Please pay the ${money(i.balance_due, true)} balance within 1 business day, reference ${i.ref}. If it isn't paid, we may cancel the sale (you'd lose the amount held on your card, or the deposit that went towards it) and offer it at a later auction. Call us if something's holding you up.`,
         p_link: `/account/invoices/${i.id}`, p_dedupe: `balance-overdue:${i.id}`, p_meta: {}, p_expires: null });
     }
     const { data: collect } = await db.from("invoices").select("id, buyer_id, collect_by, lots(title)")

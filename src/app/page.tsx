@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { auctionFormat, whenBrisbane } from "@/lib/auctionFormat";
 import { getCalendarCached, getFeesCached, getHomeCached, getSettingsCached } from "@/lib/cache";
 import { ForYou } from "@/components/ForYou";
 import { priceBreakdown, lotFees } from "@/lib/fees";
@@ -13,7 +14,7 @@ import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/
 import { photoUrl } from "@/lib/photos";
 import { SearchBar } from "@/components/SearchBar";
 import { MotorsSearch } from "@/components/MotorsSearch";
-import { CATEGORIES, sellCategories } from "@/lib/vehicles";
+import { CATEGORIES, sellCategories, sellNoun } from "@/lib/vehicles";
 import { legalValues } from "@/content/legal";
 import { jsonLd, siteJsonLd } from "@/lib/seo";
 import { env } from "@/lib/env";
@@ -29,8 +30,11 @@ export default async function Home() {
   const lots = home.ending;
   const featured = home.featured;
   const liveOnly = settings.auction?.live_only === true;
-  // the next live auction (or the one running now), for the band under the search
+  const weekly = auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0]) === "weekly";
+  // the next live auction (or the one running now), for the band under the search; or this week's auction
   const next = cal.sales.find((x) => x.mode === "live" && x.live_status !== "ended" && x.count > 0) || null;
+  const week = weekly ? cal.sales.find((x) => x.mode !== "live" && !!x.closes_at && x.count > 0) || null : null;
+  const noun = sellNoun(sellCategories(settings.selling as { categories?: unknown } | undefined));
   const fFees = featured ? lotFees(fees, featured) : null;
   const fBid = featured ? Math.max(featured.current_bid || 0, featured.start_price || 0) : 0;
   const fWaiting = featured?.live_state === "waiting";
@@ -48,11 +52,13 @@ export default async function Home() {
       <div className="wrap">
         <div className="center hero">
           <span className="eyebrow" style={{ color: "var(--urgent)", display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--tangerine)" }} />Live auctions · {where}
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--tangerine)" }} />{weekly ? "Weekly auctions" : "Live auctions"} · {where}
           </span>
           {trucksOnly ? <>
             <h1 className="d1">Every truck.<br />Properly <span className="serif" style={{ color: "var(--blue)" }}>sold.</span></h1>
-            <p className="lede">Live online truck auctions in {where}, with an auction estimate on every listing. View it by appointment where it&apos;s kept, PPSR searched, and always shown with the all-in price.</p>
+            {weekly
+              ? <p className="lede">Online truck auctions in {where}, every week: bidding opens Monday 11am and closes Thursday from 8pm. View it by appointment where it&apos;s kept, PPSR searched, and always shown with the all-in price.</p>
+              : <p className="lede">Live online truck auctions in {where}, with an auction estimate on every listing. View it by appointment where it&apos;s kept, PPSR searched, and always shown with the all-in price.</p>}
           </> : <>
             <h1 className="d1">Every car.<br />Beautifully <span className="serif" style={{ color: "var(--blue)" }}>sold.</span></h1>
             <p className="lede">Live online auctions for cars, utes, trucks, motorbikes, caravans, boats and machinery across Australia, with an auction estimate on every listing. Checked before listing, PPSR searched, and always shown with the all-in price.</p>
@@ -62,7 +68,14 @@ export default async function Home() {
             {(trucksOnly ? [["Tipper under $60k", "/auctions?cat=trucks&type=tipper&max=60000"], ["Prime movers", "/auctions?cat=trucks&type=prime-mover"], ["Curtainsiders", "/auctions?cat=trucks&type=curtainsider"], ["Light truck on a car licence", "/auctions?cat=trucks&lic=C"], ["Tilt trays", "/auctions?cat=trucks&type=tilt-tray"]] : [["HiLux under 30k", "/auctions?make=Toyota&model=HiLux&cat=utes&max=30000"], ["LAMS bikes", "/auctions?cat=motorbikes&lams=1"], ["Caravan sleeps 4", "/auctions?cat=caravans&berths=4"], ["Tipper on a car licence", "/auctions?cat=trucks&type=tipper&lic=C"], ["First car under $5k", "/auctions?cat=cars&max=5000"], [liveOnly ? "At auction today" : "Ending today", "/auctions?ending=today"]]).map(([l, h]) => <Link key={h} href={h}>{l}</Link>)}
           </div>
           <div className="ctas"><Link className="more" href="/sell">{trucksOnly ? "Sell your truck ›" : "Sell your vehicle ›"}</Link><Link className="more" href="/value">What&apos;s it worth? ›</Link></div>
-          {next && (
+          {week && (
+            <Link className="nextsale" href={`/sales/${week.slug}`} data-testid="next-sale">
+              <span className="dot" aria-hidden="true" />
+              <span><b>{week.starts_at && new Date(week.starts_at).getTime() > Date.now() ? "Next auction" : "This week's auction"}</b> {week.starts_at && new Date(week.starts_at).getTime() > Date.now() ? `opens ${whenBrisbane(week.starts_at)}, ` : ""}closes {whenBrisbane(week.closes_at as string)} (Brisbane time) · {week.count} {week.count === 1 ? noun : `${noun}s`}</span>
+              <span className="go">Bid now ›</span>
+            </Link>
+          )}
+          {!week && next && (
             <Link className="nextsale" href={`/live/${next.slug}`} data-testid="next-sale">
               <span className="dot" aria-hidden="true" />
               <span><b>{next.live_status === "running" ? "Live now" : "Next live auction"}</b> {next.live_status === "running" ? next.title : `${dateTime(next.starts_at)} (Brisbane time)`} · {next.count} vehicle{next.count === 1 ? "" : "s"}</span>
@@ -139,7 +152,7 @@ export default async function Home() {
 
       <section className="wrap" id="lots">
         <div className="center" style={{ gap: 22, marginBottom: 40 }}>
-          <h2 className="d2">{lots.some((l) => l.live_state) ? "Up next at auction." : "Ending soonest."}</h2>
+          <h2 className="d2">{lots.some((l) => l.live_state) ? "Up next at auction." : weekly ? "Closing this week." : "Ending soonest."}</h2>
           <div className="seg">
             {(trucksOnly ? [["", "All"], ...T_KINDS.slice(0, 5)] : [["", "All"], ["cars", "Cars"], ["utes", "Utes"], ["trucks", "Trucks"], ["motorbikes", "Bikes"], ["caravans", "Caravans"], ["cheap", "Under $5k"]]).map(([k, l]) => (
               <Link key={k} href={trucksOnly ? kindHref(k) : `/auctions${k ? `?cat=${k}` : ""}`} style={{ height: 42, padding: "0 20px", borderRadius: 21, display: "flex", alignItems: "center", fontSize: 15, fontWeight: 600, color: "var(--ink2)" }}>{l}</Link>
@@ -151,7 +164,7 @@ export default async function Home() {
             <div className="empty"><b style={{ fontSize: 22 }}>New auctions are on their way.</b><span className="muted">Join free and we&apos;ll tell you when they go live.</span><Link className="btn btn-blue" href="/join">Join free</Link></div>
           )}
         </div>
-        <div className="center" style={{ marginTop: 40 }}><Link className="more" href="/auctions">{liveOnly ? "See every vehicle in our live auctions ›" : "See all live auctions ›"}</Link></div>
+        <div className="center" style={{ marginTop: 40 }}><Link className="more" href="/auctions">{weekly ? `See every ${noun} in this week's auction ›` : liveOnly ? "See every vehicle in our live auctions ›" : "See all live auctions ›"}</Link></div>
       </section>
 
       <ForYou />
@@ -198,7 +211,9 @@ export default async function Home() {
       <section className="wrap" id="how">
         <h2 className="d2" style={{ textAlign: "center", marginBottom: 56 }}>How buying works.</h2>
         <div className="steps3">
-          <div><span className="num" style={{ color: "var(--tangerine)" }}>1</span><h3>Register.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>{fees.pay_mode === "deposit" ? "Verify your mobile and ID once, then add a refundable bidding deposit by PayID or bank transfer. Joining is free." : "Verify your mobile and ID once. It's free: no deposit and no card needed to bid."}</p></div>
+          <div><span className="num" style={{ color: "var(--tangerine)" }}>1</span><h3>Register.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>{fees.pay_mode === "deposit" ? "Verify your mobile and ID once, then add a refundable bidding deposit by PayID or bank transfer. Joining is free."
+            : fees.pay_mode === "hold" ? "Verify your mobile and ID once and add a credit or debit card. It's free: nothing is charged to bid."
+            : "Verify your mobile and ID once. It's free: no deposit and no card needed to bid."}</p></div>
           <div><span className="num" style={{ color: "var(--sky)" }}>2</span><h3>View it. Bid.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Read our report, watch the video, view it by appointment where it&apos;s kept (bring a mechanic if you like), then set your maximum bid.</p></div>
           <div><span className="num" style={{ color: "var(--grape)" }}>3</span><h3>Pay. Collect.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Pay us by transfer when you win. Book a time, and collect it from the seller with your release code (or send a carrier).</p></div>
         </div>
@@ -213,7 +228,7 @@ export default async function Home() {
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <span className="eyebrow" style={{ color: "var(--sun)" }}>Sell with Super Trucker</span>
             <h2 className="d2" style={{ color: "#FFFFFF" }}>Sold properly. <span className="serif">From your yard.</span></h2>
-            <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, put it in our next live auction and handle every enquiry. Buyers view it by appointment, pay us in full, then collect it from you. You&apos;re paid once their claim window closes.</p>
+            <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, put it in our next {weekly ? "weekly" : "live"} auction and handle every enquiry. Buyers view it by appointment, pay us in full, then collect it from you. You&apos;re paid once their claim window closes.</p>
             <div style={{ display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
               <Link className="btn btn-white" href="/sell">Get a free appraisal</Link>
               <Link href="/sell#how-sell" style={{ fontSize: 19, fontWeight: 600 }}>How selling works ›</Link>

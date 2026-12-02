@@ -48,7 +48,8 @@ ok('seller: listed vehicles keep their terms', /doesn’t apply to a vehicle alr
 
 const help = JSON.stringify(HELP);
 const filled = JSON.stringify(fillLegal({ TERMS, HELP }, { fees: { pay_mode: 'deposit', deposit_rate: 0.1, deposit_min: 500, deposit_cap: 5000 } }));
-ok('deposit: no card wording left for buyers', !/your card|card on file|add a card|card surcharge/i.test(JSON.stringify([TERMS, HELP, PRIVACY, WEBSITE_TERMS])));
+const byMode = (mode) => JSON.stringify(fillLegal({ TERMS, HELP, PRIVACY, WEBSITE_TERMS }, { fees: { pay_mode: mode } }));
+ok('deposit and no-deposit modes: no card wording left for buyers', ['deposit', 'transfer'].every((m) => !/your card|card on file|add a card|card surcharge|a hold on/i.test(byMode(m))), ['deposit', 'transfer'].map((m) => (byMode(m).match(/.{50}(your card|card on file|add a card|card surcharge|a hold on).{50}/i) || [''])[0]).join(' | '));
 ok('deposit: rule in words', filled.includes('The deposit is 10% of the most you want to bid, at least $500. A deposit of $5,000 lets you bid any amount.'));
 ok('deposit: example follows the settings', filled.includes('a $2,000 deposit lets you bid up to $20,000'));
 ok('deposit: no cap, no "any amount"', !JSON.stringify(fillLegal(TERMS, { fees: { pay_mode: 'deposit', deposit_cap: 0 } })).includes('any amount') && legalValues({ fees: { deposit_cap: 0 } }).DEPOSIT_CAP_PART === '');
@@ -65,20 +66,50 @@ ok('claims: longer window for title-type problems', /within 30 days of handover/
 ok('seller: can pursue a non-paying buyer after 30 days', /you may pursue them yourself/.test(JSON.stringify(SELLER_AGREEMENT)));
 
 
-// How bidders pay can be switched: no deposit (the default, like Turners) or a bidding deposit. Each shows only its own words.
-const T = (mode) => JSON.stringify(fillLegal({ TERMS, HELP, PRIVACY, WEBSITE_TERMS }, { fees: mode ? { pay_mode: mode } : {} }));
-const tr = T(null), dp = T('deposit');
-ok('modes: no marker is left on any page', !/\[\[(transfer|deposit)\]\]/.test(tr) && !/\[\[(transfer|deposit)\]\]/.test(dp));
-ok('modes: the default is no deposit', tr === T('transfer') && !/bidding deposit/i.test(tr) && !/Bidding deposit/.test(tr), (tr.match(/.{60}bidding deposit.{40}/i) || [''])[0]);
+// How bidders pay can be switched: a card on file and a hold when you win (the default, like Truck Dealers Australia),
+// no deposit and no card (like Turners), or a bidding deposit. Each shows only its own words.
+const T = (mode, auction) => JSON.stringify(fillLegal({ TERMS, HELP, PRIVACY, WEBSITE_TERMS }, { fees: mode ? { pay_mode: mode } : {}, ...(auction ? { auction } : {}) }));
+const tr = T('transfer'), dp = T('deposit'), hd = T(null);
+ok('modes: no marker is left on any page', [tr, dp, hd, T('transfer', { format: 'live' })].every((x) => !/\[\[[a-z|]+\]\]/.test(x)));
+ok('modes: the default is the card hold', hd === T('hold') && hd.includes('a credit or debit card saved in your account') && !/bidding deposit/i.test(hd) && !/Do I need a deposit or a card to bid\?/.test(hd), (hd.match(/.{60}bidding deposit.{40}/i) || [''])[0]);
+ok('modes: no deposit and no card says neither', !/bidding deposit/i.test(tr) && !/Bidding deposit/.test(tr) && !/a hold on your card/.test(tr), (tr.match(/.{60}(bidding deposit|a hold on your card).{40}/i) || [''])[0]);
 ok('no deposit: a verified mobile and ID is enough', tr.includes('To bid you need a verified mobile and a verified ID') && tr.includes('Do I need a deposit or a card to bid?'));
-ok('no deposit: pay in full by transfer, lender can pay', tr.includes('pay the full amount by PayID or bank transfer within 2 business days') && tr.includes('Your lender can pay us directly'));
+ok('no deposit: pay in full by transfer, lender can pay', tr.includes('pay the full amount by PayID or bank transfer within 3 business days') && tr.includes('Your lender can pay us directly'));
 ok('no deposit: a non-payer is banned and can’t come back', tr.includes('we close your account for bidding') && tr.includes('you can’t open a new account') && tr.includes('If an account is closed for not paying'));
 ok('no deposit: no fee for not paying, shortfall capped at actual loss', tr.includes('There’s no cancellation fee') && tr.includes('won’t claim more than our and the seller’s actual loss'));
 ok('deposit: its own words only when switched on', dp.includes('Bidding deposit: before you bid') && dp.includes('What is the bidding deposit?') && !dp.includes('Do I need a deposit or a card to bid?'));
 ok('both: the ban and the one-way code', dp.includes('we close your account for bidding') && dp.includes('one-way code'));
 ok('both: never "non-refundable" or "no warranty"', !/non-refundable|no warranty/i.test(tr + dp));
 const ids = (doc) => fillLegal(doc, {}).map(([id]) => id);
-ok('modes: no deposit hides the deposit help section only', !ids(HELP).includes('h-deposit') && fillLegal(HELP, { fees: { pay_mode: 'deposit' } }).some(([id]) => id === 'h-deposit') && ids(TERMS).length === TERMS.length);
+ok('modes: only the deposit mode has the deposit help section', !ids(HELP).includes('h-deposit') && !fillLegal(HELP, { fees: { pay_mode: 'transfer' } }).some(([id]) => id === 'h-deposit') && fillLegal(HELP, { fees: { pay_mode: 'deposit' } }).some(([id]) => id === 'h-deposit') && ids(TERMS).length === TERMS.length);
+
+// The card hold (migration 40): a card to bid, nothing charged to bid, a hold when you win, released when the transfer
+// clears, taken (and taken off what's owed) if it's still unpaid 6 days on, kept (half to the seller) only if the buyer
+// doesn't pay, and never a cancellation fee as well. Pay by transfer; the card is only for the hold.
+ok('hold: a card to bid, and nothing charged to bid', hd.includes('save a credit or debit card in your account (section 8)') && hd.includes('Nothing is charged to your card to bid') && hd.includes('not a prepaid or gift card'));
+ok('hold: how much is held follows the settings, never more than the invoice', hd.includes('put a hold on your card for $1,000 ($5,000 if the price is $100,000 or more), never more than your invoice')
+  && T(null).includes('A hold isn’t a payment') && JSON.stringify(fillLegal(TERMS, { fees: { hold_amount: 1500, hold_high: 0 } })).includes('put a hold on your card for $1,500, never more than your invoice'));
+ok('hold: released when the payment clears; taken just before it lapses if still unpaid, and taken off what’s owed', hd.includes('When your payment clears, we release the hold straight away') && hd.includes('if you still haven’t paid when it’s about to lapse, we take the held amount, and it comes off what you owe; the rest is still due by the due date'));
+ok('hold: kept only if the buyer doesn’t pay, half to the seller, never a fee as well; otherwise released or refunded in full', hd.includes('it’s the held amount or nothing, never both') && hd.includes('half of it goes to the seller')
+  && hd.includes('we release the hold, or refund what we took to your card, in full') && /we pay you half of it/.test(JSON.stringify(SELLER_AGREEMENT)));
+ok('hold: payment by transfer only, the card only for the hold, no surcharge', hd.includes('We don’t take payment by card (your card is only for the hold), cash or cheque.') && hd.includes('There’s no surcharge or payment fee. You pay by PayID or bank transfer; your card is only for the hold') && !hd.includes('We don’t accept cards, cash or cheques'));
+ok('hold: the privacy policy says Stripe holds the card, and what we keep', hd.includes('Your card is held by Stripe, our payment provider, never by Super Trucker') && hd.includes('Stripe for your card and the holds on it') && !hd.includes('We don’t take cards.'));
+ok('hold: help answers why a card, paying, and not paying', ['Why do I need a card to bid?', 'How do I pay for a truck I win?', 'What if I don’t pay?'].every((q) => hd.includes(q)) && hd.includes('we take the amount held on your card, cancel the sale'));
+
+// The weekly auction (migration 40), the default: timed, Monday to Thursday, late bids extend, bids withdrawable until
+// the close (the hammer), "Next bid meets reserve", the estimate optional, the auctioneer named on every listing.
+const live = T(null, { format: 'live' });
+ok('weekly: the default format, with its days and times from the settings', hd.includes('Every truck is sold in our <b>weekly online auction</b>') && hd.includes('bidding opens Monday at 11am and closes Thursday from 8pm, Brisbane time')
+  && T(null, { weekly: { open_day: 2, open_time: '09:30', close_day: 5, close_time: '19:00' } }).includes('bidding opens Tuesday at 9:30am and closes Friday from 7pm, Brisbane time'));
+ok('weekly: the rules have their own anchor; the live room’s are gone', hd.includes('id=\\"t-weekly\\"') && !hd.includes('id=\\"t-live\\"') && live.includes('id=\\"t-live\\"') && !live.includes('id=\\"t-weekly\\"'));
+ok('weekly: a late bid extends the close, the close is the hammer', hd.includes('A bid in the last 10 minutes before a truck closes moves its close to 10 minutes after that bid, and again for every later bid') && hd.includes('When bidding on a truck closes, the hammer falls'));
+ok('weekly: a bid can be withdrawn until the close, and a late withdrawal extends it (SGA s 59)', hd.includes('You can withdraw a bid until the hammer falls, that is, until bidding on the truck closes') && hd.includes('a withdrawal in the last 10 minutes extends the close as a late bid does'));
+ok('weekly: “Next bid meets reserve”, never the reserve', hd.includes('“Next bid meets reserve” when a bid of the next amount would reach it; it never shows the reserve itself'));
+ok('weekly: the estimate is optional, and one that is shown keeps its rules', hd.includes('A listing may show an auction estimate. Where it does, the estimate is our opinion, made with reasonable care') && hd.includes('we keep a written record of that basis') && !hd.includes('Every listing has an <b>auction estimate</b>'));
+ok('weekly: the auctioneer is named on every listing for the whole auction (Reg s 12); in the live format, in the room', hd.includes('The auctioneer’s name is shown on the listing of every truck in the auction, for the whole auction') && live.includes('The auctioneer’s name is shown in the live room for the whole auction'));
+ok('weekly: a correction keeps 24 hours of bidding; an outage extends the close', hd.includes('a corrected vehicle always has at least 24 hours of bidding left after the change') && hd.includes('the auctioneer extends the close of the vehicles affected'));
+ok('weekly: no live room words (floor bids, countdown, early bids) in the weekly documents', !/floor bids|countdown|Early bids:|live room|in the room or by phone/i.test(JSON.stringify(fillLegal({ TERMS, HELP }, {}))), (JSON.stringify(fillLegal({ TERMS, HELP }, {})).match(/.{60}(floor bids|countdown|Early bids:|live room|in the room or by phone).{40}/i) || [''])[0]);
+ok('weekly: help answers when bidding closes, withdrawing and how it works', ['When does bidding close?', 'Can I withdraw a bid?', 'How do your auctions work?'].every((q) => hd.includes(q)) && !hd.includes('How do live auctions work?') && live.includes('How do live auctions work?'));
 
 
 // Values from settings can't add markup to the HTML copy, and plain-text copy keeps them as typed
@@ -86,7 +117,7 @@ const evil = { fees: {}, business: { licences: { QLD: '<img src=x onerror=alert(
 const t1 = JSON.stringify(fillLegal(TERMS, evil));
 ok('security: settings values are escaped in the Terms', !t1.includes('<img') && t1.includes('&lt;img src=x onerror=alert(1)&gt; &quot;A&amp;B&quot;'));
 const p1 = JSON.stringify(fillLegal(PRIVACY, { fees: {} }, { text: true }));
-ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}/.test(p1) && JSON.parse(p1).length === PRIVACY.length);
+ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}/.test(p1) && JSON.parse(p1).length === PRIVACY.filter(([t]) => !/^\[\[/.test(t)).length + 1);
 
 // Super Trucker: viewing by appointment, collecting it from the seller, and every sale going through us
 {
@@ -107,9 +138,13 @@ ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}
   ok('the address: suburb on the listing, street only for a booked viewing or a confirmed collection (every document)', /The street address isn’t published/.test(terms) && /it shows your suburb, not your street/.test(seller)
     && /only to a verified member whose viewing we’ve booked and to the buyer whose collection time is confirmed/.test(privacy) && /We tell the owner the name of whoever is coming/.test(privacy) && /We never give either side the other’s phone, email or home address/.test(privacy));
   ok('website terms: an address is for its viewing or sale only; no sales around us', /for anything other than the viewing or sale they were given for/.test(web) && /don’t arrange to buy or sell a vehicle listed with us outside Super Trucker to avoid our fees/.test(web));
-  ok('fees: the premium with its floor, GST, and nothing for transport or admin', t.includes('A buyer’s premium of 6% of the price (at least $140), and GST on the premium. No surcharge, payment fee or transport charge.') && /Nothing is added for transport/.test(terms)
-    && t.includes('There’s no admin or documentation fee.') && !/admin fee of \$0|Admin fee: \$0/.test(t));
-  ok('fees: an admin fee is named when there is one', JSON.stringify(fillLegal(TERMS, { fees: { admin_fee: 55 } })).includes('and an admin fee of $55') && JSON.stringify(fillLegal(TERMS, { fees: { premium_min: 0 } })).includes('6% of the price, plus GST on the premium'));
+  const one = JSON.stringify(fillLegal({ TERMS, HELP, SELLER_AGREEMENT }, { fees: { premium_rate: 0.06, premium_rate_high: 0, premium_tier: 0, premium_min: 140, admin_fee: 0 } }));
+  ok('fees: one rate with its floor, GST on the premium, and nothing for transport or admin', one.includes('A buyer’s premium of 6% of the price (at least $140), plus GST on the premium. No surcharge, payment fee or transport charge.') && /Nothing is added for transport/.test(terms)
+    && one.includes('There’s no admin or documentation fee.') && !/admin fee of \$0|Admin fee: \$0/.test(one) && !one.includes('whole winning bid'));
+  ok('fees: by default Truck Dealers Australia’s premium (13.5% to $40,000, 9.9% of the whole bid above) and $300 admin fee, GST on both', t.includes('A buyer’s premium of 13.5% of the price (9.9% of the whole price if it’s over $40,000) and an admin fee of $300 per truck, plus GST on both.')
+    && t.includes('a winning bid of $40,000 pays 13.5% ($5,400), and one of $43,000 pays 9.9% of the whole bid ($4,257)') && t.includes('Admin fee: $300 per truck, plus GST.')
+    && t.includes('a buyer’s premium of 13.5% of the price (9.9% of the whole price if it’s over $40,000) and an admin fee of $300 per truck, plus GST on both, and to bidders being told about it'));
+  ok('fees: an admin fee that includes GST says so', JSON.stringify(fillLegal(TERMS, { fees: { premium_rate_high: 0, admin_fee: 55, admin_gst: false } })).includes('13.5% of the price and an admin fee of $55 per truck (including GST), plus GST on the premium'));
   ok('fees: the seller agrees in writing to the premium being charged and shown', /you agree in writing to us charging the buyer a buyer’s premium/.test(seller) && /The seller has agreed in writing to us charging it/.test(terms));
   ok('collection: from where it is kept, after payment and the notice of disposal, with a release code', /Collecting it from where it’s kept/.test(terms) && /We agree it with the seller and send you the address and a 6-digit release code/.test(terms)
     && /The seller hands over the vehicle only when the release code works/.test(terms) && /The vehicle is handed over only once the buyer has paid us in full/.test(seller));
@@ -178,29 +213,30 @@ ok('live: a vehicle not offered before the sale finishes is passed in, not sold'
   ok('the seller lowers the reserve until the hammer falls, never raises it', /lower or remove the reserve at any time until the hammer falls/.test(JSON.stringify(SELLER_AGREEMENT)) && /The seller may lower or remove the reserve until the hammer falls, never raise it/.test(terms));
   ok('remote: we list without visiting; seller content is labelled and passed on', /We list a vehicle without visiting it/.test(terms) && /We don’t adopt it as our own statement/.test(terms) && /We list your vehicle without visiting it/.test(JSON.stringify(SELLER_AGREEMENT)));
   ok('remote: the seller promises recent, unedited photos and video of this vehicle', /taken by you for this listing in the last 14 days/.test(JSON.stringify(SELLER_AGREEMENT)));
-  ok('only registered bidders, the auctioneer named for the whole auction', /Only registered bidders can bid/.test(terms) && /The auctioneer’s name is shown in the live room for the whole auction/.test(terms));
+  ok('only registered bidders, the auctioneer named for the whole auction', /Only registered bidders can bid/.test(terms) && JSON.stringify(fillLegal(TERMS, { auction: { format: 'live' } })).includes('The auctioneer’s name is shown in the live room for the whole auction'));
   ok('every sale is a sale by auction under the ACL, whoever the seller is', /“sale by auction” under the Australian Consumer Law/.test(terms) && /sections 51 to 53/.test(terms) && /sections 54 to 59/.test(terms));
 }
-ok('bpay: CRN explained, never cards', /Customer Reference Number \(CRN\)/.test(terms) && /We don’t accept cards, cash or cheques/.test(terms));
+ok('bpay: CRN explained, never cards for payment', /Customer Reference Number \(CRN\)/.test(terms) && tr.includes('We don’t accept cards, cash or cheques') && hd.includes('We don’t take payment by card (your card is only for the hold), cash or cheque'));
 ok('help: live auctions, the estimate, withdrawing, passed in, calendar, results and BPAY answered', ['How do live auctions work?', 'What’s the auction estimate?', 'Can I withdraw a bid?', 'What does “passed in” mean?', 'Where can I see what’s coming up?', 'Can I see what vehicles sold for?', 'Can I pay by BPAY?', 'Can I lower my reserve during the auction?'].every((q) => JSON.stringify(HELP).includes(q)));
 ok('seller agreement: its last line carries its version (the label on the signed copy)', JSON.stringify(SELLER_AGREEMENT).includes(`${SELLER_AGREEMENT_VERSION_LABEL}.`), SELLER_AGREEMENT_VERSION_LABEL);
-ok('seller agreement: a live online auction by a licensed auctioneer', /sell the vehicle in a live online auction, conducted by a licensed auctioneer/.test(JSON.stringify(SELLER_AGREEMENT)));
+ok('seller agreement: our auction, by a licensed auctioneer, in the format that runs', JSON.stringify(fillLegal(SELLER_AGREEMENT, {})).includes('sell the vehicle in our weekly online auction, conducted by a licensed auctioneer') && JSON.stringify(fillLegal(SELLER_AGREEMENT, { auction: { format: 'live' } })).includes('sell the vehicle in our live online auction, conducted by a licensed auctioneer'));
 {
   // a vehicle that didn't sell goes into the next live auction for its state (never sold afterwards, in any state), unless
   // the seller says no: free until it's listed; the state's rules and the 90-day authority checked for the new auction
   const sa = JSON.stringify(SELLER_AGREEMENT);
-  ok('relist: offered again at the next live auction, unless the seller says no', /We offer it again at our next live auction unless you tell us not to \(section 12\)/.test(sa) && /If it isn’t sold, we offer it again at our next live auction for your state, while your appointment lasts/.test(sa));
+  ok('relist: offered again at the next auction, unless the seller says no', /We offer it again at our next auction unless you tell us not to \(section 12\)/.test(sa) && /If it isn’t sold, we offer it again at our next auction for your state, while your appointment lasts/.test(sa));
   ok('relist: saying no is free until it is listed; after that it is a withdrawal', /tell us before it’s listed, from your seller dashboard or by calling us. There’s no fee, and the vehicle stays yours/.test(sa) && /taking it out is a withdrawal \(section 8\)/.test(sa));
   ok('relist: fresh checks, the state’s certificate rules for the new date, and a new signature after 90 days', /fresh PPSR search and listing check, set a fresh estimate with you/.test(sa) && /New South Wales inspection report must be no more than 42 days old at the auction/.test(sa) && /you sign a new appointment for it/.test(sa));
-  ok('relist: help for sellers and buyers says the same', /We offer it again at our next live auction for your state/.test(help) && /it goes into a later auction \(usually the next one\), and its bidders and watchers hear when it’s back/.test(help));
+  ok('relist: help for sellers and buyers says the same', /We offer it again at our next auction for your state/.test(help) && /it goes into a later auction \(usually the next one\), and its bidders and watchers hear when it’s back/.test(help));
 }
 {
   // trucks are never sold after the auction (migration 36): the documents say so, and the versions moved
   const sa = JSON.stringify(SELLER_AGREEMENT);
-  ok('after: to sell on the day the seller lowers the reserve, by phone if need be', /lower your reserve before the hammer falls \(section 4\): our auctioneer can take your instruction by phone while it’s up/.test(sa));
+  ok('after: to sell on the day the seller lowers the reserve, by phone if need be', JSON.stringify(fillLegal(SELLER_AGREEMENT, { auction: { format: 'live' } })).includes('lower your reserve before the hammer falls (section 4): our auctioneer can take your instruction by phone while it’s up')
+    && JSON.stringify(fillLegal(SELLER_AGREEMENT, {})).includes('lower your reserve before the hammer falls (section 4): our auctioneer can take your instruction by phone before bidding closes'));
   ok("Western Australia's prescribed consignment contract", /Schedule 4 terms of the Motor Vehicle Dealers \(Sales\) Regulations 1974/.test(sa));
   ok('seller: told up front we never give a statutory warranty, and to say if they are in the trade', /We never give a statutory warranty, so we don’t list a vehicle that would carry one: tell us if you’re a motor dealer, or if you bought this vehicle to resell it/.test(sa));
-  ok('new versions: the seller agreement for the Form 9 appointment (the Terms and website terms unchanged)', /This version: 17 November 2026/.test(terms) && SELLER_AGREEMENT_VERSION_LABEL === 'Version 20 November 2026' && /Version 20 November 2026\.$/.test(SELLER_AGREEMENT.at(-1)[2].at(-1)) && /This version: 17 November 2026/.test(JSON.stringify(WEBSITE_TERMS)));
+  ok('new versions: the Terms and the seller agreement for the weekly auction and the card hold (2 December 2026); the website terms unchanged', /This version: 2 December 2026/.test(terms) && SELLER_AGREEMENT_VERSION_LABEL === 'Version 2 December 2026' && /Version 2 December 2026\.$/.test(SELLER_AGREEMENT.at(-1)[2].at(-1)) && /This version: 17 November 2026/.test(JSON.stringify(WEBSITE_TERMS)));
 }
 
 {
@@ -240,6 +276,9 @@ ok('seller agreement: a live online auction by a licensed auctioneer', /sell the
     && /s 82\(1\)\(i\)/.test(reg) && /s 84\(2\)/.test(reg) && /s 87\(2\)/.test(reg) && /Acts Interpretation Act 1954 \(Qld\) s 48A/.test(reg) && /Electronic Transactions \(Queensland\) Act 2001 s 14/.test(reg)
     && /Form 12 doesn't apply to our truck auctions/.test(reg) && /ss 98 \(definition of used motor vehicle, para \(b\)\), 100\(2\)\(a\)-\(b\), 102; Schedule 1 ss 1 \(commercial vehicle\), 3 \(warranted vehicle\), 6/.test(reg)
     && /MDCA Act s 11 \(meaning of in charge\), ss 51-55/.test(reg));
+  ok('register: the weekly auction, the fees and the card hold, with their sources (section 21)', /## 21\. The weekly online auction, Truck Dealers Australia's fees and the card hold/.test(reg)
+    && /MDCA Regulation 2014 \(Qld\) s 28\(2\), \(4\)\(b\)/.test(reg) && /SGA \(Qld\) s 59/.test(reg) && /Visa merchant-initiated holds shortened to 5 days/.test(reg)
+    && /We don't charge their flat \$5,000 cancellation fee/.test(reg) && /docs\.stripe\.com\/payments\/place-a-hold-on-a-payment-method/.test(reg));
   ok('the comparison rate warning is the prescribed words, unchanged', COMPARISON_WARNING === 'WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.');
 }
 console.log(`${pass} passed, ${fail} failed`);

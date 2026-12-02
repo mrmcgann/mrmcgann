@@ -32,7 +32,8 @@ export default function Home() {
   useEffect(() => { void load(); }, [load]);
   const unread = me?.profile?.unread || 0;
   const f = data?.featured;
-  const liveOnly = !!config?.liveOnly;
+  // the live room's words only when the auctions run there (auction.format 'live'); the weekly auction closes, like any timed one
+  const liveRoom = !!config?.liveOnly && config?.auctionFormat === "live";
   // what we sell and where it's kept (settings selling.categories / selling.states): trucks in Queensland to start
   const sold = (config?.sell?.categories?.length ? config.sell.categories : ["trucks"]) as CategoryKey[];
   const trucksOnly = sold.length === 1 && sold[0] === "trucks";
@@ -80,7 +81,7 @@ export default function Home() {
         </Pressable>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }}>
           <View style={{ width: 12 }} />
-          {[...(trucksOnly ? TRUCK_TRY : TRY), [liveOnly ? "At auction today" : "Ending today", "ending=today"] as [string, string]].map(([l, q]) => (
+          {[...(trucksOnly ? TRUCK_TRY : TRY), [liveRoom ? "At auction today" : "Closing today", "ending=today"] as [string, string]].map(([l, q]) => (
             <Pressable key={q} accessibilityRole="button" onPress={() => router.push(`/search?${q}`)} style={s.try}><Text style={s.tryText}>{l}</Text></Pressable>
           ))}
           <View style={{ width: 12 }} />

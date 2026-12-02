@@ -15,7 +15,7 @@ import type { Lot } from "@/lib/types";
 export const metadata: Metadata = { title: "Compare vehicles", robots: { index: false } };
 
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null);
-const STATUS: Record<string, string> = { live: "Live auction", scheduled: "Starting soon", offers: "Taking offers", referred: "Under offer", sold: "Sold", passed: "Passed in" };
+const STATUS: Record<string, string> = { live: "At auction", scheduled: "Starting soon", offers: "Taking offers", referred: "Under offer", sold: "Sold", passed: "Passed in" };
 
 // Up to four vehicles side by side: the all-in price first (what you'd actually pay), then condition and the facts.
 export default async function Compare({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {

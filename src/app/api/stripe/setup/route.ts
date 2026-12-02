@@ -6,7 +6,7 @@ import { getFeesCached } from "@/lib/cache";
 import { payMode } from "@/lib/fees";
 import { env } from "@/lib/env";
 
-// Starts saving a card for automatic charging when the member wins.
+// Starts saving a card: a credit or debit card in the member's name, held on when they win (pay mode "hold").
 export async function POST() {
   // No cards: bidders pay a refundable bidding deposit by PayID or bank transfer (Account → Bidding deposit).
   if (payMode(await getFeesCached()) === "deposit") return fail("We don't take cards. Bidding uses a refundable deposit paid by PayID or bank transfer.", 410);
@@ -16,7 +16,8 @@ export async function POST() {
   const admin = supabaseAdmin();
   if (!stripe) {
     if (!env.testMode) return fail("Card payments aren't set up yet.");
-    await admin.from("profiles").update({ payment_method_id: "test_card", card_brand: "Visa", card_last4: "4242" }).eq("id", user.id);
+    await admin.from("profiles").update({ payment_method_id: "test_card", card_brand: "Visa", card_last4: "4242", card_funding: "credit",
+      card_exp_month: 12, card_exp_year: new Date().getFullYear() + 3, card_added_at: new Date().toISOString() }).eq("id", user.id);
     return json({ test: true });
   }
   let customer = (profile as unknown as { stripe_customer_id?: string }).stripe_customer_id;

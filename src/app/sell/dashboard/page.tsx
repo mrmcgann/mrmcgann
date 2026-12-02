@@ -17,13 +17,14 @@ import { relistSellerLine } from "@/lib/relist";
 import { sellerHandoverLine, sellerTransportLine, type SellerCollection, type SellerTransport } from "@/lib/transport";
 import { SellerAppointment, type SellerAppointmentView } from "./SellerAppointment";
 import { getSettingsCached } from "@/lib/cache";
+import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, [string, string]> = {
-  draft: ["Getting ready", "var(--panel)"], scheduled: ["Scheduled", "var(--sky)"], live: ["In the live auction", "var(--mint)"],
+  draft: ["Getting ready", "var(--panel)"], scheduled: ["Scheduled", "var(--sky)"], live: ["At auction", "var(--mint)"],
   referred: ["Decision needed", "var(--sun)"], offers: ["Taking offers", "var(--sun)"], sold: ["Sold", "var(--lime)"],
   passed: ["Passed in", "var(--panel)"], cancelled: ["Withdrawn", "var(--panel)"],
 };
@@ -42,7 +43,9 @@ const HAS_BIDS = ["live", "referred", "offers", "sold", "passed"];
 export default async function SellerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { supabase, user } = await getSession();
   if (!user) redirect("/signin?next=/sell/dashboard");
-  const noun = sellNoun(sellCategories((await getSettingsCached()).selling));
+  const siteSettings = await getSettingsCached();
+  const noun = sellNoun(sellCategories(siteSettings.selling));
+  const format = auctionFormat(siteSettings.auction as Parameters<typeof auctionFormat>[0]);
   const { data: rows } = await supabase.from("lots").select("*").eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50);
   // a relist the seller said no to isn't a listing of theirs any more: the vehicle that didn't sell says so instead
   const all = ((rows || []) as Lot[]).filter((l) => !(l.status === "cancelled" && l.relisted_from));
@@ -120,7 +123,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               return (
                 <span className="muted" data-testid="passed-next">{l.not_offered ? "The auction finished before it was offered: nothing was sold." : l.bid_count ? `Passed in at ${money(l.current_bid)}, below your reserve: nothing was sold.` : "Nobody bid this time: nothing was sold."}{" "}
                   {again && again.status === "draft" ? <>It&apos;s going into the next auction: see <Link className="blue" href="/sell/dashboard?tab=pending">Pending</Link>.</>
-                    : again ? <>It&apos;s back in the live auction: <Link className="blue" href={`/lot/${again.id}`}>see the listing</Link>.</>
+                    : again ? <>It&apos;s back at auction: <Link className="blue" href={`/lot/${again.id}`}>see the listing</Link>.</>
                     : saidNo(l.id) ? "You asked us not to offer it again. It stays yours."
                     : "We'll call you about offering it at a later auction, with or without a lower reserve."}</span>
               );
@@ -130,7 +133,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {l.status === "draft" && l.relisted_from ? (
               <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="relist-plan">
                 <b>Going back into auction.</b>
-                <span>It didn&apos;t sell last time, so {relistSellerLine(saleOf(l)?.starts_at).replace(/^We're/, "we're")} Your consultant will call you to agree the reserve: you can lower it. We&apos;ll check your papers, run a fresh PPSR search and set a fresh estimate before it&apos;s listed, and text you when it goes live.</span>
+                <span>It didn&apos;t sell last time, so {relistSellerLine(saleOf(l)?.starts_at, format).replace(/^We're/, "we're")} Your consultant will call you to agree the reserve: you can lower it. We&apos;ll check your papers, run a fresh PPSR search and set a fresh estimate before it&apos;s listed, and text you when it goes live.</span>
                 <span className="hint" style={{ margin: 0 }}>Don&apos;t want it offered again? Tell us before it&apos;s listed: there&apos;s no fee, and it stays yours.</span>
                 <SellerRelist lotId={l.id} />
               </div>

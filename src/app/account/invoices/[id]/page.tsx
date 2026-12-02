@@ -1,3 +1,5 @@
+import { holdLine } from "@/lib/deposits";
+import { invoiceGst } from "@/lib/fees";
 import { formatAbn } from "@/lib/abn";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -29,6 +31,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const inv = data as Invoice & { lots: { title: string; suburb: string; state: string; vin: string | null; gst_status: string; category: string | null; write_off_status: string | null; collect_from?: string | null } };
   // Super Trucker: collected from where it's kept (lots.collect_from 'seller'); older listings from our depot
   const fromSeller = inv.lots.collect_from !== "depot";
+  // the hold on their card (pay mode "hold", migration 40)
+  const { data: hold } = await supabase.from("card_holds").select("amount, status, failure, capture_after").eq("invoice_id", inv.id).maybeSingle();
+  const holdText = holdLine(hold, profile?.card_last4 ? `your ${profile.card_brand || "card"} ending ${profile.card_last4}` : null);
   const [{ data: coll }, { data: claims }, fees, { data: tr }, partners, { data: jobRows }] = await Promise.all([
     supabase.from("collections").select("id, status, preferred_day, preferred_time, confirmed_for, collector_name, release_code, collected_at, tracking_url").eq("invoice_id", inv.id).maybeSingle(),
     supabase.from("claims").select("id, reason, status, resolution, created_at").eq("invoice_id", inv.id).order("created_at", { ascending: false }),
@@ -65,10 +70,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const storageSoFar = overdueDays * Number(fees.storage_per_day || 50);
   const claimOpen = (claims || []).some((x: Claim) => x.status === "open");
   const canClaim = paidCard && !claimOpen && (!inv.collected_at || (inv.claim_until && new Date(inv.claim_until).getTime() > Date.now()));
-  const gstTotal = Number(inv.gst) + Math.round((Number(inv.admin_fee) / 11) * 100) / 100 + Number(inv.vehicle_gst || 0);
+  const g = invoiceGst(inv);
+  const gstTotal = g.total;
   const rows: [string, number][] = [
     [inv.sold_via === "buy_now" ? "Buy Now price" : inv.sold_via === "offer" ? "Accepted offer" : inv.sold_via === "after_auction" ? "Agreed price (after the auction)" : "Winning bid", inv.price],
-    [Number(inv.transport) > 0 ? `Buyer's premium (includes ${money(Number(inv.transport))} transport to our depot)` : "Buyer's premium", inv.premium], ["GST on premium", inv.gst], ...(Number(inv.admin_fee) > 0 ? [["Admin fee (incl. GST)", inv.admin_fee] as [string, number]] : []),
+    [Number(inv.transport) > 0 ? `Buyer's premium (includes ${money(Number(inv.transport))} transport to our depot)` : "Buyer's premium", inv.premium], ...(Number(inv.admin_fee) > 0 ? [[g.adminLabel, inv.admin_fee] as [string, number]] : []), [g.gstLabel, inv.gst],
     ...(Number(inv.surcharge) > 0 ? [["Card surcharge", inv.surcharge] as [string, number]] : []),
     ...(Number(inv.storage_fee) > 0 ? [["Storage", Number(inv.storage_fee)] as [string, number]] : []),
   ];
@@ -97,16 +103,18 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
 
         {["pending_charge", "charging"].includes(inv.status) && <div className="notice">We&apos;re taking payment now. This page updates within a minute.</div>}
-        {inv.status === "paid" && <div className="notice ok">{inv.pay_method === "bank" ? (Number(inv.balance_due) > 0 ? (Number(inv.deposit_applied) > 0 ? `${money(inv.deposit_applied || 0, true)} from your bidding deposit and ${money(inv.balance_due, true)} by transfer received.` : `${money(inv.balance_due, true)} received by transfer.`) : `Paid from your bidding deposit (${money(inv.deposit_applied || 0, true)}).`) : inv.mode === "card" ? `${money(inv.card_amount, true)} was charged to your card.` : "Deposit and balance received."} Paid in full.</div>}
+        {inv.status === "paid" && <div className="notice ok">{inv.pay_method === "bank" ? (Number(inv.balance_due) > 0 ? (Number(inv.deposit_applied) > 0 ? `${money(inv.deposit_applied || 0, true)} from your bidding deposit and ${money(inv.balance_due, true)} by transfer received.` : Number(inv.hold_taken) > 0 ? `${money(inv.hold_taken || 0, true)} taken from your card and ${money(inv.balance_due, true)} by transfer received.` : `${money(inv.balance_due, true)} received by transfer.`) : Number(inv.hold_taken) > 0 ? `Paid by the ${money(inv.hold_taken || 0, true)} taken from your card.` : `Paid from your bidding deposit (${money(inv.deposit_applied || 0, true)}).`) : inv.mode === "card" ? `${money(inv.card_amount, true)} was charged to your card.` : "Deposit and balance received."} Paid in full.{holdText && hold && ["released", "refunded"].includes(hold.status) ? ` ${holdText}` : ""}</div>}
+        {inv.status === "cancelled" && holdText && hold && ["captured", "released", "refunded"].includes(hold.status) && <div className="notice">{holdText}</div>}
         {inv.status === "deposit_paid" && inv.pay_method === "bank" && (
           <div className="soft" style={{ background: "var(--sun)", gap: 14 }} data-testid="invoice-pay">
             <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <b style={{ fontSize: 22, letterSpacing: "-0.02em" }}>Pay {money(inv.balance_due, true)} by {dateLong(inv.due_at)}.</b>
-              <span>{Number(inv.deposit_applied) > 0 ? `${money(inv.deposit_applied || 0, true)} of your bidding deposit has already gone towards it. Pay the rest` : "Pay it"} by PayID, bank transfer or BPAY, from an account in your name (or from your lender, if you&apos;re using finance), with your invoice number as the reference. We release the vehicle once it has cleared.</span>
+              <span>{Number(inv.deposit_applied) > 0 ? `${money(inv.deposit_applied || 0, true)} of your bidding deposit has already gone towards it. Pay the rest` : Number(inv.hold_taken) > 0 ? `${money(inv.hold_taken || 0, true)} taken from your card has already gone towards it. Pay the rest` : "Pay it"} by PayID, bank transfer or BPAY, from an account in your name (or from your lender, if you&apos;re using finance), with your invoice number as the reference. We release the vehicle once it has cleared.</span>
+              {holdText && <span style={{ fontWeight: 600 }} data-testid="invoice-hold">{holdText}</span>}
             </span>
             <PayBox amount={Number(inv.balance_due)} reference={inv.ref} bank={payBank()} crn={profile?.bpay_crn}
               payIdOn={payIdEnabled()} request={{ url: `/api/invoices/${inv.id}/payid`, label: `Get a PayID for ${money(inv.balance_due, true)}` }}
-              note={<span className="hint">Paying late? Interest applies from the due date, and if it isn&apos;t paid the sale is cancelled{Number(inv.deposit_applied) > 0 ? ", the deposit kept" : ""} and your account closed (Terms of sale, sections 8 and 11). Call us on {env.phone} if anything&apos;s holding you up.</span>} />
+              note={<span className="hint">Paying late? Interest applies from the due date, and if it isn&apos;t paid the sale is cancelled{Number(inv.deposit_applied) > 0 ? ", the deposit kept" : hold ? ", the amount held on your card taken and kept" : ""} and your account closed (Terms of sale, sections 8 and 11). Call us on {env.phone} if anything&apos;s holding you up.</span>} />
           </div>
         )}
         {inv.status === "deposit_paid" && inv.pay_method !== "bank" && (

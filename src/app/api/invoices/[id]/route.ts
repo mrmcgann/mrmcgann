@@ -2,6 +2,7 @@ import { currentUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getFeesCached } from "@/lib/cache";
 import { json, fail } from "@/lib/api";
+import { invoiceGst } from "@/lib/fees";
 import { env, payBank } from "@/lib/env";
 import type { Invoice } from "@/lib/types";
 import type { BuyerPickup, BuyerTransport } from "@/lib/transport";
@@ -22,13 +23,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!data) return fail("Invoice not found.", 404);
   const inv = data as Invoice & { lots: { title: string; suburb: string; state: string; vin: string | null; gst_status: string; category: string; backdrop: string; cover_path: string | null; collect_from?: string | null } };
   const fromSeller = inv.lots.collect_from !== "depot";
-  const [{ data: coll }, { data: claims }, fees, { data: tr }, { data: prof }, { data: jobRows }] = await Promise.all([
+  const [{ data: coll }, { data: claims }, fees, { data: tr }, { data: prof }, { data: jobRows }, { data: hold }] = await Promise.all([
     db.from("collections").select("id, status, preferred_day, preferred_time, confirmed_for, collector_name, release_code, collected_at").eq("invoice_id", inv.id).maybeSingle(),
     db.from("claims").select("id, reason, status, resolution, created_at").eq("invoice_id", inv.id).order("created_at", { ascending: false }),
     getFeesCached(),
     db.from("ownership_transfers").select("status, registration, rego_state, buyer_choice, transport, reference, review_note, seller_done_at, proof_paths").eq("invoice_id", inv.id).maybeSingle(),
     db.from("profiles").select("bpay_crn").eq("id", user.id).maybeSingle(),
     db.rpc("invoice_transport", { p_invoice: inv.id }),
+    // the hold on the buyer's card (migration 40): members read their own
+    db.from("card_holds").select("amount, status, failure, capture_after").eq("invoice_id", inv.id).maybeSingle(),
   ]);
   const pickup = ((jobRows || []) as BuyerTransport[])[0] || null;
   // from the seller: the suburb until a time is confirmed, then the address; and whether a time can be booked yet
@@ -48,7 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const canClaim = paidCard && !claimOpen && (!inv.collected_at || (!!inv.claim_until && new Date(inv.claim_until).getTime() > Date.now()));
   const lines: [string, number][] = [
     [inv.sold_via === "buy_now" ? "Buy Now price" : inv.sold_via === "offer" ? "Accepted offer" : inv.sold_via === "after_auction" ? "Agreed price (after the auction)" : "Winning bid", Number(inv.price)],
-    [Number(inv.transport) > 0 ? `Buyer's premium (includes $${Number(inv.transport).toLocaleString("en-AU")} transport to our depot)` : "Buyer's premium", Number(inv.premium)], ["GST on premium", Number(inv.gst)], ...(Number(inv.admin_fee) > 0 ? [["Admin fee (incl. GST)", Number(inv.admin_fee)] as [string, number]] : []),
+    [Number(inv.transport) > 0 ? `Buyer's premium (includes $${Number(inv.transport).toLocaleString("en-AU")} transport to our depot)` : "Buyer's premium", Number(inv.premium)], ...(Number(inv.admin_fee) > 0 ? [[invoiceGst(inv).adminLabel, Number(inv.admin_fee)] as [string, number]] : []), [invoiceGst(inv).gstLabel, Number(inv.gst)],
     ...(Number(inv.surcharge) > 0 ? [["Card surcharge", Number(inv.surcharge)] as [string, number]] : []),
     ...(Number(inv.storage_fee) > 0 ? [["Storage", Number(inv.storage_fee)] as [string, number]] : []),
   ];
@@ -56,7 +59,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     invoice: inv,
     lines,
     total: Number(inv.total) + Number(inv.storage_fee || 0),
-    gstTotal: Number(inv.gst) + Math.round((Number(inv.admin_fee) / 11) * 100) / 100 + Number(inv.vehicle_gst || 0),
+    gstTotal: invoiceGst(inv).total,
+    hold: hold || null,
     transfer,
     certificateUrl: inv.status === "paid" ? `${env.siteUrl}/api/invoices/${inv.id}/certificate` : null,
     collection: c,

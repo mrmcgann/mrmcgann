@@ -10,7 +10,7 @@ import { SearchFilterPanel } from "@/components/SearchFilters";
 import { CATEGORIES, CAT } from "@/lib/vehicles";
 import { SORTS, describeParts, filtersFromParams, heading, toQueryString, type Facets, type FilterKey, type SearchFilters } from "@/lib/search";
 import { track } from "@/components/Tracker";
-import { useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
 
 type Data = { lots: Lot[]; hasMore: boolean; page: number; facets: Facets | null; fees?: Fees };
 
@@ -22,6 +22,8 @@ const CHIP_REMOVES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "
 // so the page itself is static and costs nothing to serve.
 export function AuctionsClient() {
   const liveOnly = useLiveOnly();
+  const format = useAuctionFormat();
+  const liveRoom = liveOnly && format === "live";
   // what we sell: with one category (trucks to start) its types take the place of the category bar, and every search
   // asks for that category, so the counts by type come back with it
   const sold = useSellCategories();
@@ -108,7 +110,7 @@ export function AuctionsClient() {
             <div className="srch-sort">
               <button type="button" className="pill pill-dark filters-btn" style={{ height: 42 }} onClick={() => setDrawer(true)}>Filters{chips.length ? ` (${chips.length})` : ""}</button>
               <select aria-label="Sort" value={f.sort || "ending"} onChange={(e) => set({ sort: e.target.value === "ending" ? "" : e.target.value })}>
-                {SORTS.map(([v, l]) => <option key={v} value={v}>{f.view === "closed" && v === "ending" ? "Most recently closed" : v === "ending" && liveOnly ? "Up next" : l}</option>)}
+                {SORTS.map(([v, l]) => <option key={v} value={v}>{f.view === "closed" && v === "ending" ? "Most recently closed" : v === "ending" && liveRoom ? "Up next" : l}</option>)}
               </select>
             </div>
           </div>

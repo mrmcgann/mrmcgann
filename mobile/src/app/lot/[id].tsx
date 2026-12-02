@@ -165,7 +165,9 @@ export default function LotScreen() {
               {warrantySign(lot.statutory_warranty) ? <T v="strong" testID="warranty-sign">{warrantySign(lot.statutory_warranty)}</T> : null}
               {coolingOffSign(lot.state) ? <T v="strong" testID="cooling-sign">{coolingOffSign(lot.state)}</T> : null}
               <T v="small">{premiumLabel(lotFees(fees, lot))}, plus GST{Number(lotFees(fees, lot).admin_fee) > 0 ? " and the admin fee" : ""}, applies to this sale: the all-in amounts include {Number(lotFees(fees, lot).admin_fee) > 0 ? "them" : "it"}.</T>
-              <T v="small">Sold in a live auction, under the hammer, by Super Trucker as agent for the owner. Only registered, verified bidders can bid.</T>
+              {sale && sale.mode !== "live" && sale.closes_at
+                ? <T v="small" testID="auction-rules">Sold in our weekly online auction, under the hammer, by Super Trucker as agent for the owner{sale.auctioneer ? `. Auctioneer: ${sale.auctioneer}` : ""}. Only registered, verified bidders can bid. <Text style={{ fontFamily: F.bold, color: C.blue }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-weekly`)}>Auction rules ›</Text></T>
+                : <T v="small" testID="auction-rules">Sold in a live auction, under the hammer, by Super Trucker as agent for the owner. Only registered, verified bidders can bid.</T>}
             </Soft>
           ) : null}
           {["live", "scheduled", "offers", "referred"].includes(lot.status) ? <FinanceBox lotId={lot.id} finance={finance} insurers={!!b.insurers} buyNow={!!lot.buy_now_price} warranty={!!b.warranty} /> : null}

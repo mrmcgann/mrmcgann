@@ -88,6 +88,14 @@ ok('part 7: the withdrawal fee only on an agreed early end after listing', /\$25
 ok('part 7: the inspection before listing only if asked for', row(a, 'p7', 'Section 2—Other: inspection before listing') === 'Not requested' && /\$495 including GST/.test(row(buildAppointment(input({ fees: { preInspection: 495 } })), 'p7', 'Section 2—Other: inspection before listing')));
 ok('part 7: our rebates disclosed (s 82)', /Referral fees from finance, insurance, warranty and transport partners/.test(row(a, 'p7', "Section 3—Licensee's rebate, discount, commission or benefit")));
 ok('part 7: the buyer\'s premium, paid by the buyer', premiumWords(input().fees) === '6% of the price (at least $140), plus GST' && /doesn't reduce the client's proceeds/.test(row(a, 'p7', "Buyer's premium")));
+{
+  // Truck Dealers Australia's way (migration 40): 13.5% up to and including $40,000, 9.9% of the whole price above, a $300 admin fee plus GST
+  const tf = input({ fees: { premiumRate: 0.135, premiumMin: 0, premiumRateHigh: 0.099, premiumTier: 40000, adminFee: 300, adminGst: true } }).fees;
+  ok('part 7: the tiered premium and the admin fee, both plus GST', premiumWords(tf) === "13.5% of the price (9.9% of the whole price if it's over $40,000), plus GST, and an admin fee of $300 plus GST", premiumWords(tf));
+  const ta = buildAppointment(input({ fees: tf }));
+  ok('part 6: a sale around us owes the premium at the same tiers', /13\.5% of the actual sale price \(9\.9% of all of it if it's over \$40,000\), plus GST/.test(row(ta, 'p6', "If it's sold another way during this appointment")), row(ta, 'p6', "If it's sold another way during this appointment"));
+  ok('part 7: an admin fee that includes GST says so', premiumWords({ ...tf, adminGst: false }).endsWith('an admin fee of $300 (including GST)'));
+}
 
 // Part 8: assignment is the seller's choice
 ok('part 8: disagree unless the seller ticks it', ticked(a, 'p8', 'I agree') === false && ticked(a, 'p8', 'I disagree') === true && ticked(buildAppointment(input({ assignOk: true })), 'p8', 'I agree') === true);

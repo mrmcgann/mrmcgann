@@ -3,7 +3,11 @@ import { useState } from "react";
 import { AFTER_DEFAULT, AFTER_STATES, STATE_NAMES } from "@/lib/afterAuction";
 
 const FEE_FIELDS: [string, string, string][] = [
-  ["premium_rate", "Buyer's premium rate", "0.06 = 6%"], ["admin_fee", "Admin fee ($, incl. GST)", ""], ["storage_per_day", "Storage after the collection window ($/day)", "Grays: $50"],
+  ["premium_rate", "Buyer's premium rate", "0.135 = 13.5% (of bids up to the tier, when there is one)"],
+  ["premium_rate_high", "Premium rate above the tier", "0.099 = 9.9% of the whole bid above the tier. Empty = one rate"],
+  ["premium_tier", "Tier: bids up to and including ($)", "40000, like Truck Dealers Australia"],
+  ["admin_fee", "Admin fee per vehicle ($, before GST)", "300, like Truck Dealers Australia; GST is added"], ["storage_per_day", "Storage after the collection window ($/day)", "Grays: $50"],
+  ["hold_amount", "Card hold when someone wins ($)", "1000"], ["hold_high", "Card hold on a bigger win ($)", "5000"], ["hold_high_from", "The bigger hold from a price of ($)", "100000"],
   ["deposit_rate", "Bidding deposit (share of the bid limit)", "0.10 = 10% (Manheim and Copart use 10%)"], ["deposit_min", "Minimum bidding deposit ($)", "Manheim's minimum: $500"],
   ["deposit_cap", "Deposit that means no limit ($)", "0 = no cap (always the rate). Default 5000"],
     ["seller_fee_rate", "Seller fee rate", "0 = free for sellers; 0.03 = 3%"], ["seller_fee_min", "Minimum seller fee ($)", ""], ["withdrawal_fee", "Seller withdrawal fee ($)", "After it goes live"],
@@ -12,7 +16,7 @@ const FEE_FIELDS: [string, string, string][] = [
 const AUCTION_FIELDS: [string, string][] = [["extend_minutes", "Late-bid extension (minutes)"], ["referral_days", "Seller decision time (business days)"], ["offer_days", "Offer period (business days)"], ["payment_days", "Balance due (business days)"], ["collection_days", "Collection window (business days)"],
   ["claim_days", "Buyer claim window after handover (business days)"], ["payout_days", "Pay seller within (business days)"], ["abandon_days", "Abandonment notice period (business days)"], ["exclusivity_days", "Seller exclusivity after listing (days)"]];
 
-export function SettingsForm({ fees, auction, selling, terms }: { fees: Record<string, number | string>; auction: Record<string, number>; selling: Record<string, unknown>; terms: Record<string, unknown> }) {
+export function SettingsForm({ fees, auction, selling, terms }: { fees: Record<string, number | string>; auction: Record<string, unknown>; selling: Record<string, unknown>; terms: Record<string, unknown> }) {
   const [checks, setChecks] = useState(selling?.require_checks !== false);
   const [inspFee, setInspFee] = useState(String(selling?.pre_inspection_fee ?? 220));
   // selling after the auction, state by state (migration 26): never Victoria; Tasmania and the NT once licensed
@@ -26,9 +30,12 @@ export function SettingsForm({ fees, auction, selling, terms }: { fees: Record<s
   const [f, setF] = useState(fees);
   const [a, setA] = useState(auction);
   const [msg, setMsg] = useState("");
-  async function save(key: string, value: Record<string, number | string>) {
-    // numbers, except how money is taken (a word) which is kept as it is
-    const clean = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "pay_mode" ? v : Number(v)]));
+  async function save(key: string, value: Record<string, unknown>) {
+    // the fields on this form are numbers (an empty one is removed); everything else (how money is taken, the format,
+    // the weekly schedule, switches) is kept exactly as it is
+    const numeric = new Set([...FEE_FIELDS.map(([k]) => k), ...AUCTION_FIELDS.map(([k]) => k)]);
+    const clean = Object.fromEntries(Object.entries(value).flatMap(([k, v]) => !numeric.has(k) ? [[k, v]]
+      : v === "" || v == null ? [] : [[k, Number(v)]]));
     const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, value: clean }) });
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Saved. The terms, help and fee previews now use these numbers." : data.error || "Couldn't save.");
@@ -38,8 +45,9 @@ export function SettingsForm({ fees, auction, selling, terms }: { fees: Record<s
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Fees and payment</h2>
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }} data-testid="pay-mode">
-          <legend style={{ fontWeight: 700, marginBottom: 6 }}>How bidders pay (never by card, so no chargebacks)</legend>
-          {([["transfer", "No deposit (like Turners)", "Anyone with a verified mobile and ID can bid, including buyers using finance. The winner pays the full amount by PayID or bank transfer within the balance-due days below. A buyer who doesn't pay is banned and can't come back with a new account."],
+          <legend style={{ fontWeight: 700, marginBottom: 6 }}>How bidders pay</legend>
+          {([["hold", "Card hold (like Truck Dealers Australia)", "Bidders add a credit or debit card (not prepaid) after their mobile and ID. When someone wins, the card hold below is placed on it and they pay the full amount by PayID or bank transfer within the balance-due days. The hold is released when it clears, taken if it's still unpaid when the hold is about to lapse (Visa holds last under 5 days, most others 7), and kept (half to the seller) if they don't pay; they're banned."],
+            ["transfer", "No deposit (like Turners)", "Anyone with a verified mobile and ID can bid, including buyers using finance. The winner pays the full amount by PayID or bank transfer within the balance-due days below. A buyer who doesn't pay is banned and can't come back with a new account."],
             ["deposit", "Bidding deposit first (like Copart and Manheim)", "Bidders pay a refundable deposit by PayID or bank transfer before they bid (the three deposit numbers below). A buyer who doesn't pay loses that deposit (half to the seller) and is banned."]] as const).map(([k, t, d]) => (
             <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", borderRadius: 16, border: `2px solid ${String(f.pay_mode || "transfer") === k ? "var(--ink)" : "var(--line)"}`, cursor: "pointer" }}>
               <input type="radio" name="pay_mode" checked={String(f.pay_mode || "transfer") === k} onChange={() => setF({ ...f, pay_mode: k })} style={{ marginTop: 4 }} />
@@ -53,7 +61,21 @@ export function SettingsForm({ fees, auction, selling, terms }: { fees: Record<s
       </div>
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Auction rules</h2>
-        <div className="grid3">{AUCTION_FIELDS.map(([k, l]) => <label className="field" key={k}><span>{l}</span><input className="input" inputMode="numeric" value={a[k] ?? ""} onChange={(e) => setA({ ...a, [k]: e.target.value as unknown as number })} /></label>)}</div>
+        <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }} data-testid="auction-format">
+          <legend style={{ fontWeight: 700, marginBottom: 6 }}>How our auctions run</legend>
+          {([["weekly", "Weekly online auction (like Truck Dealers Australia)", "Every truck goes into a weekly auction: bidding opens Monday 11am and closes Thursday from 8pm, Brisbane time, and a late bid extends that one's close. The site makes the auctions for the weeks ahead."],
+            ["live", "Live online auction (like Turners Live)", "Every truck is offered one at a time by the auctioneer in a live auction, with an estimate on each."]] as const).map(([k, t, d]) => (
+            <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", borderRadius: 16, border: `2px solid ${String(a.format || "live") === k ? "var(--ink)" : "var(--line)"}`, cursor: "pointer" }}>
+              <input type="radio" name="format" checked={String(a.format || "live") === k} onChange={() => setA({ ...a, format: k })} style={{ marginTop: 4 }} />
+              <span><b>{t}</b><br /><span className="muted" style={{ fontSize: 14 }}>{d}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        <label className="field" style={{ maxWidth: 420 }}><span>Auctioneer for the weekly auctions</span>
+          <input className="input" value={String((a.weekly as { auctioneer?: string } | undefined)?.auctioneer || "")} onChange={(e) => setA({ ...a, weekly: { ...((a.weekly as Record<string, unknown>) || {}), auctioneer: e.target.value } })} placeholder="Your licensed chattel auctioneer" data-testid="weekly-auctioneer" />
+          <span className="hint">Named on every listing while bidding is open (Queensland law). New weekly auctions take this name; change one auction in Admin, Sales.</span>
+        </label>
+        <div className="grid3">{AUCTION_FIELDS.map(([k, l]) => <label className="field" key={k}><span>{l}</span><input className="input" inputMode="numeric" value={String(a[k] ?? "")} onChange={(e) => setA({ ...a, [k]: e.target.value as unknown as number })} /></label>)}</div>
         <button className="btn btn-dark" style={{ alignSelf: "flex-start" }} onClick={() => save("auction", a)}>Save rules</button>
       </div>
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>

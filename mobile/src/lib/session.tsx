@@ -100,6 +100,8 @@ export function useSession() {
 }
 
 export const STEP_NAMES: Record<number, string> = { 1: "Create your account", 2: "Your details", 3: "Verify your mobile", 4: "Bidding deposit", 5: "Verify your ID" };
+/** Step 4 in the card-hold mode (migration 40) is a card, not a deposit. */
+export const stepName = (n: number, payMode?: string | null) => (n === 4 && payMode === "hold" ? "Add a credit or debit card" : STEP_NAMES[n]);
 
 /** What we sell, in one word ("truck" while trucks are all we sell; "vehicle" when it's more than one kind). */
 export function useNoun() {

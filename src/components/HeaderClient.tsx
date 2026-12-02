@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SearchBar } from "@/components/SearchBar";
 import { sellNoun, type NavMenu } from "@/lib/vehicles";
-import { useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
 
 export function AccountMenu({ first, email, todo, admin, seller = false }: { first: string; email: string; todo: number; admin: boolean; seller?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -47,7 +47,8 @@ export function AccountMenu({ first, email, todo, admin, seller = false }: { fir
 
 export function MobileMenu({ menus }: { menus: NavMenu[] }) {
   const [open, setOpen] = useState(false);
-  const liveOnly = useLiveOnly();
+  const format = useAuctionFormat();
+  const liveOnly = useLiveOnly() && format === "live";
   const noun = sellNoun(useSellCategories());
   return (
     <>

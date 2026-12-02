@@ -46,10 +46,11 @@ export default async function Account() {
           <div className="soft" style={{ padding: 28, background: miss.length ? "var(--sun)" : "var(--mint)" }}>
             <b style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{miss.length ? `Finish ${miss.length} more step${miss.length === 1 ? "" : "s"} to start bidding.` : "You're ready to bid."}</b>
             <span>{miss.length
-              ? `You can browse and build a watchlist now. Bidding needs your details, a verified mobile and a verified ID${profile.pay_mode === "card" ? " and a payment card" : profile.pay_mode === "deposit" ? " and a refundable bidding deposit" : ""}.`
+              ? `You can browse and build a watchlist now. Bidding needs your details, a verified mobile and a verified ID${profile.pay_mode === "card" ? " and a payment card" : profile.pay_mode === "hold" ? " and a credit or debit card" : profile.pay_mode === "deposit" ? " and a refundable bidding deposit" : ""}.`
               : profile.pay_mode === "card" ? "Your details, mobile, card and ID are all verified."
+              : profile.pay_mode === "hold" ? "Your details, mobile and ID are verified and your card is on file. If you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days."
               : profile.pay_mode === "deposit" ? `Your details, mobile and ID are verified. ${limitLine(profile.deposit)}`
-              : "Your details, mobile and ID are verified. If you win, pay by PayID or bank transfer within 2 business days."}</span>
+              : "Your details, mobile and ID are verified. If you win, pay by PayID or bank transfer within 3 business days."}</span>
             {profile.suspended && <span className="notice bad" data-testid="acct-suspended">Your account can&apos;t bid{profile.suspended_reason ? ` (${profile.suspended_reason})` : ""}. Call us if you think that&apos;s a mistake.</span>}
           </div>
           <div>
@@ -57,7 +58,14 @@ export default async function Account() {
             {row(1, "Account", true, user.email || "")}
             {row(2, "Your details", profile.details_done, profile.details_done ? `${profile.first_name} ${profile.last_name} · ${profile.suburb} ${profile.state} ${profile.postcode}` : "Legal name, date of birth and address")}
             {row(3, "Mobile", profile.mobile_verified, profile.mobile_verified ? `${maskMobile(profile.mobile)} verified` : "Verify with a 6-digit SMS code")}
-            {profile.pay_mode === "transfer" ? null : profile.pay_mode === "card"
+            {profile.pay_mode === "transfer" ? null : profile.pay_mode === "hold"
+              ? <div className="check" style={{ padding: "18px 0" }} key={4} data-testid="acct-card">
+                  <span className="tick" style={{ background: profile.payment_ok ? "var(--mint)" : "var(--panel2)" }}>{profile.payment_ok ? <Tick /> : <b style={{ fontSize: 13 }}>4</b>}</span>
+                  <span style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}><b>Credit or debit card</b><span className="muted" style={{ fontSize: 14 }}>{profile.card_expired ? `${profile.card_brand} ending ${profile.card_last4} has expired. Add your new card to keep bidding`
+                    : profile.payment_method_id ? `${profile.card_brand} ending ${profile.card_last4}. Nothing is charged: if you win, we hold an amount on it until your payment clears` : "Needed before you bid. Nothing is charged to add it"}</span></span>
+                  <Link className={`btn ${profile.payment_ok ? "btn-soft" : "btn-blue"}`} href="/join?step=4&next=/account" style={{ height: 42, fontSize: 14, padding: "0 18px" }}>{profile.payment_method_id ? "Replace" : "Add"}</Link>
+                </div>
+              : profile.pay_mode === "card"
               ? row(4, "Payment card", !!profile.payment_method_id, profile.payment_method_id ? `${profile.card_brand} ending ${profile.card_last4}. Charged automatically if you win` : "Needed before you bid")
               : <div className="check" style={{ padding: "18px 0" }} key={4}>
                   <span className="tick" style={{ background: profile.payment_ok ? "var(--mint)" : "var(--panel2)" }}>{profile.payment_ok ? <Tick /> : <b style={{ fontSize: 13 }}>4</b>}</span>
@@ -82,7 +90,7 @@ export default async function Account() {
             ) : <p className="muted">No invoices yet. When you win or buy a vehicle, the invoice appears here.</p>}
           </div>
 
-          <NotifySettings initial={profile.notify} liveOnly={liveOnly} />
+          <NotifySettings initial={profile.notify} liveOnly={liveOnly} weekly={settings.auction?.format !== "live"} />
 
           <AccountExtras company={profile.company_name || ""} abn={profile.abn || ""} email={user.email} />
 
