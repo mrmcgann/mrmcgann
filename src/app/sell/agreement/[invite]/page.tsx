@@ -37,7 +37,7 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
   const steps: [boolean, string, string][] = user ? [
     [!!profile?.details_done, "Your details (legal name, date of birth, address)", `/join?step=2&seller=1&next=${encodeURIComponent(here)}`],
     [!!profile?.mobile_verified, "Verify your mobile", `/join?step=3&seller=1&next=${encodeURIComponent(here)}`],
-    [profile?.id_status === "verified", "Verify your ID (licence or passport + selfie, in your browser)", `/join?step=5&seller=1&next=${encodeURIComponent(here)}`],
+    [profile?.id_status === "verified", "Verify your ID (a photo of your licence or passport, in your browser)", `/join?step=5&seller=1&next=${encodeURIComponent(here)}`],
   ] : [];
   const ready = user && steps.every(([ok]) => ok);
   // If they used the sell form, their answers are filled in here (they check them and sign again with their verified ID).

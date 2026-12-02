@@ -3,7 +3,7 @@ import { CarArt, Tick } from "@/components/CarArt";
 // [step number, title, detail] in the order they're done: the ID check comes before the bidding deposit (when deposits are on).
 export const JSTEPS: [number, string, string][] = [
   [1, "Account", "Email and password"], [2, "Your details", "Name, date of birth, address"], [3, "Verify mobile", "6-digit SMS code"],
-  [5, "Verify ID", "Driver licence or passport, and a selfie"], [4, "Bidding deposit", "Refundable, by PayID or bank transfer"],
+  [5, "Verify ID", "A photo of your driver licence or passport"], [4, "Bidding deposit", "Refundable, by PayID or bank transfer"],
 ];
 
 const PERKS = ["Watchlist with ending-soon and outbid alerts", "Saved searches that ping you on a match", "Auto-bid up to your max, even while you sleep", "Track your own sale, bid by bid"];

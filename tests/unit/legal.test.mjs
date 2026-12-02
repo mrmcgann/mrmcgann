@@ -96,6 +96,12 @@ ok('hold: payment by transfer only, the card only for the hold, no surcharge', h
 ok('hold: the privacy policy says Stripe holds the card, and what we keep', hd.includes('Your card is held by Stripe, our payment provider, never by Super Trucker') && hd.includes('Stripe for your card and the holds on it') && !hd.includes('We don’t take cards.'));
 ok('hold: help answers why a card, paying, and not paying', ['Why do I need a card to bid?', 'How do I pay for a truck I win?', 'What if I don’t pay?'].every((q) => hd.includes(q)) && hd.includes('we take the amount held on your card, cancel the sale'));
 
+// Signing up the way Truck Dealers Australia does (18+, one registration, not bankrupt or insolvent, a card), plus the
+// licence or passport photo Queensland requires before anyone bids (MDCA Regulation s 28(4)(b)); no selfie
+ok('sign-up: their eligibility rules, and the evidence of identity the law needs, with no selfie', hd.includes('You must be 18 or over and not an undischarged bankrupt')
+  && hd.includes('a business mustn’t bid while it’s insolvent or under external administration') && hd.includes('Queensland law lets the auctioneer register you only once you’ve shown evidence of your identity')
+  && hd.includes('your identity with a photo of your driver licence or passport, through Stripe Identity') && !/and a selfie/.test(hd + tr + dp), (hd + tr + dp).match(/.{60}and a selfie.{20}/)?.[0]);
+
 // The weekly auction (migration 40), the default: timed, Monday to Thursday, late bids extend, bids withdrawable until
 // the close (the hammer), "Next bid meets reserve", the estimate optional, the auctioneer named on every listing.
 const live = T(null, { format: 'live' });

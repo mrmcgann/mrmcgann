@@ -60,7 +60,7 @@ export default function Account() {
   const steps: [number, string, boolean, string][] = [
     [2, STEP_NAMES[2], !!p?.details_done, p?.details_done ? `${p.first_name} ${p.last_name}, ${p.suburb} ${p.state}` : "Legal name, date of birth and address"],
     [3, STEP_NAMES[3], !!p?.mobile_verified, p?.mobile_verified ? maskMobile(p.mobile) : "We text you a code"],
-    [5, STEP_NAMES[5], p?.id_status === "verified", p?.id_status === "verified" ? "Verified" : p?.id_status === "pending" ? "Checking now" : "Licence or passport, and a selfie"],
+    [5, STEP_NAMES[5], p?.id_status === "verified", p?.id_status === "verified" ? "Verified" : p?.id_status === "pending" ? "Checking now" : "A photo of your licence or passport"],
     ...(p?.pay_mode === "transfer" || !p?.pay_mode ? [] : p?.pay_mode === "card"
       ? [[4, "Add a payment card", !!p?.payment_method_id, p?.payment_method_id ? `${p.card_brand} ending ${p.card_last4}` : "Charged only if you win"] as [number, string, boolean, string]]
       : p?.pay_mode === "hold"

@@ -24,7 +24,7 @@ Built with **Next.js** (the website), **Supabase** (database, logins, live bid u
 - Recently viewed and "For you" (your saved search) on the home page, private notes on watched vehicles, help centre search, and on the Sell page what similar vehicles sold for here (only with 3 or more sales)
 - Transport quotes from a carrier partner (listing and invoice), carrier tracking link on the collection, and warranty and roadside assistance providers (`/warranty`)
 - Weekly newsletter for members who opt in (one-click unsubscribe)
-- Sign-up: account → details → SMS code → ID check (licence or passport and a selfie) → a credit or debit card (nothing charged to add it)
+- Sign-up, the way Truck Dealers Australia does it plus the one thing Queensland law adds: account → details → SMS code → a photo of their licence or passport (the auctioneer must see evidence of identity before registering a bidder; no selfie) → a credit or debit card (nothing charged to add it)
 - **A card on file and a hold when you win (the default, like Truck Dealers Australia).** Bidders save a credit or debit card (not prepaid; Stripe holds it). When they win, $1,000 is held on it ($5,000 from a price of $100,000, never more than the invoice) and they pay the whole amount by PayID or bank transfer within 3 business days (their lender can pay us directly). The hold is released when the payment clears; taken, and taken off what's owed, if it's still unpaid as the hold is about to lapse (a hold we place on a Visa card lasts under 5 days); and kept, half to the seller, if the sale is cancelled because they didn't pay. Nothing is released until the payment has cleared
 - Their fees: a buyer's premium of 13.5% of a winning bid up to and including $40,000, and 9.9% of the whole bid above that, plus a $300 admin fee per truck, GST on both (Fees & settings). Each listing keeps the fees it opened with
 - Or switch to **no deposit and no card** (like Turners: a verified mobile and ID is enough, so buyers waiting on finance can bid) in Fees & settings
@@ -172,7 +172,7 @@ Stripe does the ID checks and, in the card-hold mode (the default), keeps bidder
 ### 5. Twilio (SMS)
 1. Create an account at twilio.com.
 2. Create a **Verify** service and copy its SID into `TWILIO_VERIFY_SERVICE_SID`.
-3. Register your sender ID "Super Trucker" on the **ACMA SMS Sender ID Register** (mandatory since 1 July 2026; unregistered brand names show as "Unverified"). Then create a **Messaging Service** with it and put its SID in `TWILIO_MESSAGING_SERVICE_SID` (or a number in `TWILIO_FROM_NUMBER`).
+3. Register your sender ID on the **ACMA SMS Sender ID Register** through Twilio (mandatory since 1 July 2026; unregistered brand names show as "Unverified"). It's 11 characters at most and has to match a registered business name, company name, trade mark or domain, so "Super Trucker" won't fit: register "SuperTruckr" once the business name is registered, and check with Twilio that it's accepted. Then create a **Messaging Service** with it and put its SID in `TWILIO_MESSAGING_SERVICE_SID` (or a number in `TWILIO_FROM_NUMBER`).
 4. **Messaging → Settings → Geo permissions**: allow Australia only. Keep **Fraud Guard** on in Verify. This stops SMS pumping fraud.
 5. Throughput is about 10 texts a second per sender. Ask Twilio to raise it before launch if you expect big watchlists; payment and outbid texts always go first, and "ending soon" texts that can't go out in time are skipped rather than sent late.
 
@@ -191,7 +191,7 @@ Create an account at resend.com, verify `tyrebiter.com.au` (add the SPF, DKIM an
 1. **Email**: a 6-digit code (or link) confirms the email address.
 2. **Details**: legal name, date of birth (18+), address and Australian mobile.
 3. **Mobile**: a 6-digit SMS code via Twilio Verify.
-4. **ID**: Stripe Identity, in the browser, no app needed. On a phone it opens the camera for a photo of their licence or passport and a selfie. On a computer it shows a QR code to finish on their phone, and the computer moves on by itself. The name and date of birth on the document must match their details.
+4. **ID**: Stripe Identity, in the browser, no app needed. On a phone it opens the camera for a photo of their licence or passport (no selfie). On a computer it shows a QR code to finish on their phone, and the computer moves on by itself. The name and date of birth on the document must match their details.
 5. **Card** (the card-hold mode, the default): a credit or debit card, saved with Stripe. Nothing is charged; prepaid cards are refused.
 That's all it takes to bid. (With no deposit and no card, there's no fifth step. With bidding deposits switched on, the fifth step is choosing how much they want to be able to bid and paying that deposit by PayID or bank transfer.)
 
@@ -352,7 +352,7 @@ Nothing online is unhackable, so the site is built in layers: if one is beaten, 
 - **Checked on every change:** the Tests workflow runs the security tests and `npm audit` (known holes in the packages the site runs on) and looks for passwords or keys accidentally committed. GitHub's CodeQL scans the code for security holes every week and on every change, and Dependabot opens a pull request when a package gets a security fix.
 - **Addresses are released narrowly.** A listing shows only the suburb. The street address goes to a member only in the confirmation of a viewing we've agreed with the owner, and to the buyer only once their collection time is confirmed (`invoice_pickup()` returns it to nobody else). Owners get the visitor's name, never their phone or email. The handover link is readable only by the owner, and the release code only by the buyer, so neither can complete the handover alone.
 - **No secrets in the code.** Signed links, the PayID webhook secret and the visitor count use `LINK_SECRET` (or `CRON_SECRET`); on the live site nothing signs without one (`src/lib/secret.ts`). Site health fails while the legal name, ABN, address, phone or bank details still show their placeholders, and warns if the SMS sender name is too long.
-- **No card details, ever.** Buyers pay by PayID, bank transfer or BPAY; Stripe handles ID checks (and old card invoices) on its own pages, so card numbers never reach us. Sellers' bank details are readable only by them and admins, written only by the server, and a change has to be confirmed again by phone before any payout.
+- **No card details, ever.** Buyers pay by PayID, bank transfer or BPAY; Stripe handles the ID check, the card on file and its hold (and old card invoices) on its own pages, so card numbers never reach us: we keep only the brand, last four digits and expiry. Sellers' bank details are readable only by them and admins, written only by the server, and a change has to be confirmed again by phone before any payout.
 - **Reporting:** `/.well-known/security.txt` and `/security-policy` tell security researchers how to report a hole privately (set `SECURITY_EMAIL`, otherwise it uses the support address).
 
 **Your security checklist** (things only you can do):
