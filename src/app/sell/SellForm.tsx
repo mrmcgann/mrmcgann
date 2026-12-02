@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CATEGORIES, CAT, makesFor, modelsFor, sellNoun, type CategoryKey } from "@/lib/vehicles";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useViewer } from "@/components/Viewer";
+import { useUnregisteredOnly } from "@/components/SiteSettings";
 import { CarArt } from "@/components/CarArt";
 import { SignaturePad } from "@/components/SignaturePad";
 import { expiryDate, normalizePlate, normalizeVin, REGO_STATES, vehicleLine, type RegoVehicle } from "@/lib/rego";
@@ -69,6 +70,8 @@ async function shrink(file: File): Promise<Blob> {
 // Seller Agency Agreement to read, tick and sign with a finger. Checked here and again on the server (validateSell).
 export function SellForm({ clauses, phone, categories = ["trucks"], states = ["QLD"] }: { clauses: Clause[]; phone: string; categories?: CategoryKey[]; states?: string[] }) {
   const v = useViewer();
+  // every truck is sold unregistered (settings selling.unregistered_only): a registered one is cancelled before it's listed
+  const unregOnly = useUnregisteredOnly();
   // only what we sell now (settings selling.categories), starting on the first of them
   const [f, setF] = useState<Fields>({ ...BLANK, category: categories.includes(BLANK.category) ? BLANK.category : categories[0] });
   const [d, setDState] = useState<Record<string, string>>(BLANK_D);
@@ -322,7 +325,9 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
               </button>
             ))}
           </div>
-          {f.registration === "unregistered" && <p className="hint" style={{ margin: 0 }}>Sold without plates. Buyers can&apos;t drive it away; they arrange transport or an unregistered vehicle permit.</p>}
+          {unregOnly ? (
+            <p className="hint" style={{ margin: 0 }} data-testid="sell-unreg-rule">Every {sellNoun(categories)} is sold unregistered, so you don&apos;t need a safety certificate or certificate of inspection. Before it goes live you cancel the registration and hand in the plates (any refund for unused rego is yours). {f.registration === "registered" ? "Registered now? Give us the plate and we'll fill in what we can." : "Buyers can't drive it away; they arrange transport or an unregistered vehicle permit."}</p>
+          ) : f.registration === "unregistered" && <p className="hint" style={{ margin: 0 }}>Sold without plates. Buyers can&apos;t drive it away; they arrange transport or an unregistered vehicle permit.</p>}
 
           <div className={f.registration === "registered" ? "platerow" : ""}>
             {f.registration === "registered" && (

@@ -19,6 +19,11 @@ const WEEKLY_REAL = (await c.query(`select (select value from settings where key
 // they run with it off, and the seed keeps its sample vehicles as timed auctions; the live-only checks at the end switch
 // it back on (and the seed's sample live auction is checked there too).
 await c.query(`update settings set value = value || '{"live_only": false}' where key = 'auction'`);
+// Every truck is sold unregistered (migration 41, selling.unregistered_only, on by default). Most checks below list
+// registered vehicles (the plate, the certificate, the transfer after payment), so they run with it off; the weekly
+// block at the end switches it back on and checks the rule, and the seed check runs the real setting.
+const UNREG_REAL = (await c.query(`select unregistered_only() u`)).rows[0].u;
+await c.query(`update settings set value = value || '{"unregistered_only": false}' where key = 'selling'`);
 // Super Trucker (migration 36) sells trucks only, in three states, viewed and collected at the seller's, at 6%, and
 // never after the auction. Most checks below were written for every kind of vehicle in every state, towed to a depot
 // at 1.5%, with no viewings: they run with those older settings, and the Super Trucker block at the end restores the
@@ -2798,6 +2803,30 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const rx = r.rows?.[0]?.x || {};
   r = await as('service', `select s.weekly, s.starts_at >= now() + interval '2 days' later, l.status from lots l join sales s on s.id = l.sale_id where l.id = ${Number(rx.lot) || 0}`);
   ok('weekly: a truck passed in goes into a coming weekly auction (2 days away or more) as a draft', !!rx.lot && r.rows?.[0]?.weekly === true && r.rows[0].later === true && r.rows[0].status === 'draft', JSON.stringify([rx, r.rows]));
+
+  // every truck sold unregistered, the Truck Dealers Australia way (migration 41)
+  ok('unregistered: the migration sells every truck unregistered', UNREG_REAL === true, String(UNREG_REAL));
+  await c.query(`update settings set value = value || '{"unregistered_only": true}' where key = 'selling'`);
+  r = await as('anon', `select unregistered_only() u`); ok('unregistered: the rule is on, and anyone can read it', r.rows?.[0]?.u === true, r.error);
+  r = await as('service', `select registration, plates_note from lots where id = ${Number(rx.lot) || 0}`);
+  ok('unregistered: the relisted draft keeps it unregistered, with why it has no plates', r.rows?.[0]?.registration === 'unregistered' && (r.rows[0].plates_note || '').length >= 10, JSON.stringify(r.rows));
+  const UN = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+  await c.query(`insert into lots (id, status, title, category, state, start_price, ends_at) values (${UN}, 'draft', '2016 Hino 300 Tipper', 'trucks', 'QLD', 1000, now() + interval '30 days')`);
+  r = await as('service', `select registration from lots where id = ${UN}`); ok('unregistered: a new listing starts as sold unregistered', r.rows?.[0]?.registration === 'unregistered', JSON.stringify(r.rows));
+  const UR = await mkw(SALE['wk-open']);
+  await c.query(`update lots set registration = 'registered', rego_plate = 'ABC123', rego_state = 'QLD', rego_expiry = current_date + 60, roadworthy_issued_on = current_date - 3 where id = ${UR}`);
+  r = await pub(UR); ok("unregistered: a registered truck can't go live", r.error?.includes('every truck is sold unregistered'), r.error);
+  await c.query(`update lots set registration = 'unregistered', rego_expiry = null, roadworthy_issued_on = null, plates_note = '  ' where id = ${UR}`);
+  r = await pub(UR); ok("unregistered: nor one that doesn't say how we know it isn't registered", r.error?.includes('how you know'), r.error);
+  await c.query(`update lots set plates_note = 'Registration cancelled 2 December 2026, plates handed in, receipt on file' where id = ${UR}`);
+  r = await pub(UR); ok('unregistered: saying why it has no plates, it goes live', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('ADM', `update lots set registration = 'registered', rego_plate = 'ABC123', rego_state = 'QLD', rego_expiry = current_date + 60 where id = ${UR}`);
+  ok("unregistered: a live truck can't be switched to registered", r.error?.includes('every truck is sold unregistered'), r.error);
+  r = await as('service', `select registration from lots where id = ${UR}`); ok('unregistered: and it stays unregistered', r.rows?.[0]?.registration === 'unregistered', JSON.stringify(r.rows));
+  await c.query(`update settings set value = value || '{"unregistered_only": false}' where key = 'selling'`);
+  const UO = await mkw(SALE['wk-open']);
+  await c.query(`update lots set registration = 'registered', rego_plate = 'ABC124', rego_state = 'QLD', rego_expiry = current_date + 60, roadworthy_issued_on = current_date - 3 where id = ${UO}`);
+  r = await pub(UO); ok('unregistered: with the rule off, a registered truck with its certificate can go live again', r.rows?.[0]?.status === 'live', r.error);
 }
 
 // ---------- the seed as it really runs (weekly auctions, migration 40): its sample vehicles are in the next weekly auction ----------
@@ -2843,6 +2872,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('seed: the sample prime mover has its truck specifications', q.rows[0]?.configuration === '6x4' && q.rows[0].gcm_kg === 90000 && q.rows[0].cab === 'sleeper' && q.rows[0].suspension === 'air' && q.rows[0].engine_hp === 600, JSON.stringify(q.rows));
   ok('seed: the truck sold without plates says why', lots.filter((x) => x.registration === 'unregistered').every((x) => (x.plates_note || '').length > 10)
     && lots.some((x) => x.registration === 'unregistered'), JSON.stringify(lots.map((x) => [x.id, x.state, x.registration, x.plates_note])));
+  ok('seed: every sample truck is sold unregistered (migration 41), saying why it has no plates', lots.every((x) => x.registration === 'unregistered' && (x.plates_note || '').length > 10 && x.roadworthy_issued_on === null),
+    JSON.stringify(lots.map((x) => [x.id, x.registration, x.plates_note])));
   q = await sc.query(`select gearbox, rear_axles, brakes, wheelbase_mm, fuel_capacity_l, features from lots where id = 10703`);
   ok('seed: and the details truck buyers look for', q.rows[0]?.gearbox === 'Volvo I-Shift 12-speed' && q.rows[0].brakes === 'abs_disc_drum' && q.rows[0].wheelbase_mm === 3800
     && q.rows[0].fuel_capacity_l === 1100 && (q.rows[0].features || []).includes('fifth_wheel'), JSON.stringify(q.rows));

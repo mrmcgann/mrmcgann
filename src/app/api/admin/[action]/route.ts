@@ -1,7 +1,7 @@
 import { publishVideo } from "@/lib/videoPublish";
 import type { RegoVehicle } from "@/lib/rego";
 import { revalidateTag } from "next/cache";
-import { CAT } from "@/lib/vehicles";
+import { CAT, unregisteredOnly } from "@/lib/vehicles";
 import { getSession } from "@/lib/auth";
 import { adminApi, audit } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -484,6 +484,10 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
         const { data: ap } = await db.from("appraisals").select("*").eq("id", b.appraisalId).single();
         const v = (ap.vehicle || {}) as RegoVehicle;
         const cat = catOf(v.category || ap.kind);
+        // every truck is sold unregistered (settings selling.unregistered_only): a registered one keeps its plate on
+        // file as the one the owner cancels before it goes live
+        const { data: sellingRow } = await db.from("settings").select("value").eq("key", "selling").maybeSingle();
+        const unreg = unregisteredOnly(sellingRow?.value as { unregistered_only?: unknown } | undefined);
         const name = [v.year, v.make, v.model, v.variant].filter(Boolean).join(" ");
         const km = Number(String(ap.odometer || "").replace(/[^0-9]/g, "")) || null;
         // From the signed sell form (if they used it): their answers, so staff and the seller don't start again.
@@ -495,7 +499,7 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
         const when = det.sell_when ? `Wants to sell: ${det.sell_when === "now" ? "as soon as possible" : det.sell_when === "month" ? "within a month" : "just exploring"}.` : "";
         const { data: lot } = await db.from("lots").insert({
           status: "draft", title: name || `Vehicle ${ap.rego || ""} (${ap.state})`.replace("  ", " "), short_title: [v.year, v.make, v.model].filter(Boolean).join(" ") || null,
-          registration: ap.registration || (ap.rego ? "registered" : "unregistered"), rego_plate: ap.rego, rego_state: ap.rego ? ap.state : null, rego_expiry: v.regoExpiry || null,
+          registration: unreg ? "unregistered" : ap.registration || (ap.rego ? "registered" : "unregistered"), rego_plate: ap.rego, rego_state: ap.rego ? ap.state : null, rego_expiry: unreg ? null : v.regoExpiry || null,
           vin: ap.vin || v.vin || null, engine_no: v.engineNo || null, year: v.year || null, make: v.make || null, model: v.model || null, variant: v.variant || null,
           body: v.body || null, colour: v.colour || det.colour || null, fuel: v.fuel || det.fuel || null, transmission: v.transmission || det.transmission || null, drive: v.drive || null, engine: v.engine || null,
           ...(CAT[cat].usage === "hours" ? { hours: km } : CAT[cat].usage === "km" ? { odometer: km } : {}),

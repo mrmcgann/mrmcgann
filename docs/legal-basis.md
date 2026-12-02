@@ -171,6 +171,9 @@ listing's state); a vehicle located or registered in Victoria is treated as Vict
 | NT, SA (later) | NT light vehicles 7+ years; SA heavy vehicles and trailers 3+ years. | `src/lib/transfer.ts` (state pages, checked October 2026) |
 | TAS (later) | None needed to transfer a current registration. | Service Tasmania |
 
+With every truck sold unregistered (section 22) none of these is needed to sell; they apply again if registered
+listings are switched back on.
+
 Built in: `roadworthy_needed()` / `certNeeded()` / `certState()`; publish check (the date on file, with the Victorian
 30-day, Queensland 2-month and 12-month and New South Wales 42-day rules, or a written exemption; the New South Wales
 plates note); `certLine()` on the listing; `relistSteps()` (the rule for the new auction's date); seller agreement s 6
@@ -414,6 +417,25 @@ debit card on file with a hold on it when you win. Migration `20261202000040_wee
 | "Next bid meets reserve", as their listings show it: a bid of the next amount would reach the reserve. The reserve itself never shows, and the sign is worked out again on every bid and every change to the reserve, so it's true when it's shown. | `lots.reserve_near` (`lot_reserve_near`, `lot_private_reserve_near`), sent with every price; BidPanel | ACL s 18 |
 | The estimate is optional in the weekly auction; one that's shown keeps every rule in section 3. | `lot_publish_check` (weekly branch), LotEditor | ACL s 4 |
 
+## 22. Every truck sold unregistered (2 December 2026)
+
+Rory's decision (2 December 2026): every truck is sold unregistered, the way Truck Dealers Australia sells (its terms,
+cl 3.1.4 and 9.1.4). In Queensland a safety certificate is no longer required before offering a registered vehicle for
+sale, but a seller still needs a current inspection certificate before disposing of a registered vehicle (other than to
+a dealer) or transferring its registration: a certificate of inspection for a heavy vehicle, a safety certificate for a
+lighter one. Selling it unregistered needs no inspection at all; the Queensland Government lists that as the way to sell
+without one. So the owner cancels the registration and hands in the plates before the listing goes live: nothing
+registered is disposed of, nothing is transferred, and no certificate is needed. The buyer registers it in their own
+name (a new registration, with its own inspection) and moves it on a carrier or under a permit (section 14).
+
+| Position | Where it lives | Basis |
+| --- | --- | --- |
+| Every truck is sold unregistered. The owner cancels the registration and hands in the plates before it goes live (or it was never registered, or it lapsed and the plates were handed in), and the listing says how we know: staff check it on the state's free rego check or see the receipt, and write it in the note shown on the listing as why it has no plates. A listing can't go live, or be switched, registered. A new listing starts unregistered. | `unregistered_only()` (setting `selling.unregistered_only`, on); trigger `lot_0_unregistered` (`lot_unregistered_rule`, migration 41: runs before `lot_publish_check`); `lots.plates_note` (10+ characters); LotEditor; "Create draft listing" | Queensland Government, "Safety certificates" (no longer required before offering a registered vehicle for sale; still required before disposing of one, other than to a dealer; needed when re-registering an unregistered vehicle) and "Selling a used vehicle" (sell it unregistered: no inspection needed; heavy vehicles use a certificate of inspection) |
+| Why before it goes live, not at the handover: the certificate rule bites when a registered vehicle is disposed of, and the sale is complete when the hammer falls, so the registration has to be gone by then. Listing it unregistered from the start also keeps the listing true from the day it's advertised. | as above | Sale of Goods Act 1896 (Qld) s 59; ACL s 18 |
+| The owner's side, said before they sign: once cancelled the truck can't be driven on a road without a permit; if it doesn't sell and they want it back on the road, they re-register it, which needs an inspection first (in Queensland a certificate of inspection over 4.5 t GVM, a safety certificate under). Any refund of unused registration is theirs. | seller agreement s 6 (`[[unreg]]`); the sell form; seller Help ("Do I need a safety certificate or certificate of inspection?") | ACL s 18; Queensland Government, "Safety certificates" (re-registering an unregistered vehicle) |
+| The buyer's side: no registration transfer, no notice of disposal and no certificate in the sale; the certificate of sale in their name is their record of ownership; they register it with their own state's authority (a new registration, inspection first) and collect it on a carrier, float or trailer or under a permit, recorded at the handover (section 14). | Terms ss 9, 10 (`[[unreg]]`); Help; the unregistered branch of `TransferStep` (web and app); `complete_handover` | Sale of Goods Act 1896 (Qld) s 21 (title passes on the contract, not on registration); Queensland Government, "Selling and moving unregistered vehicles" and "Transfer registration as a seller" (cancel the registration and the buyer gets an unregistered vehicle permit) |
+| The registered-sale rules stay built in for when the setting is off (another state, or a seller whose truck must stay registered): sections 7 and 13 apply then, and the `[[rego]]` wording shows. | `[[rego]]` / `[[unreg]]` tags in `src/content/legal.ts` (`fillLegal`); `useUnregisteredOnly()` (web), `config.sell.unregisteredOnly` (app), which also drop the registration search filter | — |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document
@@ -517,6 +539,10 @@ says nothing takes away the protections of the buyer's or seller's own state.
 - Slattery Grays user agreement (cl 5.3 permits; cl 8 collection and storage): https://slatteryauctions.com.au/legal/user-agreement
 - Manheim, How to Buy Cars and Commercial Vehicles at Auction (permits available at their sites): https://www.manheim.com.au/opalcmsassets/manheim/brochures/how-to-buy-cars-and-commercial-vehicles-at-auction.pdf
 - Grays, Unregistered Vehicles (buyer obtains the permit; carrier avoids the need): https://support.grays.com/hc/en-au/articles/900004985823-Unregistered-Vehicles
+- Queensland Government, safety certificates (not needed to offer a registered vehicle for sale; needed to dispose of one): https://www.qld.gov.au/transport/registration/roadworthy
+- Queensland Government, selling a used vehicle (sell it unregistered; certificates of inspection for heavy vehicles): https://www.qld.gov.au/transport/buying/rules/selling
+- Queensland Government, selling and moving unregistered vehicles: https://www.qld.gov.au/transport/buying/unregistered/selling
+- Queensland Government, transfer registration as a seller (or cancel the registration instead): https://www.qld.gov.au/transport/registration/transfer/seller-transfer
 - Queensland Government, apply for a motor dealer licence (no auctions without a chattel auctioneer licence): https://www.qld.gov.au/law/laws-regulated-industries-and-accountability/queensland-laws-and-regulations/regulated-industries-and-licensing/regulated-industries-licensing-and-legislation/motor-industry-regulation/get-a-motor-licence-or-registration/apply-for-a-motor-dealer-licence
 - Queensland Government, motor licences and registration (motor salespersons are registered, and work only as employees): https://www.qld.gov.au/law/laws-regulated-industries-and-accountability/queensland-laws-and-regulations/regulated-industries-and-licensing/regulated-industries-licensing-and-legislation/motor-industry-regulation/get-a-motor-licence-or-registration
 - RACQ, the facts about safety certificates (a certificate from an approved inspection station isn't a mechanical inspection): https://www.racq.com.au/articles/car-maintenance/the-facts-about-car-safety-certificates

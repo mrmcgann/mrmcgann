@@ -59,7 +59,9 @@ export async function appointmentBase(admin: SupabaseClient, lotId: number, user
       built: lot.year ?? null,
       vin: str(lot.vin) || null,
       engineNo: str(lot.engine_no) || null,
-      rego: lot.registration === "unregistered" ? null : str(lot.rego_plate) || null,
+      // sold unregistered (every truck is, under selling.unregistered_only): the plate it has when the owner signs still
+      // identifies it, until they cancel the registration before it goes live
+      rego: lot.registration === "unregistered" ? (str(lot.rego_plate) ? `${str(lot.rego_plate)} (sold unregistered)` : null) : str(lot.rego_plate) || null,
       type: kindLabel(lot.category, lot.kind) || null,
       odometer: lot.odometer ?? null,
       colour: str(lot.colour) || null,

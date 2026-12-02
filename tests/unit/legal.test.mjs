@@ -285,7 +285,34 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
   ok('register: the weekly auction, the fees and the card hold, with their sources (section 21)', /## 21\. The weekly online auction, Truck Dealers Australia's fees and the card hold/.test(reg)
     && /MDCA Regulation 2014 \(Qld\) s 28\(2\), \(4\)\(b\)/.test(reg) && /SGA \(Qld\) s 59/.test(reg) && /Visa merchant-initiated holds shortened to 5 days/.test(reg)
     && /We don't charge their flat \$5,000 cancellation fee/.test(reg) && /docs\.stripe\.com\/payments\/place-a-hold-on-a-payment-method/.test(reg));
+  ok('register: every truck sold unregistered, with the Queensland sources (section 22)', /## 22\. Every truck sold unregistered/.test(reg)
+    && /no longer required before offering a registered vehicle for sale/.test(reg) && /qld\.gov\.au\/transport\/buying\/rules\/selling/.test(reg)
+    && /`lot_unregistered_rule`/.test(reg) && /re-register/.test(reg));
   ok('the comparison rate warning is the prescribed words, unchanged', COMPARISON_WARNING === 'WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.');
+}
+
+// Every truck sold unregistered (settings selling.unregistered_only, migration 41): the [[unreg]] wording shows and the
+// registered-sale wording (the certificate, the notice of disposal, the transfer) doesn't; off, the reverse.
+{
+  const docs = { TERMS, SELLER_AGREEMENT, HELP, PRIVACY, WEBSITE_TERMS };
+  const un = fillLegal(docs, { fees: {}, selling: { unregistered_only: true } });
+  const re = fillLegal(docs, { fees: {}, selling: { unregistered_only: false } });
+  const u = JSON.stringify(un), r = JSON.stringify(re);
+  ok('unregistered: no tag is left in the copy', !/\[\[(unreg|rego)\]\]/.test(u) && !/\[\[(unreg|rego)\]\]/.test(r));
+  ok('unregistered: nothing about a notice of disposal or transferring the registration in the sale', !/(lodge|lodged|lodging)[^.]{0,40}notice of disposal|notice of disposal (is|was) lodged/.test(u) && !/transfer the registration within/.test(u)
+    && !/Every listing says whether the vehicle is registered/.test(u), (u.match(/.{80}notice of disposal.{40}/g) || []).join(' | '));
+  ok('unregistered: the Terms say every truck is sold unregistered, and the buyer registers it with its own inspection', /Every truck is sold unregistered, without plates, and the listing says why it has none/.test(u)
+    && /Registering it is yours, with your own state’s transport authority/.test(u) && /a certificate of inspection for a truck over 4\.5 tonnes GVM/.test(u)
+    && /the certificate of sale in your name is your record of ownership/.test(u));
+  ok('unregistered: the seller cancels the registration before it goes live, and knows what re-registering takes', /Before the listing goes live you cancel the registration/.test(JSON.stringify(un.SELLER_AGREEMENT))
+    && /registering it again needs an inspection first/.test(JSON.stringify(un.SELLER_AGREEMENT)) && !/If the vehicle is registered, you give us what its state needs/.test(JSON.stringify(un.SELLER_AGREEMENT)));
+  const qs = (h) => h.flatMap(([, , q]) => q.map(([x]) => x));
+  ok('unregistered: one answer to each registration question in Help', qs(un.HELP).filter((x) => x === 'Is it registered?').length === 1 && qs(re.HELP).filter((x) => x === 'Is it registered?').length === 1
+    && qs(un.HELP).includes('Do I need a safety certificate or certificate of inspection?') && !qs(re.HELP).includes('Do I need a safety certificate or certificate of inspection?'));
+  ok('unregistered: "Is it registered?" says no', un.HELP.flatMap(([, , q]) => q).find(([x]) => x === 'Is it registered?')?.[1].startsWith('No. Every truck is sold unregistered'));
+  ok('registered listings allowed: the earlier wording, and none of the unregistered-only wording', /notice of disposal/.test(r) && /Every listing says whether the vehicle is registered/.test(r)
+    && !/Every truck is sold unregistered/.test(r));
+  ok('unregistered: same section numbering either way', JSON.stringify(un.TERMS.map(([id, t]) => [id, t])) === JSON.stringify(re.TERMS.map(([id, t]) => [id, t])));
 }
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

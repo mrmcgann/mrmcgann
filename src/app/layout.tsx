@@ -11,7 +11,7 @@ import { ErrorReporter } from "@/components/ErrorReporter";
 import { SiteSettingsProvider } from "@/components/SiteSettings";
 import { getSettingsCached } from "@/lib/cache";
 import { auctionFormat, weeklyLine } from "@/lib/auctionFormat";
-import { navMenus, sellCategories, sellStates } from "@/lib/vehicles";
+import { navMenus, sellCategories, sellStates, unregisteredOnly } from "@/lib/vehicles";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-jakarta" });
 const APP_STORE_ID = /id(\d{6,12})/.exec(process.env.NEXT_PUBLIC_APP_STORE_URL || "")?.[1];
@@ -29,13 +29,13 @@ export const viewport: Viewport = { themeColor: "#FFFFFF", width: "device-width"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>));
-  const selling = settings.selling as { categories?: unknown; states?: unknown } | undefined;
+  const selling = settings.selling as { categories?: unknown; states?: unknown; unregistered_only?: unknown } | undefined;
   const cats = sellCategories(selling), states = sellStates(selling);
   return (
     <html lang="en-AU" className={`${jakarta.variable} ${fraunces.variable}`}>
       <body>
         <ViewerProvider>
-        <SiteSettingsProvider liveOnly={settings.auction?.live_only === true} categories={cats} states={states}
+        <SiteSettingsProvider liveOnly={settings.auction?.live_only === true} categories={cats} states={states} unregOnly={unregisteredOnly(selling)}
           format={auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0])} weekly={weeklyLine(settings.auction as Parameters<typeof weeklyLine>[0])}>
         {env.testMode && (
           <div className="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div>

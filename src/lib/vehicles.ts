@@ -123,6 +123,13 @@ export function sellStates(selling?: { states?: unknown } | null): string[] {
   return ok.length ? ok : ["QLD"];
 }
 
+/** Every truck is sold unregistered, the way Truck Dealers Australia sells (settings selling.unregistered_only,
+ *  migration 41; SQL unregistered_only()): the owner cancels the registration and hands in the plates before it goes
+ *  live, and the buyer registers it. Off (or missing), a listing can be registered under the earlier rules. */
+export function unregisteredOnly(selling?: { unregistered_only?: unknown } | null): boolean {
+  return selling?.unregistered_only === true;
+}
+
 /** What we sell, in a word for sentences ("Sell your truck"): the category's own word when we sell one category,
  *  otherwise "vehicle". */
 export function sellNoun(cats: CategoryKey[]): string {

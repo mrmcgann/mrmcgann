@@ -385,6 +385,7 @@ Look through `public/sample-photos/`, delete any that don't match, then run `sup
 - [ ] Public liability and professional indemnity insurance in place
 - [ ] The newsletter switched on in **Admin → Newsletter** only once you have opted-in members
 - [ ] **Admin → Fees & settings → Selling checks** is ON
+- [ ] Every truck is sold unregistered (setting `selling.unregistered_only`, on by default): sellers know before they sign that they cancel the registration and hand in the plates before their truck goes live, and staff check it on the free rego check (or see the receipt) before publishing
 - [ ] Public holidays topped up each year in the `public_holidays` table, with the state each one applies in (`''` means every state). 2027 is already in, from Fair Work's per-state lists. Payment due dates count Brisbane business days (national plus Queensland); a buyer's cooling-off period after an auction counts business days in **their** state, so a missing state row shortens it. **Admin → Site health** warns 90 days before the table runs out and fails when it's empty
 - [ ] A final read of the Terms of sale, Seller agency agreement, Website terms and Privacy policy by an Australian lawyer, with `docs/legal-basis.md` (every position and its source) beside them. It's a check of settled wording, not a list of open questions
 - [ ] Check for changes since November 2026 in the sources listed in `docs/legal-basis.md`

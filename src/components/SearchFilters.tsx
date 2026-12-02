@@ -2,7 +2,7 @@
 import { CATEGORIES, CAT, FUELS, TRANS, DRIVES, LICENCES, STATE_NAMES, makesFor, modelsFor } from "@/lib/vehicles";
 import { ENDINGS, HOW_SOLD, WRITE_OFFS, type Facets, type SearchFilters } from "@/lib/search";
 import { GRADES } from "@/lib/grades";
-import { useAuctionFormat, useLiveOnly, useSellCategories, useSellStates } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly, useSellCategories, useSellStates, useUnregisteredOnly } from "@/components/SiteSettings";
 
 const YEARS = Array.from({ length: 45 }, (_, i) => new Date().getFullYear() + 1 - i);
 const PRICES = [1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 250000];
@@ -18,6 +18,7 @@ const $ = (v: number) => "$" + v.toLocaleString("en-AU");
 export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets: Facets | null; set: (patch: SearchFilters) => void }) {
   // every vehicle in a live auction: nothing to choose about how it's sold, no Buy Now, and "ending" is when it's offered
   const liveOnly = useLiveOnly();
+  const unregOnly = useUnregisteredOnly();
   const format = useAuctionFormat();
   const liveRoom = liveOnly && format === "live";
   // only what we sell, where we sell it: with one category its types take the category's place, and with one state
@@ -94,7 +95,7 @@ export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets
         </select>
       </div>}
       <div className="fgrp"><b>Seller</b>{chips("seller", [["private", "Private"], ["business", "Business"]])}</div>
-      <div className="fgrp"><b>Registration</b>{chips("rego", [["registered", "Registered"], ["unregistered", "Unregistered"]])}</div>
+      {!unregOnly && <div className="fgrp"><b>Registration</b>{chips("rego", [["registered", "Registered"], ["unregistered", "Unregistered"]])}</div>}
       <div className="fgrp"><b>Condition</b>{chips("runs", [["drives", "Starts and drives"]])}<label className="checkrow"><input type="checkbox" checked={f.inspected === "1"} onChange={(e) => set({ inspected: e.target.checked ? "1" : "" })} />Inspected by a mechanic</label></div>
       <div className="fgrp"><b>Write-off history</b>{chips("wo", WRITE_OFFS)}</div>
       <div className="fgrp"><b>Visual grade</b>{sel("grade", "Minimum visual grade", GRADES.slice(0, 4).map(([g, l]) => [g, g === "A" ? "A · Excellent" : `${g} · ${l} or better`]), "Any grade")}</div>

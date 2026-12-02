@@ -16,7 +16,7 @@ import { ZONES } from "@/lib/damage";
 import { cleanPhoto } from "@/lib/photoPrep";
 import { money } from "@/lib/format";
 import type { Depot } from "@/lib/types";
-import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import { useAuctionFormat, useLiveOnly, useSellCategories, useUnregisteredOnly } from "@/components/SiteSettings";
 
 export interface SellerInfo {
   inviteUrl: string | null;
@@ -59,9 +59,12 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
   const liveOnly = useLiveOnly();
   // only what we sell (settings selling.categories): a vehicle already in another category keeps it, so it shows
   const sold = useSellCategories();
+  // every truck is sold unregistered (settings selling.unregistered_only, migration 41): the owner cancels the
+  // registration and hands in the plates before it goes live, and the listing says how we know
+  const unregOnly = useUnregisteredOnly();
   const [f, setF] = useState<Row>({
     status: "draft", title: "", short_title: "", subtitle: "", category: sold[0] || "trucks", vehicle_type: CAT[sold[0] || "trucks"]?.silhouette || "truck", backdrop: "sun", featured: false,
-    start_price: 100, ...(lot || {}),
+    start_price: 100, ...(unregOnly ? { registration: "unregistered" } : {}), ...(lot || {}),
   });
   const [p, setP] = useState<Row>({ reserve_price: null, seller_name: "", seller_phone: "", seller_email: "", seller_address: "", seller_notes: "", pickup_notes: "", estimate_basis: "", ...(priv || {}) });
   const [basePriv, setBasePriv] = useState<Row>(() => ({ ...(priv || {}) }));
@@ -183,7 +186,10 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
     if (!f.runs) missing.push("Starts and drives");
     if (!f.write_off_status || f.write_off_status === "unknown") missing.push("Write-off status");
     if (["trucks", "buses"].includes(String(f.category || "")) && !Number(f.gvm_kg)) missing.push("GVM (from the compliance plate)");
-    if (String(f.state || "").toUpperCase() === "NSW" && f.registration === "unregistered" && String(f.plates_note || "").trim().length < 10) missing.push("Why it has no plates (New South Wales)");
+    if (unregOnly) {
+      if (f.registration === "registered") missing.push("Unregistered (every truck is sold without plates)");
+      if (String(f.plates_note || "").trim().length < 10) missing.push("How you know it's unregistered");
+    } else if (String(f.state || "").toUpperCase() === "NSW" && f.registration === "unregistered" && String(f.plates_note || "").trim().length < 10) missing.push("Why it has no plates (New South Wales)");
     if (seller?.requireChecks !== false) {
       if (!atSeller && !f.depot_id) missing.push("Collection depot");
       if (!atSeller && (f.transport_fee === "" || f.transport_fee == null)) missing.push("Transport amount");
@@ -478,12 +484,14 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Facts &amp; checks</h2>
         <p className="hint">These are the facts buyers can claim on (the ACCC fined Grays $10m for listings with the wrong year, transmission and missing damage). Check them against the rego papers and the PPSR certificate. Required before publishing.</p>
         <div className="grid3">
-          {sel("registration", "Registration (required)", [["", "Choose…"], ["registered", "Registered"], ["unregistered", "Unregistered (sold without plates)"]])}
+          {sel("registration", "Registration (required)", unregOnly
+            ? [["unregistered", "Unregistered (every truck is sold without plates)"], ...(f.registration === "registered" ? [["registered", "Registered: change it, every truck is sold unregistered"] as [string, string]] : [])]
+            : [["", "Choose…"], ["registered", "Registered"], ["unregistered", "Unregistered (sold without plates)"]])}
           {inp("vin", "VIN", { placeholder: "17 characters" })}{inp("engine_no", "Engine number", { placeholder: "On the certificate of sale" })}
         </div>
         <span className="hint" style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="linkbtn" onClick={fillFromVin} disabled={String(f.vin || "").replace(/\s/g, "").length !== 17} data-testid="fill-from-vin">Fill in empty fields from the VIN ›</button>
-          {f.registration !== "unregistered" && <a className="blue" href={rulesFor(String(f.rego_state || f.state || "QLD")).checkUrl} target="_blank" rel="noopener noreferrer">Check the rego free with {rulesFor(String(f.rego_state || f.state || "QLD")).authority} ›</a>}
+          {(unregOnly || f.registration !== "unregistered") && <a className="blue" href={rulesFor(String(f.rego_state || f.state || "QLD")).checkUrl} target="_blank" rel="noopener noreferrer">{unregOnly ? "Check it's no longer registered, free with" : "Check the rego free with"} {rulesFor(String(f.rego_state || f.state || "QLD")).authority} ›</a>}
           {vinMsg && <span>{vinMsg}</span>}
         </span>
         <div className="grid3">
@@ -493,9 +501,11 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
             : <label className="field"><span>Rego expiry</span><input className="input" type="date" value={String(f.rego_expiry || "")} onChange={set("rego_expiry")} /></label>}
         </div>
         {f.registration === "unregistered" && (
-          <label className="field" data-testid="plates-note"><span>Why it has no plates (shown on the listing{String(f.state || "").toUpperCase() === "NSW" ? "; required in New South Wales" : ""})</span>
-            <input className="input" value={String(f.plates_note || "")} maxLength={300} onChange={(e) => setF({ ...f, plates_note: e.target.value })} placeholder="e.g. Registration expired in March 2026; plates handed in, receipt on file" />
-            <span className="hint">New South Wales doesn&apos;t let a vehicle be offered without its plates unless the reason is shown with it: the plates&apos; surrender receipt, or why they&apos;re off.</span></label>
+          <label className="field" data-testid="plates-note"><span>{unregOnly ? "How you know it's unregistered (shown on the listing as why it has no plates; required)" : `Why it has no plates (shown on the listing${String(f.state || "").toUpperCase() === "NSW" ? "; required in New South Wales" : ""})`}</span>
+            <input className="input" value={String(f.plates_note || "")} maxLength={300} onChange={(e) => setF({ ...f, plates_note: e.target.value })} placeholder={unregOnly ? "e.g. Registration cancelled 2 December 2026; plates handed in, receipt on file" : "e.g. Registration expired in March 2026; plates handed in, receipt on file"} />
+            <span className="hint">{unregOnly
+              ? "Every truck is sold unregistered: the owner cancels the registration and hands in the plates before it goes live (no certificate is needed then). Check it on the free rego check above, or keep their receipt."
+              : <>New South Wales doesn&apos;t let a vehicle be offered without its plates unless the reason is shown with it: the plates&apos; surrender receipt, or why they&apos;re off.</>}</span></label>
         )}
         <div className="grid2">{inp("build_date", "Build date", { placeholder: "03/2009" })}{inp("compliance_date", "Compliance date", { placeholder: "05/2009" })}</div>
         <div className="grid3">

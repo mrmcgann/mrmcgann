@@ -84,7 +84,7 @@ export function FilterSheet({ visible, onClose, f, facets, set, total, onClear }
       {!cat || extras.includes("drive") ? <View style={{ gap: 8 }}><T v="label">Drive</T>{chips("drive", DRIVES, facets?.drives)}</View> : null}
       {states.length > 1 ? <Select label="Location" value={f.state || ""} placeholder="Anywhere we sell" options={states.map((k) => [k, (STATE_NAMES[k] || k) + n(facets?.states?.[k] ?? (facets ? 0 : undefined))] as [string, string])} onChange={(v) => set({ state: v })} /> : null}
       <View style={{ gap: 8 }}><T v="label">Seller</T>{chips("seller", [["private", "Private"], ["business", "Business"]])}</View>
-      <View style={{ gap: 8 }}><T v="label">Registration</T>{chips("rego", [["registered", "Registered"], ["unregistered", "Unregistered"]])}</View>
+      {!config?.sell?.unregisteredOnly ? <View style={{ gap: 8 }}><T v="label">Registration</T>{chips("rego", [["registered", "Registered"], ["unregistered", "Unregistered"]])}</View> : null}
       <View style={{ gap: 8 }}><T v="label">Condition</T>{chips("runs", [["drives", "Starts and drives"]])}</View>
       <Check checked={f.inspected === "1"} onChange={(v) => set({ inspected: v ? "1" : "" })}>Inspected by a mechanic</Check>
       <View style={{ gap: 8 }}><T v="label">Write-off history</T>{chips("wo", WRITE_OFFS)}</View>

@@ -146,6 +146,13 @@ update public.lots set registration = 'registered', rego_state = state, rego_pla
   where id in (10432, 10588, 10590, 10599, 10611, 10620, 10633, 10660, 10661) and registration is null;
 update public.lots set registration = 'unregistered' where registration is null;
 
+-- Every truck is sold unregistered (migration 41, the Truck Dealers Australia way): with that rule on, the sample trucks'
+-- registrations were cancelled and their plates handed in before the auction, and each listing says so. Delete with
+-- the sample vehicles.
+update public.lots set registration = 'unregistered', rego_expiry = null, roadworthy_issued_on = null,
+    plates_note = coalesce(nullif(trim(plates_note), ''), 'Sample: the registration was cancelled and the plates handed in to Transport and Main Roads before the auction (receipt on file).')
+  where public.unregistered_only();
+
 -- Made-up VINs for the sample vehicles (they also teach the free VIN lookup). Delete with the sample vehicles.
 update public.lots l set vin = v.vin from (values
   (10432, 'JTNBV58E09J000432'), (10588, 'JAANPR85HE7000588'), (10590, '6F4T401K08B000590'), (10599, 'MNAUMFF50HW000599'), (10611, 'JM0DE1023C0000611'),
