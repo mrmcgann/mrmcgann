@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { facetsCached, getFeesCached, getSettingsCached, searchLotsCached } from "@/lib/cache";
 import { LotCard } from "@/components/LotCard";
+import { withFeedAds } from "@/components/ads/feed";
 import { CAT, STATE_NAMES, sellPlace, sellStates, type CategoryKey } from "@/lib/vehicles";
 import { money } from "@/lib/format";
 import { searchHref } from "@/lib/search";
@@ -45,7 +46,7 @@ export function ForSalePage({ cat, state, data }: { cat: CategoryKey; state: str
         </p>
         {makes.length > 0 && <div className="pill-row">{makes.map(([m, n]) => <Link key={m} className="pill pill-soft" href={searchHref({ cat, make: m, ...(state ? { state } : {}) })}>{m} ({n})</Link>)}</div>}
       </div>
-      {live.length > 0 && <div className="grid">{live.slice(0, 24).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}</div>}
+      {live.length > 0 && <div className="grid">{withFeedAds(live.slice(0, 24).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />))}</div>}
       <Link className="btn btn-dark" style={{ alignSelf: "center" }} href={searchHref({ cat, ...(state ? { state } : {}) })}>{live.length ? `Search all ${c.label.toLowerCase()} with filters` : "Search and save alerts"}</Link>
       {sold.length > 0 && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>

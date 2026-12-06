@@ -5,3 +5,5 @@ export const photoUrl = (path: string) =>
 // Approved listing videos live in the public lot-videos bucket.
 export const videoUrl = (path: string) =>
   path.startsWith("http") ? path : `${env.supabaseUrl}/storage/v1/object/public/lot-videos/${path}`;
+// Banner images for our ad spots live in the public ad-banners bucket (migration 43).
+export const adImageUrl = (path: string) => `${env.supabaseUrl}/storage/v1/object/public/ad-banners/${path}`;

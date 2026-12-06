@@ -18,6 +18,7 @@ import { CATEGORIES, sellCategories, sellNoun } from "@/lib/vehicles";
 import { legalValues } from "@/content/legal";
 import { jsonLd, siteJsonLd } from "@/lib/seo";
 import { env } from "@/lib/env";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 // Served from the edge cache and refreshed every 15 seconds (personal bits load in the browser).
 export const revalidate = 15;
@@ -104,6 +105,9 @@ export default async function Home() {
           ))}
         </div>
       </div>
+
+      {/* the home page billboard, under the search and the truck types (Trade Me's homepage spot) */}
+      <div className="wrap"><AdSlot spot="home" className="ad-band" /></div>
 
       <section className="wrap">
         <div className="center" style={{ gap: 12, marginBottom: 28 }}>

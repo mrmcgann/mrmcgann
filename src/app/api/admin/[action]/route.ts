@@ -18,6 +18,7 @@ import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
 import { cleanAbn, isAbn } from "@/lib/abn";
+import { bannerProblem, brisbaneEnd, brisbaneStart, cleanAdSettings } from "@/lib/ads";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
 const catOf = (k: string) => (CAT[k] ? k : k === "truck" ? "trucks" : "cars");
 // Business days the same way the database counts them (Brisbane time, weekends and public holidays skipped).
@@ -36,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const body = await req.clone().json().catch(() => ({}));
   const res = await run(req, action, s);
   const t = body as Record<string, unknown>;
-  const target = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId", "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId"]
+  const target = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId", "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId", "bannerId"]
     .map((k) => (t[k] !== undefined && t[k] !== null ? `${k}:${String(t[k]).slice(0, 80)}` : null)).find(Boolean) || null;
   await audit(s.user?.id, action, target, body, res.ok ? "ok" : String(res.status));
   return res;
@@ -95,6 +96,31 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       return done();
     }
     // ---- Creators (migration 42): their links, the members counted for them, corrections and monthly payments ----
+    // ---- Our ad spots (Admin → Ads, migration 43) ----
+    case "ad-save": {
+      const input = {
+        kind: String(b.kind || ""), name: String(b.name || "").slice(0, 120), advertiser: String(b.advertiser || "").slice(0, 120), link: String(b.link || "").trim(),
+        alt: String(b.alt || "").slice(0, 200), spots: Array.isArray(b.spots) ? b.spots.map(String) : [],
+        images: b.images && typeof b.images === "object" && !Array.isArray(b.images) ? Object.fromEntries(Object.entries(b.images as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {},
+        starts: String(b.starts || ""), ends: String(b.ends || ""), active: b.active !== false, checks: Array.isArray(b.checks) ? b.checks.map(String) : [],
+      };
+      const problem = bannerProblem(input);
+      if (problem) return fail(problem);
+      const { data, error } = await supabase.rpc("admin_ad_save", {
+        p_id: Number.isSafeInteger(Number(b.bannerId)) && Number(b.bannerId) > 0 ? Number(b.bannerId) : null, p_kind: input.kind, p_name: input.name,
+        p_advertiser: input.advertiser || null, p_link: input.link, p_alt: input.alt.trim(), p_spots: input.spots, p_images: input.images,
+        p_starts: brisbaneStart(input.starts), p_ends: brisbaneEnd(input.ends), p_active: input.active, p_checks: input.checks,
+        p_deal: String(b.deal || "").slice(0, 500) || null, p_note: String(b.note || "").slice(0, 1000) || null });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("ads");
+      return done({ id: data });
+    }
+    case "ad-stop": {
+      const { error } = await supabase.rpc("admin_ad_stop", { p_id: Number(b.bannerId) });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("ads");
+      return done();
+    }
     case "creator-save": {
       const abn = cleanAbn(b.abn);
       if (abn && !isAbn(abn)) return fail("That ABN doesn't check out. Look it up on ABN Lookup.");
@@ -882,7 +908,9 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       try { return done(await syncSearchConsole(28)); } catch (e) { return fail((e as Error).message); }
     }
     case "settings": {
-      if (!["fees", "auction", "selling", "terms", "finance", "newsletter", "business", "insights", "seo", "security"].includes(b.key)) return fail("Unknown setting.");
+      if (!["fees", "auction", "selling", "terms", "finance", "newsletter", "business", "insights", "seo", "security", "ads"].includes(b.key)) return fail("Unknown setting.");
+      // our ad spots: which are on, which show the "Ad space" card, and the email for advertising enquiries
+      if (b.key === "ads") { const c = cleanAdSettings(b.value); if ("error" in c) return fail(c.error); b.value = c.value; }
       if (b.key === "security" && (typeof b.value !== "object" || b.value === null || typeof b.value.admin_mfa !== "boolean" || Object.keys(b.value).length !== 1)) return fail("Choose whether admins need two-step sign-in.");
       if (b.key === "fees" && Number(b.value?.surcharge_rate) > 0) return fail("Card surcharges on Visa, Mastercard and eftpos are banned from 1 October 2026. Keep it at 0.");
       if (b.key === "fees" && (Number(b.value?.late_interest_rate) < 0 || Number(b.value?.late_interest_rate) > 20)) return fail("Keep interest on overdue balances between 0 and 20% a year. A higher rate risks being an unfair term.");

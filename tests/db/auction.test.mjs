@@ -3021,6 +3021,81 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('A', `insert into creator_commissions (creator_id, kind, amount, status) values ('${SAM}', 'adjustment', 1000, 'pending')`); ok("creators: nor write commission", !!r.error || r.count === 0, JSON.stringify(r));
 }
 
+// ---------- our ad spots: banners we place ourselves, the checks before one runs, counted as totals (migration 43) ----------
+{
+  const CHECKS = `array['plain', 'true', 'allowed', 'rights', 'link', 'licensed']`;
+  const IMG = (n) => `banners/0b0e8f0e-1111-4222-8333-94445555${String(n).padStart(4, '0')}.png`;
+  const homeImgs = JSON.stringify({ '970x250': IMG(1), '728x90': IMG(2), '300x250': IMG(3), '300x600': IMG(4) });
+  const save = (who, { id = 'null', kind = 'paid', name = 'Dealer December', adv = 'Dealer Pty Ltd', link = 'https://dealer.com.au/offer', alt = 'New tippers in stock',
+    spots = `array['home', 'lot']`, images = homeImgs, starts = 'null', ends = 'null', active = 'true', checks = CHECKS, deal = '$400 a week' } = {}) =>
+    as(who, `select admin_ad_save(${id}, '${kind}', '${name}', ${adv === null ? 'null' : `'${adv}'`}, $1, '${alt}', ${spots}, $2::jsonb, ${starts}, ${ends}, ${active}, ${checks}, '${deal}', null) id`, [link, images]);
+
+  r = await as('anon', `select value from settings where key = 'ads'`);
+  ok('ads: the spot settings are public, with the "Ad space" card on the home page, the rail and truck pages to start', r.rows?.[0]?.value?.spots?.home === true && r.rows[0].value.placeholder.home === true
+    && r.rows[0].value.placeholder.search === false && r.rows[0].value.placeholder.watch === false, JSON.stringify(r));
+  r = await as('anon', `select ad_spot_sizes('home') h, ad_spot_sizes('rail') r, ad_check_keys() k`);
+  ok('ads: the sizes and checks', r.rows?.[0]?.h.join() === '300x250,728x90,970x250' && r.rows[0].r.join() === '300x600' && r.rows[0].k.length === 6, JSON.stringify(r));
+  for (const [link, good] of [['/sell', true], ['/', true], ['https://dealer.com.au/a?b=1', true], ['//evil.example/x', false], ['/\\evil.example', false], ['http://dealer.com.au', false], ['javascript:alert(1)', false], ['https://deal er.com.au', false], ['/a b', false]]) {
+    r = await as('anon', `select ad_link_ok($1) ok`, [link]);
+    ok(`ads: link ${good ? 'allowed' : 'refused'}: ${link}`, r.rows?.[0]?.ok === good, JSON.stringify(r));
+  }
+
+  // only staff with two-step add banners, and only complete ones
+  r = await save('A'); ok("ads: a member can't add a banner", r.error?.includes('not_admin') || r.error?.includes('permission denied'), JSON.stringify(r));
+  r = await save('ADM_PW'); ok('ads: an admin without two-step can\'t either', r.error?.includes('not_admin'), JSON.stringify(r));
+  r = await save('ADM', { adv: null }); ok('ads: a paid ad names its advertiser', r.error?.includes('ad_advertiser'), JSON.stringify(r));
+  r = await save('ADM', { link: '//evil.example' }); ok('ads: a link elsewhere must be a secure page; ours start with /', r.error?.includes('ad_link'), JSON.stringify(r));
+  r = await save('ADM', { images: JSON.stringify({ '728x90': IMG(2), '300x250': IMG(3) }) }); ok('ads: every size its spots need (the billboard for the home page)', r.error?.includes('ad_image:970x250'), JSON.stringify(r));
+  r = await save('ADM', { images: JSON.stringify({ '970x250': 'https://elsewhere.example/x.png', '728x90': IMG(2), '300x250': IMG(3) }) }); ok('ads: only images we stored', r.error?.includes('ad_image'), JSON.stringify(r));
+  r = await save('ADM', { checks: `array['plain', 'true']` }); ok("ads: it doesn't run until every check is made", r.error?.includes('ad_checks'), JSON.stringify(r));
+  r = await save('ADM', { spots: `array['home', 'sidebar']` }); ok('ads: only our five spots', r.error?.includes('ad_spots'), JSON.stringify(r));
+  r = await save('ADM', { starts: `'2026-12-20T00:00:00+10:00'`, ends: `'2026-12-10T00:00:00+10:00'` }); ok('ads: the end comes after the start', r.error?.includes('ad_dates'), JSON.stringify(r));
+  r = await save('ADM', { checks: `array[]::text[]`, active: 'false' }); ok('ads: one can be saved switched off before the checks', !r.error, JSON.stringify(r));
+  const OFF = r.rows?.[0]?.id;
+  r = await save('ADM');
+  ok('ads: a complete paid ad is saved, and runs', !r.error && r.rows?.[0]?.id > 0, JSON.stringify(r));
+  const PAID = r.rows?.[0]?.id;
+  r = await c.query(`select b.kind, b.spots, b.images, b.external, b.active, p.link, p.checks, p.checked_by, p.checked_at is not null checked from ad_banners b join ad_banner_private p on p.banner_id = b.id where b.id = $1`, [PAID]);
+  ok('ads: who made the checks, and the images for its spots only (no stray half page)', r.rows[0]?.checked_by === U.ADM && r.rows[0].checked && r.rows[0].external === true
+    && Object.keys(r.rows[0].images).sort().join() === '300x250,728x90,970x250' && r.rows[0].checks.length === 6, JSON.stringify(r.rows));
+  r = await save('ADM', { kind: 'ours', adv: null, name: 'Sell with us', link: '/sell', spots: `array['search']`, images: JSON.stringify({ '728x90': IMG(5), '300x250': IMG(6) }) });
+  const OURS = r.rows?.[0]?.id;
+  ok('ads: one of ours, to our own page', !r.error && OURS > 0, JSON.stringify(r));
+  r = await save('ADM', { name: 'Next week', starts: `now() + interval '7 days'` });
+  const LATER = r.rows?.[0]?.id;
+
+  // what everyone sees: running banners only, without the link, advertiser or deal
+  r = await as('anon', `select id from ad_banners order by id`);
+  const seen = (r.rows || []).map((x) => x.id);
+  ok('ads: visitors see the running banners, not the one switched off or the one booked for next week', seen.includes(PAID) && seen.includes(OURS) && !seen.includes(OFF) && !seen.includes(LATER), JSON.stringify(seen));
+  r = await as('anon', `select * from ad_banner_private`); ok("ads: visitors never see the link, advertiser or deal", (r.rows || []).length === 0 || !!r.error, JSON.stringify(r));
+  r = await as('A', `select * from ad_banner_private`); ok("ads: nor do members", (r.rows || []).length === 0 || !!r.error, JSON.stringify(r));
+  r = await as('ADM', `select count(*)::int n from ad_banner_private`); ok('ads: staff see them all', r.rows?.[0]?.n >= 4, JSON.stringify(r));
+  r = await as('anon', `update ad_banners set active = false where id = ${PAID}`); ok("ads: visitors can't change a banner", !!r.error || r.count === 0, JSON.stringify(r));
+
+  // counting: the server adds to the day's totals; nobody else can
+  await as('service', `select ad_count(${PAID}, 'home', 'view')`); await as('service', `select ad_count(${PAID}, 'home', 'view')`); await as('service', `select ad_count(${PAID}, 'home', 'click')`);
+  await as('service', `select ad_count(${PAID}, 'search', 'view')`); await as('service', `select ad_count(${PAID}, 'home', 'stare')`);
+  r = await c.query(`select spot, views, clicks from ad_stats where banner_id = $1 order by spot`, [PAID]);
+  ok('ads: two views and a click on the home page; nothing for a spot it isn\'t in, or anything but a view or click', r.rows.length === 1 && r.rows[0].spot === 'home' && r.rows[0].views === 2 && r.rows[0].clicks === 1, JSON.stringify(r.rows));
+  r = await as('anon', `select ad_count(${PAID}, 'home', 'view')`); ok("ads: visitors can't count", !!r.error, JSON.stringify(r));
+  r = await as('A', `select ad_count(${PAID}, 'home', 'view')`); ok("ads: nor members", !!r.error, JSON.stringify(r));
+  r = await as('anon', `select * from ad_stats`); ok("ads: the totals are for staff", (r.rows || []).length === 0 || !!r.error, JSON.stringify(r));
+
+  // changing and stopping, logged
+  r = await save('ADM', { id: PAID, ends: `now() + interval '14 days'`, checks: `array['plain', 'true', 'allowed', 'rights', 'link']` });
+  ok('ads: a change still needs every check made', r.error?.includes('ad_checks'), JSON.stringify(r));
+  r = await save('ADM', { id: PAID, ends: `now() + interval '14 days'` });
+  ok('ads: a change with every check made is saved', !r.error && r.rows?.[0]?.id === PAID, JSON.stringify(r));
+  r = await as('A', `select admin_ad_stop(${PAID})`); ok("ads: a member can't take an ad down", !!r.error, JSON.stringify(r));
+  r = await as('ADM', `select admin_ad_stop(${PAID})`); ok('ads: staff take one down', !r.error, JSON.stringify(r));
+  r = await as('anon', `select id from ad_banners where id = ${PAID}`); ok('ads: and it disappears from the site', r.rows?.length === 0, JSON.stringify(r));
+  r = await c.query(`select count(*)::int n from admin_audit where target like 'ad_banners:%' or target like 'ad_banner_private:%'`);
+  ok('ads: every staff change is in the admin log', r.rows[0].n >= 4, JSON.stringify(r.rows));
+  r = await c.query(`select public, file_size_limit from storage.buckets where id = 'ad-banners'`);
+  ok('ads: the banner images are public, 300 KB at most', r.rows[0]?.public === true && Number(r.rows[0].file_size_limit) === 307200, JSON.stringify(r.rows));
+}
+
 // ---------- the seed as it really runs (weekly auctions, migration 40): its sample vehicles are in the next weekly auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

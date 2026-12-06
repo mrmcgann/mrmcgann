@@ -1,0 +1,157 @@
+// Our ad spots: the sizes each takes, which banner a spot shows, the checks, links, settings, image sizes and GIF
+// clean-up, the pages that never carry an ad, and the database's copies of the same rules (migration 43).
+// node --experimental-strip-types tests/unit/ads.test.mjs
+import fs from 'fs';
+import path from 'path';
+import { AD_SPOTS, AD_SPOT_KEYS, AD_SIZES, AD_CHECKS, AD_CHECK_KEYS, AD_IMAGE_MAX, AD_LABEL, NEVER_RUN, AD_DEFAULTS, sizesFor, boxFor, fitsSize, sizeText,
+  adSettings, cleanAdSettings, candidates, adFor, adLinkOk, withUtm, bannerProblem, adError, brisbaneStart, brisbaneEnd, brisbaneDate, bannerStatus,
+  adFreePath, imageInfo, stripGif, isSpot, isSize } from '../../src/lib/ads.ts';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const sql = read('supabase/migrations/20261206000043_ads.sql');
+
+// ---- the database keeps the same rules ----
+for (const s of AD_SPOT_KEYS) {
+  const m = new RegExp(`when '${s}' then array\\[([^\\]]+)\\]`).exec(sql);
+  const dbSizes = m ? m[1].split(',').map((x) => x.trim().replace(/'/g, '')).sort() : [];
+  ok(`database: ${s} takes the same sizes`, JSON.stringify(dbSizes) === JSON.stringify(sizesFor([s]).slice().sort()), JSON.stringify(dbSizes));
+}
+ok('database: the same five spots', sql.includes(`array['${AD_SPOT_KEYS.join("', '")}']`) && AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch');
+ok('database: the same checks, in the same order', sql.includes(`select array['${AD_CHECK_KEYS.join("', '")}']`), AD_CHECK_KEYS.join());
+ok('database: images are 300 KB at most, in the public ad-banners bucket', /'ad-banners', 'ad-banners', true, 307200/.test(sql) && AD_IMAGE_MAX === 307200);
+ok('database: anyone reads only banners that are running; staff read the rest', /using \(\(active and starts_at <= now\(\) and \(ends_at is null or ends_at > now\(\)\)\) or \(select public\.is_admin\(\)\)\)/.test(sql));
+ok('database: the link, advertiser and deal are for staff only', /create policy ad_banner_private_read on public\.ad_banner_private for select using \(\(select public\.is_admin\(\)\)\)/.test(sql));
+ok('database: the settings are public (the site reads them)', /'business', 'app', 'ads'\)\)/.test(sql));
+ok('database: counting is for the server only', /revoke execute on function public\.ad_count\(bigint, text, text\) from public, anon, authenticated;/.test(sql)
+  && /grant execute on function public\.ad_count\(bigint, text, text\) to service_role;/.test(sql));
+ok('database: staff changes are logged', /'ad_banners', 'id'\), \('ad_banner_private', 'banner_id'\)/.test(sql) && /zz_audit_admin/.test(sql));
+
+// ---- spots and sizes ----
+ok('sizes: the four Trade Me sizes', JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","300x250","300x600"]' && AD_SIZES['300x600'].h === 600);
+ok('sizes: what a banner for the home page and the rail needs, biggest first', JSON.stringify(sizesFor(['rail', 'home'])) === '["970x250","728x90","300x250","300x600"]');
+ok('sizes: in-feed, truck pages and the watchlist take a leaderboard and a box', ['search', 'lot', 'watch'].every((s) => JSON.stringify(sizesFor([s])) === '["728x90","300x250"]'));
+ok('fit: a phone gets the box, a tablet the leaderboard, a wide screen the billboard', boxFor('home', 340) === '300x250' && boxFor('home', 727) === '300x250'
+  && boxFor('home', 728) === '728x90' && boxFor('home', 969) === '728x90' && boxFor('home', 970) === '970x250' && boxFor('home', 0) === '300x250');
+ok('fit: the rail is always the half page', boxFor('rail', 0) === '300x600' && boxFor('rail', 2000) === '300x600');
+ok('fit: a truck page never gets a billboard', boxFor('lot', 2000) === '728x90');
+ok('images: exactly the size, or exactly twice it', fitsSize('970x250', 970, 250) && fitsSize('970x250', 1940, 500) && !fitsSize('970x250', 1455, 375) && !fitsSize('300x250', 300, 251) && !fitsSize('728x90', 728, 728));
+ok('words: sizes as people write them', sizeText('728x90') === '728 × 90');
+ok('kinds', isSpot('rail') && !isSpot('sidebar') && isSize('300x250') && !isSize('320x50'));
+ok('labels: an ad says so; ours say they are ours; the empty card says what it is', AD_LABEL.paid === 'Advertisement' && AD_LABEL.ours === 'From Super Trucker' && AD_LABEL.ask === 'Ad space');
+ok('never run: tobacco and vaping (the law), gambling and competitors (our choice)', /Tobacco, e-cigarettes and vapes/.test(NEVER_RUN.join()) && /Gambling/.test(NEVER_RUN.join()) && /Other auction houses/.test(NEVER_RUN.join()));
+ok('checks: six, each a full sentence', AD_CHECKS.length === 6 && AD_CHECKS.every(([, t]) => t.length > 30 && /\.$/.test(t)) && /comparison rate/.test(AD_CHECKS.map(([, t]) => t).join()));
+
+// ---- settings ----
+ok('settings: the defaults (the card on the home page, the rail and truck pages; not in results or watchlists)', JSON.stringify(adSettings(null)) === JSON.stringify(AD_DEFAULTS)
+  && AD_DEFAULTS.placeholder.home && AD_DEFAULTS.placeholder.rail && AD_DEFAULTS.placeholder.lot && !AD_DEFAULTS.placeholder.search && !AD_DEFAULTS.placeholder.watch);
+ok('settings: what is stored wins, the defaults fill gaps, junk is ignored', (() => { const s = adSettings({ spots: { lot: false, bogus: true }, placeholder: { home: 'yes' }, contact: ' ads@supertrucker.com.au ' });
+  return s.spots.lot === false && s.spots.home === true && s.placeholder.home === true && !('bogus' in s.spots) && s.contact === 'ads@supertrucker.com.au'; })());
+ok('settings: a bad email is dropped', adSettings({ contact: 'not an email' }).contact === '');
+ok('save: refused with an unknown spot, a non-yes/no value or a bad email', 'error' in cleanAdSettings({ spots: { side: true }, placeholder: {} })
+  && 'error' in cleanAdSettings({ spots: { home: 'on' }, placeholder: {} }) && 'error' in cleanAdSettings({ spots: {}, placeholder: {}, contact: 'x@' }) && 'error' in cleanAdSettings(null));
+ok('save: a good one passes, cleaned', (() => { const c = cleanAdSettings({ spots: { home: false }, placeholder: { lot: false }, contact: '' }); return 'value' in c && c.value.spots.home === false && c.value.placeholder.lot === false && c.value.spots.rail === true; })());
+
+// ---- which banner a spot shows ----
+const now = Date.parse('2026-12-10T02:00:00Z');
+const img = { '970x250': 'banners/a.png', '728x90': 'banners/b.png', '300x250': 'banners/c.png', '300x600': 'banners/d.png' };
+const B = (id, kind, spots, extra = {}) => ({ id, kind, alt: 'An ad', spots, images: img, external: true, starts_at: '2026-12-01T00:00:00Z', ends_at: null, ...extra });
+const S = adSettings(null);
+const paid = B(1, 'paid', ['home', 'lot']), ours = B(2, 'ours', ['home', 'search']), paid2 = B(3, 'paid', ['home']);
+ok('pick: a paid ad comes first', adFor('home', S, [ours, paid], now)?.banner?.id === 1);
+ok('pick: ours where no paid ad runs', adFor('search', S, [ours, paid], now)?.banner?.id === 2);
+ok('pick: the "Ad space" card where nothing runs and it is ticked', adFor('rail', S, [ours, paid], now)?.show === 'ask');
+ok('pick: nothing where nothing runs and the card is off', adFor('watch', S, [ours, paid], now) === null);
+ok('pick: nothing at all when the spot is off', adFor('home', { ...S, spots: { ...S.spots, home: false } }, [paid], now) === null);
+ok('pick: several paid ads take turns', adFor('home', S, [paid, paid2], now, 0)?.banner?.id === 1 && adFor('home', S, [paid, paid2], now, 1)?.banner?.id === 3 && adFor('home', S, [paid, paid2], now, -1)?.banner?.id === 3);
+ok('pick: finished and future bookings are left out (a cached page can outlive one)', adFor('home', S, [B(4, 'paid', ['home'], { ends_at: '2026-12-09T00:00:00Z' })], now)?.show === 'ask'
+  && adFor('home', S, [B(5, 'paid', ['home'], { starts_at: '2026-12-11T00:00:00Z' })], now)?.show === 'ask');
+ok('pick: before the browser knows the time, nothing is left out (the server and the browser agree)', adFor('home', S, [B(4, 'paid', ['home'], { ends_at: '2026-12-09T00:00:00Z' })], null)?.banner?.id === 4);
+ok('pick: a banner missing a size its spot needs is never shown', candidates('home', S, [B(6, 'paid', ['home'], { images: { '728x90': 'x', '300x250': 'y' } })], now).length === 0);
+
+// ---- links ----
+for (const good of ['/sell', '/', '/auctions?cat=trucks&type=tipper', 'https://dealer.com.au/offer?x=1#top']) ok(`link ok: ${good}`, adLinkOk(good));
+for (const bad of ['//evil.example/x', '/\\evil.example', 'http://dealer.com.au', 'javascript:alert(1)', 'https://deal er.com.au', '', '/a b', 'https://x.com/<script>', 'https://x.com\\y', 'x'.repeat(501), 'mailto:a@b.c'])
+  ok(`link refused: ${bad.slice(0, 30)}`, !adLinkOk(bad));
+// the database's ad_link_ok() has the same rule (the DB test runs these too)
+ok('link: the database rule is the same expression', sql.includes(`p_link ~ '^(https://[^[:space:]<>"\\\\]+|/([^/\\\\[:space:]<>"][^[:space:]<>"\\\\]*)?)$'`));
+ok('utm: an advertiser sees the visit came from us, and which spot', withUtm('https://dealer.com.au/offer?x=1', 'lot') === 'https://dealer.com.au/offer?x=1&utm_source=supertrucker&utm_medium=display&utm_campaign=lot');
+ok('utm: their own tags are kept; our pages are left alone', withUtm('https://d.com.au/?utm_source=x', 'home') === 'https://d.com.au/?utm_source=x' && withUtm('/sell', 'home') === '/sell');
+
+// ---- saving a banner ----
+const good = { kind: 'paid', name: 'Dealer Dec', advertiser: 'Dealer Pty Ltd', link: 'https://dealer.com.au', alt: 'New tippers in stock', spots: ['home'],
+  images: { '970x250': 'banners/0b0e8f0e-1111-4222-8333-944455556666.png', '728x90': 'banners/0b0e8f0e-1111-4222-8333-944455556667.jpg', '300x250': 'banners/0b0e8f0e-1111-4222-8333-944455556668.webp' },
+  starts: '2026-12-10', ends: '2026-12-24', active: true, checks: AD_CHECK_KEYS };
+ok('banner: a complete one passes', bannerProblem(good) === null, bannerProblem(good));
+ok('banner: a paid ad names its advertiser', /advertiser/.test(bannerProblem({ ...good, advertiser: ' ' }) || ''));
+ok('banner: ours needs no advertiser', bannerProblem({ ...good, kind: 'ours', advertiser: '' }) === null);
+ok('banner: every size its spots need', /970 × 250/.test(bannerProblem({ ...good, images: { ...good.images, '970x250': '' } }) || '') && /300 × 600/.test(bannerProblem({ ...good, spots: ['home', 'rail'] }) || ''));
+ok('banner: only our own uploads', /Add the/.test(bannerProblem({ ...good, images: { ...good.images, '728x90': 'https://elsewhere.com/x.png' } }) || ''));
+ok('banner: it runs only once every check is made; it can be saved switched off', /every check/.test(bannerProblem({ ...good, checks: AD_CHECK_KEYS.slice(1) }) || '') && bannerProblem({ ...good, checks: [], active: false }) === null);
+ok('banner: dates the right way round, words for screen readers, a spot', /end date/.test(bannerProblem({ ...good, ends: '2026-12-01' }) || '') && /screen readers/.test(bannerProblem({ ...good, alt: 'x' }) || '')
+  && /spot/.test(bannerProblem({ ...good, spots: [] }) || '') && /spot/.test(bannerProblem({ ...good, spots: ['home', 'sidebar'] }) || ''));
+ok('errors: the database\'s answers in plain words', /every check/.test(adError('ERROR: ad_checks') || '') && /image/.test(adError('ad_image:970x250') || '') && adError('something else') === null);
+ok('dates: a day in Brisbane starts at midnight and ends a second before the next', brisbaneStart('2026-12-10') === '2026-12-10T00:00:00+10:00' && brisbaneEnd('2026-12-24') === '2026-12-24T23:59:59+10:00'
+  && brisbaneStart('10/12/2026') === null && brisbaneDate('2026-12-09T15:30:00Z') === '2026-12-10' && brisbaneDate(null) === '');
+ok('status: in words', bannerStatus({ active: true, starts_at: '2026-12-01T00:00:00Z', ends_at: null, checked: true }, now) === 'Running'
+  && bannerStatus({ active: true, starts_at: '2026-12-20T00:00:00Z', ends_at: null, checked: true }, now) === 'Booked'
+  && bannerStatus({ active: true, starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-01T00:00:00Z', checked: true }, now) === 'Finished'
+  && bannerStatus({ active: false, starts_at: '2026-11-01T00:00:00Z', ends_at: null, checked: true }, now) === 'Stopped'
+  && bannerStatus({ active: false, starts_at: '2026-11-01T00:00:00Z', ends_at: null, checked: false }, now) === 'Off (checks not made)');
+
+// ---- pages that never carry an ad ----
+for (const p of ['/live/weekly-1', '/join', '/signin', '/account', '/account/creator', '/admin', '/admin/ads', '/sell', '/sell/dashboard', '/seller-agreement', '/offers/9', '/handover/x', '/c/dave', '/terms', '/privacy', '/finance', '/advertise'])
+  ok(`no ads: ${p}`, adFreePath(p));
+for (const p of ['/', '/auctions', '/lot/10432', '/watchlist', '/sales/weekly-2026-12-07', '/for-sale/trucks', '/makes/isuzu', '/calendar', '/compare', '/selling-tips'])
+  ok(`ads allowed: ${p}`, !adFreePath(p));
+// and no spot is placed on them: AdSlot appears only where it should
+const uses = (dir) => {
+  const out = [];
+  const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.tsx?$/.test(f.name) && /AdSlot|withFeedAds/.test(read(p))) out.push(p); } };
+  walk(dir);
+  return out;
+};
+ok('placed: never in the live room, joining, accounts, staff pages, selling, offers or payments', ['src/app/live', 'src/app/join', 'src/app/account', 'src/app/admin', 'src/app/sell', 'src/app/offers', 'src/app/signin', 'src/app/seller-agreement', 'src/app/finance', 'src/app/insurance']
+  .every((d) => !fs.existsSync(path.join(root, d)) || uses(d).length === 0), ['src/app/live', 'src/app/admin', 'src/app/account'].map(uses).flat().join());
+ok('placed: the home page billboard (its spacing goes with it, so an empty spot leaves no gap)', /<div className="wrap"><AdSlot spot="home" className="ad-band" \/><\/div>/.test(read('src/app/page.tsx')));
+ok('placed: between search results and beside them on wide screens', /withFeedAds\(data\.lots\.map/.test(read('src/app/auctions/AuctionsClient.tsx')) && /<AdSlot spot="rail" only="xwide" \/>/.test(read('src/app/auctions/AuctionsClient.tsx')));
+ok('placed: in the weekly auction, category and make pages too', ['src/app/sales/[slug]/page.tsx', 'src/app/for-sale/ForSale.tsx', 'src/app/makes/MakePage.tsx'].every((p) => /withFeedAds\(/.test(read(p))));
+ok('placed: a truck page, under its questions in the main column, never in a preview or the bid box', /\{!preview && <AdSlot spot="lot" \/>\}\n\s+<\/div>\n\n\s+<aside className="bidcard"/.test(read('src/components/LotView.tsx')));
+ok('placed: the watchlist, under the trucks', /<WatchBoard[^\n]+\n[^\n]+\n\s+<AdSlot spot="watch" \/>/.test(read('src/app/watchlist/page.tsx')));
+ok('feed: after the 3rd on a phone, the 6th wider, and again after the 18th', (() => { const f = read('src/components/ads/feed.tsx'); return /i === 2 && items\.length > 3\) out\.push\(<AdSlot key="ad-feed-phone" spot="search" only="phone"/.test(f)
+  && /i === 5 && items\.length > 6\) out\.push\(<AdSlot key="ad-feed-wide" spot="search" only="wide"/.test(f) && /i === 17 && items\.length > 18\)/.test(f); })());
+ok('no outside scripts: the content rules are unchanged (no ad network hosts)', !/googlesyndication|doubleclick|adservice|adsbygoogle/.test(read('next.config.ts')) && !/adsbygoogle|googlesyndication/.test(read('src/components/ads/AdSlot.tsx')));
+ok('clicks go through our own counter, as sponsored links', /href=\{`\/go\/ad\/\$\{banner\.id\}\?s=\$\{spot\}`\}/.test(read('src/components/ads/AdSlot.tsx')) && /rel=\{banner\.external \? "sponsored noopener" : "sponsored"\}/.test(read('src/components/ads/AdSlot.tsx')));
+
+// ---- banner images ----
+const bytes = (...parts) => Uint8Array.from(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : Array.isArray(p) ? p : [p])));
+const le16 = (n) => [n & 255, n >> 8], be16 = (n) => [n >> 8, n & 255], be32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255], le24 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255];
+const png = bytes([0x89], 'PNG', [0x0d, 0x0a, 0x1a, 0x0a], be32(13), 'IHDR', be32(1940), be32(500), [8, 6, 0, 0, 0]);
+ok('image: a PNG and its size', JSON.stringify(imageInfo(png)) === '{"kind":"png","width":1940,"height":500}');
+const gifHead = bytes('GIF89a', le16(300), le16(250), [0x80, 0, 0], [0, 0, 0, 255, 255, 255]);
+ok('image: a GIF and its size', JSON.stringify(imageInfo(gifHead)) === '{"kind":"gif","width":300,"height":250}');
+const jpeg = bytes([0xff, 0xd8], [0xff, 0xe0], be16(16), 'JFIF', [0, 1, 1, 0, 0, 1, 0, 1, 0, 0], [0xff, 0xe1], be16(8), 'Exif', [0, 0], [0xff, 0xc0], be16(17), [8], be16(90), be16(728), [3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1], [0xff, 0xd9]);
+ok('image: a JPEG and its size (after its other segments)', JSON.stringify(imageInfo(jpeg)) === '{"kind":"jpeg","width":728,"height":90}', JSON.stringify(imageInfo(jpeg)));
+const riff = (fourcc, body) => bytes('RIFF', [0, 0, 0, 0], 'WEBP', fourcc, [body.length, 0, 0, 0], body);
+ok('image: a WebP (extended) and its size', JSON.stringify(imageInfo(riff('VP8X', [0x10, 0, 0, 0, ...le24(599), ...le24(1199)]))) === '{"kind":"webp","width":600,"height":1200}');
+ok('image: a WebP (lossy) and its size', JSON.stringify(imageInfo(riff('VP8 ', [0, 0, 0, 0x9d, 0x01, 0x2a, ...le16(300), ...le16(250), 0, 0]))) === '{"kind":"webp","width":300,"height":250}');
+const v = (728 - 1) | ((90 - 1) << 14);
+ok('image: a WebP (lossless) and its size', JSON.stringify(imageInfo(riff('VP8L', [0x2f, v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255, 0, 0]))) === '{"kind":"webp","width":728,"height":90}');
+ok('image: anything else is refused', imageInfo(bytes('<svg xmlns="http://www.w3.org/2000/svg"/>')) === null && imageInfo(bytes('%PDF-1.7')) === null && imageInfo(new Uint8Array(0)) === null);
+
+// a GIF keeps what draws it (colours, frames, timing, looping) and loses comments and other applications' data
+const comment = bytes([0x21, 0xfe, 5], 'hello', [0]);
+const xmp = bytes([0x21, 0xff, 11], 'XMP DataXMP', [3], 'abc', [0]);
+const loop = bytes([0x21, 0xff, 11], 'NETSCAPE2.0', [3, 1, 0, 0, 0]);
+const gce = bytes([0x21, 0xf9, 4, 0, 10, 0, 0, 0]);
+const frame = bytes([0x2c], le16(0), le16(0), le16(300), le16(250), [0], [2], [2, 0x4c, 0x01, 0]);
+const gif = bytes(Array.from(gifHead), Array.from(comment), Array.from(xmp), Array.from(loop), Array.from(gce), Array.from(frame), [0x3b]);
+const clean = stripGif(gif);
+const want = bytes(Array.from(gifHead), Array.from(loop), Array.from(gce), Array.from(frame), [0x3b]);
+ok('gif: comments and XMP go; colours, looping, timing and the frame stay', clean && clean.length === want.length && clean.every((b, i) => b === want[i]), clean ? clean.length + ' vs ' + want.length : 'null');
+ok('gif: a cut-off file is refused rather than published', stripGif(gif.subarray(0, gif.length - 1)) === null && stripGif(gif.subarray(0, 20)) === null && stripGif(png) === null);
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

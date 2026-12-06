@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { facetsCached, getFeesCached, searchLotsCached } from "@/lib/cache";
 import { supabasePublic } from "@/lib/supabase/anon";
 import { LotCard } from "@/components/LotCard";
+import { withFeedAds } from "@/components/ads/feed";
 import { MAKES, STATE_NAMES, modelsFor } from "@/lib/vehicles";
 import { money } from "@/lib/format";
 import { searchHref } from "@/lib/search";
@@ -77,7 +78,7 @@ export function MakePage({ make, model, data }: { make: string; model: string | 
         )}
         {!model && models.length > 0 && <div className="pill-row">{models.slice(0, 16).map(([m, n]) => <Link key={m} className="pill pill-soft" href={`/makes/${slugify(make)}/${slugify(m)}`}>{m} ({n})</Link>)}</div>}
       </div>
-      {live.length > 0 && <div className="grid">{live.slice(0, 24).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}</div>}
+      {live.length > 0 && <div className="grid">{withFeedAds(live.slice(0, 24).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />))}</div>}
       <Link className="btn btn-dark" style={{ alignSelf: "center" }} href={searchHref({ make, ...(model ? { model } : {}) })}>{live.length ? `Search all ${name} with filters` : `Save a search for ${name}`}</Link>
       {sold.length > 0 && (
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>

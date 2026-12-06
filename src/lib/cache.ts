@@ -7,6 +7,7 @@ import type { SearchFilters } from "@/lib/search";
 import { DEFAULT_FEES, type Consultant, type Depot, type Fees, type Lot, type LotFlaw, type LotPhoto, type LotVideo, type Partner, type Sale } from "@/lib/types";
 import type { Correction } from "@/lib/listing";
 import type { Calendar } from "@/lib/calendar";
+import type { Banner } from "@/lib/ads";
 
 // Public data, cached and shared by every visitor. At 10,000 people on the site
 // the database sees a few queries a second for these pages, not thousands.
@@ -22,6 +23,14 @@ export const getSettingsCached = unstable_cache(async () => {
   const { data } = await supabasePublic().from("settings").select("key, value");
   return Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, Record<string, unknown>>;
 }, ["settings"], { revalidate: 300, tags: ["settings"] });
+
+// The banners running in our ad spots (migration 43): the database hands out only those running now, and only the
+// public part (no link, advertiser or deal). A minute's cache, so a booking starts on time.
+export const getAdBannersCached = unstable_cache(async (): Promise<Banner[]> => {
+  const { data, error } = await supabasePublic().from("ad_banners").select("id, kind, alt, spots, images, external, starts_at, ends_at").order("id");
+  if (error) return [];
+  return (data || []) as Banner[];
+}, ["ad-banners"], { revalidate: 60, tags: ["ads"] });
 
 export interface LotBundle {
   lot: Lot;

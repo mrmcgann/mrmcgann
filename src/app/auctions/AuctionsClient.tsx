@@ -11,6 +11,9 @@ import { CATEGORIES, CAT } from "@/lib/vehicles";
 import { SORTS, describeParts, filtersFromParams, heading, toQueryString, type Facets, type FilterKey, type SearchFilters } from "@/lib/search";
 import { track } from "@/components/Tracker";
 import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { useAdShows } from "@/components/ads/AdsContext";
+import { withFeedAds } from "@/components/ads/feed";
 
 type Data = { lots: Lot[]; hasMore: boolean; page: number; facets: Facets | null; fees?: Fees };
 
@@ -76,9 +79,11 @@ export function AuctionsClient() {
     return () => clearTimeout(t);
   }, [described, total, page]);
   const filtersOn = chips.length > 0;
+  // the spot beside the results on wide screens: the page only makes room for it when there's something to show
+  const rail = useAdShows("rail");
 
   return (
-    <div className="wrap">
+    <div className={rail ? "wrap srch-wide" : "wrap"}>
       <div className="srch-head">
         <h1 className="d3">{heading(f)}</h1>
         <SearchBar initial={f.q || ""} />
@@ -100,7 +105,7 @@ export function AuctionsClient() {
         </nav>}
       </div>
 
-      <div className="srch-grid">
+      <div className={rail ? "srch-grid with-rail" : "srch-grid"}>
         <SearchFilterPanel f={f} facets={facets} set={set} />
         <div style={{ minWidth: 0 }}>
           <div className="srch-bar">
@@ -123,7 +128,7 @@ export function AuctionsClient() {
           {err && <div className="notice bad">We couldn&apos;t load vehicles just now. <Link href={href(f, page)}>Try again</Link>.</div>}
           <div className="grid" aria-busy={!data}>
             {!data && !err && Array.from({ length: 8 }, (_, i) => <div key={i} className="card" style={{ minHeight: 360, background: "var(--panel)", borderRadius: 32 }} />)}
-            {data && (data.lots.length ? data.lots.map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path} fees={data.fees} />) : (
+            {data && (data.lots.length ? withFeedAds(data.lots.map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path} fees={data.fees} />)) : (
               <div className="empty">
                 <b style={{ fontSize: 22 }}>{f.cat && CAT[f.cat] ? `No ${CAT[f.cat].label.toLowerCase()} match that yet.` : "Nothing matches that yet."}</b>
                 <span className="muted">Remove a filter, or save this search and we&apos;ll text or email you when one is listed.</span>
@@ -142,6 +147,7 @@ export function AuctionsClient() {
             </nav>
           )}
         </div>
+        {rail && <div className="srch-rail"><AdSlot spot="rail" only="xwide" /></div>}
       </div>
 
       {drawer && (

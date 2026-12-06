@@ -242,7 +242,7 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
     && JSON.stringify(fillLegal(SELLER_AGREEMENT, {})).includes('lower your reserve before the hammer falls (section 4): our auctioneer can take your instruction by phone before bidding closes'));
   ok("Western Australia's prescribed consignment contract", /Schedule 4 terms of the Motor Vehicle Dealers \(Sales\) Regulations 1974/.test(sa));
   ok('seller: told up front we never give a statutory warranty, and to say if they are in the trade', /We never give a statutory warranty, so we don’t list a vehicle that would carry one: tell us if you’re a motor dealer, or if you bought this vehicle to resell it/.test(sa));
-  ok('new versions: the Terms and the seller agreement for the weekly auction and the card hold (2 December 2026); the website terms unchanged', /This version: 2 December 2026/.test(terms) && SELLER_AGREEMENT_VERSION_LABEL === 'Version 2 December 2026' && /Version 2 December 2026\.$/.test(SELLER_AGREEMENT.at(-1)[2].at(-1)) && /This version: 17 November 2026/.test(JSON.stringify(WEBSITE_TERMS)));
+  ok('new versions: the Terms and the seller agreement for the weekly auction and the card hold (2 December 2026); the website terms for our ads (6 December 2026)', /This version: 2 December 2026/.test(terms) && SELLER_AGREEMENT_VERSION_LABEL === 'Version 2 December 2026' && /Version 2 December 2026\.$/.test(SELLER_AGREEMENT.at(-1)[2].at(-1)) && /This version: 6 December 2026/.test(JSON.stringify(WEBSITE_TERMS)));
 }
 
 {
@@ -294,6 +294,16 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
   const pv = JSON.stringify(PRIVACY), hp = JSON.stringify(HELP);
   ok("privacy: creator links explained, and a creator never gets the buyer's name", /Creator links/.test(pv) && /never your name, contact details or anything else about you/.test(pv));
   ok("help: creators are paid, their posts are ads, and it doesn't change what you pay", /Do creators get paid to post about Super Trucker\?/.test(hp) && /marked as ads/.test(hp) && /doesn’t change what you pay/.test(hp));
+  ok('register: advertising we place ourselves, with its sources (section 24)', /## 24\. Advertising we place ourselves/.test(reg)
+    && /AANA Code of Ethics cl 2\.7/.test(reg) && /Google Inc v ACCC \[2013\] HCA 1/.test(reg) && /ACL s 209/.test(reg)
+    && /Public Health \(Tobacco and Other Products\) Act 2023 \(Cth\) Part 2\.2/.test(reg) && /`admin_ad_save`/.test(reg) && /`adFreePath`/.test(reg)
+    && /Privacy Amendment \(Personal Data Protection\) Bill 2026, exposure draft/.test(reg) && /hcourt\.gov\.au\/sites\/default\/files\/eresources\/2013\/HCA\/1\.pdf/.test(reg));
+  ok('privacy: our ads set no cookies, aren\'t chosen by anything about you, and advertisers get totals only', /\["Advertising","Some pages show ads, each marked “Advertisement”/.test(pv)
+    && /They set no cookies, load nothing from anyone else and don’t follow you around the web/.test(pv) && /give the advertiser those totals and nothing else: never your name/.test(pv)
+    && /We don’t put ads in the live auction room/.test(pv));
+  ok('privacy: we still say we use no advertising cookies, and it\'s still true', /We don’t use advertising cookies or sell this information/.test(pv) && !/Google, use cookies|googlesyndication|AdSense/.test(pv));
+  ok('website terms: ads are marked, the advertiser is responsible, not a recommendation', /Ads on Super Trucker are marked “Advertisement”/.test(JSON.stringify(WEBSITE_TERMS)) && /isn’t a recommendation from us/.test(JSON.stringify(WEBSITE_TERMS)));
+  ok('help: how to advertise, and what we don\'t run', /Can I advertise on Super Trucker\?/.test(hp) && /we don’t run ads for gambling, tobacco or vaping, or other auction houses/.test(hp));
   ok('the comparison rate warning is the prescribed words, unchanged', COMPARISON_WARNING === 'WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.');
 }
 

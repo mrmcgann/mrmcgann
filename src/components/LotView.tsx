@@ -27,6 +27,7 @@ import { certLine } from "@/lib/transfer";
 import { hasEstimate } from "@/lib/estimate";
 import { REMOTE_REPORT, PHOTO_CHECK, warrantySign } from "@/lib/listing";
 import { coolingOffSign } from "@/lib/afterAuction";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 const LETTER = "ABCDE";
 const yes = (v: unknown) => (v === true || v === "yes" ? "Yes" : v === false || v === "no" ? "No" : v ? String(v) : null);
@@ -319,6 +320,8 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
               {questions.map((q, i) => <div className="qa" key={i}><b>Q. {q.question}</b><span>A. {q.answer}</span></div>)}
               <LotQuestions lotId={lot.id} open={questionsOpen && !preview} />
             </div>
+            {/* the truck page's ad spot: under the listing, in the main column, well away from the bid box */}
+            {!preview && <AdSlot spot="lot" />}
           </div>
 
           <aside className="bidcard" id="bid">

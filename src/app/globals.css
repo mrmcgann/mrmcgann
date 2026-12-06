@@ -1225,3 +1225,111 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .f9-panel{display:flex;flex-direction:column;gap:12px}
 .f9-status{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:560px){.f9-facts .f9-fact,.f9-row{grid-template-columns:1fr;gap:2px}}
+/* ---------- Our ad spots (src/lib/ads.ts, src/components/ads/AdSlot.tsx) ----------
+   Each spot is a container that takes the biggest size fitting the space it's in, so the space is set before anything
+   loads and nothing on the page moves. A banner sits in a rounded frame under a small plain label. While a spot isn't
+   booked it can show the "Ad space" card: the spot's flavour colour, a strip of hazard tape and a truck. */
+.ad{container-type:inline-size;container-name:ad;width:100%;display:flex;justify-content:center}
+.ad-fig{display:flex;flex-direction:column;gap:8px;width:300px;max-width:100%}
+.ad-tag{font-size:12px;font-weight:600;line-height:1;color:var(--muted)}
+.ad-box{position:relative;display:block;width:100%;aspect-ratio:300/250;border-radius:20px;overflow:hidden;background:var(--panel);transition:box-shadow .2s ease}
+.ad-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;outline:1px solid rgba(29,29,31,.08);outline-offset:-1px}
+.ad-banner:hover,.ad-ask:hover{box-shadow:0 14px 34px rgba(29,29,31,.12)}
+.ad-banner:focus-visible,.ad-ask:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.ad-tall .ad-box{aspect-ratio:300/600;border-radius:26px}
+.ad-ask{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:28px 22px 18px;color:var(--ink);isolation:isolate}
+.ask-home{background:var(--sun)}.ask-rail{background:var(--sky)}.ask-lot{background:var(--mint)}.ask-search{background:var(--lilac)}.ask-watch{background:var(--lime)}
+.ad-ask-tape{position:absolute;inset:0 0 auto;height:8px;background:repeating-linear-gradient(-45deg,var(--ink) 0 9px,transparent 9px 18px)}
+.ad-ask-copy{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px}
+.ad-ask-h{font-size:25px;font-weight:800;letter-spacing:-0.035em;line-height:1.02;text-wrap:balance}
+.ad-ask-p{font-size:14px;font-weight:500;line-height:1.38;max-width:31ch;text-wrap:pretty}
+.ad-ask-list{display:none}
+.ad-ask-go{position:relative;z-index:1;align-self:flex-start;height:36px;padding:0 16px;border-radius:18px;background:var(--ink);color:#FFFFFF;font-size:14px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap;transition:background .15s ease}
+.ad-ask:hover .ad-ask-go{background:#000000}
+.ad-ask-art{position:absolute;right:-26px;bottom:58px;width:66%;z-index:0;pointer-events:none}
+.ad-ask-art .car{display:block;width:100%;height:auto}
+.ad-tall .ad-ask{justify-content:flex-start;gap:18px;padding:40px 26px 24px}
+.ad-tall .ad-ask-h{font-size:38px}
+.ad-tall .ad-ask-p{font-size:16px}
+.ad-tall .ad-ask-list{display:flex;flex-direction:column;gap:9px;margin-top:10px;font-size:14px;font-weight:700}
+.ad-tall .ad-ask-list span{display:flex;gap:10px;align-items:center}
+.ad-tall .ad-ask-list span::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--ink);flex:none}
+.ad-tall .ad-ask-go{margin-top:auto;height:44px;padding:0 20px;border-radius:22px;font-size:15px}
+.ad-tall .ad-ask-art{right:-22px;bottom:90px;width:104%}
+.ad-tall .ad-ask::after{content:"";position:absolute;right:-70px;bottom:40px;width:250px;height:250px;border-radius:50%;background:rgba(255,255,255,.34);z-index:-1}
+@container ad (min-width:728px){
+  .ad-wide .ad-fig{width:728px}
+  .ad-wide .ad-box{aspect-ratio:728/90;border-radius:16px}
+  .ad-wide .ad-ask{flex-direction:row;align-items:center;justify-content:flex-start;gap:20px;padding:12px 18px 4px 26px}
+  .ad-wide .ad-ask-copy{flex:1;min-width:0;gap:3px}
+  .ad-wide .ad-ask-h{font-size:22px;white-space:nowrap}
+  .ad-wide .ad-ask-p{font-size:13.5px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ad-wide .ad-ask-art{position:relative;right:auto;bottom:auto;order:1;width:112px;flex:none;margin-top:6px}
+  .ad-wide .ad-ask-go{order:2;align-self:center}
+}
+@container ad (min-width:970px){
+  .ad-bill .ad-fig{width:970px}
+  .ad-bill .ad-box{aspect-ratio:970/250;border-radius:30px}
+  .ad-bill .ad-ask{flex-direction:column;align-items:flex-start;justify-content:center;gap:18px;padding:40px 48px 34px}
+  .ad-bill .ad-ask-copy{max-width:560px;gap:10px}
+  .ad-bill .ad-ask-h{font-size:48px;white-space:normal}
+  .ad-bill .ad-ask-p{font-size:18px;white-space:normal;overflow:visible;max-width:44ch}
+  .ad-bill .ad-ask-art{position:absolute;right:52px;bottom:34px;width:330px;margin:0}
+  .ad-bill .ad-ask-go{align-self:flex-start;height:46px;padding:0 22px;border-radius:23px;font-size:16px}
+  .ad-bill .ad-ask::after{content:"";position:absolute;right:70px;top:50%;width:290px;height:290px;border-radius:50%;background:rgba(255,255,255,.34);transform:translateY(-50%);z-index:-1}
+}
+/* where the spots sit */
+.ad-band{padding-top:clamp(48px,6vw,80px)}
+.grid > .ad{grid-column:1/-1}
+.lotmain > .ad{margin-top:-24px}
+@media (min-width:600px){.ad-only-phone{display:none}}
+@media (max-width:599px){.ad-only-wide{display:none}}
+@media (max-width:1679px){.ad-only-xwide{display:none}}
+.srch-rail{display:none}
+@media (min-width:1680px){
+  .wrap.srch-wide{max-width:1760px}
+  .srch-grid.with-rail{grid-template-columns:280px minmax(0,1fr) 300px}
+  .srch-rail{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}
+}
+/* Admin → Ads: choosing spots and uploading a banner's images */
+.ad-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.ad-pick label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--panel);cursor:pointer;font-size:14px;line-height:1.35}
+.ad-pick label.on{background:#FFFFFF;box-shadow:inset 0 0 0 2px var(--ink)}
+.ad-pick label input{margin-top:2px;flex:none;accent-color:#1D1D1F}
+.ad-pick label > span{display:flex;flex-direction:column;gap:2px}
+.ad-imgs{display:flex;flex-direction:column;gap:16px}
+.ad-img{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ad-img-pre{width:100%;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(-45deg,var(--panel) 0 10px,#FFFFFF 10px 20px);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)}
+.ad-img-pre img{display:block;width:100%;height:100%;object-fit:cover}
+/* Advertise with us (/advertise): the spots drawn on little pages, what we need, what we don't run, booking */
+.adv{display:flex;flex-direction:column}
+.adv-spots{display:grid;grid-template-columns:1fr;gap:28px 22px}
+@media (min-width:640px){.adv-spots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.adv-spots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1180px){.adv-spots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.adv-spot{display:flex;flex-direction:column;gap:8px}
+.adv-spot-h{font-size:21px;font-weight:800;letter-spacing:-0.02em;margin-top:8px}
+.adv-map{position:relative;aspect-ratio:4/3;border-radius:22px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.adv-map span{position:absolute;border-radius:4px;background:var(--panel2)}
+.adv-map span:first-child{border-radius:0;background:var(--panel)}
+.adv-map .adv-ad{border-radius:6px;background:var(--spot);box-shadow:0 0 0 3px #FFFFFF,0 6px 18px rgba(29,29,31,.16);background-image:repeating-linear-gradient(-45deg,var(--ink) 0 5px,transparent 5px 10px);background-size:100% 4px;background-repeat:no-repeat;background-color:var(--spot)}
+.adv-map .adv-bid{background:#FFFFFF;box-shadow:inset 0 0 0 1.5px var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted)}
+.spot-home{--spot:var(--sun)}.spot-search{--spot:var(--lilac)}.spot-rail{--spot:var(--sky)}.spot-lot{--spot:var(--mint)}.spot-watch{--spot:var(--lime)}
+.adv-sizes{display:flex;flex-wrap:wrap;gap:6px}
+.adv-sizes span{height:28px;padding:0 11px;border-radius:14px;background:var(--panel);font-size:13px;font-weight:700;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
+.adv-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:800px){.adv-two{grid-template-columns:1fr}}
+.adv-panel{border-radius:32px;background:var(--panel);padding:clamp(26px,4vw,44px);display:flex;flex-direction:column;gap:18px}
+.adv-panel-dark{background:var(--ink);color:#FFFFFF}
+.adv-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.5}
+.adv-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;counter-reset:step}
+.adv-steps li{counter-increment:step;display:flex;flex-direction:column;gap:6px;font-size:16px;line-height:1.45}
+.adv-steps li::before{content:counter(step);font-size:56px;font-weight:800;letter-spacing:-0.05em;line-height:1;color:var(--sun);-webkit-text-stroke:1.5px var(--ink);margin-bottom:6px}
+.adv-steps li b{font-size:19px;letter-spacing:-0.015em}
+.adv-book{position:relative;overflow:hidden;border-radius:40px;background:var(--sun);padding:clamp(40px,6vw,72px) clamp(24px,5vw,64px);color:var(--ink);isolation:isolate}
+.adv-book .ad-ask-tape{height:12px;background:repeating-linear-gradient(-45deg,var(--ink) 0 14px,var(--sun) 14px 28px)}
+.adv-contact{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:17px;font-weight:600}
+.adv-book-art{position:absolute;right:clamp(-120px,-6vw,-40px);bottom:28px;width:min(46%,520px);z-index:0;pointer-events:none}
+.adv-book-art::before{content:"";position:absolute;left:12%;right:12%;top:-60%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.34);z-index:-1}
+.adv-book-art .car{display:block;width:100%;height:auto}
+@media (max-width:760px){.adv-book-art{position:relative;right:auto;bottom:auto;width:100%;margin-top:24px}.adv-book-art::before{display:none}}

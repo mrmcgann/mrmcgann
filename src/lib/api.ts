@@ -3,6 +3,7 @@ import { inspectionError } from "@/lib/inspections";
 import { transportError } from "@/lib/transport";
 import { liveError } from "@/lib/live";
 import { creatorError } from "@/lib/creators";
+import { adError } from "@/lib/ads";
 import "server-only";
 import { NextResponse } from "next/server";
 import { money } from "@/lib/format";
@@ -25,6 +26,8 @@ export function friendly(message: string | undefined) {
   if (live) return live;
   const creator = creatorError(m);
   if (creator) return creator;
+  const ad = adError(m);
+  if (ad) return ad;
   if (m.includes("account_suspended")) return "Your account can't bid at the moment. If you think that's a mistake, call us.";
   if (m.includes("not_verified")) return "Finish setting up your account (your details, mobile and ID) before you bid.";
   const short = depositShort(m);

@@ -9,7 +9,9 @@ import { ViewerProvider } from "@/components/Viewer";
 import { Tracker } from "@/components/Tracker";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { SiteSettingsProvider } from "@/components/SiteSettings";
-import { getSettingsCached } from "@/lib/cache";
+import { getAdBannersCached, getSettingsCached } from "@/lib/cache";
+import { AdsProvider } from "@/components/ads/AdsContext";
+import { adSettings } from "@/lib/ads";
 import { auctionFormat, weeklyLine } from "@/lib/auctionFormat";
 import { navMenus, sellCategories, sellStates, unregisteredOnly } from "@/lib/vehicles";
 
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#FFFFFF", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>));
+  const [settings, banners] = await Promise.all([getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>)), getAdBannersCached().catch(() => [])]);
   const selling = settings.selling as { categories?: unknown; states?: unknown; unregistered_only?: unknown } | undefined;
   const cats = sellCategories(selling), states = sellStates(selling);
   return (
@@ -37,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ViewerProvider>
         <SiteSettingsProvider liveOnly={settings.auction?.live_only === true} categories={cats} states={states} unregOnly={unregisteredOnly(selling)}
           format={auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0])} weekly={weeklyLine(settings.auction as Parameters<typeof weeklyLine>[0])}>
+        <AdsProvider settings={adSettings(settings.ads)} banners={banners}>
         {env.testMode && (
           <div className="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div>
         )}
@@ -46,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CompareTray />
         <Tracker />
         <ErrorReporter />
+        </AdsProvider>
         </SiteSettingsProvider>
         </ViewerProvider>
       </body>

@@ -8,6 +8,7 @@ import { DeleteSearch } from "@/components/WatchRowControls";
 import { WatchBoard, type WatchItem } from "@/components/watchlist/WatchBoard";
 import { photoUrl } from "@/lib/photos";
 import { specLine } from "@/lib/vehicles";
+import { AdSlot } from "@/components/ads/AdSlot";
 
 export const metadata: Metadata = { title: "Watchlist" };
 export const dynamic = "force-dynamic";
@@ -59,6 +60,8 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
         </nav>
         <div style={{ display: "flex", flexDirection: "column", gap: 28, minWidth: 0 }}>
           <WatchBoard items={[...items.values()]} fees={fees} userId={user.id} initialTab={f} initialSort={sort} />
+          {/* the watchlist's ad spot, under the trucks and their bid buttons, before the saved searches */}
+          <AdSlot spot="watch" />
           <div id="searches" style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap" }}>
               <h2 className="d3" style={{ fontSize: 44 }}>Saved searches.</h2>
