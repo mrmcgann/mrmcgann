@@ -202,6 +202,8 @@ export interface Profile {
   watch_count?: number;
   unread?: number;
   is_seller?: boolean;
+  /** from me(): a creator's account (their creator page, migration 42) */
+  is_creator?: boolean;
   terms_current?: boolean;
 }
 

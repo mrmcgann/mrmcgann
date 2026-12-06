@@ -2829,6 +2829,198 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await pub(UO); ok('unregistered: with the rule off, a registered truck with its certificate can go live again', r.rows?.[0]?.status === 'live', r.error);
 }
 
+// ---------- creators: links and codes, half our buyer's premium on what their members buy, monthly statements (migration 42) ----------
+{
+  const P = (n) => `c4ea7e40-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const DAVE_U = P(1), SAM_U = P(2), M1 = P(11), M2 = P(12), M3 = P(13), OLD = P(14), M4 = P(15), M5 = P(16);
+  await c.query(`insert into auth.users (id, email, raw_user_meta_data) values ('${DAVE_U}', 'dave@x.au', '{}'), ('${SAM_U}', 'sam@x.au', '{}'),
+    ('${M1}', 'm1@x.au', '{}'), ('${M2}', 'm2@x.au', '{"creator_code": "@Sam-Hauls"}'), ('${M3}', 'm3@x.au', '{}'), ('${OLD}', 'old@x.au', '{}'),
+    ('${M4}', 'm4@x.au', '{"creator_code": "nobody-here"}')`);
+  await c.query(`update profiles set created_at = now() - interval '1 year' where id = '${OLD}'`);
+  Object.assign(U, { CRD: DAVE_U, CRS: SAM_U });
+  const THIS = (await c.query(`select brisbane_month(now())::text m, (brisbane_month(now()) - interval '1 month')::date::text p`)).rows[0];
+  // the weekly fees, locked on each truck so the sums don't depend on the settings the older checks use
+  const FEES = '{"premium_rate": 0.135, "premium_rate_high": 0.099, "premium_tier": 40000, "premium_min": 0, "admin_fee": 300, "admin_gst": true, "transport": 0}';
+  const lotFor = async (title, ends = `now() - interval '1 day'`) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, state, start_price, ends_at, fees) values (${id}, 'draft', $1, 'trucks', 'QLD', 1000, ${ends}, $2::jsonb)`, [title, FEES]);
+    return id;
+  };
+  const invoiceFor = async (lot, buyer, price) => (await as('service', `select create_invoice(${lot}, '${buyer}', ${price}, 'auction') i`)).rows?.[0]?.i;
+  const complete = (id) => as('service', `update invoices set status = 'paid', paid_at = now(), collected_at = now() - interval '8 days', claim_until = now() - interval '1 minute' where id = '${id}'`);
+  const lastMonth = (id) => c.query(`update creator_commissions set month = $1::date where invoice_id = $2 and kind = 'commission'`, [THIS.p, id]);
+  const dueFor = async (id) => (await as('ADM', `select * from creator_payments_due()`)).rows?.find((x) => x.creator_id === id);
+
+  // staff add creators from their signed agreements: two-step admins only
+  const args = `null, 'bigrigdave', 'Dave Smith', null, null, null, null, false, false, null, null, null, null`;
+  r = await as('ADM_PW', `select admin_creator_save(${args})`); ok("creators: an admin without two-step can't add one", r.error?.includes('forbidden'), r.error);
+  r = await as('A', `select admin_creator_save(${args})`); ok("creators: nor a member", r.error?.includes('forbidden'), r.error);
+  r = await as('anon', `select admin_creator_save(${args})`); ok('creators: nor the public', r.error?.includes('permission denied'), r.error);
+  r = await as('ADM', `select admin_creator_save(null, '@BigRigDave', 'Dave Smith', '@bigrigdave on TikTok', 'Dave@X.au', '51 824 753 556', 'Big Rig Dave Media Pty Ltd', true, false, null, current_date, '2 December 2026', 'Met at the truck show') id`);
+  const DAVE = r.rows?.[0]?.id;
+  r = await c.query(`select code, user_id, abn, gst_registered, commission_rate, status from creators where id = $1`, [DAVE]);
+  ok('creators: saved with a clean code, the ABN, GST, 50%, and their account linked by its email', r.rows[0]?.code === 'bigrigdave' && r.rows[0].user_id === DAVE_U && r.rows[0].abn === '51824753556'
+    && r.rows[0].gst_registered === true && Number(r.rows[0].commission_rate) === 0.5 && r.rows[0].status === 'active', JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_creator_save(null, 'ab', 'Al Bee', null, null, null, null, false, false, null, null, null, null)`); ok('creators: a code is 3 to 24 letters, numbers or hyphens', r.error?.includes('creator_code_bad'), r.error);
+  r = await as('ADM', `select admin_creator_save(null, 'BigRigDave', 'Other', null, null, null, null, false, false, null, null, null, null)`); ok('creators: codes are unique, whatever the case', r.error?.includes('creator_code_taken'), r.error);
+  r = await as('ADM', `select admin_creator_save(null, 'other-one', 'Other', null, null, '51824753557', null, false, false, null, null, null, null)`); ok("creators: the ABN's check digits must work", r.error?.includes('creator_abn_bad'), r.error);
+  r = await as('ADM', `select admin_creator_save(null, 'other-one', 'Other', null, null, null, null, true, false, null, null, null, null)`); ok('creators: registered for GST needs an ABN', r.error?.includes('creator_gst_needs_abn'), r.error);
+  r = await as('ADM', `select admin_creator_save(null, 'sam-hauls', 'Sam Jones', '@samhauls', 'sam@x.au', null, null, false, false, null, null, null, null) id`);
+  const SAM = r.rows?.[0]?.id; ok('creators: a second creator, with no ABN', !!SAM, r.error);
+
+  // who counts for whom (clause 6.2): the first creator link, within 30 days, a new account; or a code typed when joining
+  r = await as('A', `select creator_claim('${M1}', 'bigrigdave', now())`); ok('claim: only the server records who joined through a link', !!r.error, r.error);
+  r = await as('service', `select creator_claim('${M1}', 'bigrigdave', now() - interval '2 hours') x`);
+  ok('claim: a new account opened after using the link counts for that creator', r.rows?.[0]?.x === 'attached', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${M1}', 'sam-hauls', now() - interval '1 hour') x`);
+  ok('claim: the creator they joined through keeps them', r.rows?.[0]?.x === 'creator_already', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${OLD}', 'bigrigdave', now() - interval '1 hour') x`);
+  ok('claim: someone who was already a member never counts (clause 6.5(b))', r.rows?.[0]?.x === 'creator_member_older', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${M3}', 'bigrigdave', now() - interval '31 days') x`);
+  ok("claim: an account opened more than 30 days after using the link doesn't count", r.rows?.[0]?.x === 'creator_link_expired', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${M3}', null, null) x`); ok('claim: no link and no code, nothing', r.rows?.[0]?.x === 'none', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${M2}', null, null) x`);
+  r = await c.query(`select creator_id, via from creator_referrals where member_id = $1 and ended_at is null`, [M2]);
+  ok('claim: a code typed when joining counts the same (any case, with or without the @)', r.rows[0]?.creator_id === SAM && r.rows[0].via === 'code', JSON.stringify(r.rows));
+  r = await as('service', `select creator_claim('${M4}', null, null) x`); ok('claim: an unknown code counts for nobody', r.rows?.[0]?.x === 'creator_unknown', JSON.stringify(r));
+  r = await as('service', `select creator_claim('${DAVE_U}', 'bigrigdave', now() - interval '1 hour') x`);
+  ok("claim: a creator's own account never counts for them", r.rows?.[0]?.x === 'creator_own_account', JSON.stringify(r));
+
+  // a truck bought: half our premium, before GST and transport, plus GST for a creator registered for it (clause 6)
+  const L1 = await lotFor('2019 Kenworth T610 prime mover');
+  const I1 = await invoiceFor(L1, M1, 60000);
+  r = await c.query(`select count(*)::int n from creator_commissions where invoice_id = $1`, [I1]); ok('commission: nothing until the truck is paid for', r.rows[0].n === 0, JSON.stringify(r.rows));
+  await as('service', `update invoices set status = 'paid', paid_at = now() where id = '${I1}'`);
+  r = await c.query(`select x.creator_id, x.status, x.amount, x.gst, i.premium, x.base = i.premium - i.transport b_ok, x.amount = round((i.premium - i.transport) * 0.5, 2) a_ok,
+    x.gst = round(x.amount * 0.1, 2) g_ok from creator_commissions x join invoices i on i.id = x.invoice_id where x.invoice_id = $1 and x.kind = 'commission'`, [I1]);
+  const k1 = r.rows[0];
+  ok('commission: paid in full, 50% of our premium before GST and transport, plus GST, waiting to be earned', k1?.creator_id === DAVE && k1.status === 'pending' && k1.b_ok && k1.a_ok && k1.g_ok
+    && Number(k1.premium) === 5940 && Number(k1.amount) === 2970 && Number(k1.gst) === 297, JSON.stringify(r.rows));
+  r = await as('CRD', `select my_creator() j`); let mc = r.rows?.[0]?.j;
+  ok('creator page: one member and the sale waiting, never who bought', mc?.code === 'bigrigdave' && Number(mc.joined) === 1 && Number(mc.pending_count) === 1 && Number(mc.pending) === 3267
+    && !JSON.stringify(mc).includes(M1) && !JSON.stringify(mc).includes('m1@x.au'), JSON.stringify(mc));
+  r = await as('A', `select my_creator() j`); ok("creator page: nothing for a member who isn't a creator", r.rows?.[0]?.j === null, JSON.stringify(r));
+  r = await as('CRD', `select (select count(*) from creator_commissions)::int a, (select count(*) from creator_referrals)::int b, (select count(*) from creators)::int c`);
+  ok("creator page: creators can't read the tables themselves (who joined, other creators)", r.rows?.[0]?.a === 0 && r.rows[0].b === 0 && r.rows[0].c === 0, JSON.stringify(r));
+  r = await as('CRD', `select me() j`); ok("me(): a creator's account says so (their page in the account menu)", r.rows?.[0]?.j?.is_creator === true, JSON.stringify(r.rows?.[0]?.j?.is_creator));
+  r = await as('A', `select me() j`); ok("me(): a member's doesn't", r.rows?.[0]?.j?.is_creator === false, JSON.stringify(r.rows?.[0]?.j?.is_creator));
+
+  // earned once it's a Sale: collected, and the claim window over with no claim open
+  await as('service', `select creator_commission_sweep()`);
+  const status1 = async () => (await c.query(`select status, month = brisbane_month(now()) this_month from creator_commissions where invoice_id = $1 and kind = 'commission'`, [I1])).rows[0];
+  ok('commission: not earned before the truck is collected', (await status1())?.status === 'pending');
+  await c.query(`update invoices set collected_at = now() - interval '8 days', claim_until = now() - interval '1 minute' where id = $1`, [I1]);
+  await c.query(`insert into claims (invoice_id, lot_id, buyer_id, reason, details) values ($1, $2, $3, 'other', 'A sleeper cab light is broken')`, [I1, L1, M1]);
+  await as('service', `select creator_commission_sweep()`);
+  ok('commission: not while a claim is open', (await status1())?.status === 'pending');
+  await c.query(`update claims set status = 'rejected', decided_at = now() where invoice_id = $1`, [I1]);
+  await as('service', `select creator_commission_sweep()`);
+  let s1 = await status1();
+  ok("commission: earned once collected with the claim window over and no claim open, on this month's statement", s1?.status === 'earned' && s1.this_month === true, JSON.stringify(s1));
+
+  // the month's statement: the creator's own, or staff
+  r = await as('CRD', `select creator_statement('${DAVE}', '${THIS.m}') j`); let st = r.rows?.[0]?.j;
+  ok('statement: the truck, our premium, their share and GST, never the buyer', st?.lines?.length === 1 && st.lines[0].title === '2019 Kenworth T610 prime mover' && Number(st.total) === 3267
+    && st.closed === false && !JSON.stringify(st).includes(M1), JSON.stringify(st));
+  r = await as('A', `select creator_statement('${DAVE}', '${THIS.m}') j`); ok("statement: nobody else's", r.error?.includes('forbidden'), r.error);
+  r = await as('anon', `select creator_statement('${DAVE}', '${THIS.m}') j`); ok('statement: not the public', r.error?.includes('permission denied'), r.error);
+  r = await as('ADM', `select creator_statement('${DAVE}', '${THIS.m}') j`); ok("statement: staff see any creator's", r.rows?.[0]?.j?.lines?.length === 1, r.error);
+
+  // paid by the 15th for the month that has ended (clause 8)
+  r = await as('ADM', `select admin_creator_pay('${DAVE}', 'WBC 778812') j`); ok("pay: this month's isn't due until the month has ended", r.error?.includes('creator_nothing_due'), r.error);
+  await lastMonth(I1);
+  let d = await dueFor(DAVE);
+  ok('pay: due by the 15th, nothing withheld with an ABN', Number(d?.to_pay) === 3267 && Number(d.withheld) === 0 && d.below_minimum === false, JSON.stringify(d));
+  r = await as('A', `select * from creator_payments_due()`); ok("pay: members can't see what creators are owed", r.error?.includes('forbidden'), r.error);
+  r = await as('ADM_PW', `select admin_creator_pay('${DAVE}', 'WBC 778812') j`); ok('pay: two-step admins only', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_creator_pay('${DAVE}', 'x') j`); ok("pay: needs the bank's reference", r.error?.includes('creator_ref_needed'), r.error);
+  r = await as('ADM', `select admin_creator_pay('${DAVE}', 'WBC 778812') j`); const pay1 = r.rows?.[0]?.j;
+  ok('pay: recorded with its number', pay1?.number?.startsWith('CP-') && Number(pay1.paid) === 3267 && Number(pay1.withheld) === 0, JSON.stringify(r));
+  r = await c.query(`select status, payment_id is not null p from creator_commissions where invoice_id = $1 and kind = 'commission'`, [I1]); ok('pay: the line is paid', r.rows[0]?.status === 'paid' && r.rows[0].p, JSON.stringify(r.rows));
+  r = await as('CRD', `select creator_statement('${DAVE}', '${THIS.p}') j`); st = r.rows?.[0]?.j;
+  ok("statement: last month's shows the payment and nothing owing", st?.closed === true && st.payments?.length === 1 && st.payments[0].ref === 'WBC 778812' && Number(st.unpaid) === 0, JSON.stringify(st));
+  r = await as('ADM', `select admin_creator_pay('${DAVE}', 'WBC 778813') j`); ok('pay: never twice', r.error?.includes('creator_nothing_due'), r.error);
+
+  // under $50 rolls over (clause 8.4); without an ABN, 47% is withheld for the ATO (clause 8.2)
+  const I2 = await invoiceFor(await lotFor('2008 Isuzu FRR 500 tipper'), M2, 300);
+  await complete(I2); await as('service', `select creator_commission_sweep()`); await lastMonth(I2);
+  d = await dueFor(SAM);
+  ok('pay: under $50 rolls over to next month', d?.below_minimum === true && Number(d.to_pay) === 20.25, JSON.stringify(d));
+  r = await as('ADM', `select admin_creator_pay('${SAM}', 'WBC 2000') j`); ok("pay: and can't be paid yet", r.error?.includes('creator_below_minimum'), r.error);
+  const I5 = await invoiceFor(await lotFor('2015 Hino 500 FG1628 curtainsider'), M2, 20000);
+  await complete(I5); await as('service', `select creator_commission_sweep()`); await lastMonth(I5);
+  d = await dueFor(SAM);
+  ok("pay: with what rolled over it's due, and 47% is withheld for the ATO without an ABN", d?.below_minimum === false && Number(d.amount) === 1370.25 && Number(d.gst) === 0
+    && Number(d.withheld) === 644.02 && Number(d.to_pay) === 726.23, JSON.stringify(d));
+  await as('ADM', `select admin_creator_save('${SAM}', 'sam-hauls', 'Sam Jones', '@samhauls', 'sam@x.au', null, null, false, true, null, null, null, null)`);
+  d = await dueFor(SAM); ok("pay: nothing withheld with the ATO's statement by a supplier on file", Number(d?.withheld) === 0 && Number(d.to_pay) === 1370.25, JSON.stringify(d));
+  await as('ADM', `select admin_creator_save('${SAM}', 'sam-hauls', 'Sam Jones', '@samhauls', 'sam@x.au', null, null, false, false, null, null, null, null)`);
+  r = await as('ADM', `select admin_creator_pay('${SAM}', 'WBC 2001') j`);
+  ok('pay: paid, with the amount withheld recorded', Number(r.rows?.[0]?.j?.withheld) === 644.02 && Number(r.rows[0].j.paid) === 726.23, JSON.stringify(r));
+
+  // cancelled: before it was a Sale, nothing; after the creator was paid, taken back on the next statement (clause 6.6)
+  const I3 = await invoiceFor(await lotFor('2012 Mack Trident tipper'), M1, 30000);
+  await as('service', `update invoices set status = 'paid', paid_at = now() where id = '${I3}'`);
+  await as('service', `update invoices set status = 'cancelled', cancel_reason = 'not_buyer_fault: damaged before handover' where id = '${I3}'`);
+  r = await c.query(`select kind, status from creator_commissions where invoice_id = $1`, [I3]);
+  ok('cancelled: a sale cancelled before it was complete earns nothing, and nothing is taken back', r.rows.length === 1 && r.rows[0].status === 'void', JSON.stringify(r.rows));
+  r = await as('service', `update invoices set status = 'cancelled', cancel_reason = 'not_buyer_fault: claim upheld' where id = '${I1}'`);
+  r = await c.query(`select x.amount, x.gst, x.status, x.month = brisbane_month(now()) this_month from creator_commissions x where x.invoice_id = $1 and x.kind = 'clawback'`, [I1]);
+  ok('cancelled: one cancelled after the creator was paid is taken back on the next statement', r.rows.length === 1 && Number(r.rows[0].amount) === -2970 && Number(r.rows[0].gst) === -297
+    && r.rows[0].status === 'earned' && r.rows[0].this_month === true, JSON.stringify(r.rows));
+  r = await as('CRD', `select creator_statement('${DAVE}', '${THIS.p}') j`); st = r.rows?.[0]?.j;
+  ok("cancelled: last month's issued statement doesn't change", st?.lines?.length === 1 && st.lines[0].kind === 'commission' && st.lines[0].status === 'paid', JSON.stringify(st?.lines));
+
+  // staff take a member off (their household or business, or a mistake) and count one on, with a reason
+  r = await as('ADM', `select admin_creator_detach('${M2}', 'short')`); ok('detach: needs a reason', r.error?.includes('creator_reason_needed'), r.error);
+  r = await as('ADM', `select admin_creator_detach('${M2}', 'Sam''s brother, the same household (clause 6.5)')`); ok('detach: staff take a member off', !r.error, r.error);
+  r = await c.query(`select count(*)::int n, min(note) note from creator_commissions where creator_id = $1 and kind = 'clawback'`, [SAM]);
+  ok("detach: what Sam was paid for them is taken back, without our reason on Sam's statement", r.rows[0].n === 2 && r.rows[0].note === 'Not one of your Referred Buyers (clause 6.5)', JSON.stringify(r.rows));
+  r = await c.query(`select ended_reason from creator_referrals where member_id = $1`, [M2]); ok('detach: the reason stays in our records', /household/.test(r.rows[0]?.ended_reason || ''), JSON.stringify(r.rows));
+  const M6 = P(17);
+  await c.query(`insert into auth.users (id, email) values ('${M6}', 'm6@x.au')`);
+  r = await as('ADM', `select admin_creator_attach('${M6}', '${SAM}', 'Joined on the app the day after using the link')`); ok('attach: staff count a member for a creator, with a reason', !r.error, r.error);
+  r = await as('ADM', `select admin_creator_attach('${OLD}', '${SAM}', 'Says they saw the video last week')`); ok("attach: never someone who was a member before the creator's link existed", r.error?.includes('creator_member_older'), r.error);
+  r = await as('ADM', `select admin_creator_attach('${SAM_U}', '${SAM}', 'Their own account, by mistake')`); ok("attach: never the creator's own account", r.error?.includes('creator_own_account'), r.error);
+  r = await as('ADM', `select admin_creator_attach('${M6}', '${DAVE}', 'The wrong creator was recorded first')`); ok('attach: one creator per member', r.error?.includes('creator_already'), r.error);
+  r = await as('A', `select admin_creator_attach('${M4}', '${SAM}', 'Trying it on as a member')`); ok('attach: staff only', r.error?.includes('forbidden'), r.error);
+
+  // the agreement ended (clause 11): the link stops counting new members; auctions that closed before still pay (11.4)
+  r = await as('ADM', `select admin_creator_end('${DAVE}', 'Missed three weeks of posts (clause 3.4)')`); ok('end: staff end an agreement, with the reason', !r.error, r.error);
+  await c.query(`insert into auth.users (id, email) values ('${M5}', 'm5@x.au')`);
+  r = await as('service', `select creator_claim('${M5}', 'bigrigdave', now() - interval '1 hour') x`); ok('end: their link no longer counts new members', r.rows?.[0]?.x === 'creator_not_active', JSON.stringify(r));
+  const I6 = await invoiceFor(await lotFor('2017 Volvo FH16 prime mover', `now() - interval '3 days'`), M1, 50000);
+  const I7 = await invoiceFor(await lotFor('2020 Scania R620 prime mover', `now() + interval '3 days'`), M1, 50000);
+  await as('service', `update invoices set status = 'paid', paid_at = now() where id in ('${I6}', '${I7}')`);
+  r = await c.query(`select invoice_id from creator_commissions where invoice_id in ($1, $2) and kind = 'commission'`, [I6, I7]);
+  ok("end: a sale from an auction that closed before the end still pays, a later one doesn't", r.rows.length === 1 && r.rows[0].invoice_id === I6, JSON.stringify(r.rows));
+  r = await as('CRD', `select my_creator() j`); ok('end: their page says so', r.rows?.[0]?.j?.status === 'ended', JSON.stringify(r.rows?.[0]?.j?.status));
+  r = await as('ADM', `select admin_creator_reinstate('${DAVE}')`);
+  const n7 = (await c.query(`select count(*)::int n from creator_commissions where invoice_id = $1 and kind = 'commission'`, [I7])).rows[0].n;
+  ok('reinstate: ended by mistake, active again, and what their members paid for meanwhile counts', !r.error && n7 === 1, JSON.stringify([r.error, n7]));
+
+  // corrections on the next statement; the code on their posts can't change
+  r = await as('ADM', `select admin_creator_adjust('${SAM}', 0, 'Nothing at all')`); ok('adjust: needs an amount', r.error?.includes('creator_amount_bad'), r.error);
+  await as('ADM', `select admin_creator_adjust('${SAM}', 120, 'Repaid commission on a cancelled sale')`);
+  r = await c.query(`select amount, gst, status, month = brisbane_month(now()) m from creator_commissions where creator_id = $1 and kind = 'adjustment'`, [SAM]);
+  ok("adjust: on this month's statement, before GST (none for a creator who isn't registered)", r.rows.length === 1 && Number(r.rows[0].amount) === 120 && Number(r.rows[0].gst) === 0 && r.rows[0].status === 'earned' && r.rows[0].m === true, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_creator_save('${DAVE}', 'dave-two', 'Dave Smith', null, 'dave@x.au', '51824753556', null, true, false, null, null, null, null)`);
+  ok("codes: a code that's on their posts, with members, can't change", r.error?.includes('creator_code_locked'), r.error);
+
+  // the statement notice: in the first week of the month, once (the clock)
+  const dayNow = Number((await c.query(`select extract(day from now() at time zone 'Australia/Brisbane')::int d`)).rows[0].d);
+  await as('service', `select creator_commission_sweep()`); await as('service', `select creator_commission_sweep()`);
+  r = await c.query(`select count(*)::int n from notifications where kind = 'creator' and user_id = $1`, [DAVE_U]);
+  ok(dayNow <= 7 ? "notice: in the month's first week, last month's statement is announced once" : 'notice: after the first week, no statement notices', r.rows[0].n === (dayNow <= 7 ? 1 : 0), JSON.stringify([dayNow, r.rows]));
+
+  // only the server and staff touch any of it
+  for (const f of ["creator_claim(null, null, null)", 'creator_commission_sweep()', 'creator_accrue(null)', 'creator_attach_core(null, null, null, null, null, null)', 'creator_take_back(null, null)', 'creator_overview()']) {
+    r = await as('A', `select * from ${f}`); ok(`creators: a member can't call ${f.split('(')[0]}`, !!r.error, JSON.stringify(r));
+  }
+  r = await as('A', `insert into creators (code, name) values ('sneaky', 'Sneaky Pete')`); ok("creators: a member can't make themselves a creator", !!r.error || r.count === 0, JSON.stringify(r));
+  r = await as('A', `insert into creator_commissions (creator_id, kind, amount, status) values ('${SAM}', 'adjustment', 1000, 'pending')`); ok("creators: nor write commission", !!r.error || r.count === 0, JSON.stringify(r));
+}
+
 // ---------- the seed as it really runs (weekly auctions, migration 40): its sample vehicles are in the next weekly auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

@@ -93,6 +93,8 @@ export async function GET(req: Request) {
   await guard("viewings", async () => { s.viewings = Number((await call("viewing_sweep")) || 0); });
   await guard("inspections", async () => { s.inspections = Number((await call("inspection_sweep")) || 0); });
   await guard("seller payouts", async () => { s.payoutsReady = Number((await call("release_payouts")) || 0); });
+  // Creators' commission (migration 42): earned once the same sale is complete; their monthly statement notices
+  await guard("creator commissions", async () => { s.creators = Number((await call("creator_commission_sweep")) || 0); });
 
   // 7. Reminders: balance due tomorrow; collection due tomorrow; storage started
   await guard("payment reminders", async () => {

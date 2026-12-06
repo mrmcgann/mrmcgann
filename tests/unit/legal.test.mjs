@@ -288,6 +288,12 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
   ok('register: every truck sold unregistered, with the Queensland sources (section 22)', /## 22\. Every truck sold unregistered/.test(reg)
     && /no longer required before offering a registered vehicle for sale/.test(reg) && /qld\.gov\.au\/transport\/buying\/rules\/selling/.test(reg)
     && /`lot_unregistered_rule`/.test(reg) && /re-register/.test(reg));
+  ok('register: the creator programme, with its tax and privacy sources (section 23)', /## 23\. The creator programme/.test(reg)
+    && /Recipient Created Tax Invoice Determination 2023 \(F2023L00785\) ss 6\(2\), 7\(b\), 8/.test(reg) && /Taxation Administration Act 1953 \(Cth\) Sch 1 s 12-190/.test(reg)
+    && /APP 6\.2\(a\)/.test(reg) && /Corporations\s+Act 2001 s 113\(1\)/.test(reg) && /`creator_claim`/.test(reg) && /`admin_creator_pay`/.test(reg));
+  const pv = JSON.stringify(PRIVACY), hp = JSON.stringify(HELP);
+  ok("privacy: creator links explained, and a creator never gets the buyer's name", /Creator links/.test(pv) && /never your name, contact details or anything else about you/.test(pv));
+  ok("help: creators are paid, their posts are ads, and it doesn't change what you pay", /Do creators get paid to post about Super Trucker\?/.test(hp) && /marked as ads/.test(hp) && /doesn’t change what you pay/.test(hp));
   ok('the comparison rate warning is the prescribed words, unchanged', COMPARISON_WARNING === 'WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.');
 }
 

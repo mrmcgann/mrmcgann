@@ -17,6 +17,7 @@ import { liveError } from "@/lib/live";
 import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
+import { cleanAbn, isAbn } from "@/lib/abn";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
 const catOf = (k: string) => (CAT[k] ? k : k === "truck" ? "trucks" : "cars");
 // Business days the same way the database counts them (Brisbane time, weekends and public holidays skipped).
@@ -35,7 +36,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const body = await req.clone().json().catch(() => ({}));
   const res = await run(req, action, s);
   const t = body as Record<string, unknown>;
-  const target = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId", "payoutId", "videoId", "transferId", "saleId", "jobId"]
+  const target = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId", "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId"]
     .map((k) => (t[k] !== undefined && t[k] !== null ? `${k}:${String(t[k]).slice(0, 80)}` : null)).find(Boolean) || null;
   await audit(s.user?.id, action, target, body, res.ok ? "ok" : String(res.status));
   return res;
@@ -92,6 +93,68 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       const { error } = await db.rpc("admin_dealer", { p_user: String(b.userId), p_approve: b.approve === true, p_note: String(b.note || "").slice(0, 500) || null });
       if (error) return fail(friendly(error.message));
       return done();
+    }
+    // ---- Creators (migration 42): their links, the members counted for them, corrections and monthly payments ----
+    case "creator-save": {
+      const abn = cleanAbn(b.abn);
+      if (abn && !isAbn(abn)) return fail("That ABN doesn't check out. Look it up on ABN Lookup.");
+      const rate = b.rate === undefined || b.rate === null || b.rate === "" ? null : Number(b.rate);
+      if (rate !== null && !(rate > 0 && rate <= 1)) return fail("The commission rate is a share between 0 and 1 (0.5 is 50%).");
+      const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max) || null;
+      const { data, error } = await supabase.rpc("admin_creator_save", {
+        p_id: typeof b.creatorId === "string" && b.creatorId ? b.creatorId : null, p_code: String(b.code || ""), p_name: String(b.name || "").slice(0, 120),
+        p_handle: str(b.handle, 120), p_email: str(b.email, 200), p_abn: abn || null, p_business: str(b.business, 160), p_gst: b.gst === true,
+        p_no_abn_statement: b.noAbnStatement === true, p_rate: rate, p_signed_on: /^\d{4}-\d{2}-\d{2}$/.test(String(b.signedOn || "")) ? String(b.signedOn) : null,
+        p_version: str(b.version, 60), p_note: str(b.note, 1000) });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("creators");
+      return done({ id: data });
+    }
+    case "creator-end": {
+      const { error } = await supabase.rpc("admin_creator_end", { p_id: String(b.creatorId), p_reason: String(b.reason || "").slice(0, 500) });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("creators");
+      return done();
+    }
+    case "creator-reinstate": {
+      const { error } = await supabase.rpc("admin_creator_reinstate", { p_id: String(b.creatorId) });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("creators");
+      return done();
+    }
+    case "creator-attach":
+    case "creator-detach": {
+      // the member by their account email, as they or the creator told us (or by id, from a list)
+      let member = typeof b.member === "string" && /^[0-9a-f-]{36}$/i.test(b.member) ? b.member : null;
+      if (!member) {
+        const email = String(b.email || "").trim().toLowerCase();
+        if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter the member's email address.");
+        const { data: m } = await db.from("profiles").select("id").ilike("email", email.replace(/[\\%_]/g, (x) => `\\${x}`)).limit(1).maybeSingle();
+        if (!m) return fail("We couldn't find a member with that email.");
+        member = m.id as string;
+      }
+      const { error } = action === "creator-attach"
+        ? await supabase.rpc("admin_creator_attach", { p_member: member, p_creator: String(b.creatorId), p_reason: String(b.reason || "").slice(0, 500) })
+        : await supabase.rpc("admin_creator_detach", { p_member: member, p_reason: String(b.reason || "").slice(0, 500) });
+      if (error) return fail(friendly(error.message));
+      return done();
+    }
+    case "creator-adjust": {
+      const { error } = await supabase.rpc("admin_creator_adjust", { p_creator: String(b.creatorId), p_amount: Number(b.amount), p_reason: String(b.reason || "").slice(0, 300) });
+      if (error) return fail(friendly(error.message));
+      return done();
+    }
+    case "creator-pay": {
+      const { data, error } = await supabase.rpc("admin_creator_pay", { p_creator: String(b.creatorId), p_ref: String(b.ref || "").slice(0, 80) });
+      if (error) return fail(friendly(error.message));
+      const paid = data as { number: string; paid: number; withheld: number };
+      const { data: cr } = await db.from("creators").select("user_id").eq("id", String(b.creatorId)).maybeSingle();
+      if (cr?.user_id) {
+        await notify(cr.user_id, "creator", `We've paid you ${money(paid.paid, true)}`,
+          `Your creator commission (${paid.number}) is on its way to your account.${Number(paid.withheld) > 0 ? ` We withheld ${money(paid.withheld, true)} for the ATO because we don't have your ABN.` : ""} Your statements are on your creator page.`,
+          "/account/creator", { dedupe: `creator-paid:${paid.number}` });
+      }
+      return done({ payment: data });
     }
     case "invoices-paid": {
       // one transfer that paid several invoices (dealers paying for a few vehicles at once)

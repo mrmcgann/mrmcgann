@@ -15,6 +15,7 @@ import { Icon } from "~/ui/art";
 import { DepositPay } from "~/ui/Deposit";
 import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { DEFAULT_FEES } from "@/lib/types";
+import { cleanCode, isCode } from "@/lib/creators";
 import { C, F } from "~/ui/theme";
 
 const toIso = (d: string) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim()); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; };
@@ -60,17 +61,21 @@ export default function Join() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [terms, setTerms] = useState(false);
+  const [creator, setCreator] = useState("");
   const [pendingEmail, setPendingEmail] = useState("");
   const [emailCode, setEmailCode] = useState("");
   async function submitAccount() {
     const err: Record<string, string> = {};
+    const code = cleanCode(creator);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) err.email = "Enter a valid email.";
     if (password.length < 10) err.password = "Use at least 10 characters.";
+    if (code && !isCode(code)) err.creator = "Check the code: letters, numbers and hyphens only.";
     if (!terms) err.terms = "Tick the box to confirm you're 18 or over and agree to the terms.";
     setErrors(err);
     if (Object.keys(err).length) return;
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${SITE}/auth/callback?next=/join` } });
+    // a creator's code is kept with the sign-in; the server counts it when the account is opened (creator agreement 6.2)
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${SITE}/auth/callback?next=/join`, ...(code ? { data: { creator_code: code } } : {}) } });
     setBusy(false);
     if (error) { setErrors({ email: error.message.includes("registered") ? "That email already has an account. Sign in instead." : error.message }); return; }
     if (!data.session) { setPendingEmail(email.trim()); return; }
@@ -191,6 +196,7 @@ export default function Join() {
         <T v="muted">Free to join. Already a member? <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => router.replace(`/signin${next ? `?next=${encodeURIComponent(next)}` : ""}`)}>Sign in ›</Text></T>
         <Field testID="join-email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" error={errors.email} />
         <Field testID="join-password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" error={errors.password} hint="At least 10 characters." />
+        <Field testID="join-creator" label="Creator code (optional)" value={creator} onChangeText={setCreator} autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={30} error={errors.creator} hint="If a creator gave you one." />
         <Check testID="join-terms" checked={terms} onChange={setTerms}>
           <Text style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink2 }}>I'm 18 or over and agree to the <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Terms of sale</Text> and <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/website-terms`)}>Website terms</Text>, including that everything is sold as is, where is. My rights under the Australian Consumer Law aren't affected.</Text>
         </Check>

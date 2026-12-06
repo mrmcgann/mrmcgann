@@ -4,6 +4,9 @@ import { json, fail } from "@/lib/api";
 import { STATES } from "@/lib/grades";
 import { acceptCurrentTerms } from "@/lib/terms";
 import { allow } from "@/lib/ratelimit";
+import { cookies } from "next/headers";
+import { REF_COOKIE } from "@/lib/creators";
+import { claimAndClear } from "@/lib/creatorsServer";
 
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
@@ -14,7 +17,10 @@ export async function POST(req: Request) {
 
   if (b.terms) {
     await acceptCurrentTerms(user.id);
-    return json({ ok: true });
+    // joining: count them for the creator whose link they used first, or whose code they typed (creator agreement 6.2)
+    const res = json({ ok: true });
+    await claimAndClear(user.id, (await cookies()).get(REF_COOKIE)?.value, res);
+    return res;
   }
 
   const v = {

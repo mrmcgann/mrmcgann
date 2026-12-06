@@ -3,7 +3,9 @@ import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { drainOutbox } from "@/lib/outbox";
 
-export type NotifyKind = "outbid" | "ending" | "won" | "searches" | "marketing" | "account" | "seller" | "insights";
+// "creator": a creator's statements and payments (migration 42; email unless they choose otherwise, push to the app's
+// "updates" channel).
+export type NotifyKind = "outbid" | "ending" | "won" | "searches" | "marketing" | "account" | "seller" | "insights" | "creator";
 
 // Queues an alert (in-app + SMS/email per the member's settings) in the database,
 // then sends it straight after the response. If sending fails or the function

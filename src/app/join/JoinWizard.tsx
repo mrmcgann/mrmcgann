@@ -15,6 +15,7 @@ import { DepositPay } from "@/components/deposit/DepositPay";
 import type { Bank } from "@/components/deposit/PayBox";
 import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { safePath } from "@/lib/safePath";
+import { cleanCode, isCode } from "@/lib/creators";
 import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 
@@ -81,15 +82,18 @@ export function JoinWizard() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email") || "").trim(), password = String(f.get("password") || ""), terms = f.get("terms") === "on";
+    const creator = cleanCode(f.get("creator"));
     const err: Record<string, string> = {};
     if (!/^\S+@\S+\.\S+$/.test(email)) err.email = "Enter a valid email.";
     if (password.length < 10) err.password = "Use at least 10 characters.";
+    if (creator && !isCode(creator)) err.creator = "Check the code: letters, numbers and hyphens only.";
     if (!terms) err.terms = "Tick the box to confirm you’re 18 or over and agree to the terms.";
     setErrors(err);
     if (Object.keys(err).length) return;
     setBusy(true);
     const db = supabaseBrowser();
-    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback?next=/join` } });
+    // a creator's code is kept with the sign-in; the server counts it when the account is opened (creator agreement 6.2)
+    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback?next=/join`, ...(creator ? { data: { creator_code: creator } } : {}) } });
     setBusy(false);
     if (error && isWeakPassword(error)) { setErrors({ password: BREACHED }); return; }
     if (error) { setErrors({ email: error.message.includes("registered") ? "That email already has an account. Sign in instead." : error.message }); return; }
@@ -212,6 +216,7 @@ export function JoinWizard() {
         <Field id="email" label="Email" type="email" autoComplete="email" error={errors.email} />
         <Field id="password" label="Password" type="password" autoComplete="new-password" error={errors.password} />
         {!errors.password && <span className="hint" style={{ marginTop: -8 }}>At least 10 characters.</span>}
+        <Field id="creator" label="Creator code (optional)" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={30} placeholder="If a creator gave you one" error={errors.creator} />
         <label style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14, color: "var(--ink2)" }}>
           <input type="checkbox" name="terms" style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0, accentColor: "#2F5BFF" }} />
           <span>I&apos;m 18 or over and agree to the <Link className="blue" href="/terms" target="_blank" style={{ fontWeight: 700 }}>Terms of sale</Link> and <Link className="blue" href="/website-terms" target="_blank" style={{ fontWeight: 700 }}>Website terms</Link>, including that vehicles are sold as is, where is. My rights under the Australian Consumer Law aren&apos;t affected.</span>

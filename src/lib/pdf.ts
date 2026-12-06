@@ -10,6 +10,8 @@ import { consumerRights, type SellerType } from "@/lib/listing";
 import { afterWarrantyLine, coolingLine, stateTime, STATE_NAMES, type AfterOffer, type AfterRule } from "@/lib/afterAuction";
 import { ruleFor, namesOwner, odometerLine, engineLine, soldLine, ACK_TEXT, ackNote } from "@/lib/buyerContract";
 import { FORM9_END, type Appointment } from "@/lib/appointment";
+import { lineLabel, monthLabel, payByLabel, RCTI_TERMS, statementNumber, statementTitle, SUPPLY_WORDS, withholdingFor, type CreatorStatement } from "@/lib/creators";
+import { formatAbn } from "@/lib/abn";
 
 const INK = rgb(0.114, 0.114, 0.122);
 const MUTED = rgb(0.43, 0.43, 0.45);
@@ -158,6 +160,92 @@ export async function invoicePdf(invoiceId: string): Promise<{ bytes: Uint8Array
   s.wrap(buyerNotice(lot, after), 50, 495, 8);
 
   return { bytes: await doc.save(), filename: `SuperTrucker-${inv.ref}.pdf` };
+}
+
+// A creator's monthly statement (creator agreement clause 8): each Sale completed in the month, its buyer's premium
+// and their share, and what was paid. Never the buyer. For a creator registered for GST, once the month has ended it's
+// our recipient-created tax invoice (clause 8.3; RCTI Determination 2023 ss 7-8), issued the day after the month ends.
+// Takes the statement as creator_statement() returned it to someone allowed to see it (the creator, or staff).
+export async function creatorStatementPdf(st: CreatorStatement): Promise<{ bytes: Uint8Array; filename: string }> {
+  const key = String(st.month).slice(0, 7);
+  const c = st.creator;
+  const rcti = c.gst_registered && st.closed;
+  const { doc, sheet } = await newSheet();
+  let s = sheet;
+  const room = (h: number) => {
+    if (s.y - h > 60) return;
+    s = new Sheet(doc.addPage([595.28, 841.89]), s.font, s.bold);
+    s.text(`${statementNumber(c.code, key)} · ${monthLabel(key)} · continued`, 50, 9, { color: MUTED });
+    s.line(24);
+  };
+  const fit = (t: string, width: number, size: number) => {
+    let x = safe(t);
+    if (s.font.widthOfTextAtSize(x, size) <= width) return x;
+    while (x.length > 1 && s.font.widthOfTextAtSize(`${x}...`, size) > width) x = x.slice(0, -1);
+    return `${x.trimEnd()}...`;
+  };
+  const [y, m] = key.split("-").map(Number);
+  const issued = `1 ${monthLabel(m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`)}`;
+  const amt = (n: number) => (Number(n) < 0 ? `-${aud(-Number(n))}` : aud(n));
+
+  s.text(st.closed ? statementTitle(c.gst_registered) : "Commission statement: month to date", 50, 24, { bold: true }); s.line(26);
+  s.text(`Statement ${statementNumber(c.code, key)}  ·  ${monthLabel(key)}`, 50, 11, { bold: true });
+  s.text(st.closed ? `Issued ${issued}` : `As at ${day(new Date().toISOString())}`, 0, 10, { right: 545 }); s.line(24);
+  s.text(rcti ? "Supplier" : "Creator", 50, 9, { color: MUTED }); s.text(rcti ? "Recipient" : "From", 300, 9, { color: MUTED }); s.line(14);
+  const left = [c.business_name, c.name, c.abn ? `ABN ${formatAbn(c.abn)}` : "No ABN quoted", c.gst_registered ? "Registered for GST" : null, `Creator code ${c.code}`].filter(Boolean) as string[];
+  const right = [env.legalName, `ABN ${env.abn}`, env.address];
+  for (let i = 0; i < Math.max(left.length, right.length); i++) { if (left[i]) s.text(left[i], 50, 10); if (right[i]) s.text(right[i], 300, 10); s.line(14); }
+  s.line(6);
+  s.wrap(SUPPLY_WORDS, 50, 495, 9); s.line(8);
+
+  const gstCol = c.gst_registered;
+  const head = () => {
+    s.text("Date", 50, 8, { color: MUTED }); s.text("Truck", 112, 8, { color: MUTED });
+    s.text("Our premium", 0, 8, { color: MUTED, right: gstCol ? 372 : 418 }); s.text("Share", 0, 8, { color: MUTED, right: gstCol ? 412 : 462 });
+    s.text("Commission", 0, 8, { color: MUTED, right: gstCol ? 480 : 545 }); if (gstCol) s.text("GST", 0, 8, { color: MUTED, right: 545 });
+    s.line(6); s.rule();
+  };
+  head();
+  if (!st.lines.length) { s.text("Nothing earned this month.", 50, 10, { color: MUTED }); s.line(16); }
+  for (const l of st.lines) {
+    room(18);
+    const at = l.kind === "commission" ? l.sale_at : l.earned_at;
+    s.text(at ? new Date(at).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" }) : "", 50, 9);
+    s.text(fit(lineLabel(l), gstCol ? 196 : 236, 9), 112, 9);
+    if (l.kind !== "adjustment") s.text(aud(l.base), 0, 9, { right: gstCol ? 372 : 418 });
+    if (l.rate != null && l.kind !== "adjustment") s.text(`${Math.round(Number(l.rate) * 1000) / 10}%`, 0, 9, { right: gstCol ? 412 : 462 });
+    s.text(amt(l.amount), 0, 9, { right: gstCol ? 480 : 545 });
+    if (gstCol) s.text(amt(l.gst), 0, 9, { right: 545 });
+    s.line(15);
+  }
+  s.rule();
+  room(140);
+  s.row("Commission", amt(st.amount));
+  if (gstCol) s.row("GST", amt(st.gst));
+  s.row(`Total for ${monthLabel(key)}`, amt(st.total), { bold: true });
+  s.line(4);
+  if (st.payments.length) {
+    for (const p of st.payments) {
+      if (Number(p.withheld) > 0) s.row(`Withheld for the ATO from ${p.number} (no ABN quoted)`, aud(p.withheld));
+      s.row(`Paid ${day(p.paid_at)}  ·  ${p.number}  ·  ref ${p.ref}`, aud(p.paid));
+    }
+  } else if (st.closed && Number(st.unpaid) > 0) {
+    if (Number(st.unpaid) < Number(st.min_payout)) s.row(`Owing ${aud(st.unpaid)}: under ${aud(st.min_payout)}, so it rolls over to next month (clause 8.4)`, "");
+    else {
+      const withheld = withholdingFor(Number(st.unpaid), 0, { abn: !!c.abn, statement: c.no_abn_statement, rate: Number(st.no_abn_rate), threshold: Number(st.no_abn_threshold) });
+      s.row(`Due by ${payByLabel(key)} (this month and anything carried over)`, aud(st.unpaid), { bold: !withheld });
+      if (withheld) {
+        s.row(`Less ${Math.round(Number(st.no_abn_rate) * 100)}% withheld for the ATO (no ABN quoted)`, `-${aud(withheld)}`);
+        s.row("To be paid to you", aud(Number(st.unpaid) - withheld), { bold: true });
+      }
+    }
+  }
+  s.line(8);
+  room(90);
+  if (rcti) { s.wrap(RCTI_TERMS, 50, 495, 8); s.line(4); }
+  if (!c.abn && !c.no_abn_statement) { s.wrap(`No ABN quoted: unless one of the ATO's exceptions applies, the law requires us to withhold ${Math.round(Number(st.no_abn_rate) * 100)}% of a payment over ${aud(st.no_abn_threshold)} before GST and send it to the ATO (clause 8.2). Give us your ABN to be paid in full.`, 50, 495, 8); s.line(4); }
+  s.wrap(`Commission under the Super Trucker Creator Agreement with ${env.legalName}: your share of our buyer's premium, before GST and without transport, on each Sale completed in the month (clauses 6 and 8). Statements never name the buyer (clauses 8.1 and 10.1). Questions: ${env.supportEmail}.`, 50, 495, 8);
+  return { bytes: await doc.save(), filename: `SuperTrucker-${c.code}-statement-${key}.pdf` };
 }
 
 // Tax invoice for our mobile mechanic's inspection: a service Super Trucker supplies (a taxable supply), paid by the
