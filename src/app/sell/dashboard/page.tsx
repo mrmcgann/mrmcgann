@@ -19,6 +19,9 @@ import { SellerAppointment, type SellerAppointmentView } from "./SellerAppointme
 import { getSettingsCached } from "@/lib/cache";
 import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
+import { MarketSale, MarketRelist, type SaleView } from "./MarketSale";
+import { PayListingFee } from "@/components/seller/PayListingFee";
+import { isMarketplace, listingFee, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -40,12 +43,15 @@ const TABS: [string, string, string[]][] = [["pending", "Pending", ["draft", "sc
 const HAS_BIDS = ["live", "referred", "offers", "sold", "passed"];
 
 // The seller's own view: live bids, watchers, decisions, collection and payout.
-export default async function SellerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function SellerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string; fee?: string; session?: string }> }) {
   const { supabase, user } = await getSession();
   if (!user) redirect("/signin?next=/sell/dashboard");
   const siteSettings = await getSettingsCached();
   const noun = sellNoun(sellCategories(siteSettings.selling));
   const format = auctionFormat(siteSettings.auction as Parameters<typeof auctionFormat>[0]);
+  // the marketplace (migration 44): the owner sells, the buyer pays them, they pay us to list
+  const market = isMarketplace(siteSettings.selling as SellingSettings);
+  const fee = listingFee(siteSettings.selling as SellingSettings);
   const { data: rows } = await supabase.from("lots").select("*").eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50);
   // a relist the seller said no to isn't a listing of theirs any more: the vehicle that didn't sell says so instead
   const all = ((rows || []) as Lot[]).filter((l) => !(l.status === "cancelled" && l.relisted_from));
@@ -58,7 +64,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const { data: noes } = unsoldIds.length ? await supabase.from("seller_decisions").select("lot_id").eq("action", "decline_relist").in("lot_id", unsoldIds) : { data: [] };
   const saidNo = (id: number) => ((noes || []) as { lot_id: number }[]).some((d) => Number(d.lot_id) === id);
   const count = (st: string[]) => all.filter((l) => st.includes(l.status)).length;
-  const { tab: asked } = await searchParams;
+  const { tab: asked, session: feeSession } = await searchParams;
   const tab = TABS.find(([k]) => k === asked)?.[0] || (count(["referred", "offers"]) ? "referred" : count(["live"]) ? "active" : count(["sold"]) ? "sold" : count(["draft", "scheduled"]) ? "pending" : "active");
   const lots = all.filter((l) => TABS.find(([k]) => k === tab)![2].includes(l.status));
   const { data: payouts } = await supabase.from("seller_payouts").select("id, lot_id, status, net_amount, hold_reason, paid_at, kind").eq("seller_id", user.id);
@@ -74,9 +80,15 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
       // selling it after the auction, where its state allows it (migration 26)
       l.status === "passed" ? supabase.rpc("seller_lot_after", { p_lot: l.id }) : Promise.resolve({ data: null }),
       // the seller's appointment of us on Form 9 (migration 39): its term, their signed copy, giving notice
-      l.status !== "cancelled" ? supabase.rpc("seller_lot_appointment", { p_lot: l.id }) : Promise.resolve({ data: null }),
+      l.status !== "cancelled" && !market ? supabase.rpc("seller_lot_appointment", { p_lot: l.id }) : Promise.resolve({ data: null }),
     ]);
-    return { offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
+    // the marketplace: the sale (who bought it, paid or not) and the listing fee
+    const [mkSale, mkFee] = market ? await Promise.all([
+      l.status === "sold" ? supabase.rpc("seller_lot_sale", { p_lot: l.id }) : Promise.resolve({ data: null }),
+      ["draft", "scheduled"].includes(l.status) ? supabase.rpc("listing_fee_ok", { p_lot: l.id }) : Promise.resolve({ data: true }),
+    ]) : [{ data: null }, { data: true }];
+    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false };
+    return { mk, offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
   }));
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
   // A buyer who didn't pay forfeits their deposit or a cancellation fee; the seller gets half (seller agreement, section 9).
@@ -94,7 +106,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
       {all.length > 0 && lots.length === 0 && <div className="empty"><b>No {TABS.find(([k]) => k === tab)![1].toLowerCase()} listings.</b></div>}
       {all.length === 0 && <div className="empty"><b style={{ fontSize: 22 }}>Nothing listed yet.</b><span className="muted">Request a free appraisal and we&apos;ll send you a link to set up your listing.</span><Link className="btn btn-blue" href="/sell">Sell a {noun}</Link></div>}
       {lots.map((l, i) => {
-        const { offers, coll, watchers, bids, videos, transfer, pickup, after, appointment } = extra[i];
+        const { mk, offers, coll, watchers, bids, videos, transfer, pickup, after, appointment } = extra[i];
         const rules = rulesFor(transfer?.rego_state || l.rego_state || l.state);
         // A boat's registration is the state's marine authority's, not its road one, so the seller's part is
         // lodged there instead. null (a state we haven't settled) falls back to the consultant doing it.
@@ -118,7 +130,16 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             </div>
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
             {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} />}
-            {l.status === "passed" && (() => {
+            {market && l.status === "passed" && (() => {
+              const again = relistOf(l.id);
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="passed-next">
+                  <span className="muted">{l.bid_count ? `Passed in at ${money(l.current_bid)}, below your reserve.` : "Nobody bid this time."} {again ? "" : MARKET_RELIST_LINE}</span>
+                  {again ? <span>It&apos;s listed again: <Link className="blue" href={again.status === "draft" ? "/sell/dashboard?tab=pending" : `/lot/${again.id}`}>see it</Link>.</span> : <MarketRelist lotId={l.id} />}
+                </div>
+              );
+            })()}
+            {!market && l.status === "passed" && (() => {
               const again = relistOf(l.id);
               return (
                 <span className="muted" data-testid="passed-next">{l.not_offered ? "The auction finished before it was offered: nothing was sold." : l.bid_count ? `Passed in at ${money(l.current_bid)}, below your reserve: nothing was sold.` : "Nobody bid this time: nothing was sold."}{" "}
@@ -130,14 +151,23 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             })()}
             {l.status === "passed" && after && (after.open || after.offer?.status === "cooling_off") && <SellerAfter lotId={l.id} view={after} />}
             {l.status === "sold" && l.sold_via === "after_auction" && <span className="muted" data-testid="sold-after">Sold after the auction, at the price you agreed.</span>}
-            {l.status === "draft" && l.relisted_from ? (
+            {market && ["draft", "scheduled"].includes(l.status) && (
+              mk.feePaid
+                ? <span className="muted" data-testid="fee-paid">Listing fee paid. We&apos;re checking the details and will text you when it goes live.</span>
+                : <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="fee-due">
+                    <b>{l.relisted_from ? "Listing it again." : "One step to go: the listing fee."}</b>
+                    <span>${fee.toLocaleString("en-AU")} including GST, by card on Stripe&apos;s secure page. It covers one auction, and nothing comes off the price when it sells.</span>
+                    <PayListingFee lotId={l.id} fee={fee} session={feeSession} />
+                  </div>
+            )}
+            {!market && l.status === "draft" && l.relisted_from ? (
               <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="relist-plan">
                 <b>Going back into auction.</b>
                 <span>It didn&apos;t sell last time, so {relistSellerLine(saleOf(l)?.starts_at, format).replace(/^We're/, "we're")} Your consultant will call you to agree the reserve: you can lower it. We&apos;ll check your papers, run a fresh PPSR search and set a fresh estimate before it&apos;s listed, and text you when it goes live.</span>
                 <span className="hint" style={{ margin: 0 }}>Don&apos;t want it offered again? Tell us before it&apos;s listed: there&apos;s no fee, and it stays yours.</span>
                 <SellerRelist lotId={l.id} />
               </div>
-            ) : l.status === "draft" && <span className="muted">We&apos;re checking your papers and preparing the listing. We&apos;ll text you when it goes live.</span>}
+            ) : !market && l.status === "draft" && <span className="muted">We&apos;re checking your papers and preparing the listing. We&apos;ll text you when it goes live.</span>}
             {bids.length > 0 && (
               <details open={l.status === "live"}>
                 <summary style={{ cursor: "pointer", fontWeight: 700 }}>Bids ({bids.length})</summary>
@@ -154,7 +184,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {l.status === "referred" && (
               <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <b>Bidding ended at {money(l.current_bid)}, below your reserve. Decide by {dateLong(l.decision_by)}.</b>
-                <span>If you accept, it&apos;s sold and we take payment from the buyer now. If you decline (or don&apos;t answer in time), we open offers.</span>
+                <span>{market ? "If you accept, it's sold: the buyer pays you directly. If you decline (or don't answer in time), offers open." : "If you accept, it's sold and we take payment from the buyer now. If you decline (or don't answer in time), we open offers."}</span>
                 <SellerDecision lotId={l.id} kind="referral" amount={l.current_bid} />
               </div>
             )}
@@ -165,7 +195,8 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
                 {pending.map((o) => <SellerDecision key={o.id} lotId={l.id} kind="offer" offerId={o.id} amount={o.amount} when={o.created_at} />)}
               </div>
             )}
-            {l.status === "sold" && (
+            {market && l.status === "sold" && mk.sale && <MarketSale sale={mk.sale} />}
+            {!market && l.status === "sold" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {!transfer && !coll && <span>We&apos;re taking payment from the buyer. We&apos;ll text you once it&apos;s paid.</span>}
                 {transfer && transfer.status !== "complete" && (
@@ -215,7 +246,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
         );
       })}
       {all.length > 0 && <p className="hint"><a className="blue" href="/api/seller/report" data-testid="seller-report">Download a report of all your {noun}s (CSV) ›</a></p>}
-      <p className="hint">Questions? Call {env.phone}. <Link className="blue" href="/seller-agreement">Read the Seller Agency Agreement ›</Link></p>
+      <p className="hint">Questions? Call {env.phone}. <Link className="blue" href="/seller-agreement">{market ? "Read the seller terms ›" : "Read the Seller Agency Agreement ›"}</Link></p>
     </div>
   );
 }

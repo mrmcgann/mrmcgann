@@ -1,4 +1,5 @@
 "use client";
+import { isMarketLot } from "@/lib/marketplace";
 import { useState } from "react";
 import Link from "next/link";
 import type { Fees, Lot } from "@/lib/types";
@@ -53,7 +54,7 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0, accentColor: "#2F5BFF" }} />
         <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode, undefined, preview.hold)}, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>
       </label>
-      <p className="hint" style={{ margin: 0 }} data-testid="rights-auction">{rightsLine("auction", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
+      <p className="hint" style={{ margin: 0 }} data-testid="rights-auction">{rightsLine(isMarketLot({ fees }) ? "market" : "auction", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
       <button className="btn btn-blue" onClick={onPlace} disabled={busy || !ack || (bigJump && !sure)}>{busy ? "Placing bid…" : `Place bid of up to ${money(typed)}`}</button>
       <button className="btn btn-soft" onClick={onClose}>{changeLabel}</button>
     </Modal>

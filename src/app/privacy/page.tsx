@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { PRIVACY as RAW, fillLegal } from "@/content/legal";
 import { getSettingsCached } from "@/lib/cache";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { MARKET_PRIVACY, marketLegal } from "@/content/marketplace";
 
 export const metadata: Metadata = { title: "Privacy policy", description: "What personal information Super Trucker collects, why, who we share it with, how long we keep it, and how to see, correct or delete it.", alternates: { canonical: "/privacy" } };
 
 export default async function Privacy() {
-  const PRIVACY = fillLegal(RAW, await getSettingsCached(), { text: true });
+  const settings = await getSettingsCached();
+  const PRIVACY = isMarketplace(settings.selling as SellingSettings) ? marketLegal(MARKET_PRIVACY, settings, { text: true }) : fillLegal(RAW, settings, { text: true });
   return (
     <div className="wrap">
       <div className="center hero" style={{ paddingBottom: 0 }}>

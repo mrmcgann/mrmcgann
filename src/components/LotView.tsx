@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isMarketLot } from "@/lib/marketplace";
 import type { LotBundle } from "@/lib/cache";
 import type { Disclosures, Fees, FinanceSettings, Lot, Partner } from "@/lib/types";
 import { Gallery } from "@/components/Gallery";
@@ -307,8 +308,8 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
                 )}
                 {warrantyLine(lot.statutory_warranty) && <div><span className="muted">Statutory warranty</span><b style={{ textAlign: "right" }} data-testid="lot-warranty-line">{warrantyLine(lot.statutory_warranty)}</b></div>}
                 <div><span className="muted">Your rights</span><span style={{ textAlign: "left", fontSize: 15, lineHeight: 1.5, display: "flex", flexDirection: "column", gap: 6, maxWidth: 620 }} data-testid="lot-rights">
-                  {lot.method === "tender" ? <span><b>Tender:</b> {consumerRights("outright", lot.seller_type)}</span> : <span>{consumerRights("auction", lot.seller_type)}</span>}
-                  {lot.buy_now_price && <span><b>Buy Now:</b> {consumerRights("outright", lot.seller_type)}</span>}
+                  {lot.method === "tender" ? <span><b>Tender:</b> {consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</span> : <span>{consumerRights(isMarketLot(lot) ? "market" : "auction", lot.seller_type)}</span>}
+                  {lot.buy_now_price && <span><b>Buy Now:</b> {consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</span>}
                   <Link className="blue" href="/terms#t-asis" style={{ fontWeight: 700 }}>Your consumer rights ›</Link></span></div>
               </div>
               {["live", "sold"].includes(lot.status) && <LotDelivery lotId={lot.id} partner={transporter} vehicle={vehicle} />}

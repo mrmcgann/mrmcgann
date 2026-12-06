@@ -1,4 +1,5 @@
 "use client";
+import { isMarketLot, MARKET_RESERVE_NOTE } from "@/lib/marketplace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,7 @@ import { premiumLabel, feesLine } from "@/lib/transport";
 import { DepositNeed, DepositShort } from "@/components/deposit/DepositNeed";
 import { buyNowPayLine, termsChangesLine } from "@/lib/deposits";
 import { consumerRights } from "@/lib/listing";
-import { ESTIMATE_NOTE, RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
+import { ESTIMATE_NOTE, RESERVE_NOTE as AGENT_RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 
 type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
@@ -293,7 +294,7 @@ export function BidPanel(props: {
         {buyOpen && bn && bnPrev && (
           <Modal title={`Buy it now for ${money(bn)}?`} onClose={() => setBuyOpen(false)}>
             <p className="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</p>
-            <p className="hint" style={{ margin: 0 }} data-testid="rights-outright">{consumerRights("outright", lot.seller_type)} <Link className="blue" href="/terms#t-asis" target="_blank">Your rights ›</Link></p>
+            <p className="hint" style={{ margin: 0 }} data-testid="rights-outright">{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)} <Link className="blue" href="/terms#t-asis" target="_blank">Your rights ›</Link></p>
             <div className="allin" style={{ border: 0, padding: 0 }}>
               <div><span className="muted">Buy Now price</span><span>{money(bn)}</span></div>
               <div><span className="muted">{feesLine(bnPrev.transport, bnPrev.adminFee)}</span><span>{money(bnPrev.subtotal - bn, true)}</span></div>
@@ -358,7 +359,7 @@ export function BidPanel(props: {
             ? <span className="tag" style={{ background: "var(--mint)" }}>Winning · your max {money(myMax)}</span>
             : <span className="tag" style={{ background: "var(--berry)" }}>Outbid · your max {money(myMax)}</span>)}
         </div>
-        {lot.has_reserve && !live.reserve_met && !ended && <span className="reserve-note" data-testid="reserve-note">{RESERVE_NOTE}</span>}
+        {lot.has_reserve && !live.reserve_met && !ended && <span className="reserve-note" data-testid="reserve-note">{isMarketLot(lot) ? MARKET_RESERVE_NOTE : AGENT_RESERVE_NOTE}</span>}
         {hasEstimate(lot) && !ended && (
           <div className="estbox" data-testid="estimate">
             <div className="big2">

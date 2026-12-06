@@ -8,20 +8,24 @@ import { DEFAULT_FEES, type Consultant, type Depot, type Fees, type Lot, type Lo
 import type { Correction } from "@/lib/listing";
 import type { Calendar } from "@/lib/calendar";
 import type { Banner } from "@/lib/ads";
+import { marketplaceSettings } from "@/lib/marketplace";
 
 // Public data, cached and shared by every visitor. At 10,000 people on the site
 // the database sees a few queries a second for these pages, not thousands.
 // Live prices on a lot page come from /api/lots/[id]/live and Realtime, so a
 // few seconds of cache here never shows anyone a stale bid for long.
 
+// In the marketplace (selling.model 'platform', migration 44) both say what it means, as the database does: no buyer
+// fees, the buyer pays the seller, every kind of vehicle in every state (marketplaceSettings in src/lib/marketplace.ts).
 export const getFeesCached = unstable_cache(async (): Promise<Fees> => {
-  const { data } = await supabasePublic().from("settings").select("value").eq("key", "fees").single();
-  return { ...DEFAULT_FEES, ...(data?.value || {}) };
+  const { data } = await supabasePublic().from("settings").select("key, value").in("key", ["fees", "selling"]);
+  const s = Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, Record<string, unknown>>;
+  return { ...DEFAULT_FEES, ...(marketplaceSettings(s).fees || {}) } as Fees;
 }, ["fees"], { revalidate: 300, tags: ["settings"] });
 
 export const getSettingsCached = unstable_cache(async () => {
   const { data } = await supabasePublic().from("settings").select("key, value");
-  return Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, Record<string, unknown>>;
+  return marketplaceSettings(Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, r.value])) as Record<string, Record<string, unknown>>);
 }, ["settings"], { revalidate: 300, tags: ["settings"] });
 
 // The banners running in our ad spots (migration 43): the database hands out only those running now, and only the

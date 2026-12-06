@@ -16,6 +16,7 @@ import { TransferStep, type TransferRow } from "./Transfer";
 import { SaleContract } from "./SaleContract";
 import { PayBox } from "@/components/deposit/PayBox";
 import { payIdEnabled } from "@/lib/payid";
+import { MarketPurchase, type Contacts } from "./MarketPurchase";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!user) redirect(`/signin?next=/account/invoices/${id}`);
   const { data } = await supabase.from("invoices").select("*, lots(title, suburb, state, vin, gst_status, category, write_off_status, collect_from)").eq("id", id).eq("buyer_id", user.id).maybeSingle();
   if (!data) notFound();
+  // the marketplace (migration 44): paid to the seller directly; a purchase record, not our tax invoice
+  if (data.pay_method === "direct") {
+    const { data: c } = await supabase.rpc("sale_contacts", { p_invoice: id });
+    return <MarketPurchase inv={data as Parameters<typeof MarketPurchase>[0]["inv"]} c={(c || null) as Contacts} />;
+  }
   const inv = data as Invoice & { lots: { title: string; suburb: string; state: string; vin: string | null; gst_status: string; category: string | null; write_off_status: string | null; collect_from?: string | null } };
   // Super Trucker: collected from where it's kept (lots.collect_from 'seller'); older listings from our depot
   const fromSeller = inv.lots.collect_from !== "depot";

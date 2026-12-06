@@ -6,6 +6,28 @@ import { money, dateLong } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
+export const MARKET_CATEGORIES = ["cars", "utes", "vans", "trucks", "buses", "motorbikes", "caravans", "trailers", "boats", "machinery"];
+export const MARKET_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
+/** platform_fees() in the database: nothing added to any price, and the buyer pays the seller. */
+export const MARKET_FEES = { premium_rate: 0, premium_rate_high: 0, premium_tier: 0, premium_min: 0, admin_fee: 0, admin_gst: false, transport: 0,
+  pay_mode: "direct", seller_fee_rate: 0, seller_fee_min: 0, withdrawal_fee: 0 } as const;
+
+type SettingsMap = Record<string, Record<string, unknown> | undefined>;
+/** The public settings as the marketplace means them, the way platform_mode() changes the database's answers (the
+ *  agent model's own values stay in the settings, for switching back). */
+export function marketplaceSettings<T extends SettingsMap>(s: T): T {
+  if (!isMarketplace(s?.selling as SellingSettings)) return s;
+  return {
+    ...s,
+    fees: { ...(s.fees || {}), ...MARKET_FEES },
+    auction: { ...(s.auction || {}), live_only: false },
+    selling: { ...(s.selling || {}), categories: MARKET_CATEGORIES, states: MARKET_STATES, unregistered_only: false, after_auction_states: [] },
+  };
+}
+
+/** A listing sold on the marketplace: its locked fees say the buyer pays the seller directly (platform_fees()). */
+export const isMarketLot = (lot: { fees?: unknown } | null | undefined) => (lot?.fees as { pay_mode?: string } | null | undefined)?.pay_mode === "direct";
+
 /** The marketplace is on (settings selling.model 'platform'); 'agent' is the Super Trucker model it replaced. */
 export const isMarketplace = (selling: SellingSettings) => selling?.model === "platform";
 export const listingFee = (selling: SellingSettings) => Number(selling?.listing_fee ?? 49) || 0;
@@ -76,6 +98,15 @@ export const SELLER_PAID_STEPS = [
   "Check your bank: confirm here only once the money is in your account (not on a screenshot, an email or a call).",
   "Arrange the pickup with the buyer, and hand over the keys and papers.",
   "Lodge your notice of disposal with your state's transport department within the time it allows.",
+];
+
+/** What a seller agrees to when they confirm a listing (seller_agreements.acknowledgements; web and app). "owner" is
+ *  what keeps every sale an owner's own (Motor Dealers and Chattel Auctioneers Act 2014 (Qld) s 13(2): register s 25). */
+export const MARKET_SELLER_ACKS: [key: string, text: string][] = [
+  ["owner", "I'm selling my own vehicle (or one my business, or every co-owner, has authorised me to sell), not someone else's, and I didn't buy it to resell."],
+  ["handover", "I'll hand it over only once the buyer's payment is in my account, and then lodge the notice of disposal with my state's transport department."],
+  ["viewings", "Verified members can look at it by appointment, at a time Tyrebiter agrees with me first."],
+  ["true", "What I say about it is true. If anything changes before it sells, I'll tell Tyrebiter straight away so the listing is corrected."],
 ];
 
 /** Why a sale fell through, as the seller reports it (sale_problems.reason). */

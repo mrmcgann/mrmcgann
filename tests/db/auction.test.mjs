@@ -18,6 +18,9 @@ for (const f of fs.readdirSync(M + 'migrations').sort()) { await c.query(fs.read
 // leaves every agent setting as it was; the marketplace block switches it back and checks the new way.
 const MODEL_REAL = (await c.query(`select value->>'model' m, platform_mode() p from settings where key = 'selling'`)).rows[0];
 await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+// ...and under the agent model's terms (the marketplace's, migration 45, are restored in its block)
+const TERMS_REAL = (await c.query(`select value from settings where key = 'terms'`)).rows[0].value;
+await c.query(`update settings set value = value || '{"buyer_version": "2026-12-02", "seller_version": "2026-12-02"}' where key = 'terms'`);
 // the real fees and auction settings, as the migrations leave them (the weekly block at the end restores them)
 const WEEKLY_REAL = (await c.query(`select (select value from settings where key = 'fees') f, (select value from settings where key = 'auction') a`)).rows[0];
 // Most checks below were written before every vehicle was sold in a live auction (auction.live_only, on by default), so
@@ -3107,6 +3110,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = $1::jsonb where key = 'fees'`, [JSON.stringify(WEEKLY_REAL.f)]);
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": true, "unregistered_only": true}' where key = 'selling'`);
+  await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
+  ok('marketplace: new terms (7 December 2026), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-07' && TERMS_REAL.seller_version === '2026-12-07', JSON.stringify(TERMS_REAL));
+  { const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
   const M0 = r.rows?.[0] || {};
   ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and every kind of vehicle, $49 to list (whatever the agent settings say)',
@@ -3202,6 +3208,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && X.seller.email === 'pip@x.au' && X.pay?.bsb === '062-000' && X.pay.account_number === '12345678' && X.pay.payid === 'pip@x.au' && !X.pickup && !X.buyer, JSON.stringify(X));
   r = await as('PS', `select sale_contacts('${INV.id}') x`); X = r.rows?.[0]?.x || {};
   ok("marketplace: the seller gets the buyer's name, mobile and email, and nothing of their own", X.role === 'seller' && X.buyer?.name === 'Bel Bidder' && X.buyer.mobile === '0477000004' && !X.pay && !X.seller, JSON.stringify(X));
+  r = await as('PS', `select seller_lot_sale(${P1}) x`); X = r.rows?.[0]?.x || {};
+  ok("marketplace: the seller's dashboard view of the sale: the buyer, nothing of their own", X.role === 'seller' && X.buyer?.name === 'Bel Bidder' && X.invoice === INV.id && X.problem === null && !X.pay, JSON.stringify(X));
+  r = await as('B2', `select seller_lot_sale(${P1}) x`); ok("marketplace: only the seller sees it", r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
   r = await as('B1', `select sale_contacts('${INV.id}') x`); ok('marketplace: nobody else gets anything', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select sale_contacts('${INV.id}') x`); ok('marketplace: not even a glimpse signed out', !!r.error, JSON.stringify(r.rows || r.error));
 

@@ -63,7 +63,7 @@ export function depositShortBy(amount: number, f: Fees, d: Pick<DepositSummary, 
   return { need, free, short: Math.max(0, Math.ceil(need - free)) };
 }
 
-type Preview = { payMode: "transfer" | "deposit" | "card" | "hold"; balanceDue: number; cardBase: number; total: number; hold?: number };
+type Preview = { payMode: "transfer" | "deposit" | "card" | "hold" | "direct"; balanceDue: number; cardBase: number; total: number; hold?: number };
 
 /** The days to pay after a win (settings auction.payment_days: 3 since migration 40). */
 export const PAY_DAYS_DEFAULT = 3;
@@ -71,6 +71,7 @@ export const PAY_DAYS_DEFAULT = 3;
 /** How a win is paid for, in one sentence, for the bid confirm step (website and app). Null for the old card way.
  *  card: "Visa ending 4242", where it's known. */
 export function winPayLine(p: Preview, days = PAY_DAYS_DEFAULT, card?: string | null): string | null {
+  if (p.payMode === "direct") return `If you win, you pay the seller the ${money(p.total, true)} directly by bank transfer within ${days} business days (your lender can pay it if you're using finance). No buyer fees: nothing is added to the price.`;
   if (p.payMode === "hold") return `If you win, we hold ${money(p.hold || 0, true)} on ${card ? `your ${card}` : "your card"} and you pay the ${money(p.total, true)} by PayID or bank transfer within ${days} business days (your lender can pay it if you're using finance). We release the hold when it clears. No surcharge.`;
   if (p.payMode === "transfer") return `If you win, pay the ${money(p.total, true)} by PayID or bank transfer within ${days} business days (your lender can pay it if you're using finance). No deposit, no card, no surcharge.`;
   if (p.payMode === "deposit") return p.balanceDue > 0
@@ -81,6 +82,7 @@ export function winPayLine(p: Preview, days = PAY_DAYS_DEFAULT, card?: string | 
 
 /** The same for Buy Now (the sale happens straight away). */
 export function buyNowPayLine(p: Preview, days = PAY_DAYS_DEFAULT): string | null {
+  if (p.payMode === "direct") return `You pay the seller the ${money(p.total, true)} directly by bank transfer within ${days} business days. Their details are on your purchase page.`;
   if (p.payMode === "hold") return `We hold ${money(p.hold || 0, true)} on your card now. Pay the ${money(p.total, true)} by PayID or bank transfer within ${days} business days and we release the hold. The bank details are on your invoice.`;
   if (p.payMode === "transfer") return `Pay the ${money(p.total, true)} by PayID or bank transfer within ${days} business days. The bank details are on your invoice.`;
   if (p.payMode === "deposit") return p.balanceDue > 0
@@ -91,6 +93,7 @@ export function buyNowPayLine(p: Preview, days = PAY_DAYS_DEFAULT): string | nul
 
 /** What the bidder agrees to about paying, in the as-is acknowledgement. */
 export function ackPayLine(mode: Preview["payMode"], days = PAY_DAYS_DEFAULT, hold?: number): string {
+  if (mode === "direct") return `if I win, I'll pay the seller the full amount by bank transfer within ${days} business days, and if I don't, the sale can be cancelled and my account closed`;
   if (mode === "hold") return `if I win, ${hold ? money(hold, true) : "an amount"} is held on my card and I'll pay the full amount by PayID or bank transfer within ${days} business days; if I don't, the held amount is taken and kept, the sale can be cancelled and my account closed`;
   if (mode === "transfer") return `if I win, I'll pay the full amount by PayID or bank transfer within ${days} business days, and if I don't, the sale can be cancelled and my account closed`;
   if (mode === "deposit") return "if I win, the deposit for the price is applied straight away and I pay the balance on time (or lose that deposit and my account)";

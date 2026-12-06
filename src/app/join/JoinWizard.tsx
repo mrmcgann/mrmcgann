@@ -20,7 +20,7 @@ import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 
 type Me = { user: { id: string; email: string } | null; profile: Profile | null; missing: number[];
-  config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" | "hold";
+  config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" | "hold" | "direct";
     hold?: { hold_amount?: number; hold_high?: number; hold_high_from?: number } } };
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripeJs = () => (stripePromise ??= loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || ""));

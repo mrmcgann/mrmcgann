@@ -196,7 +196,7 @@ export interface Profile {
   deposit_ref?: string | null;
   bpay_crn?: string | null;
   // from me()
-  pay_mode?: "transfer" | "deposit" | "card" | "hold";
+  pay_mode?: "transfer" | "deposit" | "card" | "hold" | "direct";
   payment_ok?: boolean;
   deposit?: DepositSummary | null;
   watch_count?: number;
@@ -301,7 +301,7 @@ export interface Fees {
    *  "card": the old way (card on file, charged when they win).
    *  "hold" (migration 40, like Truck Dealers Australia): a credit or debit card on file to bid; when they win, an amount is
    *  held on it (hold_amount, or hold_high from hold_high_from) and the whole price is paid by PayID or bank transfer. */
-  pay_mode?: "transfer" | "deposit" | "card" | "hold";
+  pay_mode?: "transfer" | "deposit" | "card" | "hold" | "direct";
   /** A lower premium rate on a whole bid above premium_tier (13.5% up to and including $40,000, 9.9% above). */
   premium_rate_high?: number;
   premium_tier?: number;

@@ -1,4 +1,5 @@
 "use client";
+import { isMarketLot } from "@/lib/marketplace";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -154,7 +155,7 @@ export function TenderPanel(props: {
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0 }} />
             <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode)}, under the <Link className="blue" href="/terms#t-tender" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>
           </label>
-          <p className="hint" style={{ margin: 0 }}>{rightsLine("outright", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
+          <p className="hint" style={{ margin: 0 }}>{rightsLine(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
           <button className="btn btn-blue" onClick={send} disabled={busy || !ack} data-testid="tender-send">{busy ? "Sending…" : `Put in my tender of ${money(typed)}`}</button>
           <button className="btn btn-soft" onClick={() => setOpen(false)}>Change amount</button>
         </Modal>

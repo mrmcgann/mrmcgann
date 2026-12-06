@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isMarketLot } from "@/lib/marketplace";
 import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -123,7 +124,7 @@ export function TenderPanel({ lot, fees: allFees, mine, onMineChange, onStatusCh
           <Check testID="tender-ack" checked={ack} onChange={setAck}>{`I understand this vehicle is sold as is, where is: ${ACK_CHECK}. And ${ackPayLine(preview.payMode)}, under the terms of sale.`}</Check>
           <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-tender`)}>How tenders work ›</Text>
         </Soft>
-        <T v="small">{rightsLine("outright", lot.seller_type)}.</T>
+        <T v="small">{rightsLine(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}.</T>
       </Sheet>
       <Sheet visible={sheet === "terms"} onClose={() => setSheet(null)} title="We've updated our terms."
         footer={<><Button title="I accept the terms" busy={busy} onPress={acceptTerms} /><Button kind="soft" title="Not now" onPress={() => setSheet(null)} /></>}>

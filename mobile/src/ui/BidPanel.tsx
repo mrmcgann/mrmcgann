@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isMarketLot, MARKET_RESERVE_NOTE } from "@/lib/marketplace";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -253,7 +254,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           {reserveTag}
           {!ended && myMax != null ? (leading ? <Tag label={`Winning · your max ${money(myMax)}`} color={C.mint} /> : <Tag label={`Outbid · your max ${money(myMax)}`} color={C.berry} />) : null}
         </View>
-        {lot.has_reserve && !L.reserve_met && !ended ? <T v="small" testID="reserve-note">{RESERVE_NOTE}</T> : null}
+        {lot.has_reserve && !L.reserve_met && !ended ? <T v="small" testID="reserve-note">{isMarketLot(lot) ? MARKET_RESERVE_NOTE : RESERVE_NOTE}</T> : null}
         {hasEstimate(lot) && !ended ? (
           <Soft testID="estimate" style={{ gap: 6 }}>
             <View style={{ flexDirection: "row", gap: 16 }}>
@@ -313,13 +314,13 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           <Check testID="ack" checked={ack} onChange={setAck}>{`I understand this vehicle is sold as is, where is: ${ACK_CHECK}. And ${ackPayLine(preview.payMode, payDays, preview.hold)}, under the terms of sale.`}</Check>
           <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Read the terms of sale ›</Text>
         </Soft>
-        <T v="small" testID="rights-auction">{rightsLine("auction", lot.seller_type)}. <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-asis`)}>What that means ›</Text></T>
+        <T v="small" testID="rights-auction">{rightsLine(isMarketLot(lot) ? "market" : "auction", lot.seller_type)}. <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-asis`)}>What that means ›</Text></T>
       </Sheet>
 
       <Sheet visible={sheet === "buy" && !!bnPrev} onClose={() => setSheet(null)} title={`Buy it now for ${money(bn)}?`}
         footer={<><Button title="Confirm purchase" busy={busy} disabled={!ack} onPress={buyNow} /><Button kind="soft" title="Cancel" onPress={() => setSheet(null)} /></>}>
         <T v="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</T>
-        <T v="small" testID="rights-outright">{consumerRights("outright", lot.seller_type)}</T>
+        <T v="small" testID="rights-outright">{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</T>
         {bnPrev ? <View>
           <LineItem k="Buy Now price" v={money(bn)} />
           <LineItem k={feesLine(bnPrev.transport, bnPrev.adminFee)} v={money(bnPrev.subtotal - (bn || 0), true)} />

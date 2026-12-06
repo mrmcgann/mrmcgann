@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { isMarketLot } from "@/lib/marketplace";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
@@ -319,8 +320,8 @@ export default function LotScreen() {
               <View key={k} style={s.spec}><T v="muted">{k}</T><T v="strong" style={{ flexShrink: 1, textAlign: "right" }}>{v}</T></View>
             ))}
           </View>
-          <Soft testID="lot-rights"><T v="strong">Your rights.</T><T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{lot.method === "tender" ? `Tender: ${consumerRights("outright", lot.seller_type)}` : consumerRights("auction", lot.seller_type)}</T>
-            {lot.buy_now_price ? <T v="body" style={{ fontSize: 15, lineHeight: 21 }}><Text style={{ fontFamily: F.bold }}>Buy Now: </Text>{consumerRights("outright", lot.seller_type)}</T> : null}
+          <Soft testID="lot-rights"><T v="strong">Your rights.</T><T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{lot.method === "tender" ? `Tender: ${consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}` : consumerRights(isMarketLot(lot) ? "market" : "auction", lot.seller_type)}</T>
+            {lot.buy_now_price ? <T v="body" style={{ fontSize: 15, lineHeight: 21 }}><Text style={{ fontFamily: F.bold }}>Buy Now: </Text>{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</T> : null}
             <LinkText title="Your consumer rights ›" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-asis`)} style={{ fontSize: 15 }} /></Soft>
           {["live", "sold"].includes(lot.status) ? <QuoteBox lotId={lot.id} partner={transporter} title={lot.title} /> : null}
         </View>

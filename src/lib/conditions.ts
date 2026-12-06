@@ -3,7 +3,7 @@
 // recorded (enter_sale, migration 24), and place_bid refuses a bid in the room without it. Change them with the Terms.
 // Pure: website, server and phone app.
 
-export type PayMode = "transfer" | "deposit" | "card" | "hold";
+export type PayMode = "transfer" | "deposit" | "card" | "hold" | "direct";
 export type Condition = { head: string; text: string; terms: string };
 
 /** How a win is paid for, as a condition of entry. */

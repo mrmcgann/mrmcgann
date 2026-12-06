@@ -70,6 +70,8 @@ export function premiumLabel(f: { premium_rate: number; premium_rate_high?: numb
     : price != null ? pc(price > Number(f.premium_tier) ? Number(f.premium_rate_high) : f.premium_rate)
     : `${pc(f.premium_rate)} up to ${money(Number(f.premium_tier))}, ${pc(Number(f.premium_rate_high))} above`;
   const t = Number(f.transport) || 0;
+  // the marketplace (migration 44): nothing is added to the price
+  if (!Number(f.premium_rate) && !Number(f.premium_rate_high) && !t) return "No buyer fees";
   return `Buyer's premium (${rate}${t > 0 ? ` + ${money(t)} transport to our depot` : ""})`;
 }
 

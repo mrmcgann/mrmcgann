@@ -6,9 +6,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
  *  bid with a verified ID and a credit or debit card on file; when you win, an amount is held on the card and the whole
  *  price is paid by PayID or bank transfer. "transfer" (like Turners): no card, pay it all by transfer. "deposit": a
  *  refundable bidding deposit first. "card": the old way. */
-export type PayMode = "transfer" | "deposit" | "card" | "hold";
+export type PayMode = "transfer" | "deposit" | "card" | "hold" | "direct";
 export const payMode = (f: Pick<Fees, "pay_mode">): PayMode =>
-  (f.pay_mode === "card" ? "card" : f.pay_mode === "deposit" ? "deposit" : f.pay_mode === "hold" ? "hold" : "transfer");
+  (f.pay_mode === "card" ? "card" : f.pay_mode === "deposit" ? "deposit" : f.pay_mode === "hold" ? "hold" : f.pay_mode === "direct" ? "direct" : "transfer");
 
 /** An invoice's GST lines: an admin fee before GST (invoices.admin_gst, from migration 40) has its GST in invoices.gst
  *  with the premium's; an older one includes its GST (one eleventh of it). The total GST adds the vehicle's, if any. */

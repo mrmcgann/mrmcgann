@@ -1,6 +1,7 @@
 import { getStripe } from "@/lib/stripe";
 import { syncIdentity } from "@/lib/identity";
 import { markInvoicePaid } from "@/lib/charges";
+import { recordListingFee } from "@/lib/listingFees";
 import { env } from "@/lib/env";
 import { mark } from "@/lib/health";
 
@@ -28,6 +29,11 @@ export async function POST(req: Request) {
       // Any successful payment for an invoice (the automatic charge, a pay-now, or one that was "processing").
       const pi = event.data.object as { id: string; metadata: Record<string, string> };
       if (pi.metadata?.invoice_id && pi.metadata.kind !== "cancel_fee") await markInvoicePaid(pi.metadata.invoice_id, pi.id);
+      // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first
+      if (pi.metadata?.kind === "listing_fee" && pi.metadata.lot_id && pi.metadata.seller_id) {
+        const amount = (event.data.object as { amount_received?: number }).amount_received || 0;
+        await recordListingFee(Number(pi.metadata.lot_id), pi.metadata.seller_id, amount / 100, pi.id);
+      }
       break;
     }
   }

@@ -63,7 +63,7 @@ export const SELLER_TYPE_HINT: Record<SellerType, string> = {
 
 /** How you're buying: at auction (a bid, including a referred bid the seller accepts), after the auction (a written
  *  offer the seller agreed to, migration 26) or outright (Buy Now or an accepted offer, from before live-only). */
-export type SalePath = "auction" | "after" | "outright";
+export type SalePath = "auction" | "after" | "outright" | "market";
 
 /** Plain-English consumer rights for this sale (ACL ss 51-53 apply to every sale; ss 54-59 don't apply to a sale by
  *  auction by the seller's agent, ACL s 2, and apply otherwise only to a supply in trade or commerce: a private owner's
@@ -71,6 +71,14 @@ export type SalePath = "auction" | "after" | "outright";
  *  auction we say they may not apply, never that they're excluded). "outright" stays for sales made before live-only. */
 export function consumerRights(path: SalePath, seller: SellerType | null | undefined): string {
   const misdescribed = "If the vehicle isn't as described you can still make a claim, and your rights under the Australian Consumer Law against misleading descriptions aren't affected.";
+  // the marketplace (migration 44; register section 25): the owner sells, so it's never a "sale by auction" for the
+  // consumer guarantees, by auction, Buy Now or offer
+  if (path === "market") {
+    if (seller === "business") {
+      return "Sold by a business through Tyrebiter (we don't sell it or act for the seller), so the consumer guarantees under the Australian Consumer Law, including acceptable quality, apply where you're buying as a consumer. If it isn't as described, you can still make a claim against the seller.";
+    }
+    return "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid. If it isn't as described, you can still make a claim against the seller.";
+  }
   if (path === "auction") {
     return "Sold by auction, with Super Trucker acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description don't apply to auction sales. " + misdescribed;
   }
@@ -88,6 +96,7 @@ export function consumerRights(path: SalePath, seller: SellerType | null | undef
 
 /** One line for the confirm step. */
 export function rightsLine(path: SalePath, seller: SellerType | null | undefined) {
+  if (path === "market") return seller === "business" ? "Business seller · the consumer guarantees apply" : "Private seller · inspect before you bid · your rights against the seller aren't affected";
   if (path === "auction") return "Auction sale · as is, where is · your consumer law rights aren't affected";
   if (path === "after") return `${seller === "business" ? "Business seller" : "Private seller"} · sold after the auction · your consumer law rights aren't affected`;
   return `${seller === "business" ? "Business seller" : "Private seller"} · as is, where is · your consumer law rights aren't affected`;
