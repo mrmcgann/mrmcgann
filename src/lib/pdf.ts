@@ -91,8 +91,8 @@ async function newSheet() {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595.28, 841.89]);
   const sheet = new Sheet(page, await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold));
-  sheet.text("Super Trucker", 50, 22, { bold: true });
-  sheet.text(".", 50 + sheet.bold.widthOfTextAtSize("Super Trucker", 22), 22, { bold: true, color: BLUE });
+  sheet.text("Tyrebiter", 50, 22, { bold: true });
+  sheet.text(".", 50 + sheet.bold.widthOfTextAtSize("Tyrebiter", 22), 22, { bold: true, color: BLUE });
   sheet.text(`${env.legalName}  ·  ABN ${env.abn}`, 0, 9, { color: MUTED, right: 545 });
   sheet.line(12);
   sheet.text(env.address, 0, 9, { color: MUTED, right: 545 });
@@ -155,11 +155,11 @@ export async function invoicePdf(invoiceId: string): Promise<{ bytes: Uint8Array
   }
   s.row("Status", inv.status === "paid" ? "PAID IN FULL" : inv.status === "deposit_paid" ? (bank ? (fromDeposit > 0 ? "Deposit applied, balance due" : "Payment due") : "Deposit paid, balance due") : inv.status.replace("_", " "), { bold: true });
   s.line(10); s.rule();
-  s.wrap(`Super Trucker sells this vehicle as agent for the seller, as is, where is, under our Terms of Sale (${siteHost()}/terms). The vehicle price is held in our trust account and paid to the seller. ${Number(inv.transport) > 0 ? "The buyer's premium (which includes the transport from the seller to our depot)" : "The buyer's premium"}${Number(inv.admin_fee) > 0 ? " and administration fee are taxable supplies" : " is a taxable supply"} made by ${env.legalName}. Where the seller is GST-registered, the vehicle price includes GST and this tax invoice covers the vehicle too: we're treated as its supplier under Subdivision 153-B of the GST Act.`, 50, 495, 8);
+  s.wrap(`Tyrebiter sells this vehicle as agent for the seller, as is, where is, under our Terms of Sale (${siteHost()}/terms). The vehicle price is held in our trust account and paid to the seller. ${Number(inv.transport) > 0 ? "The buyer's premium (which includes the transport from the seller to our depot)" : "The buyer's premium"}${Number(inv.admin_fee) > 0 ? " and administration fee are taxable supplies" : " is a taxable supply"} made by ${env.legalName}. Where the seller is GST-registered, the vehicle price includes GST and this tax invoice covers the vehicle too: we're treated as its supplier under Subdivision 153-B of the GST Act.`, 50, 495, 8);
   s.line(4);
   s.wrap(buyerNotice(lot, after), 50, 495, 8);
 
-  return { bytes: await doc.save(), filename: `SuperTrucker-${inv.ref}.pdf` };
+  return { bytes: await doc.save(), filename: `Tyrebiter-${inv.ref}.pdf` };
 }
 
 // A creator's monthly statement (creator agreement clause 8): each Sale completed in the month, its buyer's premium
@@ -244,11 +244,11 @@ export async function creatorStatementPdf(st: CreatorStatement): Promise<{ bytes
   room(90);
   if (rcti) { s.wrap(RCTI_TERMS, 50, 495, 8); s.line(4); }
   if (!c.abn && !c.no_abn_statement) { s.wrap(`No ABN quoted: unless one of the ATO's exceptions applies, the law requires us to withhold ${Math.round(Number(st.no_abn_rate) * 100)}% of a payment over ${aud(st.no_abn_threshold)} before GST and send it to the ATO (clause 8.2). Give us your ABN to be paid in full.`, 50, 495, 8); s.line(4); }
-  s.wrap(`Commission under the Super Trucker Creator Agreement with ${env.legalName}: your share of our buyer's premium, before GST and without transport, on each Sale completed in the month (clauses 6 and 8). Statements never name the buyer (clauses 8.1 and 10.1). Questions: ${env.supportEmail}.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-${c.code}-statement-${key}.pdf` };
+  s.wrap(`Commission under the Tyrebiter Creator Agreement with ${env.legalName}: your share of our buyer's premium, before GST and without transport, on each Sale completed in the month (clauses 6 and 8). Statements never name the buyer (clauses 8.1 and 10.1). Questions: ${env.supportEmail}.`, 50, 495, 8);
+  return { bytes: await doc.save(), filename: `Tyrebiter-${c.code}-statement-${key}.pdf` };
 }
 
-// Tax invoice for our mobile mechanic's inspection: a service Super Trucker supplies (a taxable supply), paid by the
+// Tax invoice for our mobile mechanic's inspection: a service Tyrebiter supplies (a taxable supply), paid by the
 // member who booked it. A GST-inclusive fee, so the GST is one eleventh of it.
 export async function inspectionInvoicePdf(id: string): Promise<{ bytes: Uint8Array; filename: string } | null> {
   const db = supabaseAdmin();
@@ -272,8 +272,36 @@ export async function inspectionInvoicePdf(id: string): Promise<{ bytes: Uint8Ar
   s.line(10);
   s.row("Status", i.refunded_at ? `REFUNDED ${day(i.refunded_at)}` : `PAID ${day(i.paid_at)}`, { bold: true });
   s.line(10); s.rule();
-  s.wrap(`The inspection is a service supplied by ${env.legalName}: a look over and a run of the engine where the vehicle is kept, with no road test and nothing taken apart, and the mechanic's opinion on the day. It's supplied with due care and skill under the Australian Consumer Law; where the law allows, our liability is limited to doing it again or refunding its fee. Super Trucker sells the vehicle as the owner's agent, and what the mechanic finds is added to the listing for every bidder.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-${i.ref}.pdf` };
+  s.wrap(`The inspection is a service supplied by ${env.legalName}: a look over and a run of the engine where the vehicle is kept, with no road test and nothing taken apart, and the mechanic's opinion on the day. It's supplied with due care and skill under the Australian Consumer Law; where the law allows, our liability is limited to doing it again or refunding its fee. Tyrebiter sells the vehicle as the owner's agent, and what the mechanic finds is added to the listing for every bidder.`, 50, 495, 8);
+  return { bytes: await doc.save(), filename: `Tyrebiter-${i.ref}.pdf` };
+}
+
+// The seller's tax invoice for a listing fee (the marketplace, migration 44).
+export async function listingFeeInvoicePdf(feeId: number): Promise<{ bytes: Uint8Array; filename: string } | null> {
+  const db = supabaseAdmin();
+  const { data: f } = await db.from("listing_fees").select("*, lots(title, suburb, state)").eq("id", feeId).maybeSingle();
+  if (!f || f.kind !== "fee") return null;
+  const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", f.seller_id).single();
+  const lot = (f.lots || {}) as { title?: string; suburb?: string; state?: string };
+  const fee = Number(f.amount), gst = Number(f.gst);
+  const ref = `LF-${String(f.id).padStart(5, "0")}`;
+  const { doc, sheet: s } = await newSheet();
+  s.text("Tax invoice", 50, 26, { bold: true }); s.line(26);
+  s.text(`Invoice ${ref}`, 50, 11, { bold: true }); s.text(`Issued ${day(f.paid_at)}`, 0, 10, { right: 545 }); s.line(24);
+  s.text("Billed to", 50, 9, { color: MUTED }); s.text("Service", 300, 9, { color: MUTED }); s.line(14);
+  const left = [who?.company_name, `${who?.first_name || ""} ${who?.last_name || ""}`.trim(), who?.abn ? `ABN ${who.abn}` : null, who?.email].filter(Boolean) as string[];
+  const right = ["Listing on Tyrebiter", lot.title, `Lot ${f.lot_id}, ${[lot.suburb, lot.state].filter(Boolean).join(", ")}`].filter(Boolean) as string[];
+  for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
+  s.line(14); s.rule();
+  s.row("Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
+  s.rule();
+  s.row("Total (AUD, includes GST)", aud(fee), { bold: true });
+  s.row("GST included", aud(gst));
+  s.line(10);
+  s.row("Status", f.status === "refunded" ? `REFUNDED ${day(f.refunded_at)}` : `PAID ${day(f.paid_at)}`, { bold: true });
+  s.line(10); s.rule();
+  s.wrap(`Supplied by ${env.legalName} (ABN ${env.abn}), trading as Tyrebiter: listing the seller's vehicle on the Tyrebiter marketplace. Tyrebiter doesn't sell the vehicle or act for the seller, and takes nothing from the price when it sells.`, 50, 495, 8);
+  return { bytes: await doc.save(), filename: `Tyrebiter-${ref}.pdf` };
 }
 
 // Certificate of sale: the buyer's proof that they own the vehicle. For an unregistered vehicle it's
@@ -318,7 +346,7 @@ export async function saleCertificatePdf(invoiceId: string): Promise<{ bytes: Ui
   s.wrap(buyerNotice(lot, after), 50, 495, 8);
   s.line(8);
   s.wrap(`Issued ${day(new Date().toISOString())}. Check it at ${env.siteUrl.replace(/^https?:\/\//, "")} or call ${env.phone}, quoting ${inv.ref}.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-certificate-of-sale-${inv.ref}.pdf` };
+  return { bytes: await doc.save(), filename: `Tyrebiter-certificate-of-sale-${inv.ref}.pdf` };
 }
 
 // Settlement statement for a seller.
@@ -347,7 +375,7 @@ export async function statementPdf(payoutId: string): Promise<{ bytes: Uint8Arra
   s.row("Status", p.status === "paid" ? `Paid ${day(p.paid_at)}${p.payment_ref ? ` · ref ${p.payment_ref}` : ""}` : p.status === "on_hold" ? `On hold: ${p.hold_reason || ""}` : p.status === "ready" ? "Ready to pay" : "Waiting for collection and the buyer's claim window");
   s.line(10);
   s.wrap(`Paid under your Seller Agency Agreement with ${env.legalName}. GST on our fee is a taxable supply by us; this statement is a tax invoice for that fee.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-settlement-${p.lot_id}.pdf` };
+  return { bytes: await doc.save(), filename: `Tyrebiter-settlement-${p.lot_id}.pdf` };
 }
 
 // The Seller Agency Agreement as the seller signed it on the sell form: what they told us, every clause, and their
@@ -408,7 +436,7 @@ export async function sellerAgreementPdf(o: {
   }
   s.text(`${o.signedName}`, 50, 11, { bold: true }); s.line(14);
   s.text(`Signed electronically on ${new Date(o.signedAt).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", dateStyle: "long", timeStyle: "short" })} (Brisbane time).`, 50, 9, { color: MUTED }); s.line(12);
-  para("This isn't yet your appointment of us. Before anything is listed we verify your identity, and you sign your appointment of Super Trucker on Queensland's approved form (Form 9) on your agreement page, with this agreement attached to it; we countersign it and email you a signed copy. Keep this copy for your records.", 8);
+  para("This isn't yet your appointment of us. Before anything is listed we verify your identity, and you sign your appointment of Tyrebiter on Queensland's approved form (Form 9) on your agreement page, with this agreement attached to it; we countersign it and email you a signed copy. Keep this copy for your records.", 8);
   return doc.save();
 }
 
@@ -525,7 +553,7 @@ export async function appointmentPdf(agreementId: string): Promise<{ bytes: Uint
   // Annexure A, as the client read it
   fresh();
   s.text("Annexure A", 50, 9, { color: MUTED }); s.line(14);
-  s.text("Super Trucker Seller Agency Agreement", 50, 15, { bold: true }); s.line(16);
+  s.text("Tyrebiter Seller Agency Agreement", 50, 15, { bold: true }); s.line(16);
   s.text(a.agreementVersion || "", 50, 9, { color: MUTED }); s.line(18);
   for (const [, title, paras] of a.annexure || []) {
     room(30);
@@ -533,8 +561,8 @@ export async function appointmentPdf(agreementId: string): Promise<{ bytes: Uint
     para(title, { size: 10.5, bold: true }); s.line(1);
     for (const p of paras) { para(p, { color: MUTED }); s.line(3); }
   }
-  if (!a.annexure?.length) para(`The Super Trucker Seller Agency Agreement (${a.agreementVersion}) forms part of this appointment.`);
-  return { bytes: await doc.save(), filename: `SuperTrucker-appointment-${ag.lot_id}.pdf` };
+  if (!a.annexure?.length) para(`The Tyrebiter Seller Agency Agreement (${a.agreementVersion}) forms part of this appointment.`);
+  return { bytes: await doc.save(), filename: `Tyrebiter-appointment-${ag.lot_id}.pdf` };
 }
 
 // The written contract for a sale after the auction (migration 26): the offer the seller agreed to, which the buyer
@@ -641,7 +669,7 @@ export async function afterSaleContractPdf(offerId: string): Promise<{ bytes: Ui
   else para("Buyer: not signed yet. Sign on the offer page to accept.", 9, INK);
   s.line(6);
   para("Keep this copy with the vehicle's papers.", 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-contract-${ref}.pdf` };
+  return { bytes: await doc.save(), filename: `Tyrebiter-contract-${ref}.pdf` };
 }
 
 /** The winning bidder's sale contract: the record of the contract made at the fall of the hammer, with the
@@ -761,5 +789,5 @@ export async function buyerContractPdf(invoiceId: string): Promise<{ bytes: Uint
   para(ackNote(st));
   s.line(6);
   para(`Issued ${day(new Date().toISOString())} by ${env.legalName}. Questions: ${env.phone} or ${env.supportEmail}, quoting ${inv.ref}. Keep this with the vehicle's papers.`, 8);
-  return { bytes: await doc.save(), filename: `SuperTrucker-sale-contract-${inv.ref}.pdf` };
+  return { bytes: await doc.save(), filename: `Tyrebiter-sale-contract-${inv.ref}.pdf` };
 }

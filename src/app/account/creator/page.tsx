@@ -37,7 +37,7 @@ export default async function CreatorPage({ searchParams }: { searchParams: Prom
       <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0, maxWidth: 860 }}>
         <h1 className="d2">{me ? "Your creator page." : "Creators."}</h1>
         {!me ? (
-          <p className="lede" style={{ margin: 0 }}>This page is for creators who promote Super Trucker under our creator agreement. Make truck content and want to work with us? Email <b>{env.supportEmail}</b> with your main account.</p>
+          <p className="lede" style={{ margin: 0 }}>This page is for creators who promote Tyrebiter under our creator agreement. Make truck content and want to work with us? Email <b>{env.supportEmail}</b> with your main account.</p>
         ) : (
           <>
             <p className="lede" style={{ margin: 0 }}>Share your link, or your code <b>{me.code}</b>. Everyone who opens an account with it counts for you, and every truck they buy earns you {pct} of our buyer&apos;s premium (before GST){me.gst_registered ? ", plus GST" : ""}. It&apos;s earned once the truck is collected and the claim window has passed, and we pay by the 15th of the next month once what&apos;s due reaches {money(me.min_payout)}.</p>

@@ -6,7 +6,7 @@ import { CarArt } from "@/components/CarArt";
 
 export const metadata: Metadata = {
   title: "Advertise with us",
-  description: "Banner spots on Super Trucker, booked direct with us: the home page, between and beside search results, truck pages and watchlists.",
+  description: "Banner spots on Tyrebiter, booked direct with us: the home page, between and beside search results, truck pages and watchlists.",
   alternates: { canonical: "/advertise" },
 };
 export const revalidate = 300;
@@ -41,7 +41,7 @@ export default async function Advertise() {
   return (
     <div className="wrap adv">
       <div className="center hero" style={{ gap: 18 }}>
-        <span className="eyebrow" style={{ color: "var(--urgent)" }}>Advertise with Super Trucker</span>
+        <span className="eyebrow" style={{ color: "var(--urgent)" }}>Advertise with Tyrebiter</span>
         <h1 className="d2" style={{ maxWidth: 900 }}>Your brand, <span className="serif" style={{ color: "var(--blue)" }}>where trucks are bought.</span></h1>
         <p className="lede">Banner spots on our truck auctions, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on trucks.</p>
       </div>
@@ -95,7 +95,7 @@ export default async function Advertise() {
             <h2 className="d2">Book a <span className="serif">spot.</span></h2>
             <p style={{ fontSize: 19, fontWeight: 500, maxWidth: 560, margin: 0 }}>Email us the spots and weeks you&apos;d like, and your website. We&apos;ll come back with the price and a booking.</p>
             <span className="adv-contact">
-              <a className="btn btn-dark" href={`mailto:${contact}?subject=${encodeURIComponent("Advertising on Super Trucker")}`}>Email {contact}</a>
+              <a className="btn btn-dark" href={`mailto:${contact}?subject=${encodeURIComponent("Advertising on Tyrebiter")}`}>Email {contact}</a>
               <span>or call {env.phone}</span>
             </span>
           </div>

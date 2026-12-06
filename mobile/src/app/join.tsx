@@ -282,7 +282,7 @@ export default function Join() {
         {errors.card ? <Notice kind="bad">{errors.card}</Notice> : null}
         <Button testID="add-card" title={p?.payment_method_id ? "Replace card" : me.config.stripe ? "Add a card" : "Add a test card (test mode)"} busy={busy} onPress={addCard} />
         {p?.payment_method_id && !p.card_expired ? <Button kind="soft" title="Keep this card" onPress={() => advance()} /> : null}
-        <T v="small">Credit and debit cards in your name. Prepaid cards can't be used. Cards are handled by Stripe: Super Trucker never sees or stores your card number.</T>
+        <T v="small">Credit and debit cards in your name. Prepaid cards can't be used. Cards are handled by Stripe: Tyrebiter never sees or stores your card number.</T>
       </>
     );
   } else if (step === 5) {
@@ -300,7 +300,7 @@ export default function Join() {
         {errors.id ? <Notice kind="bad">{errors.id}</Notice> : null}
         <Button testID="verify-id" title={me.config.stripe ? "Verify my ID" : "Verify ID (test mode)"} busy={busy} onPress={startId} />
         {st === "pending" ? <Button kind="soft" title="Check again" onPress={checkId} /> : null}
-        <T v="small">ID checks are handled securely by Stripe Identity. Super Trucker keeps the result, not a copy of your document.</T>
+        <T v="small">ID checks are handled securely by Stripe Identity. Tyrebiter keeps the result, not a copy of your document.</T>
         <LinkText title="Verify later" color={C.muted} style={{ alignSelf: "center" }} onPress={finish} />
       </>
     );

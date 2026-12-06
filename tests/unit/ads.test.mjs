@@ -40,7 +40,7 @@ ok('fit: a truck page never gets a billboard', boxFor('lot', 2000) === '728x90')
 ok('images: exactly the size, or exactly twice it', fitsSize('970x250', 970, 250) && fitsSize('970x250', 1940, 500) && !fitsSize('970x250', 1455, 375) && !fitsSize('300x250', 300, 251) && !fitsSize('728x90', 728, 728));
 ok('words: sizes as people write them', sizeText('728x90') === '728 × 90');
 ok('kinds', isSpot('rail') && !isSpot('sidebar') && isSize('300x250') && !isSize('320x50'));
-ok('labels: an ad says so; ours say they are ours; the empty card says what it is', AD_LABEL.paid === 'Advertisement' && AD_LABEL.ours === 'From Super Trucker' && AD_LABEL.ask === 'Ad space');
+ok('labels: an ad says so; ours say they are ours; the empty card says what it is', AD_LABEL.paid === 'Advertisement' && AD_LABEL.ours === 'From Tyrebiter' && AD_LABEL.ask === 'Ad space');
 ok('never run: tobacco and vaping (the law), gambling and competitors (our choice)', /Tobacco, e-cigarettes and vapes/.test(NEVER_RUN.join()) && /Gambling/.test(NEVER_RUN.join()) && /Other auction houses/.test(NEVER_RUN.join()));
 ok('checks: six, each a full sentence', AD_CHECKS.length === 6 && AD_CHECKS.every(([, t]) => t.length > 30 && /\.$/.test(t)) && /comparison rate/.test(AD_CHECKS.map(([, t]) => t).join()));
 

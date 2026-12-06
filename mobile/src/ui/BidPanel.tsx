@@ -377,7 +377,7 @@ function OfferBox({ lotId, current, decisionBy, lastOffer, needsSetup, onSent, f
         footer={<><Button title="Send offer" busy={busy} onPress={send} /><Button kind="soft" title="Cancel" onPress={() => setConfirm(false)} /></>}>
         <LineItem k="All-in if accepted" v={money(priceBreakdown(digits(amount), fees).total, true)} bold />
         <T v="muted">With the buyer's premium, GST and admin fee. If the seller accepts, it's binding and it's paid for the same way as a win.</T>
-        <T v="small">{consumerRights("outright", sellerType)}</T>
+        <T v="small">{consumerRights(isMarketLot({ fees }) ? "market" : "outright", sellerType)}</T>
       </Sheet>
     </Soft>
   );

@@ -60,7 +60,7 @@ async function directAlert(reason: string) {
   const to = process.env.HEALTH_ALERT_EMAIL;
   if (!to || Date.now() - lastDirect < 30 * 60_000) return;
   lastDirect = Date.now();
-  await sendEmail({ to, subject: "Super Trucker problem: the database isn't answering",
+  await sendEmail({ to, subject: "Tyrebiter problem: the database isn't answering",
     text: `The site's health check couldn't reach the database: ${reason}\n\nCheck status.supabase.com and your Supabase project. Site health: ${env.siteUrl}/admin/health`,
     html: `<p>The site's health check couldn't reach the database: ${reason.replace(/[<>&]/g, "")}</p><p>Check status.supabase.com and your Supabase project. <a href="${env.siteUrl}/admin/health">Site health</a></p>` }).catch(() => null);
 }

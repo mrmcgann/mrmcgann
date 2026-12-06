@@ -67,6 +67,9 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const { tab: asked, session: feeSession } = await searchParams;
   const tab = TABS.find(([k]) => k === asked)?.[0] || (count(["referred", "offers"]) ? "referred" : count(["live"]) ? "active" : count(["sold"]) ? "sold" : count(["draft", "scheduled"]) ? "pending" : "active");
   const lots = all.filter((l) => TABS.find(([k]) => k === tab)![2].includes(l.status));
+  // the marketplace: the seller's listing fees (their tax invoices)
+  const { data: feeRows } = market ? await supabase.from("listing_fees").select("id, lot_id, kind, status").eq("seller_id", user.id) : { data: [] };
+  const feeOf = (id: number) => ((feeRows || []) as { id: number; lot_id: number; kind: string; status: string }[]).find((f) => Number(f.lot_id) === id && f.kind === "fee");
   const { data: payouts } = await supabase.from("seller_payouts").select("id, lot_id, status, net_amount, hold_reason, paid_at, kind").eq("seller_id", user.id);
   const { data: vids } = lots.length ? await supabase.from("lot_videos").select("id, lot_id, title, status, review_note, created_at").in("lot_id", lots.map((l) => l.id)).neq("status", "removed").order("created_at") : { data: [] };
   const extra = await Promise.all(lots.map(async (l) => {
@@ -128,6 +131,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
               <div className="fact"><span className="k">{l.status === "live" ? (l.live_state === "waiting" ? "Offered about" : l.live_state === "open" ? "Selling" : "Ends") : "Reserve"}</span><span className="v">{l.status === "live" ? (l.live_state === "open" ? "Now" : dateTime(l.ends_at)) : l.has_reserve ? (l.reserve_met ? "Met" : "Not met") : "None"}</span></div>
             </div>
+            {market && feeOf(l.id) && <a className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${feeOf(l.id)!.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}`}>Listing fee tax invoice{feeOf(l.id)!.status === "refunded" ? " (refunded)" : ""} ›</a>}
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
             {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} />}
             {market && l.status === "passed" && (() => {

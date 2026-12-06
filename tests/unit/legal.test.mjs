@@ -93,7 +93,7 @@ ok('hold: released when the payment clears; taken just before it lapses if still
 ok('hold: kept only if the buyer doesn’t pay, half to the seller, never a fee as well; otherwise released or refunded in full', hd.includes('it’s the held amount or nothing, never both') && hd.includes('half of it goes to the seller')
   && hd.includes('we release the hold, or refund what we took to your card, in full') && /we pay you half of it/.test(JSON.stringify(SELLER_AGREEMENT)));
 ok('hold: payment by transfer only, the card only for the hold, no surcharge', hd.includes('We don’t take payment by card (your card is only for the hold), cash or cheque.') && hd.includes('There’s no surcharge or payment fee. You pay by PayID or bank transfer; your card is only for the hold') && !hd.includes('We don’t accept cards, cash or cheques'));
-ok('hold: the privacy policy says Stripe holds the card, and what we keep', hd.includes('Your card is held by Stripe, our payment provider, never by Super Trucker') && hd.includes('Stripe for your card and the holds on it') && !hd.includes('We don’t take cards.'));
+ok('hold: the privacy policy says Stripe holds the card, and what we keep', hd.includes('Your card is held by Stripe, our payment provider, never by Tyrebiter') && hd.includes('Stripe for your card and the holds on it') && !hd.includes('We don’t take cards.'));
 ok('hold: help answers why a card, paying, and not paying', ['Why do I need a card to bid?', 'How do I pay for a truck I win?', 'What if I don’t pay?'].every((q) => hd.includes(q)) && hd.includes('we take the amount held on your card, cancel the sale'));
 
 // Signing up the way Truck Dealers Australia does (18+, one registration, not bankrupt or insolvent, a card), plus the
@@ -125,13 +125,13 @@ ok('security: settings values are escaped in the Terms', !t1.includes('<img') &&
 const p1 = JSON.stringify(fillLegal(PRIVACY, { fees: {} }, { text: true }));
 ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}/.test(p1) && JSON.parse(p1).length === PRIVACY.filter(([t]) => !/^\[\[/.test(t)).length + 1);
 
-// Super Trucker: viewing by appointment, collecting it from the seller, and every sale going through us
+// Tyrebiter: viewing by appointment, collecting it from the seller, and every sale going through us
 {
   const t = JSON.stringify(fillLegal({ TERMS, HELP, PRIVACY, SELLER_AGREEMENT, WEBSITE_TERMS }, { selling: { pre_inspection_fee: 249 } }));
   const seller = JSON.stringify(SELLER_AGREEMENT), privacy = JSON.stringify(PRIVACY), web = JSON.stringify(WEBSITE_TERMS);
   ok('nothing of the depot way is left in any document', !/our depot|transport partner|to our depot|at the depot|the depot’s|No viewings|no viewings or test drives|buyers never visit/i.test(t), (t.match(/.{50}(our depot|transport partner|to our depot|at the depot|the depot’s|No viewings|no viewings or test drives|buyers never visit).{50}/i) || [''])[0]);
   ok('viewing: by appointment, for verified members, the address only on a booking', /in person, by appointment, where it’s kept/.test(terms) && /Viewings are for verified members/.test(terms) && /We agree a time with the owner and send you the address/.test(terms) && /No booking, no visit/.test(terms));
-  ok('viewing: looking and listening only; the yard is the owner’s workplace, and we are not there', /There’s no road test, and nothing is taken apart/.test(terms) && /Nobody from Super Trucker is there/.test(terms) && /follow the site’s rules/.test(terms));
+  ok('viewing: looking and listening only; the yard is the owner’s workplace, and we are not there', /There’s no road test, and nothing is taken apart/.test(terms) && /Nobody from Tyrebiter is there/.test(terms) && /follow the site’s rules/.test(terms));
   ok('viewing: what an owner says isn’t the listing; ask us to confirm it in writing', /What an owner tells you at a viewing isn’t part of the listing/.test(terms) && /ask us to confirm it in writing before the auction/.test(terms) && /if you tell a visitor something that isn’t in the listing, tell us too/.test(seller));
   ok('viewing: the listing says when an owner can’t host one', /Some owners can’t host viewings/.test(terms) && /If you can’t host viewings at all, tell us before it’s listed/.test(seller));
   ok('we list without visiting, and nothing says we inspect it to list it', /We list a vehicle without visiting it/.test(terms) && /We list your vehicle without visiting it/.test(seller) && !/we (walk around|inspect|photograph|visit) (it|the vehicle|every)/i.test(t));
@@ -143,7 +143,7 @@ ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}
   ok('introductions: the tail follows the setting in every document', t.includes('within 90 days after') && JSON.stringify(fillLegal({ TERMS, SELLER_AGREEMENT }, { auction: { exclusivity_days: 60 } })).includes('For 60 days after your appointment ends, however it ends') && legalValues({}).EXCLUSIVITY_DAYS === '90');
   ok('the address: suburb on the listing, street only for a booked viewing or a confirmed collection (every document)', /The street address isn’t published/.test(terms) && /it shows your suburb, not your street/.test(seller)
     && /only to a verified member whose viewing we’ve booked and to the buyer whose collection time is confirmed/.test(privacy) && /We tell the owner the name of whoever is coming/.test(privacy) && /We never give either side the other’s phone, email or home address/.test(privacy));
-  ok('website terms: an address is for its viewing or sale only; no sales around us', /for anything other than the viewing or sale they were given for/.test(web) && /don’t arrange to buy or sell a vehicle listed with us outside Super Trucker to avoid our fees/.test(web));
+  ok('website terms: an address is for its viewing or sale only; no sales around us', /for anything other than the viewing or sale they were given for/.test(web) && /don’t arrange to buy or sell a vehicle listed with us outside Tyrebiter to avoid our fees/.test(web));
   const one = JSON.stringify(fillLegal({ TERMS, HELP, SELLER_AGREEMENT }, { fees: { premium_rate: 0.06, premium_rate_high: 0, premium_tier: 0, premium_min: 140, admin_fee: 0 } }));
   ok('fees: one rate with its floor, GST on the premium, and nothing for transport or admin', one.includes('A buyer’s premium of 6% of the price (at least $140), plus GST on the premium. No surcharge, payment fee or transport charge.') && /Nothing is added for transport/.test(terms)
     && one.includes('There’s no admin or documentation fee.') && !/admin fee of \$0|Admin fee: \$0/.test(one) && !one.includes('whole winning bid'));
@@ -156,7 +156,7 @@ ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}
     && /The seller hands over the vehicle only when the release code works/.test(terms) && /The vehicle is handed over only once the buyer has paid us in full/.test(seller));
   ok('handover: check it first; the code is the sign-off; something wrong means no code and a full refund', /check the vehicle against the listing before you give the release code/.test(terms) && /The code is your sign-off/.test(terms)
     && /don’t give the code: call us from the yard. You choose: go ahead, or cancel the sale for a full refund/.test(terms) && /If the code doesn’t work, don’t hand it over: call us/.test(seller));
-  ok('handover: nobody pays the seller, and the seller takes money from nobody', /Never pay the seller anything/.test(terms) && /Never accept money from anyone for it/.test(seller) && /Pay Super Trucker only, never the seller/.test(terms));
+  ok('handover: nobody pays the seller, and the seller takes money from nobody', /Never pay the seller anything/.test(terms) && /Never accept money from anyone for it/.test(seller) && /Pay Tyrebiter only, never the seller/.test(terms));
   ok('risk: with the seller until the handover; the money in trust is the buyer’s protection', /Until then the vehicle is in the seller’s hands and at the seller’s risk/.test(terms) && /We never have the vehicle/.test(terms)
     && /we hold your money in trust until the handover is done and your claim window has closed/.test(terms) && /The vehicle stays at your risk, and insured by you, until the handover is recorded/.test(seller));
   ok('unregistered: leaves on a carrier or float, or under a permit number recorded at the handover (both documents)', /whose number the seller records on the handover page before the keys change hands/.test(terms) && /an offence by whoever permits it as well as whoever drives it/.test(terms)
@@ -188,7 +188,7 @@ ok('security: plain-text copy is filled as typed and still valid', !/\{\{\w+\}\}
   ok('settled: selling for an owner the listing doesn’t name, and what we answer for', /the law allows an agent to contract for an owner it doesn’t name/.test(terms) && /If the owner doesn’t complete a sale through no fault of yours, we refund everything you paid/.test(terms) && /where a state’s law puts the owner’s name on your sale paperwork \(Queensland does\)/.test(terms));
   ok('settled: money is held in our trust account (both documents)', /paid into our trust account and held there for the seller/.test(terms) && /Sale money is held in our trust account for you/.test(seller) && /Agents Financial Administration Act 2014/.test(seller));
   ok('settled: GST through Subdivision 153-B', /Subdivision 153-B of the GST Act applies to the sale/.test(seller) && /we issue the buyer’s tax invoice in our name/.test(seller));
-  ok('settled: the appointment on Queensland’s Form 9, 90 days, either side may end it on 30 days’ written notice (s 82(1)(i))', /Annexure A to your appointment of Super Trucker on Queensland’s approved form \(Form 9, under the Motor Dealers and Chattel Auctioneers Act 2014\)/.test(seller)
+  ok('settled: the appointment on Queensland’s Form 9, 90 days, either side may end it on 30 days’ written notice (s 82(1)(i))', /Annexure A to your appointment of Tyrebiter on Queensland’s approved form \(Form 9, under the Motor Dealers and Chattel Auctioneers Act 2014\)/.test(seller)
     && /consignment appointment the motor dealer law requires/.test(seller) && /It’s a single appointment for 90 days from the day you sign/.test(seller) && /Either of us can end it sooner by giving the other at least 30 days’ written notice/.test(seller)
     && /countersigns it, and we email you a signed copy before we act on it/.test(seller));
   ok('settled: ending with notice is free and waits 30 days; withdrawing after listing ends it at once with the fee', /<b>Ending it with notice\.<\/b> Either of us can end your appointment by giving the other at least 30 days’ written notice, as Part 4 of your appointment says, with no fee/.test(seller)
@@ -273,7 +273,7 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
   ok('no "[LAWYER ...]" placeholders: every position is settled and in docs/legal-basis.md', found.length === 0, found.join(', '));
   const reg = fs.readFileSync(path.join(root, 'docs/legal-basis.md'), 'utf8');
   ok('register: the comparison rate warning is prescribed, with its regulation', /reg 99 \("Warnings about comparison rate"\)/.test(reg) && /National Consumer Credit Protection Regulations 2010/.test(reg));
-  ok('register: the Super Trucker positions are recorded with their sources', /## 15\. Trucks are never sold after the auction/.test(reg) && /Australian Consumer Law s 3\(1\)/.test(reg)
+  ok('register: the Tyrebiter positions are recorded with their sources', /## 15\. Trucks are never sold after the auction/.test(reg) && /Australian Consumer Law s 3\(1\)/.test(reg)
     && /## 16\. Viewings and introductions/.test(reg) && /Paciocco v Australia and New Zealand Banking Group Ltd \[2016\] HCA 28/.test(reg)
     && /Motor Dealers and Repairers Act 2013 \(NSW\) ss 55-59/.test(reg) && /Motor Dealers and Repairers Regulation 2025 \(NSW\) cl 55/.test(reg)
     && /Motor Vehicle Dealers \(Prescribed Vehicles\) Regulations 1974 \(WA\) r 3/.test(reg) && /Auction Sales Act 1973/.test(reg)
@@ -293,7 +293,7 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
     && /APP 6\.2\(a\)/.test(reg) && /Corporations\s+Act 2001 s 113\(1\)/.test(reg) && /`creator_claim`/.test(reg) && /`admin_creator_pay`/.test(reg));
   const pv = JSON.stringify(PRIVACY), hp = JSON.stringify(HELP);
   ok("privacy: creator links explained, and a creator never gets the buyer's name", /Creator links/.test(pv) && /never your name, contact details or anything else about you/.test(pv));
-  ok("help: creators are paid, their posts are ads, and it doesn't change what you pay", /Do creators get paid to post about Super Trucker\?/.test(hp) && /marked as ads/.test(hp) && /doesn’t change what you pay/.test(hp));
+  ok("help: creators are paid, their posts are ads, and it doesn't change what you pay", /Do creators get paid to post about Tyrebiter\?/.test(hp) && /marked as ads/.test(hp) && /doesn’t change what you pay/.test(hp));
   ok('register: advertising we place ourselves, with its sources (section 24)', /## 24\. Advertising we place ourselves/.test(reg)
     && /AANA Code of Ethics cl 2\.7/.test(reg) && /Google Inc v ACCC \[2013\] HCA 1/.test(reg) && /ACL s 209/.test(reg)
     && /Public Health \(Tobacco and Other Products\) Act 2023 \(Cth\) Part 2\.2/.test(reg) && /`admin_ad_save`/.test(reg) && /`adFreePath`/.test(reg)
@@ -302,8 +302,8 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
     && /They set no cookies, load nothing from anyone else and don’t follow you around the web/.test(pv) && /give the advertiser those totals and nothing else: never your name/.test(pv)
     && /We don’t put ads in the live auction room/.test(pv));
   ok('privacy: we still say we use no advertising cookies, and it\'s still true', /We don’t use advertising cookies or sell this information/.test(pv) && !/Google, use cookies|googlesyndication|AdSense/.test(pv));
-  ok('website terms: ads are marked, the advertiser is responsible, not a recommendation', /Ads on Super Trucker are marked “Advertisement”/.test(JSON.stringify(WEBSITE_TERMS)) && /isn’t a recommendation from us/.test(JSON.stringify(WEBSITE_TERMS)));
-  ok('help: how to advertise, and what we don\'t run', /Can I advertise on Super Trucker\?/.test(hp) && /we don’t run ads for gambling, tobacco or vaping, or other auction houses/.test(hp));
+  ok('website terms: ads are marked, the advertiser is responsible, not a recommendation', /Ads on Tyrebiter are marked “Advertisement”/.test(JSON.stringify(WEBSITE_TERMS)) && /isn’t a recommendation from us/.test(JSON.stringify(WEBSITE_TERMS)));
+  ok('help: how to advertise, and what we don\'t run', /Can I advertise on Tyrebiter\?/.test(hp) && /we don’t run ads for gambling, tobacco or vaping, or other auction houses/.test(hp));
   ok('the comparison rate warning is the prescribed words, unchanged', COMPARISON_WARNING === 'WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.');
 }
 

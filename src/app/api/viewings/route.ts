@@ -13,8 +13,9 @@ export async function GET(req: Request) {
   const lotId = Number(new URL(req.url).searchParams.get("lot"));
   const db = await supabaseServer();
   const user = await currentUser(db);
-  const { data: days } = await db.rpc("exclusivity_days");
-  const ack = viewingAck(Number(days) || 90);
+  // the words the database stores on the booking (viewing_ack_text(): the marketplace's, or the agent model's)
+  const [{ data: days }, { data: dbAck }] = await Promise.all([db.rpc("exclusivity_days"), db.rpc("viewing_ack_text")]);
+  const ack = typeof dbAck === "string" && dbAck ? dbAck : viewingAck(Number(days) || 90);
   if (!user) return json({ signedIn: false, viewings: [], ack });
   const [{ data: me }, { data: rows }] = await Promise.all([
     db.rpc("me"),

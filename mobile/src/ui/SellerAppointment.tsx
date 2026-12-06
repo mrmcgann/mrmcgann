@@ -35,7 +35,7 @@ export function SellerAppointment({ lotId, view, canEnd, onChange }: { lotId: nu
   return (
     <View style={{ gap: 6 }} testID="seller-appointment">
       <T v="body">
-        <T v="strong">Your appointment of Super Trucker. </T>
+        <T v="strong">Your appointment of Tyrebiter. </T>
         {!view.countersigned_at ? `You signed it on ${dateLong(view.signed_at)}. We'll countersign it and email you a signed copy.` : `Signed by you on ${dateLong(view.signed_at)} and by us on ${dateLong(view.countersigned_at)}.`}{" "}
         {ended ? `It ended on ${dateLong(view.ends_at)}.` : view.notice_at ? `It ends on ${dateLong(view.ends_at)}: ${view.notice_by === "us" ? "we" : "you"} gave notice on ${dateLong(view.notice_at)}.` : view.ends_at ? `It runs until ${dateLong(view.ends_at)}.` : ""}
       </T>
@@ -46,7 +46,7 @@ export function SellerAppointment({ lotId, view, canEnd, onChange }: { lotId: nu
       {open ? (
         <Notice style={{ gap: 10 }}>
           <Check checked={sure} onChange={setSure} testID="seller-appointment-sure">
-            <T v="body">I give Super Trucker written notice to end my appointment. It ends {NOTICE_DAYS} days from today, on {noticeEnd}, and carries on as agreed until then: if it's in an auction before that, it can still sell. To end it sooner, call us (section 8 of your agreement).</T>
+            <T v="body">I give Tyrebiter written notice to end my appointment. It ends {NOTICE_DAYS} days from today, on {noticeEnd}, and carries on as agreed until then: if it's in an auction before that, it can still sell. To end it sooner, call us (section 8 of your agreement).</T>
           </Check>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button small kind="dark" title="Give notice" busy={busy} disabled={!sure} onPress={give} />

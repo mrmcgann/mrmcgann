@@ -1,6 +1,6 @@
 import type { Appointment } from "@/lib/appointment";
 
-// The seller's appointment of Super Trucker (Queensland's Form 9), part by part, in the form's order: the agreement
+// The seller's appointment of Tyrebiter (Queensland's Form 9), part by part, in the form's order: the agreement
 // page previews it, the seller dashboard and the staff page show what was signed. Plain text only (no HTML from data).
 export function Form9View({ a }: { a: Appointment }) {
   return (

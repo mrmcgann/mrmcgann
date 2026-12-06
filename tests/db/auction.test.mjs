@@ -2331,7 +2331,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('ADM', `select admin_viewing('${VW}', 'confirm', now() + interval '2 days', null, 'Gate 3 on the service road.')`); ok('viewing: staff confirm the time agreed with the owner', !r.error, r.error);
   r = await as('service', `select body from notifications where user_id = '${U.A}' and title like 'Viewing booked:%' order by created_at desc limit 1`);
   ok('viewing: the member gets the address, the owner\'s notes and the rules, only now', /12 Sample Street, Rocklea QLD 4106/.test(r.rows?.[0]?.body || '') && r.rows[0].body.includes(VREF) && /Ask for Dave/.test(r.rows[0].body)
-    && /no road test/.test(r.rows[0].body) && /every sale goes through Super Trucker/.test(r.rows[0].body) && /Gate 3/.test(r.rows[0].body), r.rows?.[0]?.body);
+    && /no road test/.test(r.rows[0].body) && /every sale goes through Tyrebiter/.test(r.rows[0].body) && /Gate 3/.test(r.rows[0].body), r.rows?.[0]?.body);
   ok('viewing: the time is on the truck\'s own clock, named', /\(Queensland time\) at 12 Sample Street/.test(r.rows?.[0]?.body || ''), r.rows?.[0]?.body);
   r = await as('service', `select local_when('2026-12-01 02:00+00', 'WA') wa, local_when('2026-11-30 23:00+00', 'NSW') nsw, local_when('2026-12-01 00:00+00', 'QLD') qld`);
   ok('viewing times: Perth two hours behind, Sydney an hour ahead in summer, each named', r.rows?.[0]?.wa === 'Tuesday 1 December, 10:00 am (Perth time)' && r.rows[0].nsw === 'Tuesday 1 December, 10:00 am (Sydney time)' && r.rows[0].qld === 'Tuesday 1 December, 10:00 am (Queensland time)', JSON.stringify(r.rows || r.error));

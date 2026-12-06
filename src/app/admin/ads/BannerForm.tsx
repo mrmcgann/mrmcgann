@@ -63,7 +63,7 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
         <button type="button" className={f.kind === "paid" ? "on" : ""} onClick={() => set("kind", "paid")}>A paid ad</button>
         <button type="button" className={f.kind === "ours" ? "on" : ""} onClick={() => set("kind", "ours")}>One of ours</button>
       </div>
-      <p className="hint" style={{ margin: 0 }}>{f.kind === "paid" ? "Shown as “Advertisement”. Paid ads come first: while one is running in a spot, ours don't show there." : "Shown as “From Super Trucker”, in spots no paid ad has. It's our own statement, so every rule our pages follow applies (all-in prices, our fees as the Terms say)."}</p>
+      <p className="hint" style={{ margin: 0 }}>{f.kind === "paid" ? "Shown as “Advertisement”. Paid ads come first: while one is running in a spot, ours don't show there." : "Shown as “From Tyrebiter”, in spots no paid ad has. It's our own statement, so every rule our pages follow applies (all-in prices, our fees as the Terms say)."}</p>
       <div className="grid2">
         <label className="field"><span>Name (only staff see it)</span><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Kenworth DAF Brisbane, December" /></label>
         {f.kind === "paid" ? <label className="field"><span>Advertiser</span><input className="input" value={f.advertiser} onChange={(e) => set("advertiser", e.target.value)} placeholder="Business name" /></label> : <span />}

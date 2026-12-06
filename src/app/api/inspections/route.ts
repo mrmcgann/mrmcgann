@@ -17,7 +17,9 @@ export async function GET(req: Request) {
   const settings = await getSettingsCached();
   const selling = (settings?.selling || {}) as { mechanic?: unknown; mechanic_fee?: unknown };
   const fee = mechanicFee(selling), on = mechanicOn(selling);
-  const base = { on, fee, ack: inspectionAck(fee) };
+  // the words the database stores on the booking (inspection_ack_text(): the marketplace's, or the agent model's)
+  const { data: dbAck } = await db.rpc("inspection_ack_text", { p_fee: fee });
+  const base = { on, fee, ack: typeof dbAck === "string" && dbAck ? dbAck : inspectionAck(fee) };
   const user = await currentUser(db);
   if (!user) return json({ ...base, signedIn: false, inspections: [] });
   const [{ data: me }, { data: rows }] = await Promise.all([

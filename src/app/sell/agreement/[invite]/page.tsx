@@ -45,7 +45,7 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
       <Link className="btn btn-soft" href="/sell/dashboard">Go to your seller dashboard</Link></Shell>;
   }
   if (v.signed && v.seller_id === user?.id) {
-    return <Shell title={v.title} noun={noun}><div className="notice ok" data-testid="agreement-signed">You&apos;ve signed your appointment of Super Trucker. We&apos;ll countersign it and email you a signed copy, check your papers, and let you know when the auction goes live.</div><Link className="btn btn-blue" href="/sell/dashboard">Go to your seller dashboard</Link></Shell>;
+    return <Shell title={v.title} noun={noun}><div className="notice ok" data-testid="agreement-signed">You&apos;ve signed your appointment of Tyrebiter. We&apos;ll countersign it and email you a signed copy, check your papers, and let you know when the auction goes live.</div><Link className="btn btn-blue" href="/sell/dashboard">Go to your seller dashboard</Link></Shell>;
   }
 
   const steps: [boolean, string, string][] = user ? [
@@ -72,7 +72,7 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
       {!user ? (
         <div className="soft">
           <b>First, create your free account (or sign in).</b>
-          <span className="muted">We verify every seller&apos;s identity, just like every bidder. It keeps scammers off Super Trucker.</span>
+          <span className="muted">We verify every seller&apos;s identity, just like every bidder. It keeps scammers off Tyrebiter.</span>
           <div className="pill-row"><Link className="btn btn-blue" href={`/join?seller=1&next=${encodeURIComponent(here)}`}>Create account</Link><Link className="btn btn-soft" href={`/signin?next=${encodeURIComponent(here)}`}>Sign in</Link></div>
         </div>
       ) : !ready ? (
@@ -116,9 +116,9 @@ function Shell({ title, noun = "vehicle", market = false, children }: { title?: 
   );
   return (
     <div className="wrap" style={{ maxWidth: 860, padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 22 }}>
-      <span className="eyebrow" style={{ color: "var(--grape)" }}>Selling with Super Trucker{title ? ` · ${title}` : ""}</span>
+      <span className="eyebrow" style={{ color: "var(--grape)" }}>Selling with Tyrebiter{title ? ` · ${title}` : ""}</span>
       <h1 className="d2" style={{ fontSize: "clamp(38px,6vw,64px)" }}>Your seller agreement.</h1>
-      <p className="lede" style={{ margin: 0 }}>Tell us about the {noun} honestly, confirm you own it, tell us where to send the money, and sign your appointment of Super Trucker to sell it. It takes about ten minutes.</p>
+      <p className="lede" style={{ margin: 0 }}>Tell us about the {noun} honestly, confirm you own it, tell us where to send the money, and sign your appointment of Tyrebiter to sell it. It takes about ten minutes.</p>
       {children}
     </div>
   );

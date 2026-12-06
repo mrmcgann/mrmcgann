@@ -33,7 +33,7 @@ ok('fees line: an admin fee only when there is one', feesLine(0, 99) === 'Premiu
 const reg = collectLine({ suburb: 'Eagle Farm', state: 'QLD', registration: 'registered', collect_from: 'depot' }, 250);
 ok('collect line: our depot, the transport in the premium', reg.includes('our depot in Eagle Farm, QLD') && reg.includes("the $250 transport is in the buyer's premium") && reg.includes('registration is in your name'), reg);
 ok('collect line: unregistered', /certificate of sale is done/.test(collectLine({ suburb: 'Wetherill Park', state: 'NSW', registration: 'unregistered', collect_from: 'depot' })));
-// Super Trucker: collected from where it's kept, the default for anything without a mode
+// Tyrebiter: collected from where it's kept, the default for anything without a mode
 const fromSeller = collectLine({ suburb: 'Wetherill Park', state: 'NSW', registration: 'registered', collect_from: 'seller' });
 ok('collect line: from the seller, the address and code once the time is agreed', /^Collect it from the seller in Wetherill Park, NSW once it's paid for/.test(fromSeller) && /send you the address and your release code/.test(fromSeller) && !/depot|transport partner/.test(fromSeller), fromSeller);
 ok('collect line: from the seller, unregistered leaves on a carrier or under a permit', /carrier, a float or trailer, or with a permit/.test(collectLine({ suburb: 'Dubbo', state: 'NSW', registration: 'unregistered', collect_from: 'seller' })));
@@ -60,14 +60,14 @@ ok('errors: the transport is fixed once bidding opens', /can't change once biddi
 ok('errors: a step out of order reads as a sentence', transportError('ERROR: transport_step:mark it picked up first') === 'Mark it picked up first.');
 ok('errors: others are left alone', transportError('something else') === null);
 
-// Checking a vehicle: by appointment where it's kept (Super Trucker), or without seeing it (the depot way)
+// Checking a vehicle: by appointment where it's kept (Tyrebiter), or without seeing it (the depot way)
 ok('check it (view): five ways, inspect it yourself first, then our mechanic, and nothing says we looked at it to list it', CHECK_IT_VIEW.length === 5 && /Inspect it yourself/.test(CHECK_IT_VIEW[0][0]) && /Book a time/.test(CHECK_IT_VIEW[0][1])
   && /mobile mechanic/.test(CHECK_IT_VIEW[1][0]) && /every bidder/.test(CHECK_IT_VIEW[1][1]) && CHECK_IT_VIEW.every(([t, d]) => !/we (inspect|walk around|photograph|visit)|our (inspector|staff) (inspect|look)/i.test(t + d))
   && /no road test/.test(CHECK_IT_VIEW[0][1]) && /made without visiting/.test(CHECK_IT_VIEW[3][1]));
 ok('check it: by the listing’s mode, no viewing step when the owner can’t host one, no mechanic when it isn’t booking', checkIt({ collect_from: 'seller', in_person_viewing: true }) === CHECK_IT_VIEW && checkIt({ collect_from: 'seller', in_person_viewing: false }).length === 4
   && checkIt({ collect_from: 'depot' }) === CHECK_IT && checkIt({ collect_from: 'seller' }, { mechanic: false }).length === 4 && checkIt({ collect_from: 'seller' }, { mechanic: false }).every(([t]) => !/mechanic/i.test(t)));
 ok('check it (depot): we never claim to inspect it ourselves', CHECK_IT.every(([t, d]) => !/we (walk around|inspect)/i.test(t + d)));
-ok('ack: inspect it yourself or our mechanic, a guide only, collected from where it is kept', /inspect it myself by appointment or book Super Trucker's mobile mechanic/.test(ACK_CHECK_VIEW) && /guide only/.test(ACK_CHECK_VIEW) && /collect it from where it's kept/.test(ACK_CHECK_VIEW) && ackCheck({ collect_from: 'seller' }) === ACK_CHECK_VIEW && ackCheck({ collect_from: 'depot' }) === ACK_CHECK);
+ok('ack: inspect it yourself or our mechanic, a guide only, collected from where it is kept', /inspect it myself by appointment or book Tyrebiter's mobile mechanic/.test(ACK_CHECK_VIEW) && /guide only/.test(ACK_CHECK_VIEW) && /collect it from where it's kept/.test(ACK_CHECK_VIEW) && ackCheck({ collect_from: 'seller' }) === ACK_CHECK_VIEW && ackCheck({ collect_from: 'depot' }) === ACK_CHECK);
 ok('errors: where it is collected from is fixed once bidding opens', /can't change once bidding has opened/.test(transportError('ERROR: collect_locked') || ''));
 ok('ack: no viewing, a guide only, our mechanic at their cost, collected from our depot', /can't view it/.test(ACK_CHECK) && /guide only/.test(ACK_CHECK) && /mobile mechanic/.test(ACK_CHECK) && /at my cost/.test(ACK_CHECK) && /depot/.test(ACK_CHECK));
 ok('check it: four ways, none of them a visit', CHECK_IT.length === 4 && CHECK_IT.every(([t, d]) => !/viewing|visit the seller|test drive/i.test(t + d)));

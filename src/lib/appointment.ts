@@ -1,4 +1,4 @@
-// The seller's appointment of Super Trucker on Queensland's approved form: Form 9, "Appointment of motor dealer or
+// The seller's appointment of Tyrebiter on Queensland's approved form: Form 9, "Appointment of motor dealer or
 // chattel auctioneer" (Motor Dealers and Chattel Auctioneers Act 2014, ss 81-84). A consignment appointment must be in
 // writing, in the approved form, with a prominent statement that the client should get independent legal advice,
 // signed and dated by the client and by us, and a copy given to the client straight after; otherwise it's
@@ -17,7 +17,7 @@ export const LEGAL_ADVICE_WARNING = "THE CLIENT IS ADVISED TO SEEK INDEPENDENT L
 export const TERMINATION_TEXT = "This appointment may be revoked by either party giving the other party at least 30 days written notice of the revocation, unless the parties agree in writing to an earlier day for the appointment to end.";
 export const FORM9_PURPOSE = "This form enables the client to appoint a motor dealer or chattel auctioneer for the sale or auction of vehicles or goods. It must be completed, and a signed copy given to the client, before the sale. Failing to do so may result in a penalty and the loss of commission.";
 export const FORM9_UNCLEAR = "If you are unclear about any part of this form or the fees, don't sign it: seek legal advice. More information: the Office of Fair Trading, www.qld.gov.au/fairtrading, 13 QGOV (13 74 68).";
-export const FORM9_END = "This is the end of the approved form. Annexure A, the Super Trucker Seller Agency Agreement, forms part of this appointment.";
+export const FORM9_END = "This is the end of the approved form. Annexure A, the Tyrebiter Seller Agency Agreement, forms part of this appointment.";
 export const ASSIGN_CLAUSE = "The client agrees that the licensee may, at any stage, assign this appointment to another licensee without changing its terms.";
 export const ASSIGN_NOTE = "If the client agrees, the licensee must give the client at least 14 days' written notice before the assignment, saying who it's assigned to, that the terms don't change, that the client may agree or disagree, and the day it takes effect.";
 
@@ -144,7 +144,7 @@ export function buildAppointment(i: AppointmentInput): Appointment {
       ] },
     { id: "p5", title: "Part 5—Performance of service/s", note: "Instructions, conditions or restrictions on how the service is performed.",
       items: [
-        text(`Instructions/conditions: Annexure A, the Super Trucker Seller Agency Agreement (${i.agreementVersion}), which forms part of this appointment.`),
+        text(`Instructions/conditions: Annexure A, the Tyrebiter Seller Agency Agreement (${i.agreementVersion}), which forms part of this appointment.`),
         text("In short: we sell the vehicle as the client's agent in a live online auction, under the hammer, conducted by a licensed chattel auctioneer we employ. We list it from the client's photos, video and papers (we don't visit it). Verified buyers view it at the client's address by appointment, and the buyer collects it from the client once they've paid us in full. We hold the sale money in our trust account and pay the client after the handover and the buyer's claim window."),
       ] },
     { id: "p6", title: "Part 6—Commission", note: "To the client: commission is negotiable. You pay GST on any commission charged. Know when commission is payable: it can be before a sale fully completes.",

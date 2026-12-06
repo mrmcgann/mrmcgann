@@ -80,13 +80,13 @@ export function consumerRights(path: SalePath, seller: SellerType | null | undef
     return "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid. If it isn't as described, you can still make a claim against the seller.";
   }
   if (path === "auction") {
-    return "Sold by auction, with Super Trucker acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description don't apply to auction sales. " + misdescribed;
+    return "Sold by auction, with Tyrebiter acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description don't apply to auction sales. " + misdescribed;
   }
   if (path === "after") {
     if (seller === "business") {
-      return "Bought after the auction (not at auction) from a business seller, with Super Trucker acting as the seller's agent, so the consumer guarantees under the Australian Consumer Law, including acceptable quality, may apply as well as our claims process. " + misdescribed;
+      return "Bought after the auction (not at auction) from a business seller, with Tyrebiter acting as the seller's agent, so the consumer guarantees under the Australian Consumer Law, including acceptable quality, may apply as well as our claims process. " + misdescribed;
     }
-    return "Bought after the auction (not at auction) from a private seller, with Super Trucker acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description apply to sales in trade or commerce, so they may not apply to a private owner's sale; any that does apply can't be excluded. " + misdescribed;
+    return "Bought after the auction (not at auction) from a private seller, with Tyrebiter acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description apply to sales in trade or commerce, so they may not apply to a private owner's sale; any that does apply can't be excluded. " + misdescribed;
   }
   if (seller === "business") {
     return "Bought outright (not at auction) from a business seller, so the consumer guarantees under the Australian Consumer Law, including acceptable quality, may apply as well as our claims process. " + misdescribed;

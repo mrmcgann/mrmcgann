@@ -1,5 +1,5 @@
 
-/* Super Trucker demo site — single light look by design (bright white + flavour colours) */
+/* Tyrebiter demo site — single light look by design (bright white + flavour colours) */
 :root{
   --bg:#FFFFFF; --panel:#F5F5F7; --panel2:#EDEDF0; --line:#E3E3E8;
   --ink:#1D1D1F; --ink2:#424245; --muted:#6E6E73;
@@ -1201,7 +1201,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .hero .nextsale .dot{width:10px;height:10px;border-radius:5px;background:var(--tangerine);flex:none}
 .hero .nextsale .go{font-weight:700;color:var(--blue)}
 .hero .nextsale:hover .go{color:var(--blue-ink)}
-/* Form 9: the seller's appointment of Super Trucker (agreement page, seller dashboard, staff page) */
+/* Form 9: the seller's appointment of Tyrebiter (agreement page, seller dashboard, staff page) */
 .f9-warn{margin:0;border:2px solid var(--ink);border-radius:16px;padding:14px 18px;font-weight:800;font-size:16px;line-height:1.4;background:#FFFFFF;letter-spacing:.01em}
 .f9-facts{display:flex;flex-direction:column;gap:10px;margin:0;font-size:15px;line-height:1.5}
 .f9-facts .f9-fact{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px}

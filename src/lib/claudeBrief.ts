@@ -55,7 +55,7 @@ export function issueTitle(task: string, e?: ErrorInfo | null, c?: CheckInfo | n
 export function issueBody(o: { task: string; error?: ErrorInfo | null; check?: CheckInfo | null; fixId: number; siteUrl: string; publicRepo?: boolean }): string {
   const facts = [o.error ? errorFacts(o.error, o.publicRepo) : "", o.check ? checkFacts(o.check, o.publicRepo) : ""].filter(Boolean).join("\n\n");
   return [
-    "@claude please fix this problem on the live Super Trucker site.",
+    "@claude please fix this problem on the live Tyrebiter site.",
     "",
     "## What to do",
     asData(o.task, 6000),

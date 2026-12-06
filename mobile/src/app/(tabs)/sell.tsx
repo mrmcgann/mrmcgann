@@ -98,14 +98,14 @@ export default function Sell() {
 
   const intro = (
     <View style={{ gap: 14 }}>
-      <T v="eyebrow" style={{ color: C.grape }}>Sell with Super Trucker</T>
+      <T v="eyebrow" style={{ color: C.grape }}>Sell with Tyrebiter</T>
       <Text style={s.hero}>Sold properly.{"\n"}<Text style={{ fontFamily: F.serif, color: C.grape }}>From your yard.</Text></Text>
       <T v="muted" style={{ fontSize: 17, lineHeight: 24 }}>Send us your phone photos and a short video. We check them and the papers, then auction your truck live. Verified buyers view it at your place by appointment, and the buyer collects it from you once they've paid us in full.</T>
       <View style={s.band}><CarArt type="truck" width={240} /></View>
       <Button testID="sell-start" title={`Sell your ${noun}`} onPress={() => router.push("/appraisal")} />
       {[["1", "Type your plate", "We fill in the details from the plate. Add the kilometres and anything we should know, and we call with a price guide and a suggested reserve.", C.tangerine], ["2", "Your photos and video", "Phone photos and a short walkaround video (we tell you what to film). We check them and the papers from here.", C.sun],
         ["3", "Live auction", "Offered by our auctioneer to registered buyers nationwide, with an estimate on the listing. You can lower your reserve until the hammer falls.", C.lime], ["4", "Viewings by appointment", "We agree every visit with you first and tell you who's coming. Looking and listening only, no road test. Every sale goes through us.", C.sky],
-        ["5", "Handover and settlement", "The buyer pays Super Trucker in full, then collects it from you with a release code at a time we agree with you. You're paid once their claim window closes.", C.grape]].map(([n, h, b, c]) => (
+        ["5", "Handover and settlement", "The buyer pays Tyrebiter in full, then collects it from you with a release code at a time we agree with you. You're paid once their claim window closes.", C.grape]].map(([n, h, b, c]) => (
         <View key={n} style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
           <View style={[s.dot, { backgroundColor: c }]}><Text style={[s.dotText, n === "5" && { color: "#FFFFFF" }]}>{n}</Text></View>
           <View style={{ flex: 1 }}><T v="title">{h}</T><T v="muted">{b}</T></View>

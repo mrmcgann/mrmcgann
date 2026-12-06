@@ -22,7 +22,7 @@ export function auctionConditions(o: { payMode: PayMode; payDays?: number }): Co
   const days = o.payDays ?? 3;
   return [
     { head: "We sell for the owner.", terms: "t-agent",
-      text: "Super Trucker sells each vehicle as its owner's agent, in an auction run by our licensed auctioneer. Your contract is with the owner, on our Terms of Sale. Every sale goes through us: if you buy a vehicle we introduced you to from its owner some other way, you owe us our buyer's premium." },
+      text: "Tyrebiter sells each vehicle as its owner's agent, in an auction run by our licensed auctioneer. Your contract is with the owner, on our Terms of Sale. Every sale goes through us: if you buy a vehicle we introduced you to from its owner some other way, you owe us our buyer's premium." },
     { head: "As is, where is.", terms: "t-asis",
       text: "Every vehicle is sold in its condition when the hammer falls, with any faults that aren't described. Condition reports, grades and estimates are a guide only. There's no cooling-off period for a sale by auction." },
     { head: "We list it without visiting it.", terms: "t-condition",

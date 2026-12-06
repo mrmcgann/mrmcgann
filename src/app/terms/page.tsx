@@ -5,7 +5,7 @@ import { getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { MARKET_TERMS, MARKET_TERMS_VERSION_LABEL, marketLegal } from "@/content/marketplace";
 
-export const metadata: Metadata = { title: "Terms of sale", description: "The Terms of sale for buying at Super Trucker in plain English: bidding, fees, payment, collection, claims and your consumer rights.", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = { title: "Terms of sale", description: "The Terms of sale for buying at Tyrebiter in plain English: bidding, fees, payment, collection, claims and your consumer rights.", alternates: { canonical: "/terms" } };
 
 export default async function Terms() {
   const settings = await getSettingsCached();
@@ -15,11 +15,11 @@ export default async function Terms() {
   return (
     <div className="wrap">
       <div className="center hero" style={{ paddingBottom: 0 }}>
-        <span className="eyebrow" style={{ color: "var(--grape)" }}>{market ? "Buying and selling on Tyrebiter" : "Buying with Super Trucker"}</span>
+        <span className="eyebrow" style={{ color: "var(--grape)" }}>{market ? "Buying and selling on Tyrebiter" : "Buying with Tyrebiter"}</span>
         <h1 className="d2">{market ? "Marketplace terms." : "Terms of sale."}</h1>
         <p className="lede">Plain English, because you should know exactly what you&apos;re agreeing to before you bid.</p>
       </div>
-      <div className="notice" style={{ margin: "32px auto 0", maxWidth: 880 }}>{market ? MARKET_TERMS_VERSION_LABEL : TERMS_VERSION_LABEL}. Draft for review. Items in [brackets] need Super Trucker&apos;s details, and the whole document should be checked by an Australian lawyer before launch.</div>
+      <div className="notice" style={{ margin: "32px auto 0", maxWidth: 880 }}>{market ? MARKET_TERMS_VERSION_LABEL : TERMS_VERSION_LABEL}. Draft for review. Items in [brackets] need Tyrebiter&apos;s details, and the whole document should be checked by an Australian lawyer before launch.</div>
       <div className="acctgrid" style={{ paddingTop: 48 }}>
         <nav className="side-nav" aria-label="Sections" style={{ position: "sticky", top: 80, alignSelf: "start" }}>
           {TERMS.map(([id, title]) => <a key={id} href={`#${id}`} style={{ height: "auto", minHeight: 40, padding: "8px 16px", fontSize: 14 }}>{title}</a>)}

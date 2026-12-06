@@ -34,7 +34,7 @@ export function TransferStep({ invoiceId, t, title, category, consultantPhone, t
   invoiceId: string; t: TransferRow; title: string; category?: string | null; consultantPhone: string;
   transporter?: { slug: string; name: string } | null; canPermit?: boolean; fromSeller?: boolean;
 }) {
-  // who hands it over: the seller, where it's kept (Super Trucker), or our depot (listings from before)
+  // who hands it over: the seller, where it's kept (Tyrebiter), or our depot (listings from before)
   const keeper = fromSeller ? "the seller" : "the depot";
   const router = useRouter();
   const rules = rulesFor(t.rego_state);

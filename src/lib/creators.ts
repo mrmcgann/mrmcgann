@@ -1,4 +1,4 @@
-// Creators (the Super Trucker Creator Agreement): their codes and links, what a sale earns them, statement months and
+// Creators (the Tyrebiter Creator Agreement): their codes and links, what a sale earns them, statement months and
 // the words for all of it. Pure (no Next or Node imports): the website, the server, the app and the unit tests use it.
 // The database decides who is a Referred Buyer and what's earned or paid (migration 42); this file mirrors its rules
 // where a page needs them, and tests/unit/creators.test.mjs holds the two together.
@@ -127,9 +127,9 @@ export function lineLabel(l: { kind: string; title?: string | null; note?: strin
  *  commission statement. */
 export const statementTitle = (gstRegistered: boolean) => (gstRegistered ? "Recipient created tax invoice" : "Commission statement");
 /** What the creator supplied us (a tax invoice describes it): their posts and referrals under the agreement. */
-export const SUPPLY_WORDS = "Promotion of the Super Trucker auction and referral of buyers under the Super Trucker Creator Agreement: commission on Sales completed in the month (clause 6).";
+export const SUPPLY_WORDS = "Promotion of the Tyrebiter auction and referral of buyers under the Tyrebiter Creator Agreement: commission on Sales completed in the month (clause 6).";
 /** The written agreement an RCTI relies on, on every one we issue (RCTI Determination 2023 s 8; creator agreement 8.3). */
-export const RCTI_TERMS = "Issued by Super Trucker, the recipient, under its written agreement with the supplier (Creator Agreement clause 8.3). The supplier won't issue a tax invoice for these supplies. Both parties are registered for GST and will each tell the other if they stop being registered.";
+export const RCTI_TERMS = "Issued by Tyrebiter, the recipient, under its written agreement with the supplier (Creator Agreement clause 8.3). The supplier won't issue a tax invoice for these supplies. Both parties are registered for GST and will each tell the other if they stop being registered.";
 
 /** The database's answers, in plain English (friendly() in src/lib/api.ts asks here first). */
 const ERRORS: [string, string][] = [

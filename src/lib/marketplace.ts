@@ -28,7 +28,7 @@ export function marketplaceSettings<T extends SettingsMap>(s: T): T {
 /** A listing sold on the marketplace: its locked fees say the buyer pays the seller directly (platform_fees()). */
 export const isMarketLot = (lot: { fees?: unknown } | null | undefined) => (lot?.fees as { pay_mode?: string } | null | undefined)?.pay_mode === "direct";
 
-/** The marketplace is on (settings selling.model 'platform'); 'agent' is the Super Trucker model it replaced. */
+/** The marketplace is on (settings selling.model 'platform'); 'agent' is the Tyrebiter model it replaced. */
 export const isMarketplace = (selling: SellingSettings) => selling?.model === "platform";
 export const listingFee = (selling: SellingSettings) => Number(selling?.listing_fee ?? 49) || 0;
 export const privateLimit = (selling: SellingSettings) => Number(selling?.private_limit ?? 3) || 3;

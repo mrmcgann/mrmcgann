@@ -1,5 +1,5 @@
 // Seeing a vehicle and collecting it. A listing is collected one of two ways (lots.collect_from):
-//   "seller": the way Super Trucker runs. The truck stays where it's kept. Buyers view it there by appointment
+//   "seller": the way Tyrebiter runs. The truck stays where it's kept. Buyers view it there by appointment
 //             (viewings.ts) and, once it's paid for, collect it there with a release code. No tow, no depot.
 //   "depot":  the earlier way, kept for anything listed on that promise. Buyers never visit; after payment our
 //             transport partner takes it to a depot, where the buyer collects it.
@@ -144,8 +144,8 @@ export function sellerTransportLine(t: Pick<SellerTransport, "status" | "pickup_
 export const shortDay = (day: string) => new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
 
 /** What the bidder agrees to about seeing it and collecting it, in the as-is acknowledgement (after "sold as is, where is:"). */
-export const ACK_CHECK = "I can't view it, the condition report is a guide only (I can book Super Trucker's mobile mechanic, at my cost, before I bid), and I collect it from Super Trucker's depot";
-export const ACK_CHECK_VIEW = "I could inspect it myself by appointment or book Super Trucker's mobile mechanic before bidding, Super Trucker's report is a guide only (made without visiting the vehicle), and I collect it from where it's kept, at my cost";
+export const ACK_CHECK = "I can't view it, the condition report is a guide only (I can book Tyrebiter's mobile mechanic, at my cost, before I bid), and I collect it from Tyrebiter's depot";
+export const ACK_CHECK_VIEW = "I could inspect it myself by appointment or book Tyrebiter's mobile mechanic before bidding, Tyrebiter's report is a guide only (made without visiting the vehicle), and I collect it from where it's kept, at my cost";
 export const ackCheck = (lot: { collect_from?: string | null } | null | undefined) => (collectFrom(lot) === "seller" ? ACK_CHECK_VIEW : ACK_CHECK);
 
 /** Plain words for the database's refusals (null when it isn't one of them). */

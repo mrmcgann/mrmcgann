@@ -1,6 +1,6 @@
 import type { ExpoConfig } from "expo/config";
 
-// Super Trucker for iOS and Android.
+// Tyrebiter for iOS and Android.
 // Set these on expo.dev (your project > Environment variables), or in a local .env.local for testing:
 //   EXPO_PUBLIC_SITE_URL                https://tyrebiter.com.au (the website; its /api is the app's API)
 //   EXPO_PUBLIC_SUPABASE_URL            same as NEXT_PUBLIC_SUPABASE_URL on the website
@@ -18,9 +18,9 @@ const version = "1.0.0";
 const APP_PATHS = ["/lot", "/live", "/auctions", "/watchlist", "/account", "/sell/dashboard", "/handover", "/offers", "/join", "/signin"];
 
 const config: ExpoConfig = {
-  name: "Super Trucker",
+  name: "Tyrebiter",
   slug: "supertrucker",
-  scheme: "supertrucker",
+  scheme: "tyrebiter",
   version,
   orientation: "portrait",
   icon: "./assets/icon.png",

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { RING } from "@/components/Logo";
 
 // The picture shown when the site is shared (vehicle pages use the vehicle's own photo).
-export const alt = "Super Trucker: weekly online truck auctions";
+export const alt = "Tyrebiter: weekly online truck auctions";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

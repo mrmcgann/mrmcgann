@@ -8,7 +8,7 @@ import { CAT } from "@/lib/vehicles";
 export const revalidate = 120;
 export const metadata: Metadata = {
   title: "Auction calendar",
-  description: "Upcoming auctions at Super Trucker: when each opens and closes, and how many trucks are in it.",
+  description: "Upcoming auctions at Tyrebiter: when each opens and closes, and how many trucks are in it.",
   alternates: { canonical: "/calendar" },
 };
 

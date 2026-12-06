@@ -35,7 +35,7 @@ export function SellerAppointment({ lotId, view, canEnd }: { lotId: number; view
   return (
     <div className="f9-panel" data-testid="seller-appointment">
       <span>
-        <b>Your appointment of Super Trucker.</b>{" "}
+        <b>Your appointment of Tyrebiter.</b>{" "}
         {!view.countersigned_at ? `You signed it on ${day(view.signed_at)}. We'll countersign it and email you a signed copy.`
           : `Signed by you on ${day(view.signed_at)} and by us on ${day(view.countersigned_at)}.`}{" "}
         {ended ? `It ended on ${day(view.ends_at)}.`
@@ -50,7 +50,7 @@ export function SellerAppointment({ lotId, view, canEnd }: { lotId: number; view
         <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10, fontWeight: 400 }}>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} data-testid="seller-appointment-sure" />
-            <span>I give Super Trucker written notice to end my appointment. It ends {NOTICE_DAYS} days from today, on {noticeEnd}, and carries on as agreed until then: if it&apos;s in an auction before that, it can still sell. To end it sooner, call us (section 8 of your agreement).</span>
+            <span>I give Tyrebiter written notice to end my appointment. It ends {NOTICE_DAYS} days from today, on {noticeEnd}, and carries on as agreed until then: if it&apos;s in an auction before that, it can still sell. To end it sooner, call us (section 8 of your agreement).</span>
           </label>
           <span className="pill-row">
             <button type="button" className="btn btn-dark" style={{ height: 42 }} disabled={busy || !sure} onClick={give}>{busy ? "Sending…" : "Give notice"}</button>

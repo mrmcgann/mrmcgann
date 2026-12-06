@@ -62,7 +62,7 @@ export default async function Home() {
               : <p className="lede">Live online truck auctions in {where}, with an auction estimate on every listing. View it by appointment where it&apos;s kept, PPSR searched, and always shown with the all-in price.</p>}
           </> : <>
             <h1 className="d1">Every car.<br />Beautifully <span className="serif" style={{ color: "var(--blue)" }}>sold.</span></h1>
-            <p className="lede">Live online auctions for cars, utes, trucks, motorbikes, caravans, boats and machinery across Australia, with an auction estimate on every listing. Checked before listing, PPSR searched, and always shown with the all-in price.</p>
+            <p className="lede">Cars, utes, trucks, motorbikes, caravans, boats and machinery from owners all over Australia, in weekly online auctions with Buy Now and offers. Every seller ID-checked, every listing PPSR searched, and no buyer fees: the price is what you pay.</p>
           </>}
           <div style={{ width: "min(780px,100%)", marginTop: 8 }}><SearchBar variant="hero" /></div>
           <div className="try-row" aria-label="Try a search">
@@ -230,7 +230,7 @@ export default async function Home() {
       <section className="wrap">
         <div className="sellband">
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <span className="eyebrow" style={{ color: "var(--sun)" }}>Sell with Super Trucker</span>
+            <span className="eyebrow" style={{ color: "var(--sun)" }}>Sell with Tyrebiter</span>
             <h2 className="d2" style={{ color: "#FFFFFF" }}>Sold properly. <span className="serif">From your yard.</span></h2>
             <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, put it in our next {weekly ? "weekly" : "live"} auction and handle every enquiry. Buyers view it by appointment, pay us in full, then collect it from you. You&apos;re paid once their claim window closes.</p>
             <div style={{ display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>

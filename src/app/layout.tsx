@@ -20,7 +20,7 @@ const APP_STORE_ID = /id(\d{6,12})/.exec(process.env.NEXT_PUBLIC_APP_STORE_URL |
 const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: { default: "Super Trucker · Weekly online truck auctions", template: "%s · Super Trucker" },
+  title: { default: "Tyrebiter · Weekly online truck auctions", template: "%s · Tyrebiter" },
   description: "Weekly online truck auctions in Queensland: bid Monday to Thursday. Inspect it yourself or send our mobile mechanic, PPSR searched, all-in prices shown.",
   metadataBase: new URL(env.siteUrl),
   // iPhone Safari shows an "Open in the app" banner once the app is on the App Store.

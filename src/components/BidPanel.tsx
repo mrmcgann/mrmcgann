@@ -431,7 +431,7 @@ function OfferForm({ lotId, current, decisionBy, lastOffer, onNeedSetup, fees, s
     e.preventDefault();
     if (onNeedSetup()) return;
     const n = Number(amount.replace(/[^0-9]/g, ""));
-    if (!confirm(`Offer ${money(n)} (${money(priceBreakdown(n, fees).total, true)} all-in with the buyer's premium and fees)? If the seller accepts, it's binding and you pay the same way as for a win.`)) return;
+    if (!confirm(`Offer ${money(n)} (${isMarketLot({ fees }) ? "no buyer fees" : `${money(priceBreakdown(n, fees).total, true)} all-in with the buyer's premium and fees`})? If the seller accepts, it's binding and you pay the same way as for a win.`)) return;
     setBusy(true); setShort(null);
     const res = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, amount: n }) });
     const data = await res.json();
@@ -448,7 +448,7 @@ function OfferForm({ lotId, current, decisionBy, lastOffer, onNeedSetup, fees, s
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
         <span className="moneyin" style={{ background: "#FFFFFF" }}><span className="muted">$</span><input inputMode="numeric" aria-label="Offer amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></span>
         {Number(amount.replace(/[^0-9]/g, "")) > 0 && <span className="hint">All-in if accepted: <b>{money(priceBreakdown(Number(amount.replace(/[^0-9]/g, "")), fees).total, true)}</b>, with the buyer&apos;s premium, GST and admin fee.</span>}
-        <span className="hint">{consumerRights("outright", sellerType)}</span>
+        <span className="hint">{consumerRights(isMarketLot({ fees }) ? "market" : "outright", sellerType)}</span>
         {short && <DepositShort need={short.need} have={short.have} amount={short.amount} lotId={lotId} />}
         {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
         <button className="btn btn-blue" disabled={busy}>{busy ? "Sending…" : "Make offer"}</button>

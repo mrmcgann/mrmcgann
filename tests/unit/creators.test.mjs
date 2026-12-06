@@ -52,7 +52,7 @@ ok('statement: a recipient-created tax invoice for a creator registered for GST,
 ok('statement: numbered per creator and month', statementNumber('BigRigDave', '2026-11-01') === 'ST-BIGRIGDAVE-2026-11');
 ok("statement: an RCTI carries the agreement's terms (RCTI Determination 2023 s 8)", /won't issue a tax invoice/.test(RCTI_TERMS) && /registered for GST/.test(RCTI_TERMS) && /stop being registered/.test(RCTI_TERMS)
   && /written agreement/.test(RCTI_TERMS) && /Creator Agreement clause 8\.3/.test(RCTI_TERMS));
-ok('statement: says what was supplied (a tax invoice describes it)', /Promotion of the Super Trucker auction and referral of buyers/.test(SUPPLY_WORDS));
+ok('statement: says what was supplied (a tax invoice describes it)', /Promotion of the Tyrebiter auction and referral of buyers/.test(SUPPLY_WORDS));
 ok('statement: lines name the truck, never a buyer', lineLabel({ kind: 'commission', title: '2019 Kenworth T610' }) === '2019 Kenworth T610'
   && lineLabel({ kind: 'clawback', title: '2019 Kenworth T610', note: 'Sale cancelled (clause 6.6)' }) === 'Taken back: 2019 Kenworth T610 (Sale cancelled)'
   && lineLabel({ kind: 'adjustment', note: 'Repaid commission' }) === 'Adjustment: Repaid commission');

@@ -1,4 +1,4 @@
-// The seller's appointment of Super Trucker on Queensland's approved form (Form 9): what the form says, in the form's
+// The seller's appointment of Tyrebiter on Queensland's approved form (Form 9): what the form says, in the form's
 // order, filled in from what we know; the 90-day single appointment and the 30-day written notice either side can give
 // (MDCA Act s 82(1)(i)); what has to be set up before anyone can sign.
 // node --experimental-strip-types tests/unit/appointment.test.mjs
@@ -15,7 +15,7 @@ const signRoute = readFileSync(new URL('../../src/app/api/seller/sign/route.ts',
 
 const input = (over = {}) => ({
   client: { name: 'Dave Citizen', address: '1 Depot Road, Rocklea QLD 4106', phone: '0400000000', email: 'dave@example.com', ...(over.client || {}) },
-  licensee: { agency: 'Super Trucker', name: 'Super Trucker Pty Ltd', licenceNo: '3456789', licenceExpiry: '30 June 2028', address: '10 Example St, Brisbane QLD 4000', phone: '1300 000 000', email: 'help@example.com', ...(over.licensee || {}) },
+  licensee: { agency: 'Tyrebiter', name: 'Tyrebiter Pty Ltd', licenceNo: '3456789', licenceExpiry: '30 June 2028', address: '10 Example St, Brisbane QLD 4000', phone: '1300 000 000', email: 'help@example.com', ...(over.licensee || {}) },
   vehicle: { makeModel: 'Kenworth T610', built: 2019, vin: '6F4000000K0000001', engineNo: 'X15-001', rego: '123ABC', type: 'Prime mover', odometer: 612000, colour: 'White', ...(over.vehicle || {}) },
   reserve: 'reserve' in over ? over.reserve : 145000,
   startOn: over.startOn || '2026-11-20',
@@ -72,7 +72,7 @@ ok('part 4: no reserve', /no reserve\. The vehicle sells to the highest bid/.tes
 ok('part 4: either party, at least 30 days\' written notice (s 82(1)(i))', /revoked by either party giving the other party at least 30 days written notice/.test(TERMINATION_TEXT) && textOf(a, 'p4').includes(TERMINATION_TEXT));
 
 // Part 5: the conditions
-ok('part 5: Annexure A is the conditions, by version', /Annexure A, the Super Trucker Seller Agency Agreement \(Version 20 November 2026\)/.test(textOf(a, 'p5')));
+ok('part 5: Annexure A is the conditions, by version', /Annexure A, the Tyrebiter Seller Agency Agreement \(Version 20 November 2026\)/.test(textOf(a, 'p5')));
 ok('part 5: what we do, and that we don\'t visit to list it', /live online auction, under the hammer/.test(textOf(a, 'p5')) && /we don't visit it/.test(textOf(a, 'p5')) && /trust account/.test(textOf(a, 'p5')));
 
 // Part 6: commission

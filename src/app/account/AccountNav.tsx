@@ -12,7 +12,7 @@ export function AccountNav({ current, profile }: { current: "account" | "deposit
       <Link href="/account/notifications" className={on("notifications")}>Notifications{profile.unread ? <span>{profile.unread}</span> : null}</Link><Link href="/terms">Terms of sale</Link>
       {profile.is_seller && <><span className="h">Selling</span><Link href="/sell/dashboard">My vehicles for sale</Link></>}
       {(profile.is_creator || current === "creator") && <><span className="h">Creator</span><Link href="/account/creator" className={on("creator")}>Link and statements</Link></>}
-      {profile.role === "admin" && <><span className="h">Super Trucker</span><Link href="/admin">Admin</Link></>}
+      {profile.role === "admin" && <><span className="h">Tyrebiter</span><Link href="/admin">Admin</Link></>}
     </nav>
   );
 }

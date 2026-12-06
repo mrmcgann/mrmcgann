@@ -13,9 +13,9 @@ const steps = (v: Record<string, string>) => [
   ["2", "We call you", "Within 1 business day, with the auction estimate we'd put on it. Then you verify your ID in your browser: about 2 minutes.", "sun"],
   ["3", "Your video, our checks", "You film a short walkaround (we tell you exactly what). We check your photos, video and papers from here: we don't need to visit to list it.", "lime"],
   ["4", "Viewings and the auction", "Verified buyers can view it at your place by appointment: we agree every visit with you and tell you who's coming. Then it goes into our weekly online auction: bidding opens Monday 11am and closes Thursday from 8pm. You can lower your reserve until it closes.", "sky"],
-  ["5", "Handover and payout", `The buyer pays Super Trucker in full first. Then they collect it from you with a release code, at a time we agree with you. You're paid within ${v.PAYOUT_DAYS} business days after their claim window closes.`, "grape"],
+  ["5", "Handover and payout", `The buyer pays Tyrebiter in full first. Then they collect it from you with a release code, at a time we agree with you. You're paid within ${v.PAYOUT_DAYS} business days after their claim window closes.`, "grape"],
 ];
-const CMP = [["Who deals with buyers", "You", "The dealer", "Super Trucker"], ["Price achieved", "What you can negotiate", "Usually trade price", "What buyers compete to pay, live"], ["Photos and listing", "Your own", "Not needed", "Your phone photos and video, checked and written up by us"], ["Visitors to your yard", "Anyone who rings", "None", "Verified buyers only, by appointment, named to you first"], ["Payment risk", "Scams and bounced transfers", "Low", "Low: the buyer pays us in full before they collect"], ["Paperwork", "All yours", "Handled", "Handled, including your notice of disposal"]];
+const CMP = [["Who deals with buyers", "You", "The dealer", "Tyrebiter"], ["Price achieved", "What you can negotiate", "Usually trade price", "What buyers compete to pay, live"], ["Photos and listing", "Your own", "Not needed", "Your phone photos and video, checked and written up by us"], ["Visitors to your yard", "Anyone who rings", "None", "Verified buyers only, by appointment, named to you first"], ["Payment risk", "Scams and bounced transfers", "Low", "Low: the buyer pays us in full before they collect"], ["Paperwork", "All yours", "Handled", "Handled, including your notice of disposal"]];
 
 export default async function Sell() {
   const settings = await getSettingsCached();
@@ -62,7 +62,7 @@ export default async function Sell() {
 
       <section>
         <h2 className="d2" style={{ textAlign: "center", marginBottom: 40 }}>Compare your options.</h2>
-        <div className="cmp"><table><thead><tr><th scope="col"><span className="hide">Feature</span></th><th scope="col">Private sale</th><th scope="col">Dealer trade-in</th><th scope="col" className="us" style={{ color: "var(--ink)" }}>Super Trucker</th></tr></thead>
+        <div className="cmp"><table><thead><tr><th scope="col"><span className="hide">Feature</span></th><th scope="col">Private sale</th><th scope="col">Dealer trade-in</th><th scope="col" className="us" style={{ color: "var(--ink)" }}>Tyrebiter</th></tr></thead>
           <tbody>{CMP.map((r) => <tr key={r[0]}><td>{r[0]}</td><td className="muted">{r[1]}</td><td className="muted">{r[2]}</td><td className="us">{r[3]}</td></tr>)}</tbody></table></div>
       </section>
 

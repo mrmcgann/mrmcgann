@@ -14,7 +14,7 @@ export const env = {
   twilioVerifySid: process.env.TWILIO_VERIFY_SERVICE_SID || "",
   twilioFrom: process.env.TWILIO_FROM_NUMBER || "",
   resendKey: process.env.RESEND_API_KEY || "",
-  emailFrom: process.env.EMAIL_FROM || "Super Trucker <hello@tyrebiter.com.au>",
+  emailFrom: process.env.EMAIL_FROM || "Tyrebiter <hello@tyrebiter.com.au>",
   cronSecret: process.env.CRON_SECRET || "",
   linkSecret: process.env.LINK_SECRET || process.env.CRON_SECRET || "",
   abn: process.env.NEXT_PUBLIC_ABN || "[ABN]",

@@ -75,7 +75,7 @@ export const NEVER_RUN: string[] = [
 ];
 
 /** The small words above each banner. */
-export const AD_LABEL = { paid: "Advertisement", ours: "From Super Trucker", ask: "Ad space" } as const;
+export const AD_LABEL = { paid: "Advertisement", ours: "From Tyrebiter", ask: "Ad space" } as const;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Settings (settings key 'ads', public): which spots are on, and which show the "Ad space" card when nothing's booked.

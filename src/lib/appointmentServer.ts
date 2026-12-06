@@ -17,7 +17,7 @@ const str = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim
 export function licenseeDetails(business: Obj | undefined): AppointmentInput["licensee"] {
   const expiry = str(business?.qld_licence_expiry);
   return {
-    agency: "Super Trucker",
+    agency: "Tyrebiter",
     name: env.legalName,
     licenceNo: str(business?.qld_licence_no),
     licenceExpiry: /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? longDate(expiry) : expiry,
@@ -102,8 +102,8 @@ export async function sendAppointmentCopy(admin: SupabaseClient, agreementId: st
   if (!p?.email) return { ok: false, error: "The seller has no email address on file. Add it to their account, then send the copy." };
   if (!pdf) return { ok: false, error: "This agreement has no appointment form to send. Ask the seller to sign again from their agreement link." };
   const ends = ag.ends_at ? new Date(ag.ends_at).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" }) : "";
-  const subject = "Your signed appointment of Super Trucker";
-  const text = `Hi ${str(p.first_name) || "there"},\n\nWe've countersigned your appointment of Super Trucker to sell your ${str(lot?.title) || "truck"} (Queensland's approved form, Form 9, with the Seller Agency Agreement attached as Annexure A). Your signed copy is attached: please keep it.\n\n${ends ? `It runs until ${ends}. ` : ""}Either of us can end it by giving the other at least ${NOTICE_DAYS} days' written notice: you can do that from your seller dashboard. Questions? Call ${env.phone}.`;
+  const subject = "Your signed appointment of Tyrebiter";
+  const text = `Hi ${str(p.first_name) || "there"},\n\nWe've countersigned your appointment of Tyrebiter to sell your ${str(lot?.title) || "truck"} (Queensland's approved form, Form 9, with the Seller Agency Agreement attached as Annexure A). Your signed copy is attached: please keep it.\n\n${ends ? `It runs until ${ends}. ` : ""}Either of us can end it by giving the other at least ${NOTICE_DAYS} days' written notice: you can do that from your seller dashboard. Questions? Call ${env.phone}.`;
   const r = await sendEmail({
     to: p.email, subject, text, html: mailHtml(subject, text, `${env.siteUrl}/sell/dashboard`, "Your seller dashboard"),
     attachments: [{ filename: pdf.filename, content: Buffer.from(pdf.bytes).toString("base64") }],

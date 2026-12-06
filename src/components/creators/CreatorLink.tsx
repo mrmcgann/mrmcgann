@@ -33,7 +33,7 @@ export function CreatorLink({ site, code, title = "Your link" }: { site: string;
       <label className="field"><span>Link to one truck</span>
         <input className="input" value={page} onChange={(e) => setPage(e.target.value)} placeholder={`Paste the truck's address, like ${site.replace(/^https?:\/\//, "").replace(/\/$/, "")}/lot/1234`} />
       </label>
-      {page.trim() ? (path ? row(truck, "creator-truck-link") : <span className="errmsg">That isn&apos;t a Super Trucker address.</span>) : null}
+      {page.trim() ? (path ? row(truck, "creator-truck-link") : <span className="errmsg">That isn&apos;t a Tyrebiter address.</span>) : null}
     </div>
   );
 }

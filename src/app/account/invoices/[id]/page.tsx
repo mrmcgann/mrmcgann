@@ -35,7 +35,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     return <MarketPurchase inv={data as Parameters<typeof MarketPurchase>[0]["inv"]} c={(c || null) as Contacts} />;
   }
   const inv = data as Invoice & { lots: { title: string; suburb: string; state: string; vin: string | null; gst_status: string; category: string | null; write_off_status: string | null; collect_from?: string | null } };
-  // Super Trucker: collected from where it's kept (lots.collect_from 'seller'); older listings from our depot
+  // Tyrebiter: collected from where it's kept (lots.collect_from 'seller'); older listings from our depot
   const fromSeller = inv.lots.collect_from !== "depot";
   // the hold on their card (pay mode "hold", migration 40)
   const { data: hold } = await supabase.from("card_holds").select("amount, status, failure, capture_after").eq("invoice_id", inv.id).maybeSingle();
@@ -104,7 +104,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <div className="tot"><span>Total</span><span>{money(Number(inv.total) + Number(inv.storage_fee || 0), true)}</span></div>
             <div><span className="muted">Includes GST of</span><span>{money(gstTotal, true)}</span></div>
           </div>
-          <span className="hint">{inv.lots.gst_status === "inc" ? "The vehicle price includes GST (the seller is GST-registered)." : "Private sale: no GST on the vehicle price."} Sold by Super Trucker as agent for the seller{inv.sold_via === "after_auction" ? ", after the auction, by agreement" : ""}. No surcharge.</span>
+          <span className="hint">{inv.lots.gst_status === "inc" ? "The vehicle price includes GST (the seller is GST-registered)." : "Private sale: no GST on the vehicle price."} Sold by Tyrebiter as agent for the seller{inv.sold_via === "after_auction" ? ", after the auction, by agreement" : ""}. No surcharge.</span>
           {afterOffer?.id && <a className="blue no-print" href={`/api/offers/${afterOffer.id}/contract`} target="_blank" rel="noreferrer" style={{ fontWeight: 700, fontSize: 15 }} data-testid="invoice-contract">Your signed contract of sale ›</a>}
         </div>
 
@@ -168,7 +168,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {c?.tracking_url && <a className="blue" href={c.tracking_url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }} data-testid="tracking-link">Track the delivery ›</a>}
             {c?.status === "collected" && <span className="notice ok">Collected {dateLong(c.collected_at)}. {inv.claim_until && new Date(inv.claim_until).getTime() > Date.now() ? `If something is materially different from the listing, you can claim until ${dateLong(inv.claim_until)}.` : ""}</span>}
             {overdueDays > 0 && !inv.collected_at && <span className="notice bad">The collection window ended {dateLong(inv.collect_by)}. Storage of {money(fees.storage_per_day || 50)} a day applies ({money(storageSoFar)} so far), payable before release.</span>}
-            <span className="hint">The address is for collecting it only. Any question about the truck, ask us: every sale goes through Super Trucker.</span>
+            <span className="hint">The address is for collecting it only. Any question about the truck, ask us: every sale goes through Tyrebiter.</span>
           </div>
         )}
 

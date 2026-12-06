@@ -76,7 +76,7 @@ export default function InvoiceScreen() {
   const where = job?.depot_suburb ? `our depot in ${job.depot_suburb}, ${job.depot_state}` : inv.lots?.suburb ? `our depot in ${inv.lots.suburb}, ${inv.lots.state}` : "our depot";
   const changeOpen = job?.condition_ok === false && !job.buyer_decision && !job.sale_cancelled;
   const canBook = fullyPaid && owned && (!hasPickup || (job?.status === "at_depot" && !(job.condition_ok === false && job.buyer_decision !== "proceed")));
-  // Super Trucker: collected from the seller, where it's kept (older listings: our depot). Missing from older servers.
+  // Tyrebiter: collected from the seller, where it's kept (older listings: our depot). Missing from older servers.
   const fromSeller = d.collectFrom === "seller";
   const sp = d.sellerPickup ?? null;
   async function decide(proceed: boolean) {
@@ -101,7 +101,7 @@ export default function InvoiceScreen() {
           <LineItem k="Total" v={money(d.total, true)} bold />
           <LineItem k="Includes GST of" v={money(d.gstTotal, true)} />
         </View>
-        <T v="small">{inv.lots.gst_status === "inc" ? "The vehicle price includes GST (the seller is GST-registered)." : "Private sale: no GST on the vehicle price."} Sold by Super Trucker as agent for the seller. No surcharge.</T>
+        <T v="small">{inv.lots.gst_status === "inc" ? "The vehicle price includes GST (the seller is GST-registered)." : "Private sale: no GST on the vehicle price."} Sold by Tyrebiter as agent for the seller. No surcharge.</T>
         <LinkText title="Download the PDF ›" onPress={() => downloadAndShare(d.pdfUrl, `${inv.ref}.pdf`).catch((e) => setMsg({ ok: false, text: errText(e) }))} />
       </View>
 
@@ -164,7 +164,7 @@ export default function InvoiceScreen() {
           ) : null}
           {c?.status === "collected" ? <Notice kind="ok">{`Collected ${dateLong(c.collected_at)}.${inv.claim_until && new Date(inv.claim_until).getTime() > Date.now() ? ` If something is materially different from the listing, you can claim until ${dateLong(inv.claim_until)}.` : ""}`}</Notice> : null}
           {d.overdueDays > 0 && !inv.collected_at ? <Notice kind="bad">{`The collection window ended ${dateLong(inv.collect_by)}. Storage of ${money(d.storagePerDay)} a day applies (${money(d.overdueDays * d.storagePerDay)} so far), payable before release.`}</Notice> : null}
-          <T v="small">The address is for collecting it only. Any question about the truck, ask us: every sale goes through Super Trucker.</T>
+          <T v="small">The address is for collecting it only. Any question about the truck, ask us: every sale goes through Tyrebiter.</T>
         </Soft>
       ) : null}
 

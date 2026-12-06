@@ -172,7 +172,7 @@ c = run({}, { ...live, business: ['The legal name', 'The ABN'] });
 ok('setup: placeholder business details fail on the live site, and say which', get(c, 'setup.business').status === 'fail' && /The legal name, The ABN still show their placeholder/.test(get(c, 'setup.business').detail) && /NEXT_PUBLIC_ABN/.test(get(c, 'setup.business').fix));
 ok('setup: placeholders are a live-site check only', !get(run({}, { ...live, production: false, business: ['The ABN'] }), 'setup.business'));
 ok('setup: real business details are fine', get(run({}, { ...live, business: [] }), 'setup.business').status === 'ok');
-ok('setup: a 13-character SMS sender name is a warning', get(run({}, { ...live, smsSender: 'Super Trucker' }), 'setup.sms_sender').status === 'warn' && /at most 11/.test(get(run({}, { ...live, smsSender: 'Super Trucker' }), 'setup.sms_sender').detail));
+ok('setup: a 13-character SMS sender name is a warning', get(run({}, { ...live, smsSender: 'Tyrebiter Aust' }), 'setup.sms_sender').status === 'warn' && /at most 11/.test(get(run({}, { ...live, smsSender: 'Tyrebiter Aust' }), 'setup.sms_sender').detail));
 ok('setup: an 11-character sender name passes, a number is not checked', get(run({}, { ...live, smsSender: 'SuperTruckr' }), 'setup.sms_sender').status === 'ok' && !get(run({}, { ...live, smsSender: '+61400000000' }), 'setup.sms_sender'));
 c = run({ marks: { stripe_webhook_bad: { at: iso(60 * 60_000), value: {} } } });
 ok('stripe: messages turned away and none accepted: warn with where to fix it', get(c, 'setup.stripe_webhook').status === 'warn' && /signing secret/.test(get(c, 'setup.stripe_webhook').fix));
@@ -201,7 +201,7 @@ ok('ago: words', ago(30_000) === '30 seconds' && ago(10 * 60_000) === '10 minute
 
 // ---------- alerts ----------
 const a1 = alertFor({ key: 'clock.running', from: 'ok', to: 'fail', title: 'The auction clock has stopped', detail: 'Auctions aren\'t closing.' }, 'https://tyrebiter.com.au');
-ok('alert: failure is urgent, links to the page', a1 && a1.urgent && /^Super Trucker problem: The auction clock has stopped/.test(a1.title) && a1.body.includes('https://tyrebiter.com.au/admin/health'));
+ok('alert: failure is urgent, links to the page', a1 && a1.urgent && /^Tyrebiter problem: The auction clock has stopped/.test(a1.title) && a1.body.includes('https://tyrebiter.com.au/admin/health'));
 ok('alert: recovery after an alert', alertFor({ key: 'x', from: 'fail', to: 'ok', title: 'Fine again', alerted: true }, 's')?.urgent === false);
 ok('alert: no recovery message if nobody was told', alertFor({ key: 'x', from: 'fail', to: 'ok', title: 'Fine', alerted: false }, 's') === null);
 ok('alert: warnings wait for the page', alertFor({ key: 'x', from: 'ok', to: 'warn', title: 'Hmm' }, 's') === null);

@@ -117,7 +117,7 @@ export default function Home() {
           </View>}
         </View>
 
-        {err && !data ? <Empty title="Can't reach Super Trucker." sub={err}><Button title="Try again" onPress={load} /></Empty> : null}
+        {err && !data ? <Empty title="Can't reach Tyrebiter." sub={err}><Button title="Try again" onPress={load} /></Empty> : null}
         {!data && !err ? <Loading /> : null}
 
         {f ? (
@@ -145,7 +145,7 @@ export default function Home() {
         ) : null}
 
         <View style={s.sell}>
-          <T v="eyebrow" style={{ color: C.sun }}>Sell with Super Trucker</T>
+          <T v="eyebrow" style={{ color: C.sun }}>Sell with Tyrebiter</T>
           <Text style={s.sellTitle}>Sold properly. <Text style={{ fontFamily: F.serif, color: C.sun }}>{trucksOnly ? "From where it's parked." : "From your driveway."}</Text></Text>
           <Text style={s.sellBody}>Send us photos and a short video from your phone. We check them, auction it live to buyers Australia-wide and handle every enquiry. You're paid once the buyer has paid and collected.</Text>
           <Button testID="home-sell" kind="white" title={`Sell your ${sellNoun(sold)}`} onPress={() => router.push("/appraisal")} />

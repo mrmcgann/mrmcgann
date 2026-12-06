@@ -1,4 +1,4 @@
-# Super Trucker: store listing copy and answers
+# Tyrebiter: store listing copy and answers
 
 Everything to paste into App Store Connect and Google Play Console. Character limits are in brackets; every field below fits.
 
@@ -20,13 +20,13 @@ frames, words and feature graphic); the instructions are at the top of each.
 
 ## Both stores
 
-The site is still on tyrebiter.com.au. When the Super Trucker domain is live (`NEXT_PUBLIC_SITE_URL`, `EMAIL_FROM`,
+The site is still on tyrebiter.com.au. When the Tyrebiter domain is live (`NEXT_PUBLIC_SITE_URL`, `EMAIL_FROM`,
 `NEXT_PUBLIC_SUPPORT_EMAIL`), use it in every link and email below, and make the App Store support email an address on
 that domain.
 
 | Field | Text |
 |---|---|
-| App name [30] | Super Trucker: Truck Auctions |
+| App name [30] | Tyrebiter: Truck Auctions |
 | Website | https://tyrebiter.com.au |
 | Support / contact | https://tyrebiter.com.au/contact |
 | Privacy policy | https://tyrebiter.com.au/privacy |
@@ -38,7 +38,7 @@ that domain.
 ```
 Trucks, sold live.
 
-Super Trucker runs live online auctions for trucks: prime movers, tippers, rigids, curtainsiders, pantechs, tray tops, cab chassis and more. Every truck is offered by a licensed auctioneer in a live online auction, and every listing has an auction estimate, the owner's photos and walkaround video (checked by our team against the papers and the registration record), a PPSR search for finance, write-offs and theft, and the details truck buyers look for.
+Tyrebiter runs live online auctions for trucks: prime movers, tippers, rigids, curtainsiders, pantechs, tray tops, cab chassis and more. Every truck is offered by a licensed auctioneer in a live online auction, and every listing has an auction estimate, the owner's photos and walkaround video (checked by our team against the papers and the registration record), a PPSR search for finance, write-offs and theft, and the details truck buyers look for.
 
 We're selling trucks kept in Queensland to start. You can bid from anywhere.
 
@@ -72,7 +72,7 @@ Type your rego plate and we fill in the truck. Add the kilometres, your photos a
 SAFE BY DESIGN
 Every bidder verifies their mobile and ID before bidding. Bidder names are hidden in the bid history. We never ask you to pay a seller directly, and our bank details never change by email or SMS.
 
-Super Trucker sells as agent for the owner. You must be 18 or over to bid.
+Tyrebiter sells as agent for the owner. You must be 18 or over to bid.
 ```
 
 ---
@@ -86,7 +86,7 @@ Super Trucker sells as agent for the owner. You must be 18 or over to bid.
 | Keywords [100] | truck auction,prime mover,tipper,trucks,curtainsider,rigid,used trucks,pantech,cab chassis,bid |
 | Primary category | Shopping |
 | Secondary category | Business |
-| Copyright | 2026 Super Trucker Pty Ltd (the company's legal name, once it's registered) |
+| Copyright | 2026 Tyrebiter Pty Ltd (the company's legal name, once it's registered) |
 | Price | Free |
 | Availability | Australia only (App Store Connect > Pricing and Availability) |
 
@@ -135,7 +135,7 @@ advertising SDK, no third-party analytics SDK, and no cross-app or cross-site tr
 
 Viewings, inspections and partners: when a member asks to inspect a truck themselves, our staff agree a time with its
 owner; the owner is then given the member's name (the member agrees to that when booking) and the member the address.
-A booking for our own mobile mechanic stays with Super Trucker: the owner is told the time, never the member's name.
+A booking for our own mobile mechanic stays with Tyrebiter: the owner is told the time, never the member's name.
 Finance and insurance enquiries are made on the website pages the app opens, and send a partner the person's name,
 email, phone and postcode only after they tick a consent box. Apple counts all of this under the contact info types
 already declared above (App Functionality), so nothing extra is ticked. Tracking stays **No**: none of it is used for
@@ -147,15 +147,15 @@ advertising or passed to data brokers.
 - **Notes** (paste and fill in the blanks):
 
 ```
-Super Trucker is an online live auction marketplace for trucks (physical vehicles) kept in Queensland, Australia. Winning bidders pay for the truck itself, a physical good, by bank transfer outside the app, so in-app purchase doesn't apply (guideline 3.1.3(e)).
+Tyrebiter is an online live auction marketplace for trucks (physical vehicles) kept in Queensland, Australia. Winning bidders pay for the truck itself, a physical good, by bank transfer outside the app, so in-app purchase doesn't apply (guideline 3.1.3(e)).
 
 Demo account: [email] / [password]. Its mobile is verified so you can browse, search, watch trucks, save searches, set alerts, open the live auction room and see the bid screen. Its ID isn't verified, so tapping a bid button leads to the ID check. Bids are legally binding for real trucks, so please don't complete an ID check and bid.
 
 - Account deletion: Account tab, scroll to the bottom, "Delete my account" (guideline 5.1.1(v)).
 - Push notifications are optional; we ask the first time you watch a truck, bid or save a search.
 - The camera and photo library are used only when you choose to add photos of a truck to sell (Sell tab), a transfer document or a claim on a purchase (invoice screen). Sellers can also choose a video from the library for their own listing (Sell tab, after a listing exists; the demo account has none). No microphone access is requested.
-- A listing offers two ways to inspect a truck. "Inspect it yourself" asks our staff to arrange a time to look at it where it's kept (in person, arranged by us, never a direct meet-up between strangers). "Send our mobile mechanic" books a paid inspection by Super Trucker's own mechanic, paid by bank transfer outside the app once a time is agreed. Both are real requests, so they're open only to fully verified members (mobile and ID); the demo account will be asked to finish verifying, which is expected.
-- "Compare finance" and "Compare insurance" open our website in an in-app browser. Super Trucker doesn't lend money or sell insurance in the app.
+- A listing offers two ways to inspect a truck. "Inspect it yourself" asks our staff to arrange a time to look at it where it's kept (in person, arranged by us, never a direct meet-up between strangers). "Send our mobile mechanic" books a paid inspection by Tyrebiter's own mechanic, paid by bank transfer outside the app once a time is agreed. Both are real requests, so they're open only to fully verified members (mobile and ID); the demo account will be asked to finish verifying, which is expected.
+- "Compare finance" and "Compare insurance" open our website in an in-app browser. Tyrebiter doesn't lend money or sell insurance in the app.
 - Bidder names in the bid history are blurred on purpose, for privacy. It isn't a display fault.
 - Some listings show "No cooling-off period applies" or "No cooling-off period—sale on consignment" near the price. That is wording Queensland law requires for a vehicle sold on consignment (Motor Dealers and Chattel Auctioneers Regulation 2014 (Qld) s 9); it isn't a term we chose.
 - Sellers sign their appointment of us on Queensland's approved form (Form 9) on our website. The Sell tab shows its term, their signed copy (a PDF) and a button to end it with 30 days' written notice, which Queensland law gives both sides. The demo account has no listings, so the Sell tab shows how selling works.
@@ -169,7 +169,7 @@ Demo account: [email] / [password]. Its mobile is verified so you can browse, se
 
 | Field | Text |
 |---|---|
-| App name [30] | Super Trucker: Truck Auctions |
+| App name [30] | Tyrebiter: Truck Auctions |
 | Short description [80] | Live truck auctions: prime movers, tippers and rigids, with the all-in price. |
 | Full description [4000] | The long description above |
 | App category | Auto & Vehicles |
@@ -212,7 +212,7 @@ Demo account: [email] / [password]. Its mobile is verified so you can browse, se
 
 For the "Shared" rows, the sharing purpose is **App functionality** (the partner contacts the person about the loan or policy they asked about; the owner knows who is coming to see their truck).
 
-The last five rows are Super Trucker's own first-party counter (`POST /api/t` → `web_events`) and crash reporting
+The last five rows are Tyrebiter's own first-party counter (`POST /api/t` → `web_events`) and crash reporting
 (`POST /api/errors`). They are marked **Required** because the app sends them without a toggle, and **not** processed
 ephemerally (rows are kept for 90 days, then deleted; only daily totals remain). No account id or sign-in token goes
 with them: a visit is counted under an anonymous code rebuilt from the connection and the day, and the only thing said

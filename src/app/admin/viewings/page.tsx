@@ -14,7 +14,7 @@ type Row = { id: string; ref: string; lot_id: number; slots: Slot[]; note: strin
 
 // Book an inspection, both ways. Viewings by appointment, where the truck is kept: call the owner, agree one of the
 // member's times, then confirm it here (the member gets the address, the owner gets the member's name: that record is
-// the introduction in section 2 of the seller agreement and section 5 of the Terms). Nobody from Super Trucker goes.
+// the introduction in section 2 of the seller agreement and section 5 of the Terms). Nobody from Tyrebiter goes.
 // Our mobile mechanic: agree a time with the owner and the mechanic, book it (the member is sent the amount), record
 // the payment, then close it with the report once the listing shows what was found (admin_inspection, migration 38).
 type MRow = { id: string; ref: string; lot_id: number; slots: Slot[]; note: string | null; status: string; fee: number; starts_at: string | null; mechanic: string | null;
@@ -55,7 +55,7 @@ export default async function Viewings() {
   return (
     <>
       <h1 className="d2">Viewings and inspections.</h1>
-      <p className="lede" style={{ margin: 0, fontSize: 18 }}>In person, by appointment, where the truck is kept. Call the owner, agree one of the member&apos;s times, then confirm it: the member gets the address and the owner gets the member&apos;s name. Looking and listening only, no road test. Nobody from Super Trucker goes.</p>
+      <p className="lede" style={{ margin: 0, fontSize: 18 }}>In person, by appointment, where the truck is kept. Call the owner, agree one of the member&apos;s times, then confirm it: the member gets the address and the owner gets the member&apos;s name. Looking and listening only, no road test. Nobody from Tyrebiter goes.</p>
 
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 14 }} data-testid="viewings-open">
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>To agree with the owner ({o.length})</h2>
