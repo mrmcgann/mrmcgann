@@ -256,7 +256,7 @@ export interface Invoice {
   storage_fee?: number;
   charge_attempts?: number;
   /** "bank": paid from the bidding deposit and by PayID or bank transfer (no card). */
-  pay_method?: "card" | "bank";
+  pay_method?: "card" | "bank" | "direct";
   deposit_applied?: number;
   /** A hold on the winner's card that was taken (migration 40): off the balance while unpaid, kept if they didn't pay. */
   hold_taken?: number;

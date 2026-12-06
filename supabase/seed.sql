@@ -202,20 +202,24 @@ insert into public.partners (kind, slug, name, licence, blurb, features, pds_url
   ('warranty', 'sample-warranty', 'Sample Warranty Co', 'AFSL 000004 (sample)', 'Mechanical breakdown cover with optional 24/7 roadside assistance.', '{"terms": "1 to 3 years", "roadside": "Optional", "claim_limit": "Up to the vehicle''s value", "excess": "From $0", "age_limit": "Under 15 years and 250,000 km"}', 'https://example.com/pds', 'https://example.com/tmd', 'https://example.com/warranty?ref=tyrebiter', 'We may receive a commission from Sample Warranty Co if you buy.', true, true, 1, true);
 insert into public.partner_private (partner_id, lead_email) select id, 'partners@tyrebiter.com.au' from public.partners where sample and kind in ('transport', 'warranty');
 
--- The sample auction. Every vehicle is sold at auction. In the weekly format (migration 40, the default: like Truck
--- Dealers Australia) the sample vehicles go into the next weekly auction with at least a day of bidding left, named
--- with a sample auctioneer; in the live format they wait in a sample live auction (like Turners Live) that the clock
--- never runs (auto_advance is off: start it from Admin → Live auctions). Each has a sample auction estimate (its basis
--- kept on file) and, where its state needs one to transfer the registration, the seller's certificate. Delete them
--- with the sample vehicles. Before launch, every real auction names your licensed auctioneer.
+-- The sample auction. In the marketplace (migration 44, the default) the owners' sample vehicles go into the next
+-- weekly auction with at least a day of bidding left: no auctioneer, no estimates (owners set their own prices), and a
+-- Buy Now price where the owner gave one. In the agent model every vehicle is sold at auction: in the weekly format
+-- (migration 40: like Truck Dealers Australia) the sample vehicles go into the next weekly auction, named with a sample
+-- auctioneer; in the live format they wait in a sample live auction (like Turners Live) that the clock never runs
+-- (auto_advance is off: start it from Admin → Live auctions), each with a sample auction estimate (its basis kept on
+-- file). Either way, where its state needs one to transfer the registration, each has the seller's certificate. Delete
+-- them with the sample vehicles.
 do $$
-declare v_today date := (now() at time zone 'Australia/Brisbane')::date; v_days int; v_sale bigint;
+declare v_today date := (now() at time zone 'Australia/Brisbane')::date; v_days int; v_sale bigint; v_platform boolean := public.platform_mode();
 begin
-  if not public.live_only() then return; end if;
+  if not (public.live_only() or v_platform) then return; end if;
   if public.weekly_format() then
     perform public.ensure_weekly_sales(null);
     select id into v_sale from public.sales where weekly and closes_at > now() + interval '1 day' order by closes_at limit 1;
-    update public.sales set auctioneer = coalesce(auctioneer, 'Sample Auctioneer') where id = v_sale;
+    if not v_platform then
+      update public.sales set auctioneer = coalesce(auctioneer, 'Sample Auctioneer') where id = v_sale;
+    end if;
   else
     v_days := (4 - extract(isodow from v_today)::int + 7) % 7;  -- the next Thursday at least 2 days away, 7pm Brisbane time
     if v_days < 2 then v_days := v_days + 7; end if;
@@ -225,15 +229,15 @@ begin
     returning id into v_sale;
   end if;
   update public.lots set gvm_kg = 22500 where id = 10590 and gvm_kg is null;
-  update public.lots l set buy_now_price = null, method = 'auction', sale_id = v_sale, sale_order = o.n,
-         estimate_low = o.lo, estimate_high = o.hi, roadworthy_note = null
+  update public.lots l set buy_now_price = case when v_platform then l.buy_now_price end, method = 'auction', sale_id = v_sale, sale_order = o.n,
+         estimate_low = case when v_platform then null else o.lo end, estimate_high = case when v_platform then null else o.hi end, roadworthy_note = null
     from (values (10432, 1, 3500, 4300), (10611, 2, 5500, 6800), (10633, 3, 6000, 7500), (10620, 4, 3000, 4000),
                  (10599, 5, 25000, 30000), (10660, 6, 7000, 8500), (10661, 7, 24000, 29000), (10662, 8, 14000, 17000),
                  (10588, 9, 32000, 38000), (10590, 10, 52000, 62000),
                  (10701, 11, 48000, 58000), (10702, 12, 68000, 80000), (10703, 13, 55000, 65000), (10704, 14, 62000, 72000)) o(id, n, lo, hi)
    where l.id = o.id;
   update public.lot_private set estimate_basis = 'Sample estimate: recent sales of similar vehicles (same model, age and kilometres). Replace with your own evidence.'
-   where lot_id in (select id from public.lots where sale_id = v_sale);
+   where lot_id in (select id from public.lots where sale_id = v_sale) and not v_platform;
   update public.lots set roadworthy_issued_on = v_today - 3
    where sale_id = v_sale and registration = 'registered'
      and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;

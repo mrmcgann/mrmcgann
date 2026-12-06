@@ -1,4 +1,9 @@
-# Super Trucker: the legal basis, clause by clause
+# Tyrebiter: the legal basis, clause by clause
+
+**Since 6 December 2026 Tyrebiter is a marketplace (section 25):** owners sell their own vehicles, every kind, in every
+state and territory; buyers pay the seller directly and pay us nothing; sellers pay a listing fee. That switches off the
+agent model the rest of this register was written for (the business then called Super Trucker), which stays below for
+reference and for the tests that run the agent mode.
 
 Settled 23 October 2026 from primary sources (Acts, regulations, regulators' guidance and cases), with selling after
 the auction, state by state, added on 26 October 2026 (section 5), and re-settled for Super Trucker on 15 to 17 November
@@ -18,6 +23,17 @@ check, not a list of open questions: nothing here is waiting on it. The business
 listed at the end.
 
 ## The model in one paragraph
+
+Tyrebiter (a Queensland company) runs a marketplace where owners sell their own vehicles, every kind, anywhere in
+Australia (section 25). An owner lists a vehicle (with the photos, video and papers staff check against the registration
+record and the PPSR search), accepts the seller terms and pays the listing fee. Members verify their mobile and photo ID
+to bid. A vehicle sells by the weekly timed online auction (the highest bid at the close that meets any reserve), by Buy
+Now or by an accepted offer; the contract is between buyer and seller, and Tyrebiter isn't a party. The buyer pays the
+seller directly, with nothing added, and collects the vehicle from the seller; both get each other's details after the
+sale. Private sellers list up to 3 vehicles in 12 months; businesses sell vehicles from their own business. A sale that
+falls through for a reason staff accept relists free, and a buyer who doesn't pay is banned.
+
+## The agent model (switched off on 6 December 2026)
 
 Super Trucker (a Queensland company) sells trucks for their owners, as their agent, in a weekly timed online auction
 conducted by a licensed auctioneer (the live room stays for special sales), at the fall of the hammer, which in the
@@ -471,12 +487,50 @@ spot shows a paid banner, else one of our own, else (where staff choose) an "Ad 
 | Privacy: an ad isn't chosen by anything about the visitor, sets no cookies and loads nothing from anyone else. Views (half the banner on screen for a second) and clicks are counted as daily totals per banner and spot, with no visitor code and no IP address kept, and browsers sending Do Not Track or Global Privacy Control aren't counted. Advertisers get the totals and nothing else. The Privacy policy ("Advertising") says so. The tranche 2 exposure draft (released 31 August 2026, not law) would treat targeted advertising as direct marketing with a simple way to opt out: these ads aren't targeted, so there's nothing to opt out of. Revisit before targeting anything or adding an ad network. | `ad_stats`, `ad_count` (server only), `/api/ads/seen`, `/go/ad/[id]`; PRIVACY "Advertising" | Privacy Act 1988 (Cth) APP 1, APP 5; Privacy Amendment (Personal Data Protection) Bill 2026, exposure draft (proposed APP 7) |
 | No ads in the live auction room, or on the pages where people join, sign in, pay, sign or change their account, the partner pages, or our own legal pages. On a truck's page the spot is under its questions in the main column, away from the bid box; every spot's space is set before it loads, so nothing moves under a finger. | `AD_FREE` / `adFreePath`; the spots' places (tested in `tests/unit/ads.test.mjs`) | Our rule: an ad must never be where a tap meant for a bid, a payment or a signature could land |
 
+## 25. Tyrebiter, the marketplace (6 December 2026)
+
+Rory's decision (6 December 2026): Tyrebiter is a marketplace, not an agent. Owners list and sell their own vehicles,
+by the weekly timed online auction, Buy Now or offers; Tyrebiter provides the site, the checks and the record, and
+never buys, sells or negotiates for anyone. Sellers pay a listing fee; buyers pay Tyrebiter nothing and pay the seller
+directly; a sale that falls through for a reason staff accept relists free. Every vehicle category, every state and
+territory (settings `selling.model` 'platform', `selling.categories`, `selling.states`; migration 44). In platform mode
+the agent model of sections 1 to 24 is switched off: no licences, no trust account, no appointment on Form 9, no
+auctioneer, no consultants, no buyer's premium. Those sections stay for reference and for the tests that run the agent
+mode; where one conflicts with this section, this section wins.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Queensland needs no licence for the site. A motor dealer licence covers acquiring used vehicles for resale, selling them, selling on consignment as an agent for reward and negotiating for others under a consultancy arrangement: Tyrebiter does none of them. An online auction isn't a "sale by auction" under the Act when the seller owns the vehicle, isn't selling it for someone else and the auction is conducted wholly by electronic communications, whoever runs the facility; and because facilitating an auction counts as conducting it (the Act's example is an eBay-style online marketplace), that carve-out is what keeps the site outside the chattel auctioneer licence. So only owners sell (never anyone selling for someone else), everything happens online, and staff never negotiate a price for either side. A private person selling their own vehicle, not as a business, needs no licence either. | `platform_mode()`; the seller declares they own it (`seller_agreements.acknowledgements.owner`); `lot_publish_check`; `queue_passed_followup` and the consultants' notices off | Motor Dealers and Chattel Auctioneers Act 2014 (Qld) s 13(1)-(3) (with its eBay example), s 76(1)(a)-(g); Queensland Government, "Apply for a motor dealer licence" (the private individual exception) |
+| The other states and territories license the business of buying, selling or exchanging vehicles (or acting as agent in it), and a site where owners sell their own vehicles does none of that. New South Wales stopped licensing car market operators in 2013 because they don't sell vehicles (they're landlords for the space private sellers sell in), and its online motor dealer rules govern licensed dealers who sell on their own websites. Victoria licenses carrying on a business of trading in motor cars (buying, selling or exchanging). Western Australia's dealer buys or sells (or acts as agent); its car market is premises provided for a market, and excludes an auction. South Australia's dealer buys or sells second-hand vehicles, and its auctioneer carries on the business of conducting auctions: with no Queensland-style "facilitating" extension, conducting keeps its ordinary meaning (running the sale for the seller), which the owner's own online auction on our software isn't. Tasmania's park-and-sell operator owns or manages land. The ACT still licenses car market operators, defined on the NSW 1974 model by providing a site for a market: a physical place, as its licence, display and premises rules show. The Northern Territory licenses those who buy, sell, offer for sale or exchange vehicles as a business. | `selling.states` (all eight) | MDRA 2013 (NSW) s 5; Second Reading speech, Motor Dealers and Repairers Bill 2013 (NSW Legislative Council, 20 November 2013); Motor Dealers and Repairers Amendment Act 2023 (NSW) (definition of online motor dealer); Motor Car Traders Act 1986 (Vic) (CAV, "Definitions"); MVDA 1973 (WA) s 5 (car market, car market operator, dealer); Second-hand Vehicle Dealers Act 1995 (SA) ss 3, 7; Motor Vehicle Traders Act 2011 (Tas) s 3; Sale of Motor Vehicles Act 1977 (ACT) ss 6A, 7, 7B and dictionary; Consumer Affairs and Fair Trading Act 1990 (NT) Part 10 and nt.gov.au, "Motor vehicle dealer licences" |
+| Private sellers list at most 3 vehicles in any 12 months. Every state treats more as dealing: New South Wales says more than 4 in a year could be; Victoria deems 4 or more; Western Australia takes 4 or more sales to non-dealers; South Australia 4 or more; the ACT more than 6. A business selling vehicles it used in its own business (a fleet, a farm, a transport company) declares that it didn't buy them to resell and isn't trading; licensed dealers join later, under their own rules (licence number on every listing, their own warranties and cooling-off). Staff refuse and report anyone trading without a licence. | `selling.private_limit` (3) in `lot_publish_check` (`platform_listing_limit`); the seller's declarations; `ban_member` | NSW Government, "Selling a used car"; CAV, "Definitions"; MVDA 1973 (WA) s 5B; sa.gov.au, "Second-hand vehicle dealers' responsibilities"; ACT Explanatory Statement, Sale of Motor Vehicles (Amendment) Bill 1995; Office of Fair Trading (Qld), unlicensed dealer sentenced (4 August 2023); CAV, "Unlicensed Motor Car Trading in Victoria" (October 2025) |
+| The consumer guarantees: the ACL's auction exception covers only an auction conducted by an agent of the seller, so it never applies here, whether the vehicle sells by auction, Buy Now or offer. A private seller (not in trade or commerce) gives only the guarantees of title, undisturbed possession and no undisclosed securities. A business selling in trade or commerce gives them all where the buyer is a consumer, and a vehicle for carrying goods on public roads is a consumer purchase at any price (section 15). Every listing says which applies, and the seller terms tell business sellers before they list. | `consumerRights('private'/'business')` from `lots.seller_type`; seller terms | ACL ss 2 (definition of "sale by auction"), 3, 51-59; ACCC, "Exceptions and special rules"; Queensland Government, "Buying goods at private sales or auction" (eBay isn't an auction: it isn't the seller's agent) |
+| The contract is the buyer's and the seller's. A bid is an offer to the seller; the highest bid at the close that meets any reserve, a Buy Now or an accepted offer makes a binding sale between them, and an online auction contract binds like any other. Tyrebiter isn't a party, sells nothing and gives no promise about the vehicle; it answers for its own service (the site, the checks it says it does, the listing fee). The seller can't bid on their own vehicle or have anyone bid for them. | Terms; `bid_guard` | Smythe v Thomas [2007] NSWSC 844; Sale of Goods Act 1896 (Qld) s 59 (and each state's equivalent); ACL ss 18, 60-62 |
+| Money: the buyer pays the seller directly by bank transfer, and Tyrebiter never holds the price, so there's no trust account and no payment product to license. The seller's account details are shown only to their buyer, inside the buyer's account, with the scam warning; the seller confirms when the money arrives. Our only charge is the seller's listing fee, with a tax invoice; nothing comes off the price. | `fees.pay_mode` 'direct'; `create_invoice` (`pay_method` 'direct'), `seller_pay_details`, `seller_confirm_paid`; `PayBox` | Corporations Act 2001 (Cth) s 763D (a facility through which a person makes non-cash payments); A New Tax System (Goods and Services Tax) Act 1999 s 29-70 (tax invoices) |
+| The listing fee buys one listing (one auction, with Buy Now and offers until it closes) and is paid before it goes live. Refunded in full if we don't publish it. A sale that falls through for a reason staff accept (the buyer didn't pay, or pulled out) relists free; relisting after a pass-in costs the fee again. Our standard terms are kept fair, and our service carries the guarantees of due care and skill where the seller is a consumer. | `listing_fees`, `listing_fee_ok()`, `seller_report_failed_sale` / `admin_failed_sale` (free relist credit) | ACL ss 23-24 (unfair contract terms), 60-62 |
+| Every price is what the buyer pays: there's no buyer's premium or admin fee (a GST-registered business's price includes GST). | `fees` (all zero in platform mode); `priceBreakdown`; "No buyer fees" | ACL s 48 |
+| Privacy: listings never show who or where the seller is. After a sale, the buyer and the seller get each other's name, mobile and email to arrange payment and pickup, and the buyer gets the pickup address; the Privacy policy says so. | `sale_contacts()`; Privacy | Privacy Act 1988 (Cth) APP 5, APP 6 (use and disclosure for the primary purpose) |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document
 says nothing takes away the protections of the buyer's or seller's own state.
 
-## What only Super Trucker can supply before launch
+## What only Tyrebiter can supply before launch
+
+For the marketplace (section 25), only these:
+
+- The company's legal name, ABN, GST registration and business address (environment settings).
+- Stripe, for the listing fees (and the mechanic's fee): a live account with card payments on, its keys in the
+  environment. Bidders' cards aren't held in platform mode.
+- The listing fee (`listing.fee`, Admin → Settings) and the private seller limit (`selling.private_limit`, 3 by default:
+  keep it under every state's dealing threshold).
+- The name "Tyrebiter": an IP Australia trade mark search and filing, the business name, and the domain
+  (`NEXT_PUBLIC_SITE_URL`). The SMS sender "Tyrebiter" (9 characters) registered on the ACMA's Sender ID Register.
+- Public liability and professional indemnity insurance (staff arrange viewings and the mobile mechanic visits).
+- The creator programme: the creator agreement's commission clause changes from half the buyer's premium to half the
+  listing fees of the sellers a creator brings in (section 23 otherwise stands).
+
+The rest of this list is for the agent model only:
 
 - The licences actually held in each launch state (settings `business.licences`; shown in the footer, the Terms and the
   live room): Queensland, a motor dealer licence plus a chattel auctioneer licence held by the employee who conducts the
@@ -543,6 +597,23 @@ says nothing takes away the protections of the buyer's or seller's own state.
 - VicRoads, buying a registered vehicle: https://www.vicroads.vic.gov.au/registration/buy-sell-or-transfer-a-vehicle/buy-a-registered-vehicle
 - VicRoads, buying at auction: https://www.vicroads.vic.gov.au/registration/buy-sell-or-transfer-a-vehicle/other-types-of-transfers/buying-a-car-at-auction
 - Motor Vehicle Dealers Act 1973 (WA): https://www.legislation.wa.gov.au/legislation/prod/filestore.nsf/FileURL/mrdoc_44697.htm/$FILE/Motor%20Vehicle%20Dealers%20Act%201973%20-%20%5B06-j0-01%5D.html
+- Section 25 (the marketplace): Motor Dealers and Chattel Auctioneers Act 2014 (Qld), current: https://www.legislation.qld.gov.au/view/whole/html/current/act-2014-020
+- Queensland Government, apply for a motor dealer licence: https://www.qld.gov.au/law/laws-regulated-industries-and-accountability/queensland-laws-and-regulations/regulated-industries-and-licensing/regulated-industries-licensing-and-legislation/motor-industry-regulation/get-a-motor-licence-or-registration/apply-for-a-motor-dealer-licence
+- Queensland Government, buying goods at private sales or auction: https://www.qld.gov.au/community/fair-trading/consumer-rights-complaints-and-scams/buying-products-and-services/guarantees-warranties-refunds/buying-at-private-sales-or-an-auction
+- Office of Fair Trading (Qld), unlicensed motor dealer sentenced (2023): https://www.justice.qld.gov.au/community-engagement/news/2023/unlicensed-motor-dealer-sentenced-to-6-months-imprisonment
+- Motor Dealers and Repairers Bill 2013 (NSW), second reading: https://www.parliament.nsw.gov.au/bill/files/3235/2R%20Motor%20Dealers.pdf
+- Motor Dealers and Repairers Amendment Act 2023 (NSW): https://legislation.nsw.gov.au/view/pdf/asmade/act-2023-28
+- NSW Government, selling a used car: https://nsw.gov.au/driving-boating-and-transport/buying-and-selling-vehicles/selling-a-used-car
+- Consumer Affairs Victoria, motor car traders, definitions: https://consumer.vic.gov.au/licensing-and-registration/motor-car-traders/definitions
+- Consumer Affairs Victoria, Unlicensed Motor Car Trading in Victoria (October 2025): https://www.consumer.vic.gov.au/library/publications/motor-cars/unlicensed-motor-car-trading-in-victoria-report-final.pdf
+- Second-hand Vehicle Dealers Act 1995 (SA): https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/second-hand-vehicle-dealers-act-1995/current/1995.9.auth.pdf
+- sa.gov.au, second-hand vehicle dealers' responsibilities: https://www.sa.gov.au/topics/business-and-trade/running-a-business/second-hand-vehicle-dealers-responsibilities
+- Motor Vehicle Traders Act 2011 (Tas): https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2011-023
+- Sale of Motor Vehicles Act 1977 (ACT): https://legislation.act.gov.au/DownloadFile/a/1977-29/current/PDF/1977-29.PDF
+- ACT Explanatory Statement, Sale of Motor Vehicles (Amendment) Bill 1995: https://www.legislation.act.gov.au/DownloadFile/es/db_16901/19951026-19368/PDF/db_16901.PDF
+- Northern Territory Government, motor vehicle dealer licences: https://nt.gov.au/industry/licences/motor-vehicle-dealer-licences
+- ACL review, consultation RIS on goods sold at auctions (2018): https://storage.googleapis.com/converlens-au/treasury/p/prj20b8b356427a309d0ab25/public_assets/20180322-Chapter_4_Consultation-RIS-prop-14.docx
+- Smythe v Thomas [2007] NSWSC 844 (an eBay auction made a binding contract between seller and highest bidder)
 - Consumer Protection WA, consignment selling: https://consumerprotection.wa.gov.au/consignment-selling-vehicles
 - South Australia, buying a second-hand vehicle (Law Handbook): https://lawhandbook.sa.gov.au/ch10s04s07s03.php
 - Motor Vehicle Traders Act 2011 (Tas): https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2011-023

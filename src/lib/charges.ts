@@ -5,6 +5,7 @@ import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { money, dateLong } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
+import { buyerWonDirectLine } from "@/lib/marketplace";
 
 // Has Stripe already taken a payment for this invoice? (Used before any retry, so a
 // payment that went through but never reported back can't be taken twice.)
@@ -34,7 +35,8 @@ export async function markInvoicePaid(invoiceId: string, intentId: string | null
 // idempotency key means a retry after a crash can never charge twice.
 async function chargeClaimed(inv: Invoice & { lots?: { title: string } }) {
   const db = supabaseAdmin();
-  if (inv.pay_method === "bank") return finishBankInvoice(inv);
+  // paid by bank transfer: to us (the agent model) or straight to the seller (the marketplace, migration 44)
+  if (inv.pay_method === "bank" || inv.pay_method === "direct") return finishBankInvoice(inv);
   const { data: buyer } = await db.from("profiles").select("stripe_customer_id, payment_method_id").eq("id", inv.buyer_id).single();
   const title = inv.lots?.title || `Lot ${inv.lot_id}`;
   const stripe = getStripe();
@@ -136,6 +138,11 @@ async function finishBankInvoice(inv: Invoice & { lots?: { title: string } }) {
     const { data: buyer } = await db.from("profiles").select("card_brand, card_last4").eq("id", inv.buyer_id).maybeSingle();
     const card = buyer?.card_last4 ? `your ${buyer.card_brand || "card"} ending ${buyer.card_last4}` : "your card";
     holdText = `We're holding ${money(Number(hold.amount), true)} on ${card} until your payment clears (it isn't a charge). If it isn't paid, we take the ${money(Number(hold.amount), true)} and keep it. `;
+  }
+  if (inv.pay_method === "direct") {
+    // the marketplace: the buyer pays the seller, and nothing passes through us
+    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`, { dedupe: `won:${inv.id}`, invoiceId: inv.id });
+    return "paid";
   }
   const body = full
     ? `You've bought the ${title}. It's paid in full from your bidding deposit, and your tax invoice is attached. Next, transfer the ownership into your name (the steps are on your invoice) while our transport partner brings it to our depot. Then you book a time to collect it there with your release code.`

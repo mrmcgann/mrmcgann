@@ -13,6 +13,11 @@ const c = new pg.Client({ ...PG, database: 'supertrucker_test' });
 await c.connect();
 await c.query(fs.readFileSync(ROOT + '/tests/db/supabase_base.sql', 'utf8'));
 for (const f of fs.readdirSync(M + 'migrations').sort()) { await c.query(fs.readFileSync(M + 'migrations/' + f, 'utf8')); }
+// Tyrebiter is a marketplace (migration 44, selling.model 'platform'). Every check below until the marketplace block
+// at the end was written for the agent model (we sold for the owner), so they run with the switch on 'agent', which
+// leaves every agent setting as it was; the marketplace block switches it back and checks the new way.
+const MODEL_REAL = (await c.query(`select value->>'model' m, platform_mode() p from settings where key = 'selling'`)).rows[0];
+await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
 // the real fees and auction settings, as the migrations leave them (the weekly block at the end restores them)
 const WEEKLY_REAL = (await c.query(`select (select value from settings where key = 'fees') f, (select value from settings where key = 'auction') a`)).rows[0];
 // Most checks below were written before every vehicle was sold in a live auction (auction.live_only, on by default), so
@@ -3096,6 +3101,189 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('ads: the banner images are public, 300 KB at most', r.rows[0]?.public === true && Number(r.rows[0].file_size_limit) === 307200, JSON.stringify(r.rows));
 }
 
+// ---------- Tyrebiter, the marketplace (migration 44): owners sell their own vehicles, no buyer fees, the buyer pays the seller, a listing fee ----------
+{
+  ok('marketplace: the migration switches the marketplace on', MODEL_REAL.m === 'platform' && MODEL_REAL.p === true, JSON.stringify(MODEL_REAL));
+  await c.query(`update settings set value = $1::jsonb where key = 'fees'`, [JSON.stringify(WEEKLY_REAL.f)]);
+  await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
+  await c.query(`update settings set value = value || '{"model": "platform", "require_checks": true, "unregistered_only": true}' where key = 'selling'`);
+  let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
+  const M0 = r.rows?.[0] || {};
+  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and every kind of vehicle, $49 to list (whatever the agent settings say)',
+    M0.p === true && M0.lo === false && M0.u === false && M0.s?.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && M0.c?.length === 10 && M0.f === 49, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select pay_mode() pm`); ok('marketplace: the buyer pays the seller directly', r.rows?.[0]?.pm === 'direct', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select price_breakdown(30000) b`);
+  ok('marketplace: no buyer fees: the price is what the buyer pays', Number(r.rows?.[0]?.b?.premium) === 0 && Number(r.rows[0].b.admin_fee) === 0 && Number(r.rows[0].b.total) === 30000, JSON.stringify(r.rows));
+  r = await as('service', `select passed_in_top_text() t, relist_seller_text(null) s, viewing_ack_text() v, inspection_ack_text(495) i`);
+  const T0 = r.rows?.[0] || {};
+  ok('marketplace: no consultants, no introduction fee, no agent in the words', /If the seller lists it again/.test(T0.t) && !/consultant/i.test(T0.t + T0.s + T0.v + T0.i)
+    && /new listing fee/.test(T0.s) && !/premium|Super Trucker/.test(T0.v + T0.i) && /Tyrebiter/.test(T0.v) && /pays Tyrebiter to list/.test(T0.i), JSON.stringify(T0));
+
+  // the people: a private seller, a business seller, two buyers
+  Object.assign(U, { PS: 'a1a1a1a1-0000-4000-8000-0000000000a1', BS: 'b2b2b2b2-0000-4000-8000-0000000000b2', B1: 'c3c3c3c3-0000-4000-8000-0000000000c3', B2: 'd4d4d4d4-0000-4000-8000-0000000000d4' });
+  await c.query(`insert into auth.users (id, email) values ('${U.PS}', 'pip@x.au'), ('${U.BS}', 'bea@x.au'), ('${U.B1}', 'bo@x.au'), ('${U.B2}', 'bel@x.au')`);
+  for (const [k, first, last, mob] of [['PS', 'Pip', 'Private', '0477000001'], ['BS', 'Bea', 'Business', '0477000002'], ['B1', 'Bo', 'Buyer', '0477000003'], ['B2', 'Bel', 'Bidder', '0477000004']]) {
+    await c.query(`update profiles set details_done=true, first_name=$2, last_name=$3, mobile=$4, mobile_verified=true, id_status='verified', terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, last, mob]);
+  }
+  r = await as('service', `select can_bid('${U.B1}') b`); ok('marketplace: a verified mobile and ID is all it takes to bid (no card, no deposit)', r.rows?.[0]?.b === true, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `insert into sales (slug, title, published, mode, starts_at, closes_at) values ('mk-open', 'Open now', true, 'timed', now() - interval '1 day', now() + interval '3 days') returning id`);
+  const OPEN = Number(r.rows?.[0]?.id);
+  const mkp = async (seller, o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
+        vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, sale_id, odometer, buy_now_price, gst_status)
+      values (${id}, 'draft', '2016 Toyota Hilux SR', 'utes', 'ute', 2016, 'Toyota', 'Hilux', 'QLD', 'Rocklea', '4106', ${o.start ?? 1000}, now() + interval '30 days', 'unregistered', 'auction', '${seller}',
+        'MR0FB3CD000${String(id).padStart(6, '0')}', now(), 'none', 'drives', false, listing_check_keys(), ${o.sale ?? OPEN}, 180000, ${o.buyNow ?? 'null'}, '${o.gst || 'private'}')`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address, pickup_notes) values (${id}, ${o.reserve ?? 'null'}, now(), '1 Sample Street, Rocklea QLD 4106', 'Ring on arrival')`);
+    if (o.agree !== false) await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${seller}', 'test', 'Seller', '{}', '{}')`);
+    return id;
+  };
+  const pub = (id) => as('ADM', `update lots set status = 'live' where id = ${id} returning status`);
+  let n = 0;
+  const pay = (id, seller) => as('service', `select record_listing_fee(${id}, '${seller}', 49, 'pi_mk_${id}_${++n}') id`);
+
+  // the listing fee
+  const P1 = await mkp(U.PS);
+  r = await pub(P1); ok("marketplace: a listing doesn't go live until the seller has paid the listing fee", r.error?.includes('listing fee'), r.error);
+  r = await as('PS', `select record_listing_fee(${P1}, '${U.PS}', 49, 'pi_self')`); ok('marketplace: only the server records a listing fee (once Stripe has taken it)', !!r.error, r.error);
+  r = await as('service', `select record_listing_fee(${P1}, '${U.PS}', 49, 'pi_once') id`); const FEE1 = Number(r.rows?.[0]?.id);
+  r = await as('service', `select record_listing_fee(${P1}, '${U.PS}', 49, 'pi_once') id`); ok('marketplace: the same payment counts once', FEE1 > 0 && Number(r.rows?.[0]?.id) === FEE1, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select record_listing_fee(${P1}, '${U.PS}', 49, 'pi_twice') id`); ok('marketplace: and a listing is paid for once', r.error?.includes('already_paid'), r.error);
+  r = await as('service', `select record_listing_fee(${P1}, '${U.BS}', 49, 'pi_wrong') id`); ok("marketplace: only the vehicle's own seller pays for it", r.error?.includes('not_seller'), r.error);
+  r = await as('PS', `select amount::int a, gst::numeric g, kind, status from listing_fees where lot_id = ${P1}`);
+  ok('marketplace: the seller sees their fee, GST one eleventh of it', r.rows?.length === 1 && r.rows[0].a === 49 && Number(r.rows[0].g) === 4.45 && r.rows[0].kind === 'fee', JSON.stringify(r.rows || r.error));
+  r = await as('B1', `select count(*)::int n from listing_fees`); ok("marketplace: nobody else does", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  r = await pub(P1); ok('marketplace: paid for, it goes live', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('service', `select fees->>'premium_rate' p, fees->>'admin_fee' a, fees->>'premium_rate_high' h, published_at is not null pa from lots where id = ${P1}`);
+  ok('marketplace: no buyer fees locked into it', Number(r.rows?.[0]?.p) === 0 && Number(r.rows[0].a) === 0 && Number(r.rows[0].h) === 0 && r.rows[0].pa, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_refund_listing_fee(${P1}, 'Changed their mind')`); ok('marketplace: a listing that has gone live keeps its fee', r.error?.includes('listed'), r.error);
+  const P0 = await mkp(U.PS, { agree: false });
+  await pay(P0, U.PS);
+  r = await pub(P0); ok('marketplace: the seller confirms the listing and accepts the seller terms first', r.error?.includes('accepted the seller terms'), r.error);
+  r = await as('ADM', `select admin_refund_listing_fee(${P0}, 'We could not check the papers')`); ok('marketplace: a fee is refunded when we don\'t publish the listing', r.rows?.[0]?.admin_refund_listing_fee === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select listing_fee_ok(${P0}) ok`); ok('marketplace: a refunded fee no longer counts', r.rows?.[0]?.ok === false, JSON.stringify(r.rows));
+
+  // owners set their own prices; private sellers list 3 vehicles in 12 months
+  const P2 = await mkp(U.PS, { reserve: 9000 }); await pay(P2, U.PS);
+  await c.query(`update lots set estimate_low = 9000, estimate_high = 11000 where id = ${P2}`);
+  r = await pub(P2); ok('marketplace: no auction estimate (owners set their own prices)', r.error?.includes('no auction estimate'), r.error);
+  await c.query(`update lots set estimate_low = null, estimate_high = null where id = ${P2}`);
+  r = await pub(P2); ok('marketplace: without it, it goes live', r.rows?.[0]?.status === 'live', r.error);
+  const P3 = await mkp(U.PS); await pay(P3, U.PS);
+  r = await pub(P3); ok("marketplace: a private seller's third vehicle in 12 months goes live", r.rows?.[0]?.status === 'live', r.error);
+  const P4 = await mkp(U.PS); await pay(P4, U.PS);
+  r = await pub(P4); ok('marketplace: but not a fourth (every state treats more as dealing)', r.error?.includes('3 vehicles in 12 months'), r.error);
+  const Q = [];
+  for (let i = 0; i < 4; i++) { const q = await mkp(U.BS, { gst: 'inc' }); await pay(q, U.BS); Q.push(q); }
+  const qs = []; for (const q of Q) qs.push((await pub(q)).rows?.[0]?.status);
+  r = await as('service', `select seller_type from lots where id = ${Q[0]}`);
+  ok('marketplace: a business selling vehicles from its own business is not capped', qs.every((x) => x === 'live') && r.rows?.[0]?.seller_type === 'business', JSON.stringify(qs));
+
+  // sold: a record between buyer and seller, paid to the seller directly
+  r = await as('PS', `select place_bid(${P1}, 6000) r`); ok("marketplace: the seller can't bid on their own vehicle", !!r.error, JSON.stringify(r.rows || r.error));
+  r = await as('B1', `select place_bid(${P1}, 5000) r`); ok('marketplace: a buyer bids', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select place_bid(${P1}, 7000) r`); ok('marketplace: and another outbids them', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select close_one_lot(${P1}) s`); ok('marketplace: the highest bid at the close buys it', r.rows?.[0]?.s === 'sold', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select i.*, l.sold_price from invoices i join lots l on l.id = i.lot_id where i.lot_id = ${P1}`);
+  const INV = r.rows?.[0] || {};
+  ok('marketplace: the sale record: paid to the seller directly, nothing added to the price', INV.pay_method === 'direct' && Number(INV.premium) === 0 && Number(INV.admin_fee) === 0
+    && Number(INV.gst) === 0 && Number(INV.total) === Number(INV.sold_price) && Number(INV.balance_due) === Number(INV.sold_price) && Number(INV.card_amount) === 0 && Number(INV.deposit_applied) === 0
+    && INV.buyer_id === U.B2, JSON.stringify(INV));
+  r = await as('service', `select count(*)::int n from card_holds where invoice_id = '${INV.id}'`); ok('marketplace: no hold on the buyer\'s card', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  await c.query(`update invoices set status = 'deposit_paid' where id = '${INV.id}'`);   // as the server does once it's announced
+  await as('service', `select queue_status_notices()`);
+  r = await as('service', `select body from outbox where dedupe_key like 'seller-sold:${P1}%' limit 1`);
+  ok('marketplace: the seller is told the buyer pays them directly, and to hand over only once the money is in their account', /pays you the \$/.test(r.rows?.[0]?.body || '') && /never on a screenshot/.test(r.rows[0].body), r.rows?.[0]?.body);
+
+  // each other's details
+  await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number, payid) values ('${U.PS}', 'Pip Private', '062-000', '12345678', 'pip@x.au')`);
+  r = await as('B2', `select sale_contacts('${INV.id}') x`); let X = r.rows?.[0]?.x || {};
+  ok("marketplace: the buyer gets the seller's name, mobile, email and account, not the address yet", X.role === 'buyer' && X.seller?.name === 'Pip Private' && X.seller.mobile === '0477000001'
+    && X.seller.email === 'pip@x.au' && X.pay?.bsb === '062-000' && X.pay.account_number === '12345678' && X.pay.payid === 'pip@x.au' && !X.pickup && !X.buyer, JSON.stringify(X));
+  r = await as('PS', `select sale_contacts('${INV.id}') x`); X = r.rows?.[0]?.x || {};
+  ok("marketplace: the seller gets the buyer's name, mobile and email, and nothing of their own", X.role === 'seller' && X.buyer?.name === 'Bel Bidder' && X.buyer.mobile === '0477000004' && !X.pay && !X.seller, JSON.stringify(X));
+  r = await as('B1', `select sale_contacts('${INV.id}') x`); ok('marketplace: nobody else gets anything', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select sale_contacts('${INV.id}') x`); ok('marketplace: not even a glimpse signed out', !!r.error, JSON.stringify(r.rows || r.error));
+
+  // paying the seller
+  r = await as('B2', `select buyer_says_paid('${INV.id}') x`); ok('marketplace: the buyer says they have sent it', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select body from outbox where dedupe_key like 'buyer-says-paid:${INV.id}%' limit 1`);
+  ok('marketplace: and the seller is asked to check their account before confirming', /Check your bank account/.test(r.rows?.[0]?.body || ''), r.rows?.[0]?.body);
+  r = await as('B2', `select seller_confirm_paid('${INV.id}')`); ok("marketplace: the buyer can't mark it paid", !!r.error, JSON.stringify(r.rows || r.error));
+  r = await as('PS', `select seller_confirm_paid('${INV.id}') x`); ok('marketplace: the seller confirms the money is in their account', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select i.status, (select count(*)::int from seller_payouts where invoice_id = i.id) payouts from invoices i where i.id = '${INV.id}'`);
+  ok('marketplace: paid, and nothing is paid out by us', r.rows?.[0]?.status === 'paid' && r.rows[0].payouts === 0, JSON.stringify(r.rows));
+  r = await as('B2', `select sale_contacts('${INV.id}') x`); X = r.rows?.[0]?.x || {};
+  ok('marketplace: once paid, the buyer gets the pickup address', X.pickup?.address === '1 Sample Street, Rocklea QLD 4106' && X.pickup.notes === 'Ring on arrival', JSON.stringify(X));
+  r = await as('service', `select body from outbox where dedupe_key like 'direct-paid:${INV.id}%' limit 1`); ok('marketplace: and is told so', /pickup address/.test(r.rows?.[0]?.body || ''), r.rows?.[0]?.body);
+
+  // a sale that falls through
+  r = await as('B1', `select place_bid(${P2}, 9500) r`); ok('marketplace: a bid at the reserve leads', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select close_one_lot(${P2}) s`);
+  const INV2 = (await c.query(`select id from invoices where lot_id = ${P2}`)).rows[0]?.id;
+  ok('marketplace: sold at the reserve', r.rows?.[0]?.s === 'sold' && !!INV2, JSON.stringify(r.rows || r.error));
+  await c.query(`update invoices set status = 'deposit_paid' where id = '${INV2}'`);
+  r = await as('PS', `select seller_report_failed_sale('${INV2}', 'no_pay', 'Nothing has arrived')`); ok('marketplace: not before the buyer\'s time to pay is up', r.error?.includes('not_due'), r.error);
+  await c.query(`update invoices set due_at = now() - interval '1 hour' where id = '${INV2}'`);
+  r = await as('B1', `select seller_report_failed_sale('${INV2}', 'no_pay', 'x')`); ok('marketplace: only the seller reports it', r.error?.includes('not_found'), r.error);
+  r = await as('PS', `select seller_report_failed_sale('${INV2}', 'no_pay', 'Nothing has arrived') id`); const SP = Number(r.rows?.[0]?.id);
+  ok('marketplace: the seller reports the buyer hasn\'t paid', SP > 0, JSON.stringify(r.rows || r.error));
+  r = await as('PS', `select seller_report_failed_sale('${INV2}', 'no_pay', 'again')`); ok('marketplace: once', r.error?.includes('already_reported'), r.error);
+  r = await as('service', `select body from outbox where dedupe_key like 'sale-problem:${SP}%' limit 1`);
+  ok('marketplace: the buyer is told and can answer within 2 business days', /payment hasn't arrived/.test(r.rows?.[0]?.body || '') && /2 business days/.test(r.rows[0].body), r.rows?.[0]?.body);
+  r = await as('B1', `select count(*)::int n from sale_problems`); ok("marketplace: the report is the seller's and staff's to read", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  r = await as('PS', `select admin_failed_sale(${SP}, true, true, 'No payment after 3 business days')`); ok('marketplace: staff decide, not the seller', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_failed_sale(${SP}, true, true, 'No') x`); ok('marketplace: with a reason', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_failed_sale(${SP}, true, true, 'No payment after 3 business days') x`); const D = r.rows?.[0]?.x || {};
+  ok('marketplace: approved: the sale is cancelled, the buyer banned and a free relist made', D.status === 'approved' && D.banned === true && Number(D.relist) > 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select (select status from invoices where id = '${INV2}') inv, (select status from lots where id = ${P2}) lot, (select suspended from profiles where id = '${U.B1}') ban,
+      (select status from lots where id = ${Number(D.relist)}) rs, (select relisted_from from lots where id = ${Number(D.relist)}) rf, listing_fee_ok(${Number(D.relist)}) free,
+      (select kind from listing_fees where lot_id = ${Number(D.relist)}) k`);
+  const E = r.rows?.[0] || {};
+  ok('marketplace: the relist is a draft for the seller to confirm, its listing fee waived', E.inv === 'cancelled' && E.lot === 'passed' && E.ban === true && E.rs === 'draft'
+    && Number(E.rf) === P2 && E.free === true && E.k === 'credit', JSON.stringify(E));
+  r = await as('ADM', `select admin_failed_sale(${SP}, true, true, 'Again please')`); ok('marketplace: decided once', r.error?.includes('decided'), r.error);
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'sale-cancelled:${INV2}%' or dedupe_key like 'sale-problem-yes:${SP}%'`);
+  ok('marketplace: the buyer and the seller are both told', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows));
+
+  // nobody bid: the seller lists it again (a new fee), and a relist doesn't count against the private limit
+  r = await as('service', `select close_one_lot(${P3}) s`); ok('marketplace: no bids and no reserve: passed', r.rows?.[0]?.s === 'passed', JSON.stringify(r.rows || r.error));
+  await as('service', `select queue_status_notices()`);
+  r = await as('service', `select body from outbox where dedupe_key like 'seller-passed:${P3}%' limit 1`);
+  ok('marketplace: the seller is told they can list it again (no consultant calls)', /list it again from your seller dashboard/.test(r.rows?.[0]?.body || '') && !/consultant/i.test(r.rows[0].body), r.rows?.[0]?.body);
+  r = await as('B2', `select seller_relist(${P3})`); ok("marketplace: only the vehicle's seller lists it again", r.error?.includes('not_found'), r.error);
+  r = await as('PS', `select seller_relist(${P3}) id`); const R3 = Number(r.rows?.[0]?.id);
+  r = await as('service', `select l.status, l.relisted_from, listing_fee_ok(l.id) paid, s.weekly, s.starts_at > now() + interval '2 days' later from lots l left join sales s on s.id = l.sale_id where l.id = ${R3}`);
+  ok('marketplace: the seller lists it again: a draft in a coming weekly auction, with a new listing fee to pay', r.rows?.[0]?.status === 'draft' && Number(r.rows[0].relisted_from) === P3
+    && r.rows[0].paid === false && r.rows[0].weekly === true && r.rows[0].later === true, JSON.stringify(r.rows || r.error));
+  await pay(R3, U.PS);
+  r = await pub(R3); ok('marketplace: staff check a relist again (a fresh PPSR search and the listing checks)', r.error?.includes('PPSR'), r.error);
+  await c.query(`update lots set ppsr_checked_at = now(), verified = listing_check_keys() where id = ${R3}`);
+  r = await pub(R3); ok('marketplace: a relist of the same vehicle doesn\'t count against the 3 a year', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('PS', `select seller_relist(${P1})`); ok('marketplace: a sold vehicle is not relisted', r.error?.includes('not_relistable'), r.error);
+
+  // below the reserve: the bid goes to the seller to accept (no "live only" rule)
+  const P5 = await mkp(U.BS, { reserve: 20000, gst: 'inc' }); await pay(P5, U.BS); await pub(P5);
+  r = await as('B2', `select place_bid(${P5}, 15000) r`);
+  r = await as('service', `select close_one_lot(${P5}) s`); ok('marketplace: below the reserve, the highest bid goes to the seller', r.rows?.[0]?.s === 'referred', JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select seller_decide(${P5}, 'accept_referral', null) x`); ok('marketplace: who can accept it', !r.error, r.error);
+  r = await as('service', `select pay_method, total::int t, price::int p from invoices where lot_id = ${P5}`);
+  ok('marketplace: a sale between them, paid directly', r.rows?.[0]?.pay_method === 'direct' && r.rows[0].t === r.rows[0].p, JSON.stringify(r.rows || r.error));
+
+  // Buy Now
+  const P6 = await mkp(U.BS, { buyNow: 12000, gst: 'inc' }); await pay(P6, U.BS);
+  r = await pub(P6); ok('marketplace: a Buy Now price is fine', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('B2', `select buy_now(${P6}) x`); ok('marketplace: Buy Now buys it', !r.error, r.error);
+  r = await as('service', `select pay_method, total::int t from invoices where lot_id = ${P6}`); ok('marketplace: at the price, paid to the seller', r.rows?.[0]?.pay_method === 'direct' && r.rows[0].t === 12000, JSON.stringify(r.rows || r.error));
+
+  // switching back restores the agent model exactly
+  await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+  r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u`); const A0 = r.rows?.[0] || {};
+  r = await as('service', `select pay_mode() pm`);
+  ok('marketplace: switched back, the agent settings rule again', A0.p === false && A0.lo === true && A0.u === true && r.rows?.[0]?.pm === WEEKLY_REAL.f.pay_mode, JSON.stringify([A0, r.rows]));
+  await c.query(`update settings set value = value || '{"model": "platform"}' where key = 'selling'`);
+}
+
 // ---------- the seed as it really runs (weekly auctions, migration 40): its sample vehicles are in the next weekly auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
@@ -3112,7 +3300,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('seed: weekly auctions for the weeks ahead, each open Monday 11am to Thursday 8pm (Brisbane), and no live auction', q.rows.length >= 4
     && q.rows.every((x) => x.weekly && x.mode === 'timed' && x.published && x.odow === 1 && x.ot === '11:00' && x.cdow === 4 && x.ct === '20:00' && /^weekly-\d{4}-\d{2}-\d{2}$/.test(x.slug)),
     JSON.stringify(q.rows));
-  ok('seed: the sample trucks are in the first with a day of bidding left, named with a sample auctioneer', sale.later === true && sale.auctioneer === 'Sample Auctioneer'
+  ok('seed: the sample vehicles are in the first with a day of bidding left, with no auctioneer (owners sell their own)', sale.later === true && sale.auctioneer === null
     && q.rows.filter((x) => x.n > 0).length === 1 && q.rows.filter((x) => x.later && new Date(x.closes_at) < new Date(sale.closes_at)).length === 0, JSON.stringify(q.rows));
   q = await sc.query(`select l.id, l.live_state, l.method, l.buy_now_price, l.estimate_low::int lo, l.estimate_high::int hi, p.reserve_price, char_length(coalesce(p.estimate_basis, '')) basis,
     l.registration, l.roadworthy_issued_on, roadworthy_needed(coalesce(l.rego_state, l.state), l.year, l.category, l.gvm_kg) cert, l.ends_at > now() future,
@@ -3120,27 +3308,28 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     l.fees->>'premium_rate_high' rate_high, l.fees->>'premium_tier' tier, l.fees->>'admin_fee' admin, l.fees->>'admin_gst' admin_gst, l.starts_at, l.ends_at
     from lots l join lot_private p on p.lot_id = l.id where l.status = 'live' order by l.sale_order`);
   const lots = q.rows;
-  ok('seed: every sample truck is in it, timed to its open and close, with no Buy Now', lots.length === 6 && lots.every((x) => x.live_state === null && x.method === 'auction' && x.buy_now_price === null && x.future
-    && new Date(x.starts_at).getTime() === new Date(sale.starts_at).getTime() && new Date(x.ends_at).getTime() === new Date(sale.closes_at).getTime()), JSON.stringify(lots));
-  ok('seed: each has an estimate within the rule, above the reserve, with its basis on file', lots.every((x) => x.lo > 0 && x.hi >= x.lo && x.hi <= Math.max(x.lo * 1.25, x.lo + 1000)
-    && (x.reserve_price === null || Number(x.reserve_price) <= x.lo) && x.basis >= 20), JSON.stringify(lots));
+  ok('seed: every sample vehicle is in it, timed to its open and close, with a Buy Now price where the owner gave one', lots.length === 14 && lots.every((x) => x.live_state === null && x.method === 'auction' && x.future
+    && new Date(x.starts_at).getTime() === new Date(sale.starts_at).getTime() && new Date(x.ends_at).getTime() === new Date(sale.closes_at).getTime())
+    && lots.filter((x) => x.buy_now_price !== null).length === 1, JSON.stringify(lots.map((x) => [x.id, x.starts_at, x.ends_at, x.buy_now_price])));
+  ok('seed: no auction estimates: owners set their own prices', lots.every((x) => x.lo === null && x.hi === null && x.basis === 0), JSON.stringify(lots.map((x) => [x.id, x.lo, x.hi, x.basis])));
   ok("seed: the seller's certificate where the state needs one to transfer the registration", lots.every((x) => (x.registration === 'registered' && x.cert) ? !!x.roadworthy_issued_on : x.roadworthy_issued_on === null), JSON.stringify(lots));
-  ok('seed: trucks only, all in Queensland where we sell first, numbered 1 to 6', lots.every((x) => x.category === 'trucks' && x.state === 'QLD') && lots.map((x) => x.sale_order).join() === '1,2,3,4,5,6',
-    JSON.stringify(lots.map((x) => [x.id, x.category, x.state, x.sale_order])));
-  q = await sc.query(`select selling_states() s, mechanic_on() m, mechanic_fee()::int f`);
-  ok('seed: the site as it launches: Queensland only, our mobile mechanic on at $495', q.rows[0].s.join() === 'QLD' && q.rows[0].m === true && q.rows[0].f === 495, JSON.stringify(q.rows));
-  ok('seed: collected from the seller: no depot, no tow in the premium, viewing by appointment, the address on file', lots.every((x) => x.collect_from === 'seller' && x.depot_id === null
+  ok('seed: every kind of vehicle from all over Australia, numbered 1 to 14', new Set(lots.map((x) => x.category)).size >= 6 && new Set(lots.map((x) => x.state)).size >= 5
+    && lots.map((x) => x.sale_order).join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14', JSON.stringify(lots.map((x) => [x.id, x.category, x.state, x.sale_order])));
+  q = await sc.query(`select selling_states() s, selling_categories() c, mechanic_on() m, mechanic_fee()::int f, platform_mode() p, pay_mode() pm, listing_fee_amount()::int lf, live_only() lo, unregistered_only() u`);
+  ok('seed: the marketplace as it launches: every state and kind of vehicle, buyers pay the seller, a $49 listing fee, our mobile mechanic on at $495',
+    q.rows[0].p === true && q.rows[0].s.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && q.rows[0].c.length === 10 && q.rows[0].pm === 'direct' && q.rows[0].lf === 49
+    && q.rows[0].lo === false && q.rows[0].u === false && q.rows[0].m === true && q.rows[0].f === 495, JSON.stringify(q.rows));
+  ok('seed: collected from the seller: no depot, no tow, viewing by appointment, the address on file', lots.every((x) => x.collect_from === 'seller' && x.depot_id === null
     && Number(x.transport_fee || 0) === 0 && Number(x.tow) === 0 && x.in_person_viewing === true && !!x.seller_address), JSON.stringify(lots.map((x) => [x.id, x.collect_from, x.depot_id, x.transport_fee, x.tow, x.in_person_viewing])));
-  ok("seed: Truck Dealers Australia's fees: 13.5% to $40,000, 9.9% above, and a $300 admin fee before GST", lots.every((x) => Number(x.rate) === 0.135 && Number(x.rate_high) === 0.099
-    && Number(x.tier) === 40000 && Number(x.admin) === 300 && x.admin_gst === 'true'), JSON.stringify(lots.map((x) => [x.rate, x.rate_high, x.tier, x.admin, x.admin_gst])));
+  ok('seed: no buyer fees locked into any listing', lots.every((x) => Number(x.rate) === 0 && Number(x.rate_high) === 0 && Number(x.tier) === 0 && Number(x.admin) === 0 && x.admin_gst === 'false'),
+    JSON.stringify(lots.map((x) => [x.rate, x.rate_high, x.tier, x.admin, x.admin_gst])));
   q = await sc.query(`select value->>'pay_mode' pm, value->'benchmark' b from settings where key = 'fees'`);
-  ok('seed: a card hold to bid, and no market benchmark', q.rows[0]?.pm === 'hold' && q.rows[0].b === null, JSON.stringify(q.rows));
+  ok("seed: the agent model's settings are kept for switching back (a card hold), and no market benchmark", q.rows[0]?.pm === 'hold' && q.rows[0].b === null, JSON.stringify(q.rows));
   q = await sc.query(`select configuration, gcm_kg, cab, suspension, engine_hp from lots where id = 10703`);
   ok('seed: the sample prime mover has its truck specifications', q.rows[0]?.configuration === '6x4' && q.rows[0].gcm_kg === 90000 && q.rows[0].cab === 'sleeper' && q.rows[0].suspension === 'air' && q.rows[0].engine_hp === 600, JSON.stringify(q.rows));
-  ok('seed: the truck sold without plates says why', lots.filter((x) => x.registration === 'unregistered').every((x) => (x.plates_note || '').length > 10)
-    && lots.some((x) => x.registration === 'unregistered'), JSON.stringify(lots.map((x) => [x.id, x.state, x.registration, x.plates_note])));
-  ok('seed: every sample truck is sold unregistered (migration 41), saying why it has no plates', lots.every((x) => x.registration === 'unregistered' && (x.plates_note || '').length > 10 && x.roadworthy_issued_on === null),
-    JSON.stringify(lots.map((x) => [x.id, x.registration, x.plates_note])));
+  ok('seed: the truck sold without plates says why', (lots.find((x) => x.id === '10703')?.plates_note || '').length > 10, JSON.stringify(lots.map((x) => [x.id, x.state, x.registration, x.plates_note])));
+  ok('seed: owners sell registered or unregistered, as they choose', lots.some((x) => x.registration === 'registered') && lots.some((x) => x.registration === 'unregistered'),
+    JSON.stringify(lots.map((x) => [x.id, x.registration])));
   q = await sc.query(`select gearbox, rear_axles, brakes, wheelbase_mm, fuel_capacity_l, features from lots where id = 10703`);
   ok('seed: and the details truck buyers look for', q.rows[0]?.gearbox === 'Volvo I-Shift 12-speed' && q.rows[0].brakes === 'abs_disc_drum' && q.rows[0].wheelbase_mm === 3800
     && q.rows[0].fuel_capacity_l === 1100 && (q.rows[0].features || []).includes('fifth_wheel'), JSON.stringify(q.rows));
