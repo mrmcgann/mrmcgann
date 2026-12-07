@@ -77,7 +77,7 @@ for (const bad of ['//evil.example/x', '/\\evil.example', 'http://dealer.com.au'
   ok(`link refused: ${bad.slice(0, 30)}`, !adLinkOk(bad));
 // the database's ad_link_ok() has the same rule (the DB test runs these too)
 ok('link: the database rule is the same expression', sql.includes(`p_link ~ '^(https://[^[:space:]<>"\\\\]+|/([^/\\\\[:space:]<>"][^[:space:]<>"\\\\]*)?)$'`));
-ok('utm: an advertiser sees the visit came from us, and which spot', withUtm('https://dealer.com.au/offer?x=1', 'lot') === 'https://dealer.com.au/offer?x=1&utm_source=supertrucker&utm_medium=display&utm_campaign=lot');
+ok('utm: an advertiser sees the visit came from us, and which spot', withUtm('https://dealer.com.au/offer?x=1', 'lot') === 'https://dealer.com.au/offer?x=1&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot');
 ok('utm: their own tags are kept; our pages are left alone', withUtm('https://d.com.au/?utm_source=x', 'home') === 'https://d.com.au/?utm_source=x' && withUtm('/sell', 'home') === '/sell');
 
 // ---- saving a banner ----

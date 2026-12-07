@@ -27,7 +27,7 @@ export function creatorLink(site: string, code: string, to?: string | null): str
   return to && to !== "/" ? `${base}?to=${encodeURIComponent(to)}` : base;
 }
 
-/** The page on our site an address points to ("https://supertrucker.com.au/lot/1234?x=1" or "/lot/1234" → "/lot/1234?x=1");
+/** The page on our site an address points to ("https://tyrebiter.com.au/lot/1234?x=1" or "/lot/1234" → "/lot/1234?x=1");
  *  null for another website or something that isn't an address. */
 export function sitePath(input: string, site: string): string | null {
   const s = String(input ?? "").trim();

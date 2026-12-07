@@ -48,7 +48,7 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <View style={s.top}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LogoMark size={26} /><Text style={s.word}>super trucker</Text></View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><LogoMark size={26} /><Text style={s.word}>tyrebiter</Text></View>
         {signedIn ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unread ? `, ${unread} unread` : ""}`} onPress={() => router.push("/notifications")} style={s.iconBtn} hitSlop={6}>
             <Icon name="bell" />

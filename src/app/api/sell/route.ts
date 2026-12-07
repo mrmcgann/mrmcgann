@@ -119,7 +119,7 @@ export async function POST(req: Request) {
   after(async () => {
     await sendEmail({
       to: v.email, subject, text, html: mailHtml(subject, text, `${env.siteUrl}/sell`, "About selling with Tyrebiter"),
-      attachments: pdf ? [{ filename: `SuperTrucker-seller-agreement-${row.ref}.pdf`, content: Buffer.from(pdf).toString("base64") }] : undefined,
+      attachments: pdf ? [{ filename: `Tyrebiter-seller-agreement-${row.ref}.pdf`, content: Buffer.from(pdf).toString("base64") }] : undefined,
     }).catch(() => null);
   });
   return json({ ref: row.ref, emailed: !!pdf });

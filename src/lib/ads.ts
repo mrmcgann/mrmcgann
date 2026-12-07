@@ -153,7 +153,7 @@ export function withUtm(link: string, spot: AdSpot): string {
   try {
     const u = new URL(link);
     if (u.searchParams.has("utm_source")) return link;
-    u.searchParams.set("utm_source", "supertrucker");
+    u.searchParams.set("utm_source", "tyrebiter");
     u.searchParams.set("utm_medium", "display");
     u.searchParams.set("utm_campaign", spot);
     return u.toString();

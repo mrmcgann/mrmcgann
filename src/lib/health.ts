@@ -42,7 +42,7 @@ export async function probeSite(db: Db = supabaseAdmin()): Promise<Probe> {
     const t = Date.now();
     try {
       const r = await fetch(`${env.siteUrl}${path}`, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(10_000),
-        headers: { "user-agent": "SuperTruckerHealthCheck/1.0" } });
+        headers: { "user-agent": "TyrebiterHealthCheck/1.0" } });
       await r.arrayBuffer().catch(() => null);
       return { path, status: r.status, ms: Date.now() - t };
     } catch (e) {

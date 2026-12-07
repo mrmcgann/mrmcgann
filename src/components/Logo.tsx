@@ -17,7 +17,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link className="logo" href="/" aria-label="Tyrebiter home" style={light ? { color: "#FFFFFF" } : undefined}>
       <LogoMark />
-      super trucker
+      tyrebiter
     </Link>
   );
 }
