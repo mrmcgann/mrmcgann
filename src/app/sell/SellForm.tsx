@@ -68,7 +68,7 @@ async function shrink(file: File): Promise<Blob> {
 // Sell your vehicle: one form, top to bottom. What it is (the plate or VIN fills in what we can), how it's going,
 // guided photos laid out exactly like the listing will show them, reserve or no reserve, how to reach them, then the
 // Seller Agency Agreement to read, tick and sign with a finger. Checked here and again on the server (validateSell).
-export function SellForm({ clauses, phone, categories = ["trucks"], states = ["QLD"] }: { clauses: Clause[]; phone: string; categories?: CategoryKey[]; states?: string[] }) {
+export function SellForm({ clauses, phone, categories = ["trucks"], states = ["QLD"], market = false }: { clauses: Clause[]; phone: string; categories?: CategoryKey[]; states?: string[]; market?: boolean }) {
   const v = useViewer();
   // every truck is sold unregistered (settings selling.unregistered_only): a registered one is cancelled before it's listed
   const unregOnly = useUnregisteredOnly();
@@ -273,12 +273,21 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
         <span className="tag" style={{ background: "var(--ink)", color: "var(--lime)", alignSelf: "flex-start" }}>Reference {done.ref}</span>
         <h2 className="d3">Signed and sent, {done.first}.</h2>
         <p className="sf-done-lede">{done.emailed ? <>A copy of what you signed is on its way to <b>{done.email}</b>.</> : <>We&apos;ve got your form. We&apos;ll email you a copy of what you signed.</>}</p>
+        {market ? (
+          <ol className="sf-next">
+            <li><b>We check your photos and details</b>, usually within 1 business day, and text you a link to set up your listing.</li>
+            <li><b>You verify your ID</b> (about 2 minutes in your browser), choose your member name, confirm the reserve and any Buy Now price, and add the account your buyer pays you into.</li>
+            <li><b>You send a short walkaround video</b> (we tell you what to film). We check it and the papers and do the PPSR search from here: we don&apos;t need to visit.</li>
+            <li><b>You choose how long it runs and how it&apos;s shown</b>, pay to list, and it goes live. Your buyer pays you directly, and you hand it over once the money is in your account.</li>
+          </ol>
+        ) : (
         <ol className="sf-next">
           <li><b>We call you within 1 business day</b> with a price guide{done.reserve ? " and to talk through your reserve" : " and to confirm you're happy with no reserve"}.</li>
           <li><b>You verify your ID.</b> We text you a link: about 2 minutes in your browser, plus a photo of the rego papers and the account we pay you into.</li>
           <li><b>You send us a short walkaround video</b> (we tell you exactly what to film) and any photos still missing. We check them and the papers from here: we don&apos;t need to visit to list it. Then it goes into our next weekly auction (bidding Monday to Thursday).</li>
           <li><b>Viewings by appointment only.</b> We agree every visit with you and tell you who&apos;s coming. Once the buyer has paid us in full, they collect it from you with a release code.</li>
         </ol>
+        )}
         <div className="pill-row"><Link className="btn btn-dark" href="/auctions">Browse auctions</Link><Link className="btn" style={{ background: "#FFFFFF" }} href="/seller-agreement">Read the agreement again</Link></div>
       </div>
     );
@@ -528,7 +537,7 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
                 <input inputMode="numeric" value={f.reserve_amount} onChange={(e) => set("reserve_amount", e.target.value.replace(/[^\d,]/g, ""))} onBlur={() => { const n = wholeDollars(f.reserve_amount); if (n != null) set("reserve_amount", n.toLocaleString("en-AU")); }}
                   placeholder="25,000" aria-invalid={!!errs.reserve_amount} data-testid="sell-reserve-amount" />
               </span>
-              <span className="hint">Kept secret from bidders. You can lower it any time, but not raise it once bidding starts. Not sure? Put your best guess: your consultant talks it through with you before anything goes live.</span>
+              <span className="hint">Kept secret from bidders. You can lower it any time, but not raise it once bidding starts. {market ? "You can change it before it goes live, when you choose how long it runs." : "Not sure? Put your best guess: your consultant talks it through with you before anything goes live."}</span>
               {err("reserve_amount")}
             </label>
           )}
@@ -562,9 +571,9 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
 
         {/* 6. Read and sign */}
         <Part n={6} id="sf-sign" title="Read and sign." colour="grape" done={partDone(PARTS[5].owns)}
-          sub="This is the Seller Agency Agreement: it lets us sell the vehicle for you, and sets out our fees, your reserve and what you promise buyers.">
+          sub={market ? "These are the seller terms: you sell it yourself on Tyrebiter, and they set out what you pay to list, your reserve and what you promise buyers." : "This is the Seller Agency Agreement: it lets us sell the vehicle for you, and sets out our fees, your reserve and what you promise buyers."}>
           <div className={`sf-terms-wrap${read ? " read" : ""}`}>
-            <div className="sf-terms" ref={termsRef} onScroll={checkRead} tabIndex={0} role="region" aria-label="Seller Agency Agreement" data-testid="sell-terms">
+            <div className="sf-terms" ref={termsRef} onScroll={checkRead} tabIndex={0} role="region" aria-label={market ? "Seller terms" : "Seller Agency Agreement"} data-testid="sell-terms">
               {clauses.map(([id, t, paras]) => (
                 <div key={id} className="sf-clause"><b>{t}</b>{paras.map((p, i) => <p key={i} dangerouslySetInnerHTML={{ __html: p }} />)}</div>
               ))}
@@ -579,7 +588,7 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
           </label>
           {err("owner")}
           <label className={`sf-check${errs.agree ? " sf-miss" : ""}${!read ? " locked" : ""}`}><input type="checkbox" checked={agree} disabled={!read} onChange={(e) => setAgree(e.target.checked)} data-testid="sell-agree" />
-            <span>I&apos;ve read the Seller Agency Agreement and I agree to it.{!read && <><br /><span className="hint">Scroll to the end of the agreement to tick this.</span></>}</span>
+            <span>I&apos;ve read the {market ? "seller terms" : "Seller Agency Agreement"} and I agree to {market ? "them" : "it"}.{!read && <><br /><span className="hint">Scroll to the end of the agreement to tick this.</span></>}</span>
           </label>
           {err("agree")}
 

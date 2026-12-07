@@ -413,14 +413,16 @@ export async function statementPdf(payoutId: string): Promise<{ bytes: Uint8Arra
 // drawn signature (or typed name), with the date and time. Emailed to the seller and kept privately for staff.
 export async function sellerAgreementPdf(o: {
   ref: string; version: string; signedName: string; signedAt: string; signature: { w: number; h: number; strokes: number[][] } | null;
-  facts: [string, string][]; clauses: [string, string, string[]][];
+  facts: [string, string][]; clauses: [string, string, string[]][]; title?: string;
 }): Promise<Uint8Array> {
   const { doc, sheet } = await newSheet();
   let s = sheet;
+  // the marketplace's seller terms (migration 44), or the agent model's agreement
+  const title = o.title || "Seller Agency Agreement";
   const fresh = () => {
     const page = doc.addPage([595.28, 841.89]);
     s = new Sheet(page, s.font, s.bold);
-    s.text(`Seller Agency Agreement · ${o.ref}`, 50, 9, { color: MUTED });
+    s.text(`${title} · ${o.ref}`, 50, 9, { color: MUTED });
     s.line(24);
   };
   const room = (h: number) => { if (s.y - h < 56) fresh(); };
@@ -434,7 +436,7 @@ export async function sellerAgreementPdf(o: {
     }
     if (cur) { room(size + 3); s.text(cur, x, size, { color }); s.line(size + 3); }
   };
-  s.text("Seller Agency Agreement", 50, 22, { bold: true }); s.line(18);
+  s.text(title, 50, 22, { bold: true }); s.line(18);
   s.text(`${o.version}  ·  Reference ${o.ref}`, 50, 10, { color: MUTED }); s.line(24);
   s.text("What you told us", 50, 12, { bold: true }); s.line(16);
   for (const [k, v] of o.facts) {

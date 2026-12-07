@@ -59,12 +59,24 @@ const { marketplaceSettings, isMarketLot, MARKET_SELLER_ACKS } = await import('.
 const { premiumLabel } = await import('../../src/lib/transport.ts');
 const S = { selling: { model: 'platform', listing_fee: 49, private_limit: 3 }, fees: { premium_rate: 0.135, admin_fee: 300, pay_mode: 'hold' }, auction: { live_only: true, format: 'weekly' } };
 const numbered = (doc) => doc.every(([, t], i) => t.startsWith(`${i + 1}. `));
-ok('terms: numbered 1 to 13, and the seller terms 1 to 10', MARKET_TERMS.length === 13 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 10 && numbered(MARKET_SELLER_TERMS));
+ok('terms: numbered 1 to 15, and the seller terms 1 to 12', MARKET_TERMS.length === 15 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 12 && numbered(MARKET_SELLER_TERMS));
 const all = JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP, MARKET_PRIVACY]);
 ok('terms: never "no warranty" or "non-refundable", and no agent words', !/no warranty|non-refundable|Super Trucker|buyer.s premium|consultant|Form 9|as agent for/i.test(all));
 const filled = JSON.stringify(marketLegal([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP], S)) + JSON.stringify(marketLegal(MARKET_PRIVACY, S, { text: true }));
+const T0 = JSON.stringify(MARKET_TERMS);
 ok('terms: every token filled', !/\{\{\w+\}\}/.test(filled), (filled.match(/\{\{\w+\}\}/g) || []).join());
-ok('terms: the listing fee and the private limit from the settings', filled.includes('listing fee of $49, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months'));
+ok('terms: the prices, the free relist, the store and the private limit from the settings', filled.includes('from $19 including GST') && filled.includes('Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149')
+  && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$199 a month, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months'));
+ok('terms: each listing is its own auction, closing when its seller chose (no weekly auction)', /Each vehicle is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
+ok('terms: paid placement is called what it is', /That’s paid placement, not our recommendation/.test(T0) && /marked “Featured”/.test(T0));
+ok('terms: feedback is never taken down for being negative, and reports are decided within 7 days', /We don’t take feedback down because it’s negative/.test(T0) && /decide within 7 days/.test(T0) && /used to pressure someone/.test(T0));
+ok('terms: a store is the business’s own words, and not our recommendation', /What a store says is the business’s own/.test(T0) && /isn’t our recommendation of the business/.test(T0));
+ok('terms: a licensed dealer meets its own dealer duties', /From a licensed motor dealer/.test(T0) && /you meet every duty your licence brings/.test(JSON.stringify(MARKET_SELLER_TERMS)));
+const SL = JSON.stringify(MARKET_SELLER_TERMS);
+ok('seller terms: packages change how a listing is shown, never a promise of views, bids or a sale', /we don’t promise any number of views, bids or a sale/.test(SL) && /never moved down/.test(SL) && /pay only the difference/.test(SL));
+ok('seller terms: stores stop any time, 30 days’ notice of a price change, a refund if we close one for no fault', /stays up until the end of the month you’ve paid for/.test(SL)
+  && /at least 30 days before the store price changes/.test(SL) && /no fault of yours, we refund/.test(SL));
+ok('help: the feedback and stores sections the site links to', MARKET_HELP.some(([k]) => k === 'h-feedback') && MARKET_HELP.some(([k]) => k === 'h-stores'));
 const T = JSON.stringify(MARKET_TERMS);
 ok("terms: we don't sell, buy or act for either side, and the contract is theirs", /We don’t sell or buy vehicles, and we don’t act for the seller or the buyer/.test(T) && /the contract for the vehicle is between them/.test(T));
 ok('terms: no buyer fees, the buyer pays the seller directly, and never anywhere else', /Buyers pay no fees/.test(T) && /The money never comes to us/.test(T) && /Never pay anywhere else/.test(T));

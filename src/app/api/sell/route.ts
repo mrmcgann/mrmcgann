@@ -10,6 +10,8 @@ import { kickOutbox } from "@/lib/notify";
 import { sendEmail, mailHtml } from "@/lib/email";
 import { getSettingsCached } from "@/lib/cache";
 import { SELLER_AGREEMENT, SELLER_AGREEMENT_VERSION_LABEL, fillLegal } from "@/content/legal";
+import { MARKET_SELLER_TERMS, MARKET_SELLER_TERMS_VERSION_LABEL, marketLegal } from "@/content/marketplace";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { finishVehicle, type RegoVehicle } from "@/lib/rego";
 import { CONDITIONS, OWNER_TYPES, QUESTIONS, SELL_WHEN, WRITE_OFF, cleanSignature, signatureSvg, validateSell } from "@/lib/sellForm";
 import { sellerAgreementPdf } from "@/lib/pdf";
@@ -51,6 +53,11 @@ export async function POST(req: Request) {
   const db = await supabaseServer();
   const user = await currentUser(db);
   const signedAt = new Date().toISOString();
+  // what the seller signs: the marketplace's seller terms (migration 44), or the agent model's agreement
+  const settings = await getSettingsCached();
+  const market = isMarketplace(settings.selling as SellingSettings);
+  const clauses = market ? marketLegal(MARKET_SELLER_TERMS, settings) : fillLegal(SELLER_AGREEMENT, settings);
+  const agreementVersion = market ? `Marketplace seller terms, ${MARKET_SELLER_TERMS_VERSION_LABEL.replace(/^Version /, "version ")}` : SELLER_AGREEMENT_VERSION_LABEL;
   const { data: row, error } = await admin.from("appraisals").insert({
     user_id: user?.id || null, kind: v.category, registration: v.registration, rego: v.rego || null, state: v.state, vin: vehicle.vin || v.vin || null,
     vehicle, lookup_id: lookupId, odometer: v.odometer != null ? String(v.odometer) : null, postcode: v.postcode,
@@ -58,14 +65,12 @@ export async function POST(req: Request) {
     name: v.name, mobile: v.mobile, email: v.email, photo_paths: v.photos,
     details: { transmission: v.transmission, fuel: v.fuel, colour: v.colour, condition: v.condition, suburb: v.suburb, sell_when: v.sell_when, owner_type: v.owner_type, business: v.business, no_draw: !signature },
     disclosures: v.disclosures, reserve_type: v.reserve_type, reserve_amount: v.reserve_amount,
-    signed_name: v.signed_name, signed_at: signedAt, agreement_version: SELLER_AGREEMENT_VERSION_LABEL,
+    signed_name: v.signed_name, signed_at: signedAt, agreement_version: agreementVersion,
     signed_ip: await clientIp(), signed_ua: (await userAgent()).slice(0, 300),
   }).select("id, ref").single();
   if (error || !row) return fail("We couldn't send your form. Please try again, or call us.");
 
   // The signature and a copy of exactly what was signed, kept privately.
-  const settings = await getSettingsCached();
-  const clauses = fillLegal(SELLER_AGREEMENT, settings);
   const label = (list: [string, string, ...unknown[]][], k: string) => list.find(([x]) => x === k)?.[1] || k;
   const d = v.disclosures as Record<string, string>;
   const facts: [string, string][] = [
@@ -95,7 +100,7 @@ export async function POST(req: Request) {
   }
   let pdf: Uint8Array | null = null;
   try {
-    pdf = await sellerAgreementPdf({ ref: row.ref, version: SELLER_AGREEMENT_VERSION_LABEL, signedName: v.signed_name, signedAt, signature, facts, clauses });
+    pdf = await sellerAgreementPdf({ ref: row.ref, version: agreementVersion, signedName: v.signed_name, signedAt, signature, facts, clauses, title: market ? "Tyrebiter seller terms" : undefined });
     const up = await admin.storage.from("seller-docs").upload(`${folder}/agreement.pdf`, pdf, { contentType: "application/pdf", upsert: true });
     if (!up.error) agreementPath = `${folder}/agreement.pdf`;
   } catch { /* the form is saved either way; staff can still see every answer */ }
