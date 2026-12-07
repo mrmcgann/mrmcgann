@@ -3,6 +3,7 @@
 import { safePath } from '../../src/lib/safePath.ts';
 import { crossSite } from '../../src/lib/csrf.ts';
 import { auditDetail } from '../../src/lib/redact.ts';
+import { needsSignIn } from '../../src/lib/signinPaths.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
@@ -20,6 +21,10 @@ ok('safePath: dot segments resolve on the site', safePath('/a/../../admin') === 
 ok('safePath: encoded slashes stay a path', safePath('/%2F%2Fevil.example').startsWith('/%2F'));
 
 // ---------- crossSite: another site can't use a member's sign-in ----------
+// Signed-in areas are matched by whole path segments
+ok('sign-in: the member areas need it', ['/account', '/account/store', '/watchlist', '/admin/stores', '/sell/dashboard', '/security/two-step'].every(needsSignIn));
+ok('sign-in: public pages that share a prefix stay open', !['/security-policy', '/accounts-help', '/admins', '/sell', '/sell/dashboards', '/', '/lot/1'].some(needsSignIn));
+
 const H = (o) => ({ get: (k) => (k.toLowerCase() in o ? o[k.toLowerCase()] : null) });
 const signed = ['sb-abc-auth-token'];
 const base = { cookieNames: signed, host: 'tyrebiter.com.au' };

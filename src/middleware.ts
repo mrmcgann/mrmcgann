@@ -1,8 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { crossSite } from "@/lib/csrf";
-
-const PROTECTED = ["/account", "/watchlist", "/admin", "/sell/dashboard", "/security"];
+import { needsSignIn } from "@/lib/signinPaths";
 
 // Keeps the Supabase session fresh and guards signed-in areas.
 // Visitors who aren't signed in pass straight through with no work at all,
@@ -13,7 +12,7 @@ export async function middleware(request: NextRequest) {
     if (crossSite({ method: request.method, headers: request.headers, cookieNames: request.cookies.getAll().map((c) => c.name), host: request.nextUrl.host })) return NextResponse.json({ error: "This request didn't come from the Tyrebiter site." }, { status: 403 });
     return NextResponse.next();
   }
-  const needsAuth = PROTECTED.some((p) => path.startsWith(p));
+  const needsAuth = needsSignIn(path);
   const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
 
   const toSignin = () => {
