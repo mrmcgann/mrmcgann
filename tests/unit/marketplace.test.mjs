@@ -148,5 +148,21 @@ const FB = await import('../../src/lib/feedback.ts');
   ok('the database keeps the same windows', m48.includes("interval '60 days'") && m48.includes("interval '30 days'") && FB.FEEDBACK_DAYS === 60 && FB.CHANGE_DAYS === 30);
 }
 
+// ---- stores (migration 49): the website checks what the database checks ----
+const STO = await import('../../src/lib/stores.ts');
+{
+  const m49 = fs.readFileSync(new URL('../../supabase/migrations/20261207000049_stores.sql', import.meta.url), 'utf8');
+  ok('stores: the same web address pattern', m49.includes("slug ~ '^[a-z0-9][a-z0-9-]{2,39}$'") && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea Trucks' })
+    && !!STO.storeProblem({ slug: 'Bea Trucks', name: 'Bea Trucks' }) && !!STO.storeProblem({ slug: 'ab', name: 'Bea' }) && /kept/.test(STO.storeProblem({ slug: 'tyrebiter-deals', name: 'x y' }) || ''));
+  ok('stores: contact details go in their own boxes', /own boxes/.test(STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', tagline: 'Call 0412 345 678' }) || '') && m49.includes("has_contact_details(coalesce(p->>'tagline', ''))"));
+  ok('stores: a website is https, a licence comes with its state', !!STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', website: 'http://x.com' }) && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', website: 'https://beatrucks.com.au' })
+    && !!STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234' }) && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234', dealer_licence_state: 'QLD' }));
+  ok('stores: $199 a month unless settings say otherwise, the same in both', STO.storePrice({}) === 199 && STO.storePrice({ store_price: 99 }) === 99 && m49.includes("jsonb_build_object('store_price', 199)")
+    && /\$199 a month including GST/.test(STO.STORE_PAY_LINE(199)) && /Cancel any time/.test(STO.STORE_PAY_LINE(199)) && /own listing fee/.test(STO.STORE_PAY_LINE(199)));
+  ok('stores: every brand colour is readable', STO.STORE_COLOURS.every(([c]) => ['#FFFFFF', '#1D1D1F'].includes(STO.textOn(c))) && STO.textOn('#FFC93C') === '#1D1D1F' && STO.textOn('#1D1D1F') === '#FFFFFF');
+  const perks = JSON.stringify(STO.STORE_PERKS);
+  ok('stores: no promise of views or sales, and the licence only once checked', !/views|more sales|guarantee/i.test(perks) && /once we've checked it/.test(perks) && m49.includes("'licence_ok'"));
+}
+
 console.log(`marketplace: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

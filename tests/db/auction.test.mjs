@@ -1356,7 +1356,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card']);
+    'member_profile', 'lot_seller_card', 'store_page']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -3324,6 +3324,37 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update member_feedback set created_at = now() - interval '31 days' where id = ${FB1}`);
   r = await as('B2', `select leave_feedback('${INV.id}', 'negative', 'Changed my mind')`); ok('feedback: after 30 days it stands', r.error?.includes('feedback_final'), r.error);
   r = await as('anon', `select lot_seller_card(${Q[2]}) c`); ok('feedback: a business seller without a member name still shows its record', r.rows?.[0]?.c?.business === true && r.rows[0].c.name === null, JSON.stringify(r.rows));
+
+  // store pages for businesses (migration 49): set up by the owner, live while paid for by the month, the licence shown once checked
+  r = await as('PS', `select store_save('{"slug":"pips-cars","name":"Pip''s Cars"}'::jsonb)`); ok('stores: a store is for a business (its name and ABN on the account)', r.error?.includes('not_business'), r.error);
+  await c.query(`update profiles set company_name = 'Bea Trucks Pty Ltd', abn = '51824753556' where id = '${U.BS}'`);
+  r = await as('BS', `select store_save('{"slug":"tyrebiter-deals","name":"Deals"}'::jsonb)`); ok('stores: nothing that looks like ours', r.error?.includes('reserved_slug'), r.error);
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Call 0412 345 678"}'::jsonb)`); ok('stores: contact details in their own boxes', r.error?.includes('no_contact_details'), r.error);
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
+  const ST = Number(r.rows?.[0]?.id); ok('stores: the business sets up its store', ST > 0, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select count(*)::int n from stores where slug = 'bea-trucks'`); ok("stores: it isn't on show until it's paid for", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: no page yet', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
+  r = await as('BS', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month')`); ok('stores: only the server records a payment', !!r.error, r.error);
+  r = await as('service', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month', 'cus_1', 'sub_1') id`); const SPAY = Number(r.rows?.[0]?.id);
+  r = await as('service', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month') id`); ok('stores: a payment counts once', SPAY > 0 && Number(r.rows?.[0]?.id) === SPAY, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select amount::int a, gst::numeric g from store_payments where store_id = ${ST}`); ok('stores: the owner sees it, GST one eleventh', r.rows?.length === 1 && r.rows[0].a === 199 && Number(r.rows[0].g) === 18.09, JSON.stringify(r.rows));
+  r = await as('B1', `select count(*)::int n from store_payments`); ok("stores: nobody else does", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  r = await as('anon', `select store_page('Bea-Trucks') p`); let SPG = r.rows?.[0]?.p || {};
+  ok('stores: paid for, the page is live with its branding and the owner\'s listings', SPG.store?.name === 'Bea Trucks' && SPG.store.colour === '#0B6E4F' && SPG.store.state === 'QLD'
+    && (SPG.listings || []).map(Number).includes(Q[0]) && SPG.store.licence === null && !('owner_id' in SPG.store), JSON.stringify(SPG));
+  r = await as('anon', `select stripe_customer from store_private`); ok('stores: the payment details stay private', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select lot_seller_card(${Q[0]}) c`); ok('stores: beside each of its listings, the store', r.rows?.[0]?.c?.store?.slug === 'bea-trucks' && r.rows[0].c.store.licence === null, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_store(${ST}, 'licence_ok') x`); ok('stores: our team checks the licence on the state register', r.rows?.[0]?.x === true, r.error);
+  r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: then it\'s shown', r.rows?.[0]?.p?.store?.licence === 'QLD motor dealer licence 3401234', JSON.stringify(r.rows));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","dealer_licence":"3409999","dealer_licence_state":"QLD"}'::jsonb) id`);
+  r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: a changed licence is checked again before it\'s shown', r.rows?.[0]?.p?.store?.licence === null, JSON.stringify(r.rows));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks-2","name":"Bea Trucks"}'::jsonb)`); ok('stores: the web address stays once it has gone live', r.error?.includes('slug_fixed'), r.error);
+  r = await as('B1', `select admin_store(${ST}, 'suspend', 'Misleading listings')`); ok('stores: only our team suspends a store', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'suspend', 'Misleading listings') x`);
+  r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: a suspended store comes down', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_store(${ST}, 'reinstate') x`);
+  r = await as('service', `select store_cancelled('sub_1', now() - interval '4 days') x`); ok('stores: cancelled, it stays up only until what was paid for ends', r.rows?.[0]?.x === true, r.error);
+  r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: and then comes down', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
 
   // a sale that falls through
   r = await as('B1', `select place_bid(${P2}, 9500) r`); ok('marketplace: a bid at the reserve leads', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));

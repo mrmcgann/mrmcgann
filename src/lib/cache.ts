@@ -142,6 +142,19 @@ export function getMemberCached(name: string, page = 1) {
   }, ["member", name.toLowerCase(), String(page)], { revalidate: 60, tags: ["members"] })();
 }
 
+// Stores (migration 49): every one on show, and one store's page.
+export const getStoresCached = unstable_cache(async () => {
+  const { data } = await supabasePublic().from("stores").select("slug, name, tagline, logo_path, colour, suburb, state, licence").order("created_at", { ascending: false }).limit(500);
+  return (data || []) as { slug: string; name: string; tagline: string | null; logo_path: string | null; colour: string; suburb: string | null; state: string | null; licence: string | null }[];
+}, ["stores"], { revalidate: 60, tags: ["stores"] });
+
+export function getStoreCached(slug: string) {
+  return unstable_cache(async () => {
+    const { data } = await supabasePublic().rpc("store_page", { p_slug: slug });
+    return (data || null) as import("./stores").StorePage | null;
+  }, ["store", slug.toLowerCase()], { revalidate: 60, tags: ["stores"] })();
+}
+
 export function getSimilarCached(category: string, excludeId: number) {
   return unstable_cache(async () => {
     const { data } = await supabasePublic().from("lots").select("*").eq("status", "live").eq("category", category).neq("id", excludeId).order("ends_at").limit(4);

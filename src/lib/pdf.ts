@@ -1,4 +1,5 @@
 import "server-only";
+import { planName } from "@/lib/listingPlans";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
@@ -293,7 +294,9 @@ export async function listingFeeInvoicePdf(feeId: number): Promise<{ bytes: Uint
   const right = ["Listing on Tyrebiter", lot.title, `Lot ${f.lot_id}, ${[lot.suburb, lot.state].filter(Boolean).join(", ")}`].filter(Boolean) as string[];
   for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
   s.line(14); s.rule();
-  s.row("Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
+  // what it bought (migration 47): the package and extras; a later payment is an upgrade
+  const { count: earlier } = await db.from("listing_fees").select("id", { count: "exact", head: true }).eq("lot_id", f.lot_id).eq("kind", "fee").lt("id", f.id);
+  s.row(f.plan ? `${earlier ? "Listing upgrade to" : "Listing:"} ${planName(f.plan as { package?: string; extras?: string[] })}` : "Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
   s.rule();
   s.row("Total (AUD, includes GST)", aud(fee), { bold: true });
   s.row("GST included", aud(gst));
@@ -301,6 +304,34 @@ export async function listingFeeInvoicePdf(feeId: number): Promise<{ bytes: Uint
   s.row("Status", f.status === "refunded" ? `REFUNDED ${day(f.refunded_at)}` : `PAID ${day(f.paid_at)}`, { bold: true });
   s.line(10); s.rule();
   s.wrap(`Supplied by ${env.legalName} (ABN ${env.abn}), trading as Tyrebiter: listing the seller's vehicle on the Tyrebiter marketplace. Tyrebiter doesn't sell the vehicle or act for the seller, and takes nothing from the price when it sells.`, 50, 495, 8);
+  return { bytes: await doc.save(), filename: `Tyrebiter-${ref}.pdf` };
+}
+
+// A store's monthly payment (migration 49): our tax invoice to the business for its store page.
+export async function storeInvoicePdf(paymentId: number): Promise<{ bytes: Uint8Array; filename: string } | null> {
+  const db = supabaseAdmin();
+  const { data: p } = await db.from("store_payments").select("*, stores(name, slug, owner_id, abn)").eq("id", paymentId).maybeSingle();
+  if (!p) return null;
+  const st = (p.stores || {}) as { name?: string; slug?: string; owner_id?: string; abn?: string | null };
+  const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", st.owner_id || "").maybeSingle();
+  const amount = Number(p.amount), gst = Number(p.gst);
+  const ref = `ST-${String(p.id).padStart(5, "0")}`;
+  const { doc, sheet: s } = await newSheet();
+  s.text("Tax invoice", 50, 26, { bold: true }); s.line(26);
+  s.text(`Invoice ${ref}`, 50, 11, { bold: true }); s.text(`Issued ${day(p.paid_at)}`, 0, 10, { right: 545 }); s.line(24);
+  s.text("Billed to", 50, 9, { color: MUTED }); s.text("Service", 300, 9, { color: MUTED }); s.line(14);
+  const left = [who?.company_name, `${who?.first_name || ""} ${who?.last_name || ""}`.trim(), (who?.abn || st.abn) ? `ABN ${who?.abn || st.abn}` : null, who?.email].filter(Boolean) as string[];
+  const right = ["Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null, p.period_start && p.period_end ? `${day(p.period_start)} to ${day(p.period_end)}` : null].filter(Boolean) as string[];
+  for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
+  s.line(14); s.rule();
+  s.row("Store page: one month", aud(amount));
+  s.rule();
+  s.row("Total (AUD, includes GST)", aud(amount), { bold: true });
+  s.row("GST included", aud(gst));
+  s.line(10);
+  s.row("Status", p.status === "refunded" ? "REFUNDED" : `PAID ${day(p.paid_at)}`, { bold: true });
+  s.line(10); s.rule();
+  s.wrap(`Supplied by ${env.legalName} (ABN ${env.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the vehicles or act for the business.`, 50, 495, 8);
   return { bytes: await doc.save(), filename: `Tyrebiter-${ref}.pdf` };
 }
 

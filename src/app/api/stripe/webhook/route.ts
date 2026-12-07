@@ -2,6 +2,7 @@ import { getStripe } from "@/lib/stripe";
 import { syncIdentity } from "@/lib/identity";
 import { markInvoicePaid } from "@/lib/charges";
 import { recordListingFee, planFromMeta } from "@/lib/listingFees";
+import { recordStoreInvoice, storeSubscriptionEnded } from "@/lib/storesServer";
 import { env } from "@/lib/env";
 import { mark } from "@/lib/health";
 
@@ -20,6 +21,13 @@ export async function POST(req: Request) {
   }
   await mark("stripe_webhook", { type: event.type });
   switch (event.type) {
+    // a store's month (migration 49): recorded once, whichever of these comes first
+    case "invoice.paid":
+      await recordStoreInvoice(event.data.object);
+      break;
+    case "customer.subscription.deleted":
+      if ((event.data.object as { metadata?: Record<string, string> }).metadata?.kind === "store") await storeSubscriptionEnded(event.data.object);
+      break;
     case "identity.verification_session.verified":
     case "identity.verification_session.requires_input":
     case "identity.verification_session.canceled":
