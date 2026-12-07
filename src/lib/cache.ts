@@ -127,6 +127,21 @@ export const getHomeCached = unstable_cache(async () => {
   return { ending: (ending || []) as Lot[], featured, featuredPhotos: (featuredPhotos || []) as { path: string; angle: string | null }[], fresh: (fresh || []) as Lot[], promoted };
 }, ["home"], { revalidate: 15, tags: ["lots"] });
 
+// The seller beside a marketplace listing, and a member's public profile (migration 48): their member name and feedback.
+export function getSellerCardCached(lotId: number) {
+  return unstable_cache(async () => {
+    const { data } = await supabasePublic().rpc("lot_seller_card", { p_lot: lotId });
+    return (data || null) as import("./feedback").SellerCard | null;
+  }, ["seller-card", String(lotId)], { revalidate: 60, tags: ["members", `lot-${lotId}`] })();
+}
+
+export function getMemberCached(name: string, page = 1) {
+  return unstable_cache(async () => {
+    const { data } = await supabasePublic().rpc("member_profile", { p_name: name, p_limit: 20, p_offset: (Math.max(1, page) - 1) * 20 });
+    return (data || null) as import("./feedback").MemberProfile | null;
+  }, ["member", name.toLowerCase(), String(page)], { revalidate: 60, tags: ["members"] })();
+}
+
 export function getSimilarCached(category: string, excludeId: number) {
   return unstable_cache(async () => {
     const { data } = await supabasePublic().from("lots").select("*").eq("status", "live").eq("category", category).neq("id", excludeId).order("ends_at").limit(4);

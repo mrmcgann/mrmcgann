@@ -2,6 +2,7 @@ import Link from "next/link";
 import { money, dateLong } from "@/lib/format";
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from "@/lib/marketplace";
 import { SaidPaid } from "./SaidPaid";
+import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 export type Contacts = {
@@ -12,10 +13,11 @@ export type Contacts = {
 
 /** A purchase on the marketplace (migration 44): the buyer pays the seller directly. Not a tax invoice: we aren't the
  *  seller, and add nothing to the price. */
-export function MarketPurchase({ inv, c }: {
+export function MarketPurchase({ inv, c, feedback }: {
   inv: { id: string; lot_id: number; ref: string; status: string; price: number; due_at: string | null; buyer_says_paid_at?: string | null; cancel_reason?: string | null;
     lots: { title: string; gst_status?: string | null } };
   c: Contacts;
+  feedback?: SaleFeedbackView | null;
 }) {
   const awaiting = inv.status === "deposit_paid";
   const paid = inv.status === "paid";
@@ -63,6 +65,8 @@ export function MarketPurchase({ inv, c }: {
           </div>
         )}
         {inv.status === "cancelled" && <div className="notice bad">This sale has been cancelled{inv.cancel_reason === "buyer_default" ? " because it wasn't paid for" : ""}. If you think that&apos;s wrong, contact us.</div>}
+        {/* feedback both ways (migration 48): once it's paid for, or after a sale that fell through */}
+        {feedback && (paid || inv.status === "cancelled") && <FeedbackBox invoiceId={inv.id} view={feedback} other="the seller" />}
       </section>
     </div>
   );

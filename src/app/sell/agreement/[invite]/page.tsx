@@ -9,6 +9,7 @@ import { env } from "@/lib/env";
 import { AgreementForm } from "./AgreementForm";
 import { ListingConfirmForm } from "./ListingConfirmForm";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
+import { MemberNameForm } from "@/components/feedback/MemberNameForm";
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { isMarketplace, privateLimit, type SellingSettings } from "@/lib/marketplace";
 import { packagePrice } from "@/lib/listingPlans";
@@ -60,6 +61,8 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
   const { data: ap } = ready ? await supabaseAdmin().from("appraisals").select("ref, disclosures, details").eq("lot_id", v.lot_id).not("signed_at", "is", null)
     .order("created_at", { ascending: false }).limit(1).maybeSingle() : { data: null };
   const prefill = ap?.disclosures && Object.keys(ap.disclosures).length ? agreementPrefill(ap.disclosures) : undefined;
+  const { data: nameRow } = market && ready && user ? await supabaseAdmin().from("member_names").select("name").eq("user_id", user.id).maybeSingle() : { data: null };
+  const handle = (nameRow?.name as string | undefined) || null;
   // Form 9 as it will be signed: the page previews it as the seller fills in the form; the server builds it again when they sign.
   const base = ready && user && !market ? await appointmentBase(supabaseAdmin(), v.lot_id, user.id) : null;
   const blocked = base ? appointmentProblem(base) : "";
@@ -86,6 +89,11 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
         </div>
       ) : market && user ? (
         <>
+          {/* the member name goes on the listing and with the feedback (migration 48) */}
+          <div className="soft" style={{ gap: 10 }} data-testid="seller-member-name">
+            <b>{handle ? `You're ${handle} on Tyrebiter.` : "First, your member name."}</b>
+            <MemberNameForm current={handle} label={handle ? "Change your member name" : "Choose the name buyers see on your listing"} />
+          </div>
           {prefill && <div className="notice ok" data-testid="agreement-prefilled">We&apos;ve filled in the answers from your sell form ({ap?.ref}). Check them, change anything that&apos;s different now, and confirm.</div>}
           <ListingConfirmForm invite={invite} userId={user.id} reserve={v.reserve_price} legalName={`${profile?.first_name} ${profile?.last_name}`}
             clauses={marketLegal(MARKET_SELLER_TERMS, settings)} prefill={prefill} ownerType={(ap?.details as Record<string, string> | null)?.owner_type}

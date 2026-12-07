@@ -1,4 +1,4 @@
-import { getFeesCached, getHistoryCached, getLotCached, getPartnersCached, getSettingsCached, getSimilarCached } from "@/lib/cache";
+import { getFeesCached, getHistoryCached, getLotCached, getPartnersCached, getSellerCardCached, getSettingsCached, getSimilarCached } from "@/lib/cache";
 import { photoUrl, videoUrl } from "@/lib/photos";
 import { listingEstimate } from "@/lib/finance";
 import { priceBreakdown, lotFees } from "@/lib/fees";
@@ -16,7 +16,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!Number.isSafeInteger(lotId) || lotId <= 0) return notFound();
   const bundle = await getLotCached(lotId);
   if (!bundle || ["draft", "scheduled", "cancelled"].includes(bundle.lot.status)) return notFound();
-  const [fees, similar, history, partners, settings] = await Promise.all([getFeesCached(), getSimilarCached(bundle.lot.category, lotId), getHistoryCached(lotId, 20), getPartnersCached(), getSettingsCached()]);
+  const [fees, similar, history, partners, settings, sellerCard] = await Promise.all([getFeesCached(), getSimilarCached(bundle.lot.category, lotId), getHistoryCached(lotId, 20), getPartnersCached(), getSettingsCached(),
+    getSellerCardCached(lotId).catch(() => null)]);
   const abs = (u: string) => (u.startsWith("/") ? env.siteUrl + u : u);
   const withUrl = <T extends { cover_path?: string | null }>(l: T) => ({ ...l, cover_url: l.cover_path ? abs(photoUrl(l.cover_path)) : null });
   const { lot } = bundle;
@@ -37,6 +38,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     warranty: partners.some((p) => p.kind === "warranty"),
     transporter: partners.find((p) => p.kind === "transport" && p.accepts_leads) || null,
     corrections: bundle.corrections,
+    // the marketplace's seller, by member name, with their feedback (migration 48; null on an agent listing)
+    seller: sellerCard,
     sale: bundle.sale,
     depot: bundle.depot || null,
     // a vehicle that didn't sell, once it's back in an auction: its new listing

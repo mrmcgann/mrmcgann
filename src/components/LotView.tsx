@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { isMarketLot } from "@/lib/marketplace";
+import { SellerCard } from "@/components/feedback/SellerCard";
+import type { SellerCard as SellerCardData } from "@/lib/feedback";
 import type { LotBundle } from "@/lib/cache";
 import type { Disclosures, Fees, FinanceSettings, Lot, Partner } from "@/lib/types";
 import { Gallery } from "@/components/Gallery";
@@ -49,8 +51,9 @@ export const regoTag = (lot: Lot) => (lot.registration === "unregistered" ? "Unr
 
 // The vehicle page. Identical for every visitor (so it can be cached at the edge);
 // personal parts are in <LotInteractive> and <LotQuestions>, which load in the browser.
-export function LotView({ bundle, fees, similar, history, partners = [], finance = {}, selling = {}, preview = false }: {
+export function LotView({ bundle, fees, similar, history, partners = [], finance = {}, selling = {}, preview = false, sellerCard = null }: {
   bundle: LotBundle; fees: Fees; similar: Lot[]; history: Hist; partners?: Partner[]; finance?: FinanceSettings; selling?: Record<string, unknown>; preview?: boolean;
+  sellerCard?: SellerCardData | null;
 }) {
   const { lot, photos, flaws, questions, watchers, videos, consultant, corrections = [], sale = null, depot = null } = bundle;
   const g = gradeInfo(lot.visual_grade);
@@ -130,6 +133,7 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
           {lot.subtitle && <p className="lede">{lot.subtitle}</p>}
           <div className="stat-row"><span>{watchers} watching</span><span>{(lot.views || 0).toLocaleString("en-AU")} {lot.views === 1 ? "view" : "views"}</span><ShareButton title={lot.title} />{!preview && <CompareToggle id={lot.id} title={lot.title} />}</div>
           {lot.inspected_at && <a className="tag inspected" href="#inspected" data-testid="lot-inspected">Inspected by a mechanic</a>}
+          {sellerCard && isMarketLot(lot) && <SellerCard card={sellerCard} />}
         </div>
         <Gallery photos={photos} backdrop={lot.backdrop} type={lot.vehicle_type} videos={videos} externalVideo={lot.video_url} title={lot.title} />
 

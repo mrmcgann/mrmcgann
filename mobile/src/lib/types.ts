@@ -61,6 +61,8 @@ export interface LotBundle {
   warranty?: boolean;
   transporter?: Partner | null;
   corrections?: Correction[];
+  /** the marketplace's seller, by member name, with their feedback (migration 48; null on an agent listing) */
+  seller?: import("@/lib/feedback").SellerCard | null;
   sale?: { id: number; slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string;
     /** a weekly auction (migration 40): its close and its auctioneer, named on the listing */
     closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { isMarketLot } from "@/lib/marketplace";
+import { sinceLine, summaryLine } from "@/lib/feedback";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
@@ -91,7 +92,7 @@ export default function LotScreen() {
   const { lot, photos, flaws, questions, watchers, similar, history, fees } = b;
   // Fields added to the bundle later; an older cached response may not have them yet.
   const videos = b.videos || [], consultant = b.consultant || null, finance = b.finance || null, inspector = b.inspector || null;
-  const corrections = b.corrections || [], sale = b.sale || null, transporter = b.transporter || null;
+  const corrections = b.corrections || [], sale = b.sale || null, transporter = b.transporter || null, seller = b.seller || null;
   // Tyrebiter: viewed by appointment where it's kept and collected from the seller (older listings: our depot)
   const atSeller = collectFrom(b.lot) === "seller";
   const checked = LISTING_CHECKS.filter(([k]) => (lot.verified || []).includes(k));
@@ -320,6 +321,13 @@ export default function LotScreen() {
               <View key={k} style={s.spec}><T v="muted">{k}</T><T v="strong" style={{ flexShrink: 1, textAlign: "right" }}>{v}</T></View>
             ))}
           </View>
+          {seller && isMarketLot(lot) ? (
+            <Soft testID="seller-card">
+              <T v="strong">Sold by {seller.name || (seller.business ? "a business seller" : "a private seller")}{seller.name ? ` (${seller.business ? "business" : "private seller"})` : ""}</T>
+              <T v="muted">{[summaryLine(seller.summary), seller.id_verified ? "ID verified" : null, sinceLine(seller.since)].filter(Boolean).join(" · ")}</T>
+              {seller.name ? <LinkText testID="seller-feedback" title="Read their feedback ›" onPress={() => { void WebBrowser.openBrowserAsync(`${SITE}/members/${encodeURIComponent(seller.name as string)}`); }} /> : null}
+            </Soft>
+          ) : null}
           <Soft testID="lot-rights"><T v="strong">Your rights.</T><T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{lot.method === "tender" ? `Tender: ${consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}` : consumerRights(isMarketLot(lot) ? "market" : "auction", lot.seller_type)}</T>
             {lot.buy_now_price ? <T v="body" style={{ fontSize: 15, lineHeight: 21 }}><Text style={{ fontFamily: F.bold }}>Buy Now: </Text>{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</T> : null}
             <LinkText title="Your consumer rights ›" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-asis`)} style={{ fontSize: 15 }} /></Soft>

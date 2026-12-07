@@ -6,6 +6,7 @@ import { Tick } from "@/components/CarArt";
 import { NotifySettings } from "@/components/NotifySettings";
 import { getSettingsCached } from "@/lib/cache";
 import { AccountExtras } from "./AccountExtras";
+import { MemberNameForm } from "@/components/feedback/MemberNameForm";
 import { AccountNav } from "./AccountNav";
 import { maskMobile, money, dateLong } from "@/lib/format";
 import { limitLine } from "@/lib/deposits";
@@ -22,11 +23,13 @@ export default async function Account() {
   const { supabase, user, profile } = await getSession();
   if (!user || !profile) redirect("/signin?next=/account");
   const miss = missingSteps(profile);
-  const [{ data: invoices }, { data: appraisals }, settings] = await Promise.all([
+  const [{ data: invoices }, { data: appraisals }, settings, { data: nameRow }] = await Promise.all([
     supabase.from("invoices").select("*, lots(title)").eq("buyer_id", user.id).order("created_at", { ascending: false }),
     supabase.from("appraisals").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
     getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>)),
+    supabase.from("member_names").select("name").eq("user_id", user.id).maybeSingle(),
   ]);
+  const handle = (nameRow?.name as string | undefined) || null;
   const liveOnly = settings.auction?.live_only === true;
   const row = (n: number, label: string, ok: boolean, detail: string) => (
     <div className="check" style={{ padding: "18px 0" }} key={n}>
@@ -92,6 +95,12 @@ export default async function Account() {
 
           <NotifySettings initial={profile.notify} liveOnly={liveOnly} weekly={settings.auction?.format !== "live"} />
 
+          {/* the member name: on listings, the profile and feedback (migration 48) */}
+          <div className="soft" style={{ gap: 10 }} data-testid="account-member-name">
+            <h2 className="d3" style={{ fontSize: 36, marginBottom: 4 }}>Member name.</h2>
+            {handle && <span>Your feedback and listings are at <Link className="blue" href={`/members/${encodeURIComponent(handle)}`} style={{ fontWeight: 700 }}>your profile ›</Link></span>}
+            <MemberNameForm current={handle} />
+          </div>
           <AccountExtras company={profile.company_name || ""} abn={profile.abn || ""} email={user.email} />
 
           <div>

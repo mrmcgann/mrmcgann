@@ -130,5 +130,23 @@ const LP = await import('../../src/lib/listingPlans.ts');
   ok('relist: free within 90 days of first going live', /free within 90 days of when it first went live/.test(LP.freeRelistLine(LP.freeRelistDays({}))) && LP.freeRelistDays({ free_relist_days: 60 }) === 60);
 }
 
+// ---- feedback (migration 48): the website checks what the database checks ----
+const FB = await import('../../src/lib/feedback.ts');
+{
+  const m48 = fs.readFileSync(new URL('../../supabase/migrations/20261207000048_feedback.sql', import.meta.url), 'utf8');
+  ok('names: the same pattern in both', m48.includes("v !~ '^[A-Za-z0-9][A-Za-z0-9._-]{2,19}$' or v ~ '^[0-9._-]+$'") && m48.includes("lower(v) ~ '(tyrebiter|admin|staff|support|official|moderator|help)'"));
+  ok('names: good ones pass', !FB.memberNameProblem('hilux_dave') && !FB.memberNameProblem('Bea.Trucks-2') && !FB.memberNameProblem('pip'));
+  ok('names: bad ones don\'t', !!FB.memberNameProblem('ab') && !!FB.memberNameProblem('_dave') && !!FB.memberNameProblem('123456') && !!FB.memberNameProblem('x'.repeat(21))
+    && /team/.test(FB.memberNameProblem('TyrebiterHelp') || '') && /phone/.test(FB.memberNameProblem('dave0412345678') || '') && !!FB.memberNameProblem('dave smith'));
+  ok('names: a buyer\'s is masked as the database masks it', FB.maskMemberName('belbuys') === 'be***s' && FB.maskMemberName(null) === 'A member'
+    && m48.includes("left(p, 2) || '***' || right(p, 1)"));
+  ok('summary: in words', FB.summaryLine({ positive: 49, neutral: 2, negative: 1, total: 52, percent: 98 }) === '98% positive · 52 feedback' && FB.summaryLine({ total: 0 }) === 'No feedback yet');
+  ok('comments: no contact details, a few words, 280 at most', !FB.commentProblem('As described, easy to deal with') && /phone|email|website/i.test(FB.commentProblem('ring 0412 345 678') || '')
+    && !!FB.commentProblem('hi') && !!FB.commentProblem('x'.repeat(281)) && /email/.test(FB.commentProblem('me@x.com') || ''));
+  ok('rules: feedback is never taken down for being negative', /because it's negative/.test(FB.FEEDBACK_NOT_REMOVED) && FB.FEEDBACK_RULES.length === 4 && /7 days/.test(FB.REPORT_PROMISE));
+  ok('errors: in words', /taken/.test(FB.feedbackError('name_taken')) && /30 days/.test(FB.feedbackError('feedback_final:x')) && /60 days/.test(FB.feedbackError('feedback_closed')));
+  ok('the database keeps the same windows', m48.includes("interval '60 days'") && m48.includes("interval '30 days'") && FB.FEEDBACK_DAYS === 60 && FB.CHANGE_DAYS === 30);
+}
+
 console.log(`marketplace: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

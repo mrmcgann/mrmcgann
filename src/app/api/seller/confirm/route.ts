@@ -23,6 +23,9 @@ export async function POST(req: Request) {
   if (!me?.details_done || !me?.mobile_verified) return fail("Add your details and verify your mobile first.");
   if (me.id_status !== "verified") return fail("Verify your ID first. It takes about two minutes.");
   if (!b.agree) return fail("Tick the box to accept the seller terms.");
+  // the member name goes on the listing and with the feedback (migration 48)
+  const { data: handle } = await db.from("member_names").select("name").eq("user_id", user.id).maybeSingle();
+  if (!handle?.name) return fail("Choose your member name first (at the top of this page): it's shown on your listing.");
   const name = txt(b.signedName, 120);
   if (name.toLowerCase().replace(/\s+/g, " ") !== `${me.first_name} ${me.last_name}`.toLowerCase().replace(/\s+/g, " ")) {
     return fail(`Type your full legal name exactly as verified: ${me.first_name} ${me.last_name}.`);

@@ -51,6 +51,13 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
   const done = (extra: Record<string, unknown> = {}) => { kickOutbox(); return json({ ok: true, ...extra }); };
 
   switch (action) {
+    // ---- Feedback (migration 48): take it down for breaking the rules, or keep it ----
+    case "feedback": {
+      const { error } = await supabase.rpc("admin_feedback", { p_id: Number(b.id), p_action: String(b.decision || ""), p_note: b.note ? String(b.note) : null });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("members");
+      return done();
+    }
     // ---- Referrals and offers (on the seller's instruction) ----
     case "accept": {
       const { data: invId, error } = await supabase.rpc("admin_accept", { p_lot: Number(b.lotId), p_offer: b.offerId || null });

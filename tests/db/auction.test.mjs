@@ -1355,7 +1355,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // functions anyone on the internet can call: a fixed list, reviewed. A new one fails this test until it's added here.
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
-  const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots']);
+  const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
+    'member_profile', 'lot_seller_card']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -3275,6 +3276,54 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('B2', `select sale_contacts('${INV.id}') x`); X = r.rows?.[0]?.x || {};
   ok('marketplace: once paid, the buyer gets the pickup address', X.pickup?.address === '1 Sample Street, Rocklea QLD 4106' && X.pickup.notes === 'Ring on arrival', JSON.stringify(X));
   r = await as('service', `select body from outbox where dedupe_key like 'direct-paid:${INV.id}%' limit 1`); ok('marketplace: and is told so', /pickup address/.test(r.rows?.[0]?.body || ''), r.rows?.[0]?.body);
+
+  // feedback on every account (migration 48): both sides rate each other once, the other replies once, reports go to our team
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'feedback-ask-buyer:${INV.id}%' or dedupe_key like 'feedback-ask-seller:${INV.id}%'`);
+  ok('feedback: once paid, the buyer and the seller are both asked how it went', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows));
+  r = await as('PS', `select set_member_name('pip_sells') n`); ok('feedback: a member chooses a member name', r.rows?.[0]?.n === 'pip_sells', JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select set_member_name('PIP_SELLS')`); ok('feedback: names are unique, whatever the case', r.error?.includes('name_taken'), r.error);
+  r = await as('B2', `select set_member_name('tyrebiter_help')`); ok("feedback: nobody can look like our team", r.error?.includes('reserved_name'), r.error);
+  r = await as('B2', `select set_member_name('0412345678')`); ok('feedback: no phone numbers as names', r.error?.includes('bad_name'), r.error);
+  r = await as('B2', `select set_member_name('belbuys') n`); ok('feedback: the buyer has one too', r.rows?.[0]?.n === 'belbuys', JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select set_member_name('bel_buys')`); ok('feedback: and changes it once every 30 days at most', r.error?.includes('name_recent'), r.error);
+  r = await as('B1', `select leave_feedback('${INV.id}', 'positive', 'Great')`); ok('feedback: only the buyer and the seller of the sale leave it', r.error?.includes('not_found'), r.error);
+  r = await as('B2', `select leave_feedback('${INV.id}', 'positive', 'Call me on 0412 345 678')`); ok('feedback: no contact details', r.error?.includes('no_contact_details'), r.error);
+  r = await as('B2', `select leave_feedback('${INV.id}', 'meh', 'Fine')`); ok('feedback: positive, neutral or negative', r.error?.includes('bad_rating'), r.error);
+  r = await as('B2', `select leave_feedback('${INV.id}', 'neutral', 'Ute as described, a slow handover') id`); const FB1 = Number(r.rows?.[0]?.id);
+  ok('feedback: the buyer rates the seller', FB1 > 0, JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select leave_feedback('${INV.id}', 'positive', 'Ute as described, easy to deal with') id`); ok('feedback: and can change it within 30 days (once each, not twice)', Number(r.rows?.[0]?.id) === FB1, JSON.stringify(r.rows || r.error));
+  r = await as('PS', `select leave_feedback('${INV.id}', 'positive', 'Paid quickly, picked up on time') id`); const FB2 = Number(r.rows?.[0]?.id);
+  ok('feedback: the seller rates the buyer', FB2 > 0 && FB2 !== FB1, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'feedback:${FB1}:%' or dedupe_key like 'feedback:${FB2}:%' or dedupe_key in ('feedback:${FB1}', 'feedback:${FB2}')`); ok('feedback: each is told', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows));
+  r = await as('PS', `select reply_feedback(${FB1}, 'Thanks, enjoy the ute') x`); ok('feedback: the person it\'s about replies', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('PS', `select reply_feedback(${FB1}, 'Again')`); ok('feedback: once', r.error?.includes('already_replied'), r.error);
+  r = await as('B2', `select reply_feedback(${FB1}, 'Me too')`); ok('feedback: and only them', r.error?.includes('not_found'), r.error);
+  r = await as('anon', `select member_profile('PIP_SELLS') p`); let MP = r.rows?.[0]?.p || {};
+  ok('feedback: anyone sees a seller\'s record and feedback, with the buyer\'s name masked', MP.name === 'pip_sells' && MP.summary?.positive === 1 && MP.summary.percent === 100 && MP.id_verified === true
+    && MP.feedback?.[0]?.comment === 'Ute as described, easy to deal with' && MP.feedback[0].from_name === 'be***s' && MP.feedback[0].reply === 'Thanks, enjoy the ute' && MP.feedback[0].lot_title === '2016 Toyota Hilux SR'
+    && !JSON.stringify(MP).includes('Bel') && !JSON.stringify(MP).includes(U.B2), JSON.stringify(MP));
+  ok("feedback: and their live listings", Array.isArray(MP.listings) && MP.listings.map(Number).includes(P2), JSON.stringify(MP.listings));
+  r = await as('anon', `select member_profile('belbuys') p`); MP = r.rows?.[0]?.p || {};
+  ok("feedback: a buyer's record shows the seller's name (sellers are public)", MP.summary?.positive === 1 && MP.feedback?.[0]?.from_name === 'pip_sells', JSON.stringify(MP));
+  r = await as('anon', `select lot_seller_card(${P2}) c`); const SC = r.rows?.[0]?.c || {};
+  ok('feedback: beside the listing, the seller\'s member name and record', SC.name === 'pip_sells' && SC.summary?.positive === 1 && SC.business === false, JSON.stringify(SC));
+  r = await as('anon', `select member_profile('nobody-here') p`); ok('feedback: no such member, nothing', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
+  r = await as('B1', `select * from member_feedback`); ok('feedback: the table itself is private (only the two people and our team)', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select report_feedback(${FB2}, 'short')`); ok('feedback: a report says which rule and why', r.error?.includes('bad_note'), r.error);
+  r = await as('B2', `select report_feedback(${FB2}, 'It names the street I live in, which is personal')`); ok('feedback: the person it\'s about reports it', r.rows?.[0]?.report_feedback === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'feedback-report:${FB2}%'`); ok('feedback: the report reaches our team', r.rows?.[0]?.n >= 1, JSON.stringify(r.rows));
+  r = await as('B2', `select admin_feedback(${FB2}, 'remove', 'Personal details')`); ok('feedback: only our team takes feedback down', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_feedback(${FB2}, 'remove', 'x')`); ok('feedback: with the rule it broke', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_feedback(${FB2}, 'remove', 'It included personal details') x`); ok('feedback: taken down', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select member_profile('belbuys') p`); MP = r.rows?.[0]?.p || {};
+  ok('feedback: gone from the record, and both are told why', MP.summary?.total === 0 && (MP.feedback || []).length === 0, JSON.stringify(MP));
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'feedback-removed-from:${FB2}%' or dedupe_key like 'feedback-removed-to:${FB2}%'`); ok('feedback: both told', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows));
+  r = await as('PS', `select leave_feedback('${INV.id}', 'positive', 'Trying again')`); ok('feedback: feedback taken down can\'t be left again', r.error?.includes('feedback_removed'), r.error);
+  r = await as('B2', `select sale_feedback('${INV.id}') f`); const SF = r.rows?.[0]?.f || {};
+  ok('feedback: each sees what they left and what they got on their sale', SF.role === 'buyer' && SF.mine?.rating === 'positive' && SF.theirs?.removed_at && SF.has_name === true && !('report_note' in (SF.theirs || {})), JSON.stringify(SF));
+  await c.query(`update member_feedback set created_at = now() - interval '31 days' where id = ${FB1}`);
+  r = await as('B2', `select leave_feedback('${INV.id}', 'negative', 'Changed my mind')`); ok('feedback: after 30 days it stands', r.error?.includes('feedback_final'), r.error);
+  r = await as('anon', `select lot_seller_card(${Q[2]}) c`); ok('feedback: a business seller without a member name still shows its record', r.rows?.[0]?.c?.business === true && r.rows[0].c.name === null, JSON.stringify(r.rows));
 
   // a sale that falls through
   r = await as('B1', `select place_bid(${P2}, 9500) r`); ok('marketplace: a bid at the reserve leads', r.rows?.[0]?.r?.status === 'leading', JSON.stringify(r.rows || r.error));

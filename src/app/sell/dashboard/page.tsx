@@ -21,6 +21,7 @@ import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
 import { MarketSale, MarketRelist, type SaleView } from "./MarketSale";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
+import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { planName, runLine } from "@/lib/listingPlans";
 import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
@@ -94,7 +95,10 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
       // how it runs and how it's shown (migration 47): chosen and paid for before it goes live, promoted while it's live
       ["draft", "scheduled", "live"].includes(l.status) ? planPickerProps(l.id, siteSettings.selling) : Promise.resolve(null),
     ]) : [{ data: null }, { data: true }, null];
-    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan };
+    // feedback both ways (migration 48): once the buyer has paid, or after a sale that fell through
+    const { data: fb } = market && ["sold", "passed"].includes(l.status) ? await supabase.rpc("seller_lot_feedback", { p_lot: l.id }) : { data: null };
+    const fbv = fb as { invoice: string; view: SaleFeedbackView } | null;
+    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan, feedback: fbv?.view ? { invoice: fbv.invoice, view: fbv.view } : null };
     return { mk, offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
   }));
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
@@ -213,6 +217,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               </div>
             )}
             {market && l.status === "sold" && mk.sale && <MarketSale sale={mk.sale} />}
+            {market && mk.feedback && <FeedbackBox invoiceId={mk.feedback.invoice} view={mk.feedback.view} other="the buyer" />}
             {!market && l.status === "sold" && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {!transfer && !coll && <span>We&apos;re taking payment from the buyer. We&apos;ll text you once it&apos;s paid.</span>}

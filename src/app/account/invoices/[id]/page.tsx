@@ -17,6 +17,7 @@ import { SaleContract } from "./SaleContract";
 import { PayBox } from "@/components/deposit/PayBox";
 import { payIdEnabled } from "@/lib/payid";
 import { MarketPurchase, type Contacts } from "./MarketPurchase";
+import type { SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +32,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   // the marketplace (migration 44): paid to the seller directly; a purchase record, not our tax invoice
   if (data.pay_method === "direct") {
-    const { data: c } = await supabase.rpc("sale_contacts", { p_invoice: id });
-    return <MarketPurchase inv={data as Parameters<typeof MarketPurchase>[0]["inv"]} c={(c || null) as Contacts} />;
+    const [{ data: c }, { data: fb }] = await Promise.all([supabase.rpc("sale_contacts", { p_invoice: id }), supabase.rpc("sale_feedback", { p_invoice: id })]);
+    return <MarketPurchase inv={data as Parameters<typeof MarketPurchase>[0]["inv"]} c={(c || null) as Contacts} feedback={(fb || null) as SaleFeedbackView | null} />;
   }
   const inv = data as Invoice & { lots: { title: string; suburb: string; state: string; vin: string | null; gst_status: string; category: string | null; write_off_status: string | null; collect_from?: string | null } };
   // Tyrebiter: collected from where it's kept (lots.collect_from 'seller'); older listings from our depot

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getFeesCached, getHistoryCached, getLotCached, getPartnersCached, getSettingsCached, getSimilarCached } from "@/lib/cache";
+import { getFeesCached, getHistoryCached, getLotCached, getPartnersCached, getSettingsCached, getSimilarCached, getSellerCardCached } from "@/lib/cache";
 import type { FinanceSettings } from "@/lib/types";
 import { LotView } from "@/components/LotView";
 import { photoUrl } from "@/lib/photos";
@@ -44,7 +44,8 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   if (!Number.isFinite(lotId)) notFound();
   const bundle = await getLotCached(lotId);
   if (!bundle) notFound();
-  const [fees, similar, history, partners, settings] = await Promise.all([getFeesCached(), getSimilarCached(bundle.lot.category, lotId), getHistoryCached(lotId, 20), getPartnersCached(), getSettingsCached()]);
+  const [fees, similar, history, partners, settings, sellerCard] = await Promise.all([getFeesCached(), getSimilarCached(bundle.lot.category, lotId), getHistoryCached(lotId, 20), getPartnersCached(), getSettingsCached(),
+    getSellerCardCached(lotId).catch(() => null)]);
   const l = bundle.lot;
   const ld = [
     lotJsonLd(l, { url: `${env.siteUrl}/lot/${l.id}`, images: bundle.photos.map((p) => absolute(photoUrl(p.path))), siteUrl: env.siteUrl,
@@ -54,7 +55,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
-      <LotView bundle={bundle} fees={fees} similar={similar} history={history} partners={partners} finance={(settings.finance || {}) as FinanceSettings} selling={(settings.selling || {}) as Record<string, unknown>} />
+      <LotView bundle={bundle} fees={fees} similar={similar} history={history} partners={partners} finance={(settings.finance || {}) as FinanceSettings} selling={(settings.selling || {}) as Record<string, unknown>} sellerCard={sellerCard} />
     </>
   );
 }
