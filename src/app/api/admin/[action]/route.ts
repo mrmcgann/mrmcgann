@@ -51,6 +51,13 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
   const done = (extra: Record<string, unknown> = {}) => { kickOutbox(); return json({ ok: true, ...extra }); };
 
   switch (action) {
+    // ---- A marketplace sale that fell through (migration 44; terms s 7): cancel it (free relist, a ban) or reject ----
+    case "failed-sale": {
+      const { error } = await supabase.rpc("admin_failed_sale", { p_id: Number(b.id), p_approve: b.approve === true, p_ban: b.ban === true, p_note: b.note ? String(b.note) : null });
+      if (error) return fail(friendly(error.message));
+      revalidateTag("lots");
+      return done();
+    }
     // ---- Stores (migration 49): check a dealer's licence on the state register, suspend or reinstate ----
     case "store": {
       const { error } = await supabase.rpc("admin_store", { p_store: Number(b.id), p_action: String(b.decision || ""), p_note: b.note ? String(b.note) : null });
