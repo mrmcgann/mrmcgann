@@ -6,7 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { BACKDROPS, GRADES, STATES } from "@/lib/grades";
 import { CATEGORIES, CAT, VEHICLE_TYPES, LICENCES, CONFIGURATIONS, CAB_LABEL, SUSPENSION_LABEL, BRAKES, TRUCK_FEATURES, makesFor, modelsFor } from "@/lib/vehicles";
 import { photoUrl, videoUrl } from "@/lib/photos";
-import { MEDIA_MAX, VIDEO_MAX, VIDEO_STATUS, VIDEO_TYPES } from "@/lib/videos";
+import { VIDEO_MAX, VIDEO_STATUS, VIDEO_TYPES } from "@/lib/videos";
+import { DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel, mediaMax, planName } from "@/lib/listingPlans";
 import { env } from "@/lib/env";
 import { certNeeded, certState, rulesFor } from "@/lib/transfer";
 import { ESTIMATE_BASIS_MIN, estimateMaxHigh, estimateProblem } from "@/lib/estimate";
@@ -52,7 +53,10 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
   const [sales, setSales] = useState<{ id: number; title: string; mode: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean }[]>([]);
   useEffect(() => { db.from("sales").select("id, title, mode, starts_at, live_status, closes_at, weekly").order("created_at", { ascending: false }).limit(50).then(({ data }: { data: { id: number; title: string; mode: string }[] | null }) => setSales(data || [])); }, [db]);
   // how our auctions run (settings auction.format): the weekly auction (migration 40), or the live room
-  const weeklyFormat = useAuctionFormat() === "weekly";
+  const fmt = useAuctionFormat();
+  const weeklyFormat = fmt === "weekly";
+  // the marketplace (migration 47): each listing is its own timed auction, run for the days its seller chose
+  const own = fmt === "own";
   const weeklyOpen = (x: { mode: string; closes_at?: string | null }) => x.mode === "timed" && !!x.closes_at && new Date(x.closes_at).getTime() > Date.now() + 24 * 3600000;
   // Every vehicle is sold in a live auction (settings: auction.live_only): no timed end, Buy Now or tender here.
   // every vehicle in a live auction (from the root layout, so the editor never flashes the timed-auction fields)
@@ -103,7 +107,7 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
       "kind", "drive", "engine_cc", "hours", "licence_class", "lams", "berths", "length_m",
       "runs", "seller_type", "ev_battery_soh", "ev_battery_report", "sale_id", "verified", "verified_at", "inspected_at", "inspected_by", "inspection_summary", "method", "sale_order",
       "depot_id", "transport_fee", "statutory_warranty", "estimate_low", "estimate_high", "roadworthy_issued_on", "plates_note", "in_person_viewing", "configuration", "gcm_kg", "tare_kg", "engine_hp", "cab", "suspension", "emissions",
-      "gearbox", "rear_axles", "brakes", "wheelbase_mm", "fuel_capacity_l", "body_size"];
+      "gearbox", "rear_axles", "brakes", "wheelbase_mm", "fuel_capacity_l", "body_size", "run_days", "end_hour"];
     for (const k of keys) out[k] = f[k] === "" ? null : f[k];
     // how it's seen and collected: set by the database on a new listing, never sent blank
     if (f.collect_from === "seller" || f.collect_from === "depot") out.collect_from = f.collect_from;
@@ -115,7 +119,7 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
     // the fitted features are a list from TRUCK_FEATURES; none ticked is "not stated"
     out.features = Array.isArray(f.features) && f.features.length ? f.features : null;
     for (const k of ["year", "odometer", "seats", "keys", "buy_now_price", "start_price", "gvm_kg", "engine_cc", "hours", "berths", "length_m", "ev_battery_soh", "sale_id", "estimate_low", "estimate_high",
-      "gcm_kg", "tare_kg", "engine_hp", "wheelbase_mm", "fuel_capacity_l"]) out[k] = f[k] === "" || f[k] == null ? (k === "start_price" ? 100 : null) : Number(String(f[k]).replace(/[^0-9.]/g, ""));
+      "gcm_kg", "tare_kg", "engine_hp", "wheelbase_mm", "fuel_capacity_l", "run_days", "end_hour"]) out[k] = f[k] === "" || f[k] == null ? (k === "start_price" ? 100 : null) : Number(String(f[k]).replace(/[^0-9.]/g, ""));
     for (const k of ["stolen_clear", "service_books", "lams", "statutory_warranty"]) out[k] = f[k] === "" || f[k] == null ? null : f[k] === true || f[k] === "true";
     out.transport_fee = f.transport_fee === "" || f.transport_fee == null ? null : Math.round(Number(String(f.transport_fee).replace(/[^0-9.]/g, "")) * 100) / 100;
     out.write_off_status = f.write_off_status || "unknown";
@@ -179,7 +183,8 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
   }
 
   async function publish() {
-    const inLive = liveOnly || !!f.live_state;
+    // in a live auction, or (the marketplace) closing when its seller chose: the database sets the close
+    const inLive = liveOnly || !!f.live_state || own;
     const atSeller = f.collect_from !== "depot";
     const missing = [["title", "Title"], ...(f.depot_id ? [] : [["suburb", "Suburb"], ["state", "State"], ...(atSeller ? [["postcode", "Postcode"]] : [])]), ...(inLive ? [] : [["ends_at", "Auction end time"]]), ["visual_grade", "Visual grade"], ["vin", "VIN"], ["ppsr_checked_at", "PPSR search date"], ["year", "Year"], ["transmission", "Transmission"], ["fuel", "Fuel"], ["registration", "Registered or unregistered"],
       ...(f.registration === "registered" ? [["rego_plate", "Rego plate"], ["rego_state", "Rego state"], ["rego_expiry", "Rego expiry"]] : [])].filter(([k]) => !f[k]).map(([, l]) => l);
@@ -228,16 +233,19 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
     if (f.registration === "registered" && f.rego_expiry && String(f.rego_expiry) < new Date().toISOString().slice(0, 10)) { setMsg({ kind: "bad", text: "The registration has expired. Renew it, or list the vehicle as unregistered." }); return; }
     if (!photos.length && !confirm("This vehicle has no photos yet. Publish anyway?")) return;
     // in a weekly auction the database sets its times from the auction (bidding opens when the auction does)
-    await save({ status: "live", ...(liveOnly && weeklyFormat ? {} : { starts_at: f.starts_at || new Date().toISOString() }), ...(hasBids ? {} : { current_bid: Number(f.start_price || 100) }) }, liveOnly && weeklyFormat ? "Published. It's on the site, and bidding opens when its auction does." : "Published. It's live on the site.");
+    await save({ status: "live", ...(liveOnly && weeklyFormat ? {} : own ? { sale_id: null } : { starts_at: f.starts_at || new Date().toISOString() }), ...(hasBids ? {} : { current_bid: Number(f.start_price || 100) }) },
+      liveOnly && weeklyFormat ? "Published. It's on the site, and bidding opens when its auction does." : own ? `Published. It closes ${closeLabel(closeAt(new Date(), Number(f.run_days) || null, f.end_hour === "" || f.end_hour == null ? null : Number(f.end_hour), String(f.state || "")), String(f.state || ""))}.` : "Published. It's live on the site.");
   }
 
   const liveVideos = vids.filter((v) => v.status === "pending" || v.status === "approved");
+  // 10 photos and videos, or 20 on Standard and Premium (migration 47)
+  const MEDIA_MAX = mediaMax(f.package);
   const mediaUsed = photos.length + liveVideos.length;
   async function uploadPhotos(files: FileList | null) {
     if (!files || !id) return;
     const room = MEDIA_MAX - mediaUsed;
-    if (room <= 0) { setMsg({ kind: "bad", text: "A listing can have 10 photos and videos in total. Delete one first." }); return; }
-    if (files.length > room) setMsg({ kind: "bad", text: `Only ${room} more fit (10 photos and videos in total). The first ${room} were added.` });
+    if (room <= 0) { setMsg({ kind: "bad", text: `A listing can have ${MEDIA_MAX} photos and videos in total. Delete one first.` }); return; }
+    if (files.length > room) setMsg({ kind: "bad", text: `Only ${room} more fit (${MEDIA_MAX} photos and videos in total). The first ${room} were added.` });
     setBusy(true);
     let sort = photos.length;
     const added: Row[] = [];
@@ -585,7 +593,7 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Photos and video</h2>
         {!id ? <p className="muted">Save the listing first, then add photos.</p> : (
           <>
-            <span className="muted" data-testid="media-count">{mediaUsed} of {MEDIA_MAX} used: up to 10 photos and videos, one of them a video. The first photo is the cover; the video shows second.</span>
+            <span className="muted" data-testid="media-count">{mediaUsed} of {MEDIA_MAX} used: up to {MEDIA_MAX} photos and videos, one of them a video. The first photo is the cover; the video shows second.</span>
             <div className="grid2">
               <label className="drop" aria-disabled={mediaUsed >= MEDIA_MAX}><b>Add photos</b><span className="hint">The seller&apos;s photos, taken for this listing. Each one is redrawn, which removes the location the phone recorded. Nothing that shows the seller&apos;s house, street, neighbours or other vehicles&apos; plates.</span><input type="file" multiple accept="image/*" hidden disabled={mediaUsed >= MEDIA_MAX} onChange={(e) => uploadPhotos(e.target.files)} /></label>
               {liveVideos.length === 0 ? (
@@ -669,11 +677,28 @@ export function LotEditor({ lot, priv, photos: initialPhotos, flaws: initialFlaw
             : `Locked into the buyer's premium when bidding opened${f.fees && (f.fees as Row).transport != null ? `: ${money(Number((f.fees as Row).transport))}` : ""}.`}</span>
         </label>
         )}
-        {liveOnly && weeklyFormat
+        {own ? (
+          <div className="field" data-testid="own-close">
+            <span>How long it runs (the seller&apos;s choice)</span>
+            <div className="runpick" style={{ maxWidth: 560 }}>
+              <select className="input" value={String(f.run_days ?? "")} onChange={(e) => setF({ ...f, run_days: e.target.value === "" ? null : Number(e.target.value) })} disabled={!["draft", "scheduled"].includes(String(f.status))} data-testid="run-days">
+                <option value="">{DEFAULT_RUN_DAYS} days (not chosen)</option>
+                {Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN).map((d) => <option key={d} value={d}>{d} days</option>)}
+              </select>
+              <select className="input" value={String(f.end_hour ?? "")} onChange={(e) => setF({ ...f, end_hour: e.target.value === "" ? null : Number(e.target.value) })} disabled={!["draft", "scheduled"].includes(String(f.status))} data-testid="end-hour">
+                <option value="">Closes at {hourLabel(DEFAULT_END_HOUR)} (not chosen)</option>
+                {Array.from({ length: 24 }, (_, h) => h).map((h) => <option key={h} value={h}>Closes at {hourLabel(h)}</option>)}
+              </select>
+            </div>
+            <span className="hint">{f.status === "live" && f.ends_at ? `Closes ${closeLabel(String(f.ends_at), String(f.state || ""))}. A bid in the last 10 minutes extends it.`
+              : `Each listing is its own timed auction, no weekly auction. Published now, it closes ${closeLabel(closeAt(new Date(), Number(f.run_days) || null, f.end_hour === "" || f.end_hour == null ? null : Number(f.end_hour), String(f.state || "")), String(f.state || ""))}, on the vehicle's own clock. The seller chooses this from their dashboard.`}
+              {" "}Package: <b>{planName({ package: f.package, extras: f.extras })}</b> (what the seller paid for).</span>
+          </div>
+        ) : liveOnly && weeklyFormat
           ? <label className="field" style={{ maxWidth: 560 }}><span>Weekly auction it&apos;s offered in (required)</span><select className="input" value={String(f.sale_id || "")} onChange={(e) => setF({ ...f, sale_id: e.target.value ? Number(e.target.value) : null })} data-testid="sale-select"><option value="">Choose the weekly auction…</option>{sales.filter((x) => weeklyOpen(x) || x.id === Number(f.sale_id)).sort((a, b) => String(a.closes_at || "").localeCompare(String(b.closes_at || ""))).map((x) => <option key={x.id} value={x.id}>{x.title}{x.starts_at ? ` (opens ${new Date(x.starts_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })})` : ""}</option>)}</select><span className="hint">Bidding opens when the auction opens (Monday 11am) and the truck closes with it (Thursday 8pm, Brisbane time); a late bid extends its close. The auction needs its auctioneer named. The weekly auctions are made for the weeks ahead automatically; set the auctioneer or add another in <a className="blue" href="/admin/sale-events">Sales</a>.</span></label>
           : <label className="field" style={{ maxWidth: 520 }}><span>{liveOnly ? "Live auction it's offered in (required)" : "Part of a sale (optional)"}</span><select className="input" value={String(f.sale_id || "")} onChange={(e) => setF({ ...f, sale_id: e.target.value ? Number(e.target.value) : null })} data-testid="sale-select"><option value="">{liveOnly ? "Choose the live auction…" : "Not part of a sale"}</option>{sales.filter((x) => !liveOnly || (x.mode === "live" && x.live_status !== "ended") || x.id === Number(f.sale_id)).map((x) => <option key={x.id} value={x.id}>{x.title}{x.mode === "live" ? ` (live auction${x.starts_at ? `, ${new Date(x.starts_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""})` : ""}</option>)}</select><span className="hint">{liveOnly ? "Every vehicle is offered by the auctioneer in a live auction and sold under the hammer. Buyers can leave early bids as soon as it's published. Set up auctions in " : "Group a fleet's vehicles in one sale page, or put it in a live auction. Set up sales in "}<a className="blue" href="/admin/sale-events">Sales</a>.</span></label>}
         {sales.find((x) => x.id === Number(f.sale_id))?.mode === "live" && inp("sale_order", "Order in the live auction (1 goes first)", { inputMode: "numeric" })}
-        {!liveOnly && (
+        {!liveOnly && !own && (
           <>
             <div className="grid2">
               <label className="field"><span>Starts</span><input className="input" type="datetime-local" value={toLocal(f.starts_at)} onChange={(e) => setF({ ...f, starts_at: fromLocal(e.target.value) })} /><span className="hint">Leave empty to start when published.</span></label>

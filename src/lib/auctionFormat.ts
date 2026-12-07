@@ -2,12 +2,13 @@
 // Australia's (bidding opens Monday 11am and closes Thursday 8pm, Brisbane time), or "live", the live room (migrations
 // 20 to 24). Either way every vehicle is sold only under the hammer (auction.live_only). Pure: website, server and app.
 
-export type AuctionFormat = "weekly" | "live";
+// The marketplace (migration 47) adds "own": each listing is its own timed auction, closing when its seller chose.
+export type AuctionFormat = "weekly" | "live" | "own";
 
 export interface WeeklySchedule { open_day?: number; open_time?: string; close_day?: number; close_time?: string; auctioneer?: string }
 type AuctionSettings = { format?: unknown; weekly?: WeeklySchedule | null } | null | undefined;
 
-export const auctionFormat = (a: AuctionSettings): AuctionFormat => (a?.format === "live" ? "live" : "weekly");
+export const auctionFormat = (a: AuctionSettings): AuctionFormat => (a?.format === "live" ? "live" : a?.format === "own" ? "own" : "weekly");
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -34,7 +35,7 @@ export function weeklyLine(a: AuctionSettings): string {
 }
 
 /** "weekly online auction" or "live online auction", for sentences like "sold in our …". */
-export const auctionWords = (f: AuctionFormat) => (f === "live" ? "live online auction" : "weekly online auction");
+export const auctionWords = (f: AuctionFormat) => (f === "live" ? "live online auction" : f === "own" ? "online auction" : "weekly online auction");
 
 const BNE = "Australia/Brisbane";
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: BNE, ...o }).format(new Date(iso));

@@ -8,6 +8,7 @@ import { MARKET_PASSED_IN_TOP, marketPassedInTop, MARKET_RELIST_LINE, MARKET_VIE
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m44 = fs.readFileSync(new URL('../../supabase/migrations/20261206000044_marketplace.sql', import.meta.url), 'utf8');
+const m47 = fs.readFileSync(new URL('../../supabase/migrations/20261207000047_listing_plans.sql', import.meta.url), 'utf8');
 // a SQL string literal with its '' quotes, joined across || lines
 const sql = (s) => s.split(/'\s*\|\|\s*'/).join('').replace(/''/g, "'");
 
@@ -16,7 +17,7 @@ ok('passed in: the database sends the same words', `That's below the seller's re
   JSON.stringify([top, MARKET_PASSED_IN_TOP]));
 ok('passed in: with the amount it reached', marketPassedInTop(48000) === `Bidding reached $48,000. ${MARKET_PASSED_IN_TOP}` && marketPassedInTop(null) === MARKET_PASSED_IN_TOP);
 
-const relist = (m44.match(/when platform_mode\(\) then '(You can list it again[^']*)'/) || [])[1];
+const relist = (m47.match(/when platform_mode\(\) then '(You can list it again[^']*)'/) || [])[1];
 ok('relist: the database sends the same words', relist === MARKET_RELIST_LINE, JSON.stringify([relist, MARKET_RELIST_LINE]));
 
 const viewing = (m44.match(/select case when platform_mode\(\) then\s+('I''m asking Tyrebiter to arrange[\s\S]*?')\s+else/) || [])[1];
@@ -38,8 +39,8 @@ ok('won: pay the seller directly, the details only on the purchase page, and che
   && /never asks you to pay anyone else/.test(won) && /account name matches the seller's name/.test(won));
 ok('won: within 3 business days when there is no date', /within 3 business days/.test(buyerWonDirectLine('x', 1, null)));
 ok('scams: the warning says never to pay anywhere else', /don't pay: it's a scam/.test(PAY_SELLER_WARNING) && PAY_SELLER_STEPS.length === 4);
-ok('fees: no buyer fees, and the listing fee covers one auction with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(49).startsWith('$49 to list, including GST')
-  && /Nothing comes off the price/.test(listingFeeLine(49)));
+ok('fees: no buyer fees, and listing costs from the cheapest package, with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(19).startsWith('From $19 to list, including GST')
+  && /Nothing comes off the price/.test(listingFeeLine(19)) && /2 to 30 days/.test(listingFeeLine(19)) && /free within 90 days/.test(listingFeeLine(19)));
 ok('reserve: below it the seller decides, and the bid stays binding until then', /seller to accept or decline/.test(MARKET_RESERVE_NOTE) && /stays binding/.test(MARKET_RESERVE_NOTE)
   && !/consultant/i.test(MARKET_RESERVE_NOTE));
 ok('limit: 3 a year for private sellers, and why', /3 vehicles in any 12 months/.test(privateLimitLine(3)) && /dealer's licence/.test(privateLimitLine(3)));
@@ -84,6 +85,50 @@ ok('settings: the agent model untouched when it is on', marketplaceSettings({ ..
 ok('listing: a marketplace listing is known by its locked fees', isMarketLot({ fees: { pay_mode: 'direct' } }) && !isMarketLot({ fees: { pay_mode: 'hold' } }) && !isMarketLot(null));
 ok('fees: the label says no buyer fees when there are none', premiumLabel({ premium_rate: 0, premium_rate_high: 0, premium_tier: 0, transport: 0 }) === 'No buyer fees'
   && premiumLabel({ premium_rate: 0.06 }).startsWith("Buyer's premium"));
+
+// ---- listing plans, Trade Me style (migration 47): the database and the website price them the same ----
+const LP = await import('../../src/lib/listingPlans.ts');
+{
+  const pk = JSON.parse((m47.match(/"basic": \[19, 39, 49\], "standard": \[39, 69, 89\], "premium": \[69, 109, 149\]/) || ['{}'])[0].replace(/^/, '{').replace(/$/, '}'));
+  ok('plans: the database\'s default prices are the website\'s', ['basic', 'standard', 'premium'].every((k) => [0, 1, 2].every((b) => LP.packagePrice(k, b) === pk[k][b])), JSON.stringify(pk));
+  const ex = JSON.parse((m47.match(/'(\{"subtitle": \d+, "highlight": \d+, "feature": \d+\})'::jsonb ex/) || [, '{}'])[1]);
+  ok('plans: and the extras', LP.EXTRA_KEYS.every((e) => LP.extraPrice(e) === ex[e]) && ex.subtitle === 5 && ex.highlight === 9 && ex.feature === 29, JSON.stringify(ex));
+  ok('plans: the settings say the same', /'package_bands', jsonb_build_array\(5000, 20000\)/.test(m47) && /'packages', jsonb_build_object\('basic', jsonb_build_array\(19, 39, 49\), 'standard', jsonb_build_array\(39, 69, 89\), 'premium', jsonb_build_array\(69, 109, 149\)\)/.test(m47)
+    && /'extras', jsonb_build_object\('subtitle', 5, 'highlight', 9, 'feature', 29\)/.test(m47) && /'free_relist_days', 90/.test(m47));
+  const inc = (k) => ((m47.match(new RegExp(`when '${k}' then array\\[([^\\]]*)\\]`)) || [, ''])[1]).replace(/'/g, '').split(',').map((x) => x.trim()).filter(Boolean);
+  ok('plans: what each package includes, the same in both', JSON.stringify(inc('premium')) === JSON.stringify(LP.INCLUDED.premium) && JSON.stringify(inc('standard')) === JSON.stringify(LP.INCLUDED.standard)
+    && LP.INCLUDED.basic.length === 0, JSON.stringify([inc('premium'), inc('standard')]));
+  ok('plans: the bands', LP.bandFor(0) === 0 && LP.bandFor(4999) === 0 && LP.bandFor(5000) === 1 && LP.bandFor(19999) === 1 && LP.bandFor(20000) === 2 && LP.bandFor(null) === 0
+    && LP.bandLabel(0) === 'Under $5,000' && LP.bandLabel(1) === '$5,000 to $19,999' && LP.bandLabel(2) === '$20,000 and over');
+  ok('plans: a plan is tidied (known extras, once, not ones its package includes)', JSON.stringify(LP.cleanPlan({ package: 'standard', extras: ['subtitle', 'feature', 'bogus', 'feature'] })) === JSON.stringify({ package: 'standard', extras: ['feature'] })
+    && LP.cleanPlan({ package: 'gold' }).package === 'basic' && LP.cleanPlan(null).extras.length === 0);
+  ok('plans: priced the same as the database (Basic + highlight + home page in the top band is $87; Standard includes the subtitle)', LP.planPrice({ package: 'basic', extras: ['highlight', 'feature'] }, 2) === 87
+    && LP.planPrice({ package: 'standard', extras: ['subtitle'] }, 2) === 89 && LP.planPrice({ package: 'premium', extras: ['highlight'] }, 0) === 69);
+  ok('plans: more is a better package or an extra it lacks', LP.planMore({ package: 'basic', extras: [] }, { package: 'standard', extras: [] })
+    && LP.planMore({ package: 'standard', extras: [] }, { package: 'standard', extras: ['highlight'] }) && !LP.planMore({ package: 'premium', extras: [] }, { package: 'standard', extras: ['highlight'] })
+    && !LP.planMore({ package: 'standard', extras: [] }, { package: 'basic', extras: ['subtitle'] }));
+  ok('plans: a paid-for listing is never moved down', JSON.stringify(LP.mergePlan({ package: 'standard', extras: ['feature'] }, { package: 'basic', extras: ['highlight'] })) === JSON.stringify({ package: 'standard', extras: ['feature', 'highlight'] })
+    && LP.mergePlan({ package: 'basic', extras: ['highlight'] }, { package: 'premium', extras: [] }).extras.length === 0);
+  ok('plans: 10 photos and videos on Basic, 20 on Standard and Premium (lot_media_max())', LP.mediaMax('basic') === 10 && LP.mediaMax(undefined) === 10 && LP.mediaMax('standard') === 20 && LP.mediaMax('premium') === 20
+    && /when \(select package from lots where id = p_lot\) in \('standard', 'premium'\) then 20 else 10/.test(m47));
+  // when it closes: the days chosen after it goes live, at the hour chosen, on the vehicle's own clock (listing_close_at())
+  const start = new Date('2026-12-07T02:00:00Z');   // Monday noon in Brisbane
+  const qld = LP.closeAt(start, 14, 19, 'QLD');
+  ok('close: 14 days at 7pm Brisbane time', qld.toISOString() === '2026-12-21T09:00:00.000Z' && LP.closeLabel(qld, 'QLD') === 'Monday 21 December at 7pm Brisbane time', qld.toISOString() + ' ' + LP.closeLabel(qld, 'QLD'));
+  const wa = LP.closeAt(start, 3, 20, 'WA');
+  ok('close: 3 days at 8pm Perth time', wa.toISOString() === '2026-12-10T12:00:00.000Z' && /Perth time$/.test(LP.closeLabel(wa, 'WA')), wa.toISOString());
+  const nsw = LP.closeAt(new Date('2027-03-30T00:00:00Z'), 7, 19, 'NSW');   // across the end of daylight saving (4 April 2027)
+  ok('close: daylight saving is the zone\'s (7pm Sydney after it ends is 09:00 UTC)', nsw.toISOString() === '2027-04-06T09:00:00.000Z', nsw.toISOString());
+  ok('close: the days are kept to 2 to 30, and the default is 14 at 7pm', LP.closeAt(start, 99, null, 'QLD').getTime() === LP.closeAt(start, 30, 19, 'QLD').getTime()
+    && LP.closeAt(start, null, null, 'QLD').getTime() === qld.getTime() && /least\(greatest\(coalesce\(p_days, 14\), 2\), 30\)/.test(m47) && /coalesce\(p_hour, 19\)/.test(m47));
+  ok('close: the hour in words', LP.hourLabel(0) === '12am' && LP.hourLabel(12) === '12pm' && LP.hourLabel(19) === '7pm' && LP.runLine(null, null) === 'Runs 14 days, closing at 7pm');
+  ok('options: the seller\'s choices are checked', LP.optionsProblem({ run_days: 31 }) && LP.optionsProblem({ run_days: 1 }) && LP.optionsProblem({ end_hour: 24 }) && !LP.optionsProblem({ run_days: 2, end_hour: 0, subtitle: 'One owner' })
+    && /phone number/.test(LP.optionsProblem({ subtitle: 'Call 0412 345 678' }) || '') && /website/.test(LP.optionsProblem({ subtitle: 'see www.trucks.com' }) || '') && LP.optionsProblem({ subtitle: 'x'.repeat(71) }));
+  const words = JSON.stringify([LP.PACKAGES, LP.EXTRAS, LP.FEATURED_NOTE]);
+  ok('claims: no promise of more views, ever (we say what each one does)', !/\d+\s*(x|times|%)\s*(more)?\s*views?/i.test(words) && !/more views|guarantee/i.test(words), words);
+  ok('claims: paid placement is labelled', LP.FEATURED_LABEL === 'Featured' && /paid for Premium/.test(LP.FEATURED_NOTE));
+  ok('relist: free within 90 days of first going live', /free within 90 days of when it first went live/.test(LP.freeRelistLine(LP.freeRelistDays({}))) && LP.freeRelistDays({ free_relist_days: 60 }) === 60);
+}
 
 console.log(`marketplace: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

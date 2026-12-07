@@ -8,8 +8,10 @@ import { money } from "@/lib/format";
 import { env } from "@/lib/env";
 import { AgreementForm } from "./AgreementForm";
 import { ListingConfirmForm } from "./ListingConfirmForm";
-import { PayListingFee } from "@/components/seller/PayListingFee";
-import { isMarketplace, listingFee, privateLimit, type SellingSettings } from "@/lib/marketplace";
+import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
+import { planPickerProps } from "@/lib/listingPlanProps";
+import { isMarketplace, privateLimit, type SellingSettings } from "@/lib/marketplace";
+import { packagePrice } from "@/lib/listingPlans";
 import { MARKET_SELLER_TERMS, marketLegal } from "@/content/marketplace";
 import { agreementPrefill } from "@/lib/sellForm";
 import { appointmentBase } from "@/lib/appointmentServer";
@@ -33,15 +35,15 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
   const noun = sellNoun(sellCategories(settings.selling));
   // the marketplace (migration 44): the owner confirms their listing and pays to list; no appointment, no agency
   const market = isMarketplace(settings.selling as SellingSettings);
-  const fee = listingFee(settings.selling as SellingSettings);
+  const fee = packagePrice("basic", 0, settings.selling as Parameters<typeof packagePrice>[2]);   // the cheapest listing, for "From $19"
 
   if (!v) return <Shell noun={noun} market={market}><div className="notice bad">This link isn&apos;t valid or has expired. Call us on {env.phone} and we&apos;ll send a new one.</div></Shell>;
   if (v.seller_id && v.seller_id !== user?.id) return <Shell noun={noun} market={market}><div className="notice bad">This listing is already linked to another account. If that&apos;s not right, call us on {env.phone}.</div></Shell>;
   if (market && v.signed && v.seller_id === user?.id) {
-    const { data: paid } = await supabaseAdmin().rpc("listing_fee_ok", { p_lot: v.lot_id });
+    const [{ data: paid }, picker] = await Promise.all([supabaseAdmin().rpc("listing_fee_ok", { p_lot: v.lot_id }), planPickerProps(v.lot_id, settings.selling)]);
     return <Shell title={v.title} noun={noun} market>
-      <div className="notice ok" data-testid="agreement-signed">You&apos;ve confirmed your listing and accepted the seller terms.{paid ? " Your listing fee is paid: we'll check the details and let you know when it goes live." : ""}</div>
-      {!paid && <div className="soft"><b>Last step: the listing fee.</b><span className="muted">${fee.toLocaleString("en-AU")} including GST, by card on Stripe&apos;s secure page. It covers one auction, and nothing comes off the price when it sells. If we don&apos;t publish it, we refund it.</span><PayListingFee lotId={v.lot_id} fee={fee} /></div>}
+      <div className="notice ok" data-testid="agreement-signed">You&apos;ve confirmed your listing and accepted the seller terms.{paid ? " Your listing is paid for: we'll check the details and let you know when it goes live. You can still change how long it runs from your seller dashboard." : ""}</div>
+      {!paid && picker && <div className="soft"><b>Last step: how it runs, and paying to list.</b><span className="muted">Choose how long your auction runs, when it closes and how it&apos;s shown, then pay by card on Stripe&apos;s secure page. Nothing comes off the price when it sells. If we don&apos;t publish it, we refund what you paid.</span><ListingPlanPicker {...picker} /></div>}
       <Link className="btn btn-soft" href="/sell/dashboard">Go to your seller dashboard</Link></Shell>;
   }
   if (v.signed && v.seller_id === user?.id) {
@@ -110,7 +112,7 @@ function Shell({ title, noun = "vehicle", market = false, children }: { title?: 
     <div className="wrap" style={{ maxWidth: 860, padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 22 }}>
       <span className="eyebrow" style={{ color: "var(--grape)" }}>Selling on Tyrebiter{title ? ` · ${title}` : ""}</span>
       <h1 className="d2" style={{ fontSize: "clamp(38px,6vw,64px)" }}>Confirm your listing.</h1>
-      <p className="lede" style={{ margin: 0 }}>Check the details of your {noun}, tell us where it&apos;s kept and how your buyer pays you, and accept the seller terms. Then pay the listing fee, and we check it and put it live. It takes about ten minutes.</p>
+      <p className="lede" style={{ margin: 0 }}>Check the details of your {noun}, tell us where it&apos;s kept and how your buyer pays you, and accept the seller terms. Then choose how long your auction runs and how it&apos;s shown, pay to list, and we check it and put it live. It takes about ten minutes.</p>
       {children}
     </div>
   );

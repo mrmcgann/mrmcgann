@@ -202,9 +202,11 @@ insert into public.partners (kind, slug, name, licence, blurb, features, pds_url
   ('warranty', 'sample-warranty', 'Sample Warranty Co', 'AFSL 000004 (sample)', 'Mechanical breakdown cover with optional 24/7 roadside assistance.', '{"terms": "1 to 3 years", "roadside": "Optional", "claim_limit": "Up to the vehicle''s value", "excess": "From $0", "age_limit": "Under 15 years and 250,000 km"}', 'https://example.com/pds', 'https://example.com/tmd', 'https://example.com/warranty?ref=tyrebiter', 'We may receive a commission from Sample Warranty Co if you buy.', true, true, 1, true);
 insert into public.partner_private (partner_id, lead_email) select id, 'partners@tyrebiter.com.au' from public.partners where sample and kind in ('transport', 'warranty');
 
--- The sample auction. In the marketplace (migration 44, the default) the owners' sample vehicles go into the next
--- weekly auction with at least a day of bidding left: no auctioneer, no estimates (owners set their own prices), and a
--- Buy Now price where the owner gave one. In the agent model every vehicle is sold at auction: in the weekly format
+-- The sample listings. In the marketplace (migrations 44 and 47, the default) each owner's sample vehicle is its own
+-- timed auction, Trade Me style: closing when its owner chose (1 to 13 days from now, at 7pm on the vehicle's own
+-- clock), no auctioneer, no estimates (owners set their own prices), a Buy Now price where the owner gave one, and a
+-- few on Standard or Premium (or with an extra) so search shows how the packages look. In the agent model every
+-- vehicle is sold at auction: in the weekly format
 -- (migration 40: like Truck Dealers Australia) the sample vehicles go into the next weekly auction, named with a sample
 -- auctioneer; in the live format they wait in a sample live auction (like Turners Live) that the clock never runs
 -- (auto_advance is off: start it from Admin → Live auctions), each with a sample auction estimate (its basis kept on
@@ -213,7 +215,23 @@ insert into public.partner_private (partner_id, lead_email) select id, 'partners
 do $$
 declare v_today date := (now() at time zone 'Australia/Brisbane')::date; v_days int; v_sale bigint; v_platform boolean := public.platform_mode();
 begin
-  if not (public.live_only() or v_platform) then return; end if;
+  if v_platform then
+    update public.lots set gvm_kg = 22500 where id = 10590 and gvm_kg is null;
+    update public.lots l set method = 'auction', sale_id = null, sale_order = null, live_state = null, estimate_low = null, estimate_high = null,
+           roadworthy_note = null, run_days = o.days, end_hour = 19, package = o.pk, extras = o.ex, starts_at = now() - interval '1 day',
+           ends_at = public.listing_close_at(now() - interval '1 day', o.days, 19, l.state)
+      from (values (10432, 2, 'basic', '{}'::text[]), (10611, 3, 'basic', '{}'::text[]), (10633, 4, 'basic', '{highlight}'::text[]),
+                   (10620, 5, 'basic', '{}'::text[]), (10599, 6, 'premium', '{}'::text[]), (10660, 7, 'basic', '{}'::text[]),
+                   (10661, 8, 'standard', '{feature}'::text[]), (10662, 9, 'basic', '{subtitle}'::text[]), (10588, 10, 'basic', '{}'::text[]),
+                   (10590, 11, 'standard', '{}'::text[]), (10701, 12, 'premium', '{}'::text[]), (10702, 13, 'basic', '{highlight}'::text[]),
+                   (10703, 14, 'basic', '{}'::text[]), (10704, 14, 'standard', '{}'::text[])) o(id, days, pk, ex)
+     where l.id = o.id;
+    update public.lots set roadworthy_issued_on = v_today - 3
+     where id in (10432, 10611, 10633, 10620, 10599, 10660, 10661, 10662, 10588, 10590, 10701, 10702, 10703, 10704) and registration = 'registered'
+       and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;
+    return;
+  end if;
+  if not public.live_only() then return; end if;
   if public.weekly_format() then
     perform public.ensure_weekly_sales(null);
     select id into v_sale from public.sales where weekly and closes_at > now() + interval '1 day' order by closes_at limit 1;

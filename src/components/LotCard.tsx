@@ -11,6 +11,7 @@ import { specLine } from "@/lib/vehicles";
 import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { premiumLabel } from "@/lib/transport";
 import { coolingOffAd } from "@/lib/afterAuction";
+import { cardLook, FEATURED_LABEL } from "@/lib/listingPlans";
 
 // Every price on a card has its all-in amount beside it, in the same size (the single price must be at least as
 // prominent as any part of it). Like any advertisement for the auction, a card says the buyer's premium applies and
@@ -29,8 +30,10 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
   const bid = Math.max(lot.current_bid || 0, lot.start_price || 0);
   const terms = [lot.status !== "sold" && fl ? premiumLabel(fl) : null, lot.statutory_warranty === false ? "No statutory warranty" : lot.statutory_warranty ? "Statutory warranty applies" : null,
     lot.status !== "sold" ? coolingOffAd(lot.state) : null].filter(Boolean).join(" · ");
+  // what the seller paid for (migration 47): a highlighted card, a subtitle, and Premium labelled as featured
+  const look = lot.status === "live" ? cardLook(lot) : { featured: false, highlighted: false, subtitle: false };
   return (
-    <article className="card">
+    <article className={`card${look.highlighted ? " hl" : ""}`} data-testid={look.featured ? "card-featured" : look.highlighted ? "card-highlighted" : undefined}>
       <Link href={`/lot/${lot.id}`} className={`stage bg-${lot.backdrop}`} aria-label={lot.title} style={{ display: "block" }}>
         {cover ? <img className="lotimg" src={photoUrl(cover)} alt="" /> : <CarArt type={lot.vehicle_type} />}
         {label ? <span className={`time ${lot.live_state && lot.status === "live" ? "live" : "ended"}`}>{label}</span> : <span className={`time${soon ? " soon" : ""}`}>{tender ? "Tender · " : ""}<Countdown endsAt={lot.ends_at} /></span>}
@@ -39,8 +42,9 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
         {lot.status === "live" && !tender && lot.has_reserve && !lot.reserve_met && lot.bid_count > 0 && <span className="status-tag" style={{ background: "var(--sun)", color: "var(--ink)" }}>Reserve not met</span>}
       </Link>
       <Link href={`/lot/${lot.id}`} className="meta">
-        <span className="loc">{lot.suburb} {lot.state}</span>
+        <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{FEATURED_LABEL}</span>}</span>
         <span className="ttl">{lot.title}</span>
+        {look.subtitle && lot.subtitle && <span className="cardsub">{lot.subtitle}</span>}
         <span className="muted">{[specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ")}</span>
         {tender ? (
           <span className="price" data-testid="card-tender">

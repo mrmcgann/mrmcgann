@@ -114,8 +114,9 @@ export function AuctionsClient() {
             {filtersOn && <button type="button" className="linkbtn" onClick={() => router.replace("/auctions", { scroll: false })}>Clear all</button>}
             <div className="srch-sort">
               <button type="button" className="pill pill-dark filters-btn" style={{ height: 42 }} onClick={() => setDrawer(true)}>Filters{chips.length ? ` (${chips.length})` : ""}</button>
-              <select aria-label="Sort" value={f.sort || "ending"} onChange={(e) => set({ sort: e.target.value === "ending" ? "" : e.target.value })}>
-                {SORTS.map(([v, l]) => <option key={v} value={v}>{f.view === "closed" && v === "ending" ? "Most recently closed" : v === "ending" && liveRoom ? "Up next" : l}</option>)}
+              <select aria-label="Sort" value={f.sort || "featured"} onChange={(e) => set({ sort: e.target.value === "featured" ? "" : e.target.value })}>
+                {/* "Featured first" only means something in the marketplace (paid packages); elsewhere it's the closing order */}
+                {SORTS.filter(([v]) => !(v === "ending" && (f.view === "closed" || format !== "own"))).map(([v, l]) => <option key={v} value={v}>{v === "featured" ? (f.view === "closed" ? "Most recently closed" : format !== "own" ? (liveRoom ? "Up next" : "Closing soonest") : l) : l}</option>)}
               </select>
             </div>
           </div>

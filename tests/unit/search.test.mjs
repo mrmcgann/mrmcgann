@@ -79,8 +79,11 @@ t('bt50 manual', { make: 'Mazda', model: 'BT-50', cat: 'utes', trans: 'manual' }
 t('triton or navara', { make: 'Mitsubishi', model: 'Triton', cat: 'utes', q: 'navara' });
 
 // clean filters
-const c = cleanFilters({ cat: 'spaceships', min: 'abc', ymin: '2015', state: 'qld', trans: 'Auto', sort: 'ending', body: 'Tipper', junk: 'x' });
+const c = cleanFilters({ cat: 'spaceships', min: 'abc', ymin: '2015', state: 'qld', trans: 'Auto', sort: 'featured', body: 'Tipper', junk: 'x' });
 if (eq(c, { ymin: '2015', state: 'QLD', trans: 'auto', q: 'Tipper' })) pass++; else { fail++; console.log('FAIL cleanFilters', JSON.stringify(c)); }
+// "featured" is the default order (migration 47), so it's dropped; "ending" (closing soonest whatever the package) is kept
+const c2 = cleanFilters({ sort: 'ending' });
+if (eq(c2, { sort: 'ending' })) pass++; else { fail++; console.log('FAIL cleanFilters keeps ending', JSON.stringify(c2)); }
 const qs = toQueryString({ make: 'Toyota', model: 'HiLux', max: '30000' });
 if (qs === 'make=Toyota&model=HiLux&max=30000') pass++; else { fail++; console.log('FAIL toQueryString', qs); }
 const d = describe({ make: 'Toyota', model: 'HiLux', max: '30000', state: 'QLD', fuel: 'diesel' });

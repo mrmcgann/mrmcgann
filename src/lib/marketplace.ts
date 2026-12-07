@@ -20,7 +20,8 @@ export function marketplaceSettings<T extends SettingsMap>(s: T): T {
   return {
     ...s,
     fees: { ...(s.fees || {}), ...MARKET_FEES },
-    auction: { ...(s.auction || {}), live_only: false },
+    // each listing is its own timed auction, closing when its seller chose (migration 47): no weekly or live auctions
+    auction: { ...(s.auction || {}), live_only: false, format: "own" },
     selling: { ...(s.selling || {}), categories: MARKET_CATEGORIES, states: MARKET_STATES, unregistered_only: false, after_auction_states: [] },
   };
 }
@@ -39,7 +40,7 @@ export const NO_BUYER_FEES_SHORT = "No buyer fees";
 
 /** The listing fee, as the sell page and the seller's dashboard say it. */
 export const listingFeeLine = (fee: number) =>
-  `${money(fee)} to list, including GST. It covers one auction, with Buy Now and offers if you like. Nothing comes off the price when it sells.`;
+  `From ${money(fee)} to list, including GST, depending on the package and the price. It covers the auction (2 to 30 days, closing when you choose), with Buy Now and offers if you like, and listing it again free within 90 days if it doesn't sell. Nothing comes off the price when it sells.`;
 
 /** Below the reserve, beside the reserve sign (web and app). */
 export const MARKET_RESERVE_NOTE =
@@ -52,7 +53,7 @@ export const marketPassedInTop = (highest?: number | null) =>
   (highest ? `Bidding reached ${money(highest)}. ${MARKET_PASSED_IN_TOP}` : MARKET_PASSED_IN_TOP);
 
 /** Word for word with relist_seller_text() in the marketplace. */
-export const MARKET_RELIST_LINE = "You can list it again from your seller dashboard, with a new listing fee, and change the reserve if you like.";
+export const MARKET_RELIST_LINE = "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.";
 
 /** Word for word with viewing_ack_text() in the marketplace: no introduction fee (the owner sells). */
 export const MARKET_VIEWING_ACK =

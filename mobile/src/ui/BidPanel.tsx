@@ -74,6 +74,8 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   const liveSale = sale && sale.mode === "live" && L.live_state ? sale : null;
   // a weekly auction (migration 40): bidding opens when the auction does (Monday 11am), and a bid can be withdrawn until it closes
   const weekly = sale && sale.mode !== "live" && sale.closes_at ? sale : null;
+  // a marketplace listing is its own timed auction (migration 47): a bid can be withdrawn until it closes, as in the week
+  const untilClose = !!weekly || (isMarketLot(lot) && lot.method !== "tender" && !lot.live_state);
   const notOpen = !!lot.starts_at && new Date(lot.starts_at).getTime() > now;
   const ended = L.status !== "live" || (!waiting && L.ends_at ? endsMs <= now : false);
   const typed = digits(amount);
@@ -128,7 +130,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
     try {
       await api("/api/bid", { method: "DELETE", body: { lotId: lot.id } });
       setMyMax(null); setLeading(false);
-      setMsg({ kind: "ok", text: weekly ? "Your bid has been withdrawn. You won't buy it unless you bid again. A withdrawal in the last 10 minutes adds 10 minutes to the close." : "Your bid has been withdrawn. You won't buy this vehicle unless you bid again." });
+      setMsg({ kind: "ok", text: untilClose ? "Your bid has been withdrawn. You won't buy it unless you bid again. A withdrawal in the last 10 minutes adds 10 minutes to the close." : "Your bid has been withdrawn. You won't buy this vehicle unless you bid again." });
       onMineChange();
     } catch (e) { setMsg({ kind: "bad", text: errText(e) }); }
     setBusy(false);
@@ -195,10 +197,10 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           : signedIn && !missing.length ? <DepositHint fees={fees} deposit={me?.profile?.deposit} amount={typed} holdingHere={leading && myMax ? depositFor(myMax, fees) : 0} lotId={lot.id} /> : null}
         {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
         <Button testID="review-bid" title={leading ? "Raise my max" : waiting ? "Review early bid" : "Review bid"} onPress={review} busy={busy} />
-        {myMax != null && (waiting || weekly) ? <Button testID="withdraw-bid" small kind="soft" title={waiting ? "Withdraw my early bid" : "Withdraw my bid"} busy={busy} onPress={withdraw} /> : null}
+        {myMax != null && (waiting || untilClose) ? <Button testID="withdraw-bid" small kind="soft" title={waiting ? "Withdraw my early bid" : "Withdraw my bid"} busy={busy} onPress={withdraw} /> : null}
         </>)}
         {liveSale ? <T v="small">You can withdraw a bid until the hammer falls. When the vehicle sells, the highest bid buys it.</T> : null}
-        {weekly && !notOpen ? <T v="small">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? " if it meets the reserve" : ""}.</T> : null}
+        {untilClose && !notOpen ? <T v="small">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? " if it meets the reserve" : ""}.</T> : null}
         <View style={s.allin}>
           <T v="strong">If you win at {money(preview.price)}, you pay</T>
           <LineItem k="Winning bid" v={money(preview.price)} />
@@ -302,7 +304,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           <Button testID="place-bid" title={`Place bid of up to ${money(typed)}`} busy={busy} disabled={!ack || (bigJump && !sure)} onPress={placeBid} />
           <Button kind="soft" title="Change amount" onPress={() => setSheet(null)} />
         </>}>
-        <T v="muted">{lot.title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. {liveSale ? "It's binding unless you withdraw it before the hammer falls." : weekly ? "It's binding unless you withdraw it before the auction closes." : "Bids can't be withdrawn."}</T>
+        <T v="muted">{lot.title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. {liveSale ? "It's binding unless you withdraw it before the hammer falls." : untilClose ? "It's binding unless you withdraw it before the auction closes." : "Bids can't be withdrawn."}</T>
         <View>
           <LineItem k="If you win at your full maximum" v={money(preview.price)} />
           <LineItem k={feesLine(preview.transport, preview.adminFee)} v={money(preview.subtotal - preview.price, true)} />
@@ -340,7 +342,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
 
       <Sheet visible={sheet === "terms"} onClose={() => setSheet(null)} title="We've updated our terms."
         footer={<><Button title="I accept the terms" busy={busy} onPress={acceptTerms} /><Button kind="soft" title="Not now" onPress={() => setSheet(null)} /></>}>
-        <T v="muted">{`Before you bid again, please read and accept the current Terms of Sale and Privacy Policy. ${termsChangesLine(allFees, config?.auctionFormat !== "live" ? config?.weeklyLine || null : null)}`}</T>
+        <T v="muted">{`Before you bid again, please read and accept the current Terms of Sale and Privacy Policy. ${termsChangesLine(allFees, config?.auctionFormat === "weekly" ? config?.weeklyLine || null : null)}`}</T>
         <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Read the Terms of Sale ›</Text>
         <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)}>Read the Privacy Policy ›</Text>
       </Sheet>

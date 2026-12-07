@@ -1,0 +1,198 @@
+// How a marketplace listing runs and how it's shown (migration 47; register section 26), the way Trade Me Motors
+// prices its listings: three packages priced by the vehicle's price band, extras paid for one by one, and the seller
+// choosing when their auction closes. The database says the same (listing_price(), listing_band(), listing_included(),
+// listing_close_at()); tests/unit/marketplace.test.mjs holds the two together. Pure: website, server and app.
+//
+// Never a number of extra views: each package and extra says what it does, not how many more people will see it.
+
+import { money } from "./format.ts";
+
+export type PackageKey = "basic" | "standard" | "premium";
+export type ExtraKey = "subtitle" | "highlight" | "feature";
+export interface ListingPlan { package: PackageKey; extras: ExtraKey[] }
+export interface PlanChoice extends ListingPlan { run_days?: number | null; end_hour?: number | null; subtitle?: string | null }
+type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown } | null | undefined;
+
+export const PACKAGE_KEYS: PackageKey[] = ["basic", "standard", "premium"];
+export const EXTRA_KEYS: ExtraKey[] = ["subtitle", "highlight", "feature"];
+
+/** What each package gives, in the order the seller sees them. */
+export const PACKAGES: Record<PackageKey, { name: string; does: string[] }> = {
+  basic: { name: "Basic", does: ["In search results and on your seller page", "Up to 10 photos and videos"] },
+  standard: { name: "Standard", does: ["Shown above Basic listings in the default search order", "Up to 20 photos and videos", "A subtitle on the search card"] },
+  premium: { name: "Premium", does: ["Shown first in the default search order", "Up to 20 photos and videos", "A subtitle, a highlighted card and a spot on the home page"] },
+};
+
+/** The extras, one by one. */
+export const EXTRAS: Record<ExtraKey, { name: string; does: string }> = {
+  subtitle: { name: "Subtitle", does: "A second line under the title on the search card (up to 70 characters)." },
+  highlight: { name: "Highlight", does: "A coloured card with a bold title in search results." },
+  feature: { name: "Home page", does: "A spot in the Featured row on the home page, taking turns with other featured listings." },
+};
+
+/** The extras a package already includes (listing_included()). */
+export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: ["subtitle"], premium: ["subtitle", "highlight", "feature"] };
+
+const DEFAULT_BANDS = [5000, 20000];
+const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
+const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
+
+export const RUN_DAYS_MIN = 2;
+export const RUN_DAYS_MAX = 30;
+export const DEFAULT_RUN_DAYS = 14;
+export const DEFAULT_END_HOUR = 19;
+export const SUBTITLE_MAX = 70;
+export const freeRelistDays = (s: SellingPrices) => Number(s?.free_relist_days) > 0 ? Number(s?.free_relist_days) : 90;
+
+const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
+
+/** The band boundaries: [5000, 20000] unless settings say otherwise. */
+export function bands(s: SellingPrices): [number, number] {
+  const b = Array.isArray(s?.package_bands) ? (s?.package_bands as unknown[]) : [];
+  return [num(b[0], DEFAULT_BANDS[0]), num(b[1], DEFAULT_BANDS[1])];
+}
+
+/** The price band from the reserve (else the Buy Now price, else nothing): 0, 1 or 2 (listing_band()). */
+export function bandFor(basis: number | null | undefined, s?: SellingPrices): number {
+  const [lo, hi] = bands(s);
+  const v = Number(basis) || 0;
+  return v >= hi ? 2 : v >= lo ? 1 : 0;
+}
+
+/** "Under $5,000", "$5,000 to $19,999", "$20,000 and over". */
+export function bandLabel(band: number, s?: SellingPrices): string {
+  const [lo, hi] = bands(s);
+  return band >= 2 ? `${money(hi)} and over` : band === 1 ? `${money(lo)} to ${money(hi - 1)}` : `Under ${money(lo)}`;
+}
+
+/** A package's price in a band, GST included. */
+export function packagePrice(pkg: PackageKey, band: number, s?: SellingPrices): number {
+  const p = (s?.packages as Record<string, unknown[]> | undefined)?.[pkg];
+  const b = Math.min(Math.max(Math.trunc(band) || 0, 0), 2);
+  return num(Array.isArray(p) ? p[b] : undefined, DEFAULT_PRICES[pkg][b]);
+}
+
+/** An extra's price, GST included. */
+export const extraPrice = (e: ExtraKey, s?: SellingPrices) => num((s?.extras as Record<string, unknown> | undefined)?.[e], DEFAULT_EXTRAS[e]);
+
+/** A plan, tidied: a known package, and only the extras it doesn't already include, once each, in order (listing_plan_clean()). */
+export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | undefined): ListingPlan {
+  const pkg = (PACKAGE_KEYS as string[]).includes(String(p?.package)) ? (p!.package as PackageKey) : "basic";
+  const want = Array.isArray(p?.extras) ? (p!.extras as unknown[]).map(String) : [];
+  const extras = [...new Set(want)].filter((e): e is ExtraKey => (EXTRA_KEYS as string[]).includes(e) && !INCLUDED[pkg].includes(e as ExtraKey)).sort();
+  return { package: pkg, extras };
+}
+
+/** What a plan costs in a band, GST included (listing_price()). */
+export function planPrice(plan: { package?: unknown; extras?: unknown }, band: number, s?: SellingPrices): number {
+  const p = cleanPlan(plan);
+  return packagePrice(p.package, band, s) + p.extras.reduce((t, e) => t + extraPrice(e, s), 0);
+}
+
+/** Everything a plan gives: its package's own extras and the ones paid for. */
+export const planHas = (plan: { package?: unknown; extras?: unknown }, e: ExtraKey) => {
+  const p = cleanPlan(plan);
+  return INCLUDED[p.package].includes(e) || p.extras.includes(e);
+};
+
+const rank = (k: PackageKey) => PACKAGE_KEYS.indexOf(k);
+
+/** Does a plan give more than a listing has (a better package, or an extra it doesn't have)? (listing_plan_more()) */
+export function planMore(current: { package?: unknown; extras?: unknown }, next: { package?: unknown; extras?: unknown }): boolean {
+  const c = cleanPlan(current), n = cleanPlan(next);
+  return rank(n.package) > rank(c.package) || n.extras.some((e) => !planHas(c, e) && !INCLUDED[n.package].includes(e));
+}
+
+/** A live or paid-for listing is never moved down: what's asked for, plus everything it already has. */
+export function mergePlan(current: { package?: unknown; extras?: unknown }, next: { package?: unknown; extras?: unknown }): ListingPlan {
+  const c = cleanPlan(current), n = cleanPlan(next);
+  const pkg = rank(n.package) >= rank(c.package) ? n.package : c.package;
+  return cleanPlan({ package: pkg, extras: [...n.extras, ...c.extras] });
+}
+
+/** Photos and videos a listing can have (lot_media_max()). */
+export const mediaMax = (pkg: unknown) => (pkg === "standard" || pkg === "premium" ? 20 : 10);
+
+/** On a search card: the paid look. */
+export const cardLook = (lot: { package?: unknown; extras?: unknown } | null | undefined) => ({
+  featured: lot?.package === "premium",
+  highlighted: planHas(lot || {}, "highlight"),
+  subtitle: planHas(lot || {}, "subtitle"),
+});
+
+/** Paid placement is always labelled (register section 26). */
+export const FEATURED_LABEL = "Featured";
+export const FEATURED_NOTE = "Featured listings are ones whose sellers paid for Premium, so they come first in the default order.";
+
+/** "7pm", "12am", "12pm". */
+export function hourLabel(h: number): string {
+  const v = ((Math.trunc(h) % 24) + 24) % 24;
+  return `${((v + 11) % 12) + 1}${v < 12 ? "am" : "pm"}`;
+}
+
+const TZ: Record<string, string> = { QLD: "Australia/Brisbane", NSW: "Australia/Sydney", ACT: "Australia/Sydney", VIC: "Australia/Melbourne",
+  TAS: "Australia/Hobart", SA: "Australia/Adelaide", NT: "Australia/Darwin", WA: "Australia/Perth" };
+const ZONE: Record<string, string> = { QLD: "Brisbane", NSW: "Sydney", ACT: "Canberra", VIC: "Melbourne", TAS: "Hobart", SA: "Adelaide", NT: "Darwin", WA: "Perth" };
+const tzOf = (state: string | null | undefined) => TZ[String(state || "").toUpperCase()] || TZ.QLD;
+const zoneOf = (state: string | null | undefined) => ZONE[String(state || "").toUpperCase()] || ZONE.QLD;
+
+/** The day of a date in a time zone, as YYYY-MM-DD. */
+function dayIn(d: Date, tz: string): string {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return p.slice(0, 10);
+}
+
+/** When a listing closes if it goes live at `start` (listing_close_at(), to the minute). */
+export function closeAt(start: Date, days: number | null | undefined, hour: number | null | undefined, state: string | null | undefined): Date {
+  const tz = tzOf(state);
+  const d = Math.min(Math.max(Math.trunc(Number(days ?? DEFAULT_RUN_DAYS)) || DEFAULT_RUN_DAYS, RUN_DAYS_MIN), RUN_DAYS_MAX);
+  const h = Math.min(Math.max(Math.trunc(Number(hour ?? DEFAULT_END_HOUR)), 0), 23);
+  const [y, m, dd] = dayIn(start, tz).split("-").map(Number);
+  // the wall-clock time we want, then the zone's offset at that moment (twice, for a daylight-saving change)
+  const want = Date.UTC(y, m - 1, dd + d, h, 0, 0);
+  const offset = (t: number) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
+      .formatToParts(new Date(t)).reduce<Record<string, number>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: Number(x.value) }), {});
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
+  };
+  let t = want - offset(want);
+  t = want - offset(t);
+  if (t < start.getTime() + 24 * 3600 * 1000) t += 24 * 3600 * 1000;
+  return new Date(t);
+}
+
+/** "Monday 21 December at 7pm Brisbane time": when it closes, on the vehicle's own clock. */
+export function closeLabel(when: Date | string, state: string | null | undefined): string {
+  const d = typeof when === "string" ? new Date(when) : when;
+  const tz = tzOf(state);
+  const day = new Intl.DateTimeFormat("en-AU", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(d).replace(",", "");
+  const t = new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace(":00", "").replace(" ", "").toLowerCase();
+  return `${day} at ${t} ${zoneOf(state)} time`;
+}
+
+/** The seller's choice, in a line: "Runs 14 days, closing at 7pm". */
+export const runLine = (days: number | null | undefined, hour: number | null | undefined) =>
+  `Runs ${Number(days) || DEFAULT_RUN_DAYS} days, closing at ${hourLabel(hour ?? DEFAULT_END_HOUR)}`;
+
+/** What a plan is, in a line for receipts and the dashboard: "Premium", "Basic + Highlight + Home page". */
+export function planName(plan: { package?: unknown; extras?: unknown }): string {
+  const p = cleanPlan(plan);
+  return [PACKAGES[p.package].name, ...p.extras.map((e) => EXTRAS[e].name)].join(" + ");
+}
+
+/** The free relist, as the seller is told it (relist_seller_text() in the marketplace says the same). */
+export const freeRelistLine = (days: number) => `If it doesn't sell, list it again free within ${days} days of when it first went live.`;
+
+/** Checks the seller's own choices before they're sent (seller_listing_options() checks them again). */
+export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subtitle?: unknown }): string | null {
+  const d = o.run_days == null || o.run_days === "" ? null : Number(o.run_days);
+  if (d != null && (!Number.isInteger(d) || d < RUN_DAYS_MIN || d > RUN_DAYS_MAX)) return `An auction runs from ${RUN_DAYS_MIN} to ${RUN_DAYS_MAX} days.`;
+  const h = o.end_hour == null || o.end_hour === "" ? null : Number(o.end_hour);
+  if (h != null && (!Number.isInteger(h) || h < 0 || h > 23)) return "Choose the hour it closes.";
+  const sub = String(o.subtitle ?? "").replace(/\s+/g, " ").trim();
+  if (sub.length > SUBTITLE_MAX) return `A subtitle is up to ${SUBTITLE_MAX} characters.`;
+  if (/(@|https?:\/\/|www\.|\.com\b|\.au\b)/i.test(sub) || /\d{8,}/.test(sub.replace(/[\s().+-]/g, ""))) {
+    return "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.";
+  }
+  return null;
+}

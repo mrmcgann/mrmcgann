@@ -9,7 +9,9 @@ export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax",
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
-export const SORTS: [string, string][] = [["ending", "Closing soonest"], ["newest", "Latest listings"], ["price", "Lowest price"], ["price_desc", "Highest price"],
+// "featured" is the default order: in the marketplace, Premium then Standard then the rest, each closing soonest first
+// (migration 47); everywhere else every listing is Basic, so it's simply closing soonest.
+export const SORTS: [string, string][] = [["featured", "Featured first"], ["ending", "Closing soonest"], ["newest", "Latest listings"], ["price", "Lowest price"], ["price_desc", "Highest price"],
   ["km", "Lowest kilometres"], ["year", "Newest vehicle"], ["bids", "Most bids"]];
 /** Write-off history: never written off, or repairable / statutory write-offs and salvage. */
 export const WRITE_OFFS: [string, string][] = [["clear", "Never written off"], ["writeoff", "Write-offs and salvage"]];
@@ -52,7 +54,7 @@ export function cleanFilters(input: Record<string, unknown>): SearchFilters {
   }
   // older links: ?body=Tipper and ?trans=Auto still work
   if (!out.q && typeof input.body === "string" && input.body) out.q = String(input.body).slice(0, 40);
-  if (out.sort === "ending") delete out.sort;
+  if (out.sort === "featured") delete out.sort;
   return out;
 }
 /** Filters from a URL. Plain-English keywords ("hilux under 30k qld") are understood; filters set explicitly win. */

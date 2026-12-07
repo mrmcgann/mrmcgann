@@ -17,6 +17,8 @@ import { MotorsSearch } from "@/components/MotorsSearch";
 import { CATEGORIES, sellCategories, sellNoun } from "@/lib/vehicles";
 import { legalValues } from "@/content/legal";
 import { jsonLd, siteJsonLd } from "@/lib/seo";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { FEATURED_NOTE, packagePrice } from "@/lib/listingPlans";
 import { env } from "@/lib/env";
 import { AdSlot } from "@/components/ads/AdSlot";
 
@@ -43,7 +45,10 @@ export default async function Home() {
   const covers = new Map(lots.concat(featured ? [featured] : []).map((l) => [l.id, l.cover_path || undefined]));
   // What we sell decides the page: trucks only to start (settings selling.categories), the full range if that grows.
   const trucksOnly = (() => { const c = sellCategories(settings.selling as { categories?: unknown } | undefined); return c.length === 1 && c[0] === "trucks"; })();
-  const where = legalValues(settings).SELL_STATES;
+  // the marketplace (migrations 44 and 47): owners everywhere, each listing its own auction, buyers pay the seller
+  const market = isMarketplace(settings.selling as SellingSettings);
+  const where = market ? "All of Australia" : legalValues(settings).SELL_STATES;
+  const fromPrice = packagePrice("basic", 0, settings.selling as Parameters<typeof packagePrice>[2]);
   const T_KINDS: [string, string][] = [["prime-mover", "Prime movers"], ["tipper", "Tippers"], ["curtainsider", "Curtainsiders"], ["tray", "Tray trucks"], ["pantech", "Pantechs"], ["refrigerated", "Refrigerated"], ["tilt-tray", "Tilt trays"], ["crane", "Crane trucks"], ["cab-chassis", "Cab chassis"], ["light", "Light trucks"]];
   const kindHref = (k: string) => `/auctions?cat=trucks${k ? `&type=${k}` : ""}`;
 
@@ -53,7 +58,7 @@ export default async function Home() {
       <div className="wrap">
         <div className="center hero">
           <span className="eyebrow" style={{ color: "var(--urgent)", display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--tangerine)" }} />{weekly ? "Weekly auctions" : "Live auctions"} · {where}
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--tangerine)" }} />{market ? "Online auctions" : weekly ? "Weekly auctions" : "Live auctions"} · {where}
           </span>
           {trucksOnly ? <>
             <h1 className="d1">Every truck.<br />Properly <span className="serif" style={{ color: "var(--blue)" }}>sold.</span></h1>
@@ -62,7 +67,7 @@ export default async function Home() {
               : <p className="lede">Live online truck auctions in {where}, with an auction estimate on every listing. View it by appointment where it&apos;s kept, PPSR searched, and always shown with the all-in price.</p>}
           </> : <>
             <h1 className="d1">Every car.<br />Beautifully <span className="serif" style={{ color: "var(--blue)" }}>sold.</span></h1>
-            <p className="lede">Cars, utes, trucks, motorbikes, caravans, boats and machinery from owners all over Australia, in weekly online auctions with Buy Now and offers. Every seller ID-checked, every listing PPSR searched, and no buyer fees: the price is what you pay.</p>
+            <p className="lede">Cars, utes, trucks, motorbikes, caravans, boats and machinery from owners all over Australia, in online auctions that run as long as each seller chooses, with Buy Now and offers. Every seller ID-checked, every listing PPSR searched, and no buyer fees: the price is what you pay.</p>
           </>}
           <div style={{ width: "min(780px,100%)", marginTop: 8 }}><SearchBar variant="hero" /></div>
           <div className="try-row" aria-label="Try a search">
@@ -154,6 +159,16 @@ export default async function Home() {
         </section>
       )}
 
+      {market && home.promoted.length > 0 && (
+        <section className="wrap" id="featured" data-testid="home-featured">
+          <div className="center" style={{ gap: 10, marginBottom: 32 }}>
+            <h2 className="d2">Featured.</h2>
+            <p className="muted" style={{ fontSize: 15 }}>{FEATURED_NOTE.replace("so they come first in the default order", "or for a spot here")}</p>
+          </div>
+          <div className="grid">{home.promoted.map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}</div>
+        </section>
+      )}
+
       <section className="wrap" id="lots">
         <div className="center" style={{ gap: 22, marginBottom: 40 }}>
           <h2 className="d2">{lots.some((l) => l.live_state) ? "Up next at auction." : weekly ? "Closing this week." : "Ending soonest."}</h2>
@@ -180,7 +195,9 @@ export default async function Home() {
             <Tile colour="tangerine" path='<path d="M9 12l2 2 4-4"/><path d="M5 4h14v16H5z"/>' title="Checked before it's listed.">VIN, odometer, transmission, fuel, features and warning lights checked against the seller&apos;s photos and video and the official records. Any correction is shown on the listing. <Link href="/listing-promise" style={{ fontWeight: 700 }}>How we check ›</Link></Tile>
             <Tile colour="sky" path='<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>' title="See it before you bid.">View it by appointment where it&apos;s kept, and bring your mechanic if you like. Every listing has the owner&apos;s photos and walkaround video and our report.</Tile>
             <Tile colour="lime" path='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>' title="PPSR searched.">Every vehicle is searched for finance owing, write-offs and theft before listing.</Tile>
-            <Tile colour="berry" path='<path d="M4 7h16M4 12h16M4 17h10"/>' title="All-in price.">Every price shows the all-in amount: the buyer&apos;s premium and GST{Number(fees.admin_fee) > 0 ? ", and the admin fee" : ""}. No surcharge, and nothing added for transport.</Tile>
+            {market
+              ? <Tile colour="berry" path='<path d="M4 7h16M4 12h16M4 17h10"/>' title="No buyer fees.">The price is what you pay: no premium, nothing added at checkout. You pay the seller directly once you&apos;ve won.</Tile>
+              : <Tile colour="berry" path='<path d="M4 7h16M4 12h16M4 17h10"/>' title="All-in price.">Every price shows the all-in amount: the buyer&apos;s premium and GST{Number(fees.admin_fee) > 0 ? ", and the admin fee" : ""}. No surcharge, and nothing added for transport.</Tile>}
           </div>
         </div>
       </section>
@@ -219,7 +236,9 @@ export default async function Home() {
             : fees.pay_mode === "hold" ? "Verify your mobile and ID once and add a credit or debit card. It's free: nothing is charged to bid."
             : "Verify your mobile and ID once. It's free: no deposit and no card needed to bid."}</p></div>
           <div><span className="num" style={{ color: "var(--sky)" }}>2</span><h3>View it. Bid.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Read our report, watch the video, view it by appointment where it&apos;s kept (bring a mechanic if you like), then set your maximum bid.</p></div>
-          <div><span className="num" style={{ color: "var(--grape)" }}>3</span><h3>Pay. Collect.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Pay us by transfer when you win. Book a time, and collect it from the seller with your release code (or send a carrier).</p></div>
+          {market
+            ? <div><span className="num" style={{ color: "var(--grape)" }}>3</span><h3>Pay the seller. Collect.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Win it and you get the seller&apos;s details: pay them by bank transfer, collect it from them (or send a carrier), then leave each other feedback.</p></div>
+            : <div><span className="num" style={{ color: "var(--grape)" }}>3</span><h3>Pay. Collect.</h3><p className="muted" style={{ fontSize: 17, maxWidth: 320 }}>Pay us by transfer when you win. Book a time, and collect it from the seller with your release code (or send a carrier).</p></div>}
         </div>
         <div className="center" style={{ marginTop: 40, gap: 14 }}>
           <JoinOrWatchlist />
@@ -232,7 +251,9 @@ export default async function Home() {
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <span className="eyebrow" style={{ color: "var(--sun)" }}>Sell with Tyrebiter</span>
             <h2 className="d2" style={{ color: "#FFFFFF" }}>Sold properly. <span className="serif">From your yard.</span></h2>
-            <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, put it in our next {weekly ? "weekly" : "live"} auction and handle every enquiry. Buyers view it by appointment, pay us in full, then collect it from you. You&apos;re paid once their claim window closes.</p>
+            {market
+              ? <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, then you choose how long your auction runs (2 to 30 days) and when it closes. The buyer pays you directly. From {money(fromPrice)} to list, and nothing comes off the price.</p>
+              : <p style={{ fontSize: 21, fontWeight: 500 }}>Send us photos and a short video from your phone. We check them and the papers, put it in our next {weekly ? "weekly" : "live"} auction and handle every enquiry. Buyers view it by appointment, pay us in full, then collect it from you. You&apos;re paid once their claim window closes.</p>}
             <div style={{ display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
               <Link className="btn btn-white" href="/sell">Get a free appraisal</Link>
               <Link href="/sell#how-sell" style={{ fontSize: 19, fontWeight: 600 }}>How selling works ›</Link>

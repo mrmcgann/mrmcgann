@@ -390,7 +390,9 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
 }) {
   const f = useMemo(() => lotFees(fees, i), [fees, i]);
   // in the weekly auction a bid can be withdrawn until it closes (migration 40)
-  const weeklyFormat = useAuctionFormat() === "weekly";
+  // in the marketplace too: each listing is its own timed auction, its bids withdrawable until it closes (migration 47)
+  const fmt = useAuctionFormat();
+  const weeklyFormat = fmt === "weekly" || fmt === "own";
   const min = nextBid(i);
   const raising = i.my_max != null && i.my_max >= min;
   const [amount, setAmount] = useState(String(raising ? (i.my_max as number) + bidIncrement(i.my_max as number) : min));

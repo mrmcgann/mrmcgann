@@ -31,7 +31,7 @@ export interface AppConfig {
   /** every vehicle is sold only under the hammer (no Buy Now, tenders or offers) */
   liveOnly?: boolean; payDays?: number;
   /** how the auctions run (migration 40): "weekly" (timed, Monday to Thursday) or "live" (the live room); the week in words */
-  auctionFormat?: "weekly" | "live"; weeklyLine?: string;
+  auctionFormat?: "weekly" | "live" | "own"; weeklyLine?: string;
   /** our mobile mechanic (migration 38): taking bookings, and its fee including GST */
   mechanic?: { on: boolean; fee: number };
   /** what we sell and where it's kept (settings selling.categories / selling.states); unregisteredOnly: every truck is

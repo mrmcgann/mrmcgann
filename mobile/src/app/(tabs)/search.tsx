@@ -149,7 +149,9 @@ export default function Search() {
     return () => clearTimeout(t);
   }, [described, total]);
   const catTotal = facets?.cats ? Object.values(facets.cats).reduce((a, b) => a + b, 0) : null;
-  const sortLabel = (v: string, l: string) => (f.view === "closed" && v === "ending" ? "Most recently closed" : l);
+  // "Featured first" is the marketplace's default order (paid packages, migration 47); elsewhere it's closing soonest
+  const own = config?.auctionFormat === "own";
+  const sortLabel = (v: string, l: string) => (v === "featured" ? (f.view === "closed" ? "Most recently closed" : own ? l : "Closing soonest") : l);
 
   const header = (
     <View style={{ gap: 14, paddingBottom: 6 }}>
@@ -182,7 +184,7 @@ export default function Search() {
       ) : null}
       <Segmented options={config?.liveOnly ? [["", "Live"], ["closed", "Closed"]] : [["", "Live"], ["offers", "Make an offer"], ["closed", "Closed"]]} value={(f.view || "") as "" | "offers" | "closed"} onChange={(v) => set({ view: v })} />
       <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-end" }}>
-        <Select label="Sort" value={(f.sort || "ending") as string} placeholder="Closing soonest" options={SORTS.map(([v, l]) => [v, sortLabel(v, l)] as [string, string])} onChange={(v) => set({ sort: v === "ending" ? "" : v })} />
+        <Select label="Sort" value={(f.sort || "featured") as string} placeholder={own ? "Featured first" : "Closing soonest"} options={SORTS.filter(([v]) => !(v === "ending" && (!own || f.view === "closed"))).map(([v, l]) => [v, sortLabel(v, l)] as [string, string])} onChange={(v) => set({ sort: v === "featured" ? "" : v })} />
         {chips.length ? <Button small kind={saved === key ? "soft" : "dark"} title={saved === key ? "Saved ✓" : "Save search"} onPress={saved === key ? undefined : saveSearch} style={{ marginBottom: 6 }} /> : null}
       </View>
       {err ? <Text style={{ color: C.badInk, fontFamily: F.semibold }}>{err}</Text> : null}

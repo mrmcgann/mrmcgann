@@ -7,6 +7,15 @@ export interface Lot {
   title: string;
   short_title: string | null;
   subtitle: string | null;
+  // the marketplace's listing plan (migration 47): how long it runs, when it closes, what the seller paid for
+  run_days?: number | null;
+  end_hour?: number | null;
+  package?: "basic" | "standard" | "premium";
+  extras?: ("subtitle" | "highlight" | "feature")[];
+  promo_rank?: number;
+  highlighted?: boolean;
+  home_feature?: boolean;
+  card_subtitle?: boolean;
   vehicle_type: import("./vehicles").VehicleType;
   category: import("./vehicles").CategoryKey;
   kind?: string | null;

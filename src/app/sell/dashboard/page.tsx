@@ -20,8 +20,10 @@ import { getSettingsCached } from "@/lib/cache";
 import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
 import { MarketSale, MarketRelist, type SaleView } from "./MarketSale";
-import { PayListingFee } from "@/components/seller/PayListingFee";
-import { isMarketplace, listingFee, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
+import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
+import { planPickerProps } from "@/lib/listingPlanProps";
+import { planName, runLine } from "@/lib/listingPlans";
+import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -51,7 +53,6 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const format = auctionFormat(siteSettings.auction as Parameters<typeof auctionFormat>[0]);
   // the marketplace (migration 44): the owner sells, the buyer pays them, they pay us to list
   const market = isMarketplace(siteSettings.selling as SellingSettings);
-  const fee = listingFee(siteSettings.selling as SellingSettings);
   const { data: rows } = await supabase.from("lots").select("*").eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50);
   // a relist the seller said no to isn't a listing of theirs any more: the vehicle that didn't sell says so instead
   const all = ((rows || []) as Lot[]).filter((l) => !(l.status === "cancelled" && l.relisted_from));
@@ -69,7 +70,8 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const lots = all.filter((l) => TABS.find(([k]) => k === tab)![2].includes(l.status));
   // the marketplace: the seller's listing fees (their tax invoices)
   const { data: feeRows } = market ? await supabase.from("listing_fees").select("id, lot_id, kind, status").eq("seller_id", user.id) : { data: [] };
-  const feeOf = (id: number) => ((feeRows || []) as { id: number; lot_id: number; kind: string; status: string }[]).find((f) => Number(f.lot_id) === id && f.kind === "fee");
+  // one tax invoice per payment (a listing promoted later has two)
+  const feesOf = (id: number) => ((feeRows || []) as { id: number; lot_id: number; kind: string; status: string }[]).filter((f) => Number(f.lot_id) === id && f.kind === "fee");
   const { data: payouts } = await supabase.from("seller_payouts").select("id, lot_id, status, net_amount, hold_reason, paid_at, kind").eq("seller_id", user.id);
   const { data: vids } = lots.length ? await supabase.from("lot_videos").select("id, lot_id, title, status, review_note, created_at").in("lot_id", lots.map((l) => l.id)).neq("status", "removed").order("created_at") : { data: [] };
   const extra = await Promise.all(lots.map(async (l) => {
@@ -86,11 +88,13 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
       l.status !== "cancelled" && !market ? supabase.rpc("seller_lot_appointment", { p_lot: l.id }) : Promise.resolve({ data: null }),
     ]);
     // the marketplace: the sale (who bought it, paid or not) and the listing fee
-    const [mkSale, mkFee] = market ? await Promise.all([
+    const [mkSale, mkFee, mkPlan] = market ? await Promise.all([
       l.status === "sold" ? supabase.rpc("seller_lot_sale", { p_lot: l.id }) : Promise.resolve({ data: null }),
       ["draft", "scheduled"].includes(l.status) ? supabase.rpc("listing_fee_ok", { p_lot: l.id }) : Promise.resolve({ data: true }),
-    ]) : [{ data: null }, { data: true }];
-    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false };
+      // how it runs and how it's shown (migration 47): chosen and paid for before it goes live, promoted while it's live
+      ["draft", "scheduled", "live"].includes(l.status) ? planPickerProps(l.id, siteSettings.selling) : Promise.resolve(null),
+    ]) : [{ data: null }, { data: true }, null];
+    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan };
     return { mk, offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
   }));
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
@@ -131,7 +135,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
               <div className="fact"><span className="k">{l.status === "live" ? (l.live_state === "waiting" ? "Offered about" : l.live_state === "open" ? "Selling" : "Ends") : "Reserve"}</span><span className="v">{l.status === "live" ? (l.live_state === "open" ? "Now" : dateTime(l.ends_at)) : l.has_reserve ? (l.reserve_met ? "Met" : "Not met") : "None"}</span></div>
             </div>
-            {market && feeOf(l.id) && <a className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${feeOf(l.id)!.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}`}>Listing fee tax invoice{feeOf(l.id)!.status === "refunded" ? " (refunded)" : ""} ›</a>}
+            {market && feesOf(l.id).map((f, k) => <a key={f.id} className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${f.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}${k ? `-${k}` : ""}`}>{k ? "Upgrade tax invoice" : "Listing tax invoice"}{f.status === "refunded" ? " (refunded)" : ""} ›</a>)}
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
             {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} />}
             {market && l.status === "passed" && (() => {
@@ -155,14 +159,23 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             })()}
             {l.status === "passed" && after && (after.open || after.offer?.status === "cooling_off") && <SellerAfter lotId={l.id} view={after} />}
             {l.status === "sold" && l.sold_via === "after_auction" && <span className="muted" data-testid="sold-after">Sold after the auction, at the price you agreed.</span>}
-            {market && ["draft", "scheduled"].includes(l.status) && (
+            {market && ["draft", "scheduled"].includes(l.status) && mk.plan && (
               mk.feePaid
-                ? <span className="muted" data-testid="fee-paid">Listing fee paid. We&apos;re checking the details and will text you when it goes live.</span>
+                ? <details data-testid="fee-paid">
+                    <summary style={{ cursor: "pointer" }}><span className="muted">Paid for: {planName(mk.plan.current)}. {runLine(l.run_days, l.end_hour)}. We&apos;re checking the details and will text you when it goes live.</span> <span className="blue" style={{ fontWeight: 700 }}>Change ›</span></summary>
+                    <div style={{ marginTop: 12 }}><ListingPlanPicker {...mk.plan} session={feeSession} /></div>
+                  </details>
                 : <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="fee-due">
-                    <b>{l.relisted_from ? "Listing it again." : "One step to go: the listing fee."}</b>
-                    <span>${fee.toLocaleString("en-AU")} including GST, by card on Stripe&apos;s secure page. It covers one auction, and nothing comes off the price when it sells.</span>
-                    <PayListingFee lotId={l.id} fee={fee} session={feeSession} />
+                    <b>{l.relisted_from ? "Listing it again." : "One step to go: how it runs, and paying to list."}</b>
+                    <span>Choose how long your auction runs, when it closes and how it&apos;s shown, then pay by card on Stripe&apos;s secure page. Nothing comes off the price when it sells.</span>
+                    <ListingPlanPicker {...mk.plan} session={feeSession} />
                   </div>
+            )}
+            {market && l.status === "live" && mk.plan && (
+              <details data-testid="promote">
+                <summary style={{ cursor: "pointer" }}><span className="muted">{planName(mk.plan.current)}.</span> <span className="blue" style={{ fontWeight: 700 }}>Promote it or change the subtitle ›</span></summary>
+                <div style={{ marginTop: 12 }}><ListingPlanPicker {...mk.plan} session={feeSession} /></div>
+              </details>
             )}
             {!market && l.status === "draft" && l.relisted_from ? (
               <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="relist-plan">

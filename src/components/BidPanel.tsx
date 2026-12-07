@@ -1,5 +1,6 @@
 "use client";
 import { isMarketLot, MARKET_RESERVE_NOTE } from "@/lib/marketplace";
+import { closeLabel } from "@/lib/listingPlans";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -142,6 +143,10 @@ export function BidPanel(props: {
   const weeklyLine = useWeeklyLine();
   // a weekly auction (migration 40): bidding opens when the auction does (Monday 11am), so until then there's no form
   const weekly = props.sale && props.sale.mode !== "live" && props.sale.closes_at ? props.sale : null;
+  // a marketplace listing is its own timed auction, closing when its seller chose (migration 47): like the weekly
+  // auction, a bid can be withdrawn until it closes, and the close is told on the vehicle's own clock
+  const ownClose = isMarketLot(lot) && lot.method !== "tender" && !live.live_state;
+  const untilClose = !!weekly || ownClose;
   const opensMs = lot.starts_at ? new Date(lot.starts_at).getTime() - skew : 0;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -194,7 +199,7 @@ export function BidPanel(props: {
   // A bid can be withdrawn until the hammer falls: an early bid, a bid while it's up in a live auction, or a bid in a
   // weekly auction until it closes (Sale of Goods Act 1896 (Qld) s 59).
   async function withdraw() {
-    if (!window.confirm(weekly ? "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close."
+    if (!window.confirm(untilClose ? "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close."
       : waiting ? "Withdraw your early bid? You can bid again any time before the hammer falls." : "Withdraw your bid now? The price is worked out again without it, and the countdown gives the room a moment to answer.")) return;
     setBusy(true); setMsg(null);
     const res = await fetch("/api/bid", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: lot.id }) });
@@ -274,9 +279,9 @@ export function BidPanel(props: {
           {short && <DepositShort need={short.need} have={short.have} amount={short.amount} lotId={lot.id} />}
           {msg && <div className={`notice ${msg.kind}`} role="status">{msg.text}</div>}
           <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>{leading ? "Raise my max" : waiting ? "Review early bid" : "Review bid"}</button>
-          {myMax != null && (waiting || upNow || weekly) && <button type="button" className="linkbtn" onClick={withdraw} disabled={busy} data-testid="withdraw-bid">{waiting ? "Withdraw my early bid" : "Withdraw my bid"}</button>}
+          {myMax != null && (waiting || upNow || untilClose) && <button type="button" className="linkbtn" onClick={withdraw} disabled={busy} data-testid="withdraw-bid">{waiting ? "Withdraw my early bid" : "Withdraw my bid"}</button>}
           {liveSale && <span className="hint">You can withdraw a bid until the hammer falls. When the {noun} sells, the highest bid buys it.</span>}
-          {weekly && <span className="hint">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? " if it meets the reserve" : ""}.</span>}
+          {untilClose && <span className="hint">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? (ownClose ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : " if it meets the reserve") : ""}.</span>}
         </form>
         )}
         <div className="allin">
@@ -290,7 +295,7 @@ export function BidPanel(props: {
           <div className="hint">No surcharge. {lot.gst_status === "inc" ? "The vehicle price includes GST (GST-registered seller)." : "Private sale: no GST on the vehicle price."}</div>
           <div style={{ fontSize: 14, lineHeight: 1.45, padding: "12px 14px", borderRadius: 14, background: "var(--panel)" }}>{payNote}</div>
         </div>
-        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : weekly ? "close" : false} />}
+        {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : untilClose ? "close" : false} />}
         {buyOpen && bn && bnPrev && (
           <Modal title={`Buy it now for ${money(bn)}?`} onClose={() => setBuyOpen(false)}>
             <p className="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</p>
@@ -377,7 +382,7 @@ export function BidPanel(props: {
           <span>{live.bid_count} {live.bid_count === 1 ? "bid" : "bids"}{rt ? " · live" : ""}</span>
           {waiting && !ended && <span>Offered in the live auction, about <b>{dateTime(live.ends_at)}</b></span>}
           {upNow && !ended && <span>Up now · selling in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /></span>}
-          {!waiting && !upNow && !ended && !notOpen && <span>Ends in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /> · {dateTime(live.ends_at)}</span>}
+          {!waiting && !upNow && !ended && !notOpen && <span>Ends in <Countdown style={{ color: "var(--urgent)", fontWeight: 800 }} endsAt={endsAtAdjusted} /> · {ownClose && live.ends_at ? closeLabel(live.ends_at, lot.state) : dateTime(live.ends_at)}</span>}
           {notOpen && !ended && <span>Closes {weekly?.closes_at ? whenBrisbane(live.ends_at || weekly.closes_at) : dateTime(live.ends_at)} (Brisbane time)</span>}
           {ended && <span><b>Closed</b></span>}
         </div>
