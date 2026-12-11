@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SearchBar } from "@/components/SearchBar";
-import { sellNoun, type NavMenu } from "@/lib/vehicles";
-import { useAuctionFormat, useLiveOnly, useSellCategories } from "@/components/SiteSettings";
+import type { NavMenu } from "@/lib/vehicles";
 
-export function AccountMenu({ first, email, todo, admin, seller = false }: { first: string; email: string; todo: number; admin: boolean; seller?: boolean }) {
+export function AccountMenu({ first, email, todo, admin, seller = false, market = false, balance = null, authenticated = false }: {
+  first: string; email: string; todo: number; admin: boolean; seller?: boolean; market?: boolean; balance?: number | null; authenticated?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -31,6 +32,22 @@ export function AccountMenu({ first, email, todo, admin, seller = false }: { fir
       {open && (
         <div className="acct-menu" onClick={() => setOpen(false)}>
           <div className="who">Signed in as {email}</div>
+          {market ? (
+            <>
+              <span className="acct-h">My Tyrebiter</span>
+              <Link href="/watchlist">Watchlist</Link>
+              <Link href="/watchlist?f=winning">Bidding</Link>
+              <Link href="/account#invoices">Won</Link>
+              <Link href="/sell/dashboard">My listings</Link>
+              <Link href="/sell/new">List an item</Link>
+              <Link href="/account/balance">Balance{balance != null ? ` · $${Number(balance).toLocaleString("en-AU", { minimumFractionDigits: Number(balance) % 1 ? 2 : 0, maximumFractionDigits: 2 })}` : ""}{!authenticated && <span className="tag" style={{ background: "var(--sun)", height: 24, marginLeft: 6 }}>Authenticate</span>}</Link>
+              <Link href="/account/notifications">Notifications</Link>
+              <Link href="/account">Your details{todo > 0 && <span className="tag" style={{ background: "var(--sun)", height: 24, marginLeft: 6 }}>{todo} to do</span>}</Link>
+              {admin && <Link href="/admin">Admin</Link>}
+              <button onClick={signOut}>Sign out</button>
+            </>
+          ) : (
+            <>
           <Link href="/account">Account &amp; verification{todo > 0 && <span className="tag" style={{ background: "var(--sun)", height: 24, marginLeft: 6 }}>{todo} to do</span>}</Link>
           <Link href="/watchlist">Watchlist &amp; my bids</Link>
           <Link href="/account/notifications">Notifications</Link>
@@ -39,6 +56,8 @@ export function AccountMenu({ first, email, todo, admin, seller = false }: { fir
           <Link href="/sell">Sell a vehicle</Link>
           {admin && <Link href="/admin">Admin</Link>}
           <button onClick={signOut}>Sign out</button>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -47,9 +66,6 @@ export function AccountMenu({ first, email, todo, admin, seller = false }: { fir
 
 export function MobileMenu({ menus }: { menus: NavMenu[] }) {
   const [open, setOpen] = useState(false);
-  const format = useAuctionFormat();
-  const liveOnly = useLiveOnly() && format === "live";
-  const noun = sellNoun(useSellCategories());
   return (
     <>
       <button className="icon-btn menu-btn" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
@@ -63,13 +79,11 @@ export function MobileMenu({ menus }: { menus: NavMenu[] }) {
               {g.items.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
             </div>
           ))}
-          <Link href="/auctions?ending=today">{liveOnly ? "At auction today" : "Ending today"}</Link>
-          <Link href="/calendar">Auction calendar</Link>
-          <Link href="/auctions?view=closed">Results</Link>
-          <Link href="/sell">Sell your {noun}</Link>
-          <Link href="/finance">Finance</Link>
-          <Link href="/insurance">Insurance</Link>
+          <Link href="/auctions?sort=ending">Closing soon</Link>
+          <Link href="/stores">Stores</Link>
+          <Link href="/sell/new">List an item</Link>
           <Link href="/watchlist">Watchlist</Link>
+          <Link href="/account">My Tyrebiter</Link>
           <Link href="/help">Help</Link>
         </div>
       )}

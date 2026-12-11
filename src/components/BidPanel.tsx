@@ -21,6 +21,7 @@ import { buyNowPayLine, termsChangesLine } from "@/lib/deposits";
 import { consumerRights } from "@/lib/listing";
 import { ESTIMATE_NOTE, RESERVE_NOTE as AGENT_RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
+import { deliveryLines, paymentLines } from "@/lib/listItem";
 
 type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
 export type LotSale = { slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;
@@ -287,6 +288,13 @@ export function BidPanel(props: {
           {untilClose && <span className="hint">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? (ownClose ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : " if it meets the reserve") : ""}.</span>}
         </form>
         )}
+        {isMarketLot(lot) ? (
+          <div className="allin" data-testid="market-pay">
+            <div className="tot"><span>Win at {money(preview.price)} and you pay the seller</span><span>{money(preview.price)}</span></div>
+            <div className="hint" style={{ margin: 0 }}>No buyer fees. {lot.gst_status === "inc" ? "The price includes GST. " : ""}Pay the seller directly: {paymentLines(lot).join(", ").toLowerCase()}.</div>
+            <div className="hint" style={{ margin: 0 }}>{deliveryLines(lot).join(". ")}.</div>
+          </div>
+        ) : (
         <div className="allin">
           <b style={{ fontSize: 16 }}>If you win at {money(preview.price)}, you pay</b>
           <div><span className="muted">Winning bid</span><span>{money(preview.price)}</span></div>
@@ -298,18 +306,28 @@ export function BidPanel(props: {
           <div className="hint">No surcharge. {lot.gst_status === "inc" ? "The vehicle price includes GST (GST-registered seller)." : "Private sale: no GST on the vehicle price."}</div>
           <div style={{ fontSize: 14, lineHeight: 1.45, padding: "12px 14px", borderRadius: 14, background: "var(--panel)" }}>{payNote}</div>
         </div>
+        )}
         {confirm && <BidConfirm lot={lot} typed={typed} minNext={minNext} fees={fees} cardLabel={cardLabel} busy={busy} onPlace={placeBid} onClose={() => setConfirm(false)} withdrawable={liveSale ? true : untilClose ? "close" : false} />}
         {buyOpen && bn && bnPrev && (
           <Modal title={`Buy it now for ${money(bn)}?`} onClose={() => setBuyOpen(false)}>
-            <p className="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</p>
-            <p className="hint" style={{ margin: 0 }} data-testid="rights-outright">{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)} <Link className="blue" href="/terms#t-asis" target="_blank">Your rights ›</Link></p>
-            <div className="allin" style={{ border: 0, padding: 0 }}>
-              <div><span className="muted">Buy Now price</span><span>{money(bn)}</span></div>
-              <div><span className="muted">{feesLine(bnPrev.transport, bnPrev.adminFee)}</span><span>{money(bnPrev.subtotal - bn, true)}</span></div>
-              <div className="tot"><span>All-in</span><span>{money(bnPrev.total, true)}</span></div>
-            </div>
-            <p style={{ fontSize: 14 }}>{buyNowPayLine(bnPrev)
-              ?? (bnPrev.mode === "card" ? `${money(bnPrev.cardAmount, true)} is charged to ${cardLabel} now.` : `A ${money(bnPrev.cardAmount, true)} deposit (you lose it only if you don't pay) is charged to ${cardLabel} now. Pay the balance by bank transfer within 2 business days.`)}</p>
+            <p className="muted">{lot.title}. The auction ends straight away and it&apos;s yours{isMarketLot(lot) ? "" : ", as is, where is"}.</p>
+            <p className="hint" style={{ margin: 0 }} data-testid="rights-outright">{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)} <Link className="blue" href={isMarketLot(lot) ? "/terms#m-rights" : "/terms#t-asis"} target="_blank">Your rights ›</Link></p>
+            {isMarketLot(lot) ? (
+              <div className="allin" style={{ border: 0, padding: 0 }} data-testid="buynow-market">
+                <div className="tot"><span>You pay the seller</span><span>{money(bn)}</span></div>
+                <div className="hint" style={{ margin: 0 }}>No buyer fees. Shipping is extra if you choose it. Pay the seller directly: {paymentLines(lot).join(", ").toLowerCase()}. Their details are on your purchase page.</div>
+              </div>
+            ) : (
+              <>
+                <div className="allin" style={{ border: 0, padding: 0 }}>
+                  <div><span className="muted">Buy Now price</span><span>{money(bn)}</span></div>
+                  <div><span className="muted">{feesLine(bnPrev.transport, bnPrev.adminFee)}</span><span>{money(bnPrev.subtotal - bn, true)}</span></div>
+                  <div className="tot"><span>All-in</span><span>{money(bnPrev.total, true)}</span></div>
+                </div>
+                <p style={{ fontSize: 14 }}>{buyNowPayLine(bnPrev)
+                  ?? (bnPrev.mode === "card" ? `${money(bnPrev.cardAmount, true)} is charged to ${cardLabel} now.` : `A ${money(bnPrev.cardAmount, true)} deposit (you lose it only if you don't pay) is charged to ${cardLabel} now. Pay the balance by bank transfer within 2 business days.`)}</p>
+              </>
+            )}
             <label style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14 }}>
               <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
               <span>I&apos;ve read the listing and accept the <Link className="blue" href="/terms" target="_blank">terms of sale</Link>.</span>
@@ -379,7 +397,8 @@ export function BidPanel(props: {
         )}
         <div className="big2">
           <div><div className="k">{live.status === "sold" ? "Sold for" : live.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</div><div className="v">{money(live.status === "sold" ? live.sold_price : Math.max(live.current_bid || 0, live.bid_count ? 0 : lot.start_price || 0))}</div></div>
-          {live.status !== "sold" && <div><div className="k">All-in</div><div className="v" data-testid="allin-now">{allInMoney(priceBreakdown(Math.max(live.current_bid || 0, lot.start_price || 0), fees).total)}</div></div>}
+          {live.status !== "sold" && isMarketLot(lot) && <div><div className="k">Bids</div><div className="v" data-testid="bid-count">{live.bid_count || 0}</div></div>}
+          {live.status !== "sold" && !isMarketLot(lot) && <div><div className="k">All-in</div><div className="v" data-testid="allin-now">{allInMoney(priceBreakdown(Math.max(live.current_bid || 0, lot.start_price || 0), fees).total)}</div></div>}
         </div>
         <div className="timeline">
           <span>{live.bid_count} {live.bid_count === 1 ? "bid" : "bids"}{rt ? " · live" : ""}</span>

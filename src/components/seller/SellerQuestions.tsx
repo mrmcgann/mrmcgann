@@ -12,7 +12,7 @@ export function SellerQuestions({ questions }: { questions: SellerQuestion[] }) 
   const open = questions.filter((q) => q.status === "open");
   const done = questions.filter((q) => q.status === "answered");
   return (
-    <section className="soft" id="questions" style={{ gap: 14 }} data-testid="seller-questions">
+    <div className="soft" id="questions" style={{ gap: 14 }} data-testid="seller-questions">
       <b style={{ fontSize: 18 }}>Questions from buyers{open.length ? ` (${open.length} to answer)` : ""}</b>
       {questions.length === 0 && <span className="muted">No questions yet. When a buyer asks one, we&apos;ll tell you, and you answer it here.</span>}
       {open.map((q) => <Answer key={q.id} q={q} />)}
@@ -24,7 +24,7 @@ export function SellerQuestions({ questions }: { questions: SellerQuestion[] }) 
           ))}
         </details>
       )}
-    </section>
+    </div>
   );
 }
 

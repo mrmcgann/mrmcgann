@@ -15,9 +15,11 @@ type Prices = Parameters<typeof packagePrice>[2];
  *  47) from their Tyrebiter balance or by card (migration 50), and it goes live straight away. Before it goes live:
  *  everything. Once it's live: a better package or more extras, paying only the difference. Back from Stripe, the page
  *  carries ?session=…, which this confirms (the webhook records it too; it counts once). */
-export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session, balance = 0, authenticated = false }: {
+export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session, balance = 0, authenticated = false, hideRun = false }: {
   lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number; hasPaid: boolean;
   runDays: number | null; endHour: number | null; subtitle: string | null; session?: string | null; balance?: number; authenticated?: boolean;
+  /** how long it runs was chosen already (List an item's price step) */
+  hideRun?: boolean;
 }) {
   const router = useRouter();
   const live = status === "live";
@@ -78,7 +80,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }} data-testid={`plan-${lotId}`}>
-      {!live && (
+      {!live && !hideRun && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <b>How long it runs</b>
           <div className="runpick">

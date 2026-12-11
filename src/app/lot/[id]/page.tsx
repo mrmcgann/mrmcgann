@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getFeesCached, getHistoryCached, getLotCached, getPartnersCached, getSettingsCached, getSimilarCached, getSellerCardCached } from "@/lib/cache";
 import type { FinanceSettings } from "@/lib/types";
 import { LotView } from "@/components/LotView";
+import { MarketLotView } from "@/components/MarketLotView";
+import { isMarketLot, isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { photoUrl } from "@/lib/photos";
 import { env } from "@/lib/env";
 import { priceBreakdown, lotFees } from "@/lib/fees";
@@ -55,7 +57,9 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
-      <LotView bundle={bundle} fees={fees} similar={similar} history={history} partners={partners} finance={(settings.finance || {}) as FinanceSettings} selling={(settings.selling || {}) as Record<string, unknown>} sellerCard={sellerCard} />
+      {isMarketLot(l) || (l.status === "draft" && isMarketplace(settings.selling as SellingSettings))
+        ? <MarketLotView bundle={bundle} fees={fees} similar={similar} history={history} partners={partners} finance={(settings.finance || {}) as FinanceSettings} sellerCard={sellerCard} />
+        : <LotView bundle={bundle} fees={fees} similar={similar} history={history} partners={partners} finance={(settings.finance || {}) as FinanceSettings} selling={(settings.selling || {}) as Record<string, unknown>} sellerCard={sellerCard} />}
     </>
   );
 }

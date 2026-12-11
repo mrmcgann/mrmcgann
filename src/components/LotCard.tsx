@@ -12,6 +12,9 @@ import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/
 import { premiumLabel } from "@/lib/transport";
 import { coolingOffAd } from "@/lib/afterAuction";
 import { cardLook, FEATURED_LABEL } from "@/lib/listingPlans";
+import { isMarketLot } from "@/lib/marketplace";
+import { isPartsCategory } from "@/lib/listItem";
+import { kindLabel } from "@/lib/vehicles";
 
 // Every price on a card has its all-in amount beside it, in the same size (the single price must be at least as
 // prominent as any part of it). Like any advertisement for the auction, a card says the buyer's premium applies and
@@ -32,6 +35,36 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
     lot.status !== "sold" ? coolingOffAd(lot.state) : null].filter(Boolean).join(" · ");
   // what the seller paid for (migration 47): a highlighted card, a subtitle, and Premium labelled as featured
   const look = lot.status === "live" ? cardLook(lot) : { featured: false, highlighted: false, subtitle: false };
+  // a marketplace listing (migrations 44 to 52): the price the buyer pays, Buy Now and the reserve, the Trade Me way
+  const market = isMarketLot(lot);
+  const parts = isPartsCategory(lot.category);
+  if (market) {
+    const bn = lot.status === "live" && lot.buy_now_price && (lot.current_bid || 0) < lot.buy_now_price ? lot.buy_now_price : null;
+    const reserve = lot.status !== "live" ? null : !lot.has_reserve ? "No reserve" : lot.reserve_met ? "Reserve met" : null;
+    const spec = parts ? [lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null, kindLabel(lot.category, lot.kind)].filter(Boolean).join(" · ")
+      : [specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ");
+    return (
+      <article className={`card mcard${look.highlighted ? " hl" : ""}`} data-testid={look.featured ? "card-featured" : look.highlighted ? "card-highlighted" : "card-market"}>
+        <Link href={`/lot/${lot.id}`} className={`stage bg-${lot.backdrop}`} aria-label={lot.title} style={{ display: "block" }}>
+          {cover ? <img className="lotimg" src={photoUrl(cover)} alt="" /> : <CarArt type={lot.vehicle_type} />}
+          {label ? <span className="time ended">{label}</span> : <span className={`time${soon ? " soon" : ""}`}><Countdown endsAt={lot.ends_at} /></span>}
+          <WatchButton lotId={lot.id} initial={watched} title={lot.title} />
+          {reserve && <span className="status-tag" style={{ background: reserve === "No reserve" ? "var(--lime)" : "var(--mint)", color: "var(--ink)" }} data-testid="card-reserve">{reserve}</span>}
+        </Link>
+        <Link href={`/lot/${lot.id}`} className="meta">
+          <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{FEATURED_LABEL}</span>}</span>
+          <span className="ttl">{lot.title}</span>
+          {look.subtitle && lot.subtitle && <span className="cardsub">{lot.subtitle}</span>}
+          {spec && <span className="muted">{spec}</span>}
+          <span className="pricerows">
+            <span><span>{lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price"}</span><b>{money(lot.status === "sold" ? lot.sold_price : bid)}</b></span>
+            {bn && <span><span>Buy Now</span><b data-testid="card-buynow">{money(bn)}</b></span>}
+          </span>
+        </Link>
+        {lot.status !== "sold" && !parts && <CompareToggle id={lot.id} title={lot.title} small />}
+      </article>
+    );
+  }
   return (
     <article className={`card${look.highlighted ? " hl" : ""}`} data-testid={look.featured ? "card-featured" : look.highlighted ? "card-highlighted" : undefined}>
       <Link href={`/lot/${lot.id}`} className={`stage bg-${lot.backdrop}`} aria-label={lot.title} style={{ display: "block" }}>

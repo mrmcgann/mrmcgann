@@ -1367,3 +1367,53 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .wdform{display:flex;flex-direction:column;gap:12px;max-width:520px}
 .wdform .row2{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
 .qanswer{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+
+/* List an item (migration 52) */
+.li{display:flex;flex-direction:column;gap:22px}
+.li-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.li-steps li{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:20px;background:var(--panel);font-size:14px;font-weight:700;color:var(--ink2)}
+.li-steps li .n{width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;font-size:13px}
+.li-steps li.on{background:var(--ink);color:#FFFFFF}
+.li-steps li.on .n{background:var(--sun);color:var(--ink)}
+.li-steps li.li-done .n{background:var(--mint);color:var(--ink)}
+@media (max-width:700px){.li-steps li .l{display:none}.li-steps li.on .l{display:inline}}
+.li-sec{display:flex;flex-direction:column;gap:18px}
+.li-cats.sf-types{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.li-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 14px;align-items:start}
+.li-nav{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.li-nav .btn{min-width:160px}
+.li-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.li-photo{position:relative;margin:0;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--panel)}
+.li-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.li-cover{position:absolute;top:8px;left:8px;padding:3px 10px;border-radius:12px;background:var(--sun);font-size:12px;font-weight:800}
+.li-photo-acts{position:absolute;bottom:8px;right:8px;display:flex;gap:4px}
+.li-photo-acts button{width:32px;height:32px;border-radius:16px;border:0;background:rgba(255,255,255,.92);font-weight:800;cursor:pointer}
+.li-photo-acts button:disabled{opacity:.35}
+.li-add{aspect-ratio:4/3;border-radius:16px;border:2px dashed var(--line);background:#FFFFFF;font-size:15px;font-weight:700;color:var(--ink2);cursor:pointer}
+.li-add:hover{border-color:var(--ink)}
+.li-ship{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:center;margin-bottom:8px}
+@media (max-width:560px){.li-ship{grid-template-columns:minmax(0,1fr) 120px}.li-ship .linkbtn{grid-column:1/-1;justify-self:start}}
+
+/* a marketplace listing, laid out the Trade Me way (MarketLotView) */
+.mlot-head{display:flex;flex-direction:column;gap:10px;padding-top:clamp(24px,4vw,44px);margin-bottom:20px;min-width:0}
+.mlot-title{font-size:clamp(30px,4.4vw,52px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;text-wrap:balance;margin:0}
+.mlot-sub{margin:0;font-size:clamp(17px,1.6vw,20px);color:var(--ink2);font-weight:500}
+.mlot-meta{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;font-size:15px;color:var(--ink2)}
+.mlot-meta > span:first-child{font-weight:700;color:var(--ink)}
+.mlot-sec{gap:14px}
+.mlot-h{font-size:clamp(24px,2.6vw,30px);font-weight:800;letter-spacing:-0.035em;margin:0}
+.mlot-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 22px;border-top:1px solid var(--line)}
+.mlot-facts > div{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
+.mlot-facts .muted{font-size:13px;font-weight:600}
+.mlot-facts b{font-size:16px;overflow-wrap:anywhere}
+.mlot-desc{margin:0;font-size:17px;line-height:1.6;white-space:pre-line;max-width:68ch;overflow-wrap:anywhere}
+.mlot-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600}
+.mlot-similar{padding-block:clamp(48px,6vw,80px) 0}
+.mlot .lotgrid{padding-top:32px;gap:48px}
+.mlot .lotmain{gap:44px}
+@media (max-width:1100px){.mlot .lotgrid{gap:32px}}
+/* the header the Trade Me way: List an item beside search, My Tyrebiter's menu */
+.pill-blue{background:var(--blue);color:#FFFFFF}
+.pill-blue:hover{filter:brightness(1.05)}
+.acct-menu .acct-h{padding:6px 14px 2px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.acct-menu{width:250px}

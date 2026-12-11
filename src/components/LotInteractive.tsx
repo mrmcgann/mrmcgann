@@ -6,6 +6,7 @@ import { BidPanel, type LotRelist, type LotSale } from "@/components/BidPanel";
 import { TenderPanel } from "@/components/TenderPanel";
 import { DeliveryBox, ReportButton } from "@/components/LotExtras";
 import { QuestionBox } from "@/components/LotBits";
+import { isMarketLot, MARKET_SAFE_LINE } from "@/lib/marketplace";
 
 type MyState = {
   my_max: number | null; is_leader: boolean | null; is_seller: boolean | null; watched: boolean; invoice_id: string | null;
@@ -47,7 +48,9 @@ export function LotInteractive({ lot, fees, history, phone, sale = null, relist 
       )}
       <div className="soft" style={{ gap: 6 }}>
         <b style={{ fontSize: 17 }}>Buying safely.</b>
-        <span className="muted" style={{ fontSize: 14 }}>Pay Tyrebiter only, never the seller. Our bank details never change by email or SMS. If anything looks wrong, call {phone}.</span>
+        {isMarketLot(lot)
+          ? <span className="muted" style={{ fontSize: 14 }} data-testid="safe-market">{MARKET_SAFE_LINE}</span>
+          : <span className="muted" style={{ fontSize: 14 }}>Pay Tyrebiter only, never the seller. Our bank details never change by email or SMS. If anything looks wrong, call {phone}.</span>}
         <ReportButton lotId={lot.id} signedIn={!!userId} />
       </div>
     </>

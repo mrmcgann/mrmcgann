@@ -7,6 +7,13 @@ export interface Lot {
   title: string;
   short_title: string | null;
   subtitle: string | null;
+  // pick-up, shipping and payment, the Trade Me way (migration 52); new or used for parts and stereos
+  pickup?: "allowed" | "must" | "none";
+  shipping?: { label: string; cost: number }[];
+  ship_arrange?: boolean;
+  pay_methods?: string[];
+  pay_note?: string | null;
+  condition?: "new" | "used" | null;
   // the marketplace's listing plan (migration 47): how long it runs, when it closes, what the seller paid for
   run_days?: number | null;
   end_hour?: number | null;

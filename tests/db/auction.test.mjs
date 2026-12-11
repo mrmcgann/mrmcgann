@@ -3488,8 +3488,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // listing: parts are free, paid for from the balance, live straight away
   const mkt = async (seller, o = {}) => {
     const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
-    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method, seller_id, buy_now_price, registration, year)
-      values (${id}, 'draft', '${o.title || 'Steel bull bar'}', '${o.cat || 'car-parts'}', ${o.kind ? `'${o.kind}'` : 'null'}, '${o.vt || 'part'}', 'Toyota', 'HiLux', 'NSW', 'Penrith', '2750', ${o.start ?? 300}, now() + interval '30 days', 'auction', '${seller}', ${o.buyNow ?? 'null'}, ${o.rego ? `'${o.rego}'` : 'null'}, ${o.year ?? 'null'})`);
+    const partsCat = ['car-parts', 'car-stereos'].includes(o.cat || 'car-parts');
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method, seller_id, buy_now_price, registration, year, condition)
+      values (${id}, 'draft', '${o.title || 'Steel bull bar'}', '${o.cat || 'car-parts'}', ${o.kind ? `'${o.kind}'` : 'null'}, '${o.vt || 'part'}', 'Toyota', 'HiLux', 'NSW', 'Penrith', '2750', ${o.start ?? 300}, now() + interval '30 days', 'auction', '${seller}', ${o.buyNow ?? 'null'}, ${o.rego ? `'${o.rego}'` : 'null'}, ${o.year ?? 'null'}, ${partsCat ? "'used'" : 'null'})`);
     await c.query(`insert into lot_private (lot_id, reserve_price, seller_address) values (${id}, ${o.reserve ?? 'null'}, 'Sample address, Penrith NSW 2750')`);
     if (o.agree !== false) await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${seller}', 'test', 'Seller', '{}', '{}')`);
     return id;
@@ -3564,6 +3565,27 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select answer from lot_questions where id = '${QID}'`); ok('questions: the answer is public', /fit/.test(r.rows?.[0]?.answer || ''), JSON.stringify(r.rows || r.error));
   r = await as('service', `select count(*)::int n from notifications where user_id = '${U.T2}' and kind = 'question'`); ok('questions: the asker is told', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
   r = await as('T1', `select seller_answer_question('${QID}', 'Changed my mind')`); ok('questions: an answer stays as it was given', r.error?.includes('question_answered'), r.error);
+
+  // List an item (migration 52): pick-up, shipping and payment, and what a listing needs to go live
+  r = await as('service', `select shipping_ok('[{"label":"Sydney metro","cost":25},{"label":"Free in NSW","cost":0}]') a, shipping_ok('[{"label":"x","cost":5}]') b,
+    shipping_ok('[{"label":"Anywhere","cost":-1}]') c, shipping_ok('[{"label":"Anywhere"}]') d, shipping_ok('[1,2]') e`);
+  const SH = r.rows?.[0] || {};
+  ok('shipping: up to six options, each a place and a price ($0 is free)', SH.a === true && SH.b === false && SH.c === false && SH.d === false && SH.e === false, JSON.stringify(SH));
+  r = await as('service', `update lots set pay_methods = '{bitcoin}' where id = ${KQ}`); ok('payment: bank, PayID, cash or another way the seller describes', !!r.error, r.error);
+  const KL = await mkt(U.T1, { title: 'Steel bull bar' });
+  await as('T1', `select pay_listing_from_balance(${KL}, '{"package":"basic"}')`);
+  await c.query(`update lots set condition = null where id = ${KL}`);
+  r = await live(KL); ok('listing: parts say new or used before going live', r.error?.includes('new or used'), r.error);
+  await c.query(`update lots set condition = 'new', pickup = 'none', shipping = '[]', ship_arrange = false where id = ${KL}`);
+  r = await live(KL); ok('listing: with no pick-ups, it offers shipping', r.error?.includes('offer shipping'), r.error);
+  await c.query(`update lots set shipping = '[{"label":"Anywhere in Australia","cost":19.95}]', postcode = null where id = ${KL}`);
+  r = await live(KL); ok('listing: where it is (suburb, state and postcode)', r.error?.includes('suburb, state and postcode'), r.error);
+  await c.query(`update lots set postcode = '2750', title = 'Bar' where id = ${KL}`);
+  r = await live(KL); ok('listing: a title of 5 characters or more', r.error?.includes('title'), r.error);
+  await c.query(`update lots set title = 'Steel bull bar, new in box' where id = ${KL}`);
+  r = await live(KL); ok('listing: goes live once it has what it needs', !r.error, r.error);
+  r = await as('anon', `select pickup, shipping, pay_methods, condition from lots where id = ${KL}`);
+  ok('listing: pick-up, shipping, payment and condition are public', r.rows?.[0]?.pickup === 'none' && r.rows[0].shipping?.[0]?.cost === 19.95 && r.rows[0].condition === 'new', JSON.stringify(r.rows || r.error));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

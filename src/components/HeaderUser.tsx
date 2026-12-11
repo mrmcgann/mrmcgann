@@ -16,11 +16,12 @@ export function HeaderUser() {
           {unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}
         </Link>
       )}
-      <Link className="icon-btn hide-xs" href="/watchlist" aria-label={`Watchlist, ${watchCount} vehicles`}>
+      <Link className="icon-btn hide-xs" href="/watchlist" aria-label={`Watchlist, ${watchCount} listings`}>
         <HeartIcon size={19} />{watchCount > 0 && <span className="badge">{watchCount}</span>}
       </Link>
       {user ? (
-        <AccountMenu first={profile?.first_name || "Account"} email={user.email || ""} todo={missing.length} admin={profile?.role === "admin"} seller={!!profile?.is_seller} />
+        <AccountMenu first={profile?.first_name || "Account"} email={user.email || ""} todo={missing.length} admin={profile?.role === "admin"} seller={!!profile?.is_seller}
+          market={!!profile?.marketplace} balance={profile?.balance ?? null} authenticated={!!profile?.authenticated} />
       ) : (
         <span style={{ display: "flex", gap: 8, visibility: ready ? "visible" : "hidden" }}>
           <Link className="pill hide-sm" href="/signin" style={{ background: "transparent" }}>Sign in</Link>

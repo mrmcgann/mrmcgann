@@ -1,0 +1,219 @@
+// List an item, the Trade Me way (migration 52; register section 27): the steps, the checks and the words. Pure: the
+// website's form, the server's route and the app all use it, so a draft is checked the same everywhere.
+
+import { CAT, type CategoryKey } from "./vehicles.ts";
+import { MARKET_CATEGORIES } from "./marketplace.ts";
+import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
+
+export type Pickup = "allowed" | "must" | "none";
+export type PayMethod = "bank" | "payid" | "cash" | "other";
+export interface ShipOption { label: string; cost: number }
+
+/** Everything the seller fills in. Numbers arrive as text from the form and are checked here. */
+export interface ListingForm {
+  category: CategoryKey | "";
+  kind: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  condition: "" | "new" | "used";
+  make: string; model: string; variant: string; year: string;
+  odometer: string; hours: string; transmission: string; fuel: string; colour: string;
+  engine_cc: string; gvm_kg: string; berths: string; length_m: string; lams: "" | "yes" | "no";
+  registration: "" | "registered" | "unregistered"; rego_plate: string; rego_expiry: string;
+  suburb: string; state: string; postcode: string;
+  start_price: string; reserve: string; buy_now: string;
+  run_days: string; end_hour: string;
+  pickup: Pickup; shipping: ShipOption[]; ship_arrange: boolean;
+  pay_methods: PayMethod[]; pay_note: string;
+}
+
+export const BLANK_LISTING: ListingForm = {
+  category: "", kind: "", title: "", subtitle: "", description: "", condition: "",
+  make: "", model: "", variant: "", year: "", odometer: "", hours: "", transmission: "", fuel: "", colour: "",
+  engine_cc: "", gvm_kg: "", berths: "", length_m: "", lams: "",
+  registration: "", rego_plate: "", rego_expiry: "",
+  suburb: "", state: "", postcode: "",
+  start_price: "", reserve: "", buy_now: "",
+  run_days: String(DEFAULT_RUN_DAYS), end_hour: String(DEFAULT_END_HOUR),
+  pickup: "allowed", shipping: [], ship_arrange: false, pay_methods: ["bank"], pay_note: "",
+};
+
+/** The steps, in order, as the form shows them. */
+export const LIST_STEPS: [key: "category" | "details" | "photos" | "price" | "delivery" | "confirm", label: string][] = [
+  ["category", "Category"], ["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Pick-up & payment"], ["confirm", "Promote & list"],
+];
+
+export const PICKUP: [Pickup, string][] = [["allowed", "The buyer can pick it up"], ["must", "The buyer must pick it up"], ["none", "No pick-ups: I'll send it"]];
+export const PICKUP_LINE: Record<Pickup, string> = { allowed: "Pick-up available", must: "Buyer must pick up", none: "No pick-ups" };
+export const PAY_METHODS: [PayMethod, string][] = [["bank", "Bank transfer"], ["payid", "PayID"], ["cash", "Cash on pick-up"], ["other", "Other (say how)"]];
+export const PAY_LABEL: Record<PayMethod, string> = Object.fromEntries(PAY_METHODS) as Record<PayMethod, string>;
+export const STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
+
+/** Parts and stereos: no make, year or registration; new or used instead. */
+export const isPartsCategory = (c: string) => c === "car-parts" || c === "car-stereos";
+/** A road vehicle someone registers (so the listing says whether it is). */
+export const isRoadVehicle = (c: string) => ["cars", "specialist-cars", "wrecked-cars", "motorbikes", "trucks", "buses", "caravans", "trailers", "horse-floats"].includes(c);
+
+/** The fields the details step asks for, by category (from its meter and extras in vehicles.ts). */
+export function detailFields(category: string): (keyof ListingForm)[] {
+  if (isPartsCategory(category)) return ["condition", "make", "model"];
+  const c = CAT[category];
+  if (!c) return [];
+  const f: (keyof ListingForm)[] = ["make", "model", "variant", "year"];
+  if (c.usage === "km") f.push("odometer");
+  if (c.usage === "hours" || c.extras.includes("hours")) f.push("hours");
+  if (["cars", "specialist-cars", "wrecked-cars", "trucks", "buses"].includes(category)) f.push("transmission", "fuel");
+  if (c.extras.includes("cc")) f.push("engine_cc");
+  if (c.extras.includes("lams")) f.push("lams");
+  if (c.extras.includes("gvm")) f.push("gvm_kg");
+  if (c.extras.includes("berths")) f.push("berths");
+  if (c.extras.includes("length")) f.push("length_m");
+  if (category !== "aircraft") f.push("colour");
+  if (isRoadVehicle(category)) f.push("registration");
+  return f;
+}
+
+const num = (v: string) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return String(v ?? "").trim() === "" || !Number.isFinite(n) ? null : n; };
+const whole = (v: string) => { const n = num(v); return n == null ? null : Math.round(n); };
+const thisYear = () => new Date().getFullYear();
+
+/** A title from the details, the way Trade Me Motors titles a vehicle ("2018 Toyota HiLux SR5"). */
+export function suggestTitle(f: Pick<ListingForm, "category" | "year" | "make" | "model" | "variant" | "kind">): string {
+  if (isPartsCategory(f.category)) return "";
+  return [f.year, f.make, f.model, f.variant].map((x) => String(x || "").trim()).filter(Boolean).join(" ").slice(0, 80);
+}
+
+/** Shipping options, tidied: up to six, each with a label and a price (0 is free). */
+export function cleanShipping(list: unknown): ShipOption[] {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 6).map((o) => ({ label: String((o as ShipOption)?.label ?? "").trim().slice(0, 40), cost: Math.round((num(String((o as ShipOption)?.cost ?? "")) ?? -1) * 100) / 100 }))
+    .filter((o) => o.label.length >= 2 && o.cost >= 0 && o.cost <= 20000);
+}
+
+const CONTACT = /(@|https?:\/\/|www\.|\.com\b|\.au\b)/i;
+const hasContact = (s: string) => CONTACT.test(s) || /\d{8,}/.test(String(s).replace(/[\s().+-]/g, ""));
+
+/** What's wrong with a step (null when it's fine). The server checks every step before saving or listing. */
+export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm): string | null {
+  if (step === "category") {
+    if (!f.category || !MARKET_CATEGORIES.includes(f.category as CategoryKey)) return "Choose a category.";
+    if (!f.kind || !CAT[f.category]?.kinds.some(([k]) => k === f.kind)) return `Choose what kind of ${CAT[f.category]?.one || "item"} it is.`;
+    return null;
+  }
+  if (step === "details") {
+    const title = f.title.trim();
+    if (title.length < 5 || title.length > 80) return "The title is 5 to 80 characters.";
+    if (hasContact(title) || hasContact(f.subtitle)) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
+    if (f.subtitle.length > SUBTITLE_MAX) return `The subtitle is up to ${SUBTITLE_MAX} characters.`;
+    if (f.description.trim().length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
+    if (f.description.length > 6000) return "The description is up to 6,000 characters.";
+    if (hasContact(f.description)) return "Leave phone numbers, emails and websites out of the description: buyers ask through Tyrebiter.";
+    const fields = detailFields(f.category);
+    if (fields.includes("condition") && !f.condition) return "Say whether it's new or used.";
+    if (!isPartsCategory(f.category)) {
+      if (fields.includes("make") && f.make.trim().length < 2) return "Add the make.";
+      const y = whole(f.year);
+      if (fields.includes("year") && (y == null || y < 1900 || y > thisYear() + 1)) return "Add the year it was built.";
+      const odo = whole(f.odometer);
+      if (f.odometer.trim() && (odo == null || odo < 0 || odo > 3_000_000)) return "Check the odometer reading.";
+      const hrs = whole(f.hours);
+      if (f.hours.trim() && (hrs == null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
+      if (fields.includes("registration") && !f.registration) return "Say whether it's registered.";
+      if (f.registration === "registered" && f.rego_expiry && !/^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry)) return "Check the registration expiry date.";
+    }
+    if (f.suburb.trim().length < 2 || !STATES.includes(f.state) || !/^\d{4}$/.test(f.postcode)) return "Add the suburb, state and postcode where it is.";
+    return null;
+  }
+  if (step === "price") {
+    const start = whole(f.start_price), reserve = whole(f.reserve), buyNow = whole(f.buy_now);
+    if (start == null || start < 1) return "Set a starting price of at least $1.";
+    if (start > 5_000_000) return "Check the starting price.";
+    if (f.reserve.trim() && (reserve == null || reserve < start)) return "The reserve can't be below the starting price.";
+    if (f.buy_now.trim() && (buyNow == null || buyNow <= start)) return "The Buy Now price is more than the starting price.";
+    if (buyNow != null && reserve != null && buyNow < reserve) return "The Buy Now price can't be below your reserve.";
+    const days = whole(f.run_days), hour = whole(f.end_hour);
+    if (days == null || days < RUN_DAYS_MIN || days > RUN_DAYS_MAX) return `It runs ${RUN_DAYS_MIN} to ${RUN_DAYS_MAX} days.`;
+    if (hour == null || hour < 0 || hour > 23) return "Choose the hour it closes.";
+    return null;
+  }
+  if (step === "delivery") {
+    const ship = cleanShipping(f.shipping);
+    if (ship.length !== (f.shipping || []).length) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
+    if (f.pickup === "none" && !ship.length && !f.ship_arrange) return "With no pick-ups, offer shipping: a price, or shipping you'll arrange with the buyer.";
+    if (!f.pay_methods.length) return "Choose at least one way the buyer can pay you.";
+    if (f.pay_methods.includes("other") && f.pay_note.trim().length < 3) return "Say what the other way to pay is.";
+    if (hasContact(f.pay_note)) return "Leave phone numbers, emails and websites out of how to pay.";
+    return null;
+  }
+  return null;
+}
+
+/** The first problem in the whole form, with the step it's on. */
+export function listingProblem(f: ListingForm): { step: (typeof LIST_STEPS)[number][0]; problem: string } | null {
+  for (const [step] of LIST_STEPS) {
+    const p = stepProblem(step, f);
+    if (p) return { step, problem: p };
+  }
+  return null;
+}
+
+/** The form as the lots row it becomes (the server adds the seller, status and backdrop). */
+export function listingRow(f: ListingForm) {
+  const parts = isPartsCategory(f.category);
+  const c = CAT[f.category];
+  const reg = !parts && isRoadVehicle(f.category) ? f.registration || null : null;
+  return {
+    category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
+    title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
+    condition: parts ? f.condition || null : null,
+    make: f.make.trim() || null, model: f.model.trim() || null, variant: parts ? null : f.variant.trim() || null,
+    year: parts ? null : whole(f.year), odometer: parts ? null : whole(f.odometer), hours: parts ? null : whole(f.hours),
+    transmission: f.transmission || null, fuel: f.fuel || null, colour: f.colour.trim() || null,
+    engine_cc: whole(f.engine_cc), gvm_kg: whole(f.gvm_kg), berths: whole(f.berths), length_m: num(f.length_m), lams: f.lams ? f.lams === "yes" : null,
+    registration: reg, rego_plate: reg === "registered" ? f.rego_plate.trim().toUpperCase().slice(0, 10) || null : null,
+    rego_state: reg === "registered" ? f.state : null, rego_expiry: reg === "registered" && /^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry) ? f.rego_expiry : null,
+    suburb: f.suburb.trim(), state: f.state, postcode: f.postcode.trim(),
+    start_price: whole(f.start_price) ?? 1, buy_now_price: whole(f.buy_now),
+    run_days: whole(f.run_days), end_hour: whole(f.end_hour),
+    pickup: f.pickup, shipping: cleanShipping(f.shipping), ship_arrange: !!f.ship_arrange,
+    pay_methods: f.pay_methods.length ? f.pay_methods : ["bank"], pay_note: f.pay_methods.includes("other") ? f.pay_note.trim().slice(0, 200) || null : null,
+  };
+}
+
+/** A lots row (and its reserve) back into the form, for editing a draft. */
+export function formFromRow(l: Record<string, unknown>, reserve?: number | null): ListingForm {
+  const s = (v: unknown) => (v == null ? "" : String(v));
+  return {
+    ...BLANK_LISTING,
+    category: (s(l.category) as CategoryKey) || "", kind: s(l.kind), title: s(l.title), subtitle: s(l.subtitle), description: s(l.take),
+    condition: (s(l.condition) as ListingForm["condition"]) || "", make: s(l.make), model: s(l.model), variant: s(l.variant), year: s(l.year),
+    odometer: s(l.odometer), hours: s(l.hours), transmission: s(l.transmission), fuel: s(l.fuel), colour: s(l.colour),
+    engine_cc: s(l.engine_cc), gvm_kg: s(l.gvm_kg), berths: s(l.berths), length_m: s(l.length_m), lams: l.lams == null ? "" : l.lams ? "yes" : "no",
+    registration: (s(l.registration) as ListingForm["registration"]) || "", rego_plate: s(l.rego_plate), rego_expiry: s(l.rego_expiry).slice(0, 10),
+    suburb: s(l.suburb), state: s(l.state), postcode: s(l.postcode),
+    start_price: s(l.start_price), reserve: reserve == null ? "" : String(reserve), buy_now: s(l.buy_now_price),
+    run_days: s(l.run_days) || String(DEFAULT_RUN_DAYS), end_hour: s(l.end_hour) || String(DEFAULT_END_HOUR),
+    pickup: (s(l.pickup) as Pickup) || "allowed", shipping: cleanShipping(l.shipping), ship_arrange: !!l.ship_arrange,
+    pay_methods: Array.isArray(l.pay_methods) && l.pay_methods.length ? (l.pay_methods as PayMethod[]) : ["bank"], pay_note: s(l.pay_note),
+  };
+}
+
+const aud = (n: number) => (n === 0 ? "Free" : `$${n.toLocaleString("en-AU", { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`);
+
+/** How it gets to the buyer, as the listing says it. */
+export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; suburb?: string | null; state?: string | null }): string[] {
+  const where = [l.suburb, l.state].filter(Boolean).join(", ");
+  const out: string[] = [];
+  if (l.pickup !== "none") out.push(l.pickup === "must" ? `The buyer must pick it up${where ? ` from ${where}` : ""}` : `Pick-up from ${where || "the seller"}`);
+  for (const o of cleanShipping(l.shipping)) out.push(`${o.label}: ${aud(o.cost)}`);
+  if (l.ship_arrange) out.push("Shipping by arrangement with the seller");
+  if (!out.length) out.push("Arrange with the seller");
+  return out;
+}
+
+/** How the buyer pays the seller, as the listing says it. */
+export function paymentLines(l: { pay_methods?: string[] | null; pay_note?: string | null }): string[] {
+  const m = (l.pay_methods?.length ? l.pay_methods : ["bank"]) as PayMethod[];
+  return m.map((k) => (k === "other" && l.pay_note ? l.pay_note : PAY_LABEL[k] || k));
+}

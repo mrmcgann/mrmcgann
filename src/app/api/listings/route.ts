@@ -1,0 +1,146 @@
+import { revalidateTag } from "next/cache";
+import { currentUser } from "@/lib/auth";
+import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { json, fail, friendly } from "@/lib/api";
+import { allow, clientIp, userAgent } from "@/lib/ratelimit";
+import { BLANK_LISTING, LIST_STEPS, formFromRow, listingRow, stepProblem, type ListingForm } from "@/lib/listItem";
+import { MARKET_SELLER_ACKS } from "@/lib/marketplace";
+import { MARKET_TERMS_VERSION } from "@/content/marketplace";
+import { isAbn, cleanAbn } from "@/lib/abn";
+
+// List an item (migration 52; register section 27): the seller's own drafts, written by the server for them.
+// GET ?id=: a draft of theirs, its photos and what they've confirmed.
+// POST { op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.
+// POST { op: "confirm", id, ... }: the seller terms and declarations, where it is, and how the buyer pays them.
+// Paying to list and going live are /api/listing-fee (from the balance or by card).
+type Step = (typeof LIST_STEPS)[number][0];
+const ORDER = LIST_STEPS.map(([k]) => k);
+const txt = (v: unknown, n = 200) => String(v ?? "").trim().slice(0, n);
+
+async function mine(id: number, userId: string) {
+  const { data } = await supabaseAdmin().from("lots").select("*").eq("id", id).maybeSingle();
+  return data && data.seller_id === userId ? (data as Record<string, unknown>) : null;
+}
+
+export async function GET(req: Request) {
+  const db = await supabaseServer();
+  const user = await currentUser(db);
+  if (!user) return fail("Sign in first.", 401);
+  const id = Number(new URL(req.url).searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return fail("Which listing?");
+  const lot = await mine(id, user.id);
+  if (!lot) return fail("We couldn't find that listing in your account.", 404);
+  const admin = supabaseAdmin();
+  const [{ data: priv }, { data: photos }, { data: agreed }] = await Promise.all([
+    admin.from("lot_private").select("reserve_price, seller_address, pickup_notes").eq("lot_id", id).maybeSingle(),
+    admin.from("lot_photos").select("id, path, sort").eq("lot_id", id).order("sort"),
+    admin.from("seller_agreements").select("id").eq("lot_id", id).eq("status", "signed").limit(1).maybeSingle(),
+  ]);
+  return json({ id, status: lot.status, form: formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)), photos: photos || [],
+    confirmed: !!agreed, address: priv?.seller_address || "", addressNotes: priv?.pickup_notes || "" });
+}
+
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  const db = await supabaseServer();
+  const user = await currentUser(db);
+  if (!user) return fail("Sign in first.", 401);
+  if (!(await allow(`listing:${user.id}`, 120, 3600))) return fail("Too many changes in an hour. Try again soon.", 429);
+  const { data: me } = await db.rpc("me");
+  if (!me?.details_done || !me?.mobile_verified) return fail("Add your details and check your mobile number first.");
+  if (me.suspended) return fail("Your account is suspended. Contact us.");
+  const admin = supabaseAdmin();
+
+  if (b.op === "save") {
+    const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
+    const step: Step = ORDER.includes(b.step) ? b.step : "category";
+    for (const s of ORDER.slice(0, ORDER.indexOf(step) + 1)) {
+      const p = stepProblem(s, form);
+      if (p) return fail(p);
+    }
+    const row = listingRow(form);
+    const reserve = String(form.reserve || "").trim() ? Math.round(Number(String(form.reserve).replace(/[^0-9.]/g, ""))) : null;
+    const id = Number(b.id) || null;
+    if (id) {
+      const lot = await mine(id, user.id);
+      if (!lot) return fail("We couldn't find that listing in your account.", 404);
+      if (lot.status !== "draft") return fail("It's listed now, so it can't be changed here. Ask us if something needs correcting.");
+      const { error } = await admin.from("lots").update(row).eq("id", id).eq("status", "draft");
+      if (error) return fail(friendly(error.message));
+      if (ORDER.indexOf(step) >= ORDER.indexOf("price")) await admin.from("lot_private").upsert({ lot_id: id, reserve_price: reserve });
+      return json({ ok: true, id });
+    }
+    // a new draft: at most 20 drafts at a time
+    const { count } = await admin.from("lots").select("id", { count: "exact", head: true }).eq("seller_id", user.id).eq("status", "draft");
+    if ((count || 0) >= 20) return fail("You have 20 listings you haven't finished. Finish or delete some first.");
+    const { data: made, error } = await admin.from("lots").insert({ ...row, status: "draft", seller_id: user.id, method: "auction" }).select("id").single();
+    if (error || !made) return fail(friendly(error?.message) || "We couldn't start your listing. Try again.");
+    await admin.from("lot_private").upsert({ lot_id: made.id, reserve_price: reserve });
+    return json({ ok: true, id: Number(made.id) });
+  }
+
+  if (b.op === "confirm") {
+    const id = Number(b.id);
+    const lot = await mine(id, user.id);
+    if (!lot) return fail("We couldn't find that listing in your account.", 404);
+    if (lot.status !== "draft") return fail("It's listed already.");
+    const form = formFromRow(lot);
+    for (const s of ORDER.slice(0, ORDER.indexOf("delivery") + 1)) {
+      const p = stepProblem(s, form);
+      if (p) return fail(p);
+    }
+    const acks = MARKET_SELLER_ACKS.map(([k]) => k).filter((k) => Array.isArray(b.acknowledgements) && b.acknowledgements.includes(k));
+    if (acks.length < MARKET_SELLER_ACKS.length) return fail("Tick each box to agree to it.");
+    if (!b.agree) return fail("Tick the box to accept the seller terms.");
+    const address = txt(b.address, 200);
+    if (address.length < 8) return fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
+    const bsb = String(b.bank?.bsb || "").replace(/\D/g, ""), acct = String(b.bank?.account || "").replace(/\D/g, ""), bankName = txt(b.bank?.name, 120);
+    const payid = txt(b.bank?.payid, 120);
+    const needsBank = (form.pay_methods || []).some((m) => m === "bank" || m === "payid");
+    if (needsBank && (!/^\d{6}$/.test(bsb) || !/^\d{5,10}$/.test(acct) || bankName.length < 2)) return fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
+    if (form.pay_methods.includes("payid") && payid.length < 5) return fail("Add your PayID (an email address, mobile number or ABN).");
+    const business = b.business === true;
+    const abn = business && b.abn ? cleanAbn(String(b.abn)) : null;
+    if (business && b.gst && (!abn || !isAbn(abn))) return fail("Check the ABN.");
+    // the member name shows on the listing and with feedback (migration 48)
+    const { data: handle } = await db.from("member_names").select("name").eq("user_id", user.id).maybeSingle();
+    if (!handle?.name) {
+      const name = txt(b.memberName, 20);
+      if (!name) return fail("Choose your member name: it's shown on your listing instead of your real name.");
+      const { error: nameError } = await db.rpc("set_member_name", { p_name: name });
+      if (nameError) return fail(friendly(nameError.message));
+    }
+    const { data: fee } = await admin.rpc("listing_fee_amount");
+    await admin.from("seller_agreements").update({ status: "superseded" }).eq("lot_id", id).eq("status", "signed");
+    const { error } = await admin.from("seller_agreements").insert({
+      lot_id: id, seller_id: user.id, version: `market-${MARKET_TERMS_VERSION}`, signed_name: `${me.first_name || ""} ${me.last_name || ""}`.trim() || user.email,
+      fees: { listing_fee: Number(fee ?? 49) }, disclosures: { business: business ? "yes" : "no" }, gst_registered: business && !!b.gst, abn,
+      owner_type: business ? "company" : "individual", acknowledgements: acks, ip: await clientIp(), user_agent: await userAgent(),
+    });
+    if (error) return fail("We couldn't save that. Try again.");
+    await Promise.all([
+      admin.from("lots").update({ disclosures: { ...((lot.disclosures as Record<string, unknown>) || {}), business: business ? "yes" : "no" }, gst_status: business && b.gst ? "inc" : "private" }).eq("id", id),
+      admin.from("lot_private").upsert({ lot_id: id, seller_address: address, pickup_notes: txt(b.addressNotes, 300) || null }),
+      needsBank ? admin.from("seller_bank").upsert({ seller_id: user.id, account_name: bankName, bsb: `${bsb.slice(0, 3)}-${bsb.slice(3)}`, account_number: acct, payid: payid || null,
+        confirmed_at: null, updated_at: new Date().toISOString() }) : Promise.resolve(null),
+    ]);
+    return json({ ok: true });
+  }
+
+  if (b.op === "delete") {
+    const id = Number(b.id);
+    const lot = await mine(id, user.id);
+    if (!lot) return fail("We couldn't find that listing in your account.", 404);
+    if (lot.status !== "draft") return fail("Only a listing that isn't live yet can be deleted.");
+    const { data: paid } = await admin.from("listing_fees").select("id").eq("lot_id", id).eq("status", "paid").limit(1);
+    if (paid?.length) return fail("It's paid for, so it can't be deleted. List it, or ask us about a refund.");
+    const { data: photos } = await admin.from("lot_photos").select("path").eq("lot_id", id);
+    const { error } = await admin.from("lots").update({ status: "cancelled" }).eq("id", id).eq("status", "draft");
+    if (error) return fail(friendly(error.message));
+    if (photos?.length) await admin.storage.from("lot-photos").remove(photos.map((p) => String(p.path)));
+    revalidateTag("lots");
+    return json({ ok: true });
+  }
+  return fail("Unknown request.");
+}

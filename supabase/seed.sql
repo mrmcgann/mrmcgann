@@ -318,3 +318,6 @@ update public.lots l set sale_order = o.n from (select id, row_number() over (or
   where o.id = l.id and l.sale_order is distinct from o.n;
 
 alter table public.lots enable trigger lot_corrections_log;
+
+-- new listings are numbered after the samples
+select setval('public.lot_number_seq', greatest((select coalesce(max(id), 0) from public.lots), 10700));

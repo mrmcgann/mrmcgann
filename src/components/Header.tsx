@@ -4,8 +4,9 @@ import { MobileMenu, SearchButton } from "@/components/HeaderClient";
 import { HeaderUser } from "@/components/HeaderUser";
 import { navMenus, type NavMenu } from "@/lib/vehicles";
 
-// Static header (cached with the page); the signed-in parts render in the browser. The menus are only what we sell
-// (settings selling.categories, read by the layout): with trucks alone, the truck types.
+// Static header (cached with the page); the signed-in parts render in the browser. The Trade Me way: the categories,
+// stores, search, "List an item", the watchlist and My Tyrebiter. The menus are only what we sell (settings
+// selling.categories, read by the layout).
 export function Header({ menus = navMenus(["trucks"]) }: { menus?: NavMenu[] }) {
   return (
     <header className="nav">
@@ -23,13 +24,11 @@ export function Header({ menus = navMenus(["trucks"]) }: { menus?: NavMenu[] }) 
               </div>
             </div>
           ))}
-          <Link href="/calendar">Calendar</Link>
-          <Link href="/finance">Finance</Link>
-          <Link href="/insurance">Insurance</Link>
-          <Link href="/sell">Sell</Link>
+          <Link href="/stores">Stores</Link>
         </nav>
         <div className="nav-right">
           <SearchButton />
+          <Link className="pill pill-blue hide-xs" href="/sell/new" data-testid="nav-list">List an item</Link>
           <HeaderUser />
           <MobileMenu menus={menus} />
         </div>

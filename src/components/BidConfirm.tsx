@@ -35,15 +35,26 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
   const [ack, setAck] = useState(false);
   const preview = priceBreakdown(typed, fees);
   const bigJump = isBigJump(typed, minNext);
+  // the marketplace (migrations 44 and 50): no buyer fees, the winner pays the seller directly
+  const market = isMarketLot({ fees });
   return (
     <Modal title={`Confirm your maximum: ${money(typed)}`} onClose={onClose}>
       <p className="muted" style={{ fontSize: 16 }}>{lot.title}. We&apos;ll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. <b data-testid="confirm-withdraw">{withdrawable === "close" ? "It's binding unless you withdraw it before the auction closes." : withdrawable ? "It's binding unless you withdraw it before the hammer falls." : "Bids can't be withdrawn."}</b></p>
-      <div className="allin" style={{ border: 0, padding: 0 }}>
-        <div><span className="muted">If you win at your full maximum</span><span>{money(preview.price)}</span></div>
-        <div><span className="muted">{feesLine(preview.transport, preview.adminFee)}</span><span>{money(preview.subtotal - preview.price, true)}</span></div>
-        <div className="tot"><span>All-in, at most</span><span>{money(preview.total, true)}</span></div>
-      </div>
-      <p style={{ fontSize: 14, lineHeight: 1.5 }}>{payNoteFor(preview, cardLabel)}</p>
+      {market ? (
+        <div className="allin" style={{ border: 0, padding: 0 }} data-testid="confirm-market">
+          <div className="tot"><span>If you win at your full maximum, you pay the seller</span><span>{money(preview.price)}</span></div>
+          <div className="hint">No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.</div>
+        </div>
+      ) : (
+        <>
+          <div className="allin" style={{ border: 0, padding: 0 }}>
+            <div><span className="muted">If you win at your full maximum</span><span>{money(preview.price)}</span></div>
+            <div><span className="muted">{feesLine(preview.transport, preview.adminFee)}</span><span>{money(preview.subtotal - preview.price, true)}</span></div>
+            <div className="tot"><span>All-in, at most</span><span>{money(preview.total, true)}</span></div>
+          </div>
+          <p style={{ fontSize: 14, lineHeight: 1.5 }}>{payNoteFor(preview, cardLabel)}</p>
+        </>
+      )}
       {bigJump && (
         <label className="notice bad" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
@@ -52,9 +63,11 @@ export function BidConfirm({ lot, typed, minNext, fees, cardLabel, busy, onPlace
       )}
       <label style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14, lineHeight: 1.5, padding: "14px 16px", borderRadius: 16, background: "var(--panel)" }}>
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0, accentColor: "#2F5BFF" }} />
-        <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode, undefined, preview.hold)}, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>
+        {market
+          ? <span>I&apos;ve read the listing and asked any questions I have. If I win, I&apos;ll pay the seller and arrange pick-up or shipping with them, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms</Link>.</span>
+          : <span>I understand this vehicle is sold <b>as is, where is</b>: {ackCheck(lot)}. And {ackPayLine(preview.payMode, undefined, preview.hold)}, under the <Link className="blue" href="/terms" style={{ fontWeight: 700 }} target="_blank">terms of sale</Link>.</span>}
       </label>
-      <p className="hint" style={{ margin: 0 }} data-testid="rights-auction">{rightsLine(isMarketLot({ fees }) ? "market" : "auction", lot.seller_type)}. <Link className="blue" href="/terms#t-asis" target="_blank">What that means ›</Link></p>
+      <p className="hint" style={{ margin: 0 }} data-testid="rights-auction">{rightsLine(isMarketLot({ fees }) ? "market" : "auction", lot.seller_type)}. <Link className="blue" href={market ? "/terms#m-rights" : "/terms#t-asis"} target="_blank">What that means ›</Link></p>
       <button className="btn btn-blue" onClick={onPlace} disabled={busy || !ack || (bigJump && !sure)}>{busy ? "Placing bid…" : `Place bid of up to ${money(typed)}`}</button>
       <button className="btn btn-soft" onClick={onClose}>{changeLabel}</button>
     </Modal>

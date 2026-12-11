@@ -43,6 +43,10 @@ export const NO_BUYER_FEES_SHORT = "No buyer fees";
 export const listingFeeLine = (fee: number) =>
   `From ${money(fee)} to list, including GST, depending on the package and the price. It covers the auction (2 to 30 days, closing when you choose), with Buy Now and offers if you like, and listing it again free within 90 days if it doesn't sell. Nothing comes off the price when it sells.`;
 
+/** Beside the bid box on a marketplace listing (web and app): buying safely, the Trade Me way. */
+export const MARKET_SAFE_LINE =
+  "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.";
+
 /** Below the reserve, beside the reserve sign (web and app). */
 export const MARKET_RESERVE_NOTE =
   "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.";
