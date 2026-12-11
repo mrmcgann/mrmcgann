@@ -109,10 +109,10 @@ export const SELLER_PAID_STEPS = [
 /** What a seller agrees to when they confirm a listing (seller_agreements.acknowledgements; web and app). "owner" is
  *  what keeps every sale an owner's own (Motor Dealers and Chattel Auctioneers Act 2014 (Qld) s 13(2): register s 25). */
 export const MARKET_SELLER_ACKS: [key: string, text: string][] = [
-  ["owner", "I'm selling my own vehicle (or one my business, or every co-owner, has authorised me to sell), not someone else's, and I didn't buy it to resell."],
-  ["handover", "I'll hand it over only once the buyer's payment is in my account, and then lodge the notice of disposal with my state's transport department."],
-  ["viewings", "Verified members can look at it by appointment, at a time Tyrebiter agrees with me first."],
-  ["true", "What I say about it is true. If anything changes before it sells, I'll tell Tyrebiter straight away so the listing is corrected."],
+  ["owner", "It's mine to sell (or my business's, or every co-owner has agreed), I'm selling it for myself, not someone else's, and if it's a vehicle I didn't buy it to resell."],
+  ["handover", "I'll hand it over or send it only once the buyer's payment is in my account (or paid in cash at pick-up), and for a registered vehicle I'll then lodge the notice of disposal."],
+  ["viewings", "I'll answer buyers' questions through Tyrebiter, honestly, and agree any viewing myself: I won't use questions to arrange a sale off Tyrebiter."],
+  ["true", "What I say about it is true, including the faults I know about. If anything changes before it sells, I'll tell Tyrebiter straight away so the listing is corrected."],
 ];
 
 /** Why a sale fell through, as the seller reports it (sale_problems.reason). */

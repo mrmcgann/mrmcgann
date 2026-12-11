@@ -59,15 +59,16 @@ const { marketplaceSettings, isMarketLot, MARKET_SELLER_ACKS } = await import('.
 const { premiumLabel } = await import('../../src/lib/transport.ts');
 const S = { selling: { model: 'platform', listing_fee: 49, private_limit: 3 }, fees: { premium_rate: 0.135, admin_fee: 300, pay_mode: 'hold' }, auction: { live_only: true, format: 'weekly' } };
 const numbered = (doc) => doc.every(([, t], i) => t.startsWith(`${i + 1}. `));
-ok('terms: numbered 1 to 15, and the seller terms 1 to 12', MARKET_TERMS.length === 15 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 12 && numbered(MARKET_SELLER_TERMS));
+ok('terms: numbered 1 to 16, and the seller terms 1 to 12', MARKET_TERMS.length === 16 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 12 && numbered(MARKET_SELLER_TERMS));
 const all = JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP, MARKET_PRIVACY]);
 ok('terms: never "no warranty" or "non-refundable", and no agent words', !/no warranty|non-refundable|Super Trucker|buyer.s premium|consultant|Form 9|as agent for/i.test(all));
 const filled = JSON.stringify(marketLegal([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP], S)) + JSON.stringify(marketLegal(MARKET_PRIVACY, S, { text: true }));
 const T0 = JSON.stringify(MARKET_TERMS);
 ok('terms: every token filled', !/\{\{\w+\}\}/.test(filled), (filled.match(/\{\{\w+\}\}/g) || []).join());
 ok('terms: the prices, the free relist, the store and the private limit from the settings', filled.includes('from $19 including GST') && filled.includes('Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149')
-  && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$71.50 a month and $359.70 once to set it up, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months'));
-ok('terms: each listing is its own auction, closing when its seller chose (no weekly auction)', /Each vehicle is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
+  && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$71.50 a month and $359.70 once to set it up, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months')
+  && filled.includes('at least $10') && filled.includes('2.5% of the top-up, at least $1') && filled.includes('less a $4.10 fee') && filled.includes('a success fee of 9.9% of the price, at most $409'));
+ok('terms: each listing is its own auction, closing when its seller chose (no weekly auction)', /Each listing is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
 ok('terms: paid placement is called what it is', /That’s paid placement, not our recommendation/.test(T0) && /marked “Featured”/.test(T0));
 ok('terms: feedback is never taken down for being negative, and reports are decided within 7 days', /We don’t take feedback down because it’s negative/.test(T0) && /decide within 7 days/.test(T0) && /used to pressure someone/.test(T0));
 ok('terms: a store is the business’s own words, and not our recommendation', /What a store says is the business’s own/.test(T0) && /isn’t our recommendation of the business/.test(T0));
@@ -78,7 +79,12 @@ ok('seller terms: stores stop any time, 30 days’ notice of a price change, a r
   && /at least 30 days before the store price changes/.test(SL) && /no fault of yours, we refund/.test(SL));
 ok('help: the feedback and stores sections the site links to', MARKET_HELP.some(([k]) => k === 'h-feedback') && MARKET_HELP.some(([k]) => k === 'h-stores'));
 const T = JSON.stringify(MARKET_TERMS);
-ok("terms: we don't sell, buy or act for either side, and the contract is theirs", /We don’t sell or buy vehicles, and we don’t act for the seller or the buyer/.test(T) && /the contract for the vehicle is between them/.test(T));
+ok("terms: we don't sell, buy or act for either side, and the contract is theirs", /We don’t sell or buy anything listed, and we don’t act for the seller or the buyer/.test(T) && /the contract for the item is between them/.test(T));
+ok('terms: the balance pays only our own fees, never another member, and comes back less the fee', /It never pays another member/.test(T) && /isn’t a bank account or a deposit, it earns no interest/.test(T)
+  && /take what’s left back to a bank account in your name at any time/.test(T) && /the same whichever way you pay/.test(T));
+ok('terms: authenticated by a top-up to bid, buy, offer, ask or list; browsing and the watchlist free', /get authenticated by topping up your Tyrebiter balance/.test(T) && /keep a watchlist and save searches/.test(T));
+ok('terms: listings go live without a staff check, and say so', /we don’t check them first/.test(T) && /without our checking it first/.test(JSON.stringify(MARKET_SELLER_TERMS)));
+ok('terms: no photo ID check or mobile mechanic any more', !/photo ID|mobile mechanic|MECHANIC_FEE/.test(JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP, MARKET_PRIVACY])));
 ok('terms: no buyer fees, the buyer pays the seller directly, and never anywhere else', /Buyers pay no fees/.test(T) && /The money never comes to us/.test(T) && /Never pay anywhere else/.test(T));
 ok('terms: the consumer guarantees from a business apply at auction here (not a sale by auction)', /isn’t a “sale by auction” for the consumer guarantees/.test(T));
 ok('terms: nothing takes away the Australian Consumer Law, and our own services carry the guarantees', /Nothing in any of them takes away a right you have under the Australian Consumer Law/.test(T) && /consumer guarantees that come with our services apply/.test(T));
@@ -86,7 +92,7 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-07' && /"buyer_version": "2026-12-07"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261207000045_marketplace_terms.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-11' && /"buyer_version": "2026-12-11"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261211000053_terms_trade_me.sql', import.meta.url), 'utf8')));
 ok('rights: a private owner gives title, possession and no hidden debts; a business the consumer guarantees', /clear title, undisturbed possession and no undisclosed securities/.test(consumerRights('market', 'private'))
   && /consumer guarantees under the Australian Consumer Law, including acceptable quality, apply/.test(consumerRights('market', 'business')) && !/auction sales/.test(consumerRights('market', 'business'))
   && rightsLine('market', 'business') === 'Business seller · the consumer guarantees apply');

@@ -3112,7 +3112,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (7 December 2026), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-07' && TERMS_REAL.seller_version === '2026-12-07', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (11 December 2026, the Trade Me way), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-11' && TERMS_REAL.seller_version === '2026-12-11', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);

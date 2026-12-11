@@ -1,0 +1,70 @@
+# Tyrebiter, the Trade Me way: the spec, the costs and the scale plan
+
+Rory's decision (11 December 2026): Tyrebiter works exactly like Trade Me Motors, with our own design. This file is the
+working spec: what Trade Me does, what we have, what's left, and how the site and app keep up with Trade Me's traffic.
+The legal positions are in `docs/legal-basis.md` section 27.
+
+## What Trade Me does, and where we are
+
+| Trade Me | Tyrebiter | Where |
+| --- | --- | --- |
+| Browse without an account; a free account for the watchlist and favourite searches | Same | `/auctions`, `/watchlist`, saved searches |
+| Authenticated by a top-up (a red star); bidding, listing, offers and questions need it | A top-up of $10 or more authenticates; the same actions need it | migration 50; `/account/balance`; `can_bid`, `bid_gate`, `ask_question` |
+| An account balance for Trade Me's own fees; refund on closing less NZ$5 | The Tyrebiter balance: 2.5% top-up fee (at least $1), $4.10 to withdraw | `balance_*` tables and functions; `src/lib/balance.ts` |
+| Motors categories: aircraft, boats & marine, buses, car parts & accessories, car stereos, caravans & motorhomes, cars, horse floats, motorbikes, specialist cars, trailers, trucks, wrecked cars, each with its count | The same 13, with counts on the home page | `MARKET_CATEGORIES`, `MarketHome` |
+| Each listing its own auction (2 to 30 days), Buy Now, offers, reserve met/not met/no reserve | Same | migrations 44 to 49; `LotCard` (market branch), `BidPanel` |
+| List an item yourself: category, details, photos, price and duration, shipping and payment, promotions, pay, live | Same, live straight away | `/sell/new` (`ListItem`), `/api/listings`, `/api/listings/photos`, `publishListing` |
+| Listing packages (Basic, Standard, Premium by price) and extras | Same (vehicles); parts free with a 9.9% success fee | `src/lib/listingPlans.ts`, `listing_price()` |
+| Questions to the seller, answers public | Same | migration 51; `SellerQuestions` |
+| Shipping options and payment methods on the listing | Same | migration 52; `deliveryLines`, `paymentLines` |
+| Feedback, member profiles, stores | Same (migrations 48 and 49) | `/members/[name]`, `/stores` |
+| My Trade Me: watchlist, won, lost, selling, sold, unsold, balance, favourites | My Tyrebiter: the same, from the account menu | `AccountNav`, `/sell/dashboard`, `/account` |
+| App: Discover, Notifications, Watchlists, My Trade Me | Next: the app's four tabs | `mobile/src/app/(tabs)` |
+| Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Outbid, won, closing soon, saved searches, questions now; the reminder choice and favourite sellers next | `notifications_push`, `push_wanted`, `src/lib/push.ts` |
+
+## Still to build
+
+1. The app's four tabs, the Trade Me way: Discover (search, categories with counts, featured, closing soon), Notifications,
+   Watchlists (watchlist and saved searches), My Tyrebiter (buying, selling, balance, List an item).
+2. Push the Trade Me way: a watchlist reminder the member chooses (1, 12 or 24 hours before the close), favourite
+   sellers (a push when they list), and the question pushes on every device.
+3. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
+4. A seller's own confirmation of viewings (today the buyer arranges it through questions).
+
+## Keeping up with the traffic
+
+Trade Me runs on Google Cloud with a mix of services and its original application, built by about 180 engineers, and
+served around 690,000 visitors a day in 2021. Its web infrastructure cost about NZ$3.2 million a year in 2014. We get to
+the same scale on a much smaller team by keeping the rules that are already in CLAUDE.md ("Scale rules"):
+
+- Every public page and API read is cached at the edge (`src/lib/cache.ts`, `unstable_cache`, 15 to 60 second lives,
+  tags `lots`, `lot-<id>`, `stores`, `members`). A listing page is the same for every visitor; personal parts load in
+  the browser. Search counts are cached per filter set.
+- Live prices go out by Realtime Broadcast on `lot:<id>`, never by polling the database per visitor.
+- Alerts are queued (`queue_notice`, the outbox) and sent by the clock in batches (Expo pushes 100 at a time).
+- Money is never moved inline: top-ups are recorded once (webhook or return), withdrawals are a queue for our team.
+- Row-level security is evaluated once per query; every filter column is indexed; `tests/load` is re-run for big changes.
+
+What to add as it grows, in this order:
+
+1. Photos on storage with no charge for downloads (Cloudflare R2, or Supabase Storage behind a CDN), served at fixed
+   sizes. Photos are most of the bytes a marketplace sends.
+2. A read replica for search (`search_lots`, `lot_facets`) once the database's CPU is busy at peak; writes stay on the
+   primary.
+3. A queue worker for the outbox and the clock once a minute's batch takes longer than a minute.
+4. Supabase compute sized to the load: Small to Medium at launch, Large to XL at tens of thousands of listings, 4XL and
+   up near Trade Me's size.
+
+What it costs (US dollars a month; at launch, and near Trade Me's size):
+
+| Piece | At launch | Near Trade Me's size |
+| --- | --- | --- |
+| Supabase (Pro plan and compute) | 25 to 85 | 1,000 to 4,000 (4XL to 16XL, plus a replica) |
+| Vercel (Pro, edge requests and functions) | 20 to 100 | 2,000 to 8,000 |
+| Photos (storage and CDN) | 0 to 20 | 1,000 to 5,000 |
+| SMS (mobile checks and urgent alerts) and email | 20 to 50 | 2,000 to 8,000 |
+| Total | about 100 to 250 | about 15,000 to 30,000 |
+
+The top-up fee (2.5%, at least $1) covers the card and bank costs of a top-up (about 1.65% plus 30 cents by card) with
+room for the running costs above; the listing fees and success fees pay for the rest. Review both against real costs
+every quarter (the settings change without a release).
