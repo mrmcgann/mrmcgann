@@ -10,14 +10,18 @@ const PERKS = ["Watchlist with ending-soon and outbid alerts", "Saved searches t
 
 // Step 4 in the card-hold mode (migration 40): a credit or debit card on file, held on only when you win.
 const CARD_STEP: [number, string, string] = [4, "Add a card", "Credit or debit, held on only if you win"];
+// Step 4 on the marketplace (migration 50): authenticated by topping up the Tyrebiter balance.
+const TOPUP_STEP: [number, string, string] = [4, "Get authenticated", "Top up your balance with $10 or more"];
+export const MARKET_PERKS = ["A watchlist that reminds you before things close", "Saved searches that tell you when something new is listed",
+  "Bid on anything with tyres, from a bull bar to a B-double", "Sell your own: buyers pay you directly"];
 
-export function AuthSide({ heading, step, done, steps, perks = PERKS, note = "Joining is free. Registering, watching and bidding cost nothing. Fees only apply to a vehicle you win.", cardStep = false }: { heading: React.ReactNode; step?: number; done?: number[]; steps?: number[]; perks?: string[]; note?: string; cardStep?: boolean }) {
+export function AuthSide({ heading, step, done, steps, perks = PERKS, note = "Joining is free. Registering, watching and bidding cost nothing. Fees only apply to a vehicle you win.", cardStep = false, topupStep = false }: { heading: React.ReactNode; topupStep?: boolean; step?: number; done?: number[]; steps?: number[]; perks?: string[]; note?: string; cardStep?: boolean }) {
   return (
     <div className="side stage">
       <h2 className="d2" style={{ color: "#FFFFFF", fontSize: "clamp(40px,4.6vw,64px)", position: "relative" }}>{heading}</h2>
       {step ? (
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8, position: "relative" }}>
-          {JSTEPS.map((x) => (cardStep && x[0] === 4 ? CARD_STEP : x)).filter(([n]) => !steps || steps.includes(n)).map(([n, t, d], i) => {
+          {JSTEPS.map((x) => (topupStep && x[0] === 4 ? TOPUP_STEP : cardStep && x[0] === 4 ? CARD_STEP : x)).filter(([n]) => !steps || steps.includes(n)).map(([n, t, d], i) => {
             const cur = n === step, ok = done?.includes(n);
             return (
               <li key={t} style={{ display: "flex", gap: 14, alignItems: "center", padding: "12px 16px", borderRadius: 18, background: cur ? "#FFFFFF" : "rgba(255,255,255,.12)", color: cur ? "#1D1D1F" : "#FFFFFF" }}>

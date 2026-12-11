@@ -21,6 +21,7 @@ import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
 import { MarketSale, MarketRelist, type SaleView } from "./MarketSale";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
+import { SellerQuestions, type SellerQuestion } from "@/components/seller/SellerQuestions";
 import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { planName, runLine } from "@/lib/listingPlans";
@@ -47,7 +48,7 @@ const HAS_BIDS = ["live", "referred", "offers", "sold", "passed"];
 
 // The seller's own view: live bids, watchers, decisions, collection and payout.
 export default async function SellerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string; fee?: string; session?: string }> }) {
-  const { supabase, user } = await getSession();
+  const { supabase, user, profile } = await getSession();
   if (!user) redirect("/signin?next=/sell/dashboard");
   const siteSettings = await getSettingsCached();
   const noun = sellNoun(sellCategories(siteSettings.selling));
@@ -93,7 +94,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
       l.status === "sold" ? supabase.rpc("seller_lot_sale", { p_lot: l.id }) : Promise.resolve({ data: null }),
       ["draft", "scheduled"].includes(l.status) ? supabase.rpc("listing_fee_ok", { p_lot: l.id }) : Promise.resolve({ data: true }),
       // how it runs and how it's shown (migration 47): chosen and paid for before it goes live, promoted while it's live
-      ["draft", "scheduled", "live"].includes(l.status) ? planPickerProps(l.id, siteSettings.selling) : Promise.resolve(null),
+      ["draft", "scheduled", "live"].includes(l.status) ? planPickerProps(l.id, siteSettings.selling, profile) : Promise.resolve(null),
     ]) : [{ data: null }, { data: true }, null];
     // feedback both ways (migration 48): once the buyer has paid, or after a sale that fell through
     const { data: fb } = market && ["sold", "passed"].includes(l.status) ? await supabase.rpc("seller_lot_feedback", { p_lot: l.id }) : { data: null };
@@ -104,11 +105,15 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
   // A buyer who didn't pay forfeits their deposit or a cancellation fee; the seller gets half (seller agreement, section 9).
   const forfeitsFor = (id: number) => ((payouts || []) as Payout[]).filter((p) => p.lot_id === id && p.kind === "forfeit");
+  // questions buyers asked, answered by the seller (migration 51)
+  const { data: qs } = market ? await supabase.rpc("seller_questions") : { data: null };
+  const questions = (qs || []) as SellerQuestion[];
 
   return (
     <div className="wrap" style={{ maxWidth: 980, padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
       <span className="eyebrow" style={{ color: "var(--grape)" }}>Selling</span>
-      <h1 className="d2">Your {noun}s.</h1>
+      <h1 className="d2">{market ? "Your listings." : `Your ${noun}s.`}</h1>
+      {market && (questions.length > 0 || all.some((l) => l.status === "live")) && <SellerQuestions questions={questions} />}
       {all.length > 0 && (
         <nav className="seg" aria-label="Your listings" style={{ alignSelf: "flex-start" }}>
           {TABS.map(([k, label, st]) => <Link key={k} href={`/sell/dashboard?tab=${k}`} className={k === tab ? "on" : ""} aria-current={k === tab ? "page" : undefined} data-testid={`tab-${k}`}>{label} ({count(st)})</Link>)}

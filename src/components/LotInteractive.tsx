@@ -60,8 +60,8 @@ export function LotDelivery({ lotId, partner, vehicle }: { lotId: number; partne
   return <DeliveryBox key={`deliv-${v.user?.id || "anon"}`} lotId={lotId} email={v.user?.email || null} partner={partner} vehicle={vehicle} />;
 }
 
-export function LotQuestions({ lotId, open }: { lotId: number; open: boolean }) {
+export function LotQuestions({ lotId, open, market = false }: { lotId: number; open: boolean; market?: boolean }) {
   const v = useViewer();
   const { state: me } = useLotMe(lotId, v.user?.id || null);
-  return <QuestionBox lotId={lotId} signedIn={!!v.user} mine={me?.questions || []} open={open} />;
+  return <QuestionBox lotId={lotId} signedIn={!!v.user} mine={me?.questions || []} open={open} market={market} />;
 }

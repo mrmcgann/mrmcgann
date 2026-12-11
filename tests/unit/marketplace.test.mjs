@@ -66,7 +66,7 @@ const filled = JSON.stringify(marketLegal([MARKET_TERMS, MARKET_SELLER_TERMS, MA
 const T0 = JSON.stringify(MARKET_TERMS);
 ok('terms: every token filled', !/\{\{\w+\}\}/.test(filled), (filled.match(/\{\{\w+\}\}/g) || []).join());
 ok('terms: the prices, the free relist, the store and the private limit from the settings', filled.includes('from $19 including GST') && filled.includes('Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149')
-  && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$199 a month, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months'));
+  && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$71.50 a month and $359.70 once to set it up, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months'));
 ok('terms: each listing is its own auction, closing when its seller chose (no weekly auction)', /Each vehicle is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
 ok('terms: paid placement is called what it is', /That’s paid placement, not our recommendation/.test(T0) && /marked “Featured”/.test(T0));
 ok('terms: feedback is never taken down for being negative, and reports are decided within 7 days', /We don’t take feedback down because it’s negative/.test(T0) && /decide within 7 days/.test(T0) && /used to pressure someone/.test(T0));
@@ -169,8 +169,12 @@ const STO = await import('../../src/lib/stores.ts');
   ok('stores: contact details go in their own boxes', /own boxes/.test(STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', tagline: 'Call 0412 345 678' }) || '') && m49.includes("has_contact_details(coalesce(p->>'tagline', ''))"));
   ok('stores: a website is https, a licence comes with its state', !!STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', website: 'http://x.com' }) && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', website: 'https://beatrucks.com.au' })
     && !!STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234' }) && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234', dealer_licence_state: 'QLD' }));
-  ok('stores: $199 a month unless settings say otherwise, the same in both', STO.storePrice({}) === 199 && STO.storePrice({ store_price: 99 }) === 99 && m49.includes("jsonb_build_object('store_price', 199)")
-    && /\$199 a month including GST/.test(STO.STORE_PAY_LINE(199)) && /Cancel any time/.test(STO.STORE_PAY_LINE(199)) && /own listing fee/.test(STO.STORE_PAY_LINE(199)));
+  const m50 = fs.readFileSync(new URL('../../supabase/migrations/20261211000050_balance_authentication.sql', import.meta.url), 'utf8');
+  const SPL = STO.STORE_PAY_LINE(71.5, 359.7);
+  ok("stores: Trade Me's NZ$79 a month and NZ$399 setup in Australian dollars ($65 and $327 + GST), the same in both", STO.storePrice({}) === 71.5 && STO.storePrice({ store_price: 99 }) === 99
+    && STO.storeSetup({}) === 359.7 && STO.storeSetup({ store_setup: 0 }) === 0 && m50.includes("'store_price', 71.50") && m50.includes("'store_setup', 359.70")
+    && /^\$65 \+ GST a month \(\$71\.50\), and \$327 \+ GST \(\$359\.70\) once to set it up/.test(SPL) && /Cancel any time/.test(SPL) && /own listing fee/.test(SPL)
+    && !/once to set it up/.test(STO.STORE_PAY_LINE(71.5, 0)), SPL);
   ok('stores: every brand colour is readable', STO.STORE_COLOURS.every(([c]) => ['#FFFFFF', '#1D1D1F'].includes(STO.textOn(c))) && STO.textOn('#FFC93C') === '#1D1D1F' && STO.textOn('#1D1D1F') === '#FFFFFF');
   const perks = JSON.stringify(STO.STORE_PERKS);
   ok('stores: no promise of views or sales, and the licence only once checked', !/views|more sales|guarantee/i.test(perks) && /once we've checked it/.test(perks) && m49.includes("'licence_ok'"));

@@ -204,8 +204,14 @@ export interface Profile {
   abn?: string | null;
   deposit_ref?: string | null;
   bpay_crn?: string | null;
+  /** authenticated by a top-up of at least $10 (migration 50; protected) */
+  authenticated_at?: string | null;
   // from me()
   pay_mode?: "transfer" | "deposit" | "card" | "hold" | "direct";
+  /** from me() (migration 51): the marketplace is on; the member is authenticated; their Tyrebiter balance */
+  marketplace?: boolean;
+  authenticated?: boolean;
+  balance?: number;
   payment_ok?: boolean;
   deposit?: DepositSummary | null;
   watch_count?: number;

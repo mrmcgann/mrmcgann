@@ -58,6 +58,39 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       revalidateTag("lots");
       return done();
     }
+    // ---- The Tyrebiter balance (migration 50): match a PayID or bank top-up, pay or cancel a withdrawal, correct one ----
+    case "topup-record": {
+      const received = Math.round(Number(String(b.received ?? "").replace(/[^0-9.]/g, "")) * 100) / 100;
+      if (!(received > 0)) return fail("Enter the amount that arrived.");
+      const { data, error } = await supabase.rpc("admin_record_topup", { p_reference: String(b.reference || ""), p_received: received, p_bank_ref: String(b.bankRef || "") });
+      if (error) {
+        if (/topup_not_found/.test(error.message)) return fail("No PayID or bank top-up has that reference.");
+        if (/topup_closed/.test(error.message)) return fail("That top-up was cancelled. Ask the member to start a new one, or correct their balance.");
+        if (/bank_ref_needed/.test(error.message)) return fail("Add the bank's reference from the statement.");
+        return fail(friendly(error.message));
+      }
+      const r = data as { credited?: number; already?: boolean; authenticated?: boolean };
+      return done({ note: r.already ? "That one was already recorded." : `Recorded ${money(Number(r.credited) || 0, true)} on their balance${r.authenticated ? ", and they're now authenticated" : ""}. They've been told.` });
+    }
+    case "balance-withdrawal": {
+      const { error } = await supabase.rpc("admin_withdrawal", { p_id: Number(b.id), p_action: b.decision === "cancel" ? "cancel" : "paid", p_note: String(b.note || "") });
+      if (error) {
+        if (/bank_ref_needed/.test(error.message)) return fail("Add the bank's reference for the payment.");
+        if (/reason_needed/.test(error.message)) return fail("Say why, in a few words: the member is told.");
+        return fail(friendly(error.message));
+      }
+      return done();
+    }
+    case "balance-adjust": {
+      const amount = Math.round(Number(String(b.amount ?? "").replace(/[^0-9.-]/g, "")) * 100) / 100;
+      if (!amount) return fail("Enter the correction, for example -10 or 25.");
+      const who = String(b.member || "").trim();
+      const { data: m } = who.includes("@") ? await db.from("profiles").select("id").ilike("email", who).maybeSingle() : { data: null };
+      if (!m) return fail("No member has that email.");
+      const { error } = await supabase.rpc("admin_balance_adjust", { p_user: m.id, p_amount: amount, p_reason: String(b.reason || "") });
+      if (error) return fail(/reason_needed/.test(error.message) ? "Give a reason (the member sees it)." : friendly(error.message));
+      return done();
+    }
     // ---- Stores (migration 49): check a dealer's licence on the state register, suspend or reinstate ----
     case "store": {
       const { error } = await supabase.rpc("admin_store", { p_store: Number(b.id), p_action: String(b.decision || ""), p_note: b.note ? String(b.note) : null });

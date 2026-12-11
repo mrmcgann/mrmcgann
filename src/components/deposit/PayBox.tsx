@@ -31,8 +31,10 @@ function Row({ k, v, copy, hl, testId }: { k: string; v: string; copy?: string; 
 
 // How to pay us: PayID or bank transfer into our account, with the exact amount and the reference that matches it to
 // you. A single-use PayID (when the payments provider is switched on) does the matching by itself.
-export function PayBox({ amount, reference, bank, payIdOn, request, note, crn }: {
+export function PayBox({ amount, reference, bank, payIdOn, request, note, crn, warn }: {
   amount: number; reference: string; bank: Bank; payIdOn: boolean;
+  /** the scam warning, where the usual one doesn't fit (the marketplace, where buyers do pay sellers) */
+  warn?: React.ReactNode;
   /** The member's BPAY Customer Reference Number: shows BPAY too when our biller code is set. */
   crn?: string | null;
   /** Ask for a single-use PayID: POST here with { amount }. */
@@ -87,7 +89,7 @@ export function PayBox({ amount, reference, bank, payIdOn, request, note, crn }:
         </>
       )}
       <div className="paywarn">
-        <b>Always check before you pay.</b> We never change these details by email, text or phone, and we never ask you to pay a seller. Unsure? Call us first.
+        {warn ?? <><b>Always check before you pay.</b> We never change these details by email, text or phone, and we never ask you to pay a seller. Unsure? Call us first.</>}
       </div>
       {note}
     </div>

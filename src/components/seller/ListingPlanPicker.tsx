@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { moneyAuto as money } from "@/lib/format";
 import {
   EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
@@ -11,11 +12,12 @@ import {
 type Prices = Parameters<typeof packagePrice>[2];
 
 /** The seller chooses how long their auction runs, when it closes and how it's shown, then pays what's due (migration
- *  47). Before it goes live: everything. Once it's live: a better package or more extras, paying only the difference.
- *  Back from Stripe, the page carries ?session=…, which this confirms (the webhook records it too; it counts once). */
-export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session }: {
+ *  47) from their Tyrebiter balance or by card (migration 50), and it goes live straight away. Before it goes live:
+ *  everything. Once it's live: a better package or more extras, paying only the difference. Back from Stripe, the page
+ *  carries ?session=…, which this confirms (the webhook records it too; it counts once). */
+export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session, balance = 0, authenticated = false }: {
   lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number; hasPaid: boolean;
-  runDays: number | null; endHour: number | null; subtitle: string | null; session?: string | null;
+  runDays: number | null; endHour: number | null; subtitle: string | null; session?: string | null; balance?: number; authenticated?: boolean;
 }) {
   const router = useRouter();
   const live = status === "live";
@@ -26,11 +28,12 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
   const [sub, setSub] = useState(subtitle || "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [how, setHow] = useState<"balance" | "card">("balance");
   useEffect(() => {
     if (!session) return;
-    fetch("/api/listing-fee", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: session }) })
+    fetch("/api/listing-fee", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: session, lotId }) })
       .then(() => router.replace("/sell/dashboard")).catch(() => undefined);
-  }, [session, router]);
+  }, [session, router, lotId]);
 
   // a paid-for or live listing is never moved down: what's chosen, plus what it already has
   const locked = live || hasPaid;
@@ -42,6 +45,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
   const closes = closeAt(new Date(), Number(days), Number(hour), state);
   const showSub = planHas(plan, "subtitle");
   const subChanged = showSub && sub.trim() !== (subtitle || "").trim();
+  const fromBalance = how === "balance" && balance >= due;
 
   function toggle(e: ExtraKey) {
     setExtras((x) => (x.includes(e) ? x.filter((y) => y !== e) : [...x, e]));
@@ -62,11 +66,13 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
       router.refresh();
       return;
     }
-    const res = await fetch("/api/listing-fee", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, plan, options }) });
+    const method = due <= 0 || fromBalance ? "balance" : "card";
+    const res = await fetch("/api/listing-fee", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, plan, options, method }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { setBusy(false); setErr(data.error || "That didn't work. Try again."); return; }
     if (data.url) { window.location.href = data.url; return; }
     setBusy(false);
+    if (data.liveError) setErr(`Paid. It isn't live yet: ${data.liveError}`);
     router.refresh();
   }
 
@@ -87,7 +93,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
               </select>
             </label>
           </div>
-          <span className="hint">It goes live once we&apos;ve checked it. If that&apos;s today, it closes {closeLabel(closes, state)}. A bid in the last minutes pushes the close back, so nobody is sniped.</span>
+          <span className="hint">It goes live as soon as you list it. Listed now, it closes {closeLabel(closes, state)}. A bid in the last minutes pushes the close back, so nobody is sniped.</span>
         </div>
       )}
 
@@ -138,10 +144,25 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
         <span className="muted" style={{ fontSize: 13 }}>Including GST. Your tax invoice will be in your seller dashboard. {!live && freeRelistLine(freeRelistDays(prices))}</span>
       </div>
 
+      {!authenticated && !live && (
+        <div className="notice" data-testid="plan-authenticate">
+          Before it can go live, get authenticated: top up your Tyrebiter balance with at least $10. <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`} style={{ fontWeight: 700 }}>Top up</Link>
+        </div>
+      )}
+      {due > 0 && (
+        <div className="chips" role="group" aria-label="How to pay" data-testid="plan-how">
+          <button type="button" aria-pressed={how === "balance"} disabled={balance < due} onClick={() => setHow("balance")}>
+            From my balance ({money(balance)})
+          </button>
+          <button type="button" aria-pressed={how === "card" || balance < due} onClick={() => setHow("card")}>By card</button>
+        </div>
+      )}
+      {due > 0 && balance < due && <span className="hint" style={{ margin: 0 }}>Your balance has {money(Math.max(balance, 0))}. <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`}>Top it up</Link>, or pay this by card.</span>}
+
       <p className="muted" style={{ fontSize: 13, margin: 0 }}>Packages and extras change where and how your listing is shown. They don&apos;t change what buyers pay, and we can&apos;t promise how many people will see it.</p>
 
       <button type="button" className="btn btn-blue" onClick={go} disabled={busy || (live && !more && !subChanged)} data-testid={`pay-listing-${lotId}`}>
-        {busy ? "One moment…" : due > 0 ? `Pay ${money(due)}${live ? " to promote it" : ""}` : live ? "Save the subtitle" : "Save my choices"}
+        {busy ? "One moment…" : due > 0 ? `Pay ${money(due)}${fromBalance ? " from my balance" : " by card"}${live ? " to promote it" : " and list it"}` : live ? "Save the subtitle" : "List it now"}
       </button>
       {err && <div className="notice bad" role="alert">{err}</div>}
     </div>

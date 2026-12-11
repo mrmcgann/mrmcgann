@@ -102,6 +102,8 @@ export function ackPayLine(mode: Preview["payMode"], days = PAY_DAYS_DEFAULT, ho
 
 /** The verification steps a member does, in the order they're done (step 4, payment, only when the pay mode needs it). */
 export function joinSteps(mode: Preview["payMode"] | undefined): number[] {
+  // the marketplace: account, details, mobile, then authentication by a top-up (no photo ID)
+  if (mode === "direct") return [1, 2, 3, 4];
   return mode === "deposit" || mode === "card" || mode === "hold" ? [1, 2, 3, 5, 4] : [1, 2, 3, 5];
 }
 

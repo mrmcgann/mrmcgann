@@ -1353,3 +1353,17 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .plan-sum .row.total{font-size:19px;font-weight:800;border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
 .runpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:560px){.runpick{grid-template-columns:minmax(0,1fr)}}
+
+/* the Tyrebiter balance and authentication (migration 50) */
+.chips button[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
+.chips button:disabled{opacity:.45;cursor:not-allowed}
+.topup{display:flex;flex-direction:column;gap:16px;max-width:560px}
+.topup .chips button{height:42px;padding:0 20px}
+.topup .field > .input{max-width:220px}
+.authbadge{margin-top:auto;padding-top:18px;font-size:14px;font-weight:700;color:var(--ink2)}
+.authbadge.on{color:var(--ink)}
+.authlist{margin:6px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.dep-row > b.pos{color:#0B7A47}
+.wdform{display:flex;flex-direction:column;gap:12px;max-width:520px}
+.wdform .row2{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
+.qanswer{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}

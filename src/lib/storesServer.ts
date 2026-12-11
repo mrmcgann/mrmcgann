@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getStripe, cents } from "@/lib/stripe";
 import { env } from "@/lib/env";
-import { storePrice } from "@/lib/stores";
+import { storePrice, storeSetup } from "@/lib/stores";
 
 // Paying for a store by the month (migration 49): Stripe's subscriptions on Stripe's own checkout page. Each paid
 // month is recorded once (the return from Stripe, checkout.session.completed and invoice.paid all record it; the
@@ -17,7 +17,14 @@ const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "s
 
 async function priceNow() {
   const { data } = await supabaseAdmin().from("settings").select("value").eq("key", "selling").maybeSingle();
-  return storePrice((data?.value || {}) as { store_price?: unknown });
+  const v = (data?.value || {}) as { store_price?: unknown; store_setup?: unknown };
+  return { price: storePrice(v), setup: storeSetup(v) };
+}
+
+/** The one-off setup is on a store's first payment only (migration 51 keeps it on its own line). */
+async function setupDue(storeId: number) {
+  const { count } = await supabaseAdmin().from("store_payments").select("id", { count: "exact", head: true }).eq("store_id", storeId);
+  return !count;
 }
 
 /** Records a paid store invoice (any API version's shape), if it's a store's. */
@@ -34,12 +41,16 @@ export async function recordStoreInvoice(raw: unknown): Promise<boolean> {
   }
   if (!storeId || meta?.kind && meta.kind !== "store") return false;
   const period = inv.lines?.data?.[0]?.period;
+  // the one-off setup: the invoice's lines that don't repeat
+  const lines = ((inv as { lines?: { data?: { amount?: number; price?: { recurring?: unknown } | null; pricing?: { price_details?: unknown } | null; parent?: { subscription_item_details?: unknown } | null }[] } }).lines?.data || []);
+  const setup = lines.filter((l) => l.price ? !l.price.recurring : !l.parent?.subscription_item_details).reduce((s, l) => s + (l.amount || 0), 0) / 100;
   const { error } = await db.rpc("record_store_payment", {
     p_store: storeId, p_amount: (inv.amount_paid || 0) / 100, p_invoice: inv.id,
     p_start: period?.start ? new Date(period.start * 1000).toISOString() : new Date().toISOString(),
     p_end: period?.end ? new Date(period.end * 1000).toISOString() : new Date(Date.now() + 31 * 86400000).toISOString(),
     p_customer: idOf(inv.customer), p_subscription: sub,
   });
+  if (!error && setup > 0) await db.from("store_payments").update({ setup }).eq("stripe_invoice", inv.id);
   return !error;
 }
 
@@ -51,21 +62,28 @@ export async function startStore(ownerId: string, email?: string | null): Promis
   if (st.status === "suspended") return { error: "Your store is suspended. Call us to sort it out." };
   const { data: pv } = await db.from("store_private").select("stripe_subscription, cancel_at").eq("store_id", st.id).maybeSingle();
   if (st.paid_until && new Date(st.paid_until).getTime() > Date.now() && pv?.stripe_subscription && !pv.cancel_at) return { live: true };
-  const price = await priceNow();
+  const { price, setup: setupFee } = await priceNow();
+  const setup = setupFee > 0 && (await setupDue(st.id)) ? setupFee : 0;
   const stripe = getStripe();
   if (!stripe) {
     if (!env.testMode) return { error: "Card payments aren't set up yet. Call us and we'll set up your store." };
     const now = new Date(), end = new Date(now.getTime() + 30 * 86400000);
-    const { error } = await db.rpc("record_store_payment", { p_store: st.id, p_amount: price, p_invoice: `test_store_${st.id}_${now.getTime()}`, p_start: now.toISOString(), p_end: end.toISOString(),
+    const invoice = `test_store_${st.id}_${now.getTime()}`;
+    const { error } = await db.rpc("record_store_payment", { p_store: st.id, p_amount: price + setup, p_invoice: invoice, p_start: now.toISOString(), p_end: end.toISOString(),
       p_customer: null, p_subscription: `test_sub_${st.id}` });
+    if (!error && setup > 0) await db.from("store_payments").update({ setup }).eq("stripe_invoice", invoice);
     return error ? { error: "That didn't work. Try again." } : { live: true };
   }
   const meta = { kind: "store", store_id: String(st.id), owner_id: ownerId };
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer_email: email || undefined,
-    line_items: [{ quantity: 1, price_data: { currency: "aud", unit_amount: cents(price), recurring: { interval: "month" },
-      product_data: { name: `Tyrebiter store: ${st.name}`, description: "Your store page on Tyrebiter, by the month. Includes GST." } } }],
+    line_items: [
+      { quantity: 1, price_data: { currency: "aud", unit_amount: cents(price), recurring: { interval: "month" },
+        product_data: { name: `Tyrebiter store: ${st.name}`, description: "Your store page on Tyrebiter, by the month. Includes GST." } } },
+      ...(setup > 0 ? [{ quantity: 1, price_data: { currency: "aud", unit_amount: cents(setup),
+        product_data: { name: "Store setup", description: "Once, with your first month. Includes GST." } } }] : []),
+    ],
     subscription_data: { metadata: meta },
     metadata: meta,
     success_url: `${env.siteUrl}/account/store?session={CHECKOUT_SESSION_ID}`,

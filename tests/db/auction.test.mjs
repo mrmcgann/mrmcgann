@@ -3540,6 +3540,30 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     roadworthy_needed('QLD', 1978, 'aircraft', null) d, roadworthy_needed('QLD', 2009, 'specialist-cars', null) e, roadworthy_needed('QLD', 2009, 'cars', null) f`);
   const C0 = r.rows?.[0] || {};
   ok('certificates: none for parts or aircraft; a horse float is a trailer, a specialist car is a car', C0.a === null && C0.d === null && C0.b === C0.c && C0.e === C0.f && !!C0.f, JSON.stringify(C0));
+
+  // me(): the balance and authentication (migration 51)
+  r = await as('T1', `select me() m`); const ME1 = r.rows?.[0]?.m || {};
+  ok('me: the balance, authenticated, ready to bid', Number(ME1.balance) === 11 && ME1.authenticated === true && ME1.payment_ok === true && ME1.marketplace === true && ME1.pay_mode === 'direct', JSON.stringify(ME1).slice(0, 300));
+  r = await as('T3', `select me() m`); const ME3 = r.rows?.[0]?.m || {};
+  ok('me: not topped up, not authenticated and not ready to bid', ME3.authenticated === false && ME3.payment_ok === false && Number(ME3.balance) === 0, JSON.stringify(ME3).slice(0, 300));
+
+  // questions go to the seller (migration 51)
+  const KQ = await mkt(U.T1, { title: 'Alloy wheels, set of four', start: 400 }); await as('T1', `select pay_listing_from_balance(${KQ}, '{"package":"basic"}')`); await live(KQ);
+  r = await as('T3', `select ask_question(${KQ}, 'Do these fit a 2016 Ranger?')`); ok('questions: only authenticated members ask', r.error?.includes('not_authenticated'), r.error);
+  r = await as('T1', `select ask_question(${KQ}, 'Asking my own listing a question')`); ok('questions: not on your own listing', r.error?.includes('own_listing'), r.error);
+  r = await as('T2', `select ask_question(${KQ}, 'Call me on 0412 345 678 about these')`); ok('questions: no phone numbers', r.error?.includes('no_contact_details'), r.error);
+  r = await as('T2', `select ask_question(${KQ}, 'Hi?')`); ok('questions: a real question', r.error?.includes('question_short'), r.error);
+  r = await as('T2', `select ask_question(${KQ}, 'Do these fit a 2016 Ranger?') id`); const QID = r.rows?.[0]?.id;
+  ok('questions: an authenticated member asks', !!QID, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from notifications where user_id = '${U.T1}' and kind = 'question'`); ok('questions: the seller is told', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
+  r = await as('T1', `select seller_questions() q`); ok('questions: the seller sees it to answer', r.rows?.[0]?.q?.[0]?.id === QID && r.rows[0].q[0].status === 'open', JSON.stringify(r.rows));
+  r = await as('T3', `select count(*)::int n from lot_questions where id = '${QID}'`); ok('questions: unanswered, other members don\'t see it', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  r = await as('T2', `select seller_answer_question('${QID}', 'Yes, they do')`); ok('questions: only the seller answers', r.error?.includes('question_not_found'), r.error);
+  r = await as('T1', `select seller_answer_question('${QID}', 'Yes. Email me at tia@example.com')`); ok('questions: no emails in answers', r.error?.includes('no_contact_details'), r.error);
+  r = await as('T1', `select seller_answer_question('${QID}', 'Yes, 6x139.7 stud pattern, they fit.')`); ok('questions: the seller answers', !r.error, r.error);
+  r = await as('anon', `select answer from lot_questions where id = '${QID}'`); ok('questions: the answer is public', /fit/.test(r.rows?.[0]?.answer || ''), JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from notifications where user_id = '${U.T2}' and kind = 'question'`); ok('questions: the asker is told', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
+  r = await as('T1', `select seller_answer_question('${QID}', 'Changed my mind')`); ok('questions: an answer stays as it was given', r.error?.includes('question_answered'), r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

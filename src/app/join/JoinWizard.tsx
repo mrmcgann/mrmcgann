@@ -18,6 +18,9 @@ import { safePath } from "@/lib/safePath";
 import { cleanCode, isCode } from "@/lib/creators";
 import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
+import { TopUp } from "@/components/balance/TopUp";
+import { AUTH_UNLOCKS, AUTH_FREE } from "@/lib/balance";
+import { MARKET_PERKS } from "@/components/AuthSide";
 
 type Me = { user: { id: string; email: string } | null; profile: Profile | null; missing: number[];
   config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" | "hold" | "direct";
@@ -54,8 +57,8 @@ export function JoinWizard() {
 
   const load = useCallback(async (preferred?: number) => {
     const r: Me = await (await fetch("/api/me", { cache: "no-store" })).json();
-    // Sellers don't need a bidding deposit
-    if (params.get("seller")) r.missing = (r.missing || []).filter((n: number) => n !== 4);
+    // Sellers don't need a bidding deposit (on the marketplace they authenticate like everyone else)
+    if (params.get("seller") && (r.profile?.pay_mode ?? r.config.payMode) !== "direct") r.missing = (r.missing || []).filter((n: number) => n !== 4);
     setMe(r);
     const asked = preferred || Number(params.get("step")) || 0;
     const steps = joinSteps(r.profile?.pay_mode ?? r.config.payMode);
@@ -228,7 +231,7 @@ export function JoinWizard() {
   } else if (step === 2) {
     form = (
       <form onSubmit={submitDetails} noValidate>
-        <H t="Your details." sub="Use your legal name and date of birth. They must match your ID." />
+        <H t="Your details." sub={p?.pay_mode === "direct" ? "Use your real name. When you buy or sell, the other member gets your name and mobile so you can arrange payment and pickup." : "Use your legal name and date of birth. They must match your ID."} />
         <div className="row2"><Field id="first_name" label="First name" autoComplete="given-name" defaultValue={p?.first_name || ""} error={errors.first_name} /><Field id="last_name" label="Last name" autoComplete="family-name" defaultValue={p?.last_name || ""} error={errors.last_name} /></div>
         <div className="row2"><Field id="dob" label="Date of birth" type="date" autoComplete="bday" defaultValue={p?.dob || ""} error={errors.dob} /><Field id="mobile" label="Mobile" type="tel" autoComplete="tel" placeholder="04xx xxx xxx" defaultValue={p?.mobile || ""} error={errors.mobile} /></div>
         <Field id="street" label="Street address" autoComplete="street-address" defaultValue={p?.street || ""} error={errors.street} />
@@ -254,6 +257,17 @@ export function JoinWizard() {
         <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>Verify mobile</button>
         <button type="button" className="linkbtn" style={{ alignSelf: "center" }} onClick={() => sendCode()}>{sent ? "Resend code" : "Send code"}</button>
       </form>
+    );
+  } else if (step === 4 && p?.pay_mode === "direct") {
+    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way Trade Me authenticates
+    form = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "min(560px,100%)" }} data-testid="join-topup">
+        <H t="Get authenticated." sub="Top up your Tyrebiter balance with $10 or more. It's how we know every bidder and seller is real, and the money stays yours to spend on listing fees, or take back." />
+        <ul className="authlist">{AUTH_UNLOCKS.map((u) => <li key={u}>{u}</li>)}</ul>
+        <TopUp bank={me.config.bank ?? null} back={`/join?step=4${next ? `&next=${encodeURIComponent(next)}` : ""}`} compact
+          onDone={(r) => { if (r.paid) void advance(); }} />
+        <button type="button" className="linkbtn" style={{ alignSelf: "center", color: "var(--muted)" }} onClick={finish}>Do it later: {AUTH_FREE.charAt(0).toLowerCase()}{AUTH_FREE.slice(1)}</button>
+      </div>
     );
   } else if (step === 4 && p?.pay_mode === "deposit") {
     const dep = p?.deposit;
@@ -346,7 +360,7 @@ export function JoinWizard() {
   } else {
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <H t="You're ready to bid." sub={p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode === "hold" ? "Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 3 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
+        <H t="You're ready to bid." sub={p?.pay_mode === "direct" ? "Your mobile is checked and you're authenticated. Bid, buy, ask questions and list anything with tyres." : p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode === "hold" ? "Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 3 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
         <button className="btn btn-blue" onClick={finish}>Continue</button>
       </div>
     );
@@ -355,7 +369,9 @@ export function JoinWizard() {
   return (
     <div className="wrap">
       <div className="join">
-        <AuthSide heading={<>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)} cardStep={(p?.pay_mode ?? me?.config.payMode) === "hold"} />
+        <AuthSide heading={<>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)}
+          cardStep={(p?.pay_mode ?? me?.config.payMode) === "hold"} topupStep={(p?.pay_mode ?? me?.config.payMode) === "direct"}
+          {...((p?.pay_mode ?? me?.config.payMode) === "direct" ? { perks: MARKET_PERKS, note: "Joining is free. Browsing, your watchlist and saved searches cost nothing." } : {})} />
         <div className="formwrap">{form}</div>
       </div>
     </div>

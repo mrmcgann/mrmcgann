@@ -41,7 +41,7 @@ export default async function SellerAgreementPage({ params }: { params: Promise<
   if (!v) return <Shell noun={noun} market={market}><div className="notice bad">This link isn&apos;t valid or has expired. Call us on {env.phone} and we&apos;ll send a new one.</div></Shell>;
   if (v.seller_id && v.seller_id !== user?.id) return <Shell noun={noun} market={market}><div className="notice bad">This listing is already linked to another account. If that&apos;s not right, call us on {env.phone}.</div></Shell>;
   if (market && v.signed && v.seller_id === user?.id) {
-    const [{ data: paid }, picker] = await Promise.all([supabaseAdmin().rpc("listing_fee_ok", { p_lot: v.lot_id }), planPickerProps(v.lot_id, settings.selling)]);
+    const [{ data: paid }, picker] = await Promise.all([supabaseAdmin().rpc("listing_fee_ok", { p_lot: v.lot_id }), planPickerProps(v.lot_id, settings.selling, profile)]);
     return <Shell title={v.title} noun={noun} market>
       <div className="notice ok" data-testid="agreement-signed">You&apos;ve confirmed your listing and accepted the seller terms.{paid ? " Your listing is paid for: we'll check the details and let you know when it goes live. You can still change how long it runs from your seller dashboard." : ""}</div>
       {!paid && picker && <div className="soft"><b>Last step: how it runs, and paying to list.</b><span className="muted">Choose how long your auction runs, when it closes and how it&apos;s shown, then pay by card on Stripe&apos;s secure page. Nothing comes off the price when it sells. If we don&apos;t publish it, we refund what you paid.</span><ListingPlanPicker {...picker} /></div>}

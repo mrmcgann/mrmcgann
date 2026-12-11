@@ -1,12 +1,16 @@
 import { currentUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { json, fail } from "@/lib/api";
+import { json, fail, friendly } from "@/lib/api";
 import { allow } from "@/lib/ratelimit";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { kickOutbox } from "@/lib/notify";
+import { getSettingsCached } from "@/lib/cache";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 
-// "Ask a question": goes to Tyrebiter (who checks with the seller), never straight to the seller.
+// "Ask a question". On the marketplace (migration 51) it goes to the seller, the Trade Me way: authenticated members
+// ask, the seller answers, the answer is public. In the agent model it goes to Tyrebiter, who checks with the seller.
 export async function POST(req: Request) {
   const { lotId, question } = await req.json().catch(() => ({}));
   const db = await supabaseServer();
@@ -15,6 +19,13 @@ export async function POST(req: Request) {
   const q = String(question || "").trim().slice(0, 600);
   if (q.length < 8) return fail("Please write a little more.");
   if (!(await allow(`question:${user.id}`, 10, 3600))) return fail("You've asked a lot of questions in the last hour. Please try again later.", 429);
+  const settings = await getSettingsCached();
+  if (isMarketplace(settings.selling as SellingSettings)) {
+    const { error } = await db.rpc("ask_question", { p_lot: Number(lotId), p_question: q });
+    if (error) return fail(friendly(error.message), /not_authenticated/.test(error.message) ? 403 : 400);
+    kickOutbox();
+    return json({ ok: true, toSeller: true });
+  }
   const admin = supabaseAdmin();
   const { data: lot } = await admin.from("lots").select("title, status").eq("id", Number(lotId)).maybeSingle();
   if (!lot || lot.status === "draft") return fail("We couldn't find that vehicle.", 404);

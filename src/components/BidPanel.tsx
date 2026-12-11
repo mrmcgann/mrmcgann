@@ -31,6 +31,9 @@ type Hist = { amount: number; created_at: string; bidder_tag: string; bidder_mas
 const STEP_NAMES: Record<number, string> = { 2: "Your details", 3: "Verify mobile", 4: "Bidding deposit (refundable)", 5: "Verify your ID" };
 // step 4 in the card-hold mode (migration 40)
 const STEP_NAMES_HOLD: Record<number, string> = { ...STEP_NAMES, 4: "Add a credit or debit card" };
+// the marketplace (migration 50): authenticated by a top-up
+const STEP_NAMES_MARKET: Record<number, string> = { ...STEP_NAMES, 4: "Get authenticated: top up your balance with $10 or more" };
+const stepNames = (f: Fees) => (payMode(f) === "direct" ? STEP_NAMES_MARKET : payMode(f) === "hold" ? STEP_NAMES_HOLD : STEP_NAMES);
 const pick = (x: Partial<Live>): Partial<Live> => {
   const o: Partial<Live> = {};
   for (const k of ["status", "current_bid", "bid_count", "ends_at", "reserve_met", "reserve_near", "leader_id", "decision_by", "winner_id", "sold_price", "sold_via", "buy_now_price", "live_state"] as const) {
@@ -390,11 +393,12 @@ export function BidPanel(props: {
         {body}
         <WatchButton lotId={lot.id} initial={props.watched} title={lot.title} variant="button" />
         {gate && (
-          <Modal title="Finish verifying to bid." onClose={() => setGate(false)}>
-            <p className="muted" style={{ fontSize: 17 }}>{payMode(fees) === "deposit" ? "Every buyer verifies their mobile and ID once and adds a refundable bidding deposit (by PayID or bank transfer, never a card). It keeps every auction genuine."
+          <Modal title={payMode(fees) === "direct" ? "Get authenticated to bid." : "Finish verifying to bid."} onClose={() => setGate(false)}>
+            <p className="muted" style={{ fontSize: 17 }}>{payMode(fees) === "direct" ? "Every member checks their mobile once and gets authenticated by topping up their Tyrebiter balance with $10 or more. It's how we know every bidder is real. The money stays yours to spend on listing fees, or take back."
+              : payMode(fees) === "deposit" ? "Every buyer verifies their mobile and ID once and adds a refundable bidding deposit (by PayID or bank transfer, never a card). It keeps every auction genuine."
               : payMode(fees) === "hold" ? `Every buyer verifies their mobile and photo ID once and adds a credit or debit card. Nothing is charged: if you win, we hold ${money(fees.hold_amount ?? 1000)} on it until your payment clears. It keeps every auction genuine.`
               : "Every buyer verifies their mobile and ID once. It's free, there's no deposit, and it keeps every auction genuine."}</p>
-            <ul style={{ margin: 0, paddingLeft: 20, fontWeight: 600 }}>{missing.map((n) => <li key={n}>{(payMode(fees) === "hold" ? STEP_NAMES_HOLD : STEP_NAMES)[n]}</li>)}</ul>
+            <ul style={{ margin: 0, paddingLeft: 20, fontWeight: 600 }}>{missing.map((n) => <li key={n}>{stepNames(fees)[n]}</li>)}</ul>
             <Link className="btn btn-blue" href={`/join?step=${missing[0]}&next=/lot/${lot.id}`}>Continue</Link>
             <button className="btn btn-soft" onClick={() => setGate(false)}>Not now</button>
           </Modal>

@@ -16,7 +16,12 @@ export const STORE_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"
 export const STORE_COLOURS: [string, string][] = [["#1D1D1F", "Charcoal"], ["#2F5BFF", "Blue"], ["#0B6E4F", "Green"], ["#B42318", "Red"], ["#C2410C", "Orange"],
   ["#7A42E0", "Purple"], ["#0E7490", "Teal"], ["#854D0E", "Brown"], ["#FFC93C", "Yellow"], ["#3DDC97", "Mint"]];
 
-export const storePrice = (selling: { store_price?: unknown } | null | undefined) => (Number(selling?.store_price) > 0 ? Number(selling?.store_price) : 199);
+/** A store by the month and its one-off setup, GST included: Trade Me's NZ$79 and NZ$399 (before GST) in Australian
+ *  dollars, $65 and $327 before GST (migration 50). */
+export const storePrice = (selling: { store_price?: unknown } | null | undefined) => (Number(selling?.store_price) > 0 ? Number(selling?.store_price) : 71.5);
+export const storeSetup = (selling: { store_setup?: unknown } | null | undefined) => (Number(selling?.store_setup) >= 0 && selling?.store_setup != null && selling?.store_setup !== "" ? Number(selling?.store_setup) : 359.7);
+const aud = (n: number) => `$${n.toLocaleString("en-AU", { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const exGst = (n: number) => Math.round((n / 1.1) * 100) / 100;
 
 /** What a store gives a business, as the store page sets it out. Never a number of views or sales. */
 export const STORE_PERKS: string[] = [
@@ -25,8 +30,8 @@ export const STORE_PERKS: string[] = [
   "Your phone number, website and where you are, for buyers who want to deal with a business",
   "Your motor dealer licence shown, once we've checked it on your state's register",
 ];
-export const STORE_PAY_LINE = (price: number) =>
-  `$${price.toLocaleString("en-AU")} a month including GST, by card. Cancel any time: your store stays up until the end of the month you've paid for. Each listing still pays its own listing fee.`;
+export const STORE_PAY_LINE = (price: number, setup = 0) =>
+  `${aud(exGst(price))} + GST a month (${aud(price)})${setup > 0 ? `, and ${aud(exGst(setup))} + GST (${aud(setup)}) once to set it up` : ""}, by card. Cancel any time: your store stays up until the end of the month you've paid for. Each listing still pays its own listing fee.`;
 
 /** White or dark text on a brand colour (WCAG relative luminance). */
 export function textOn(hex: string | null | undefined): "#FFFFFF" | "#1D1D1F" {

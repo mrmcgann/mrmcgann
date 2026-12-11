@@ -32,6 +32,8 @@ export function missingSteps(p: Profile | null): number[] {
   const m: number[] = [];
   if (!p.details_done) m.push(2);
   if (!p.mobile_verified) m.push(3);
+  // the marketplace (migration 50): authenticated by a top-up of at least $10, no photo ID (step 4)
+  if (p.pay_mode === "direct") { if (!p.authenticated) m.push(4); return m; }
   // ID before the deposit: we check who you are before we take your money (and the ID check is instant; a transfer isn't).
   if (p.id_status !== "verified") m.push(5);
   // step 4: the bidding deposit has arrived (or, the old way, a card is on file)

@@ -87,6 +87,5 @@ export function balanceError(message: string | null | undefined, s?: BalanceSett
   if (/withdrawal_over/.test(m)) return `Your balance is ${cents(Math.max(n(/withdrawal_over:(-?[\d.]+)/) || 0, 0))}, so you can't withdraw more than that.`;
   if (/withdrawal_open/.test(m)) return "You already have a withdrawal on its way. Wait for it, or cancel it first.";
   if (/withdrawal_closed/.test(m)) return "That withdrawal has already been paid or cancelled.";
-  if (/account_suspended/.test(m)) return "Your account is suspended. Contact us.";
   return null;
 }

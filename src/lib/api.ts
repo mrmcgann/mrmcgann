@@ -4,6 +4,7 @@ import { transportError } from "@/lib/transport";
 import { liveError } from "@/lib/live";
 import { creatorError } from "@/lib/creators";
 import { adError } from "@/lib/ads";
+import { balanceError } from "@/lib/balance";
 import "server-only";
 import { NextResponse } from "next/server";
 import { money } from "@/lib/format";
@@ -28,8 +29,17 @@ export function friendly(message: string | undefined) {
   if (creator) return creator;
   const ad = adError(m);
   if (ad) return ad;
+  const balance = balanceError(m);
+  if (balance) return balance;
+  if (m.includes("own_listing")) return "That's your own listing.";
+  if (m.includes("question_short")) return "Please write a little more.";
+  if (m.includes("question_busy")) return "You've asked a lot of questions in the last hour. Try again later.";
+  if (m.includes("question_answered")) return "That question has already been answered.";
+  if (m.includes("question_not_found") || m.includes("question_hidden")) return "We couldn't find that question.";
+  if (m.includes("answer_short")) return "Write an answer first.";
+  if (m.includes("no_contact_details:")) { const x = m.split("no_contact_details:")[1]?.split("\n")[0] || ""; return x ? `${x.charAt(0).toUpperCase()}${x.slice(1)}.` : "Leave out phone numbers, emails and websites."; }
   if (m.includes("account_suspended")) return "Your account can't bid at the moment. If you think that's a mistake, call us.";
-  if (m.includes("not_verified")) return "Finish setting up your account (your details, mobile and ID) before you bid.";
+  if (m.includes("not_verified")) return "Finish setting up your account (your details and mobile number) before you bid.";
   const short = depositShort(m);
   if (short) return short.have > 0
     ? `To bid this much you need ${money(short.need)} of bidding deposit free. You have ${money(short.have)} free, so add ${money(short.need - short.have)}.`

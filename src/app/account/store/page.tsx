@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getSettingsCached } from "@/lib/cache";
 import { AccountNav } from "@/app/account/AccountNav";
-import { STORE_PAY_LINE, STORE_PERKS, storePrice, type StoreForm } from "@/lib/stores";
+import { STORE_PAY_LINE, STORE_PERKS, storePrice, storeSetup, type StoreForm } from "@/lib/stores";
 import { formatAbn } from "@/lib/abn";
 import { dateLong, money } from "@/lib/format";
 import { StoreEditor } from "./StoreEditor";
@@ -21,6 +21,7 @@ export default async function YourStore({ searchParams }: { searchParams: Promis
   const p = profile as typeof profile & { company_name?: string | null; abn?: string | null };
   const settings = await getSettingsCached();
   const price = storePrice(settings.selling as { store_price?: unknown });
+  const setup = storeSetup(settings.selling as { store_setup?: unknown });
   const { data: st } = await supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle();
   const [{ data: pv }, { data: pays }] = st
     ? await Promise.all([supabase.from("store_private").select("dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note").eq("store_id", st.id).maybeSingle(),
@@ -36,7 +37,7 @@ export default async function YourStore({ searchParams }: { searchParams: Promis
         <h1 className="d2">Your store.</h1>
         <p className="lede" style={{ margin: 0 }}>A branded page for your business on Tyrebiter, with every listing you have live in one place.</p>
         <ul style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>{STORE_PERKS.map((x) => <li key={x}>{x}</li>)}</ul>
-        <p className="muted" style={{ margin: 0 }}>{STORE_PAY_LINE(price)}</p>
+        <p className="muted" style={{ margin: 0 }}>{STORE_PAY_LINE(price, setup)}</p>
         {!business ? (
           <div className="notice" data-testid="store-needs-business">A store is for a business. {profile.id_status !== "verified" ? <>First <Link className="blue" href="/join?step=5&next=/account/store">verify your ID</Link>, then add</> : "Add"} your business name and ABN under Account settings on <Link className="blue" href="/account">your account page</Link>, then come back here.</div>
         ) : <>

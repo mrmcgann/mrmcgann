@@ -7,7 +7,7 @@
 import { fillLegal } from "./legal.ts";
 import { listingFee, privateLimit, type SellingSettings } from "../lib/marketplace.ts";
 import { extrasText, freeRelistDays, packagePrice, pricesText } from "../lib/listingPlans.ts";
-import { storePrice } from "../lib/stores.ts";
+import { storePrice, storeSetup } from "../lib/stores.ts";
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
 export type Doc = [string, string, string[]][];
@@ -43,7 +43,7 @@ export const MARKET_TERMS: Doc = [
   ["m-fees", "5. Prices and fees", [
     "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
     "Sellers pay to list, before a listing goes live, from {{LISTING_FROM}} including GST: the seller terms set out the packages and extras. Nothing comes off the price when it sells. If we don’t publish a listing, we refund what was paid for it. A listing that doesn’t sell goes up again free within {{FREE_RELIST_DAYS}} days of first going live, and so does one whose sale falls through for a reason we accept (section 7).",
-    "A business can pay by the month for a store page ({{STORE_PRICE}} a month, including GST): section 13.",
+    "A business can pay by the month for a store page ({{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST): section 13.",
     "Our mobile mechanic is a separate service a member can book and pay for ({{MECHANIC_FEE}}, including GST): section 9.",
   ]],
   ["m-pay", "6. Paying the seller and collecting the vehicle", [
@@ -131,7 +131,7 @@ export const MARKET_SELLER_TERMS: Doc = [
     "After a sale your buyer can leave you feedback, and you can leave them feedback, under the marketplace terms (section 12): about the trade, honest, and free of personal details. You can reply once to feedback about you, and report it if it breaks the rules.",
   ]],
   ["s-store", "11. Stores (for businesses)", [
-    "A business can have a store page for {{STORE_PRICE}} a month, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
+    "A business can have a store page for {{STORE_PRICE}} a month and a one-off setup fee of {{STORE_SETUP}}, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
     "What you put in your store (your name, logo, banner, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
     "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
   ]],
@@ -170,7 +170,7 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
   ]],
   ["h-stores", "Stores", [
     ["What's a store?", "A business's own page on Tyrebiter, with its name, logo and colours, its contact details and every listing it has live. Buying from a store works the same: you bid or buy on the listing, and pay the business directly."],
-    ["How much is a store?", "{{STORE_PRICE}} a month including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account."],
+    ["How much is a store?", "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account."],
     ["Can a licensed dealer have a store?", "Yes. You meet your dealer duties on each sale (warranty, cooling-off and notices where your state requires them), and we show your licence once we've checked it on your state's register."],
   ]],
   ["h-safety", "Staying safe", [
@@ -195,6 +195,8 @@ export const MARKET_PRIVACY: [string, string][] = [
 ];
 
 /** fillLegal, plus the marketplace's own values: the listing fee and the private seller limit. */
+const money2 = (n: number) => `$${n.toLocaleString("en-AU", { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
 export function marketLegal<T>(content: T, settings: Settings, opts: { text?: boolean } = {}): T {
   const filled = fillLegal(content, settings as Parameters<typeof fillLegal>[1], opts);
   const sel = settings.selling as SellingSettings;
@@ -206,7 +208,8 @@ export function marketLegal<T>(content: T, settings: Settings, opts: { text?: bo
     LISTING_PRICES: pricesText(prices),
     LISTING_EXTRAS: extrasText(prices),
     FREE_RELIST_DAYS: String(freeRelistDays(prices)),
-    STORE_PRICE: `$${storePrice(sel as { store_price?: unknown }).toLocaleString("en-AU")}`,
+    STORE_PRICE: money2(storePrice(sel as { store_price?: unknown })),
+    STORE_SETUP: money2(storeSetup(sel as { store_setup?: unknown })),
   };
-  return JSON.parse(JSON.stringify(filled).replace(/\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE)\}\}/g, (_m, k: string) => values[k]));
+  return JSON.parse(JSON.stringify(filled).replace(/\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP)\}\}/g, (_m, k: string) => values[k]));
 }

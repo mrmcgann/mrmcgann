@@ -324,7 +324,9 @@ export async function storeInvoicePdf(paymentId: number): Promise<{ bytes: Uint8
   const right = ["Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null, p.period_start && p.period_end ? `${day(p.period_start)} to ${day(p.period_end)}` : null].filter(Boolean) as string[];
   for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
   s.line(14); s.rule();
-  s.row("Store page: one month", aud(amount));
+  const setup = Number(p.setup) || 0;
+  if (setup > 0) s.row("Store setup (once)", aud(setup));
+  s.row("Store page: one month", aud(amount - setup));
   s.rule();
   s.row("Total (AUD, includes GST)", aud(amount), { bold: true });
   s.row("GST included", aud(gst));

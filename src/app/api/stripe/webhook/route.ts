@@ -3,6 +3,8 @@ import { syncIdentity } from "@/lib/identity";
 import { markInvoicePaid } from "@/lib/charges";
 import { recordListingFee, planFromMeta } from "@/lib/listingFees";
 import { recordStoreInvoice, storeSubscriptionEnded } from "@/lib/storesServer";
+import { recordTopup } from "@/lib/balanceServer";
+import { kickOutbox } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { mark } from "@/lib/health";
 
@@ -41,6 +43,12 @@ export async function POST(req: Request) {
       if (pi.metadata?.kind === "listing_fee" && pi.metadata.lot_id && pi.metadata.seller_id) {
         const amount = (event.data.object as { amount_received?: number }).amount_received || 0;
         await recordListingFee(Number(pi.metadata.lot_id), pi.metadata.seller_id, amount / 100, pi.id, planFromMeta(pi.metadata.plan));
+      }
+      // a top-up to the Tyrebiter balance (migration 50): recorded once, whether this or the member's return comes first
+      if (pi.metadata?.kind === "topup" && pi.metadata.topup_id) {
+        const amount = (event.data.object as { amount_received?: number }).amount_received || 0;
+        await recordTopup(Number(pi.metadata.topup_id), pi.id, amount / 100);
+        kickOutbox();
       }
       break;
     }

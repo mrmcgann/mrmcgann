@@ -323,7 +323,7 @@ export function LotView({ bundle, fees, similar, history, partners = [], finance
               <h2 className="d3" style={{ fontSize: 40 }}>Questions.</h2>
               {questions.length === 0 && <p className="muted">No public questions yet.</p>}
               {questions.map((q, i) => <div className="qa" key={i}><b>Q. {q.question}</b><span>A. {q.answer}</span></div>)}
-              <LotQuestions lotId={lot.id} open={questionsOpen && !preview} />
+              <LotQuestions lotId={lot.id} open={questionsOpen && !preview} market={isMarketLot(lot)} />
             </div>
             {/* the truck page's ad spot: under the listing, in the main column, well away from the bid box */}
             {!preview && <AdSlot spot="lot" />}
