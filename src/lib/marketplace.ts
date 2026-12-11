@@ -6,7 +6,8 @@ import { money, dateLong } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
-export const MARKET_CATEGORIES = ["cars", "utes", "vans", "trucks", "buses", "motorbikes", "caravans", "trailers", "boats", "machinery"];
+// Trade Me Motors' categories, in its order (word for word with selling_categories() in the marketplace, migration 50)
+export const MARKET_CATEGORIES = ["aircraft", "boats", "buses", "car-parts", "car-stereos", "caravans", "cars", "horse-floats", "motorbikes", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
 export const MARKET_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
 /** platform_fees() in the database: nothing added to any price, and the buyer pays the seller. */
 export const MARKET_FEES = { premium_rate: 0, premium_rate_high: 0, premium_tier: 0, premium_min: 0, admin_fee: 0, admin_gst: false, transport: 0,

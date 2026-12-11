@@ -11,7 +11,7 @@ export type PackageKey = "basic" | "standard" | "premium";
 export type ExtraKey = "subtitle" | "highlight" | "feature";
 export interface ListingPlan { package: PackageKey; extras: ExtraKey[] }
 export interface PlanChoice extends ListingPlan { run_days?: number | null; end_hour?: number | null; subtitle?: string | null }
-type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown } | null | undefined;
+type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown } | null | undefined;
 
 export const PACKAGE_KEYS: PackageKey[] = ["basic", "standard", "premium"];
 export const EXTRA_KEYS: ExtraKey[] = ["subtitle", "highlight", "feature"];
@@ -36,6 +36,20 @@ export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: [
 const DEFAULT_BANDS = [5000, 20000];
 const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
 const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
+// Car parts and car stereos (migration 50): free to list, promotions at Trade Me's general-item prices in Australian
+// dollars (Gallery NZ$0.99, Feature Combo NZ$3.95, Subtitle NZ$0.55, Feature NZ$3.45 at about A$0.82 each)
+export const PARTS_BAND = 3;
+const DEFAULT_PARTS_CATEGORIES = ["car-parts", "car-stereos"];
+const DEFAULT_PARTS_PRICES: Record<PackageKey, number> = { basic: 0, standard: 0.81, premium: 3.24 };
+const DEFAULT_PARTS_EXTRAS: Record<ExtraKey, number> = { subtitle: 0.45, highlight: 0.81, feature: 2.83 };
+type PartsSettings = { categories?: unknown; packages?: Record<string, unknown>; extras?: Record<string, unknown> } | undefined;
+const partsOf = (s?: SellingPrices) => (s?.parts && typeof s.parts === "object" ? (s.parts as PartsSettings) : undefined);
+
+/** Car parts and car stereos are priced as parts (parts_categories()). */
+export function isParts(category: string | null | undefined, s?: SellingPrices): boolean {
+  const c = partsOf(s)?.categories;
+  return (Array.isArray(c) ? c.map(String) : DEFAULT_PARTS_CATEGORIES).includes(String(category || ""));
+}
 
 export const RUN_DAYS_MIN = 2;
 export const RUN_DAYS_MAX = 30;
@@ -52,6 +66,11 @@ export function bands(s: SellingPrices): [number, number] {
   return [num(b[0], DEFAULT_BANDS[0]), num(b[1], DEFAULT_BANDS[1])];
 }
 
+/** A listing's band: parts are band 3, anything else by its reserve or Buy Now price (listing_lot_band()). */
+export function lotBand(category: string | null | undefined, basis: number | null | undefined, s?: SellingPrices): number {
+  return isParts(category, s) ? PARTS_BAND : bandFor(basis, s);
+}
+
 /** The price band from the reserve (else the Buy Now price, else nothing): 0, 1 or 2 (listing_band()). */
 export function bandFor(basis: number | null | undefined, s?: SellingPrices): number {
   const [lo, hi] = bands(s);
@@ -62,18 +81,22 @@ export function bandFor(basis: number | null | undefined, s?: SellingPrices): nu
 /** "Under $5,000", "$5,000 to $19,999", "$20,000 and over". */
 export function bandLabel(band: number, s?: SellingPrices): string {
   const [lo, hi] = bands(s);
+  if (band === PARTS_BAND) return "Parts and accessories";
   return band >= 2 ? `${money(hi)} and over` : band === 1 ? `${money(lo)} to ${money(hi - 1)}` : `Under ${money(lo)}`;
 }
 
 /** A package's price in a band, GST included. */
 export function packagePrice(pkg: PackageKey, band: number, s?: SellingPrices): number {
+  if (band === PARTS_BAND) return num(partsOf(s)?.packages?.[pkg], DEFAULT_PARTS_PRICES[pkg]);
   const p = (s?.packages as Record<string, unknown[]> | undefined)?.[pkg];
   const b = Math.min(Math.max(Math.trunc(band) || 0, 0), 2);
   return num(Array.isArray(p) ? p[b] : undefined, DEFAULT_PRICES[pkg][b]);
 }
 
 /** An extra's price, GST included. */
-export const extraPrice = (e: ExtraKey, s?: SellingPrices) => num((s?.extras as Record<string, unknown> | undefined)?.[e], DEFAULT_EXTRAS[e]);
+export const extraPrice = (e: ExtraKey, s?: SellingPrices, band?: number) => (band === PARTS_BAND
+  ? num(partsOf(s)?.extras?.[e], DEFAULT_PARTS_EXTRAS[e])
+  : num((s?.extras as Record<string, unknown> | undefined)?.[e], DEFAULT_EXTRAS[e]));
 
 /** A plan, tidied: a known package, and only the extras it doesn't already include, once each, in order (listing_plan_clean()). */
 export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | undefined): ListingPlan {
@@ -86,7 +109,7 @@ export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | un
 /** What a plan costs in a band, GST included (listing_price()). */
 export function planPrice(plan: { package?: unknown; extras?: unknown }, band: number, s?: SellingPrices): number {
   const p = cleanPlan(plan);
-  return packagePrice(p.package, band, s) + p.extras.reduce((t, e) => t + extraPrice(e, s), 0);
+  return Math.round((packagePrice(p.package, band, s) + p.extras.reduce((t, e) => t + extraPrice(e, s, band), 0)) * 100) / 100;
 }
 
 /** Everything a plan gives: its package's own extras and the ones paid for. */

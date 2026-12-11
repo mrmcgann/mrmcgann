@@ -12,7 +12,7 @@ export const ZONE_LABEL: Record<string, string> = Object.fromEntries(ZONES);
 export const isZone = (z: unknown): z is Zone => typeof z === "string" && z in ZONE_LABEL;
 
 /** Categories drawn as a car seen from above (the others list the parts in words). */
-export const MAP_CATEGORIES = ["cars", "utes", "vans", "trucks"];
+export const MAP_CATEGORIES = ["cars", "specialist-cars", "wrecked-cars", "utes", "vans", "trucks"];
 export const hasDiagram = (category: string | null | undefined) => MAP_CATEGORIES.includes(String(category || "cars"));
 
 /** Body panels on a 200 × 400 top-down drawing (front at the top, so the car's left is on the left). Parts with no panel are listed under it. */

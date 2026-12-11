@@ -17,7 +17,7 @@ for (const f of fs.readdirSync(M + 'migrations').sort()) { await c.query(fs.read
 // at the end was written for the agent model (we sold for the owner), so they run with the switch on 'agent', which
 // leaves every agent setting as it was; the marketplace block switches it back and checks the new way.
 const MODEL_REAL = (await c.query(`select value->>'model' m, platform_mode() p from settings where key = 'selling'`)).rows[0];
-await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+await c.query(`update settings set value = value || '{"model": "agent", "require_checks": true}' where key = 'selling'`);
 // ...and under the agent model's terms (the marketplace's, migration 45, are restored in its block)
 const TERMS_REAL = (await c.query(`select value from settings where key = 'terms'`)).rows[0].value;
 await c.query(`update settings set value = value || '{"buyer_version": "2026-12-02", "seller_version": "2026-12-02"}' where key = 'terms'`);
@@ -3110,14 +3110,16 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('marketplace: the migration switches the marketplace on', MODEL_REAL.m === 'platform' && MODEL_REAL.p === true, JSON.stringify(MODEL_REAL));
   await c.query(`update settings set value = $1::jsonb where key = 'fees'`, [JSON.stringify(WEEKLY_REAL.f)]);
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
-  await c.query(`update settings set value = value || '{"model": "platform", "require_checks": true, "unregistered_only": true}' where key = 'selling'`);
+  await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
   ok('marketplace: new terms (7 December 2026), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-07' && TERMS_REAL.seller_version === '2026-12-07', JSON.stringify(TERMS_REAL));
-  { const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
+  { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
+    const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
   const M0 = r.rows?.[0] || {};
-  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and every kind of vehicle, $49 to list (whatever the agent settings say)',
-    M0.p === true && M0.lo === false && M0.u === false && M0.s?.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && M0.c?.length === 10 && M0.f === 49, JSON.stringify(r.rows || r.error));
+  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and the 13 categories Trade Me Motors sells, $49 to list (whatever the agent settings say)',
+    M0.p === true && M0.lo === false && M0.u === false && M0.s?.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT'
+    && M0.c?.join() === 'aircraft,boats,buses,car-parts,car-stereos,caravans,cars,horse-floats,motorbikes,specialist-cars,trailers,trucks,wrecked-cars' && M0.f === 49, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select pay_mode() pm`); ok('marketplace: the buyer pays the seller directly', r.rows?.[0]?.pm === 'direct', JSON.stringify(r.rows || r.error));
   r = await as('service', `select price_breakdown(30000) b`);
   ok('marketplace: no buyer fees: the price is what the buyer pays', Number(r.rows?.[0]?.b?.premium) === 0 && Number(r.rows[0].b.admin_fee) === 0 && Number(r.rows[0].b.total) === 30000, JSON.stringify(r.rows));
@@ -3132,12 +3134,17 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   for (const [k, first, last, mob] of [['PS', 'Pip', 'Private', '0477000001'], ['BS', 'Bea', 'Business', '0477000002'], ['B1', 'Bo', 'Buyer', '0477000003'], ['B2', 'Bel', 'Bidder', '0477000004']]) {
     await c.query(`update profiles set details_done=true, first_name=$2, last_name=$3, mobile=$4, mobile_verified=true, id_status='verified', terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, last, mob]);
   }
-  r = await as('service', `select can_bid('${U.B1}') b`); ok('marketplace: a verified mobile and ID is all it takes to bid (no card, no deposit)', r.rows?.[0]?.b === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select can_bid('${U.B1}') b`); ok("marketplace: a checked mobile isn't enough to bid: members are authenticated by a top-up (migration 50)", r.rows?.[0]?.b === false, JSON.stringify(r.rows || r.error));
+  for (const k of ['PS', 'BS', 'B1', 'B2']) {
+    const t0 = await as(k, `select topup_start(10, 'card') t`);
+    await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_${k}')`);
+  }
+  r = await as('service', `select can_bid('${U.B1}') b`); ok('marketplace: authenticated by a $10 top-up, they can bid (no photo ID, no card on file, no deposit)', r.rows?.[0]?.b === true, JSON.stringify(r.rows || r.error));
   const mkp = async (seller, o = {}) => {
     const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
     await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
         vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, sale_id, odometer, buy_now_price, gst_status)
-      values (${id}, 'draft', '2016 Toyota Hilux SR', 'utes', 'ute', 2016, 'Toyota', 'Hilux', '${o.state || 'QLD'}', 'Rocklea', '4106', ${o.start ?? 1000}, now() + interval '30 days', 'unregistered', 'auction', '${seller}',
+      values (${id}, 'draft', '2016 Toyota Hilux SR', 'cars', 'ute', 2016, 'Toyota', 'Hilux', '${o.state || 'QLD'}', 'Rocklea', '4106', ${o.start ?? 1000}, now() + interval '30 days', 'unregistered', 'auction', '${seller}',
         'MR0FB3CD000${String(id).padStart(6, '0')}', now(), 'none', 'drives', false, listing_check_keys(), ${o.sale ?? 'null'}, 180000, ${o.buyNow ?? 'null'}, '${o.gst || 'private'}')`);
     await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address, pickup_notes) values (${id}, ${o.reserve ?? 'null'}, now(), '1 Sample Street, Rocklea QLD 4106', 'Ring on arrival')`);
     if (o.agree !== false) await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${seller}', 'test', 'Seller', '{}', '{}')`);
@@ -3231,9 +3238,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select package, promo_rank, card_subtitle, lot_media_max(id) m from lots where id = ${P2}`);
   ok('marketplace: now Standard: above Basic in search, a subtitle, 20 photos and videos', r.rows?.[0]?.package === 'standard' && r.rows[0].promo_rank === 1 && r.rows[0].card_subtitle && r.rows[0].m === 20, JSON.stringify(r.rows));
   r = await as('service', `select record_listing_fee(${P2}, '${U.PS}', 20, 'pi_mk_up2', '{"package":"basic"}') id`); ok('marketplace: a live listing is never moved down', r.error?.includes('already_paid'), r.error);
-  r = await as('anon', `select id from search_lots('{"cat":"utes"}'::jsonb, 50, 0)`); const order = (r.rows || []).map((x) => Number(x.id));
+  r = await as('anon', `select id from search_lots('{"cat":"cars","type":"ute"}'::jsonb, 50, 0)`); const order = (r.rows || []).map((x) => Number(x.id));
   ok('marketplace: Featured first: Premium, then Standard, then the rest', order[0] === P9 && order[1] === P2 && order.indexOf(P1) > 1, JSON.stringify(order));
-  r = await as('anon', `select id from search_lots('{"cat":"utes","sort":"ending"}'::jsonb, 50, 0)`); const ending = (r.rows || []).map((x) => Number(x.id));
+  r = await as('anon', `select id from search_lots('{"cat":"cars","type":"ute","sort":"ending"}'::jsonb, 50, 0)`); const ending = (r.rows || []).map((x) => Number(x.id));
   ok('marketplace: "Closing soonest" goes by the close alone', ending.indexOf(P7) >= 0 && ending.indexOf(P7) < ending.indexOf(P9) && ending.indexOf(P1) < ending.indexOf(P9), JSON.stringify(ending));
 
   // sold: a record between buyer and seller, paid to the seller directly
@@ -3395,9 +3402,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select l.status, l.relisted_from, l.sale_id, listing_fee_ok(l.id) paid, listing_paid_value(l.id)::int v from lots l where l.id = ${R3}`);
   ok('marketplace: the seller lists it again: a draft, free (within 90 days), in no auction event', r.rows?.[0]?.status === 'draft' && Number(r.rows[0].relisted_from) === P3
     && r.rows[0].sale_id === null && r.rows[0].paid === true && r.rows[0].v === 49, JSON.stringify(r.rows || r.error));
-  r = await pub(R3); ok('marketplace: staff check a relist again (a fresh PPSR search and the listing checks)', r.error?.includes('PPSR'), r.error);
-  await c.query(`update lots set ppsr_checked_at = now(), verified = listing_check_keys() where id = ${R3}`);
-  r = await pub(R3); ok('marketplace: a relist of the same vehicle doesn\'t count against the 3 a year', r.rows?.[0]?.status === 'live', r.error);
+  r = await pub(R3); ok('marketplace: a relist goes live straight away like any listing (no staff checks, migration 50), and doesn\'t count against the 3 a year', r.rows?.[0]?.status === 'live', r.error);
   r = await as('PS', `select seller_relist(${P1})`); ok('marketplace: a sold vehicle is not relisted', r.error?.includes('not_relistable'), r.error);
   r = await as('service', `select close_one_lot(${R3}) s`);
   await c.query(`update lots set published_at = now() - interval '100 days' where id = ${P3}`);
@@ -3426,6 +3431,117 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || '{"model": "platform"}' where key = 'selling'`);
 }
 
+// ---------- Tyrebiter the Trade Me way (migration 50): the balance, authentication by top-up, parts, listings live straight away ----------
+{
+  Object.assign(U, { T1: 'e5e5e5e5-0000-4000-8000-0000000000e5', T2: 'f6f6f6f6-0000-4000-8000-0000000000f6', T3: 'a7a7a7a7-0000-4000-8000-0000000000a7' });
+  await c.query(`insert into auth.users (id, email) values ('${U.T1}', 'tia@x.au'), ('${U.T2}', 'tom@x.au'), ('${U.T3}', 'tess@x.au')`);
+  for (const [k, first, mob] of [['T1', 'Tia', '0477000011'], ['T2', 'Tom', '0477000012'], ['T3', 'Tess', '0477000013']]) {
+    await c.query(`update profiles set details_done=true, first_name=$2, last_name='Trader', mobile=$3, mobile_verified=true, terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, mob]);
+  }
+  let r = await as('anon', `select topup_fee(10)::numeric a, topup_fee(39)::numeric b, topup_fee(100)::numeric c, topup_fee(1000)::numeric d, success_fee_for(450)::numeric e, success_fee_for(10000)::numeric f, success_fee_for(1)::numeric g`);
+  const F0 = r.rows?.[0] || {};
+  ok('balance: the top-up fee is 2.5%, at least $1 ($1 on $10 and $39, $2.50 on $100, $25 on $1,000)', Number(F0.a) === 1 && Number(F0.b) === 1 && Number(F0.c) === 2.5 && Number(F0.d) === 25, JSON.stringify(F0));
+  ok('parts: a 9.9% success fee ($44.55 on $450), at most $409, none on $1', Number(F0.e) === 44.55 && Number(F0.f) === 409 && Number(F0.g) === 0, JSON.stringify(F0));
+  r = await as('anon', `select value from settings where key = 'balance'`);
+  ok('balance: the fees are public settings ($10 minimum, $4.10 to withdraw)', Number(r.rows?.[0]?.value?.min_topup) === 10 && Number(r.rows[0].value.withdrawal_fee) === 4.1, JSON.stringify(r.rows || r.error));
+
+  // authentication: a top-up of at least $10
+  r = await as('service', `select can_bid('${U.T2}') b`); ok('authentication: a checked mobile alone can\'t bid', r.rows?.[0]?.b === false, JSON.stringify(r.rows));
+  r = await as('T2', `select place_bid(10432, 900)`); ok('authentication: bidding asks them to authenticate', r.error?.includes('not_authenticated'), r.error);
+  r = await as('T2', `select topup_start(9, 'card') t`); ok('balance: a top-up is at least $10', r.error?.includes('topup_min:10'), r.error);
+  r = await as('T2', `select topup_start(10, 'cash') t`); ok('balance: by card, PayID or bank transfer', r.error?.includes('bad_method'), r.error);
+  r = await as('T2', `select topup_start(10, 'card') t`); const TU1 = r.rows?.[0]?.t || {};
+  ok('balance: $10 plus the $1 fee is $11 to pay, with a reference', Number(TU1.amount) === 10 && Number(TU1.fee) === 1 && Number(TU1.total) === 11 && /^TU\d{7}$/.test(TU1.reference || ''), JSON.stringify(TU1));
+  r = await as('T2', `select record_topup(${TU1.id}, 'pi_self')`); ok('balance: only the server records a top-up', !!r.error, r.error);
+  r = await as('service', `select record_topup(${TU1.id}, 'pi_tu1') x`); const RT1 = r.rows?.[0]?.x || {};
+  ok('balance: recorded, $10 is on the balance and they are authenticated', Number(RT1.credited) === 10 && RT1.authenticated === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select record_topup(${TU1.id}, 'pi_tu1') x`); ok('balance: the same top-up counts once', r.rows?.[0]?.x?.already === true, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `select my_balance() b`); const MB = r.rows?.[0]?.b || {};
+  ok('balance: the member sees $10, their authentication and the entry', Number(MB.balance) === 10 && !!MB.authenticated_at && MB.entries?.length === 1 && MB.entries[0].kind === 'topup', JSON.stringify(MB));
+  r = await as('service', `select can_bid('${U.T2}') b`); ok('authentication: now they can bid (no photo ID)', r.rows?.[0]?.b === true, JSON.stringify(r.rows));
+  r = await as('T2', `update profiles set authenticated_at = null where id = '${U.T2}'`); ok('authentication: members can\'t change it themselves', r.error?.includes('protected_field'), r.error);
+  r = await as('T1', `select count(*)::int n from balance_entries where user_id = '${U.T2}'`); ok("balance: nobody sees another member's balance", r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `insert into balance_entries (user_id, kind, amount) values ('${U.T2}', 'adjustment', 1000)`); ok('balance: members can\'t write to it', !!r.error, r.error);
+
+  // a bank top-up, matched by our team
+  r = await as('T2', `select topup_start(50, 'bank') t`); const TU2 = r.rows?.[0]?.t || {};
+  ok('balance: $50 by bank transfer is $51.25 with the fee', Number(TU2.total) === 51.25, JSON.stringify(TU2));
+  r = await as('T2', `select admin_record_topup('${TU2.reference}', 51.25, 'NAB 123')`); ok('balance: only our team matches a bank payment', r.error?.includes('not_allowed'), r.error);
+  r = await as('ADM', `select admin_record_topup('${TU2.reference}', 30, 'NAB 123') x`); ok('balance: a different amount: the fee comes off what arrived', Number(r.rows?.[0]?.x?.credited) === 28.75, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select balance_of('${U.T2}')::numeric b`); ok('balance: $38.75 now', Number(r.rows?.[0]?.b) === 38.75, JSON.stringify(r.rows));
+
+  // withdrawals: Trade Me's NZ$5 fee in Australian dollars
+  r = await as('T2', `select request_withdrawal(5, 'Tom Trader', '062000', '12345678')`); ok('withdrawal: at least $10', r.error?.includes('withdrawal_min'), r.error);
+  r = await as('T2', `select request_withdrawal(1000, 'Tom Trader', '062000', '12345678')`); ok('withdrawal: not more than the balance', r.error?.includes('withdrawal_over'), r.error);
+  r = await as('T2', `select request_withdrawal(20, 'Tom Trader', '062-000', '1234 5678') w`); const W1 = r.rows?.[0]?.w || {};
+  ok('withdrawal: $20 out is $15.90 to the bank after the $4.10 fee', Number(W1.payout) === 15.9 && Number(W1.fee) === 4.1, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `select request_withdrawal(10, 'Tom Trader', '062000', '12345678')`); ok('withdrawal: one at a time', r.error?.includes('withdrawal_open'), r.error);
+  r = await as('T2', `select cancel_withdrawal(${W1.id})`); r = await as('service', `select balance_of('${U.T2}')::numeric b`);
+  ok('withdrawal: cancelled, the money is back', Number(r.rows?.[0]?.b) === 38.75, JSON.stringify(r.rows));
+  r = await as('T2', `select request_withdrawal(10, 'Tom Trader', '062000', '12345678') w`); const W2 = r.rows?.[0]?.w || {};
+  r = await as('T2', `select admin_withdrawal(${W2.id}, 'paid', 'NAB 999')`); ok('withdrawal: only our team marks it paid', r.error?.includes('not_allowed'), r.error);
+  r = await as('ADM', `select admin_withdrawal(${W2.id}, 'paid', '')`); ok('withdrawal: with the bank reference', r.error?.includes('bank_ref_needed'), r.error);
+  r = await as('ADM', `select admin_withdrawal(${W2.id}, 'paid', 'NAB 999')`); r = await as('service', `select status, paid_ref from balance_withdrawals where id = ${W2.id}`);
+  ok('withdrawal: paid', r.rows?.[0]?.status === 'paid' && r.rows[0].paid_ref === 'NAB 999', JSON.stringify(r.rows));
+  r = await as('ADM', `select balance_totals() t`); ok('balance: our team sees what is held and the fees', Number(r.rows?.[0]?.t?.held) > 0 && Number(r.rows[0].t.withdrawal_fees_30d) === 4.1, JSON.stringify(r.rows || r.error));
+
+  // listing: parts are free, paid for from the balance, live straight away
+  const mkt = async (seller, o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method, seller_id, buy_now_price, registration, year)
+      values (${id}, 'draft', '${o.title || 'Steel bull bar'}', '${o.cat || 'car-parts'}', ${o.kind ? `'${o.kind}'` : 'null'}, '${o.vt || 'part'}', 'Toyota', 'HiLux', 'NSW', 'Penrith', '2750', ${o.start ?? 300}, now() + interval '30 days', 'auction', '${seller}', ${o.buyNow ?? 'null'}, ${o.rego ? `'${o.rego}'` : 'null'}, ${o.year ?? 'null'})`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, seller_address) values (${id}, ${o.reserve ?? 'null'}, 'Sample address, Penrith NSW 2750')`);
+    if (o.agree !== false) await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${seller}', 'test', 'Seller', '{}', '{}')`);
+    return id;
+  };
+  const live = (id) => as('service', `update lots set status = 'live' where id = ${id} returning status`);
+  const K1 = await mkt(U.T1, { buyNow: 450 });
+  r = await as('T1', `select listing_quote(${K1}, '{"package":"basic"}') q`); let q = r.rows?.[0]?.q || {};
+  ok('parts: free to list (the parts band)', q.band === 3 && Number(q.price) === 0 && Number(q.due) === 0, JSON.stringify(q));
+  r = await as('T1', `select listing_quote(${K1}, '{"package":"premium"}') q`); q = r.rows?.[0]?.q || {};
+  ok("parts: promotions at Trade Me's general-item prices in Australian dollars (Premium $3.24)", Number(q.price) === 3.24, JSON.stringify(q));
+  r = await as('T1', `select pay_listing_from_balance(${K1}, '{"package":"basic"}') q`); ok('parts: the seller authenticates first', r.error?.includes('not_authenticated'), r.error);
+  r = await as('T1', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1')`);
+  r = await as('T1', `select pay_listing_from_balance(${K1}, '{"package":"basic"}') q`); ok('parts: nothing to pay, the listing is ready', !r.error && r.rows?.[0]?.q?.has_paid === true, JSON.stringify(r.rows || r.error));
+  r = await live(K1); ok('parts: it goes live straight away: no staff checks, no VIN, no PPSR', r.rows?.[0]?.status === 'live', r.error);
+
+  // a vehicle: the listing fee comes off the balance
+  const K2 = await mkt(U.T1, { title: '2018 Toyota HiLux SR5', cat: 'cars', kind: 'ute', vt: 'ute', start: 20000, reserve: 25000, rego: 'unregistered', year: 2018 });
+  r = await as('T1', `select pay_listing_from_balance(${K2}, '{"package":"basic"}') q`); ok('listing: $49 to list a $25,000 ute, and the balance has $10', r.error?.includes('balance_short:49:10'), r.error);
+  r = await as('T1', `select topup_start(50, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1b')`);
+  r = await as('T1', `select pay_listing_from_balance(${K2}, '{"package":"basic"}') q`); ok('listing: topped up, the fee is paid from the balance', !r.error && r.rows?.[0]?.q?.has_paid === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select balance_of('${U.T1}')::numeric b, (select amount from listing_fees where lot_id = ${K2} and status = 'paid')::numeric f, (select stripe_payment_intent from listing_fees where lot_id = ${K2}) i`);
+  ok('listing: $11 left, the $49 fee recorded against the balance', Number(r.rows?.[0]?.b) === 11 && Number(r.rows[0].f) === 49 && /^balance:/.test(r.rows[0].i || ''), JSON.stringify(r.rows));
+  r = await live(K2); ok('listing: live straight away', r.rows?.[0]?.status === 'live', r.error);
+
+  // the rules that stay
+  const K3 = await mkt(U.T3);
+  await as('service', `select record_listing_fee(${K3}, '${U.T3}', 0.01, 'pi_t3')`);
+  r = await live(K3); ok("publishing: an unauthenticated seller's listing doesn't go live", r.error?.includes("isn't authenticated"), r.error);
+  const K4 = await mkt(U.T1, { agree: false }); await as('T1', `select pay_listing_from_balance(${K4}, '{"package":"basic"}')`);
+  r = await live(K4); ok('publishing: the seller accepts the seller terms first', r.error?.includes('seller terms'), r.error);
+
+  // the success fee
+  r = await as('T2', `select buy_now(${K1}) x`); ok('parts: Buy Now by an authenticated member', !r.error, r.error);
+  r = await as('service', `select i.id, i.pay_method, (select amount from balance_entries where invoice_id = i.id and kind = 'success_fee')::numeric fee from invoices i where i.lot_id = ${K1}`);
+  const INV = r.rows?.[0] || {};
+  ok('parts: sold for $450, the $44.55 success fee comes off the seller\'s balance', INV.pay_method === 'direct' && Number(INV.fee) === -44.55, JSON.stringify(r.rows));
+  r = await as('service', `select balance_of('${U.T1}')::numeric b`); ok('parts: the seller is $33.55 in debt', Number(r.rows?.[0]?.b) === -33.55, JSON.stringify(r.rows));
+  const K5 = await mkt(U.T1); await as('T1', `select pay_listing_from_balance(${K5}, '{"package":"basic"}')`);
+  r = await live(K5); ok('publishing: a seller in debt tops up before listing again', r.error?.includes('in debt'), r.error);
+  await as('service', `update invoices set status = 'cancelled' where id = '${INV.id}'`);
+  r = await as('service', `select balance_of('${U.T1}')::numeric b, (select count(*) from balance_entries where invoice_id = '${INV.id}' and kind = 'refund')::int n`);
+  ok('parts: the sale fell through, the success fee comes back once', Number(r.rows?.[0]?.b) === 11 && r.rows[0].n === 1, JSON.stringify(r.rows));
+  await as('service', `update invoices set status = 'paid' where id = '${INV.id}'`); await as('service', `update invoices set status = 'cancelled' where id = '${INV.id}'`);
+  r = await as('service', `select count(*)::int n from balance_entries where invoice_id = '${INV.id}' and kind = 'refund'`); ok('parts: and only once', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
+
+  // certificates
+  r = await as('anon', `select roadworthy_needed('NSW', 2015, 'car-parts', null) a, roadworthy_needed('NSW', 2015, 'horse-floats', null) b, roadworthy_needed('NSW', 2015, 'trailers', null) c,
+    roadworthy_needed('QLD', 1978, 'aircraft', null) d, roadworthy_needed('QLD', 2009, 'specialist-cars', null) e, roadworthy_needed('QLD', 2009, 'cars', null) f`);
+  const C0 = r.rows?.[0] || {};
+  ok('certificates: none for parts or aircraft; a horse float is a trailer, a specialist car is a car', C0.a === null && C0.d === null && C0.b === C0.c && C0.e === C0.f && !!C0.f, JSON.stringify(C0));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
@@ -3443,20 +3559,22 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     to_char(l.ends_at at time zone state_tz(l.state), 'HH24:MI') local_close, (l.ends_at at time zone state_tz(l.state))::date close_day
     from lots l join lot_private p on p.lot_id = l.id where l.status = 'live' order by l.ends_at, l.id`);
   const lots = q.rows;
-  ok('seed: every sample vehicle is its own auction, closing on its own day at 7pm on its own clock, with a Buy Now price where the owner gave one', lots.length === 14
+  ok('seed: every sample listing is its own auction, closing on its own day at 7pm on its own clock, with a Buy Now price where the owner gave one', lots.length === 20
     && lots.every((x) => x.live_state === null && x.method === 'auction' && x.future && x.sale_id === null && x.sale_order === null && x.local_close === '19:00')
-    && new Set(lots.map((x) => String(x.close_day))).size >= 10 && lots.filter((x) => x.buy_now_price !== null).length === 1,
+    && new Set(lots.map((x) => String(x.close_day))).size >= 10 && lots.filter((x) => x.buy_now_price !== null).length === 4,
     JSON.stringify(lots.map((x) => [x.id, x.state, x.ends_at, x.local_close, x.sale_id, x.buy_now_price])));
   ok('seed: a few on Standard or Premium, or with an extra, so search shows how the packages look', lots.filter((x) => x.package === 'premium').length >= 1
     && lots.filter((x) => x.package === 'standard').length >= 1 && lots.some((x) => x.extras.length > 0) && lots.filter((x) => x.package === 'basic').length >= 7,
     JSON.stringify(lots.map((x) => [x.id, x.package, x.extras])));
   ok('seed: no auction estimates: owners set their own prices', lots.every((x) => x.lo === null && x.hi === null && x.basis === 0), JSON.stringify(lots.map((x) => [x.id, x.lo, x.hi, x.basis])));
   ok("seed: the seller's certificate where the state needs one to transfer the registration", lots.every((x) => (x.registration === 'registered' && x.cert) ? !!x.roadworthy_issued_on : x.roadworthy_issued_on === null), JSON.stringify(lots));
-  ok('seed: every kind of vehicle from all over Australia', new Set(lots.map((x) => x.category)).size >= 6 && new Set(lots.map((x) => x.state)).size >= 5,
+  ok("seed: something in every one of Trade Me Motors' categories except buses and trailers, from all over Australia",
+    ['aircraft','boats','car-parts','car-stereos','caravans','cars','horse-floats','motorbikes','specialist-cars','trucks','wrecked-cars'].every((k) => lots.some((x) => x.category === k))
+    && !lots.some((x) => ['utes','vans','machinery'].includes(x.category)) && new Set(lots.map((x) => x.state)).size >= 5,
     JSON.stringify(lots.map((x) => [x.id, x.category, x.state])));
   q = await sc.query(`select selling_states() s, selling_categories() c, mechanic_on() m, mechanic_fee()::int f, platform_mode() p, pay_mode() pm, listing_fee_amount()::int lf, live_only() lo, unregistered_only() u`);
   ok('seed: the marketplace as it launches: every state and kind of vehicle, buyers pay the seller, a $49 listing fee, our mobile mechanic on at $495',
-    q.rows[0].p === true && q.rows[0].s.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && q.rows[0].c.length === 10 && q.rows[0].pm === 'direct' && q.rows[0].lf === 49
+    q.rows[0].p === true && q.rows[0].s.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT' && q.rows[0].c.length === 13 && q.rows[0].pm === 'direct' && q.rows[0].lf === 49
     && q.rows[0].lo === false && q.rows[0].u === false && q.rows[0].m === true && q.rows[0].f === 495, JSON.stringify(q.rows));
   ok('seed: collected from the seller: no depot, no tow, viewing by appointment, the address on file', lots.every((x) => x.collect_from === 'seller' && x.depot_id === null
     && Number(x.transport_fee || 0) === 0 && Number(x.tow) === 0 && x.in_person_viewing === true && !!x.seller_address), JSON.stringify(lots.map((x) => [x.id, x.collect_from, x.depot_id, x.transport_fee, x.tow, x.in_person_viewing])));

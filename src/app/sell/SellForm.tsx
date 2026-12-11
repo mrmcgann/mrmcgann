@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES, CAT, makesFor, modelsFor, sellNoun, type CategoryKey } from "@/lib/vehicles";
+import { CATEGORIES, CAT, makesFor, modelsFor, sellNoun, type CategoryKey, sellingCategory } from "@/lib/vehicles";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useViewer } from "@/components/Viewer";
 import { useUnregisteredOnly } from "@/components/SiteSettings";
@@ -171,7 +171,7 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
     setFound({ id: data.id, vehicle: fv, sources: data.sources || [], complete: !!data.complete });
     setF((x) => ({
       ...x,
-      category: fv.category && CAT[fv.category as CategoryKey] && categories.includes(fv.category as CategoryKey) ? (fv.category as CategoryKey) : x.category,
+      category: sellingCategory(fv.category, categories) || x.category,
       year: fv.year ? String(fv.year) : x.year, make: fv.make || x.make, model: fv.model || x.model, variant: fv.variant || x.variant,
       transmission: fv.transmission && TRANSMISSIONS.some(([k]) => k === fv.transmission) ? fv.transmission : x.transmission,
       fuel: fv.fuel && FUELS.includes(fv.fuel) ? fv.fuel : x.fuel, colour: fv.colour || x.colour,

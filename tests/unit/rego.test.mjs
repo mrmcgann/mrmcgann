@@ -34,7 +34,7 @@ ok('public: no full VIN or engine number', !('vin' in pub) && !('engineNo' in pu
 ok('line', vehicleLine(v) === 'Dual cab ute · White · Diesel · Auto · 4WD', vehicleLine(v));
 
 // Search: registration filter, typed and cleaned
-ok('search: unregistered', parseQuery('unregistered ute').f.rego === 'unregistered' && parseQuery('unregistered ute').f.cat === 'utes', JSON.stringify(parseQuery('unregistered ute')));
+ok('search: unregistered', parseQuery('unregistered ute').f.rego === 'unregistered' && parseQuery('unregistered ute').f.cat === 'cars' && parseQuery('unregistered ute').f.type === 'ute', JSON.stringify(parseQuery('unregistered ute')));
 ok('search: no rego', parseQuery('hilux no rego').f.rego === 'unregistered', JSON.stringify(parseQuery('hilux no rego')));
 ok('search: registered', parseQuery('registered hilux').f.rego === 'registered' && parseQuery('registered hilux').f.model === 'HiLux', JSON.stringify(parseQuery('registered hilux')));
 ok('search: with rego', parseQuery('corolla with rego').f.rego === 'registered', JSON.stringify(parseQuery('corolla with rego')));

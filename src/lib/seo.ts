@@ -59,7 +59,8 @@ export function lotSeoDescription(l: SeoLot, allIn: number | null): string {
 }
 
 const FUEL: Record<string, string> = { petrol: "Gasoline", diesel: "Diesel", electric: "Electric", hybrid: "Hybrid", lpg: "LPG" };
-const schemaType = (cat: string | null | undefined) => (cat === "cars" || cat === "utes" || cat === "vans" ? "Car" : cat === "motorbikes" ? "Motorcycle" : cat === "buses" ? "BusOrCoach" : "Vehicle");
+const schemaType = (cat: string | null | undefined) => (["cars", "utes", "vans", "specialist-cars", "wrecked-cars"].includes(String(cat)) ? "Car"
+  : cat === "motorbikes" ? "Motorcycle" : cat === "buses" ? "BusOrCoach" : cat === "car-parts" || cat === "car-stereos" ? "Product" : "Vehicle");
 
 /** schema.org Vehicle/Car. An Offer only where there's a fixed price someone can actually pay: Buy Now, at its
  *  all-in amount. Auctions (the price changes with every bid) and sold vehicles get no offer, so search engines

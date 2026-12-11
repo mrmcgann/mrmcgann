@@ -229,6 +229,54 @@ begin
     update public.lots set roadworthy_issued_on = v_today - 3
      where id in (10432, 10611, 10633, 10620, 10599, 10660, 10661, 10662, 10588, 10590, 10701, 10702, 10703, 10704) and registration = 'registered'
        and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;
+    -- Trade Me Motors' categories (migration 50): utes are a kind of car, and one sample in each new category
+    update public.lots set category = 'cars', kind = 'ute' where id = 10599 and category = 'utes';
+    insert into public.lots (id, status, title, short_title, subtitle, vehicle_type, category, kind, year, make, model, body, engine, odometer, hours,
+        colour, suburb, state, postcode, backdrop, take, owner_note, start_price, current_bid, buy_now_price, registration, write_off_status, runs,
+        method, package, extras, run_days, end_hour, starts_at, ends_at)
+    values
+    (10710, 'live', '1978 Cessna 172N Skyhawk', '1978 Cessna 172N', 'Four-seat trainer. Annual done in September.', 'plane', 'aircraft', 'aeroplane',
+     1978, 'Cessna', '172N', 'High-wing single', 'Lycoming O-320, 160 hp', null, 6850, 'White and blue', 'Archerfield', 'QLD', '4108', 'sky',
+     'A well-kept 172N with 6,850 hours total time and 1,120 hours since the engine was overhauled. Logbooks complete from new, maintenance release current, hangared at Archerfield.',
+     'Owned by our flying group for 12 years. Selling as the group is winding up.', 95000, 95000, 129000, 'registered', 'none', 'drives',
+     'auction', 'standard', '{}', 10, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 10, 19, 'QLD')),
+    (10711, 'live', '2015 Barrow 2-Horse Straight Load Float', '2015 Barrow 2-horse float', 'Tandem axle, electric brakes, front tack room.', 'float', 'horse-floats', 'two-horse',
+     2015, 'Barrow', 'Straight Load', 'Two-horse float', null, null, null, 'White', 'Tamworth', 'NSW', '2340', 'mint',
+     'Two-horse straight load float on tandem axles with electric brakes. Front tack room with saddle racks, rubber matting throughout, and a new floor in 2023.',
+     'Selling as we have moved to a gooseneck.', 9000, 9000, null, 'registered', 'none', null,
+     'auction', 'basic', '{}', 7, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 7, 19, 'NSW')),
+    (10712, 'live', '1974 Holden HJ Kingswood', '1974 Holden HJ Kingswood', 'Original 202 red motor. Same family for 30 years.', 'classic', 'specialist-cars', 'classic',
+     1974, 'Holden', 'Kingswood', '4-door sedan', '3.3L 6-cyl (202)', 168000, null, 'Mustard', 'Ballarat', 'VIC', '3350', 'tangerine',
+     'An honest HJ Kingswood with its original 202 six and Tri-Matic automatic. Bench seats, column shift and the original radio. Some surface rust on the boot lid, otherwise solid.',
+     'Bought by my father in 1994. It needs someone who will drive it.', 18000, 18000, null, 'registered', 'none', 'drives',
+     'auction', 'premium', '{}', 12, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 12, 19, 'VIC')),
+    (10713, 'live', '2013 Holden Cruze CDX, front-end damage', '2013 Holden Cruze CDX', 'Repairable write-off. Engine and gearbox good.', 'wreck', 'wrecked-cars', 'repairable',
+     2013, 'Holden', 'Cruze', '4-door sedan', '1.8L 4-cyl', 142000, null, 'Silver', 'Logan Central', 'QLD', '4114', 'coral',
+     'Front-end damage from a low-speed accident: bonnet, bumper, radiator support and both headlights. Recorded as a repairable write-off. The engine and gearbox were running before the accident.',
+     'Insurance paid out. Selling for repair or parts.', 1500, 1500, null, 'unregistered', 'repairable', 'untested',
+     'auction', 'basic', '{}', 5, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 5, 19, 'QLD')),
+    (10714, 'live', 'Steel bull bar to suit Toyota HiLux N80 (2015–2020)', 'HiLux N80 steel bull bar', 'Winch-compatible. Airbag-compatible. Fitted for 2 years.', 'part', 'car-parts', 'exterior',
+     null, 'Toyota', 'HiLux', null, null, null, null, 'Black', 'Penrith', 'NSW', '2750', 'lilac',
+     'Steel bull bar for the HiLux N80, winch-compatible and airbag-compatible, with mounting brackets and bolts. Minor stone chips on the powder coat. Pick up from Penrith or I can arrange a courier at your cost.',
+     'Came off when I sold the ute.', 350, 350, 450, null, 'none', null,
+     'auction', 'basic', '{}', 7, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 7, 19, 'NSW')),
+    (10715, 'live', 'Pioneer 6.8-inch Apple CarPlay and Android Auto head unit', 'Pioneer CarPlay head unit', 'Double-DIN. Boxed with wiring harness.', 'stereo', 'car-stereos', 'head-unit',
+     null, 'Pioneer', null, null, null, null, null, 'Black', 'Geelong', 'VIC', '3220', 'grape',
+     'Double-DIN head unit with wired Apple CarPlay and Android Auto, Bluetooth and a reversing camera input. Used for six months, boxed with the wiring harness, microphone and manual.',
+     'Upgraded to a bigger screen.', 250, 250, 299, null, 'none', null,
+     'auction', 'basic', '{subtitle}', 5, 19, now() - interval '1 day', public.listing_close_at(now() - interval '1 day', 5, 19, 'VIC'))
+    on conflict (id) do nothing;
+    insert into public.lot_private (lot_id, reserve_price, seller_name, seller_phone, seller_address) values
+      (10710, 110000, 'Sample Seller', '0400000000', 'Sample address, Archerfield QLD 4108'),
+      (10711, null, 'Sample Seller', '0400000000', 'Sample address, Tamworth NSW 2340'),
+      (10712, 21000, 'Sample Seller', '0400000000', 'Sample address, Ballarat VIC 3350'),
+      (10713, null, 'Sample Seller', '0400000000', 'Sample address, Logan Central QLD 4114'),
+      (10714, null, 'Sample Seller', '0400000000', 'Sample address, Penrith NSW 2750'),
+      (10715, null, 'Sample Seller', '0400000000', 'Sample address, Geelong VIC 3220')
+    on conflict (lot_id) do nothing;
+    update public.lots set roadworthy_issued_on = v_today - 3
+     where id between 10710 and 10715 and registration = 'registered'
+       and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;
     return;
   end if;
   if not public.live_only() then return; end if;

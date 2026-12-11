@@ -1,6 +1,9 @@
 export const money = (n: number | null | undefined, cents = false) =>
   n == null ? "–" : "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
 
+/** Whole dollars, or dollars and cents when there are cents ("$49", "$0.81"). */
+export const moneyAuto = (n: number | null | undefined) => money(n, n != null && Math.round(Number(n) * 100) % 100 !== 0);
+
 export const km = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString("en-AU") + " km");
 
 const pad = (n: number) => (n < 10 ? "0" : "") + n;

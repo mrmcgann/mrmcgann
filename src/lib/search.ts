@@ -94,11 +94,11 @@ const spaced = (s: string) => norm(s.replace(/([a-z])([A-Z])/g, "$1 $2"));
 const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["car", "cars"], ["cars", "cars"], ["sedan", "cars", "sedan"], ["hatch", "cars", "hatch"], ["hatchback", "cars", "hatch"], ["wagon", "cars", "wagon"], ["station wagon", "cars", "wagon"],
   ["suv", "cars", "suv"], ["coupe", "cars", "coupe"], ["convertible", "cars", "convertible"], ["cabriolet", "cars", "convertible"], ["people mover", "cars", "people-mover"],
-  ["7 seater", "cars", "people-mover"], ["seven seater", "cars", "people-mover"], ["classic", "cars", "classic"], ["classic car", "cars", "classic"], ["vintage", "cars", "classic"], ["collectable", "cars", "classic"],
-  ["ute", "utes"], ["utes", "utes"], ["pickup", "utes"], ["pick up", "utes"], ["dual cab", "utes", "dual-cab"], ["double cab", "utes", "dual-cab"], ["crew cab", "utes", "dual-cab"],
-  ["single cab", "utes", "single-cab"], ["extra cab", "utes", "extra-cab"], ["space cab", "utes", "extra-cab"], ["king cab", "utes", "extra-cab"], ["super cab", "utes", "extra-cab"],
-  ["cab chassis", "utes", "cab-chassis"], ["tray back", "utes", "cab-chassis"], ["trayback", "utes", "cab-chassis"], ["4wd wagon", "utes", "4wd-wagon"], ["4x4 wagon", "utes", "4wd-wagon"],
-  ["van", "vans"], ["vans", "vans"], ["panel van", "vans", "van"], ["crew van", "vans", "crew-van"], ["refrigerated van", "vans", "refrigerated-van"], ["fridge van", "vans", "refrigerated-van"], ["reefer van", "vans", "refrigerated-van"], ["high roof", "vans", "high-roof"],
+  ["7 seater", "cars", "people-mover"], ["seven seater", "cars", "people-mover"], ["classic", "specialist-cars", "classic"], ["classic car", "specialist-cars", "classic"], ["vintage", "specialist-cars", "vintage"], ["collectable", "specialist-cars", "classic"],
+  ["ute", "cars", "ute"], ["utes", "cars", "ute"], ["pickup", "cars", "ute"], ["pick up", "cars", "ute"], ["dual cab", "cars", "ute"], ["double cab", "cars", "ute"], ["crew cab", "cars", "ute"],
+  ["single cab", "cars", "ute"], ["extra cab", "cars", "ute"], ["space cab", "cars", "ute"], ["king cab", "cars", "ute"], ["super cab", "cars", "ute"],
+  ["cab chassis", "cars", "ute"], ["tray back", "cars", "ute"], ["trayback", "cars", "ute"], ["4wd wagon", "cars", "suv"], ["4x4 wagon", "cars", "suv"],
+  ["van", "cars", "van"], ["vans", "cars", "van"], ["panel van", "cars", "van"], ["crew van", "cars", "van"], ["refrigerated van", "cars", "van"], ["fridge van", "cars", "van"], ["reefer van", "cars", "van"], ["high roof", "cars", "van"],
   ["truck", "trucks"], ["trucks", "trucks"], ["lorry", "trucks"], ["light truck", "trucks", "light"], ["tipper", "trucks", "tipper"], ["tip truck", "trucks", "tipper"], ["tray truck", "trucks", "tray"],
   ["tabletop", "trucks", "tray"], ["table top", "trucks", "tray"], ["flatbed", "trucks", "tray"], ["flat deck", "trucks", "tray"], ["pantech", "trucks", "pantech"], ["refrigerated truck", "trucks", "refrigerated"],
   ["fridge truck", "trucks", "refrigerated"], ["reefer truck", "trucks", "refrigerated"], ["tilt tray", "trucks", "tilt-tray"], ["tilt slide", "trucks", "tilt-tray"], ["tow truck", "trucks", "tilt-tray"],
@@ -113,7 +113,7 @@ const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["trailer", "trailers"], ["trailers", "trailers"], ["box trailer", "trailers", "box"], ["car trailer", "trailers", "car"], ["car carrier", "trailers", "car"], ["car transporter", "trailers", "car"],
   ["plant trailer", "trailers", "plant"], ["machinery trailer", "trailers", "plant"], ["tag trailer", "trailers", "plant"], ["tipping trailer", "trailers", "tipping"], ["tipper trailer", "trailers", "tipping"],
   ["flat top", "trailers", "flat-top"], ["flat top trailer", "trailers", "flat-top"], ["semi trailer", "trailers", "semi"], ["semi", "trailers", "semi"], ["b double", "trailers", "semi"],
-  ["horse float", "trailers", "horse"], ["float", "trailers", "horse"], ["horse trailer", "trailers", "horse"], ["boat trailer", "trailers", "boat"],
+  ["horse float", "horse-floats"], ["horse floats", "horse-floats"], ["float", "horse-floats"], ["horse trailer", "horse-floats"], ["gooseneck float", "horse-floats", "gooseneck"], ["horse truck", "horse-floats", "horse-truck"], ["boat trailer", "trailers", "boat"],
   ["bus", "buses"], ["buses", "buses"], ["minibus", "buses", "minibus"], ["mini bus", "buses", "minibus"], ["coach", "buses", "coach"], ["coaches", "buses", "coach"], ["school bus", "buses", "bus"],
   ["motorbike", "motorbikes"], ["motorbikes", "motorbikes"], ["motorcycle", "motorbikes"], ["motorcycles", "motorbikes"], ["motor bike", "motorbikes"], ["bike", "motorbikes"], ["bikes", "motorbikes"],
   ["road bike", "motorbikes", "road"], ["sports bike", "motorbikes", "sport"], ["sport bike", "motorbikes", "sport"], ["sportsbike", "motorbikes", "sport"], ["cruiser", "motorbikes", "cruiser"],
@@ -132,6 +132,18 @@ const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["track loader", "machinery", "skid-steer"], ["loader", "machinery", "loader"], ["wheel loader", "machinery", "loader"], ["front end loader", "machinery", "loader"], ["backhoe", "machinery", "backhoe"],
   ["forklift", "machinery", "forklift"], ["forklifts", "machinery", "forklift"], ["fork lift", "machinery", "forklift"], ["telehandler", "machinery", "telehandler"],
   ["ride on mower", "machinery", "mower"], ["ride on", "machinery", "mower"], ["zero turn", "machinery", "mower"], ["mower", "machinery", "mower"],
+  ["aircraft", "aircraft"], ["plane", "aircraft", "aeroplane"], ["planes", "aircraft", "aeroplane"], ["aeroplane", "aircraft", "aeroplane"], ["airplane", "aircraft", "aeroplane"],
+  ["helicopter", "aircraft", "helicopter"], ["chopper", "aircraft", "helicopter"], ["glider", "aircraft", "glider"], ["microlight", "aircraft", "microlight"], ["gyrocopter", "aircraft", "microlight"],
+  ["car parts", "car-parts"], ["parts", "car-parts"], ["accessories", "car-parts", "accessories"], ["rims", "car-parts", "wheels-tyres"], ["mag wheels", "car-parts", "wheels-tyres"],
+  ["mags", "car-parts", "wheels-tyres"], ["tyres", "car-parts", "wheels-tyres"], ["bull bar", "car-parts", "exterior"], ["bullbar", "car-parts", "exterior"], ["roof racks", "car-parts", "towing"],
+  ["roof rack", "car-parts", "towing"], ["light bar", "car-parts", "lighting"], ["headlights", "car-parts", "lighting"],
+  ["car stereo", "car-stereos"], ["car stereos", "car-stereos"], ["stereo", "car-stereos"], ["head unit", "car-stereos", "head-unit"], ["carplay", "car-stereos", "head-unit"],
+  ["subwoofer", "car-stereos", "subwoofers"], ["sub woofer", "car-stereos", "subwoofers"], ["amplifier", "car-stereos", "amplifiers"], ["car speakers", "car-stereos", "speakers"],
+  // "write off", "repairable" and "salvage" stay the write-off filter (wo), so they find write-offs in every category
+  ["wrecked", "wrecked-cars"], ["wrecked car", "wrecked-cars"], ["wrecked cars", "wrecked-cars"], ["wrecking", "wrecked-cars", "parts"],
+  ["for parts", "wrecked-cars", "parts"], ["parts car", "wrecked-cars", "parts"],
+  ["muscle car", "specialist-cars", "muscle"], ["hot rod", "specialist-cars", "hot-rod"], ["race car", "specialist-cars", "race"], ["rally car", "specialist-cars", "race"],
+  ["kit car", "specialist-cars", "kit"], ["replica", "specialist-cars", "kit"],
 ];
 const FLAG_WORDS: [string, Action][] = [
   ["diesel", { fuel: "diesel" }], ["petrol", { fuel: "petrol" }], ["unleaded", { fuel: "petrol" }], ["ulp", { fuel: "petrol" }], ["hybrid", { fuel: "hybrid" }], ["plug in hybrid", { fuel: "hybrid" }], ["phev", { fuel: "hybrid" }],
@@ -311,7 +323,9 @@ export function parseQuery(input: string): Parsed {
   }
   if (make) f.make = make;
   if (model) f.model = model;
-  if (!f.cat && make) { const c = categoryOf(make, model); if (c) f.cat = c; }
+  // utes and vans are kinds of car on the marketplace (Trade Me Motors lists a HiLux under Cars)
+  // (not with the write-off filter: a written-off HiLux may be listed in Cars or in Wrecked cars)
+  if (!f.cat && make && f.wo !== "writeoff") { const c = categoryOf(make, model); if (c) f.cat = c === "utes" || c === "vans" ? "cars" : c; }
   if (!f.cat && catHint) f.cat = catHint;
   if (f.type && !f.cat) delete f.type;
 

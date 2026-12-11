@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { money } from "@/lib/format";
+import { moneyAuto as money } from "@/lib/format";
 import {
   EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
   closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore,
@@ -117,7 +117,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
           return (
             <label key={e} className={on ? "on" : ""}>
               <input type="checkbox" checked={on} disabled={included || had} onChange={() => toggle(e)} data-testid={`extra-${e}`} />
-              <span><b>{EXTRAS[e].name}: {included ? `included in ${PACKAGES[plan.package].name}` : had ? "yours now" : money(extraPrice(e, prices))}</b><span className="muted">{EXTRAS[e].does}</span></span>
+              <span><b>{EXTRAS[e].name}: {included ? `included in ${PACKAGES[plan.package].name}` : had ? "yours now" : money(extraPrice(e, prices, band))}</b><span className="muted">{EXTRAS[e].does}</span></span>
             </label>
           );
         })}
@@ -132,7 +132,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
 
       <div className="plan-sum" data-testid="plan-sum">
         <div className="row"><span>{PACKAGES[plan.package].name}</span><span>{money(packagePrice(plan.package, band, prices))}</span></div>
-        {plan.extras.map((e) => <div key={e} className="row"><span>{EXTRAS[e].name}</span><span>{money(extraPrice(e, prices))}</span></div>)}
+        {plan.extras.map((e) => <div key={e} className="row"><span>{EXTRAS[e].name}</span><span>{money(extraPrice(e, prices, band))}</span></div>)}
         {paid > 0 && <div className="row"><span>Already paid</span><span>−{money(Math.min(paid, price))}</span></div>}
         <div className="row total"><span>{due > 0 ? "To pay now" : "Nothing to pay"}</span><span data-testid="plan-due">{money(due)}</span></div>
         <span className="muted" style={{ fontSize: 13 }}>Including GST. Your tax invoice will be in your seller dashboard. {!live && freeRelistLine(freeRelistDays(prices))}</span>

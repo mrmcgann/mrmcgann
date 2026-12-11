@@ -92,7 +92,7 @@ ok('rights: a private owner gives title, possession and no hidden debts; a busin
   && rightsLine('market', 'business') === 'Business seller · the consumer guarantees apply');
 const M = marketplaceSettings(S);
 ok('settings: the marketplace means no buyer fees, the buyer pays the seller, every state and kind, not live only', M.fees.premium_rate === 0 && M.fees.admin_fee === 0 && M.fees.pay_mode === 'direct'
-  && M.selling.states.length === 8 && M.selling.categories.length === 10 && M.auction.live_only === false && M.selling.unregistered_only === false);
+  && M.selling.states.length === 8 && M.selling.categories.length === 13 && M.auction.live_only === false && M.selling.unregistered_only === false);
 ok('settings: the agent model untouched when it is on', marketplaceSettings({ ...S, selling: { model: 'agent' } }).fees.premium_rate === 0.135);
 ok('listing: a marketplace listing is known by its locked fees', isMarketLot({ fees: { pay_mode: 'direct' } }) && !isMarketLot({ fees: { pay_mode: 'hold' } }) && !isMarketLot(null));
 ok('fees: the label says no buyer fees when there are none', premiumLabel({ premium_rate: 0, premium_rate_high: 0, premium_tier: 0, transport: 0 }) === 'No buyer fees'

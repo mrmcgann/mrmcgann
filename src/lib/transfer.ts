@@ -239,14 +239,17 @@ export const PROOF_MAX = 10 * 1024 * 1024;
  *  Before bidding opens the seller's certificate date is on file (or an exemption is recorded), or it's sold unregistered. */
 export function certNeeded(state: string | null | undefined, year: number | null | undefined, category: string | null | undefined, gvm?: number | null, now = new Date()): string | null {
   const st = String(state || "").toUpperCase();
-  const c = String(category || "");
+  // A horse float is a trailer and a specialist or wrecked car is a car, for the certificate (roadworthy_needed(), migration 50)
+  const raw = String(category || "");
+  const c = raw === "horse-floats" ? "trailers" : raw === "specialist-cars" || raw === "wrecked-cars" ? "cars" : raw;
   const age = year ? now.getFullYear() - Number(year) : 99;
   const light = ["cars", "utes", "vans", "motorbikes"].includes(c);
   const towed = c === "caravans" || c === "trailers";
   const heavyType = c === "trucks" || c === "buses";
   // A boat has no roadworthy or safety certificate to give: it isn't a road vehicle, and its transfer runs through
-  // the marine authority (VESSEL_RULES). Machinery isn't registered, so there's nothing to certify either.
-  if (c === "boats" || c === "machinery") return null;
+  // the marine authority (VESSEL_RULES). Machinery isn't registered, so there's nothing to certify either; nor are
+  // aircraft (CASA's register), parts or stereos.
+  if (["boats", "machinery", "aircraft", "car-parts", "car-stereos"].includes(c)) return null;
   if (st === "QLD" && (light || (towed && (gvm ?? 750) >= 750 && (gvm ?? 750) <= 4500) || (heavyType && (gvm ?? 4500) <= 4500))) return "safety certificate";
   if (st === "QLD" && (heavyType || (towed && (gvm ?? 0) > 4500))) return "certificate of inspection";
   if (st === "NSW") return "inspection report";
