@@ -22,6 +22,7 @@ import { whenBrisbane } from "@/lib/auctionFormat";
 import { ACK_CHECK, premiumLabel, feesLine } from "@/lib/transport";
 import { ESTIMATE_NOTE, RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
+import { deliveryLines, paymentLines } from "@/lib/listItem";
 
 type Msg = { kind: "ok" | "bad"; text: string } | null;
 
@@ -33,6 +34,9 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   relist?: { id: number; sale: { slug: string; title: string; starts_at: string | null } | null } | null;
 }) {
   const fees = useMemo(() => lotFees(allFees, lot), [allFees, lot]);
+  // the marketplace (migrations 44 to 52): no buyer fees, the winner pays the seller directly, and bidders are
+  // authenticated by a top-up (migration 50)
+  const market = isMarketLot(lot);
   const { me, signedIn, refresh, config } = useSession();
   const payDays = config?.payDays ?? 3;
   const userId = me?.user?.id || null;
@@ -97,7 +101,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   function review() {
     setMsg(null); setShort(null);
     if (needsSetup()) return;
-    if (mine?.is_seller) { setMsg({ kind: "bad", text: "This is your vehicle, so you can't bid on it." }); return; }
+    if (mine?.is_seller) { setMsg({ kind: "bad", text: market ? "This is your listing, so you can't bid on it." : "This is your vehicle, so you can't bid on it." }); return; }
     if (typed < minNext) { setMsg({ kind: "bad", text: `Enter ${money(minNext)} or more.` }); return; }
     setSure(false); setAck(false); setSheet("confirm");
   }
@@ -156,7 +160,7 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
     setBusy(false);
   }
 
-  const reserveTag = !lot.has_reserve ? <Tag label="No reserve" /> : L.reserve_met ? <Tag label="Reserve met · will sell" color={C.mint} />
+  const reserveTag = !lot.has_reserve ? <Tag label="No reserve" color={market ? C.lime : undefined} /> : L.reserve_met ? <Tag label={market ? "Reserve met" : "Reserve met · will sell"} color={C.mint} />
     : L.reserve_near ? <Tag testID="reserve-near" label="Next bid meets reserve" color={C.lime} /> : <Tag label="Reserve not met" color={C.sun} />;
   const left = endsMs - now;
 
@@ -194,13 +198,20 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
         ) : (<>
         <MoneyField testID="bid-amount" label="Your maximum bid" value={amount} onChange={setAmount} hint={`Minimum ${money(minNext)}. We bid for you, one increment at a time, up to your max. ${liveSale ? "When the auctioneer offers it, each bid resets the countdown." : "Bids in the last 10 minutes add 10 minutes."}`} />
         {short ? <DepositShortBox need={short.need} have={short.have} amount={short.amount} lotId={lot.id} />
-          : signedIn && !missing.length ? <DepositHint fees={fees} deposit={me?.profile?.deposit} amount={typed} holdingHere={leading && myMax ? depositFor(myMax, fees) : 0} lotId={lot.id} /> : null}
+          : signedIn && !missing.length && !market ? <DepositHint fees={fees} deposit={me?.profile?.deposit} amount={typed} holdingHere={leading && myMax ? depositFor(myMax, fees) : 0} lotId={lot.id} /> : null}
         {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
         <Button testID="review-bid" title={leading ? "Raise my max" : waiting ? "Review early bid" : "Review bid"} onPress={review} busy={busy} />
         {myMax != null && (waiting || untilClose) ? <Button testID="withdraw-bid" small kind="soft" title={waiting ? "Withdraw my early bid" : "Withdraw my bid"} busy={busy} onPress={withdraw} /> : null}
         </>)}
         {liveSale ? <T v="small">You can withdraw a bid until the hammer falls. When the vehicle sells, the highest bid buys it.</T> : null}
-        {untilClose && !notOpen ? <T v="small">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? " if it meets the reserve" : ""}.</T> : null}
+        {untilClose && !notOpen ? <T v="small">You can withdraw your bid until the auction closes. At the close, the highest bid buys it{lot.has_reserve ? (market ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : " if it meets the reserve") : ""}.</T> : null}
+        {market ? (
+          <View style={s.allin} testID="market-pay">
+            <LineItem k={`Win at ${money(preview.price)} and you pay the seller`} v={money(preview.price)} bold />
+            <T v="small">{`No buyer fees. ${lot.gst_status === "inc" ? "The price includes GST. " : ""}Pay the seller directly: ${paymentLines(lot).join(", ").toLowerCase()}.`}</T>
+            <T v="small">{`${deliveryLines(lot).join(". ")}.`}</T>
+          </View>
+        ) : (
         <View style={s.allin}>
           <T v="strong">If you win at {money(preview.price)}, you pay</T>
           <LineItem k="Winning bid" v={money(preview.price)} />
@@ -213,14 +224,15 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           <T v="small">No surcharge. {lot.gst_status === "inc" ? "The vehicle price includes GST (GST-registered seller)." : "Private sale: no GST on the vehicle price."}</T>
           <Soft style={{ padding: 12 }}><T v="body" style={{ fontSize: 14, lineHeight: 20 }}>{payNote}</T></Soft>
         </View>
+        )}
       </View>
     );
   } else if (L.status === "sold") {
     const won = !!userId && (L.winner_id === userId || !!mine?.invoice_id);
     body = (
       <Soft bg={won ? C.mint : C.panel}>
-        <T v="strong" testID="sold-box">{won ? "You bought this vehicle." : L.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(L.sold_price)}.` : `Sold for ${money(L.sold_price)}.`}</T>
-        {won && mine?.invoice_id ? <Button small kind="dark" title="View invoice and collection" onPress={() => router.push(`/invoice/${mine.invoice_id}`)} /> : null}
+        <T v="strong" testID="sold-box">{won ? (market ? "You bought this." : "You bought this vehicle.") : L.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(L.sold_price)}.` : `Sold for ${money(L.sold_price)}.`}</T>
+        {won && mine?.invoice_id ? <Button small kind="dark" title={market ? "Your purchase: pay the seller" : "View invoice and collection"} onPress={() => router.push(`/invoice/${mine.invoice_id}`)} /> : null}
       </Soft>
     );
   } else if (L.status === "referred") {
@@ -237,10 +249,15 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
   } else if (L.status === "passed") {
     body = (
       <Soft testID="passed-in" bg={relist ? C.sun : undefined} style={{ gap: 6 }}>
+        {market ? <>
+          <T v="strong">Closed without selling.</T>
+          <T v="muted">{L.bid_count ? "Bidding didn't reach the reserve, so it didn't sell and nobody owes anything." : "Nobody bid this time."} The seller may list it again: watch it to hear when.</T>
+        </> : <>
         <T v="strong">Passed in.</T>
         <T v="muted">{lot.not_offered ? "The auction finished before it was offered, so it wasn't sold and nobody owes anything." : L.bid_count ? "Bidding didn't reach the seller's reserve, so it wasn't sold and nobody owes anything. Its highest bidder hears from one of our sales consultants." : "It wasn't sold."}{relist ? "" : " It may be offered at a later auction: watch it to hear when."}</T>
         {relist ? <><T v="strong" testID="relisted">{relistBackLine(relist.sale?.starts_at)}</T>
           <Button small kind="dark" title="See the new listing" onPress={() => router.push(`/lot/${relist.id}`)} style={{ alignSelf: "flex-start" }} /></> : null}
+        </>}
       </Soft>
     );
   } else if (L.status === "live") {
@@ -268,19 +285,24 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
         ) : null}
         <View style={{ flexDirection: "row", gap: 16 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.k}>{L.status === "sold" ? "Sold for" : L.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</Text>
+            <Text style={s.k}>{L.status === "sold" ? "Sold for" : L.bid_count ? (waiting ? "Early bid" : "Current bid") : market ? "Starting price" : "Opening bid"}</Text>
             <Text testID="current-bid" style={s.v}>{money(L.status === "sold" ? L.sold_price : L.bid_count ? L.current_bid : minNext)}</Text>
           </View>
-          {L.status !== "sold" ? (
+          {L.status !== "sold" && market ? (
+            <View style={{ flex: 1 }}>
+              <Text style={s.k}>Bids</Text>
+              <Text testID="bid-count" style={s.v}>{L.bid_count || 0}</Text>
+            </View>
+          ) : L.status !== "sold" ? (
             <View style={{ flex: 1 }}>
               <Text style={s.k}>All-in</Text>
               <Text testID="allin-now" style={s.v}>{allInMoney(priceBreakdown(L.bid_count ? L.current_bid : minNext, fees).total)}</Text>
             </View>
           ) : null}
         </View>
-        <T v="small">{[`${L.bid_count} bid${L.bid_count === 1 ? "" : "s"}${rt ? " · live" : ""}`,
+        <T v="small">{[market ? null : `${L.bid_count} bid${L.bid_count === 1 ? "" : "s"}${rt ? " · live" : ""}`,
           ended ? "Closed" : waiting ? `Offered in the live auction, about ${dateTime(L.ends_at)}` : upNow ? `Up now · selling in ${countdown(left)}`
-            : notOpen && L.ends_at ? `Closes ${whenBrisbane(L.ends_at)} (Brisbane time)` : `Ends in ${countdown(left)} · ${dateTime(L.ends_at)}`].join(" · ")}</T>
+            : notOpen && L.ends_at ? `Closes ${whenBrisbane(L.ends_at)} (Brisbane time)` : `${market ? "Closes" : "Ends"} in ${countdown(left)} · ${dateTime(L.ends_at)}`].filter(Boolean).join(" · ")}</T>
         {weekly && !ended && weekly.auctioneer ? <T v="small" testID="bid-auctioneer">Weekly online auction. Auctioneer: <Text style={{ fontFamily: F.bold }}>{weekly.auctioneer}</Text>.</T> : null}
         {body}
       </View>
@@ -305,36 +327,51 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
           <Button kind="soft" title="Change amount" onPress={() => setSheet(null)} />
         </>}>
         <T v="muted">{lot.title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to {money(typed)}. {liveSale ? "It's binding unless you withdraw it before the hammer falls." : untilClose ? "It's binding unless you withdraw it before the auction closes." : "Bids can't be withdrawn."}</T>
+        {market ? (
+          <View testID="confirm-market">
+            <LineItem k="If you win at your full maximum, you pay the seller" v={money(preview.price)} bold />
+            <T v="small">No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.</T>
+          </View>
+        ) : <>
         <View>
           <LineItem k="If you win at your full maximum" v={money(preview.price)} />
           <LineItem k={feesLine(preview.transport, preview.adminFee)} v={money(preview.subtotal - preview.price, true)} />
           <LineItem k="All-in, at most" v={money(preview.total, true)} bold />
         </View>
         <T v="body" style={{ fontSize: 14, lineHeight: 20 }}>{payNote}</T>
+        </>}
         {bigJump ? <Notice kind="bad"><Check checked={sure} onChange={setSure}>{`That's ${typed >= minNext * 2 ? `${Math.floor(typed / Math.max(1, minNext))}×` : "well above"} the next bid of ${money(minNext)}. Tick to confirm ${money(typed)} is right.`}</Check></Notice> : null}
         <Soft style={{ padding: 14 }}>
-          <Check testID="ack" checked={ack} onChange={setAck}>{`I understand this vehicle is sold as is, where is: ${ACK_CHECK}. And ${ackPayLine(preview.payMode, payDays, preview.hold)}, under the terms of sale.`}</Check>
-          <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Read the terms of sale ›</Text>
+          <Check testID="ack" checked={ack} onChange={setAck}>{market
+            ? "I've read the listing and asked any questions I have. If I win, I'll pay the seller and arrange pick-up or shipping with them, under the terms."
+            : `I understand this vehicle is sold as is, where is: ${ACK_CHECK}. And ${ackPayLine(preview.payMode, payDays, preview.hold)}, under the terms of sale.`}</Check>
+          <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>{market ? "Read the terms ›" : "Read the terms of sale ›"}</Text>
         </Soft>
-        <T v="small" testID="rights-auction">{rightsLine(isMarketLot(lot) ? "market" : "auction", lot.seller_type)}. <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#t-asis`)}>What that means ›</Text></T>
+        <T v="small" testID="rights-auction">{rightsLine(market ? "market" : "auction", lot.seller_type)}. <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms${market ? "#m-rights" : "#t-asis"}`)}>What that means ›</Text></T>
       </Sheet>
 
       <Sheet visible={sheet === "buy" && !!bnPrev} onClose={() => setSheet(null)} title={`Buy it now for ${money(bn)}?`}
         footer={<><Button title="Confirm purchase" busy={busy} disabled={!ack} onPress={buyNow} /><Button kind="soft" title="Cancel" onPress={() => setSheet(null)} /></>}>
-        <T v="muted">{lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.</T>
-        <T v="small" testID="rights-outright">{consumerRights(isMarketLot(lot) ? "market" : "outright", lot.seller_type)}</T>
-        {bnPrev ? <View>
+        <T v="muted">{market ? `${lot.title}. The auction ends straight away and it's yours.` : `${lot.title}. The auction ends immediately and the vehicle is yours, as is, where is.`}</T>
+        <T v="small" testID="rights-outright">{consumerRights(market ? "market" : "outright", lot.seller_type)}</T>
+        {market && bn ? (
+          <View testID="buynow-market">
+            <LineItem k="You pay the seller" v={money(bn)} bold />
+            <T v="small">{`No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${paymentLines(lot).join(", ").toLowerCase()}. Their details are on your purchase page.`}</T>
+          </View>
+        ) : bnPrev ? <View>
           <LineItem k="Buy Now price" v={money(bn)} />
           <LineItem k={feesLine(bnPrev.transport, bnPrev.adminFee)} v={money(bnPrev.subtotal - (bn || 0), true)} />
           <LineItem k="All-in" v={money(bnPrev.total, true)} bold />
           <T v="body" style={{ fontSize: 14, marginTop: 8 }}>{buyNowPayLine(bnPrev) ?? (bnPrev.mode === "card" ? `${money(bnPrev.cardAmount, true)} is charged to ${cardLabel} now.` : `A ${money(bnPrev.cardAmount, true)} deposit (you lose it only if you don't pay) is charged to ${cardLabel} now. Pay the balance by bank transfer within 2 business days.`)}</T>
         </View> : null}
-        <Check checked={ack} onChange={setAck}>I've read the listing and accept the terms of sale.</Check>
+        <Check checked={ack} onChange={setAck}>{market ? "I've read the listing and accept the terms." : "I've read the listing and accept the terms of sale."}</Check>
       </Sheet>
 
-      <Sheet visible={sheet === "gate"} onClose={() => setSheet(null)} title="Finish verifying to bid."
+      <Sheet visible={sheet === "gate"} onClose={() => setSheet(null)} title={fees.pay_mode === "direct" ? "Get authenticated to bid." : "Finish verifying to bid."}
         footer={<><Button title="Continue" onPress={() => { setSheet(null); router.push(`/join?step=${missing[0]}&next=${encodeURIComponent(`/lot/${lot.id}`)}`); }} /><Button kind="soft" title="Not now" onPress={() => setSheet(null)} /></>}>
-        <T v="muted">{fees.pay_mode === "deposit" ? "Every buyer verifies their mobile and ID once, and pays a refundable bidding deposit by PayID or bank transfer. It keeps every auction genuine."
+        <T v="muted">{fees.pay_mode === "direct" ? "Every member checks their mobile once and gets authenticated by topping up their Tyrebiter balance with $10 or more. It's how we know every bidder is real. The money stays yours to spend on listing fees, or take back."
+          : fees.pay_mode === "deposit" ? "Every buyer verifies their mobile and ID once, and pays a refundable bidding deposit by PayID or bank transfer. It keeps every auction genuine."
           : fees.pay_mode === "hold" ? "Every buyer verifies their mobile and ID once and saves a credit or debit card. Nothing is charged to bid, and it keeps every auction genuine."
           : "Every buyer verifies their mobile and ID once. It's free, there's no deposit, and it keeps every auction genuine."}</T>
         {missing.map((n) => <T key={n} v="strong">• {stepName(n, me?.profile?.pay_mode ?? fees.pay_mode)}</T>)}
@@ -342,8 +379,9 @@ export function BidPanel({ lot, fees: allFees, mine, history: initialHistory, on
 
       <Sheet visible={sheet === "terms"} onClose={() => setSheet(null)} title="We've updated our terms."
         footer={<><Button title="I accept the terms" busy={busy} onPress={acceptTerms} /><Button kind="soft" title="Not now" onPress={() => setSheet(null)} /></>}>
-        <T v="muted">{`Before you bid again, please read and accept the current Terms of Sale and Privacy Policy. ${termsChangesLine(allFees, config?.auctionFormat === "weekly" ? config?.weeklyLine || null : null)}`}</T>
-        <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Read the Terms of Sale ›</Text>
+        <T v="muted">{market ? "Before you bid again, please read and accept the current Terms and Privacy Policy. They now cover your Tyrebiter balance, authentication by a top-up, and listing anything with tyres yourself."
+          : `Before you bid again, please read and accept the current Terms of Sale and Privacy Policy. ${termsChangesLine(allFees, config?.auctionFormat === "weekly" ? config?.weeklyLine || null : null)}`}</T>
+        <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>{market ? "Read the Terms ›" : "Read the Terms of Sale ›"}</Text>
         <Text style={s.link} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)}>Read the Privacy Policy ›</Text>
       </Sheet>
     </View>
@@ -361,7 +399,7 @@ function OfferBox({ lotId, current, decisionBy, lastOffer, needsSetup, onSent, f
     setBusy(true); setShort(null); setMsg(null);
     try {
       await api("/api/offer", { body: { lotId, amount: digits(amount) } });
-      setMsg({ kind: "ok", text: "Offer sent to the seller. If they accept, it's paid for the same way as a win." });
+      setMsg({ kind: "ok", text: isMarketLot({ fees }) ? "Offer sent to the seller. If they accept, it's yours and you pay them directly." : "Offer sent to the seller. If they accept, it's paid for the same way as a win." });
       onSent();
     } catch (e) { const sh = shortFrom(e, digits(amount)); if (sh) setShort(sh); else setMsg({ kind: "bad", text: errText(e) }); }
     setBusy(false); setConfirm(false);
@@ -377,8 +415,13 @@ function OfferBox({ lotId, current, decisionBy, lastOffer, needsSetup, onSent, f
       <Button title="Make offer" busy={busy} onPress={() => { if (!needsSetup()) setConfirm(true); }} />
       <Sheet visible={confirm} onClose={() => setConfirm(false)} title={`Offer ${money(digits(amount))}?`}
         footer={<><Button title="Send offer" busy={busy} onPress={send} /><Button kind="soft" title="Cancel" onPress={() => setConfirm(false)} /></>}>
+        {isMarketLot({ fees }) ? <>
+          <LineItem k="You pay the seller, if accepted" v={money(digits(amount))} bold />
+          <T v="muted">No buyer fees. If the seller accepts, it's binding and you pay them directly, the same way as for a win.</T>
+        </> : <>
         <LineItem k="All-in if accepted" v={money(priceBreakdown(digits(amount), fees).total, true)} bold />
         <T v="muted">With the buyer's premium, GST and admin fee. If the seller accepts, it's binding and it's paid for the same way as a win.</T>
+        </>}
         <T v="small">{consumerRights(isMarketLot({ fees }) ? "market" : "outright", sellerType)}</T>
       </Sheet>
     </Soft>

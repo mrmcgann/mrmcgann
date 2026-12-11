@@ -15,7 +15,7 @@ const projectId = process.env.EAS_PROJECT_ID || EAS_PROJECT_ID || undefined;
 const version = "1.0.0";
 
 // Website paths the app opens instead of the browser (universal links / app links).
-const APP_PATHS = ["/lot", "/live", "/auctions", "/watchlist", "/account", "/sell/dashboard", "/handover", "/offers", "/join", "/signin"];
+const APP_PATHS = ["/lot", "/live", "/auctions", "/watchlist", "/account", "/sell/dashboard", "/sell/new", "/handover", "/offers", "/join", "/signin"];
 
 const config: ExpoConfig = {
   name: "Tyrebiter",
@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: "light",
   backgroundColor: "#FFFFFF",
   primaryColor: "#2F5BFF",
-  description: "Live truck auctions in Queensland, New South Wales and Western Australia. View by appointment, bid from anywhere.",
+  description: "Buy and sell cars, boats, motorbikes, caravans, trucks, parts and more, Australia-wide. Bid, watch and list from your phone.",
   runtimeVersion: { policy: "appVersion" },
   ...(projectId ? { updates: { url: `https://u.expo.dev/${projectId}`, checkAutomatically: "ON_LOAD", fallbackToCacheTimeout: 0 } } : {}),
   ios: {
@@ -38,8 +38,8 @@ const config: ExpoConfig = {
     associatedDomains: [`applinks:${SITE_HOST}`, `webcredentials:${SITE_HOST}`],
     config: { usesNonExemptEncryption: false },
     infoPlist: {
-      NSCameraUsageDescription: "Take photos of a vehicle you're selling, a transfer document, or a problem for a claim.",
-      NSPhotoLibraryUsageDescription: "Choose photos of a vehicle you're selling, a transfer document, or a problem for a claim.",
+      NSCameraUsageDescription: "Take photos of something you're selling, a transfer document, or a problem for a claim.",
+      NSPhotoLibraryUsageDescription: "Choose photos of something you're selling, a transfer document, or a problem for a claim.",
     },
     privacyManifests: {
       NSPrivacyTracking: false,
@@ -85,8 +85,8 @@ const config: ExpoConfig = {
     "expo-sharing",
     ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#2F5BFF", defaultChannel: "updates" }],
     ["expo-image-picker", {
-      photosPermission: "Choose photos of a vehicle you're selling, a transfer document, or a problem for a claim.",
-      cameraPermission: "Take photos of a vehicle you're selling, a transfer document, or a problem for a claim.",
+      photosPermission: "Choose photos of something you're selling, a transfer document, or a problem for a claim.",
+      cameraPermission: "Take photos of something you're selling, a transfer document, or a problem for a claim.",
       microphonePermission: false,
     }],
     // No Apple Pay or Google Pay yet (cards only), so no merchant ID is needed in the Apple account.

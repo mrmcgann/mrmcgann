@@ -14,7 +14,7 @@ import { C, F } from "./theme";
 // The bidding deposit in the app: how to pay us (PayID or bank transfer), choosing a limit, and the hints
 // beside a bid. The same rules and words as the website (src/components/deposit).
 
-function CopyRow({ k, v, copy, hl, testID }: { k: string; v: string; copy?: string; hl?: boolean; testID?: string }) {
+export function CopyRow({ k, v, copy, hl, testID }: { k: string; v: string; copy?: string; hl?: boolean; testID?: string }) {
   const [done, setDone] = useState(false);
   return (
     <View style={[s.row, hl && s.rowHl]}>
@@ -29,10 +29,12 @@ function CopyRow({ k, v, copy, hl, testID }: { k: string; v: string; copy?: stri
 }
 
 /** Exactly how to pay: the amount, the reference that matches it to you, and our account. Optional single-use PayID. */
-export function PayRows({ amount, reference, bank, payIdOn, requestUrl, requestLabel, note, crn }: {
+export function PayRows({ amount, reference, bank, payIdOn, requestUrl, requestLabel, note, crn, warn }: {
   amount: number; reference: string; bank: PayBank; payIdOn?: boolean; requestUrl?: string; requestLabel?: string; note?: string;
   /** the member's BPAY CRN: BPAY shows too when our biller code is set */
   crn?: string | null;
+  /** the scam warning in other words (the marketplace's top-up: buyers there do pay sellers, but never through us) */
+  warn?: string;
 }) {
   const [one, setOne] = useState<{ payId: string; amount: number; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export function PayRows({ amount, reference, bank, payIdOn, requestUrl, requestL
           ) : null}
         </>
       )}
-      <View style={s.warn}><T v="body" style={{ fontSize: 14, lineHeight: 20 }}><Text style={{ fontFamily: F.bold }}>Always check before you pay. </Text>We never change these details by email, text or phone, and we never ask you to pay a seller. Unsure? Call us first.</T></View>
+      <View style={s.warn}><T v="body" style={{ fontSize: 14, lineHeight: 20 }}><Text style={{ fontFamily: F.bold }}>Always check before you pay. </Text>{warn || "We never change these details by email, text or phone, and we never ask you to pay a seller. Unsure? Call us first."}</T></View>
       {note ? <T v="small">{note}</T> : null}
     </View>
   );

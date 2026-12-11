@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { countdown, dateTime, money } from "@/lib/format";
@@ -11,9 +11,10 @@ import { CAT } from "@/lib/vehicles";
 import { api, errText } from "~/lib/api";
 import { photoUrl } from "~/lib/env";
 import { supabase } from "~/lib/supabase";
-import { useNoun, useSession } from "~/lib/session";
+import { useMarket, useNoun, useSession } from "~/lib/session";
+import { isMarketLot } from "@/lib/marketplace";
 import type { AppLot, Fees } from "~/lib/types";
-import { Button, Empty, Loading, Notice, Screen, Segmented, Soft, T, Tag, useNow } from "~/ui/kit";
+import { Button, Empty, Loading, Notice, Pill, Screen, Segmented, Soft, T, Tag, useNow } from "~/ui/kit";
 import { CarArt } from "~/ui/art";
 import { shownPrice } from "~/ui/LotCard";
 import { C, F, backdrop } from "~/ui/theme";
@@ -22,11 +23,19 @@ type Row = { lot_id: number; remind: boolean; lots: AppLot };
 type Saved = { id: string; label: string; query: SearchFilters; created_at: string };
 type Status = { k: string; t: string; c: string };
 type Filter = "all" | "winning" | "outbid" | "won" | "ended";
+type Tab = "watch" | "searches";
 
+/** The Watchlists tab (Trade Me's): what you're watching and bidding on, with a reminder before each closes, and your
+ *  saved searches. */
 export default function Watchlist() {
   const insets = useSafeAreaInsets();
   const { signedIn, me, toggleWatch, config } = useSession();
   const noun = useNoun();
+  const market = useMarket();
+  const [tab, setTab] = useState<Tab>("watch");
+  // My Tyrebiter's "Saved searches" opens this tab on them
+  const asked = useLocalSearchParams<{ tab?: string }>().tab;
+  useEffect(() => { if (asked === "searches" || asked === "watch") setTab(asked); }, [asked]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [maxes, setMaxes] = useState<Map<number, number>>(new Map());
   const [searches, setSearches] = useState<Saved[]>([]);
@@ -55,9 +64,9 @@ export default function Watchlist() {
 
   if (!signedIn) {
     return (
-      <Screen contentStyle={{ paddingTop: insets.top + 20 }}>
-        <T v="d2">Watchlist.</T>
-        <Empty title={`Keep an eye on ${noun}s.`} sub={`Tap the heart on any ${noun} to watch it. We'll remind you before it ends, and everything you bid on shows here.`}>
+      <Screen contentStyle={{ paddingTop: insets.top + 20 }} testID="watchlist">
+        <T v="d2">{market ? "Watchlists." : "Watchlist."}</T>
+        <Empty title={`Keep an eye on ${noun}s.`} sub={`Tap the heart on any ${noun} to watch it. We'll remind you before it closes, everything you bid on shows here, and your saved searches live here too. All you need is a free account.`}>
           <Button title="Join free" onPress={() => router.push("/join?next=/watchlist")} />
           <Button kind="soft" title="Sign in" onPress={() => router.push("/signin?next=/watchlist")} />
         </Empty>
@@ -68,9 +77,9 @@ export default function Watchlist() {
   const status = (l: AppLot): Status => {
     const mx = maxes.get(l.id);
     if (l.status === "sold") return l.winner_id === uid ? { k: "won", t: "Won", c: C.mint } : { k: "ended", t: mx != null ? "Didn't win" : "Sold", c: C.panel2 };
-    if (l.status === "referred") return l.leader_id === uid ? { k: "winning", t: "With the seller", c: C.sun } : { k: "ended", t: "Referred", c: C.panel2 };
+    if (l.status === "referred") return l.leader_id === uid ? { k: "winning", t: "With the seller", c: C.sun } : { k: "ended", t: isMarketLot(l) ? "With the seller" : "Referred", c: C.panel2 };
     if (l.status === "offers") return { k: "ended", t: "Make an offer open", c: C.sun };
-    if (l.status !== "live") return { k: "ended", t: "Ended", c: C.panel2 };
+    if (l.status !== "live") return { k: "ended", t: isMarketLot(l) ? "Closed" : "Ended", c: C.panel2 };
     // a tender is sealed until it closes: nobody is winning or outbid yet
     if (l.method === "tender") return { k: "watch", t: mx != null ? "Tender in" : "Tender", c: mx != null ? C.lilac : C.panel };
     if (mx == null) return { k: "watch", t: "Not bid yet", c: C.panel };
@@ -80,12 +89,18 @@ export default function Watchlist() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} contentStyle={{ paddingTop: insets.top + 20 }} testID="watchlist">
-      <T v="d2">Watchlist.</T>
-      <Segmented options={[["all", "All"], ["winning", "Winning"], ["outbid", "Outbid"], ["won", "Won"], ["ended", "Ended"]]} value={filter} onChange={setFilter} />
+      <T v="d2">{market ? "Watchlists." : "Watchlist."}</T>
+      <Segmented testID="watch-tabs" options={[["watch", `Watchlist${rows ? ` (${rows.length})` : ""}`], ["searches", `Saved searches${searches.length ? ` (${searches.length})` : ""}`]]} value={tab} onChange={setTab} />
       {err ? <Notice kind="bad">{err}</Notice> : null}
+      {tab === "watch" ? <>
+      <ScrollRow>
+        {([["all", "All"], ["winning", "Winning"], ["outbid", "Outbid"], ["won", "Won"], ["ended", market ? "Closed" : "Ended"]] as [Filter, string][]).map(([k, l]) => (
+          <Pill key={k} label={l} on={filter === k} onPress={() => setFilter(k)} count={rows ? rows.filter((r) => k === "all" || status(r.lots).k === k).length : undefined} testID={`wl-filter-${k}`} />
+        ))}
+      </ScrollRow>
       {!rows ? <Loading /> : list.length === 0 ? (
-        <Empty title={filter === "all" ? "Your watchlist is empty." : "Nothing here right now."} sub="Tap the heart on any vehicle to keep an eye on it. Anything you bid on is added automatically.">
-          <Button title="Browse auctions" onPress={() => router.push("/search")} />
+        <Empty title={filter === "all" ? "Your watchlist is empty." : "Nothing here right now."} sub={`Tap the heart on any ${noun} to keep an eye on it. Anything you bid on is added automatically.`}>
+          <Button title={market ? "Discover" : "Browse auctions"} onPress={() => router.push(market ? "/" : "/search")} />
         </Empty>
       ) : list.map((r) => (
         <WatchRow key={r.lot_id} row={r} st={status(r.lots)} fees={config?.fees || null} myMax={maxes.get(r.lot_id) ?? null} onRemind={async (v) => {
@@ -93,10 +108,9 @@ export default function Watchlist() {
           await api("/api/watch", { body: { lotId: r.lot_id, remind: v } }).catch(() => undefined);
         }} onRemove={async () => { await toggleWatch(r.lot_id); void load(); }} watchedRow={!maxes.has(r.lot_id)} />
       ))}
-
-      <View style={{ gap: 12, marginTop: 12 }}>
-        <T v="d3">Saved searches.</T>
-        <T v="muted">We'll alert you when a new vehicle matches. Change how in Account › Alerts.</T>
+      </> : (
+      <View style={{ gap: 12 }} testID="saved-searches">
+        <T v="muted">{`We'll tell you when a new ${noun} matches. Change how in ${market ? "Notifications › Settings" : "Account › Alerts"}.`}</T>
         {searches.length === 0 ? <Soft><T v="muted">Search for anything and tap “Save search”.</T></Soft> : searches.map((s2, i) => (
           <Pressable key={s2.id} accessibilityRole="button" onPress={() => router.push(`/search?${toQueryString(s2.query || {})}`)} style={[st.saved, { backgroundColor: [C.sun, C.sky, C.lime, C.berry, C.mint, C.lilac][i % 6] }]}>
             <Text style={st.savedLabel}>{s2.label}</Text>
@@ -110,7 +124,15 @@ export default function Watchlist() {
           </Pressable>
         ))}
       </View>
+      )}
     </Screen>
+  );
+}
+
+/** Filter pills in a row that scrolls sideways when it doesn't fit. */
+function ScrollRow({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20 }} style={{ marginRight: -20 }}>{children}</ScrollView>
   );
 }
 
@@ -118,7 +140,8 @@ function WatchRow({ row, st: status, fees, myMax, onRemind, onRemove, watchedRow
   const l = row.lots;
   const price = shownPrice(l);
   // Every price shows the all-in amount beside it (premium, GST and admin fee, as locked on this vehicle).
-  const allIn = fees && l.status !== "sold" ? priceBreakdown(Number(price) || 0, lotFees(fees, l)).total : null;
+  const market = isMarketLot(l);
+  const allIn = fees && l.status !== "sold" && !market ? priceBreakdown(Number(price) || 0, lotFees(fees, l)).total : null;
   const live = l.status === "live";
   const waiting = live && l.live_state === "waiting";
   const now = useNow(live);
@@ -136,19 +159,19 @@ function WatchRow({ row, st: status, fees, myMax, onRemind, onRemove, watchedRow
             <Text style={st.price}>{l.status === "sold" ? `Sold for ${money(price)}` : money(price)}</Text>
             {allIn != null ? <Text style={st.price} testID={`wl-allin-${l.id}`}>{allInMoney(allIn)} all-in</Text> : null}
           </View>
-          {l.status !== "sold" && fees && hasEstimate(l) ? <Text style={st.bids} testID={`wl-est-${l.id}`}>Estimate {estimateText(l)} · {estimateAllInText(l, lotFees(fees, l))} all-in</Text> : null}
+          {l.status !== "sold" && fees && hasEstimate(l) && !market ? <Text style={st.bids} testID={`wl-est-${l.id}`}>Estimate {estimateText(l)} · {estimateAllInText(l, lotFees(fees, l))} all-in</Text> : null}
           <Text style={st.bids}>{l.bid_count === 1 ? `1 ${waiting ? "early " : ""}bid` : `${l.bid_count || 0} ${waiting ? "early " : ""}bids`}{myMax != null && l.status !== "sold" ? ` · your max ${money(myMax)}` : ""}</Text>
           <Tag label={status.t} color={status.c} />
         </View>
       </Pressable>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-        <Text style={[st.when, live && !waiting && left < 3600000 ? { color: C.urgent } : null]}>{waiting ? `Live auction · ${dateTime(l.ends_at)}` : live && l.live_state === "open" ? "Up now, live" : live ? `Ends in ${countdown(left)}` : l.status === "sold" ? "Sold" : l.status === "passed" ? "Passed in" : "Closed"}</Text>
+        <Text style={[st.when, live && !waiting && left < 3600000 ? { color: C.urgent } : null]}>{waiting ? `Live auction · ${dateTime(l.ends_at)}` : live && l.live_state === "open" ? "Up now, live" : live ? `${market ? "Closes" : "Ends"} in ${countdown(left)}` : l.status === "sold" ? "Sold" : l.status === "passed" && !market ? "Passed in" : "Closed"}</Text>
         {live ? <Button small kind={status.k === "watch" ? "soft" : "blue"} title={status.k === "outbid" ? "Bid again" : status.k === "winning" ? "Raise max" : "Bid"} onPress={() => router.push(`/lot/${l.id}`)} /> : null}
       </View>
       {watchedRow && live ? (
         <View style={st.remind}>
-          <T v="small" style={{ flex: 1 }}>{l.live_state ? "Remind me before it's up" : "Remind me before it ends"}</T>
-          <Switch value={row.remind} onValueChange={onRemind} trackColor={{ true: C.blue, false: C.panel2 }} accessibilityLabel={l.live_state ? "Remind me before it's up" : "Remind me before it ends"} />
+          <T v="small" style={{ flex: 1 }}>{l.live_state ? "Remind me before it's up" : market ? "Remind me before it closes" : "Remind me before it ends"}</T>
+          <Switch value={row.remind} onValueChange={onRemind} trackColor={{ true: C.blue, false: C.panel2 }} accessibilityLabel={l.live_state ? "Remind me before it's up" : market ? "Remind me before it closes" : "Remind me before it ends"} />
           <Text accessibilityRole="button" onPress={onRemove} style={st.remove}>Remove</Text>
         </View>
       ) : null}

@@ -19,17 +19,15 @@ The legal positions are in `docs/legal-basis.md` section 27.
 | Shipping options and payment methods on the listing | Same | migration 52; `deliveryLines`, `paymentLines` |
 | Feedback, member profiles, stores | Same (migrations 48 and 49) | `/members/[name]`, `/stores` |
 | My Trade Me: watchlist, won, lost, selling, sold, unsold, balance, favourites | My Tyrebiter: the same, from the account menu | `AccountNav`, `/sell/dashboard`, `/account` |
-| App: Discover, Notifications, Watchlists, My Trade Me | Next: the app's four tabs | `mobile/src/app/(tabs)` |
+| App: Discover, Notifications, Watchlists, My Trade Me | Discover, Notifications, Watchlists, My Tyrebiter; List an item, the balance, purchases and my listings in the app | `mobile/src/app/(tabs)`, `/list`, `/balance`, `/sell` |
 | Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Outbid, won, closing soon, saved searches, questions now; the reminder choice and favourite sellers next | `notifications_push`, `push_wanted`, `src/lib/push.ts` |
 
 ## Still to build
 
-1. The app's four tabs, the Trade Me way: Discover (search, categories with counts, featured, closing soon), Notifications,
-   Watchlists (watchlist and saved searches), My Tyrebiter (buying, selling, balance, List an item).
-2. Push the Trade Me way: a watchlist reminder the member chooses (1, 12 or 24 hours before the close), favourite
+1. Push the Trade Me way: a watchlist reminder the member chooses (1, 12 or 24 hours before the close), favourite
    sellers (a push when they list), and the question pushes on every device.
-3. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
-4. A seller's own confirmation of viewings (today the buyer arranges it through questions).
+2. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
+3. A seller's own confirmation of viewings (today the buyer arranges it through questions).
 
 ## Keeping up with the traffic
 

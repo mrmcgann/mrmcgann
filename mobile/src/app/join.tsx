@@ -13,6 +13,8 @@ import type { Me } from "~/lib/types";
 import { Button, Check, Field, LinkText, Loading, Notice, Screen, Segmented, Select, Soft, T } from "~/ui/kit";
 import { Icon } from "~/ui/art";
 import { DepositPay } from "~/ui/Deposit";
+import { TopUp } from "~/ui/Balance";
+import { AUTH_FREE, AUTH_UNLOCKS } from "@/lib/balance";
 import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { DEFAULT_FEES } from "@/lib/types";
 import { cleanCode, isCode } from "@/lib/creators";
@@ -35,7 +37,8 @@ export default function Join() {
 
   const load = useCallback(async (preferred?: number) => {
     const r = (await refresh()) || ({ user: null, profile: null, missing: [1, 2, 3, 4, 5], watched: [], config: { stripe: false, testMode: false, sms: false } } as Me);
-    if (params.seller) r.missing = r.missing.filter((n) => n !== 4);
+    // sellers don't need a bidding deposit (on the marketplace they authenticate like everyone else)
+    if (params.seller && (r.profile?.pay_mode ?? config?.fees.pay_mode) !== "direct") r.missing = r.missing.filter((n) => n !== 4);
     setMe(r);
     const asked = preferred ?? (Number(params.step) || 0);
     if (!r.user) setStep(1);
@@ -46,6 +49,7 @@ export default function Join() {
   }, [refresh, params.step, params.seller, config]);
   useEffect(() => { void load(); }, [load]);
 
+  const market = (me?.profile?.pay_mode ?? config?.fees.pay_mode) === "direct";
   // Back to where they started (the lot they wanted to bid on, the account page…).
   function finish() {
     if (router.canGoBack()) router.back();
@@ -198,7 +202,9 @@ export default function Join() {
         <Field testID="join-password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" error={errors.password} hint="At least 10 characters." />
         <Field testID="join-creator" label="Creator code (optional)" value={creator} onChangeText={setCreator} autoCapitalize="none" autoCorrect={false} autoComplete="off" maxLength={30} error={errors.creator} hint="If a creator gave you one." />
         <Check testID="join-terms" checked={terms} onChange={setTerms}>
-          <Text style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink2 }}>I'm 18 or over and agree to the <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Terms of sale</Text> and <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/website-terms`)}>Website terms</Text>, including that everything is sold as is, where is. My rights under the Australian Consumer Law aren't affected.</Text>
+          {market || config?.marketplace
+            ? <Text style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink2 }}>I'm 18 or over and agree to the <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Terms</Text> and the <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)}>Privacy policy</Text>. My rights under the Australian Consumer Law aren't affected.</Text>
+            : <Text style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 21, color: C.ink2 }}>I'm 18 or over and agree to the <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>Terms of sale</Text> and <Text style={{ color: C.blue, fontFamily: F.bold }} onPress={() => WebBrowser.openBrowserAsync(`${SITE}/website-terms`)}>Website terms</Text>, including that everything is sold as is, where is. My rights under the Australian Consumer Law aren't affected.</Text>}
         </Check>
         {errors.terms ? <T v="small" style={{ color: C.badInk }}>{errors.terms}</T> : null}
         <Button testID="join-continue" title="Continue" busy={busy} onPress={submitAccount} />
@@ -208,7 +214,7 @@ export default function Join() {
     body = (
       <>
         <T v="d3">Your details.</T>
-        <T v="muted">Use your legal name and date of birth. They must match your ID.</T>
+        <T v="muted">{market ? "Use your real name. When you buy or sell, the other member gets your name and mobile so you can arrange payment and pickup." : "Use your legal name and date of birth. They must match your ID."}</T>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Field testID="d-first" label="First name" value={d.first_name} onChangeText={setField("first_name")} autoComplete="given-name" error={errors.first_name} style={{ flex: 1 }} />
           <Field testID="d-last" label="Last name" value={d.last_name} onChangeText={setField("last_name")} autoComplete="family-name" error={errors.last_name} style={{ flex: 1 }} />
@@ -238,6 +244,21 @@ export default function Join() {
         {notice ? <T v="small">{notice}</T> : null}
         <Button testID="sms-verify" title="Verify mobile" busy={busy} onPress={submitCode} />
         <LinkText title={sent ? "Resend code" : "Send code"} style={{ alignSelf: "center" }} onPress={() => sendCode()} />
+      </>
+    );
+  } else if (step === 4 && p?.pay_mode === "direct") {
+    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way Trade Me authenticates
+    body = (
+      <>
+        <T v="d3">Get authenticated.</T>
+        <T v="muted">{`Top up your Tyrebiter balance with $${config?.balance?.minTopup ?? 10} or more. It's how we know every bidder and seller is real, and the money stays yours to spend on listing fees, or take back.`}</T>
+        <Soft style={{ gap: 6 }}>
+          {AUTH_UNLOCKS.map((u) => <View key={u} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Icon name="check" size={16} strokeWidth={3} /><T v="body" style={{ fontSize: 15 }}>{u}</T></View>)}
+        </Soft>
+        {p?.authenticated ? <Notice kind="ok">You're authenticated.</Notice> : null}
+        <TopUp settings={config?.balance ? { min_topup: config.balance.minTopup, max_topup: config.balance.maxTopup, topup_fee_rate: config.balance.feeRate, topup_fee_min: config.balance.feeMin, withdrawal_fee: config.balance.withdrawalFee } : null}
+          bank={me.config.bank || null} onDone={(r) => { if (r.paid) void advance(); }} />
+        <LinkText title={`Do it later: ${AUTH_FREE.charAt(0).toLowerCase()}${AUTH_FREE.slice(1)}`} color={C.muted} style={{ alignSelf: "center", textAlign: "center" }} onPress={finish} />
       </>
     );
   } else if (step === 4 && p?.pay_mode === "deposit") {
@@ -309,7 +330,8 @@ export default function Join() {
       <>
         <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.mint, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={30} strokeWidth={3} /></View>
         <T v="d3">You're ready to bid.</T>
-        <T v="muted">{p?.pay_mode === "deposit" ? "Mobile and ID verified, and your bidding deposit has arrived."
+        <T v="muted">{p?.pay_mode === "direct" ? "Your mobile is checked and you're authenticated. Bid, buy, ask questions and list anything with tyres."
+          : p?.pay_mode === "deposit" ? "Mobile and ID verified, and your bidding deposit has arrived."
           : p?.pay_mode === "hold" ? `Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within ${config?.payDays ?? 3} business days.`
           : `Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within ${config?.payDays ?? 3} business days.`}</T>
         <Button testID="join-done" title="Continue" onPress={finish} />
@@ -321,7 +343,7 @@ export default function Join() {
       {step <= 5 ? progress : null}
       {step > 1 && step <= 5 ? <T v="eyebrow">Step {pos} of {order.length} · {stepName(step, p?.pay_mode)}</T> : null}
       {body}
-      {step > 1 && step <= 5 ? <Pressable onPress={finish} accessibilityRole="button"><Text style={{ fontFamily: F.semibold, color: C.muted, textAlign: "center" }}>I'll finish this later</Text></Pressable> : null}
+      {step > 1 && step <= 5 && !(step === 4 && market) ? <Pressable onPress={finish} accessibilityRole="button"><Text style={{ fontFamily: F.semibold, color: C.muted, textAlign: "center" }}>I'll finish this later</Text></Pressable> : null}
     </Screen>
   );
 }

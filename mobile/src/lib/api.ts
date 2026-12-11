@@ -15,7 +15,7 @@ export class ApiError extends Error {
  * Calls the website's API (the same routes the website uses). Signed-in calls send
  * the session as a bearer token. Public reads go without it so the edge cache serves them.
  */
-export async function api<T = Record<string, unknown>>(path: string, opts: { method?: "GET" | "POST" | "DELETE"; body?: unknown; auth?: boolean } = {}): Promise<T> {
+export async function api<T = Record<string, unknown>>(path: string, opts: { method?: "GET" | "POST" | "DELETE" | "PUT"; body?: unknown; auth?: boolean } = {}): Promise<T> {
   const method = opts.method || (opts.body !== undefined ? "POST" : "GET");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";

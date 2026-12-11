@@ -1,4 +1,4 @@
-import { SUPABASE_ANON_KEY } from "./env";
+import { SITE, SUPABASE_ANON_KEY } from "./env";
 import { supabase } from "./supabase";
 
 // Web build (testing): open PDFs in a new tab; photo picking uses a file input.
@@ -63,3 +63,15 @@ export async function uploadSigned(signedUrl: string, f: Picked, onProgress?: (p
 }
 export const uploadVideo = (signedUrl: string, v: PickedVideo, onProgress?: (pct: number) => void) =>
   uploadSigned(signedUrl, v, onProgress, { "cache-control": "max-age=3600" });
+
+/** One photo onto the seller's own listing (List an item, migration 52). */
+export async function uploadListingPhoto(lotId: number, p: Picked): Promise<{ id: string; path: string; sort: number }> {
+  const { data } = await supabase.auth.getSession();
+  const form = new FormData();
+  form.append("lotId", String(lotId));
+  form.append("file", await (await fetch(p.uri)).blob(), p.name);
+  const res = await fetch(`${SITE}/api/listings/photos`, { method: "POST", headers: { Accept: "application/json", ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}) }, body: form });
+  const d = (await res.json().catch(() => ({}))) as { photo?: { id: string; path: string; sort: number }; error?: string };
+  if (!res.ok || !d.photo) throw new Error(d.error || "The upload didn't finish. Check your connection and try again.");
+  return d.photo;
+}

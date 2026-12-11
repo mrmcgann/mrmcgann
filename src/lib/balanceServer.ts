@@ -18,9 +18,10 @@ export async function recordTopup(topupId: number, providerRef: string, received
   return error ? { ok: false as const, error: error.message } : { ok: true as const, result: data as { credited?: number; authenticated?: boolean; already?: boolean } };
 }
 
-/** Starts a top-up: Stripe's checkout for a card, the reference for PayID or a bank transfer, or (test mode, no Stripe) done. */
-export async function startTopup(db: SupabaseClient, user: { id: string; email?: string | null }, amount: number, method: string, back: string):
-  Promise<{ topup?: Topup; url?: string; paid?: boolean; error?: string }> {
+/** Starts a top-up: Stripe's checkout for a card (or, for the app, a payment its own card sheet takes), the reference for
+ *  PayID or a bank transfer, or (test mode, no Stripe) done. */
+export async function startTopup(db: SupabaseClient, user: { id: string; email?: string | null }, amount: number, method: string, back: string, sheet = false):
+  Promise<{ topup?: Topup; url?: string; clientSecret?: string; paid?: boolean; error?: string }> {
   const { data, error } = await db.rpc("topup_start", { p_amount: amount, p_method: method });
   if (error) return { error: error.message };
   const t = data as Topup;
@@ -33,6 +34,15 @@ export async function startTopup(db: SupabaseClient, user: { id: string; email?:
     return r.ok ? { topup, paid: true } : { error: r.error };
   }
   const meta = { kind: "topup", topup_id: String(topup.id), user_id: user.id };
+  if (sheet) {
+    // the app's card sheet (Stripe's own, so we never see the card): the same webhook records it (payment_intent.succeeded)
+    const pi = await stripe.paymentIntents.create({
+      amount: cents(topup.total), currency: "aud", automatic_payment_methods: { enabled: true }, metadata: meta,
+      description: `${money(topup.amount, true)} onto your Tyrebiter balance (${topup.reference}), plus the ${money(topup.fee, true)} top-up fee including GST`,
+      receipt_email: user.email || undefined,
+    }, { idempotencyKey: `topup-pi-${topup.id}` });
+    return pi.client_secret ? { topup, clientSecret: pi.client_secret } : { error: "Stripe didn't start the payment. Try again." };
+  }
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: user.email || undefined,
@@ -56,5 +66,15 @@ export async function confirmTopup(sessionId: string, userId: string): Promise<b
   if (!s || s.payment_status !== "paid" || s.metadata?.kind !== "topup" || s.metadata.user_id !== userId) return false;
   const intent = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id || s.id;
   const r = await recordTopup(Number(s.metadata.topup_id), intent, (s.amount_total || 0) / 100);
+  return r.ok;
+}
+
+/** The app's card sheet finished: records the top-up if the payment went through and is this member's. */
+export async function confirmTopupIntent(intentId: string, userId: string): Promise<boolean> {
+  const stripe = getStripe();
+  if (!stripe || !/^pi_[A-Za-z0-9_]+$/.test(intentId)) return false;
+  const pi = await stripe.paymentIntents.retrieve(intentId).catch(() => null);
+  if (!pi || pi.status !== "succeeded" || pi.metadata?.kind !== "topup" || pi.metadata.user_id !== userId) return false;
+  const r = await recordTopup(Number(pi.metadata.topup_id), pi.id, (pi.amount_received || pi.amount || 0) / 100);
   return r.ok;
 }

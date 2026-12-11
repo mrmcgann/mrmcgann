@@ -7,6 +7,8 @@ import { publishListing } from "@/lib/publish";
 import { friendly } from "@/lib/api";
 import { kickOutbox } from "@/lib/notify";
 import { cleanPlan, optionsProblem } from "@/lib/listingPlans";
+import { planPickerProps } from "@/lib/listingPlanProps";
+import { getSettingsCached } from "@/lib/cache";
 
 // The seller chooses and pays for their listing (migrations 44 and 47).
 // POST { lotId, plan: { package, extras }, options?: { run_days, end_hour, subtitle } } sets how long it runs and when
@@ -14,6 +16,25 @@ import { cleanPlan, optionsProblem } from "@/lib/listingPlans";
 // POST { sessionId } confirms it on the way back from Stripe.
 // With { method: "balance" } the fee comes off the seller's Tyrebiter balance (migration 50), and a draft goes live at once.
 // POST { lotId, publish: true } puts a paid draft live (when it couldn't go live straight after paying).
+// GET ?lotId= the seller's own listing: what the plan picker needs (its band, what it has, what's been paid, how long it
+// runs), for the app.
+export async function GET(req: Request) {
+  const db = await supabaseServer();
+  const user = await currentUser(db);
+  if (!user) return fail("Sign in first.", 401);
+  const lotId = Number(new URL(req.url).searchParams.get("lotId"));
+  if (!Number.isInteger(lotId) || lotId <= 0) return fail("Which listing?");
+  // row level security: a seller reads their own listings (lots_seller_read), drafts included
+  const { data: lot } = await db.from("lots").select("id, seller_id").eq("id", lotId).maybeSingle();
+  if (!lot || lot.seller_id !== user.id) return fail("We couldn't find that listing in your account.", 404);
+  const [{ data: me }, settings] = await Promise.all([db.rpc("me"), getSettingsCached()]);
+  const props = await planPickerProps(lotId, settings.selling, me as { balance?: number; authenticated?: boolean } | null);
+  if (!props) return fail("We couldn't work out the price. Try again.");
+  const res = json(props);
+  res.headers.set("Cache-Control", "private, no-store");
+  return res;
+}
+
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const db = await supabaseServer();

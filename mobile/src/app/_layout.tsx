@@ -86,13 +86,19 @@ function Shell() {
         headerShadowVisible: false, headerTintColor: C.ink, headerBackButtonDisplayMode: "minimal",
         headerTitleStyle: { fontFamily: F.heavy, fontSize: 17 }, contentStyle: { backgroundColor: C.bg }, headerStyle: { backgroundColor: C.bg },
       }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Discover" }} />
         <Stack.Screen name="lot/[id]" options={{ title: "", headerTransparent: false }} />
         <Stack.Screen name="live/[slug]" options={{ title: "Live auction" }} />
-        <Stack.Screen name="invoice/[id]" options={{ title: "Invoice" }} />
+        <Stack.Screen name="invoice/[id]" options={{ title: config?.marketplace === false ? "Invoice" : "Your purchase" }} />
         <Stack.Screen name="handover/[token]" options={{ title: "Handover" }} />
         <Stack.Screen name="offers/[id]" options={{ title: "Your offer" }} />
-        <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
+        <Stack.Screen name="search" options={{ headerShown: false, title: "Search" }} />
+        <Stack.Screen name="categories" options={{ title: "Motors" }} />
+        <Stack.Screen name="sell" options={{ title: config?.marketplace === false ? "Selling" : "My listings" }} />
+        <Stack.Screen name="balance" options={{ title: "Tyrebiter balance" }} />
+        <Stack.Screen name="list" options={{ title: "List an item" }} />
+        <Stack.Screen name="won" options={{ title: "Won" }} />
+        <Stack.Screen name="mylisting/[id]" options={{ title: "Your listing" }} />
         <Stack.Screen name="alerts" options={{ title: "Alerts" }} />
         <Stack.Screen name="settings" options={{ title: "Account settings" }} />
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />

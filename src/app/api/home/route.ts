@@ -14,6 +14,8 @@ export async function GET() {
     ending: home.ending.map(withUrl),
     featured: home.featured ? withUrl(home.featured) : null,
     fresh: home.fresh.map(withUrl),
+    // the marketplace's featured row: listings whose sellers paid for Premium (migration 47)
+    promoted: (home.promoted || []).map(withUrl),
     cats: facets.cats || {},
     cheap: facets.cheap || 0,
     total: facets.total || 0,

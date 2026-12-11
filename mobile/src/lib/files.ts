@@ -1,7 +1,7 @@
 import { File, Paths, UploadType } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as ImagePicker from "expo-image-picker";
-import { SUPABASE_ANON_KEY } from "./env";
+import { SITE, SUPABASE_ANON_KEY } from "./env";
 import { supabase } from "./supabase";
 
 /** Downloads a signed-in PDF (tax invoice, settlement statement) and opens the share sheet. */
@@ -104,3 +104,20 @@ export async function uploadSigned(signedUrl: string, f: Picked, onProgress?: (p
 /** A listing video, through its signed upload link. */
 export const uploadVideo = (signedUrl: string, v: PickedVideo, onProgress?: (pct: number) => void) =>
   uploadSigned(signedUrl, v, onProgress, { "cache-control": "max-age=3600" });
+
+/** One photo onto the seller's own listing (List an item, migration 52): the server checks it, strips what's left of
+ *  its metadata and stores it. Returns the stored photo. */
+export async function uploadListingPhoto(lotId: number, p: Picked): Promise<{ id: string; path: string; sort: number }> {
+  const { data } = await supabase.auth.getSession();
+  const form = new FormData();
+  form.append("lotId", String(lotId));
+  // React Native's FormData sends a file from its uri
+  form.append("file", { uri: p.uri, name: p.name, type: p.type } as unknown as Blob);
+  let res: Response;
+  try {
+    res = await fetch(`${SITE}/api/listings/photos`, { method: "POST", headers: { Accept: "application/json", ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}) }, body: form });
+  } catch { throw new Error(UPLOAD_FAILED); }
+  const d = (await res.json().catch(() => ({}))) as { photo?: { id: string; path: string; sort: number }; error?: string };
+  if (!res.ok || !d.photo) throw new Error(d.error || UPLOAD_FAILED);
+  return d.photo;
+}

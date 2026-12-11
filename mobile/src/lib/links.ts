@@ -18,6 +18,9 @@ export function appPath(link: string | null | undefined): string {
   // an offer to buy a vehicle after the auction: read it, sign it, or cancel in the cooling-off period
   if ((m = /^\/offers\/([0-9a-f-]{36})\/?$/i.exec(p))) return `/offers/${m[1].toLowerCase()}`;
   if (/^\/sell(\/dashboard)?\/?$/.test(p)) return "/sell";
+  // the marketplace (migrations 50 to 52): List an item (a draft by its number), the balance, the seller's questions
+  if (/^\/sell\/new\/?$/.test(p)) { const id = /(?:^|&)id=(\d{1,9})(?:&|$)/.exec(query); return id ? `/list?id=${id[1]}` : "/list"; }
+  if (/^\/account\/balance\/?$/.test(p)) return "/balance";
   if (/^\/watchlist\/?$/.test(p)) return "/watchlist";
   if (/^\/(account\/)?notifications\/?$/.test(p)) return "/notifications";
   if (/^\/account\/deposit\/?$/.test(p)) return `/deposit${q}`;

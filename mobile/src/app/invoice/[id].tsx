@@ -14,6 +14,7 @@ import { Button, Empty, Field, LineItem, LinkText, Loading, Notice, Screen, Segm
 import { InsureBox } from "~/ui/Partners";
 import { PayRows } from "~/ui/Deposit";
 import { TransferStep } from "~/ui/Transfer";
+import { MarketPurchase, type MarketInvoice } from "~/ui/MarketPurchase";
 import { C, F } from "~/ui/theme";
 import { buyerPickupLine, buyerTransportLine } from "@/lib/transport";
 import { holdLine } from "@/lib/deposits";
@@ -61,6 +62,8 @@ export default function InvoiceScreen() {
 
   if (err && !d) return <Screen><Empty title="Can't load this invoice." sub={err}><Button title="Try again" onPress={load} /></Empty></Screen>;
   if (!d) return <Loading />;
+  // a marketplace purchase (migration 44): the buyer pays the seller directly; their details are on this page only
+  if (d.invoice.pay_method === "direct") return <MarketPurchase inv={d.invoice as unknown as MarketInvoice} reload={load} />;
   const inv = d.invoice;
   const c = d.collection;
   const paidCard = ["paid", "deposit_paid"].includes(inv.status);

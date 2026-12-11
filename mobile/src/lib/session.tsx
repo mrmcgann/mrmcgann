@@ -100,11 +100,22 @@ export function useSession() {
 }
 
 export const STEP_NAMES: Record<number, string> = { 1: "Create your account", 2: "Your details", 3: "Verify your mobile", 4: "Bidding deposit", 5: "Verify your ID" };
-/** Step 4 in the card-hold mode (migration 40) is a card, not a deposit. */
-export const stepName = (n: number, payMode?: string | null) => (n === 4 && payMode === "hold" ? "Add a credit or debit card" : STEP_NAMES[n]);
+/** Step 4 in the card-hold mode (migration 40) is a card, not a deposit; on the marketplace ('direct') it's the top-up that
+ *  authenticates the member (migration 50). */
+export const stepName = (n: number, payMode?: string | null) =>
+  n === 4 && payMode === "hold" ? "Add a credit or debit card" : n === 4 && payMode === "direct" ? "Top up to get authenticated" : STEP_NAMES[n];
 
-/** What we sell, in one word ("truck" while trucks are all we sell; "vehicle" when it's more than one kind). */
+/** Tyrebiter the Trade Me way (settings selling.model 'platform'): on until the server says otherwise, since it's what
+ *  the business runs; an older server that doesn't say gets the agent screens it was built for. */
+export function useMarket() {
+  const { config } = useSession();
+  return config ? !!config.marketplace : true;
+}
+
+/** What we sell, in one word ("truck" while trucks are all we sell; "vehicle" when it's more than one kind; "listing"
+ *  on the marketplace, where it can be anything from a boat to a set of wheels). */
 export function useNoun() {
   const { config } = useSession();
-  return sellNoun((config?.sell?.categories?.length ? config.sell.categories : ["trucks"]) as CategoryKey[]);
+  if (!config || config.marketplace) return "listing";
+  return sellNoun((config.sell?.categories?.length ? config.sell.categories : ["trucks"]) as CategoryKey[]);
 }

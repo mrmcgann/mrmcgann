@@ -53,15 +53,17 @@ function TeamQuote({ lotId }: { lotId: number }) {
 }
 
 /** Ask the seller a question (answers are published on the listing). */
-export function QuestionBox({ lotId, mine, open, path }: { lotId: number; mine: MyLotState | null; open: boolean; path: string }) {
-  const { signedIn } = useSession();
+export function QuestionBox({ lotId, mine, open, path, market = false }: { lotId: number; mine: MyLotState | null; open: boolean; path: string;
+  /** the marketplace (migration 51): questions go to the seller, and asking needs an authenticated account */
+  market?: boolean }) {
+  const { signedIn, me } = useSession();
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   async function send() {
     if (text.trim().length < 5) { setMsg({ ok: false, text: "Type your question first." }); return; }
     setBusy(true);
-    try { await api("/api/questions", { body: { lotId, question: text.trim() } }); setText(""); setMsg({ ok: true, text: "Sent. We'll pass it to the seller and publish the answer here." }); }
+    try { await api("/api/questions", { body: { lotId, question: text.trim() } }); setText(""); setMsg({ ok: true, text: market ? "Sent to the seller. Their answer shows here for everyone, and we'll tell you when it's in." : "Sent. We'll pass it to the seller and publish the answer here." }); }
     catch (e) { setMsg({ ok: false, text: errText(e) }); }
     setBusy(false);
   }
@@ -73,10 +75,15 @@ export function QuestionBox({ lotId, mine, open, path }: { lotId: number; mine: 
           <T v="muted">{q.answer ? q.answer : "Waiting for the seller's answer."}</T>
         </Soft>
       ))}
-      {open ? (signedIn ? (
+      {open && market && signedIn && me?.profile && !me.profile.authenticated ? (
+        <Soft testID="question-auth">
+          <T v="body" style={{ fontSize: 15 }}>To ask the seller a question, get authenticated: top up your Tyrebiter balance with $10 or more. The money stays yours to spend on listing fees.</T>
+          <Button small kind="dark" title="Top up" onPress={() => router.push(`/balance?next=${encodeURIComponent(path)}`)} style={{ alignSelf: "flex-start" }} />
+        </Soft>
+      ) : open ? (signedIn ? (
         <Soft>
           <Field label="Ask the seller" value={text} onChangeText={setText} multiline maxLength={600} placeholder="e.g. Has the timing belt been done? Is there a spare key?" inputStyle={{ backgroundColor: "#FFFFFF" }} />
-          <T v="small">Please leave out phone numbers and emails. Questions go through Tyrebiter.</T>
+          <T v="small">{market ? "Leave out phone numbers, emails and links: questions and answers stay on Tyrebiter, and everyone sees the answer." : "Please leave out phone numbers and emails. Questions go through Tyrebiter."}</T>
           {msg ? <Notice kind={msg.ok ? "ok" : "bad"}>{msg.text}</Notice> : null}
           <Button small kind="dark" title="Send question" busy={busy} onPress={send} style={{ alignSelf: "flex-start" }} />
         </Soft>

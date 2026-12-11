@@ -6,7 +6,7 @@ import { CATEGORIES, CAT, type CategoryKey } from "@/lib/vehicles";
 import { SORTS, cleanFilters, describe, describeParts, heading, parseQuery, suggest, toQueryString, type Facets, type FilterKey, type SearchFilters, type Suggestion } from "@/lib/search";
 import { trackSearch } from "~/lib/track";
 import { api, errText, pub } from "~/lib/api";
-import { useSession } from "~/lib/session";
+import { useMarket, useSession } from "~/lib/session";
 import { askForPush } from "~/lib/push";
 import { getPref, setPref } from "~/lib/storage";
 import type { SearchResult } from "~/lib/types";
@@ -48,6 +48,7 @@ export default function Search() {
   const params = useLocalSearchParams<Record<string, string>>();
   const paramKey = JSON.stringify(params);
   const { signedIn, config } = useSession();
+  const market = useMarket();
   // what we sell (settings selling.categories): with one category (trucks to start) its types take the place of the
   // category pills, and every search asks for that category, so the counts by type come back with it
   const sold = (config?.sell?.categories?.length ? config.sell.categories : ["trucks"]) as CategoryKey[];
@@ -116,7 +117,7 @@ export default function Search() {
   }
   function submit() {
     const t = text.trim();
-    if (!t) { void apply({}, "All vehicles"); return; }
+    if (!t) { void apply({}, market ? "Everything" : "All vehicles"); return; }
     if (/^#?\d{5,7}$/.test(t)) { Keyboard.dismiss(); setFocused(false); router.push(`/lot/${t.replace("#", "")}`); return; }
     const p = parseQuery(t);
     void apply(p.f, describe(p.f) || t);
@@ -167,7 +168,7 @@ export default function Search() {
         </>}
       </ScrollView>
       <View style={s.bar}>
-        <Text style={s.count} accessibilityLiveRegion="polite">{total == null ? "Searching…" : `${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || "vehicle") : `${only?.one || "vehicle"}s`}`}</Text>
+        <Text style={s.count} accessibilityLiveRegion="polite">{total == null ? "Searching…" : `${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || (market ? "listing" : "vehicle")) : `${only?.one || (market ? "listing" : "vehicle")}s`}`}</Text>
         <Pressable testID="open-filters" accessibilityRole="button" onPress={() => setSheet(true)} style={s.filterBtn}>
           <Icon name="filter" size={18} color="#FFFFFF" /><Text style={s.filterText}>Filters{chips.length ? ` (${chips.length})` : ""}</Text>
         </Pressable>
@@ -194,11 +195,14 @@ export default function Search() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8 }}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        {!focused && router.canGoBack() ? (
+          <Pressable testID="search-back" accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} onPress={() => router.back()} style={s.back}><Icon name="back" size={24} /></Pressable>
+        ) : null}
         <View style={[s.searchBox, focused && s.searchFocus]}>
           <Icon name="search" color={C.muted} size={20} />
           <TextInput ref={input} testID="search-input" value={text} onChangeText={setText} onFocus={() => setFocused(true)} onSubmitEditing={submit}
-            placeholder={only?.key === "trucks" ? "Try “tipper under 60k” or “Kenworth”" : "Try “LAMS bike” or “caravan sleeps 4”"} placeholderTextColor={C.muted} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-            accessibilityLabel={only ? `Search ${only.label.toLowerCase()}` : "Search cars, utes, trucks, motorbikes, caravans, boats and more"} style={[s.searchInput, Platform.OS === "web" && ({ outlineStyle: "none" } as object)]} />
+            placeholder={only?.key === "trucks" ? "Try “tipper under 60k” or “Kenworth”" : market ? "Try “HiLux under 30k”" : "Try “LAMS bike” or “caravan sleeps 4”"} placeholderTextColor={C.muted} returnKeyType="search" autoCorrect={false} autoCapitalize="none"
+            accessibilityLabel={only ? `Search ${only.label.toLowerCase()}` : market ? "Search cars, boats, motorbikes, caravans, trucks, parts and more" : "Search cars, utes, trucks, motorbikes, caravans, boats and more"} style={[s.searchInput, Platform.OS === "web" && ({ outlineStyle: "none" } as object)]} />
           {text ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setText(""); input.current?.focus(); }} style={s.x}><Text style={{ fontSize: 16, color: C.ink2 }}>✕</Text></Pressable> : null}
         </View>
         {focused ? <Text accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setFocused(false); setText(f.q || ""); }} style={s.cancel}>Cancel</Text> : null}
@@ -274,6 +278,7 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
+  back: { width: 36, height: 44, alignItems: "flex-start", justifyContent: "center", marginRight: -4 },
   searchBox: { flex: 1, height: 52, borderRadius: 26, backgroundColor: C.panel, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, gap: 8, borderWidth: 2, borderColor: "transparent" },
   searchFocus: { borderColor: C.blue, backgroundColor: "#FFFFFF" },
   searchInput: { flex: 1, height: "100%", fontFamily: F.medium, fontSize: 16, color: C.ink },

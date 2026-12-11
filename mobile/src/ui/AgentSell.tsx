@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { dateLong, dateTime, money } from "@/lib/format";
 import { api, errText } from "~/lib/api";
@@ -36,8 +35,8 @@ type TabKey = "pending" | "active" | "referred" | "sold" | "unsold";
 const TABS: [TabKey, string, string[]][] = [["pending", "Pending", ["draft", "scheduled"]], ["active", "Active", ["live"]], ["referred", "Referred", ["referred", "offers"]], ["sold", "Sold", ["sold"]], ["unsold", "Unsold", ["passed", "cancelled"]]];
 type Decision = { lotId: number; kind: "referral" | "offer"; offerId?: string; amount: number; accept: boolean };
 
-export default function Sell() {
-  const insets = useSafeAreaInsets();
+/** The agent model's selling screen (selling.model 'agent'), kept for switching back. */
+export function AgentSell() {
   const { signedIn, me, config } = useSession();
   const noun = sellNoun((config?.sell?.categories?.length ? config.sell.categories : ["trucks"]) as CategoryKey[]);
   const uid = me?.user?.id;
@@ -121,7 +120,7 @@ export default function Sell() {
   const shown = (items || []).filter((x) => cur[2].includes(x.lot.status));
 
   return (
-    <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} contentStyle={{ paddingTop: insets.top + 20 }} testID="sell">
+    <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} contentStyle={{ paddingTop: 12 }} testID="sell">
       {!signedIn || (items && items.length === 0) ? intro : !items ? <Loading /> : (
         <>
           <T v="eyebrow" style={{ color: C.grape }}>Selling</T>

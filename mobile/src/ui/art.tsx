@@ -95,6 +95,66 @@ export function CarArt({ type = "car", width = 240, flip }: { type?: string | nu
         <Path d="M150 74C150 60 164 52 178 52C192 52 206 60 206 74" fill="none" stroke="#FFFFFF" strokeOpacity={0.5} strokeWidth={3} />
         <Wheel x={178} y={82} r={17} />
       </>); break;
+    case "plane":
+      body = (<>
+        <Ellipse cx={150} cy={101} rx={118} ry={5} fill="rgba(0,0,0,0.16)" />
+        <Path d="M36 34L36 78" stroke={BODY} strokeWidth={4} strokeLinecap="round" />
+        <Path d="M42 58C42 50 50 46 62 46L196 44C214 44 228 40 246 30L262 30L268 48C268 56 262 60 254 60L62 66C50 66 42 64 42 58Z" fill={BODY} />
+        <Circle cx={40} cy={56} r={7} fill={BODY} />
+        <Path d="M96 36L206 36L206 42L96 42Z" fill={BODY} />
+        <Path d="M150 42L128 60" stroke={BODY} strokeWidth={3} />
+        <Path d="M98 49L132 48L130 58L100 59Z" fill={GLASS} />
+        <Path d="M244 32L262 8L274 8L270 32Z" fill={BODY} />
+        <Path d="M236 42L284 38L284 44L236 47Z" fill={BODY} />
+        <Path d="M120 64L120 84M66 64L64 84" stroke={BODY} strokeWidth={4} />
+        <Wheel x={120} y={88} r={9} /><Wheel x={64} y={88} r={8} />
+      </>); break;
+    case "float":
+      body = (<>
+        <Shadow rx={124} />
+        <Path d="M8 84L60 72" stroke={BODY} strokeWidth={6} strokeLinecap="round" />
+        <Circle cx={12} cy={86} r={5} fill={BODY} />
+        <Path d="M58 80L58 26C58 16 66 8 80 8L256 8C270 8 282 18 282 32L282 80Z" fill={BODY} />
+        <Rect x={72} y={18} width={40} height={18} rx={5} fill={GLASS} /><Rect x={124} y={18} width={40} height={18} rx={5} fill={GLASS} />
+        <Path d="M240 14L240 78M262 14L262 78" stroke={GLASS} strokeWidth={2} />
+        <Wheel x={168} y={84} r={14} /><Wheel x={202} y={84} r={14} />
+      </>); break;
+    case "part":
+      body = (<>
+        <Ellipse cx={150} cy={102} rx={64} ry={5} fill="rgba(0,0,0,0.18)" />
+        <Circle cx={150} cy={56} r={44} fill={BODY} />
+        <Circle cx={150} cy={56} r={29} fill="none" stroke="#FFFFFF" strokeWidth={4} />
+        {[0, 72, 144, 216, 288].map((a) => (
+          <Path key={a} d={`M150 56L${150 + 27 * Math.cos((a * Math.PI) / 180)} ${56 + 27 * Math.sin((a * Math.PI) / 180)}`} stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={5} strokeLinecap="round" />
+        ))}
+        <Circle cx={150} cy={56} r={9} fill="#FFFFFF" />
+      </>); break;
+    case "stereo":
+      body = (<>
+        <Ellipse cx={150} cy={100} rx={96} ry={5} fill="rgba(0,0,0,0.18)" />
+        <Rect x={62} y={18} width={176} height={74} rx={10} fill={BODY} />
+        <Rect x={78} y={28} width={144} height={46} rx={5} fill={GLASS} />
+        <Path d="M96 40L136 40M96 50L150 50M96 60L124 60" stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={4} strokeLinecap="round" />
+        <Circle cx={196} cy={51} r={12} fill="none" stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={3} />
+        {[92, 116, 140, 164, 188].map((x) => <Rect key={x} x={x} y={80} width={18} height={5} rx={2.5} fill="#FFFFFF" fillOpacity={0.5} />)}
+      </>); break;
+    case "classic":
+      body = (<>
+        <Ellipse cx={152} cy={99} rx={136} ry={6} fill="rgba(0,0,0,0.18)" />
+        <Path d="M16 80C16 70 24 64 40 62L70 60C82 44 100 32 126 30L176 30C196 30 210 40 222 56L262 60C278 62 286 70 286 80Z" fill={BODY} />
+        <Path d="M92 56C102 44 114 37 128 37L150 37L150 56Z M158 37L176 37C190 37 200 45 208 56L158 56Z" fill={GLASS} />
+        <Path d="M14 80L28 80M274 80L290 80" stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={3} strokeLinecap="round" />
+        <Wheel x={78} y={82} r={18} /><Wheel x={226} y={82} r={18} />
+      </>); break;
+    case "wreck":
+      body = (<>
+        <Ellipse cx={152} cy={99} rx={136} ry={6} fill="rgba(0,0,0,0.18)" />
+        <Path d="M22 80L18 70L30 66L24 58L44 56L86 50C104 34 124 24 150 22L186 22C208 23 226 34 242 48L270 54C282 57 286 64 286 74L286 82L22 82Z" fill={BODY} />
+        <Path d="M100 50C114 38 128 31 150 30L168 30L168 50Z M176 30L186 30C204 31 218 40 230 50L176 50Z" fill={GLASS} />
+        <Path d="M112 34L126 46L118 50M140 30L134 42" stroke="#FFFFFF" strokeOpacity={0.7} strokeWidth={2} fill="none" />
+        <Path d="M30 66L46 70L38 76" stroke="#FFFFFF" strokeOpacity={0.5} strokeWidth={2} fill="none" />
+        <Wheel x={84} y={84} r={16} /><Wheel x={228} y={82} r={17} />
+      </>); break;
     case "tractor":
       body = (<>
         <Shadow rx={128} />
@@ -131,7 +191,8 @@ export function LogoMark({ size = 26 }: { size?: number }) {
 }
 
 // ---------- icons (24 × 24, stroke) ----------
-type IconName = "home" | "search" | "heart" | "heartOn" | "tag" | "user" | "bell" | "filter" | "close" | "back" | "share" | "pin" | "clock" | "check" | "doc" | "camera";
+type IconName = "home" | "search" | "heart" | "heartOn" | "tag" | "user" | "bell" | "filter" | "close" | "back" | "share" | "pin" | "clock" | "check" | "doc" | "camera"
+  | "compass" | "plus" | "wallet" | "star" | "chat" | "box" | "chevron" | "truck";
 const ICON: Record<IconName, string> = {
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
@@ -149,9 +210,24 @@ const ICON: Record<IconName, string> = {
   check: "M5 12l5 5 9-10",
   doc: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8 13h8M8 17h6",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
+  compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+  plus: "M12 5v14M5 12h14",
+  wallet: "M4 7a2 2 0 0 1 2-2h11v4M4 7v11a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2zM16.5 14.5h.01",
+  star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z",
+  chat: "M4 5h16v11H9l-5 4z",
+  box: "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9",
+  chevron: "M9 6l6 6-6 6",
+  truck: "M3 6h11v10H3zM14 10h4l3 3v3h-7M7.5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
 };
 export function Icon({ name, size = 22, color = C.ink, strokeWidth = 2, style }: { name: IconName; size?: number; color?: ColorValue; strokeWidth?: number; style?: StyleProp<ViewStyle> }) {
   const on = name === "heartOn";
+  if (name === "star") {
+    return (
+      <View style={style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={ICON.star} fill={color} stroke={color} strokeWidth={1.2} strokeLinejoin="round" /></Svg>
+      </View>
+    );
+  }
   return (
     <View style={style} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { api, errText } from "~/lib/api";
 import { askForPush, pushPermission, type PushState } from "~/lib/push";
-import { useSession } from "~/lib/session";
+import { useMarket, useSession } from "~/lib/session";
 import { Button, Notice, Screen, Soft, T } from "~/ui/kit";
 import { C, F } from "~/ui/theme";
 
@@ -16,6 +16,18 @@ const KINDS: [string, string, string][] = [
   ["won", "Wins, payments and collection", "Always sent: they're about money you owe or are owed."],
   ["marketing", "News and offers", "Occasional. Off unless you turn it on."],
 ];
+// the marketplace (migrations 44 to 52): the Trade Me alerts, with questions on listings (migration 51)
+const MARKET_KINDS: [string, string, string][] = [
+  ["outbid", "Outbid", "The moment someone outbids your maximum."],
+  ["ending", "Closing soon", "Something on your watchlist is about to close."],
+  ["question", "Questions", "A buyer asks about your listing, or a seller answers you."],
+  ["searches", "Saved search matches", "Something new matches one of your searches."],
+  ["price_drop", "Price drops", "The Buy Now price drops on something you're watching."],
+  ["won", "Bought and sold", "Always sent: what you've bought or sold, and paying or being paid."],
+  ["marketing", "News and featured listings", "Occasional. Off unless you turn it on."],
+];
+// every kind the server keeps (/api/notify-settings)
+const ALL_KEYS = ["outbid", "ending", "won", "question", "searches", "price_drop", "marketing"];
 const pushDefault = (k: string) => k !== "marketing";
 // With every vehicle in a live auction, "ending" is the hour-before reminder and there are no Buy Now prices to drop.
 const LIVE_KINDS: [string, string, string][] = KINDS.filter(([k]) => k !== "price_drop")
@@ -24,7 +36,8 @@ const LIVE_KINDS: [string, string, string][] = KINDS.filter(([k]) => k !== "pric
 /** Which alerts go by push, SMS and email (push is the app's; SMS and email match the website). */
 export default function Alerts() {
   const { me, refresh, config } = useSession();
-  const shown = config?.liveOnly ? LIVE_KINDS : KINDS;
+  const market = useMarket();
+  const shown = market ? MARKET_KINDS : config?.liveOnly ? LIVE_KINDS : KINDS;
   const [prefs, setPrefs] = useState<Prefs>({});
   const [perm, setPerm] = useState<PushState>("undetermined");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -37,7 +50,7 @@ export default function Alerts() {
   async function save() {
     setBusy(true);
     try {
-      const notify = Object.fromEntries(KINDS.map(([k]) => [k, { sms: value(k, "sms"), email: value(k, "email"), push: value(k, "push") }]));
+      const notify = Object.fromEntries(ALL_KEYS.map((k) => [k, { sms: value(k, "sms"), email: value(k, "email"), push: value(k, "push") }]));
       await api("/api/notify-settings", { body: { notify } });
       await refresh();
       setMsg({ ok: true, text: "Saved." });
@@ -51,7 +64,7 @@ export default function Alerts() {
         perm === "granted" ? <Notice kind="ok">Push notifications are on for this phone.</Notice> : (
           <Soft>
             <T v="strong">Get alerts on this phone</T>
-            <T v="muted">Outbid alerts arrive in seconds by push, so you can raise your bid before the auction ends.</T>
+            <T v="muted">{market ? "Outbid alerts and closing-soon reminders arrive in seconds by push, so you can bid again before it closes." : "Outbid alerts arrive in seconds by push, so you can raise your bid before the auction ends."}</T>
             {perm === "denied"
               ? <Button small kind="dark" title="Open Settings to allow notifications" onPress={() => Linking.openSettings()} style={{ alignSelf: "flex-start" }} />
               : <Button small kind="dark" title="Turn on notifications" onPress={async () => { await askForPush(); setPerm(await pushPermission()); }} style={{ alignSelf: "flex-start" }} />}

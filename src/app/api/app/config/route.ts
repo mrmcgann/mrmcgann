@@ -3,6 +3,8 @@ import { env, has } from "@/lib/env";
 import { mechanicFee, mechanicOn } from "@/lib/inspections";
 import { sellCategories, sellStates, unregisteredOnly } from "@/lib/vehicles";
 import { auctionFormat, weeklyLine } from "@/lib/auctionFormat";
+import { isMarketplace } from "@/lib/marketplace";
+import { balanceRules } from "@/lib/balance";
 
 // Settings the app reads at start-up. "minVersion" (settings key "app") lets us ask
 // people on a very old build to update, e.g. after a change to the terms or the API:
@@ -36,6 +38,14 @@ export async function GET() {
     // unregisteredOnly: every truck is sold unregistered (selling.unregistered_only), so there's no registration filter
     sell: { categories: sellCategories(settings.selling as { categories?: unknown }), states: sellStates(settings.selling as { states?: unknown }),
       unregisteredOnly: unregisteredOnly(settings.selling as { unregistered_only?: unknown }) },
+    // Tyrebiter the Trade Me way (migrations 44 to 53): members list their own, buyers pay sellers directly, and the
+    // balance (its top-up minimum and fees) authenticates them
+    marketplace: isMarketplace(settings.selling as Parameters<typeof isMarketplace>[0]),
+    balance: balanceRules(settings.balance as Parameters<typeof balanceRules>[0]),
+    // what listing costs (packages by price band, extras, parts), for the app's List an item: the same public settings
+    // the website's sell page reads (listingPlans.ts works the prices out from them)
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit }) => ({ packages, package_bands, extras, parts, free_relist_days, private_limit }))(
+      (settings.selling || {}) as Record<string, unknown>),
   }, {
     headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600", "CDN-Cache-Control": "public, s-maxage=300" },
   });

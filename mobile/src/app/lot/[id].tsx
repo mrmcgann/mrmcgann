@@ -33,6 +33,7 @@ import { MechanicBox } from "~/ui/Mechanic";
 import { coolingOffSign } from "@/lib/afterAuction";
 import { certLine } from "@/lib/transfer";
 import { lotFees } from "@/lib/fees";
+import { MarketLot } from "~/ui/MarketLot";
 
 const LETTER = "ABCDE";
 const yes = (v: unknown) => (v === true || v === "yes" ? "Yes" : v === false || v === "no" ? "No" : v ? String(v) : null);
@@ -77,7 +78,7 @@ export default function LotScreen() {
 
   const header = (
     <Stack.Screen options={{
-      title: b ? `Lot ${lotId}` : "",
+      title: b ? (isMarketLot(b.lot) ? `#${lotId}` : `Lot ${lotId}`) : "",
       headerRight: () => (
         <View style={{ flexDirection: "row", gap: 4 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={s.hbtn} onPress={() => Share.share({ message: `${b?.lot.title || "Tyrebiter"} ${SITE}/lot/${lotId}`, url: `${SITE}/lot/${lotId}` })}><Icon name="share" size={21} /></Pressable>
@@ -86,8 +87,13 @@ export default function LotScreen() {
       ),
     }} />
   );
-  if (err && !b) return <>{header}<Screen><Empty title={err.missing ? "This vehicle isn't available." : "Can't load this vehicle."} sub={err.missing ? "It may have been withdrawn or archived." : err.text}><Button title={err.missing ? "Browse live auctions" : "Try again"} onPress={err.missing ? () => router.replace("/search") : load} /></Empty></Screen></>;
+  if (err && !b) return <>{header}<Screen><Empty title={err.missing ? `This ${noun} isn't available.` : `Can't load this ${noun}.`} sub={err.missing ? "It may have been withdrawn, or it closed a while ago." : err.text}><Button title={err.missing ? "Search" : "Try again"} onPress={err.missing ? () => router.replace("/search") : load} /></Empty></Screen></>;
   if (!b) return <>{header}<Loading /></>;
+  // a marketplace listing (migrations 44 to 52): the Trade Me layout
+  if (isMarketLot(b.lot)) {
+    return <>{header}<MarketLot b={b} mine={mine} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), loadMine()]); setRefreshing(false); }}
+      onStatusChange={() => { void load(); void loadMine(); }} onMineChange={loadMine} /></>;
+  }
 
   const { lot, photos, flaws, questions, watchers, similar, history, fees } = b;
   // Fields added to the bundle later; an older cached response may not have them yet.

@@ -37,6 +37,12 @@ export interface AppConfig {
   /** what we sell and where it's kept (settings selling.categories / selling.states); unregisteredOnly: every truck is
    *  sold unregistered (selling.unregistered_only) */
   sell?: { categories: string[]; states: string[]; unregisteredOnly?: boolean };
+  /** Tyrebiter the Trade Me way (migrations 44 to 53): members list their own and buyers pay sellers directly */
+  marketplace?: boolean;
+  /** the balance (migration 50): the top-up minimum and fees, the withdrawal fee */
+  balance?: { minTopup: number; maxTopup: number; feeRate: number; feeMin: number; withdrawalFee: number; minWithdrawal: number };
+  /** the listing prices (settings selling: packages by band, extras, parts), read by src/lib/listingPlans.ts */
+  prices?: Record<string, unknown>;
 }
 
 // bidder_mask is a made-up, name-shaped string (never the real name), shown blurred.
@@ -90,6 +96,8 @@ export interface MyLotState {
 export type LiveState = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state" | "tender_count"> & { server_time?: string };
 
 export interface HomeData { ending: AppLot[]; featured: AppLot | null; fresh: AppLot[]; cats: Record<string, number>; cheap: number; total: number;
+  /** the marketplace's featured row (sellers who paid for Premium); newer servers only */
+  promoted?: AppLot[];
   /** live auctions on now or starting in the next week (newer servers only) */
   live?: { slug: string; title: string; starts_at: string | null; live_status: string; count: number }[] }
 export interface SearchResult { lots: AppLot[]; hasMore: boolean; page: number; facets: Facets | null; filters: SearchFilters; parts: string[] }

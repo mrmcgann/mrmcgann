@@ -40,3 +40,16 @@ export const toE164 = (au: string) => {
 };
 
 export const bidIncrement = (n: number) => (n < 5000 ? 100 : n < 20000 ? 250 : 500);
+
+/** How long ago, the way an alerts list says it: "Just now", "5 min ago", "3 hours ago", "Yesterday", "12 Dec". */
+export function ago(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return "Just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) { const h = Math.floor(s / 3600); return `${h} hour${h === 1 ? "" : "s"} ago`; }
+  if (s < 172800) return "Yesterday";
+  return new Date(t).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" });
+}
