@@ -10,11 +10,13 @@ import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { MARKET_HELP, MARKET_SELLER_TERMS, marketLegal } from "@/content/marketplace";
 import { extrasText, freeRelistDays, packagePrice, pricesText } from "@/lib/listingPlans";
 import { storePrice } from "@/lib/stores";
+import { MarketSell } from "./MarketSell";
+import type { BalanceSettings } from "@/lib/balance";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>));
   return isMarketplace(settings.selling as SellingSettings)
-    ? { title: "Sell your vehicle", description: "List your vehicle in your own online auction: you choose how long it runs, buyers are ID-verified, and they pay you directly. From $19 to list, and nothing comes off the price." }
+    ? { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. You set the price and how long it runs, and buyers pay you directly. Vehicles from $19 to list; parts free." }
     : { title: "Sell your truck", description: "Sell your truck in our weekly online auction to verified buyers. One short form, your phone photos and a short video. Buyers view it at your place by appointment, pay us first, then collect it from you." };
 }
 
@@ -46,6 +48,8 @@ export default async function Sell() {
   const clauses = market ? marketLegal(MARKET_SELLER_TERMS, settings) : fillLegal(SELLER_AGREEMENT, settings);
   const cats = sellCategories(settings.selling as { categories?: unknown } | undefined);
   const what = cats.map((c) => (CAT[c]?.label || c).toLowerCase()).join(", ");
+  // the marketplace, the Trade Me way: list it yourself (/sell/new)
+  if (market) return <MarketSell selling={settings.selling as Parameters<typeof MarketSell>[0]["selling"]} balance={settings.balance as BalanceSettings} faq={sellFaq as [string, string][]} />;
   return (
     <div className="wrap">
       <div className="center hero">

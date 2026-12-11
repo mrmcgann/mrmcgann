@@ -5,7 +5,7 @@ import { money } from "@/lib/format";
 
 // The seller's reserve while their vehicle waits for the auction or is up: they can lower it, sell at the current bid,
 // or remove it, until the hammer falls. It can never go up. Each change is recorded as their instruction.
-export function SellerReserve({ lotId, currentBid, bidCount, upNow }: { lotId: number; currentBid: number; bidCount: number; upNow: boolean }) {
+export function SellerReserve({ lotId, currentBid, bidCount, upNow, market = false }: { lotId: number; currentBid: number; bidCount: number; upNow: boolean; market?: boolean }) {
   const router = useRouter();
   const [reserve, setReserve] = useState<number | null | undefined>(undefined);
   const [amount, setAmount] = useState("");
@@ -31,7 +31,7 @@ export function SellerReserve({ lotId, currentBid, bidCount, upNow }: { lotId: n
   return (
     <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="seller-reserve">
       <b>Your reserve: {money(reserve)}{currentBid >= reserve ? " (met)" : ""}</b>
-      <span>{upNow ? "It's up in the live auction now. " : ""}You can lower it, or remove it, until bidding closes, and it then sells to the highest bid that reaches it. It can only go down here (before anyone has bid, we can raise it for you, never above the low estimate). You can also call us during the auction and the auctioneer will record it for you.</span>
+      <span>{market ? "You can lower it, or remove it, until it closes, and it then sells to the highest bid that reaches it. Once it's live it can only go down." : <>{upNow ? "It's up in the live auction now. " : ""}You can lower it, or remove it, until bidding closes, and it then sells to the highest bid that reaches it. It can only go down here (before anyone has bid, we can raise it for you, never above the low estimate). You can also call us during the auction and the auctioneer will record it for you.</>}</span>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <span className="moneyin" style={{ height: 46, fontSize: 18, background: "#FFFFFF", maxWidth: 200 }}><span className="muted">$</span><input inputMode="numeric" aria-label="New reserve" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="New reserve" style={{ fontSize: 18 }} /></span>
         <button className="btn btn-dark" style={{ height: 46, fontSize: 15 }} disabled={busy || !(typed > 0 && typed < reserve)} onClick={() => change(typed, `Lower your reserve to ${money(typed)}? This is your instruction to us: it can't be raised again.`)}>Lower my reserve</button>

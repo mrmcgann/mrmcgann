@@ -11,6 +11,7 @@ import { BlurName } from "@/components/BidPanel";
 import { VIDEO_OPEN_STATUSES } from "@/lib/videos";
 import { rulesFor, isVessel, vesselFor } from "@/lib/transfer";
 import { SellerReserve } from "./SellerReserve";
+import { DeleteDraft } from "./DeleteDraft";
 import { SellerRelist } from "./SellerRelist";
 import { SellerAfter, type SellerAfterView } from "./SellerAfter";
 import { relistSellerLine } from "@/lib/relist";
@@ -138,7 +139,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <span className="tag" style={{ background: colour }}>{label}</span>
             </div>
             <div className="facts">
-              <div className="fact"><span className="k">{l.status === "sold" ? "Sold for" : "Current bid"}</span><span className="v">{money(l.status === "sold" ? l.sold_price : l.current_bid)}</span></div>
+              <div className="fact"><span className="k">{l.status === "sold" ? "Sold for" : l.bid_count || !market ? "Current bid" : "Starting price"}</span><span className="v">{money(l.status === "sold" ? l.sold_price : l.bid_count || !market ? l.current_bid : l.start_price)}</span></div>
               <div className="fact"><span className="k">Bids</span><span className="v">{l.bid_count}</span></div>
               <div className="fact"><span className="k">Watching</span><span className="v">{watchers}</span></div>
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
@@ -146,7 +147,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             </div>
             {market && feesOf(l.id).map((f, k) => <a key={f.id} className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${f.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}${k ? `-${k}` : ""}`}>{k ? "Upgrade tax invoice" : "Listing tax invoice"}{f.status === "refunded" ? " (refunded)" : ""} ›</a>)}
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
-            {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} />}
+            {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} market={market} />}
             {market && l.status === "passed" && (() => {
               const again = relistOf(l.id);
               return (
@@ -168,10 +169,20 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             })()}
             {l.status === "passed" && after && (after.open || after.offer?.status === "cooling_off") && <SellerAfter lotId={l.id} view={after} />}
             {l.status === "sold" && l.sold_via === "after_auction" && <span className="muted" data-testid="sold-after">Sold after the auction, at the price you agreed.</span>}
-            {market && ["draft", "scheduled"].includes(l.status) && mk.plan && (
+            {market && l.status === "draft" && (
+              <div className="soft" style={{ gap: 10 }} data-testid="draft-finish">
+                <b>{mk.feePaid ? "Paid for, but not live yet." : "You haven't finished this listing."}</b>
+                <span className="muted">{mk.feePaid ? "Something it needs is missing. Open it to check each step, then list it." : "Pick up where you left off: it goes live as soon as you list it."}</span>
+                <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <Link className="btn btn-blue" style={{ height: 44 }} href={`/sell/new?id=${l.id}&step=${mk.feePaid ? "confirm" : "details"}`}>{mk.feePaid ? "Check and list it" : "Finish listing"}</Link>
+                  {!mk.feePaid && <DeleteDraft lotId={l.id} />}
+                </span>
+              </div>
+            )}
+            {market && l.status === "scheduled" && mk.plan && (
               mk.feePaid
                 ? <details data-testid="fee-paid">
-                    <summary style={{ cursor: "pointer" }}><span className="muted">Paid for: {planName(mk.plan.current)}. {runLine(l.run_days, l.end_hour)}. We&apos;re checking the details and will text you when it goes live.</span> <span className="blue" style={{ fontWeight: 700 }}>Change ›</span></summary>
+                    <summary style={{ cursor: "pointer" }}><span className="muted">Paid for: {planName(mk.plan.current)}. {runLine(l.run_days, l.end_hour)}.</span> <span className="blue" style={{ fontWeight: 700 }}>Change ›</span></summary>
                     <div style={{ marginTop: 12 }}><ListingPlanPicker {...mk.plan} session={feeSession} /></div>
                   </details>
                 : <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="fee-due">
@@ -272,7 +283,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
           </div>
         );
       })}
-      {all.length > 0 && <p className="hint"><a className="blue" href="/api/seller/report" data-testid="seller-report">Download a report of all your {noun}s (CSV) ›</a></p>}
+      {all.length > 0 && <p className="hint"><a className="blue" href="/api/seller/report" data-testid="seller-report">Download a report of all your {market ? "listing" : noun}s (CSV) ›</a></p>}
       <p className="hint">Questions? Call {env.phone}. <Link className="blue" href="/seller-agreement">{market ? "Read the seller terms ›" : "Read the Seller Agency Agreement ›"}</Link></p>
     </div>
   );

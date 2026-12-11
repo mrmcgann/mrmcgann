@@ -1417,3 +1417,44 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .pill-blue:hover{filter:brightness(1.05)}
 .acct-menu .acct-h{padding:6px 14px 2px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .acct-menu{width:250px}
+
+/* the home page on the marketplace (MarketHome): every category with its count, like Trade Me Motors */
+.mh-hero{padding-bottom:8px}
+.mh-rowhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.mh-cats{padding-block:clamp(40px,5vw,64px) 8px}
+.mh-catlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 14px}
+.mh-catlist a{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 14px 8px 8px;border-radius:20px;background:var(--panel);transition:background .15s ease}
+.mh-catlist a:hover{background:#ECECF0}
+.mh-catlist .stage{display:block;width:84px;aspect-ratio:1.4;border-radius:14px}
+.mh-catlist .stage .car{width:86%;bottom:18%}
+.mh-catname{font-size:17px;font-weight:700;letter-spacing:-0.01em;min-width:0}
+.mh-catcount{font-size:15px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.mh-row{padding-block:clamp(40px,5vw,64px) 0}
+.mh-sell{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;border-radius:40px;padding:clamp(28px,5vw,64px);margin-block:clamp(56px,7vw,96px)}
+.mh-sell .copy{display:flex;flex-direction:column;gap:18px}
+.mh-sell-art{position:relative;aspect-ratio:1.6}
+.mh-sell-art .car{width:100%;bottom:10%}
+@media (max-width:760px){.mh-sell{grid-template-columns:1fr}.mh-sell-art{display:none}.mh-catlist{grid-template-columns:1fr}}
+
+/* selling on the marketplace (MarketSell) */
+.msell{display:flex;flex-direction:column;padding-bottom:clamp(40px,5vw,72px)}
+.msell .hero .ctas .btn{min-width:200px}
+.msell-steps{list-style:none;margin:0;padding:0}
+.msell-steps li{display:flex;flex-direction:column;gap:10px}
+.msell-steps li b{font-size:20px;letter-spacing:-0.02em}
+.msell-steps li p{margin:0;font-size:16px;line-height:1.5}
+.msell-fees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.msell-card{display:flex;flex-direction:column;gap:12px;padding:clamp(22px,3vw,36px);border-radius:32px;min-width:0}
+.msell-card.plain{background:var(--panel)}
+.msell-card h3{margin:0;font-size:clamp(24px,2.4vw,30px);font-weight:800;letter-spacing:-0.03em}
+.msell-card p{margin:0;font-size:16px;line-height:1.55}
+.msell-big{font-size:clamp(34px,4vw,48px);letter-spacing:-0.04em}
+.msell-table{display:flex;flex-direction:column;border-top:1px solid var(--line);overflow-x:auto}
+.msell-table > div{display:grid;grid-template-columns:minmax(120px,1.4fr) repeat(3,minmax(70px,1fr));gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.msell-table > div.h{font-weight:700;color:var(--ink2);font-size:14px}
+.msell-table b{font-size:17px}
+.msell-does{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.5}
+.msell-safe{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:center}
+.msell-art{position:relative;aspect-ratio:1.6}
+.msell-art .car{width:100%;bottom:10%}
+@media (max-width:860px){.msell-fees{grid-template-columns:1fr}.msell-safe{grid-template-columns:1fr}.msell-art{display:none}}

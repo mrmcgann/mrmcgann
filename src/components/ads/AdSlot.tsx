@@ -77,7 +77,7 @@ function AskCard({ spot }: { spot: AdSpot }) {
       <span className="ad-ask-tape" aria-hidden="true" />
       <span className="ad-ask-copy">
         <b className="ad-ask-h">Your brand, <span className="serif">right here.</span></b>
-        <span className="ad-ask-p">Reach the people who buy, run and fix trucks.</span>
+        <span className="ad-ask-p">Reach the people who buy and sell anything with tyres.</span>
         <span className="ad-ask-list"><span>The home page, search and truck pages</span><span>Booked direct with us, by the week</span><span>Your dates, your link</span></span>
       </span>
       <span className="ad-ask-go">Advertise with us ›</span>

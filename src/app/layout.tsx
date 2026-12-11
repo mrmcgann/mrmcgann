@@ -20,8 +20,8 @@ const APP_STORE_ID = /id(\d{6,12})/.exec(process.env.NEXT_PUBLIC_APP_STORE_URL |
 const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: { default: "Tyrebiter · Weekly online truck auctions", template: "%s · Tyrebiter" },
-  description: "Weekly online truck auctions in Queensland: bid Monday to Thursday. Inspect it yourself or send our mobile mechanic, PPSR searched, all-in prices shown.",
+  title: { default: "Tyrebiter · Buy and sell anything with tyres", template: "%s · Tyrebiter" },
+  description: "Cars, trucks, motorbikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.",
   metadataBase: new URL(env.siteUrl),
   // iPhone Safari shows an "Open in the app" banner once the app is on the App Store.
   ...(APP_STORE_ID ? { itunes: { appId: APP_STORE_ID } } : {}),

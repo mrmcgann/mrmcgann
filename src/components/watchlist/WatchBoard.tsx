@@ -210,8 +210,8 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
       {shown.length === 0 && (
         <div className="empty">
           <b style={{ fontSize: 22 }}>{tab === "all" ? "Your watchlist is empty." : "Nothing here right now."}</b>
-          <span className="muted">{tab === "all" ? "Tap the heart on any vehicle to follow it here. Its price and time left update as bids come in." : "Try another tab."}</span>
-          {tab === "all" && <Link className="btn btn-blue" href="/auctions">Browse auctions</Link>}
+          <span className="muted">{tab === "all" ? "Tap the heart on any listing to follow it here. Its price and time left update as bids come in." : "Try another tab."}</span>
+          {tab === "all" && <Link className="btn btn-blue" href="/auctions">Browse listings</Link>}
         </div>
       )}
 

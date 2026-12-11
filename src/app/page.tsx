@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auctionFormat, whenBrisbane } from "@/lib/auctionFormat";
-import { getCalendarCached, getFeesCached, getHomeCached, getSettingsCached } from "@/lib/cache";
+import { facetsCached, getCalendarCached, getFeesCached, getHomeCached, getSettingsCached } from "@/lib/cache";
+import { MarketHome } from "./MarketHome";
 import { ForYou } from "@/components/ForYou";
 import { priceBreakdown, lotFees } from "@/lib/fees";
 import { LotCard } from "@/components/LotCard";
@@ -51,6 +52,17 @@ export default async function Home() {
   const fromPrice = packagePrice("basic", 0, settings.selling as Parameters<typeof packagePrice>[2]);
   const T_KINDS: [string, string][] = [["prime-mover", "Prime movers"], ["tipper", "Tippers"], ["curtainsider", "Curtainsiders"], ["tray", "Tray trucks"], ["pantech", "Pantechs"], ["refrigerated", "Refrigerated"], ["tilt-tray", "Tilt trays"], ["crane", "Crane trucks"], ["cab-chassis", "Cab chassis"], ["light", "Light trucks"]];
   const kindHref = (k: string) => `/auctions?cat=trucks${k ? `&type=${k}` : ""}`;
+
+  // the marketplace, the Trade Me way: search, every category with its count, featured, closing soon, just listed
+  if (market) {
+    const facets = await facetsCached({}).catch(() => ({ cats: {}, total: 0 } as unknown as Awaited<ReturnType<typeof facetsCached>>));
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd(env.siteUrl, { legalName: env.legalName, phone: env.phone, email: env.supportEmail })) }} />
+        <MarketHome counts={(facets.cats || {}) as Record<string, number>} total={Number(facets.total) || 0} promoted={home.promoted} ending={home.ending} fresh={home.fresh} fees={fees} fromPrice={fromPrice} />
+      </>
+    );
+  }
 
   return (
     <>

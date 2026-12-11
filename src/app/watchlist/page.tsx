@@ -54,8 +54,8 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
           <Link href="/watchlist#searches">Saved searches</Link>
           {fees.pay_mode === "deposit" && <Link href="/account/deposit">Bidding deposit</Link>}
           <span className="h">Account</span>
-          <Link href="/account">Account &amp; verification</Link>
-          <Link href="/account#invoices">Invoices</Link>
+          <Link href="/account">Your details</Link><Link href="/account/balance">Balance</Link>
+          <Link href="/account#invoices">Won</Link>
           <Link href="/account/notifications">Notifications</Link>
         </nav>
         <div style={{ display: "flex", flexDirection: "column", gap: 28, minWidth: 0 }}>

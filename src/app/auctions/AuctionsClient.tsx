@@ -70,7 +70,7 @@ export function AuctionsClient() {
   }
   const facets = data?.facets || null;
   const total = facets?.total;
-  // What was searched and how many vehicles matched (zero results = demand we can't meet yet).
+  // What was searched and how many listings matched (zero results = demand we can't meet yet).
   // Waits until the filters settle, so dragging a slider is one search, not twenty.
   const described = describeParts({ ...f, q: undefined }).join(" "); // the filters only, never the typed words
   useEffect(() => {
@@ -109,7 +109,7 @@ export function AuctionsClient() {
         <SearchFilterPanel f={f} facets={facets} set={set} />
         <div style={{ minWidth: 0 }}>
           <div className="srch-bar">
-            <span className="count" aria-live="polite">{total == null ? "Searching…" : `${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || "vehicle") : `${only?.one || "vehicle"}s`}`}</span>
+            <span className="count" aria-live="polite">{total == null ? "Searching…" : `${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || "listing") : `${only?.one || "listing"}s`}`}</span>
             {chips.map(([k, label]) => <button key={k} type="button" className="active-chip" onClick={() => remove(k)} aria-label={`Remove ${label}`}>{label}<span aria-hidden="true">×</span></button>)}
             {filtersOn && <button type="button" className="linkbtn" onClick={() => router.replace("/auctions", { scroll: false })}>Clear all</button>}
             <div className="srch-sort">
@@ -126,7 +126,7 @@ export function AuctionsClient() {
             <Link className={`pill ${f.view === "closed" ? "pill-dark" : "pill-soft"}`} href={href({ ...f, view: "closed" })}>Recently closed</Link>
             {filtersOn && <SaveSearchButton query={f} label={parts.join(" · ")} />}
           </div>
-          {err && <div className="notice bad">We couldn&apos;t load vehicles just now. <Link href={href(f, page)}>Try again</Link>.</div>}
+          {err && <div className="notice bad">We couldn&apos;t load listings just now. <Link href={href(f, page)}>Try again</Link>.</div>}
           <div className="grid" aria-busy={!data}>
             {!data && !err && Array.from({ length: 8 }, (_, i) => <div key={i} className="card" style={{ minHeight: 360, background: "var(--panel)", borderRadius: 32 }} />)}
             {data && (data.lots.length ? withFeedAds(data.lots.map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path} fees={data.fees} />)) : (
@@ -158,7 +158,7 @@ export function AuctionsClient() {
             <div className="bd"><SearchFilterPanel f={f} facets={facets} set={set} /></div>
             <div className="ft">
               {filtersOn && <button className="btn btn-soft" style={{ flex: 1 }} onClick={() => router.replace("/auctions", { scroll: false })}>Clear all</button>}
-              <button className="btn btn-blue" style={{ flex: 2 }} onClick={() => setDrawer(false)}>{total == null ? `Show ${only?.one || "vehicle"}s` : `Show ${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || "vehicle") : `${only?.one || "vehicle"}s`}`}</button>
+              <button className="btn btn-blue" style={{ flex: 2 }} onClick={() => setDrawer(false)}>{total == null ? `Show ${only?.one || "listing"}s` : `Show ${total.toLocaleString("en-AU")} ${total === 1 ? (only?.one || "listing") : `${only?.one || "listing"}s`}`}</button>
             </div>
           </div>
         </div>
