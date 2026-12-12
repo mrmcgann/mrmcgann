@@ -13,7 +13,8 @@ interface Row {
 }
 
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
-const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid"]);
+// (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54)
+const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question"]);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function pacer(perSecond: number) {

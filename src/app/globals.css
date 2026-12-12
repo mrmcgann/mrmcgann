@@ -718,7 +718,8 @@ textarea.input{height:auto;min-height:110px;padding:12px 16px;resize:vertical}
 .wl-ctable thead .stage{display:block;height:96px;border-radius:14px;margin-bottom:8px}
 .wl-ctable tbody th{color:var(--muted);font-weight:600;white-space:nowrap}
 #modal .box:has(.wl-ctable){max-width:min(860px,calc(100vw - 32px))}
-@media (max-width:1180px){.wl-row{grid-template-columns:150px minmax(0,1fr) 180px}.wl-row .wl-time{display:none}.wl-row .wl-act{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}.wl-row .wl-act-row{gap:18px}}
+/* five columns need about 160px for the title: below 1,360 px (with the account menu beside it) the row folds */
+@media (max-width:1360px){.wl-row{grid-template-columns:150px minmax(0,1fr) 180px}.wl-row .wl-time{display:none}.wl-row .wl-act{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}.wl-row .wl-act-row{gap:18px}}
 @media (max-width:900px){.wl-next{grid-template-columns:1fr}.wl-next .stage{min-height:220px}.wl-next-body{padding:4px 6px 8px}}
 @media (max-width:600px){.wl-row{grid-template-columns:1fr;padding:12px}.wl-row .stage{height:190px}.wl-fin{grid-template-columns:84px minmax(0,1fr);}.wl-fin .stage{height:64px}.wl-fin>.tag,.wl-fin>span:last-child{grid-column:1/-1;justify-self:start}.wl-out-row{grid-template-columns:1fr}.wl-next-title{font-size:24px}}
 
@@ -1458,3 +1459,15 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .msell-art{position:relative;aspect-ratio:1.6}
 .msell-art .car{width:100%;bottom:10%}
 @media (max-width:860px){.msell-fees{grid-template-columns:1fr}.msell-safe{grid-template-columns:1fr}.msell-art{display:none}}
+
+/* a watched listing's reminder: 1, 12 or 24 hours, or none (migration 54) */
+.remind-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.remind-pick label{min-width:0;max-width:100%}
+.remind-pick select.input{height:40px;width:auto;max-width:100%;font-size:14px;font-weight:700;padding:0 10px;border-radius:12px;background-color:#FFFFFF}
+.wl-act .remind-pick,.wl-act .remind-pick label,.wl-act .remind-pick select.input{width:100%}
+.remind-pick .linkbtn{font-size:14px}
+/* favourite sellers: the button on a listing and a member's page, and the list on the watchlist */
+.fav-btn{display:inline-flex;align-self:flex-start;width:fit-content;max-width:100%;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:21px;border:2px solid var(--ink);background:#FFFFFF;color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.fav-btn[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
+.fav-btn:disabled{opacity:.6;cursor:default}
+.fav-btn svg{width:18px;height:18px;flex:none}

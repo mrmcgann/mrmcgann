@@ -3586,6 +3586,68 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await live(KL); ok('listing: goes live once it has what it needs', !r.error, r.error);
   r = await as('anon', `select pickup, shipping, pay_methods, condition from lots where id = ${KL}`);
   ok('listing: pick-up, shipping, payment and condition are public', r.rows?.[0]?.pickup === 'none' && r.rows[0].shipping?.[0]?.cost === 19.95 && r.rows[0].condition === 'new', JSON.stringify(r.rows || r.error));
+
+  // ---------- watchlist reminders: 1, 12 or 24 hours before it closes, and the member's own choice (migration 54) ----------
+  const KW = await mkt(U.T1, { title: 'Alloy bull bar, new', start: 500 }); await as('T1', `select pay_listing_from_balance(${KW}, '{"package":"basic"}')`); await live(KW);
+  const KW2 = await mkt(U.T1, { title: 'Rooftop tent, used twice', start: 300 }); await as('T1', `select pay_listing_from_balance(${KW2}, '{"package":"basic"}')`); await live(KW2);
+  r = await as('T2', `select remind_default from profiles where id = '${U.T2}'`); ok('reminders: members start on an hour before it closes', r.rows?.[0]?.remind_default === 1, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `insert into watchlist (user_id, lot_id) values ('${U.T2}', ${KW}) returning remind, remind_hours`);
+  ok('reminders: a new watch takes their choice', r.rows?.[0]?.remind === true && r.rows[0].remind_hours === 1, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `update profiles set remind_default = 24 where id = '${U.T2}'`); ok('reminders: members choose their own ("Always use this")', !r.error, r.error);
+  r = await as('T2', `update profiles set remind_default = 6 where id = '${U.T2}'`); ok('reminders: 1, 12 or 24 hours only', !!r.error, r.error);
+  r = await as('T2', `insert into watchlist (user_id, lot_id) values ('${U.T2}', ${KW2}) returning remind, remind_hours`);
+  ok('reminders: the next watch takes 24 hours', r.rows?.[0]?.remind === true && r.rows[0].remind_hours === 24, JSON.stringify(r.rows || r.error));
+  await as('T3', `update profiles set remind_default = null where id = '${U.T3}'`);
+  r = await as('T3', `insert into watchlist (user_id, lot_id) values ('${U.T3}', ${KW}) returning remind`); ok('reminders: or none at all', r.rows?.[0]?.remind === false, JSON.stringify(r.rows || r.error));
+  r = await as('T3', `insert into watchlist (user_id, lot_id, remind, remind_hours) values ('${U.T3}', ${KW2}, true, 12) returning remind, remind_hours`);
+  ok('reminders: a watch that says keeps what it says', r.rows?.[0]?.remind === true && r.rows[0].remind_hours === 12, JSON.stringify(r.rows || r.error));
+  r = await as('T3', `update watchlist set remind_hours = 6 where lot_id = ${KW2}`); ok('reminders: a watch is 1, 12 or 24 hours too', !!r.error, r.error);
+  r = await as('T2', `select my_lot_state(${KW2}) s`); ok('reminders: the listing knows the member\'s reminder', r.rows?.[0]?.s?.remind_hours === 24 && r.rows[0].s.favourite_seller === false, JSON.stringify(r.rows || r.error));
+  const endingFor = async (who, lot) => (await c.query(`select title, body, link from notifications where user_id = $1 and kind = 'ending' and link = $2 order by created_at`, [U[who], `/lot/${lot}`])).rows;
+  await c.query(`update lots set ends_at = now() + interval '20 hours' where id = ${KW2}`);
+  await as('service', `select queue_ending_reminders(100)`);
+  let e2 = await endingFor('T2', KW2), e3 = await endingFor('T3', KW2);
+  ok('reminders: 24 hours before', e2.length === 1 && e2[0].title === 'Closing within 24 hours: Rooftop tent, used twice' && /^It closes .+\. Starting price \$300\.$/.test(e2[0].body), JSON.stringify(e2));
+  ok('reminders: not yet for the 12-hour reminder', e3.length === 0, JSON.stringify(e3));
+  await c.query(`update lots set ends_at = now() + interval '10 hours' where id = ${KW2}`);
+  await as('service', `select queue_ending_reminders(100)`);
+  e2 = await endingFor('T2', KW2); e3 = await endingFor('T3', KW2);
+  ok('reminders: 12 hours before, and the 24-hour one only once', e3.length === 1 && e3[0].title === 'Closing within 12 hours: Rooftop tent, used twice' && e2.length === 1, JSON.stringify([e2, e3]));
+  await c.query(`update lots set ends_at = now() + interval '30 minutes' where id in (${KW}, ${KW2})`);
+  await as('service', `select queue_ending_reminders(100)`);
+  e2 = await endingFor('T2', KW2); e3 = await endingFor('T3', KW2);
+  ok('reminders: and again in the last hour', e2.length === 2 && e2[1].title === 'Closing within the hour: Rooftop tent, used twice' && e3.length === 2, JSON.stringify([e2, e3]));
+  ok('reminders: the hour-before one names the price, not a "vehicle"', /Starting price \$300\./.test(e2[1].body) && !/vehicle/i.test(e2[1].body), e2[1]?.body);
+  const k2 = await endingFor('T2', KW), k3 = await endingFor('T3', KW);
+  ok('reminders: nothing for a watch with no reminder', k2.length === 1 && k2[0].title === 'Closing within the hour: Alloy bull bar, new' && k3.length === 0, JSON.stringify([k2, k3]));
+  await as('service', `select queue_ending_reminders(100)`);
+  ok('reminders: each one once', (await endingFor('T2', KW2)).length === 2 && (await endingFor('T2', KW)).length === 1);
+
+  // ---------- favourite sellers: save a seller, hear when they list (migration 54) ----------
+  r = await as('T1', `select set_member_name('tia_trades') n`); ok('favourites: the seller has a member name', r.rows?.[0]?.n === 'tia_trades', JSON.stringify(r.rows || r.error));
+  r = await as('T3', `select favourite_seller(' TIA_Trades ', true) x`); ok('favourites: saved by their member name, whatever the case', r.rows?.[0]?.x?.name === 'tia_trades' && r.rows[0].x.on === true, JSON.stringify(r.rows || r.error));
+  r = await as('T1', `select favourite_seller('tia_trades', true)`); ok('favourites: not yourself', r.error?.includes('own_account'), r.error);
+  r = await as('T3', `select favourite_seller('nobody_here', true)`); ok('favourites: only members who exist', r.error?.includes('no_such_member'), r.error);
+  r = await as('anon', `select favourite_seller('tia_trades', true)`); ok('favourites: signed-in members only', !!r.error, r.error);
+  r = await as('T3', `select favourite_seller_state('tia_trades') s`); ok('favourites: the button knows', r.rows?.[0]?.s?.on === true && r.rows[0].s.self === false, JSON.stringify(r.rows || r.error));
+  r = await as('T1', `select favourite_seller_state('tia_trades') s`); ok("favourites: and that it's the seller's own page", r.rows?.[0]?.s?.self === true, JSON.stringify(r.rows || r.error));
+  r = await as('T3', `select my_favourite_sellers() f`); const FS = r.rows?.[0]?.f || [];
+  ok('favourites: the list has their name, feedback and what they have live', FS.length === 1 && FS[0].name === 'tia_trades' && FS[0].live >= 2 && FS[0].summary && !('seller_id' in FS[0]), JSON.stringify(FS));
+  r = await as('T2', `select count(*)::int n from favourite_sellers`); ok("favourites: nobody sees another member's list", r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+  r = await as('T2', `insert into favourite_sellers (user_id, seller_id) values ('${U.T2}', '${U.T1}')`); ok('favourites: written only through favourite_seller()', !!r.error, r.error);
+  const favFor = async () => (await c.query(`select title, body, link from notifications where user_id = $1 and kind = 'favourites' order by created_at`, [U.T3])).rows;
+  const KF = await mkt(U.T1, { title: 'Snatch strap kit', start: 40 }); await as('T1', `select pay_listing_from_balance(${KF}, '{"package":"basic"}')`); await live(KF);
+  let FN = await favFor();
+  ok('favourites: a new listing tells the members who saved the seller', FN.length === 1 && FN[0].title === 'tia_trades listed something new' && FN[0].link === `/lot/${KF}` && /^Snatch strap kit\. Starting price \$40\.$/.test(FN[0].body), JSON.stringify(FN));
+  ok('favourites: the seller is never told who', (await c.query(`select count(*)::int n from notifications where user_id = $1 and kind = 'favourites'`, [U.T1])).rows[0].n === 0);
+  const KF2 = await mkt(U.T1, { title: 'Recovery boards, pair', start: 60 }); await as('T1', `select pay_listing_from_balance(${KF2}, '{"package":"basic"}')`); await live(KF2);
+  FN = await favFor(); ok('favourites: at most one alert a day per seller', FN.length === 1, JSON.stringify(FN));
+  r = await as('T3', `select my_lot_state(${KF2}) s`); ok('favourites: the listing knows the seller is saved', r.rows?.[0]?.s?.favourite_seller === true, JSON.stringify(r.rows || r.error));
+  await c.query(`insert into favourite_seller_alerts (user_id, seller_id, day) values ('${U.T3}', '${U.T1}', current_date - 5)`);
+  r = await as('service', `select prune_favourite_alerts(100) n`); ok("favourites: the clock clears old once-a-day marks, not today's", r.rows?.[0]?.n === 1 && (await c.query(`select count(*)::int n from favourite_seller_alerts where user_id = $1`, [U.T3])).rows[0].n === 1, JSON.stringify(r.rows || r.error));
+  r = await as('T3', `select prune_favourite_alerts(100)`); ok('favourites: only the server clears them', !!r.error, r.error);
+  r = await as('T3', `select favourite_seller('tia_trades', false) x`); ok('favourites: and forgotten', r.rows?.[0]?.x?.on === false, JSON.stringify(r.rows || r.error));
+  r = await as('T3', `select my_favourite_sellers() f`); ok('favourites: gone from the list', (r.rows?.[0]?.f || []).length === 0, JSON.stringify(r.rows || r.error));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

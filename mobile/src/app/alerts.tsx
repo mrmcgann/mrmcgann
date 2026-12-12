@@ -3,7 +3,9 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-nati
 import { api, errText } from "~/lib/api";
 import { askForPush, pushPermission, type PushState } from "~/lib/push";
 import { useMarket, useSession } from "~/lib/session";
-import { Button, Notice, Screen, Soft, T } from "~/ui/kit";
+import { ALERT_KINDS, alertOn } from "@/lib/alerts";
+import { isRemindHours, REMIND_HINT, REMIND_SHORT, type RemindHours } from "@/lib/reminders";
+import { Button, Notice, Pill, Screen, Soft, T } from "~/ui/kit";
 import { C, F } from "~/ui/theme";
 
 type Ch = "push" | "sms" | "email";
@@ -19,16 +21,16 @@ const KINDS: [string, string, string][] = [
 // the marketplace (migrations 44 to 52): the Trade Me alerts, with questions on listings (migration 51)
 const MARKET_KINDS: [string, string, string][] = [
   ["outbid", "Outbid", "The moment someone outbids your maximum."],
-  ["ending", "Closing soon", "Something on your watchlist is about to close."],
+  ["ending", "Watchlist reminders", "Something on your watchlist closes soon."],
   ["question", "Questions", "A buyer asks about your listing, or a seller answers you."],
   ["searches", "Saved search matches", "Something new matches one of your searches."],
+  ["favourites", "Favourite sellers", "A seller you've saved lists something new."],
   ["price_drop", "Price drops", "The Buy Now price drops on something you're watching."],
   ["won", "Bought and sold", "Always sent: what you've bought or sold, and paying or being paid."],
   ["marketing", "News and featured listings", "Occasional. Off unless you turn it on."],
 ];
-// every kind the server keeps (/api/notify-settings)
-const ALL_KEYS = ["outbid", "ending", "won", "question", "searches", "price_drop", "marketing"];
-const pushDefault = (k: string) => k !== "marketing";
+// every kind the server keeps (/api/notify-settings): a kind the member hasn't set does what the database does with it
+const ALL_KEYS = [...ALERT_KINDS];
 // With every vehicle in a live auction, "ending" is the hour-before reminder and there are no Buy Now prices to drop.
 const LIVE_KINDS: [string, string, string][] = KINDS.filter(([k]) => k !== "price_drop")
   .map(([k, label, sub]) => (k === "ending" ? [k, "Coming up", "A watched vehicle is due in the live auction within the hour."] : [k, label, sub]));
@@ -39,19 +41,22 @@ export default function Alerts() {
   const market = useMarket();
   const shown = market ? MARKET_KINDS : config?.liveOnly ? LIVE_KINDS : KINDS;
   const [prefs, setPrefs] = useState<Prefs>({});
+  // the reminder for the next listing they watch (migration 54): 1, 12 or 24 hours, or none
+  const [remind, setRemind] = useState<RemindHours | null>(1);
+  useEffect(() => { const d = me?.profile?.remind_default; setRemind(d === null ? null : isRemindHours(d) ? d : 1); }, [me?.profile?.remind_default]);
   const [perm, setPerm] = useState<PushState>("undetermined");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setPrefs((me?.profile?.notify || {}) as Prefs); }, [me?.profile?.notify]);
   useEffect(() => { pushPermission().then(setPerm); }, []);
 
-  const value = (k: string, ch: Ch) => (k === "won" ? true : ch === "push" ? prefs[k]?.push ?? pushDefault(k) : !!prefs[k]?.[ch]);
-  const flip = (k: string, ch: Ch) => { if (k === "won") return; setPrefs((p) => ({ ...p, [k]: { sms: !!p[k]?.sms, email: !!p[k]?.email, push: p[k]?.push ?? pushDefault(k), [ch]: !value(k, ch) } })); setMsg(null); };
+  const value = (k: string, ch: Ch) => (k === "won" ? true : alertOn(prefs, k, ch));
+  const flip = (k: string, ch: Ch) => { if (k === "won") return; setPrefs((p) => ({ ...p, [k]: { sms: alertOn(p, k, "sms"), email: alertOn(p, k, "email"), push: alertOn(p, k, "push"), [ch]: !value(k, ch) } })); setMsg(null); };
   async function save() {
     setBusy(true);
     try {
       const notify = Object.fromEntries(ALL_KEYS.map((k) => [k, { sms: value(k, "sms"), email: value(k, "email"), push: value(k, "push") }]));
-      await api("/api/notify-settings", { body: { notify } });
+      await api("/api/notify-settings", { body: market ? { notify, remindDefault: remind } : { notify } });
       await refresh();
       setMsg({ ok: true, text: "Saved." });
     } catch (e) { setMsg({ ok: false, text: errText(e) }); }
@@ -88,6 +93,15 @@ export default function Alerts() {
           })}
         </View>
       ))}
+      {market ? (
+        <View style={{ gap: 8, paddingTop: 4 }} testID="remind-default">
+          <T v="strong">Reminder for things you watch</T>
+          <T v="small">{REMIND_HINT}</T>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            {REMIND_SHORT.map(([h, label]) => <Pill key={label} label={label} on={remind === h} onPress={() => { setRemind(h); setMsg(null); }} testID={`remind-default-${h ?? "off"}`} />)}
+          </View>
+        </View>
+      ) : null}
       {msg ? <Notice kind={msg.ok ? "ok" : "bad"}>{msg.text}</Notice> : null}
       <Button title="Save" busy={busy} onPress={save} />
       <T v="small">Optional SMS and emails always include a link to change these or unsubscribe.</T>

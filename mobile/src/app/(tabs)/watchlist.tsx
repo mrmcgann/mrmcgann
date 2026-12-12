@@ -13,20 +13,24 @@ import { photoUrl } from "~/lib/env";
 import { supabase } from "~/lib/supabase";
 import { useMarket, useNoun, useSession } from "~/lib/session";
 import { isMarketLot } from "@/lib/marketplace";
-import type { AppLot, Fees } from "~/lib/types";
+import { sinceLine, summaryLine } from "@/lib/feedback";
+import { isRemindHours, REMIND_SHORT, type RemindHours } from "@/lib/reminders";
+import * as WebBrowser from "expo-web-browser";
+import { SITE } from "~/lib/env";
+import type { AppLot, FavouriteSeller, Fees } from "~/lib/types";
 import { Button, Empty, Loading, Notice, Pill, Screen, Segmented, Soft, T, Tag, useNow } from "~/ui/kit";
 import { CarArt } from "~/ui/art";
 import { shownPrice } from "~/ui/LotCard";
 import { C, F, backdrop } from "~/ui/theme";
 
-type Row = { lot_id: number; remind: boolean; lots: AppLot };
+type Row = { lot_id: number; remind: boolean; remind_hours?: number; lots: AppLot; watched?: boolean };
 type Saved = { id: string; label: string; query: SearchFilters; created_at: string };
 type Status = { k: string; t: string; c: string };
 type Filter = "all" | "winning" | "outbid" | "won" | "ended";
-type Tab = "watch" | "searches";
+type Tab = "watch" | "searches" | "sellers";
 
-/** The Watchlists tab (Trade Me's): what you're watching and bidding on, with a reminder before each closes, and your
- *  saved searches. */
+/** The Watchlists tab (Trade Me's): what you're watching and bidding on, with a reminder 1, 12 or 24 hours before each
+ *  closes, your saved searches and your favourite sellers (migration 54). */
 export default function Watchlist() {
   const insets = useSafeAreaInsets();
   const { signedIn, me, toggleWatch, config } = useSession();
@@ -35,10 +39,11 @@ export default function Watchlist() {
   const [tab, setTab] = useState<Tab>("watch");
   // My Tyrebiter's "Saved searches" opens this tab on them
   const asked = useLocalSearchParams<{ tab?: string }>().tab;
-  useEffect(() => { if (asked === "searches" || asked === "watch") setTab(asked); }, [asked]);
+  useEffect(() => { if (asked === "searches" || asked === "watch" || asked === "sellers") setTab(asked); }, [asked]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [maxes, setMaxes] = useState<Map<number, number>>(new Map());
   const [searches, setSearches] = useState<Saved[]>([]);
+  const [sellers, setSellers] = useState<FavouriteSeller[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [err, setErr] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -47,19 +52,20 @@ export default function Watchlist() {
   // Same queries as the website's watchlist page; row level security keeps them to this member.
   const load = useCallback(async () => {
     if (!uid) return;
-    const [w, m, ss] = await Promise.all([
-      supabase.from("watchlist").select("lot_id, remind, lots(*)").eq("user_id", uid).order("created_at", { ascending: false }).limit(500),
+    const [w, m, ss, fs] = await Promise.all([
+      supabase.from("watchlist").select("lot_id, remind, remind_hours, lots(*)").eq("user_id", uid).order("created_at", { ascending: false }).limit(500),
       supabase.from("max_bids").select("lot_id, max_amount, lots(*)").eq("bidder_id", uid).order("updated_at", { ascending: false }).limit(300),
       supabase.from("saved_searches").select("id, label, query, created_at").eq("user_id", uid).order("created_at", { ascending: false }),
+      market ? api<{ sellers: FavouriteSeller[] }>("/api/favourites").catch(() => null) : Promise.resolve(null),
     ]);
     if (w.error || m.error) { setErr("We couldn't load your watchlist. Pull down to try again."); return; }
     const mx = new Map<number, number>(((m.data || []) as unknown as { lot_id: number; max_amount: number }[]).map((x) => [x.lot_id, Number(x.max_amount)]));
-    const all = ((w.data || []) as unknown as Row[]).filter((r) => r.lots);
+    const all: Row[] = ((w.data || []) as unknown as Row[]).filter((r) => r.lots).map((r) => ({ ...r, watched: true }));
     const seen = new Set(all.map((r) => r.lot_id));
     for (const x of (m.data || []) as unknown as { lot_id: number; lots: AppLot }[]) if (x.lots && !seen.has(x.lot_id)) all.push({ lot_id: x.lot_id, remind: false, lots: x.lots });
     all.sort((a, b) => new Date(a.lots.ends_at || 0).getTime() - new Date(b.lots.ends_at || 0).getTime());
-    setMaxes(mx); setRows(all); setSearches((ss.data || []) as Saved[]); setErr("");
-  }, [uid]);
+    setMaxes(mx); setRows(all); setSearches((ss.data || []) as Saved[]); if (fs) setSellers(fs.sellers || []); setErr("");
+  }, [uid, market]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   if (!signedIn) {
@@ -90,7 +96,9 @@ export default function Watchlist() {
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} contentStyle={{ paddingTop: insets.top + 20 }} testID="watchlist">
       <T v="d2">{market ? "Watchlists." : "Watchlist."}</T>
-      <Segmented testID="watch-tabs" options={[["watch", `Watchlist${rows ? ` (${rows.length})` : ""}`], ["searches", `Saved searches${searches.length ? ` (${searches.length})` : ""}`]]} value={tab} onChange={setTab} />
+      <Segmented testID="watch-tabs" options={market
+        ? [["watch", `Watchlist${rows ? ` ${rows.length}` : ""}`], ["searches", `Searches${searches.length ? ` ${searches.length}` : ""}`], ["sellers", `Sellers${sellers.length ? ` ${sellers.length}` : ""}`]]
+        : [["watch", `Watchlist${rows ? ` (${rows.length})` : ""}`], ["searches", `Saved searches${searches.length ? ` (${searches.length})` : ""}`]]} value={tab} onChange={setTab} />
       {err ? <Notice kind="bad">{err}</Notice> : null}
       {tab === "watch" ? <>
       <ScrollRow>
@@ -106,9 +114,12 @@ export default function Watchlist() {
         <WatchRow key={r.lot_id} row={r} st={status(r.lots)} fees={config?.fees || null} myMax={maxes.get(r.lot_id) ?? null} onRemind={async (v) => {
           setRows((cur) => cur?.map((x) => (x.lot_id === r.lot_id ? { ...x, remind: v } : x)) || null);
           await api("/api/watch", { body: { lotId: r.lot_id, remind: v } }).catch(() => undefined);
+        }} onHours={async (h, always) => {
+          setRows((cur) => cur?.map((x) => (x.lot_id === r.lot_id ? { ...x, remind: h !== null, remind_hours: h ?? x.remind_hours } : x)) || null);
+          await api("/api/watch", { body: { lotId: r.lot_id, remindHours: h, ...(always ? { always: true } : {}) } });
         }} onRemove={async () => { await toggleWatch(r.lot_id); void load(); }} watchedRow={!maxes.has(r.lot_id)} />
       ))}
-      </> : (
+      </> : tab === "searches" ? (
       <View style={{ gap: 12 }} testID="saved-searches">
         <T v="muted">{`We'll tell you when a new ${noun} matches. Change how in ${market ? "Notifications › Settings" : "Account › Alerts"}.`}</T>
         {searches.length === 0 ? <Soft><T v="muted">Search for anything and tap “Save search”.</T></Soft> : searches.map((s2, i) => (
@@ -124,8 +135,51 @@ export default function Watchlist() {
           </Pressable>
         ))}
       </View>
-      )}
+      ) : null}
+      {tab === "sellers" ? (
+      <View style={{ gap: 12 }} testID="fav-sellers">
+        <T v="muted">We tell you when a favourite seller lists something new, at most once a day for each seller.</T>
+        {sellers.length === 0 ? <Soft><T v="muted">No favourite sellers yet. On a listing, go to About the seller and tap “Add to favourite sellers”.</T></Soft> : sellers.map((f, i) => (
+          <View key={f.name} style={[st.saved, { backgroundColor: [C.sky, C.lime, C.sun, C.mint, C.lilac, C.berry][i % 6] }]} testID={`fav-${f.name}`}>
+            <Text style={st.savedLabel}>{f.name}</Text>
+            <Text style={st.savedRun}>{[summaryLine(f.summary), sinceLine(f.since)].filter(Boolean).join(" · ")}</Text>
+            <Text style={st.savedRun}>{f.live ? `${f.live} listed now` : "Nothing listed right now"}</Text>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text accessibilityRole="link" onPress={() => { void WebBrowser.openBrowserAsync(`${SITE}/members/${encodeURIComponent(f.name)}`); }} style={st.savedRun}>See their listings ›</Text>
+              <Text accessibilityRole="button" onPress={async () => {
+                try { await api("/api/favourites", { body: { name: f.name, on: false } }); setSellers((x) => x.filter((y) => y.name !== f.name)); }
+                catch (e) { setErr(errText(e)); }
+              }} style={st.savedDel} testID={`fav-remove-${f.name}`}>Remove</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      ) : null}
     </Screen>
+  );
+}
+
+/** A watched listing's reminder (migration 54): off, or 1, 12 or 24 hours before it closes; after a change, "Always use
+ *  this" keeps it for the next listing they watch (Trade Me's "Always use this option"). */
+function RemindChips({ lotId, hours, onHours, onRemove }: { lotId: number; hours: RemindHours | null; onHours: (h: RemindHours | null, always?: boolean) => Promise<void>; onRemove: (() => void) | null }) {
+  const [said, setSaid] = useState<"" | "changed" | "always" | "error">("");
+  const pick = async (h: RemindHours | null) => {
+    if (h === hours) return;
+    try { await onHours(h); setSaid("changed"); } catch { setSaid("error"); }
+  };
+  return (
+    <View style={st.remindBox} testID={`remind-${lotId}`}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <T v="strong" style={{ fontSize: 14 }}>Remind me before it closes</T>
+        {onRemove ? <Text accessibilityRole="button" onPress={onRemove} style={st.remove}>Remove</Text> : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        {REMIND_SHORT.map(([h, label]) => <Pill key={label} label={label} on={hours === h} onPress={() => { void pick(h); }} testID={`remind-${lotId}-${h ?? "off"}`} />)}
+      </View>
+      {said === "changed" ? <Text accessibilityRole="button" onPress={async () => { try { await onHours(hours, true); setSaid("always"); } catch { setSaid("error"); } }} style={st.always} testID={`remind-always-${lotId}`}>Always use this</Text>
+        : said === "always" ? <T v="small">Saved for everything you watch from now on.</T>
+        : said === "error" ? <T v="small" style={{ color: C.urgent }}>Couldn't save that. Try again.</T> : null}
+    </View>
   );
 }
 
@@ -136,7 +190,7 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
   );
 }
 
-function WatchRow({ row, st: status, fees, myMax, onRemind, onRemove, watchedRow }: { row: Row; st: Status; fees: Fees | null; myMax: number | null; onRemind: (v: boolean) => void; onRemove: () => void; watchedRow: boolean }) {
+function WatchRow({ row, st: status, fees, myMax, onRemind, onHours, onRemove, watchedRow }: { row: Row; st: Status; fees: Fees | null; myMax: number | null; onRemind: (v: boolean) => void; onHours: (h: RemindHours | null, always?: boolean) => Promise<void>; onRemove: () => void; watchedRow: boolean }) {
   const l = row.lots;
   const price = shownPrice(l);
   // Every price shows the all-in amount beside it (premium, GST and admin fee, as locked on this vehicle).
@@ -168,7 +222,9 @@ function WatchRow({ row, st: status, fees, myMax, onRemind, onRemove, watchedRow
         <Text style={[st.when, live && !waiting && left < 3600000 ? { color: C.urgent } : null]}>{waiting ? `Live auction · ${dateTime(l.ends_at)}` : live && l.live_state === "open" ? "Up now, live" : live ? `${market ? "Closes" : "Ends"} in ${countdown(left)}` : l.status === "sold" ? "Sold" : l.status === "passed" && !market ? "Passed in" : "Closed"}</Text>
         {live ? <Button small kind={status.k === "watch" ? "soft" : "blue"} title={status.k === "outbid" ? "Bid again" : status.k === "winning" ? "Raise max" : "Bid"} onPress={() => router.push(`/lot/${l.id}`)} /> : null}
       </View>
-      {watchedRow && live ? (
+      {row.watched && live && market && !l.live_state ? (
+        <RemindChips lotId={l.id} hours={row.remind && isRemindHours(row.remind_hours) ? row.remind_hours : null} onHours={onHours} onRemove={watchedRow ? onRemove : null} />
+      ) : watchedRow && live ? (
         <View style={st.remind}>
           <T v="small" style={{ flex: 1 }}>{l.live_state ? "Remind me before it's up" : market ? "Remind me before it closes" : "Remind me before it ends"}</T>
           <Switch value={row.remind} onValueChange={onRemind} trackColor={{ true: C.blue, false: C.panel2 }} accessibilityLabel={l.live_state ? "Remind me before it's up" : market ? "Remind me before it closes" : "Remind me before it ends"} />
@@ -188,6 +244,8 @@ const st = StyleSheet.create({
   when: { fontFamily: F.bold, fontSize: 14, color: C.ink2, fontVariant: ["tabular-nums"] },
   remind: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 10 },
   remove: { fontFamily: F.bold, fontSize: 14, color: C.muted },
+  remindBox: { gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 10 },
+  always: { fontFamily: F.bold, fontSize: 14, color: C.blue },
   saved: { borderRadius: 22, padding: 18, gap: 10 },
   savedLabel: { fontFamily: F.heavy, fontSize: 18, letterSpacing: -0.3, color: C.ink },
   savedRun: { fontFamily: F.bold, fontSize: 14, color: C.ink },

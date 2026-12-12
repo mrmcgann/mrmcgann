@@ -110,7 +110,7 @@ export default async function Account() {
             ) : <p className="muted">{market ? "Nothing yet. When you win or buy something, it appears here with the seller's details and how to pay them." : "No invoices yet. When you win or buy a vehicle, the invoice appears here."}</p>}
           </div>
 
-          <NotifySettings initial={profile.notify} liveOnly={liveOnly} weekly={settings.auction?.format !== "live"} market={market} />
+          <NotifySettings initial={profile.notify} liveOnly={liveOnly} weekly={settings.auction?.format !== "live"} market={market} remindDefault={profile.remind_default ?? null} />
 
           {/* the member name: on listings, the profile and feedback (migration 48) */}
           <div className="soft" style={{ gap: 10 }} data-testid="account-member-name">

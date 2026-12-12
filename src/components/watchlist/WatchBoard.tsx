@@ -14,7 +14,7 @@ import { Countdown } from "@/components/Countdown";
 import { Modal } from "@/components/Modal";
 import { BidConfirm } from "@/components/BidConfirm";
 import { DepositNeed, DepositShort } from "@/components/deposit/DepositNeed";
-import { RemindSwitch, WatchNote } from "@/components/WatchRowControls";
+import { RemindPicker, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
 import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
 
@@ -29,6 +29,8 @@ export type WatchItem = {
   buy_now_price: number | null; seller_type: Lot["seller_type"] | null; fees: Lot["fees"] | null; backdrop: string; vehicle_type: VehicleType;
   cover: string | null; place: string; spec: string; year: number | null; grade: Grade | null; is_seller: boolean;
   my_max: number | null; watched: boolean; remind: boolean; note: string | null; added_at: string | null;
+  /** how long before it closes the reminder comes (1, 12 or 24 hours), while `remind` is on (migration 54) */
+  remind_hours?: number | null;
   /** a tender (sealed offers) or an auction; in a live auction, waiting its turn or up now */
   method?: "auction" | "tender"; live_state?: "waiting" | "open" | "closed" | null;
   /** the auction estimate (whole dollars), shown with its all-in amount */
@@ -62,7 +64,9 @@ export function statusOf(i: WatchItem, userId: string, now: number): Status {
 const reserveChip = (i: WatchItem) => !i.has_reserve ? { t: "No reserve", tone: "var(--lilac)" } : i.reserve_met ? { t: "Reserve met", tone: "var(--mint)" } : { t: "Reserve not met", tone: "var(--sun)" };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { items: WatchItem[]; fees: Fees; userId: string; initialTab: string; initialSort: string }) {
+export function WatchBoard({ items, fees, userId, initialTab, initialSort, market = false }: { items: WatchItem[]; fees: Fees; userId: string; initialTab: string; initialSort: string; market?: boolean }) {
+  // the marketplace sells everything, so its words are "listing" (CLAUDE.md: never "vehicle" where it can be anything)
+  const noun = market ? "listing" : "vehicle";
   const v = useViewer();
   const format = useAuctionFormat();
   const liveOnly = useLiveOnly() && format === "live";
@@ -153,8 +157,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
     setCompare((c) => c.filter((x) => x !== i.id));
     v.setWatched(i.id, false);
     say(`Removed ${i.title} from your watchlist.`, async () => {
-      await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, on: true }) });
-      if (i.remind) await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, remind: true }) });
+      await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, on: true, remindHours: i.remind ? i.remind_hours ?? 1 : null }) });
       if (i.note) await supabaseBrowser().from("watchlist").update({ note: i.note }).eq("lot_id", i.id);
       setList((prev) => prev.map((x) => (x.id === i.id ? { ...x, watched: true } : x)));
       v.setWatched(i.id, true);
@@ -171,7 +174,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
   };
 
   const summary = [
-    visible.length ? `${plural(visible.length, "vehicle")}, ${liveCount} still live` : "",
+    visible.length ? `${plural(visible.length, noun)}, ${liveCount} still live` : "",
     counts.soon ? `${counts.soon} ending today` : "",
     counts.winning ? `you're winning ${counts.winning}` : "",
     counts.outbid ? `outbid on ${counts.outbid}` : "",
@@ -191,7 +194,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
 
       {outbid.length > 0 && (
         <div className="wl-out" role="region" aria-label="Vehicles you've been outbid on" data-testid="wl-outbid">
-          <b style={{ fontSize: 17 }}>You&apos;ve been outbid on {plural(outbid.length, "vehicle")}.</b>
+          <b style={{ fontSize: 17 }}>You&apos;ve been outbid on {plural(outbid.length, noun)}.</b>
           {outbid.slice(0, 3).map((i) => (
             <div className="wl-out-row" key={i.id}>
               <Link href={`/lot/${i.id}`} className="t">{i.title}</Link>
@@ -230,7 +233,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
             <div className="wl-chips"><Chips i={next} status={st(next)} /></div>
             <div className="wl-next-act">
               <BidButton i={next} can={canBid(next)} onOpen={() => setBidding(next)} />
-              {next.watched && <RemindSwitch lotId={next.id} initial={next.remind} />}
+              {next.watched && <RemindPicker lotId={next.id} initial={next.remind ? next.remind_hours ?? 1 : null} />}
             </div>
             {next.watched && <WatchNote lotId={next.id} initial={next.note || ""} />}
           </div>
@@ -253,7 +256,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort }: { i
 
       {compare.length > 0 && (
         <div className="wl-bar" role="region" aria-label="Compare">
-          <span><b>{plural(compare.length, "vehicle")}</b> to compare{compare.length >= 3 ? " (that's the most)" : ""}</span>
+          <span><b>{plural(compare.length, noun)}</b> to compare{compare.length >= 3 ? " (that's the most)" : ""}</span>
           <span style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-white" style={{ height: 42, fontSize: 14 }} onClick={() => setCompare([])}>Clear</button>
             <button className="btn btn-blue" style={{ height: 42, fontSize: 14 }} disabled={compare.length < 2} onClick={() => setCompareOpen(true)} data-testid="wl-compare-open">Compare</button>
@@ -313,7 +316,7 @@ function Chips({ i, status }: { i: WatchItem; status: Status }) {
 function BidButton({ i, can, onOpen, small }: { i: WatchItem; can: boolean; onOpen: () => void; small?: boolean }) {
   const n = nextBid(i);
   const style = small ? { height: 40, fontSize: 14, padding: "0 16px" } : { height: 48, fontSize: 15 };
-  if (i.is_seller) return <span className="hint">Your vehicle</span>;
+  if (i.is_seller) return <span className="hint">{i.fees?.pay_mode === "direct" ? "Your listing" : "Your vehicle"}</span>;
   if (i.method === "tender") return <Link className="btn btn-blue" style={style} href={`/lot/${i.id}#bid`}>{i.my_max != null ? "Change tender" : "Put in a tender"}</Link>;
   if (i.live_state === "open") return <Link className="btn btn-dark" style={style} href={`/lot/${i.id}`}>Up now: bid live</Link>;
   if (!can) return <Link className="btn btn-blue" style={style} href={`/lot/${i.id}`}>Place bid</Link>;
@@ -346,7 +349,7 @@ function Row({ i, fees, status, now, can, onBid, onRemove, comparing, onCompare,
       <div className="wl-act">
         {winning && can ? <button className="btn btn-white" style={{ height: 46, fontSize: 15 }} onClick={onBid}>Raise max</button> : <BidButton i={i} can={can} onOpen={onBid} />}
         <div className="wl-act-row">
-          {i.watched ? <RemindSwitch lotId={i.id} initial={i.remind} /> : <span className="hint">You bid on this</span>}
+          {i.watched ? <RemindPicker lotId={i.id} initial={i.remind ? i.remind_hours ?? 1 : null} /> : <span className="hint">You bid on this</span>}
         </div>
         <div className="wl-act-row">
           <label className="wl-cmp"><input type="checkbox" checked={comparing} disabled={!comparing && compareFull} onChange={onCompare} /> Compare</label>

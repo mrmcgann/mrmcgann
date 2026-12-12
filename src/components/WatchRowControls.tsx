@@ -1,14 +1,35 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { isRemindHours, REMIND_CHOICES, type RemindHours } from "@/lib/reminders";
 
-export function RemindSwitch({ lotId, initial }: { lotId: number; initial: boolean }) {
-  const [on, setOn] = useState(initial);
-  async function flip() {
-    setOn(!on);
-    await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, remind: !on }) });
+/** A watched listing's reminder (migration 54): 1, 12 or 24 hours before it closes, or none, and "Always use this" to
+ *  keep the choice for the next listing they watch, as Trade Me does. */
+export function RemindPicker({ lotId, initial }: { lotId: number; initial: number | null }) {
+  const [hours, setHours] = useState<RemindHours | null>(isRemindHours(initial) ? initial : null);
+  const [state, setState] = useState<"" | "changed" | "always" | "error">("");
+  async function send(body: Record<string, unknown>) {
+    const res = await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, ...body }) }).catch(() => null);
+    return !!res?.ok;
   }
-  return <button className="switch" role="switch" aria-checked={on} onClick={flip}><span className="track"><span className="knob" /></span>1 hr reminder</button>;
+  async function pick(v: string) {
+    const next = v ? (Number(v) as RemindHours) : null;
+    setHours(next);
+    setState((await send({ remindHours: next })) ? "changed" : "error");
+  }
+  return (
+    <span className="remind-pick">
+      <label>
+        <span className="sr-only">Reminder</span>
+        <select className="input" value={hours ?? ""} onChange={(e) => pick(e.target.value)} aria-label="Reminder before it closes" data-testid={`remind-${lotId}`}>
+          {REMIND_CHOICES.map(([k, label]) => <option key={label} value={k ?? ""}>{k ? `Remind ${label.replace(/hours?/, (w) => (w === "hour" ? "hr" : "hrs"))}` : label}</option>)}
+        </select>
+      </label>
+      {state === "changed" && <button className="linkbtn" onClick={async () => setState((await send({ remindHours: hours, always: true })) ? "always" : "error")} data-testid={`remind-always-${lotId}`}>Always use this</button>}
+      {state === "always" && <span className="hint" style={{ margin: 0 }}>Saved for everything you watch from now on.</span>}
+      {state === "error" && <span className="hint" style={{ margin: 0, color: "var(--berry)" }}>Couldn&apos;t save that. Try again.</span>}
+    </span>
+  );
 }
 
 export function RemoveWatch({ lotId, title }: { lotId: number; title: string }) {
@@ -16,6 +37,14 @@ export function RemoveWatch({ lotId, title }: { lotId: number; title: string }) 
   return (
     <button className="linkbtn" style={{ color: "var(--muted)", fontWeight: 600 }} aria-label={`Remove ${title} from watchlist`}
       onClick={async () => { await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, on: false }) }); router.refresh(); }}>Remove</button>
+  );
+}
+
+export function RemoveFavourite({ name }: { name: string }) {
+  const router = useRouter();
+  return (
+    <button className="linkbtn" style={{ color: "var(--ink)" }} aria-label={`Remove ${name} from your favourite sellers`} data-testid={`fav-remove-${name}`}
+      onClick={async () => { await fetch("/api/favourites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, on: false }) }); router.refresh(); }}>Remove</button>
   );
 }
 

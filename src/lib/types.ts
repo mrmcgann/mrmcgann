@@ -205,7 +205,9 @@ export interface Profile {
   role: "buyer" | "admin";
   suspended: boolean;
   suspended_reason?: string | null;
-  notify: Record<string, { sms: boolean; email: boolean }>;
+  notify: Record<string, { sms: boolean; email: boolean; push?: boolean }>;
+  /** the watchlist reminder for the next listing they watch: 1, 12 or 24 hours before it closes, or null for none (migration 54) */
+  remind_default?: number | null;
   terms_version?: string | null;
   company_name?: string | null;
   abn?: string | null;

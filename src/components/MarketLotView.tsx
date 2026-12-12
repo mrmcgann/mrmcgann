@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SellerCard } from "@/components/feedback/SellerCard";
+import { FavouriteSeller } from "@/components/FavouriteSeller";
 import type { SellerCard as SellerCardData } from "@/lib/feedback";
 import type { LotBundle } from "@/lib/cache";
 import type { Fees, FinanceSettings, Lot, Partner } from "@/lib/types";
@@ -136,6 +137,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
               <div className="lotsec mlot-sec" id="seller" data-testid="lot-seller">
                 <h2 className="mlot-h">About the seller</h2>
                 <SellerCard card={sellerCard} />
+                {sellerCard.name && <FavouriteSeller name={sellerCard.name} hint />}
               </div>
             )}
 

@@ -91,6 +91,19 @@ export interface MyLotState {
   invoice_id: string | null;
   last_offer: { amount: number; status: string } | null;
   questions: { question: string; answer: string | null; status: string }[];
+  /** the reminder while it's watched: 1, 12 or 24 hours before it closes, null for none (migration 54) */
+  remind_hours?: number | null;
+  /** they've saved this listing's seller to their favourite sellers (migration 54) */
+  favourite_seller?: boolean;
+}
+
+/** One of the member's favourite sellers (my_favourite_sellers(), migration 54). */
+export interface FavouriteSeller {
+  name: string;
+  added: string;
+  since: string;
+  summary: import("@/lib/feedback").FeedbackSummary;
+  live: number;
 }
 
 export type LiveState = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state" | "tender_count"> & { server_time?: string };

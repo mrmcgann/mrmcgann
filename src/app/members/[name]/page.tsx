@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getFeesCached, getMemberCached } from "@/lib/cache";
 import { supabasePublic } from "@/lib/supabase/anon";
 import { LotCard } from "@/components/LotCard";
+import { FavouriteSeller } from "@/components/FavouriteSeller";
 import { RATINGS, RATING_KEYS, sinceLine, summaryLine } from "@/lib/feedback";
 import { dateLong } from "@/lib/format";
 import type { Lot } from "@/lib/types";
@@ -35,7 +36,7 @@ export default async function Member({ params, searchParams }: { params: Promise
           {m.id_verified && <span>ID verified</span>}
           {m.mobile_verified && <span>Mobile verified</span>}
         </div>
-        {m.suspended && <div className="notice bad">This member&apos;s account is suspended.</div>}
+        {m.suspended ? <div className="notice bad">This member&apos;s account is suspended.</div> : <FavouriteSeller name={m.name} hint />}
       </div>
       <div className="soft" style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="member-summary">
         <b style={{ fontSize: 22 }}>{summaryLine(s)}</b>

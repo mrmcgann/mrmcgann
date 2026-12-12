@@ -15,6 +15,7 @@ import { useWatch } from "./useWatch";
 import { Gallery } from "./Gallery";
 import { BidPanel } from "./BidPanel";
 import { QuestionBox, ReportLink } from "./LotExtras";
+import { FavouriteSellerButton } from "./Favourites";
 import { LotCard } from "./LotCard";
 import { LinkText, Screen, Soft, T } from "./kit";
 import { C, F } from "./theme";
@@ -131,6 +132,7 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
             {seller.name ? <LinkText testID="seller-feedback" title="Read their feedback ›" onPress={() => { void WebBrowser.openBrowserAsync(`${SITE}/members/${encodeURIComponent(seller.name as string)}`); }} /> : null}
             {seller.store ? <LinkText title={`Visit their store, ${seller.store.name} ›`} onPress={() => { void WebBrowser.openBrowserAsync(`${SITE}/stores/${seller.store!.slug}`); }} /> : null}
           </Soft>
+          {seller.name ? <FavouriteSellerButton name={seller.name} on={!!mine?.favourite_seller} lotId={lot.id} isSeller={!!mine?.is_seller} onChange={onMineChange} /> : null}
         </View>
       ) : null}
 

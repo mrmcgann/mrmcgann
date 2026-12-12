@@ -138,6 +138,8 @@ export async function GET(req: Request) {
   });
   // Plate lookups older than 90 days (kept only when an appraisal used them)
   if (new Date().getMinutes() === 7) await guard("lookup clean-up", async () => { s.lookupsPruned = Number((await call("prune_rego_lookups")) || 0); });
+  // Favourite sellers' once-a-day marks from before yesterday (migration 54)
+  if (new Date().getMinutes() === 9) await guard("favourite alerts clean-up", async () => { s.favouritesPruned = Number((await call("prune_favourite_alerts", { p_limit: 50000 })) || 0); });
 
   // 9. The weekly newsletter (only when switched on, at the set day and hour, once a week)
   if (new Date().getMinutes() < 5) {

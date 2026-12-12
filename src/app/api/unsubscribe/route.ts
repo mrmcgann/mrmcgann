@@ -1,7 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { userFromToken } from "@/lib/links";
 
-// One-click unsubscribe (RFC 8058) from optional alerts: marketing, saved searches, reminders.
+// One-click unsubscribe (RFC 8058) from optional alerts by email and SMS: marketing, saved searches, watchlist reminders,
+// favourite sellers and price drops (push on the app is the app's own setting, left as it was).
 export async function POST(req: Request) {
   const url = new URL(req.url);
   const form = await req.formData().catch(() => null);
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   const db = supabaseAdmin();
   const { data: p } = await db.from("profiles").select("notify").eq("id", userId).single();
   const n = { ...(p?.notify || {}) };
-  for (const k of ["marketing", "searches", "ending"]) n[k] = { sms: false, email: false };
+  for (const k of ["marketing", "searches", "ending", "favourites", "price_drop"]) n[k] = { ...(typeof n[k]?.push === "boolean" ? { push: n[k].push } : {}), sms: false, email: false };
   await db.from("profiles").update({ notify: n }).eq("id", userId);
   // Mail apps' one-click unsubscribe expects a plain 200; people clicking the button get a page.
   if (form?.get("List-Unsubscribe")) return new Response("Unsubscribed", { status: 200 });

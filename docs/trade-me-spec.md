@@ -20,14 +20,12 @@ The legal positions are in `docs/legal-basis.md` section 27.
 | Feedback, member profiles, stores | Same (migrations 48 and 49) | `/members/[name]`, `/stores` |
 | My Trade Me: watchlist, won, lost, selling, sold, unsold, balance, favourites | My Tyrebiter: the same, from the account menu | `AccountNav`, `/sell/dashboard`, `/account` |
 | App: Discover, Notifications, Watchlists, My Trade Me | Discover, Notifications, Watchlists, My Tyrebiter; List an item, the balance, purchases and my listings in the app | `mobile/src/app/(tabs)`, `/list`, `/balance`, `/sell` |
-| Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Outbid, won, closing soon, saved searches, questions now; the reminder choice and favourite sellers next | `notifications_push`, `push_wanted`, `src/lib/push.ts` |
+| Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Same (migration 54): each watched listing reminds 1, 12 or 24 hours before it closes, or not at all, and again in its last hour; "Always use this" keeps the choice; favourite sellers, an alert when they list (once a day per seller); push, email and SMS per kind | `queue_ending_reminders`, `favourite_seller`, `notifications_push`, `push_wanted`, `src/lib/push.ts`, `src/lib/reminders.ts` |
 
 ## Still to build
 
-1. Push the Trade Me way: a watchlist reminder the member chooses (1, 12 or 24 hours before the close), favourite
-   sellers (a push when they list), and the question pushes on every device.
-2. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
-3. A seller's own confirmation of viewings (today the buyer arranges it through questions).
+1. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
+2. A seller's own confirmation of viewings (today the buyer arranges it through questions).
 
 ## Keeping up with the traffic
 
