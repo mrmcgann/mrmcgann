@@ -1,8 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
 
@@ -10,7 +14,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// A signed-in member's own reads and writes. Each runs as the member, so the database's row rules keep them to their
 /// own rows and its functions check everything else; nothing here is cached or kept by Fastly.
 /// </summary>
-public static class MemberEndpoints
+public static partial class MemberEndpoints
 {
     private static readonly int[] RemindHours = [1, 12, 24];
     private static readonly int[] AllSteps = [1, 2, 3, 4, 5];
@@ -21,7 +25,165 @@ public static class MemberEndpoints
         app.MapPost("/api/watch", Watch).RequireRateLimiting("member");
         app.MapGet("/api/favourites", Favourites);
         app.MapPost("/api/favourites", Favourite).RequireRateLimiting("member");
+        app.MapGet("/api/lots/{id:long}/me", LotState);
+        app.MapPost("/api/notifications/read", NotificationsRead).RequireRateLimiting("member");
+        app.MapPost("/api/terms/accept", AcceptTerms).RequireRateLimiting("member");
+        app.MapPost("/api/saved-searches", SaveSearch).RequireRateLimiting("member");
+        app.MapDelete("/api/saved-searches", DeleteSearch).RequireRateLimiting("member");
+        app.MapPost("/api/push", RegisterPush).RequireRateLimiting("member");
+        app.MapDelete("/api/push", RemovePush).RequireRateLimiting("member");
+        app.MapPost("/api/notify-settings", NotifySettings).RequireRateLimiting("member");
     }
+
+    /// <summary>The member's own position on one listing (their max bid, purchase, offer, questions): one call, never kept.</summary>
+    internal static async Task<IResult> LotState(long id, HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Edge.Json("{\"state\":null}");
+        return Edge.Json($"{{\"state\":{await db.ScalarAsync(who, "select my_lot_state($1)::text", [id]) ?? "null"}}}");
+    }
+
+    internal static async Task<IResult> NotificationsRead(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        await db.ScalarAsync(who, "select mark_notifications_read()::text");
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>The member accepts the current Terms (the version in settings: terms.buyer_version).</summary>
+    internal static async Task<IResult> AcceptTerms(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var version = await db.ScalarAsync(Caller.Service, """
+            with v as (select coalesce(nullif((select value->>'buyer_version' from settings where key = 'terms'), ''), 'unversioned') as version)
+            update profiles set terms_version = v.version, terms_accepted_at = now() from v where id = $1 returning v.version
+            """, [who.UserId]);
+        return Results.Json(new { ok = true, version = version ?? "unversioned" });
+    }
+
+    /// <summary>
+    /// Save a search (up to 50). It's named from its filters ("Toyota HiLux · Under $30,000", describe()), and alerts
+    /// start from now, so nothing already listed is sent.
+    /// </summary>
+    internal static async Task<IResult> SaveSearch(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (!b.Parsed) return Members.Fail("That didn't work. Try again.");
+        if (ctx.Member() is not { } who) return Members.Fail("Sign in to save searches.", 401);
+        if (int.Parse(await db.ScalarAsync(who, "select count(*) from saved_searches where user_id = auth.uid()") ?? "0", System.Globalization.CultureInfo.InvariantCulture) >= 50)
+            return Members.Fail("You can save up to 50 searches. Delete one first.");
+        var given = (b.Object("query") ?? []).Where((kv) => kv.Value is not null && !(kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>().Length == 0))
+            .Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Key == "body" ? (kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null) : Js.String(kv.Value)));
+        var clean = SearchFilters.Clean(given);
+        clean.Remove("sort");
+        clean.Remove("view");
+        var name = Words.Describe(clean);
+        if (name.Length == 0) name = b.Truthy("label") ? Js.String(b["label"]) : "All vehicles";
+        if (name.Length > 120) name = name[..120];
+        try
+        {
+            await db.ScalarAsync(who, "insert into saved_searches (user_id, label, query, last_notified_at) values (auth.uid(), $1, $2, now())",
+                [name, Db.Json(JsonSerializer.Serialize(clean))]);
+            return Results.Json(new { ok = true });
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("Couldn't save that search.");
+        }
+    }
+
+    internal static async Task<IResult> DeleteSearch(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (!b.Parsed) return Members.Fail("That didn't work. Try again.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Guid.TryParse(b.Text("id"), out var id))
+            await db.ScalarAsync(who, "delete from saved_searches where id = $1 and user_id = auth.uid()", [id]);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>The app's push token, registered after sign-in and on each launch (so it stays fresh).</summary>
+    internal static async Task<IResult> RegisterPush(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (b.Text("token") is not { } token || !PushToken().IsMatch(token)) return Members.Fail("That isn't a valid push token.");
+        if (b.Text("platform") is not ("ios" or "android")) return Members.Fail("Unknown platform.");
+        var version = b.TextOrEmpty("version");
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select register_push_device($1, $2, $3, $4)::text", [who.UserId, token, b.Text("platform"), version.Length > 20 ? version[..20] : version]);
+            return Results.Json(new { ok = true });
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("Couldn't turn on notifications. Please try again.");
+        }
+    }
+
+    /// <summary>Signing out of the app stops alerts to that phone.</summary>
+    internal static async Task<IResult> RemovePush(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (b.Text("token") is { } token && PushToken().IsMatch(token))
+            await db.ScalarAsync(Caller.Service, "delete from push_devices where token = $1 and user_id = $2", [token, who.UserId]);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>
+    /// The member's alerts (every kind in ALERT_KINDS) and the reminder a new watch takes (1, 12, 24 or none), signed in
+    /// or from the "manage alerts" link in an email (?t=, no sign-in needed). The marketplace never texts a member
+    /// (email and push, the way Trade Me sends alerts), and the app's push choices stay as they are unless it sends them.
+    /// </summary>
+    internal static async Task<IResult> NotifySettings(HttpContext ctx, Db db, Settings settings, SignedLinks links)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        var token = ctx.Request.Query["t"].FirstOrDefault() ?? "";
+        Guid? userId = token.Length > 0 ? links.UserFromToken(token) : ctx.Member()?.UserId;
+        if (userId is not { } uid) return Members.SignInFirst();
+        JsonObject? notify = null;
+        if (b["notify"] is JsonObject or JsonArray)
+        {
+            var given = b["notify"] as JsonObject ?? [];
+            var market = await settings.MarketplaceAsync();
+            var prev = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select coalesce(notify, '{}')::text from profiles where id = $1", [uid]) ?? "{}") as JsonObject ?? [];
+            notify = [];
+            foreach (var k in SharedLists.AlertKinds)
+            {
+                var g = given[k] as JsonObject;
+                var row = new JsonObject { ["sms"] = !market && Js.Truthy(g?["sms"]), ["email"] = Js.Truthy(g?["email"]) };
+                if (g?["push"] is JsonValue p && p.GetValueKind() is JsonValueKind.True or JsonValueKind.False) row["push"] = p.GetValue<bool>();
+                else if ((prev[k] as JsonObject)?["push"] is JsonValue q && q.GetValueKind() is JsonValueKind.True or JsonValueKind.False) row["push"] = q.GetValue<bool>();
+                notify[k] = row;
+            }
+        }
+        var remindGiven = b.Has("remindDefault");
+        int? remind = null;
+        if (remindGiven && b["remindDefault"] is { } r)
+        {
+            // isRemindHours(): exactly the number 1, 12 or 24 ("12" or 12.5 aren't)
+            var hours = r is JsonValue rv && rv.GetValueKind() == JsonValueKind.Number ? rv.GetValue<double>() : double.NaN;
+            if (!SharedLists.RemindHours.Any((x) => x == hours)) return Members.Fail("Choose 1, 12 or 24 hours, or no reminder.");
+            remind = (int)hours;
+        }
+        if (notify is null && !remindGiven) return Members.Fail("Nothing to save.");
+        await db.ScalarAsync(Caller.Service, """
+            update profiles set notify = case when $2::jsonb is null then notify else $2::jsonb end,
+                                remind_default = case when $3 then $4::int else remind_default end
+            where id = $1
+            """, [uid, notify is null ? DBNull.Value : Db.Json(notify.ToJsonString()), remindGiven, (object?)remind ?? DBNull.Value]);
+        return Results.Json(new { ok = true });
+    }
+
+    [GeneratedRegex(@"^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]\z")] private static partial Regex PushToken();
 
     /// <summary>The member, their profile (me()), the joining steps still to do, and (with ?watched=1) what they watch.</summary>
     internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site)

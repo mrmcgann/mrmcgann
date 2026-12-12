@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
 
@@ -28,6 +30,10 @@ public static class PublicEndpoints
         app.MapGet("/api/lots/search", SearchLots);
         app.MapGet("/api/lots/{id:long}", Lot);
         app.MapGet("/api/lots/{id:long}/live", Live);
+        app.MapGet("/api/lots/{id:long}/history", History);
+        app.MapGet("/api/lots/facets", Facets);
+        app.MapGet("/api/lots/cards", Cards);
+        app.MapPost("/api/lots/{id:long}/view", View);
     }
 
     private static async Task<string> FeesAsync(Db db, PublicCache cache) =>
@@ -71,16 +77,14 @@ public static class PublicEndpoints
     internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
     {
         var q = ctx.Request.Query;
-        var filters = SearchFilters.Clean(q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.ToString())));
+        var filters = SearchFilters.Clean(FromAddress(q));
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
         var lotsJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon,
             $"select coalesce(jsonb_agg({Card("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
             [site.Value.PhotoBase, Db.Json(f), PageSize + 1, (page - 1) * PageSize]));
         var lots = JsonNode.Parse(lotsJson ?? "[]")!.AsArray();
-        // the counts don't depend on the order, so one entry serves every order
-        var countKey = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
-        var facets = q["facets"] == "0" ? null : await cache.GetAsync($"facets:{countKey}", TimeSpan.FromSeconds(30), () => db.ScalarAsync(Caller.Anon, "select lot_facets($1)::text", [Db.Json(countKey)]));
+        var facets = q["facets"] == "0" ? null : await FacetsAsync(db, cache, filters);
         var body = new JsonObject
         {
             ["lots"] = new JsonArray(lots.Take(PageSize).Select((n) => n!.DeepClone()).ToArray()),
@@ -135,6 +139,70 @@ public static class PublicEndpoints
         ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=1, stale-while-revalidate=2";
         return Edge.Json(json);
+    }
+
+    /// <summary>The address's values, a key given twice keeping its last (Object.fromEntries(searchParams), as the website reads them).</summary>
+    private static IEnumerable<KeyValuePair<string, string?>> FromAddress(IQueryCollection q) =>
+        q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.LastOrDefault()));
+
+    /// <summary>The counts beside every filter. They don't depend on the order, so one entry serves every order.</summary>
+    private static Task<string?> FacetsAsync(Db db, PublicCache cache, IReadOnlyDictionary<string, string> filters)
+    {
+        var key = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
+        return cache.GetAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => db.ScalarAsync(Caller.Anon, "select lot_facets($1)::text", [Db.Json(key)]));
+    }
+
+    /// <summary>A listing's last ten bids, by made-up bidder names (bid_history()); kept for two seconds.</summary>
+    internal static async Task<IResult> History(long id, HttpContext ctx, Db db, PublicCache cache)
+    {
+        var json = await cache.GetAsync($"history:{id}", TimeSpan.FromSeconds(2), () => db.ScalarAsync(Caller.Anon, """
+            select coalesce(jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask,
+                     'is_auto', h.is_auto) order by h.n), '[]')::text
+            from bid_history($1, 10) with ordinality h(amount, created_at, bidder_tag, is_me, is_auto, bidder_mask, n)
+            """, [id]));
+        Edge.Public(ctx, 2, 4);
+        return Edge.Json(json ?? "[]");
+    }
+
+    /// <summary>The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search.</summary>
+    internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache)
+    {
+        var filters = SearchFilters.Clean(FromAddress(ctx.Request.Query));
+        var json = await FacetsAsync(db, cache, filters);
+        Edge.Public(ctx, 30, 120);
+        return Edge.Json(json ?? "{}");
+    }
+
+    /// <summary>Up to 12 listings by id, in the order asked ("Recently viewed"), with the fees for their all-in prices.</summary>
+    internal static async Task<IResult> Cards(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var ids = (ctx.Request.Query["ids"].FirstOrDefault() ?? "").Split(',').Select((x) => Js.Id(Js.StringToNumber(x)))
+            .Where((n) => n > 0).Select((n) => n!.Value).Distinct().Take(12).ToArray();
+        if (ids.Length == 0) return Results.Json(new { lots = Array.Empty<object>(), fees = (object?)null });
+        var key = string.Join(',', ids);
+        var lots = await cache.GetAsync($"cards:{key}", TimeSpan.FromSeconds(30), () => db.ScalarAsync(Caller.Anon,
+            $"select coalesce(jsonb_agg({Card("l")} order by array_position($2::bigint[], l.id)), '[]')::text from lots l where l.id = any($2) and l.status not in ('draft', 'cancelled')",
+            [site.Value.PhotoBase, ids]));
+        Edge.Public(ctx, 30, 120);
+        return Edge.Json($"{{\"lots\":{lots ?? "[]"},\"fees\":{await FeesAsync(db, cache)}}}");
+    }
+
+    /// <summary>
+    /// A view, counted once per visitor per listing per day (the tb_seen cookie, as the website counts them) and at most
+    /// 120 an hour from one address. Always 204: nothing to show.
+    /// </summary>
+    internal static async Task<IResult> View(long id, HttpContext ctx, Db db, Limits limits)
+    {
+        var seen = (ctx.Request.Cookies["tb_seen"] ?? "").Split('.').Where((s) => s.Length > 0).ToList();
+        if (id == 0 || seen.Contains(id.ToString(CultureInfo.InvariantCulture))) return Results.NoContent();
+        if (!await limits.AllowAsync($"view:{Limits.ClientIp(ctx)}", 120, 3600)) return Results.NoContent();
+        await db.ScalarAsync(Caller.Service, "select bump_view($1)::text", [id]);
+        seen.Add(id.ToString(CultureInfo.InvariantCulture));
+        ctx.Response.Cookies.Append("tb_seen", string.Join('.', seen.TakeLast(200)), new CookieOptions
+        {
+            MaxAge = TimeSpan.FromDays(1), HttpOnly = true, SameSite = SameSiteMode.Lax, Path = "/", Secure = ctx.Request.IsHttps,
+        });
+        return Results.NoContent();
     }
 
     private static IResult NotFound(HttpContext ctx)

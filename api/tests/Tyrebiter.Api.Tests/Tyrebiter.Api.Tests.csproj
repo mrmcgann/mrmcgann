@@ -26,4 +26,8 @@
     <ProjectReference Include="..\..\src\Tyrebiter.Api\Tyrebiter.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="error-words.cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="words.cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

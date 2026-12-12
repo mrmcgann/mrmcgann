@@ -1,0 +1,534 @@
+{
+ "friendly": {
+  "static": {
+   "account_suspended": "Your account can't bid at the moment. If you think that's a mistake, call us.",
+   "ad_advertiser": "Enter the advertiser's name.",
+   "ad_alt": "Write what the banner says, in up to 140 characters, for people using screen readers.",
+   "ad_checks": "Make every check before it runs (or save it switched off).",
+   "ad_dates": "The end date is before the start date.",
+   "ad_image": "Add an image for every size its spots need.",
+   "ad_kind": "Choose whether it's a paid ad or one of ours.",
+   "ad_link": "The link must be one of our pages (starting with /) or a secure page starting with https://",
+   "ad_name": "Give the banner a name (only staff see it).",
+   "ad_not_found": "We couldn't find that banner.",
+   "ad_spots": "Choose at least one spot.",
+   "already_listed": "This vehicle is already listed, so the agreement can't be changed online. Call us.",
+   "answer_short": "Write an answer first.",
+   "auction_closed": "This auction isn't open for bids right now: it hasn't opened yet, or it has closed.",
+   "bad_method": "Choose card, PayID or bank transfer.",
+   "bad_name": "Give the banner a name (only staff see it).",
+   "bad_seconds": "Add between 5 seconds and 5 minutes.",
+   "buy_now_unavailable": "Buy Now is no longer available on this vehicle.",
+   "change_not_answered": "First tell us whether you're going ahead after the change our driver noted (on your invoice).",
+   "collect_locked": "Where a vehicle is collected from can't change once bidding has opened.",
+   "creator_abn_bad": "That ABN doesn't check out. Look it up on ABN Lookup.",
+   "creator_account_taken": "That member's account is already linked to another creator.",
+   "creator_already": "That member already counts for a creator. Detach them first.",
+   "creator_amount_bad": "Enter an amount before GST, up to $100,000. Use a minus sign to take money off.",
+   "creator_below_minimum": "What's due is under the minimum payment, so it rolls over to next month (clause 8.4).",
+   "creator_code_bad": "Use 3 to 24 lower-case letters, numbers or hyphens for the code, starting and ending with a letter or number.",
+   "creator_code_locked": "That code is on their posts and people have joined with it, so it can't change. Add a new creator if they need a new code.",
+   "creator_code_taken": "Another creator already has that code. Choose another.",
+   "creator_email_bad": "Check the email address.",
+   "creator_gst_needs_abn": "A creator registered for GST has an ABN. Add it, or untick GST.",
+   "creator_link_expired": "The account was opened more than 30 days after the link was used (clause 6.2).",
+   "creator_member_older": "That member joined before this creator's link existed, so they can't count (clause 6.5).",
+   "creator_name_needed": "Enter the name we pay: the person, or their business.",
+   "creator_not_active": "That creator's agreement has ended.",
+   "creator_not_attached": "That member doesn't count for any creator.",
+   "creator_not_ended": "That creator is still active.",
+   "creator_nothing_due": "Nothing is due to this creator for the months that have ended.",
+   "creator_own_account": "That's the creator's own account. Their own purchases never count (clause 6.5).",
+   "creator_rate_bad": "The commission rate is a share between 0 and 1 (0.5 is 50%).",
+   "creator_reason_needed": "Give a reason. It's kept on record.",
+   "creator_ref_needed": "Enter the payment's reference from your bank.",
+   "creator_unknown": "We couldn't find a creator with that code.",
+   "forbidden": "You don't have permission to do that.",
+   "inspection_ack": "Tick the box to agree to how the inspection works first.",
+   "inspection_action": "That isn't a step a booking can take.",
+   "inspection_after_auction": "Book it at least two hours before the auction starts.",
+   "inspection_already": "You've already booked our mechanic for this one. We'll be in touch with the time.",
+   "inspection_closed": "This one isn't open for inspection any more.",
+   "inspection_faults_listed": "Add what the mechanic found to the listing's damage and wear first, then tick the box.",
+   "inspection_mechanic": "Say which mechanic is going.",
+   "inspection_needs_id": "Booking our mechanic is for verified members. Finish setting up your account (your details, mobile and ID) first.",
+   "inspection_no_address": "There's no address on file for this vehicle. Add it to the listing first.",
+   "inspection_no_refund": "There's no refund to record on that booking.",
+   "inspection_not_booked": "Only a booked inspection can be marked paid.",
+   "inspection_not_found": "We couldn't find that booking.",
+   "inspection_not_offered": "Our mobile mechanic isn't taking bookings right now. You can still inspect it yourself: book a viewing.",
+   "inspection_not_open": "That booking is already closed.",
+   "inspection_not_paid": "It isn't paid yet, so it can't be closed.",
+   "inspection_own_vehicle": "That's your own vehicle.",
+   "inspection_paid_cancel": "It's paid, so cancel it instead: the member gets a full refund.",
+   "inspection_report": "Upload the mechanic's report for this booking first.",
+   "inspection_summary": "Write what the mechanic found in a line or two (at least 20 characters).",
+   "inspection_time": "Book it at least 12 hours from now, so there's time to pay.",
+   "inspection_times": "Pick up to three mornings or afternoons that suit you.",
+   "inspection_times_range": "Pick days from tomorrow, before the auction day and within the next three weeks.",
+   "inspection_too_close": "The auction is too close to fit an inspection in. Call us and we'll see what we can do.",
+   "inspection_too_late": "It's less than 24 hours until the mechanic goes, so it can't be cancelled online. Call us.",
+   "inspection_too_many": "You have a lot of inspections waiting. Cancel one you don't need, or call us.",
+   "invalid_amount": "Enter a whole-dollar amount.",
+   "invite_not_found": "That seller link isn't valid. Ask us to send a new one.",
+   "invite_used": "This listing is already linked to another seller account.",
+   "live_paused": "The auctioneer has paused bidding for a moment. Try again when it's back.",
+   "lot_not_found": "We couldn't find that vehicle.",
+   "max_not_higher": "You're already winning. Enter a higher amount to raise your maximum.",
+   "member_not_found": "We couldn't find that member.",
+   "no_bids": "That member hasn't bid on this vehicle.",
+   "no_open_lot": "No vehicle is up right now.",
+   "no_tender": "You don't have a tender on this vehicle.",
+   "not_a_tender": "This vehicle isn't sold by tender.",
+   "not_at_depot": "It isn't at our depot yet. We'll tell you as soon as it arrives, so you can book a time to collect it.",
+   "not_confirmed": "This collection hasn't been confirmed yet.",
+   "not_live_sale": "That isn't a live auction.",
+   "not_referred": "This vehicle isn't waiting on a referral decision.",
+   "not_signed_in": "Sign in to continue.",
+   "not_verified": "Finish setting up your account (your details and mobile number) before you bid.",
+   "offer_not_found": "We couldn't find that offer.",
+   "offer_not_pending": "That offer is no longer pending.",
+   "offers_closed": "The offer period has closed.",
+   "own_listing": "That's your own listing.",
+   "own_vehicle": "Sellers (and anyone using the seller's mobile number) can't bid on their own vehicle.",
+   "question_answered": "That question has already been answered.",
+   "question_busy": "You've asked a lot of questions in the last hour. Try again later.",
+   "question_hidden": "We couldn't find that question.",
+   "question_not_found": "We couldn't find that question.",
+   "question_short": "Please write a little more.",
+   "reason_required": "Give a reason. It's sent to the bidder and kept on record.",
+   "referral_expired": "The time to accept this bid has passed, so offers are now open.",
+   "sale_not_found": "We couldn't find that sale.",
+   "sale_not_running": "The sale isn't running.",
+   "status_locked": "This vehicle has already sold or closed, so it can't be put back on sale from here.",
+   "tender_online_only": "Tenders are put in online by the buyer.",
+   "terms_outdated": "Our terms have been updated. Please review and accept them to keep bidding.",
+   "too_many_attempts": "Too many wrong codes. Call us before handing over the vehicle.",
+   "topup_busy": "You have several top-ups waiting. Finish or cancel one first.",
+   "transport_day": "Pick a day from today, within the next 60 days.",
+   "transport_depot": "Choose an active depot first.",
+   "transport_locked": "The transport amount is part of the buyer's premium, so it can't change once bidding has opened.",
+   "transport_no_decision": "There's nothing to decide on this one.",
+   "transport_not_found": "We couldn't find that pickup.",
+   "transport_note": "Add a note saying what's different (the buyer sees it), or the reason.",
+   "unreg_how": "This vehicle has no plates. Say how it's leaving before you hand over the keys.",
+   "unreg_permit": "Driving it away needs an unregistered vehicle permit. Ask to see it and enter its number. No permit, no keys.",
+   "unreg_writeoff": "This one is written off, so no permit can be issued for it and it can't be driven at all. It leaves on a truck or a trailer.",
+   "viewing_ack": "Tick the box to agree to how viewings work first.",
+   "viewing_action": "We couldn't book that viewing. Call us and we'll sort it out.",
+   "viewing_already": "You've already asked to view this one. We'll be in touch to confirm the time.",
+   "viewing_closed": "This one isn't open for viewing any more.",
+   "viewing_host": "We couldn't book that viewing. Call us and we'll sort it out.",
+   "viewing_in_person_off": "The owner can't host viewings for this one. The listing has the photos, the walkaround video and our report, and you can ask us anything.",
+   "viewing_kind": "We couldn't book that viewing. Call us and we'll sort it out.",
+   "viewing_needs_id": "Viewings are for verified members, because the owner is told who's coming. Finish setting up your account (your details, mobile and ID) first.",
+   "viewing_needs_mobile": "We couldn't book that viewing. Call us and we'll sort it out.",
+   "viewing_no_address": "There's no address on file for this vehicle. Add it to the listing first.",
+   "viewing_not_confirmed": "Only a booked viewing can be marked done or missed.",
+   "viewing_not_found": "We couldn't find that booking.",
+   "viewing_not_offered": "Viewings are in person, by appointment. We don't offer video calls with an owner.",
+   "viewing_not_open": "That booking is already closed.",
+   "viewing_own_vehicle": "That's your own vehicle.",
+   "viewing_time": "Choose a time in the future.",
+   "viewing_times": "Pick up to three times that suit you.",
+   "viewing_times_range": "Pick days from tomorrow, before the auction day and within the next two weeks.",
+   "viewing_too_many": "You have a lot of viewings waiting. Cancel one you don't need, or call us.",
+   "withdrawal_closed": "That withdrawal has already been paid or cancelled.",
+   "withdrawal_open": "You already have a withdrawal on its way. Wait for it, or cancel it first.",
+   "wrong_code": "That release code doesn't match. Check it with the person collecting."
+  },
+  "passthrough": {
+   "after_agreed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "after_closed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "already_relisted": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "amount_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "appointment": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "appointment_ended": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "auctioneer_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "bad_docs": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "bad_gap": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "below_reserve": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "below_seller_price": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "bidder_not_found": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "buyer_defaulted": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "consultant_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "cooling_over": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "corrected_recently": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "enter_first": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "estimate_rule": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "forms_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "live_lot_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "live_only": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "lot_not_waiting": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "method_locked": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "no_cancelled_sale": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "no_contact_details": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Leave out phone numbers, emails and websites.",
+    "punct": false,
+    "trim": false
+   },
+   "no_next_bidder": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_interested": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_live": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_passed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_pending": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_relistable": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "not_unsold": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "note_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "offer_closed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "offer_expired": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "offer_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "relist_listed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "reserve_rule": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_early": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_ended": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_hidden": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_mode_locked": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_move_bids": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_not_started": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_running": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_started": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "seller_not_agreed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "sign_draw": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "sign_name": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "too_soon": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "transport_step": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That step doesn't fit where it's up to.",
+    "punct": false,
+    "trim": true
+   },
+   "warranty_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "withdraw_closed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "withdraw_unpaid": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "wrong_contract": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   }
+  },
+  "prefixes": {
+   "forbidden_": "You don't have permission to do that.",
+   "inspection_": "We couldn't book that inspection. Call us and we'll sort it out.",
+   "viewing_": "We couldn't book that viewing. Call us and we'll sort it out."
+  },
+  "special": [
+   "too_low",
+   "offer_not_higher",
+   "deposit_short",
+   "withdraw_too_much",
+   "not_ready",
+   "topup_min",
+   "topup_max",
+   "withdrawal_min",
+   "withdrawal_over",
+   "balance_short",
+   "not_authenticated"
+  ]
+ },
+ "marketplace": {
+  "static": {
+   "already_listed": "This listing has already gone live.",
+   "already_paid": "This listing is already paid for.",
+   "already_reported": "You've already reported this sale. We'll be in touch.",
+   "bad_reason": "Choose why the sale fell through.",
+   "not_awaiting_payment": "This sale isn't waiting for payment.",
+   "not_direct": "This sale isn't paid to the seller directly.",
+   "not_relistable": "Only a vehicle that didn't sell can be listed again.",
+   "not_seller": "Only the vehicle's seller can pay for its listing."
+  },
+  "special": [
+   "not_due"
+  ]
+ },
+ "feedback": {
+  "static": {
+   "already_replied": "You've replied to this feedback.",
+   "bad_rating": "Choose positive, neutral or negative.",
+   "feedback_closed": "Feedback can be left for 60 days after the sale.",
+   "feedback_final": "Feedback can be changed for 30 days after it's left.",
+   "feedback_removed": "Your feedback on this sale was taken down, so it can't be left again.",
+   "name_recent": "You can change your member name once every 30 days.",
+   "name_taken": "That member name is taken. Try another.",
+   "not_found": "We couldn't find that sale in your account.",
+   "not_signed_in": "Sign in first.",
+   "reserved_name": "That name is kept for Tyrebiter's own team."
+  }
+ },
+ "balance": {
+  "special": [
+   "not_authenticated",
+   "topup_min",
+   "topup_max",
+   "topup_busy",
+   "bad_method",
+   "balance_short",
+   "withdrawal_min",
+   "withdrawal_over",
+   "withdrawal_open",
+   "withdrawal_closed"
+  ]
+ }
+}

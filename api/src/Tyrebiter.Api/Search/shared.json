@@ -93,5 +93,259 @@
     "HR",
     "HC",
     "MC"
-  ]
+  ],
+  "alertKinds": [
+    "outbid",
+    "ending",
+    "won",
+    "question",
+    "searches",
+    "favourites",
+    "price_drop",
+    "marketing"
+  ],
+  "remindHours": [
+    1,
+    12,
+    24
+  ],
+  "labels": {
+    "categories": {
+      "cars": "Cars",
+      "utes": "Utes & 4x4",
+      "vans": "Vans",
+      "trucks": "Trucks",
+      "trailers": "Trailers",
+      "buses": "Buses",
+      "motorbikes": "Motorbikes",
+      "caravans": "Caravans & motorhomes",
+      "boats": "Boats & marine",
+      "aircraft": "Aircraft",
+      "car-parts": "Car parts & accessories",
+      "car-stereos": "Car stereos",
+      "horse-floats": "Horse floats",
+      "specialist-cars": "Specialist cars",
+      "wrecked-cars": "Wrecked cars",
+      "machinery": "Machinery & farm"
+    },
+    "kinds": [
+      {
+        "cat": "cars",
+        "kinds": {
+          "sedan": "Sedan",
+          "hatch": "Hatchback",
+          "wagon": "Wagon",
+          "suv": "SUV",
+          "coupe": "Coupe",
+          "convertible": "Convertible",
+          "people-mover": "People mover",
+          "ute": "Ute",
+          "van": "Van"
+        }
+      },
+      {
+        "cat": "utes",
+        "kinds": {
+          "dual-cab": "Dual cab ute",
+          "single-cab": "Single cab ute",
+          "extra-cab": "Extra cab ute",
+          "cab-chassis": "Cab chassis",
+          "4wd-wagon": "4WD wagon"
+        }
+      },
+      {
+        "cat": "vans",
+        "kinds": {
+          "van": "Van",
+          "crew-van": "Crew van",
+          "refrigerated-van": "Refrigerated van",
+          "high-roof": "High-roof van"
+        }
+      },
+      {
+        "cat": "trucks",
+        "kinds": {
+          "prime-mover": "Prime mover",
+          "tipper": "Tipper",
+          "curtainsider": "Curtainsider",
+          "tray": "Tray / tabletop",
+          "pantech": "Pantech",
+          "refrigerated": "Refrigerated",
+          "cab-chassis": "Cab chassis",
+          "tilt-tray": "Tilt tray",
+          "beavertail": "Beavertail",
+          "crane": "Crane truck",
+          "tanker": "Tanker",
+          "agitator": "Concrete agitator",
+          "hook-lift": "Hook lift / skip",
+          "waste": "Waste / compactor",
+          "vacuum": "Vacuum / sucker",
+          "service": "Service body",
+          "livestock": "Livestock",
+          "car-carrier": "Car carrier",
+          "light": "Light truck",
+          "rigid": "Rigid truck"
+        }
+      },
+      {
+        "cat": "trailers",
+        "kinds": {
+          "box": "Box trailer",
+          "car": "Car trailer",
+          "plant": "Plant trailer",
+          "tipping": "Tipping trailer",
+          "flat-top": "Flat top",
+          "semi": "Semi-trailer",
+          "horse": "Horse float",
+          "boat": "Boat trailer"
+        }
+      },
+      {
+        "cat": "buses",
+        "kinds": {
+          "minibus": "Minibus",
+          "bus": "Bus",
+          "coach": "Coach"
+        }
+      },
+      {
+        "cat": "motorbikes",
+        "kinds": {
+          "road": "Road",
+          "sport": "Sport",
+          "cruiser": "Cruiser",
+          "adventure": "Adventure",
+          "dirt": "Dirt & off-road",
+          "scooter": "Scooter",
+          "atv": "Quad / ATV",
+          "utv": "Side-by-side"
+        }
+      },
+      {
+        "cat": "caravans",
+        "kinds": {
+          "caravan": "Caravan",
+          "pop-top": "Pop-top",
+          "camper": "Camper trailer",
+          "motorhome": "Motorhome",
+          "campervan": "Campervan",
+          "fifth-wheeler": "Fifth wheeler"
+        }
+      },
+      {
+        "cat": "boats",
+        "kinds": {
+          "runabout": "Runabout",
+          "tinny": "Tinny",
+          "fishing": "Fishing boat",
+          "cabin": "Cabin cruiser",
+          "jet-ski": "Jet ski",
+          "yacht": "Yacht",
+          "pontoon": "Pontoon"
+        }
+      },
+      {
+        "cat": "aircraft",
+        "kinds": {
+          "aeroplane": "Aeroplanes",
+          "helicopter": "Helicopters",
+          "glider": "Gliders",
+          "microlight": "Microlights & gyrocopters"
+        }
+      },
+      {
+        "cat": "car-parts",
+        "kinds": {
+          "wheels-tyres": "Wheels & tyres",
+          "engine": "Engine & drivetrain",
+          "exterior": "Body & exterior",
+          "lighting": "Lights",
+          "interior": "Interior",
+          "performance": "Performance",
+          "towing": "Towing & racks",
+          "accessories": "Accessories",
+          "tools": "Tools & car care",
+          "other": "Other parts"
+        }
+      },
+      {
+        "cat": "car-stereos",
+        "kinds": {
+          "head-unit": "Head units",
+          "speakers": "Speakers",
+          "amplifiers": "Amplifiers",
+          "subwoofers": "Subwoofers",
+          "navigation": "GPS & navigation",
+          "other": "Other"
+        }
+      },
+      {
+        "cat": "horse-floats",
+        "kinds": {
+          "one-horse": "1 horse",
+          "two-horse": "2 horse",
+          "three-plus": "3 horse or more",
+          "gooseneck": "Gooseneck",
+          "horse-truck": "Horse truck"
+        }
+      },
+      {
+        "cat": "specialist-cars",
+        "kinds": {
+          "classic": "Classic",
+          "muscle": "Muscle & performance",
+          "hot-rod": "Hot rods & customs",
+          "race": "Race & rally",
+          "kit": "Kit & replica",
+          "vintage": "Vintage"
+        }
+      },
+      {
+        "cat": "wrecked-cars",
+        "kinds": {
+          "repairable": "Repairable",
+          "parts": "For parts",
+          "statutory": "Statutory write-off"
+        }
+      },
+      {
+        "cat": "machinery",
+        "kinds": {
+          "tractor": "Tractor",
+          "excavator": "Excavator",
+          "skid-steer": "Skid steer",
+          "loader": "Loader",
+          "backhoe": "Backhoe",
+          "forklift": "Forklift",
+          "telehandler": "Telehandler",
+          "mower": "Ride-on mower"
+        }
+      }
+    ],
+    "fuels": {
+      "petrol": "Petrol",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "electric": "Electric",
+      "lpg": "LPG"
+    },
+    "trans": {
+      "auto": "Automatic",
+      "manual": "Manual"
+    },
+    "writeOffs": {
+      "clear": "Never written off",
+      "writeoff": "Write-offs and salvage"
+    },
+    "howSold": {
+      "timed": "Timed online auction",
+      "live": "Live auction",
+      "tender": "Tender"
+    },
+    "endings": {
+      "1h": "Within the hour",
+      "today": "Within 24 hours",
+      "3d": "Within 3 days"
+    }
+  }
 }

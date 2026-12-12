@@ -8,6 +8,7 @@ using Npgsql;
 using Tyrebiter.Api;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Services;
 
 // The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
 // Trade Me runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
@@ -24,6 +25,13 @@ builder.Services.AddSingleton<Db>();
 builder.Services.AddMemoryCache((o) => o.SizeLimit = 50_000);
 builder.Services.AddSingleton<PublicCache>();
 builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
+builder.Services.Configure<OutboxOptions>(config.GetSection("Outbox"));
+builder.Services.Configure<SignedLinkOptions>(config.GetSection("Links"));
+builder.Services.AddSingleton<Settings>();
+builder.Services.AddSingleton<Limits>();
+builder.Services.AddSingleton<SignedLinks>();
+builder.Services.AddSingleton<Outbox>();
+builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
@@ -79,6 +87,7 @@ app.UseRateLimiter();
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
+app.MapTradeEndpoints();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

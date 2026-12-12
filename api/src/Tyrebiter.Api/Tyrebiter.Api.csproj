@@ -17,6 +17,7 @@
     <InternalsVisibleTo Include="Tyrebiter.Api.Tests" />
     <!-- the shared search lists, exported from src/lib by tools/export-shared.mjs -->
     <EmbeddedResource Include="Search/shared.json" LogicalName="shared.json" />
+    <EmbeddedResource Include="Words/error-words.json" LogicalName="Tyrebiter.Api.Words.error-words.json" />
   </ItemGroup>
 
 </Project>

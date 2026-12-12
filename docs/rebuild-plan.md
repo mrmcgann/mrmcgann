@@ -60,13 +60,39 @@ what's done, and the rules for working on it.
 - **CI** (`.github/workflows/rebuild.yml`): every piece built and tested on each push, the images built as they'll
   run, the iPhone app built on GitHub's Macs, Terraform validated.
 
-## Still to do
+## Phase 1, under way: the API
 
-1. **API parity** (phase 1): every route still in Next.js moves to C#: sign-in and joining, bidding, Buy Now and
-   offers, the balance (top-ups, withdrawals, Stripe's webhooks), List an item and photos, questions, feedback,
-   stores, notifications and push, the clock (`/api/cron/process`) and the outbox sender, admin, Site health, SEO,
-   and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`, which the C# API doesn't read yet).
-   Each with a test that compares its answers with the current API's.
+Done (12 December 2026), each with tests against the real database:
+
+- **The words**: the website's error words (`friendly()` and the marketplace, feedback and balance words) live in
+  `src/lib/errorWords.ts`; `api/tools/export-error-words.mjs` exports the fixed ones and 4,831 cases made by the
+  website's own functions, and the C# words (`api/src/Tyrebiter.Api/Words/ErrorWords.cs`) must say every one the same.
+  The other words the API says (member name and comment checks, a saved search's name, the long date, "pay the
+  seller") are held to the website's the same way (`api/tools/export-words.mjs`), including JavaScript's own edges
+  (what counts as a space, a digit, a word boundary).
+- **Request bodies** are read the website's way (`Body`, `Js`): not JSON is an empty body, a key given twice keeps
+  its last value, and numbers and text come out as JavaScript's `Number()` and `String()` make them.
+- **Routes**: bidding and withdrawing a bid, offers, Buy Now (finished on the spot for a marketplace sale, the buyer
+  told to pay the seller), "I've paid the seller", questions to the seller, feedback (leave, reply, report), member
+  names, saved searches, push tokens, alert settings (signed in or from an email's link: email and push only),
+  accepting the Terms, marking notifications read, a member's position on a listing, bid history, search counts,
+  listings by id ("Recently viewed") and view counts.
+- **Shared limits**: the database's `hit_rate_limit()` (the same counts as the website's), the visitor's address set
+  by Fastly (`Fastly-Client-IP`, which nobody can send for themselves), signed "manage alerts" links (the link
+  secret is made by Terraform), and the outbox nudged after a bid, an offer or a question (until the sender moves
+  here: the website's `/api/cron/send?kick=1`, `Outbox__SendUrl` and `Outbox__SendSecret`; unset, the clock sends
+  within the minute).
+
+The C# API serves the marketplace (Tyrebiter the Trade Me way). The agent model's own routes (Form 9, depots,
+viewings, the live room, deposits) stay on the Next.js site, switched off, and aren't ported.
+
+Still to do in phase 1: `/api/app/config`; the balance (top-ups, withdrawals, Stripe's webhooks); List an item and
+photos; the listing fee and seller routes; stores; sign-in, joining and the mobile check; the clock
+(`/api/cron/process`) and the outbox sender; admin; Site health (errors from the API reach Site health only once
+`/api/errors` moves: until then they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under
+30k": `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
+
+## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,
    member and store pages, help and the legal pages, admin).
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
@@ -106,6 +132,8 @@ what's done, and the rules for working on it.
   Swift: call the function.
 - One API contract for everyone. A change to an answer's shape changes `tests/fixtures/api`, and both apps' tests
   read those files.
-- Never retype a shared list or word: export it (`api/tools/export-shared.mjs`, `scripts/export-native-art.mjs`).
+- Never retype a shared list or word: export it (`api/tools/export-shared.mjs`, `scripts/export-native-art.mjs`), or
+  hold the C# copy to the website's with exported cases (`api/tools/export-error-words.mjs`, `export-words.mjs`).
+  A new `raise exception` code in a migration, or a change to the words in `src/lib`, means running them again.
 - Secrets only in Secret Manager (or Terraform's random values); never in the repository, an image or an app.
 - Every change keeps CI green: the old stack's checks (`ci.yml`) and the rebuild's (`rebuild.yml`).

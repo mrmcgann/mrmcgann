@@ -94,6 +94,16 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # the links in emails that work without signing in (manage alerts)
+      env {
+        name = "Links__Secret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["link-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # requests without it (anything that didn't come through Fastly) are refused
       env {
         name = "Edge__Secret"
@@ -126,7 +136,7 @@ resource "google_cloud_run_v2_service" "api" {
     ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret]
+  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret]
 }
 
 resource "google_cloud_run_v2_service" "web" {

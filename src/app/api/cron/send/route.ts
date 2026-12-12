@@ -10,8 +10,14 @@ export const maxDuration = 300;
 // queue (payments and outbid alerts first) at the providers' safe rates.
 // It also watches the clock: if the health checks haven't run for 3 minutes (the clock has stopped, or keeps
 // running out of time before it gets to them), it runs them itself, so admins still hear about it.
+// ?kick=1 is the API's nudge after a bid, an offer or a question (Outbox in api/, while the sender lives here): just
+// what's queued now, the way kickOutbox() sends it, without the health checks or a clock run.
 export async function GET(req: Request) {
   if (!authorised(req)) return new Response("Unauthorised", { status: 401 });
+  if (new URL(req.url).searchParams.get("kick") === "1") {
+    const r = await drainOutbox({ max: 200, deadlineMs: 20_000, throttle: true }).catch(() => ({ sent: 0, failed: 0 }));
+    return Response.json({ ok: true, ...r, kick: true });
+  }
   const started = Date.now();
   const run = await beginRun("send").catch(() => null);
   const failed: string[] = [];

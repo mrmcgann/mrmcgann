@@ -1,0 +1,386 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Tests;
+
+/// <summary>
+/// Bidding, buying, questions, feedback, member names, saved searches, push, alerts and the small public reads, against
+/// the real database. The listings these tests trade are their own (aircraft, closing in 20 days), so the seed's
+/// listings and counts other tests read never change.
+/// </summary>
+[Collection("api")]
+public sealed class TradeApiTests(ApiFactory api)
+{
+    private static int mobiles;
+
+    /// <summary>A member who can bid: details done, mobile checked, the current Terms, and (unless not) authenticated by a top-up.</summary>
+    private async Task<Guid> MemberAsync(string email, bool authenticated = true)
+    {
+        var id = Guid.NewGuid();
+        await api.Database.RunAsync("insert into auth.users (id, email) values ($1, $2)", id, email);
+        await api.Database.RunAsync("""
+            update profiles set details_done = true, first_name = 'Tia', last_name = 'Trader', mobile = $2, mobile_verified = true,
+              authenticated_at = case when $3 then now() end, terms_version = (select value->>'buyer_version' from settings where key = 'terms')
+            where id = $1
+            """, id, $"0477{Interlocked.Increment(ref mobiles) + 500000:D6}", authenticated);
+        return id;
+    }
+
+    private async Task<long> ListingAsync(string title, decimal? buyNow = null, Guid? seller = null) => (long)(await api.Database.RunAsync("""
+        insert into lots (status, title, category, state, start_price, buy_now_price, starts_at, ends_at, seller_id)
+        values ('live', $1, 'aircraft', 'QLD', 100, $2, now() - interval '1 hour', now() + interval '20 days', $3) returning id
+        """, title, buyNow, seller))!;
+
+    private static async Task<JsonObject> Json(HttpResponseMessage res) => JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
+
+    private static async Task<string?> ErrorOf(HttpResponseMessage res) => (string?)(await Json(res))["error"];
+
+    private static Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, object? body = null) =>
+        client.SendAsync(new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) });
+
+    private static string Words(string code) => ErrorWords.Friendly(code).Text;
+
+    [Fact]
+    public async Task BiddingAsTheWebsiteDoes()
+    {
+        var lot = await ListingAsync("Test Cessna 172");
+        var anon = api.CreateClient();
+        var res = await Send(anon, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 200 });
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.Equal("Sign in to bid.", await ErrorOf(res));
+
+        var tia = await MemberAsync("tia.bids@example.com");
+        var tiaClient = api.MemberClient(tia);
+        res = await Send(tiaClient, HttpMethod.Post, "/api/bid", new { lotId = lot, max = "lots" });
+        Assert.Equal("Enter a whole-dollar amount.", await ErrorOf(res));
+        res = await Send(tiaClient, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 0.4 });
+        Assert.Equal("Enter a whole-dollar amount.", await ErrorOf(res));
+
+        // not authenticated (no top-up yet): the engine's words
+        var nate = api.MemberClient(await MemberAsync("nate@example.com", authenticated: false));
+        res = await Send(nate, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 300 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(Words("not_authenticated"), await ErrorOf(res));
+
+        // a bid in dollars and cents is rounded the way the website rounds (Math.round)
+        res = await Send(tiaClient, HttpMethod.Post, "/api/bid", new { lotId = lot.ToString(CultureInfo.InvariantCulture), max = 600.5 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(601m, (decimal)(await api.Database.RunAsync("select max_amount from max_bids where lot_id = $1 and bidder_id = $2", lot, tia))!);
+
+        var tom = await MemberAsync("tom.bids@example.com");
+        res = await Send(api.MemberClient(tom), HttpMethod.Post, "/api/bid", new { lotId = lot, max = 900 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(tia.ToString(), (string?)(await Json(res))["outbid_user"]);
+
+        // the history shows made-up names only, kept at the edge for two seconds
+        var history = await anon.GetAsync(new Uri($"/api/lots/{lot}/history", UriKind.Relative));
+        Assert.Contains("s-maxage=2", history.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        var rows = JsonNode.Parse(await history.Content.ReadAsStringAsync())!.AsArray();
+        Assert.NotEmpty(rows);
+        Assert.All(rows, (r) =>
+        {
+            Assert.Equal(["amount", "bidder_mask", "bidder_tag", "created_at", "is_auto"], r!.AsObject().Select((kv) => kv.Key).Order(StringComparer.Ordinal));
+            Assert.DoesNotContain(tia.ToString(), r.ToJsonString(), StringComparison.Ordinal);
+        });
+
+        // their own position on it, and none for the public
+        Assert.Equal("{\"state\":null}", await anon.GetStringAsync(new Uri($"/api/lots/{lot}/me", UriKind.Relative)));
+        var state = (await Json(await api.MemberClient(tom).GetAsync(new Uri($"/api/lots/{lot}/me", UriKind.Relative))))["state"];
+        Assert.NotNull(state);
+
+        // withdrawing before the close
+        res = await Send(api.MemberClient(tom), HttpMethod.Delete, "/api/bid", new { lotId = lot });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True((bool)(await Json(res))["ok"]!);
+        Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from max_bids where lot_id = $1 and bidder_id = $2", lot, tom))!);
+
+        // outdated Terms: 409, so the apps ask them to accept the new ones
+        await api.Database.RunAsync("update profiles set terms_version = 'old' where id = $1", tia);
+        res = await Send(tiaClient, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 2000 });
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+        res = await Send(tiaClient, HttpMethod.Post, "/api/terms/accept");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var version = (string?)(await api.Database.RunAsync("select value->>'buyer_version' from settings where key = 'terms'"));
+        Assert.Equal(version, (string?)(await Json(res))["version"]);
+        Assert.Equal(version, (string?)(await api.Database.RunAsync("select terms_version from profiles where id = $1", tia)));
+        res = await Send(tiaClient, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 2000 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task BuyNowThenPayTheSellerThenFeedback()
+    {
+        var seller = await MemberAsync("sam.sells@example.com");
+        var lot = await ListingAsync("Test Piper Cub", 45000m, seller);
+        var bea = await MemberAsync("bea.buys@example.com");
+        var client = api.MemberClient(bea);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(api.CreateClient(), HttpMethod.Post, "/api/buy-now", new { lotId = lot })).StatusCode);
+
+        var res = await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var invoice = (string)(await Json(res))["invoiceId"]!;
+        // a marketplace sale: waiting for the buyer to pay the seller, and the buyer told how, in the website's words
+        Assert.Equal("deposit_paid", (string?)(await api.Database.RunAsync("select status::text from invoices where id = $1::uuid", invoice)));
+        var due = (DateTime?)(await api.Database.RunAsync("select due_at from invoices where id = $1::uuid", invoice));
+        var told = (string?)(await api.Database.RunAsync("select body from notifications where user_id = $1 and kind = 'won' and title = 'You won the Test Piper Cub'", bea));
+        Assert.Equal(invoice, (string?)(await api.Database.RunAsync("select meta->>'invoice_id' from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)));
+        Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from outbox where user_id = $1 and channel = 'sms'", bea))!);
+        Assert.Equal(Wording.Words.BuyerWonDirectLine("Test Piper Cub", 45000, due is null ? null : new DateTimeOffset(DateTime.SpecifyKind(due.Value, DateTimeKind.Utc))), told);
+        res = await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+
+        // "I've paid the seller": once, then nothing more to do; nobody else's purchase
+        res = await Send(client, HttpMethod.Post, "/api/purchase", new { invoiceId = invoice });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.NotNull(await api.Database.RunAsync("select buyer_says_paid_at from invoices where id = $1::uuid", invoice));
+        res = await Send(api.MemberClient(seller), HttpMethod.Post, "/api/purchase", new { invoiceId = invoice });
+        Assert.Equal(Words("not_found"), await ErrorOf(res));
+        res = await Send(client, HttpMethod.Post, "/api/purchase", new { invoiceId = "" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+
+        // feedback: the checks first, then the database's
+        Assert.Equal("Nothing to do.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/feedback", new { })));
+        Assert.Equal("Choose positive, neutral or negative.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "great", comment = "Smooth trade" })));
+        Assert.Equal("No phone numbers, emails or websites.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "positive", comment = "call 0412 345 678" })));
+        res = await Send(client, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "positive", comment = "Smooth trade, would buy again" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var feedback = (long)(await api.Database.RunAsync("select id from member_feedback where invoice_id = $1::uuid and from_id = $2", invoice, bea))!;
+        var sellerClient = api.MemberClient(seller);
+        Assert.Equal("Write a short reply.", await ErrorOf(await Send(sellerClient, HttpMethod.Post, "/api/feedback", new { id = feedback, reply = "ok" })));
+        res = await Send(sellerClient, HttpMethod.Post, "/api/feedback", new { id = feedback, reply = "Thanks, enjoy flying it" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("Tell us which rule it breaks, and why.", await ErrorOf(await Send(sellerClient, HttpMethod.Post, "/api/feedback", new { id = feedback, report = "rude" })));
+        // only feedback about you can be reported
+        res = await Send(client, HttpMethod.Post, "/api/feedback", new { id = feedback, report = "It is about me, not the plane" });
+        Assert.Equal(ErrorWords.Feedback("not_found"), await ErrorOf(res));
+        res = await Send(sellerClient, HttpMethod.Post, "/api/feedback", new { id = feedback, report = "It names me and breaks the rules" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.NotNull(await api.Database.RunAsync("select reported_at from member_feedback where id = $1", feedback));
+    }
+
+    [Fact]
+    public async Task QuestionsGoToTheSeller()
+    {
+        var lot = await ListingAsync("Test Jabiru J230");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(api.CreateClient(), HttpMethod.Post, "/api/questions", new { lotId = lot, question = "Is the logbook up to date?" })).StatusCode);
+        var nate = api.MemberClient(await MemberAsync("nate.asks@example.com", authenticated: false));
+        var res = await Send(nate, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "Is the logbook up to date?" });
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        Assert.Equal(Words("not_authenticated"), await ErrorOf(res));
+
+        var amy = await MemberAsync("amy.asks@example.com");
+        var client = api.MemberClient(amy);
+        Assert.Equal("Please write a little more.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "  Why?  " })));
+        res = await Send(client, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "Call me on 0412345678 about it" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(Words("no_contact_details:a question can't include a phone number, email or website"), await ErrorOf(res));
+        res = await Send(client, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "  Is the logbook up to date?  " });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await Json(res);
+        Assert.True((bool)body["ok"]! && (bool)body["toSeller"]!);
+        Assert.Equal("Is the logbook up to date?", (string?)(await api.Database.RunAsync("select question from lot_questions where lot_id = $1 and user_id = $2", lot, amy)));
+    }
+
+    [Fact]
+    public async Task MemberNames()
+    {
+        var client = api.MemberClient(await MemberAsync("mel.names@example.com"));
+        Assert.Equal(Wording.Words.MemberNameProblem("x!"), await ErrorOf(await Send(client, HttpMethod.Post, "/api/member-name", new { name = "x!" })));
+        Assert.Equal("That name is kept for Tyrebiter's own team.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/member-name", new { name = "tyrebiter_help" })));
+        var res = await Send(client, HttpMethod.Post, "/api/member-name", new { name = "  mel_flies  " });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("mel_flies", (string?)(await Json(res))["name"]);
+        // once every 30 days: the database says no, in the feedback words
+        res = await Send(client, HttpMethod.Post, "/api/member-name", new { name = "mel_flies_2" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(ErrorWords.Feedback("name_recent:you can change your member name once every 30 days"), await ErrorOf(res));
+    }
+
+    [Fact]
+    public async Task SavedSearchesAreNamedFromTheirFilters()
+    {
+        var id = await MemberAsync("sue.searches@example.com");
+        var client = api.MemberClient(id);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(api.CreateClient(), HttpMethod.Post, "/api/saved-searches", new { query = new { cat = "cars" } })).StatusCode);
+        var res = await Send(client, HttpMethod.Post, "/api/saved-searches", new { label = "mine", query = new { cat = "cars", make = "Toyota", max = 30000, sort = "ending", evil = "1" } });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var row = JsonNode.Parse((string)(await api.Database.RunAsync("select jsonb_build_object('label', label, 'query', query, 'notified', last_notified_at is not null)::text from saved_searches where user_id = $1", id))!)!;
+        Assert.Equal("Toyota · Cars · Under $30,000", (string?)row["label"]);
+        Assert.Equal("""{"cat":"cars","max":"30000","make":"Toyota"}""", row["query"]!.ToJsonString());
+        Assert.True((bool)row["notified"]!);
+        await Send(client, HttpMethod.Post, "/api/saved-searches", new { label = "Everything I like", query = new { } });
+        Assert.Equal(1L, (long)(await api.Database.RunAsync("select count(*) from saved_searches where user_id = $1 and label = 'Everything I like'", id))!);
+
+        var saved = (Guid)(await api.Database.RunAsync("select id from saved_searches where user_id = $1 and label like 'Toyota%'", id))!;
+        // nobody else's
+        await Send(api.MemberClient(await MemberAsync("sid.other@example.com")), HttpMethod.Delete, "/api/saved-searches", new { id = saved });
+        Assert.Equal(2L, (long)(await api.Database.RunAsync("select count(*) from saved_searches where user_id = $1", id))!);
+        res = await Send(client, HttpMethod.Delete, "/api/saved-searches", new { id = saved });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(1L, (long)(await api.Database.RunAsync("select count(*) from saved_searches where user_id = $1", id))!);
+
+        // 50 at most
+        await api.Database.RunAsync("insert into saved_searches (user_id, label) select $1, 'n' || g from generate_series(1, 49) g", id);
+        Assert.Equal("You can save up to 50 searches. Delete one first.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/saved-searches", new { query = new { cat = "boats" } })));
+    }
+
+    [Fact]
+    public async Task PushTokensForTheApps()
+    {
+        var id = await MemberAsync("pat.push@example.com");
+        var client = api.MemberClient(id);
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = "abc", platform = "ios" })));
+        const string token = "ExponentPushToken[abcdefghij_1234]";
+        Assert.Equal("Unknown platform.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token, platform = "windows" })));
+        var res = await Send(client, HttpMethod.Post, "/api/push", new { token, platform = "android", version = "3.2.1-a-very-long-build-name" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("3.2.1-a-very-long-bu", (string?)(await api.Database.RunAsync("select app_version from push_devices where token = $1 and user_id = $2", token, id)));
+        res = await Send(client, HttpMethod.Delete, "/api/push", new { token });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from push_devices where token = $1", token))!);
+    }
+
+    /// <summary>A "manage alerts" link, signed the way the website signs it (src/lib/links.ts), with the development key.</summary>
+    private static string AlertsToken(Guid user)
+    {
+        static string B64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var payload = $"u:{user}";
+        return $"{B64(Encoding.UTF8.GetBytes(payload))}.{B64(HMACSHA256.HashData(Encoding.UTF8.GetBytes("supertrucker-dev-links"), Encoding.UTF8.GetBytes(payload)))[..22]}";
+    }
+
+    [Fact]
+    public async Task AlertsAreEmailAndPushNeverText()
+    {
+        var id = await MemberAsync("ali.alerts@example.com");
+        var client = api.MemberClient(id);
+        var res = await Send(client, HttpMethod.Post, "/api/notify-settings", new { notify = new { outbid = new { sms = true, email = true, push = false }, won = new { email = 1 } } });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var notify = JsonNode.Parse((string)(await api.Database.RunAsync("select notify::text from profiles where id = $1", id))!)!;
+        Assert.Equal(SharedKinds(), notify.AsObject().Select((kv) => kv.Key).Order(StringComparer.Ordinal));
+        Assert.Equal("""{"sms":false,"push":false,"email":true}""", notify["outbid"]!.ToJsonString());
+        Assert.Equal("""{"sms":false,"email":true}""", notify["won"]!.ToJsonString());
+        // a website save (no push) keeps the app's push choices
+        await Send(client, HttpMethod.Post, "/api/notify-settings", new { notify = new { outbid = new { email = false } } });
+        notify = JsonNode.Parse((string)(await api.Database.RunAsync("select notify::text from profiles where id = $1", id))!)!;
+        Assert.Equal("""{"sms":false,"push":false,"email":false}""", notify["outbid"]!.ToJsonString());
+
+        Assert.Equal("Choose 1, 12 or 24 hours, or no reminder.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/notify-settings", new { remindDefault = "12" })));
+        Assert.Equal("Nothing to save.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/notify-settings", new { })));
+        // from the link in an email, without signing in
+        var anon = api.CreateClient();
+        res = await Send(anon, HttpMethod.Post, $"/api/notify-settings?t={AlertsToken(id)}", new { remindDefault = 12 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(12, Convert.ToInt32(await api.Database.RunAsync("select remind_default from profiles where id = $1", id), CultureInfo.InvariantCulture));
+        res = await Send(anon, HttpMethod.Post, $"/api/notify-settings?t={AlertsToken(id)[..^1]}x", new { remindDefault = (int?)null });
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        await Send(client, HttpMethod.Post, "/api/notify-settings", new { remindDefault = (int?)null });
+        Assert.Equal(DBNull.Value, await api.Database.RunAsync("select remind_default from profiles where id = $1", id));
+    }
+
+    private static string[] SharedKinds() => [.. Endpoints.SharedLists.AlertKinds.Order(StringComparer.Ordinal)];
+
+    [Fact]
+    public async Task NotificationsMarkedRead()
+    {
+        var id = await MemberAsync("nia.reads@example.com");
+        await api.Database.RunAsync("insert into notifications (user_id, kind, title, body) values ($1, 'account', 'Hello', 'Welcome')", id);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(api.CreateClient(), HttpMethod.Post, "/api/notifications/read")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(api.MemberClient(id), HttpMethod.Post, "/api/notifications/read")).StatusCode);
+        Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from notifications where user_id = $1 and read_at is null", id))!);
+    }
+
+    [Fact]
+    public async Task CardsFacetsAndViews()
+    {
+        var anon = api.CreateClient();
+        var a = await ListingAsync("Test Robinson R22");
+        var b = await ListingAsync("Test Tecnam P2008");
+        var res = await anon.GetAsync(new Uri($"/api/lots/cards?ids={b},x,{a},{b},0,-1,1.5", UriKind.Relative));
+        Assert.Contains("s-maxage=30", res.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        var cards = await Json(res);
+        Assert.Equal([b, a], cards["lots"]!.AsArray().Select((l) => (long)l!["id"]!));
+        Assert.NotNull(cards["fees"]);
+        Assert.Equal("""{"lots":[],"fees":null}""", await anon.GetStringAsync(new Uri("/api/lots/cards?ids=", UriKind.Relative)));
+
+        res = await anon.GetAsync(new Uri("/api/lots/facets?cat=aircraft&sort=ending", UriKind.Relative));
+        Assert.Contains("s-maxage=30", res.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        Assert.True((await Json(res)).ContainsKey("total"));
+
+        // a view counts once a day for each visitor
+        var views = async () => (int)(await api.Database.RunAsync("select views from lots where id = $1", a))!;
+        var before = await views();
+        res = await anon.PostAsync(new Uri($"/api/lots/{a}/view", UriKind.Relative), null);
+        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+        var cookie = res.Headers.GetValues("Set-Cookie").Single((c) => c.StartsWith("tb_seen=", StringComparison.Ordinal));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(before + 1, await views());
+        var again = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/lots/{a}/view", UriKind.Relative));
+        again.Headers.Add("Cookie", cookie.Split(';')[0]);
+        Assert.Equal(HttpStatusCode.NoContent, (await anon.SendAsync(again)).StatusCode);
+        Assert.Equal(before + 1, await views());
+    }
+
+    /// <summary>Records what the API asks of the outbox sender.</summary>
+    private sealed class FakeSender : HttpMessageHandler
+    {
+        public readonly List<HttpRequestMessage> Seen = [];
+        public readonly TaskCompletionSource Called = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (Seen) Seen.Add(request);
+            Called.TrySetResult();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
+    }
+
+    [Fact]
+    public async Task TheSenderIsNudgedOnceTheAnswerHasGone()
+    {
+        var sender = new FakeSender();
+        using var withSender = api.WithWebHostBuilder((b) => b
+            .UseSetting("Outbox:SendUrl", "https://sender.example/api/cron/send?kick=1")
+            .UseSetting("Outbox:SendSecret", new string('s', 24))
+            .ConfigureTestServices((s) => s.AddHttpClient("outbox").ConfigurePrimaryHttpMessageHandler(() => sender)));
+        var lot = await ListingAsync("Test Sling 4");
+        var client = withSender.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(await MemberAsync("kim.kicks@example.com")));
+        var res = await Send(client, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "Where is it hangared?" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        await sender.Called.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var seen = Assert.Single(sender.Seen);
+        Assert.Equal(HttpMethod.Get, seen.Method);
+        Assert.Equal("https://sender.example/api/cron/send?kick=1", seen.RequestUri!.ToString());
+        Assert.Equal($"Bearer {new string('s', 24)}", seen.Headers.Authorization!.ToString());
+        // a rush is one nudge: the sender sends everything queued
+        await Send(client, HttpMethod.Post, "/api/questions", new { lotId = lot, question = "Any damage history at all?" });
+        await Task.Delay(300);
+        Assert.Single(sender.Seen);
+    }
+
+    [Fact]
+    public async Task BodiesAreReadTheWayTheWebsiteReadsThem()
+    {
+        var client = api.MemberClient(await MemberAsync("bo.bodies@example.com"));
+        // not JSON at all: an empty body, as req.json().catch(() => ({}))
+        var res = await client.PostAsync(new Uri("/api/bid", UriKind.Relative), new StringContent("not json", Encoding.UTF8, "text/plain"));
+        Assert.Equal("Enter a whole-dollar amount.", await ErrorOf(res));
+        // a key twice: the last one counts, as JSON.parse() does
+        res = await client.PostAsync(new Uri("/api/member-name", UriKind.Relative), new StringContent("""{"name":"x!","name":"bo_bodies"}""", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("bo_bodies", (string?)(await Json(res))["name"]);
+        // saved searches are the exception: the website reads them without a fallback, so nothing is saved
+        res = await client.PostAsync(new Uri("/api/saved-searches", UriKind.Relative), new StringContent("{oops", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        // an address with a filter twice: the last one counts, as the website reads it
+        var found = await Json(await api.CreateClient().GetAsync(new Uri("/api/lots/search?cat=boats&cat=caravans&facets=0", UriKind.Relative)));
+        Assert.Equal("caravans", (string?)found["filters"]!["cat"]);
+    }
+}

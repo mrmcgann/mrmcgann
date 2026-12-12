@@ -134,6 +134,16 @@ resource "fastly_service_vcl" "site" {
     request_condition = "to-services"
   }
 
+  # the visitor's own address, set here so nobody can send their own: the services count their limits by it
+  header {
+    name              = "client-ip"
+    action            = "set"
+    type              = "request"
+    destination       = "http.Fastly-Client-IP"
+    source            = "client.ip"
+    request_condition = "to-services"
+  }
+
   header {
     name        = "hsts"
     action      = "set"

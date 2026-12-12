@@ -1,5 +1,5 @@
 # The secrets the services read. Terraform makes them; the ones it can make itself (the database's connection, the
-# edge secret) it fills in, and the rest (Stripe, Twilio, Resend, the sign-in key) are added once by hand
+# edge secret, the link secret) it fills in, and the rest (Stripe, Twilio, Resend, the sign-in key) are added once by hand
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
   secrets = {
@@ -8,7 +8,9 @@ locals {
     # signs and checks members' sign-in tokens
     "jwt-secret" = "api"
     # Fastly adds it to every request it sends on, so the services can refuse traffic that didn't come through Fastly
-    "edge-secret"           = "both"
+    "edge-secret" = "both"
+    # signs the links in emails that work without signing in (manage alerts, unsubscribe): LINK_SECRET on the website
+    "link-secret"           = "api"
     "stripe-secret-key"     = "api"
     "stripe-webhook-secret" = "api"
     "twilio-auth-token"     = "api"
@@ -36,6 +38,17 @@ resource "random_password" "edge" {
 resource "google_secret_manager_secret_version" "edge_secret" {
   secret      = google_secret_manager_secret.all["edge-secret"].id
   secret_data = random_password.edge.result
+}
+
+# the links in emails are signed with this; Terraform makes it too
+resource "random_password" "links" {
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret_version" "link_secret" {
+  secret      = google_secret_manager_secret.all["link-secret"].id
+  secret_data = random_password.links.result
 }
 
 resource "google_secret_manager_secret_version" "database_url" {

@@ -3,12 +3,14 @@
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in Trade Me's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
-import { FILTER_KEYS, SORTS, HOW_SOLD } from '../../src/lib/search.ts';
-import { CAT, STATE_NAMES, FUELS, LICENCES } from '../../src/lib/vehicles.ts';
+import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS } from '../../src/lib/search.ts';
+import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { DISCOVER_ORDER } from '../../src/lib/marketplace.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
 import { AUTH_FREE } from '../../src/lib/balance.ts';
+import { ALERT_KINDS } from '../../src/lib/alerts.ts';
+import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 
 // what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
@@ -29,6 +31,16 @@ const out = {
   states: Object.keys(STATE_NAMES),
   fuels: FUELS.map(([k]) => k),
   licences: LICENCES.map(([k]) => k),
+  // the alerts a member chooses (src/lib/alerts.ts) and the watchlist reminders (src/lib/reminders.ts)
+  alertKinds: [...ALERT_KINDS],
+  remindHours: [...REMIND_HOURS],
+  // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
+  labels: {
+    categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),
+    kinds: CATEGORIES.map((c) => ({ cat: c.key, kinds: Object.fromEntries(c.kinds) })),
+    fuels: Object.fromEntries(FUELS), trans: Object.fromEntries(TRANS), writeOffs: Object.fromEntries(WRITE_OFFS),
+    howSold: Object.fromEntries(HOW_SOLD), endings: Object.fromEntries(ENDINGS),
+  },
 };
 const files = [
   [new URL('../src/Tyrebiter.Api/Search/shared.json', import.meta.url), out],

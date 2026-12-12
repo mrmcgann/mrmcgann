@@ -1,0 +1,707 @@
+{
+ "commentMax": 280,
+ "cases": [
+  {
+   "fn": "memberNameProblem",
+   "input": "﻿tia_trades",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "tia_trades",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": " tia　",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "admİn",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "tia_tradeſ",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "ab",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "abc",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "tia_trades",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": " tia_trades ",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "Tia.Trades-2",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "_tia",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "1234",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "12345678",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "tia trades",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "aaaaaaaaaaaaaaaaaaaa",
+   "expect": null
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "aaaaaaaaaaaaaaaaaaaaa",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "TyrebiterTeam",
+   "expect": "That name is kept for Tyrebiter's own team."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "the_admin",
+   "expect": "That name is kept for Tyrebiter's own team."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "helpful_hank",
+   "expect": "That name is kept for Tyrebiter's own team."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "sam0412345678",
+   "expect": "A member name can't include a phone number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "sam041234",
+   "expect": "A member name can't include a phone number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "x9",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "support2",
+   "expect": "That name is kept for Tyrebiter's own team."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "moderator",
+   "expect": "That name is kept for Tyrebiter's own team."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "Ölaf",
+   "expect": "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number."
+  },
+  {
+   "fn": "memberNameProblem",
+   "input": "rory.mcgann",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "call ١٢٣٤٥٦٧٨٩ now",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "go to httpſ://x.y",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "see example.comé ok",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "tab  spaced﻿ words",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "ok",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "line break here",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "call 0412 345 678",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "mixed EXAMPLE.COM case",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "see shop.AU/x",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "the .comma rule",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "try example.com_x",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "",
+   "expect": "Say a few words about the trade."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "ok",
+   "expect": "Say a few words about the trade."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "Great",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "Great buyer, paid fast",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "  spaced   out   words  ",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expect": "Up to 280 characters."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "call me on 0412 345 678",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "email me at tia@example.com",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "see www.example.org",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "see example.com.au",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "https://x.y",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "number (04) 1234-5678 ok",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "12345678",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "1234567",
+   "expect": null
+  },
+  {
+   "fn": "commentProblem",
+   "input": "Smooth sale.au",
+   "expect": "No phone numbers, emails or websites."
+  },
+  {
+   "fn": "commentProblem",
+   "input": "Top seller! Would buy again.",
+   "expect": null
+  },
+  {
+   "fn": "describe",
+   "input": {},
+   "expect": ""
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars"
+   },
+   "expect": "Cars"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota"
+   },
+   "expect": "Toyota · Cars"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": "Toyota HiLux"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": "Toyota HiLux"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cheap"
+   },
+   "expect": "Under $5,000"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars",
+    "type": "ute"
+   },
+   "expect": "Ute"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars",
+    "type": "mystery"
+   },
+   "expect": "mystery"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "boats",
+    "q": "tinny"
+   },
+   "expect": "Boats & marine · “tinny”"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ymin": "2015",
+    "ymax": "2015"
+   },
+   "expect": "2015"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ymin": "2010",
+    "ymax": "2018"
+   },
+   "expect": "2010–2018"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ymin": "2010"
+   },
+   "expect": "2010 or newer"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ymax": "2005"
+   },
+   "expect": "2005 or older"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "min": "5000",
+    "max": "30000"
+   },
+   "expect": "$5,000–$30,000"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "max": "30000"
+   },
+   "expect": "Under $30,000"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "min": "1000"
+   },
+   "expect": "Over $1,000"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "km": "150000"
+   },
+   "expect": "Under 150,000 km"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "hrs": "2500"
+   },
+   "expect": "Under 2,500 hours"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ccmin": "250",
+    "ccmax": "660"
+   },
+   "expect": "250–660 cc"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ccmax": "660"
+   },
+   "expect": "Up to 660 cc"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ccmin": "1000"
+   },
+   "expect": "1000 cc+"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lams": "1"
+   },
+   "expect": "LAMS approved"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lic": "C"
+   },
+   "expect": "Car licence"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lic": "LR"
+   },
+   "expect": "LR licence or below"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "berths": "4"
+   },
+   "expect": "Sleeps 4+"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lenmin": "4.5",
+    "lenmax": "6"
+   },
+   "expect": "4.5–6 m"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lenmax": "5.2"
+   },
+   "expect": "Up to 5.2 m"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "lenmin": "3"
+   },
+   "expect": "3 m+"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "fuel": "diesel"
+   },
+   "expect": "Diesel"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "fuel": "steam"
+   },
+   "expect": "steam"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "trans": "manual"
+   },
+   "expect": "Manual"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "drive": "4WD"
+   },
+   "expect": "4WD"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "state": "QLD"
+   },
+   "expect": "QLD"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "seller": "private"
+   },
+   "expect": "Private sellers"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "seller": "business"
+   },
+   "expect": "Business sellers"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "rego": "registered"
+   },
+   "expect": "Registered"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "rego": "unregistered"
+   },
+   "expect": "Unregistered"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "runs": "drives"
+   },
+   "expect": "Starts and drives"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "inspected": "1"
+   },
+   "expect": "Inspected by a mechanic"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "wo": "writeoff"
+   },
+   "expect": "Write-offs and salvage"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "wo": "clear"
+   },
+   "expect": "Never written off"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "how": "live"
+   },
+   "expect": "Live auction"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "sale": "12"
+   },
+   "expect": "In one sale"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "nores": "1"
+   },
+   "expect": "No reserve"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "buynow": "1"
+   },
+   "expect": "Buy Now"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ending": "today"
+   },
+   "expect": "Within 24 hours"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "ending": "never"
+   },
+   "expect": "Ending soon"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "grade": "A"
+   },
+   "expect": "Grade A"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "grade": "C"
+   },
+   "expect": "Grade C or better"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "q": "bull bar"
+   },
+   "expect": "“bull bar”"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "motorbikes",
+    "make": "Honda",
+    "ymin": "2018",
+    "max": "12000",
+    "lams": "1",
+    "state": "NSW",
+    "nores": "1",
+    "ending": "1h",
+    "q": "CBR"
+   },
+   "expect": "Honda · Motorbikes · 2018 or newer · Under $12,000 · LAMS approved · NSW · No reserve · Within the hour · “CBR”"
+  },
+  {
+   "fn": "dateLong",
+   "input": "2026-12-18T09:00:00Z",
+   "expect": "Friday 18 December"
+  },
+  {
+   "fn": "dateLong",
+   "input": "2026-12-31T14:30:00Z",
+   "expect": "Friday 1 January"
+  },
+  {
+   "fn": "dateLong",
+   "input": "2027-01-01T13:59:59Z",
+   "expect": "Friday 1 January"
+  },
+  {
+   "fn": "dateLong",
+   "input": "2027-06-15T00:00:00+10:00",
+   "expect": "Tuesday 15 June"
+  },
+  {
+   "fn": "dateLong",
+   "input": null,
+   "expect": "–"
+  },
+  {
+   "fn": "buyerWonDirectLine",
+   "input": {
+    "title": "2018 Toyota HiLux",
+    "price": 20000,
+    "due": "2026-12-18T09:00:00Z"
+   },
+   "expect": "You've won the 2018 Toyota HiLux. Pay the seller $20,000 directly by bank transfer by Friday 18 December. Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address."
+  },
+  {
+   "fn": "buyerWonDirectLine",
+   "input": {
+    "title": "Alloy bull bar, new",
+    "price": 450.5,
+    "due": null
+   },
+   "expect": "You've won the Alloy bull bar, new. Pay the seller $451 directly by bank transfer within 3 business days. Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address."
+  },
+  {
+   "fn": "buyerWonDirectLine",
+   "input": {
+    "title": "Quintrex 420 Hornet tinny",
+    "price": 3000,
+    "due": "2027-01-04T06:00:00Z"
+   },
+   "expect": "You've won the Quintrex 420 Hornet tinny. Pay the seller $3,000 directly by bank transfer by Monday 4 January. Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address."
+  }
+ ]
+}

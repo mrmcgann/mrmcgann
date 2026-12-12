@@ -28,6 +28,9 @@ jobs:
       - run: node --experimental-strip-types --no-warnings api/tools/export-shared.mjs --check
       # both apps' silhouettes and icons (from the website's drawings)
       - run: node scripts/export-native-art.mjs --check
+      # the API's error words and the cases that hold the API's words to the website's (from src/lib)
+      - run: node --experimental-strip-types --no-warnings api/tools/export-error-words.mjs --check
+      - run: node --experimental-strip-types --no-warnings api/tools/export-words.mjs --check
 
   api:
     name: API (C#/.NET)

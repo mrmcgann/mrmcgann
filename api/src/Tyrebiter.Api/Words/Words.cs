@@ -1,0 +1,138 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Tyrebiter.Api.Wording;
+
+/// <summary>
+/// The website's other words the API says (src/lib/feedback.ts, search.ts, format.ts, marketplace.ts), word for word:
+/// the cases in words.cases.json, made from the website's own functions by api/tools/export-words.mjs, check every one.
+/// The lists they name things with come from the shared rules too (Search/shared.json, "labels").
+/// </summary>
+public static partial class Words
+{
+    public const int CommentMax = 280;
+    private static readonly CultureInfo Au = CultureInfo.GetCultureInfo("en-AU");
+    private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
+    private static readonly Labels Named = Labels.Load();
+
+    private sealed record Labels(Dictionary<string, string> Categories, Dictionary<string, Dictionary<string, string>> Kinds,
+        Dictionary<string, string> Fuels, Dictionary<string, string> Trans, Dictionary<string, string> WriteOffs,
+        Dictionary<string, string> HowSold, Dictionary<string, string> Endings)
+    {
+        public static Labels Load()
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+            var l = JsonNode.Parse(stream)!["labels"] ?? throw new InvalidOperationException("shared.json has no labels: run api/tools/export-shared.mjs");
+            static Dictionary<string, string> Map(JsonNode? n) => n!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!);
+            // kinds keep the categories' order: an unknown category's kind is looked for in each in turn (kindLabel())
+            var kinds = l["kinds"]!.AsArray().ToDictionary((k) => (string)k!["cat"]!, (k) => Map(k!["kinds"]));
+            return new(Map(l["categories"]), kinds, Map(l["fuels"]), Map(l["trans"]), Map(l["writeOffs"]), Map(l["howSold"]), Map(l["endings"]));
+        }
+    }
+
+    /// <summary>memberNameProblem(): what's wrong with a member name, or null.</summary>
+    public static string? MemberNameProblem(string? raw)
+    {
+        var v = Js.Trim(raw ?? "");
+        if (!MemberName().IsMatch(v) || OnlyMarks().IsMatch(v)) return "A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number.";
+        if (Reserved().IsMatch(v)) return "That name is kept for Tyrebiter's own team.";
+        if (SixDigits().IsMatch(NotDigits().Replace(v, ""))) return "A member name can't include a phone number.";
+        return null;
+    }
+
+    /// <summary>commentProblem(): what's wrong with a feedback comment or reply, or null.</summary>
+    public static string? CommentProblem(string? raw, int max = CommentMax)
+    {
+        var v = Js.Trim(Spaces().Replace(raw ?? "", " "));
+        if (v.Length < 3) return "Say a few words about the trade.";
+        if (v.Length > max) return $"Up to {max} characters.";
+        if (Contact().IsMatch(v) || EightDigits().IsMatch(PhoneMarks().Replace(v, ""))) return "No phone numbers, emails or websites.";
+        return null;
+    }
+
+    /// <summary>describe(): a search's name ("Toyota HiLux · Under $30,000"), from its filters.</summary>
+    public static string Describe(IReadOnlyDictionary<string, string> f)
+    {
+        string? G(string k) => f.TryGetValue(k, out var v) && v.Length > 0 ? v : null;
+        static string N(string v) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? Grouped(d) : "NaN";
+        static string M(string v) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? ErrorWords.Money(d) : "$NaN";
+        var p = new List<string>();
+        var (cat, make, model) = (G("cat"), G("make"), G("model"));
+        if (make is not null || model is not null) p.Add(string.Join(' ', new[] { make, model }.Where((x) => x is not null)));
+        if (cat == "cheap") p.Add("Under $5,000");
+        else if (G("type") is { } type) p.Add(KindLabel(cat, type) ?? type);
+        else if (cat is not null && !(make is not null && model is not null)) p.Add(Named.Categories.GetValueOrDefault(cat) ?? cat);
+        var (ymin, ymax) = (G("ymin"), G("ymax"));
+        if (ymin is not null && ymin == ymax) p.Add(ymin);
+        else if (ymin is not null && ymax is not null) p.Add($"{ymin}–{ymax}");
+        else if (ymin is not null) p.Add($"{ymin} or newer");
+        else if (ymax is not null) p.Add($"{ymax} or older");
+        var (min, max) = (G("min"), G("max"));
+        if (min is not null && max is not null) p.Add($"{M(min)}–{M(max)}");
+        else if (max is not null) p.Add($"Under {M(max)}");
+        else if (min is not null) p.Add($"Over {M(min)}");
+        if (G("km") is { } km) p.Add($"Under {N(km)} km");
+        if (G("hrs") is { } hrs) p.Add($"Under {N(hrs)} hours");
+        var (ccmin, ccmax) = (G("ccmin"), G("ccmax"));
+        if (ccmin is not null && ccmax is not null) p.Add($"{ccmin}–{ccmax} cc"); else if (ccmax is not null) p.Add($"Up to {ccmax} cc"); else if (ccmin is not null) p.Add($"{ccmin} cc+");
+        if (G("lams") is not null) p.Add("LAMS approved");
+        if (G("lic") is { } lic) p.Add(lic == "C" ? "Car licence" : $"{lic} licence or below");
+        if (G("berths") is { } berths) p.Add($"Sleeps {berths}+");
+        var (lenmin, lenmax) = (G("lenmin"), G("lenmax"));
+        if (lenmin is not null && lenmax is not null) p.Add($"{lenmin}–{lenmax} m"); else if (lenmax is not null) p.Add($"Up to {lenmax} m"); else if (lenmin is not null) p.Add($"{lenmin} m+");
+        if (G("fuel") is { } fuel) p.Add(Named.Fuels.GetValueOrDefault(fuel) ?? fuel);
+        if (G("trans") is { } trans) p.Add(Named.Trans.GetValueOrDefault(trans) ?? trans);
+        if (G("drive") is { } drive) p.Add(drive);
+        if (G("state") is { } state) p.Add(state);
+        if (G("seller") is { } seller) p.Add(seller == "private" ? "Private sellers" : "Business sellers");
+        if (G("rego") is { } rego) p.Add(rego == "registered" ? "Registered" : "Unregistered");
+        if (G("runs") is not null) p.Add("Starts and drives");
+        if (G("inspected") is not null) p.Add("Inspected by a mechanic");
+        if (G("wo") is { } wo) p.Add(Named.WriteOffs.GetValueOrDefault(wo) ?? "");
+        if (G("how") is { } how) p.Add(Named.HowSold.GetValueOrDefault(how) ?? "");
+        if (G("sale") is not null) p.Add("In one sale");
+        if (G("nores") is not null) p.Add("No reserve");
+        if (G("buynow") is not null) p.Add("Buy Now");
+        if (G("ending") is { } ending) p.Add(Named.Endings.GetValueOrDefault(ending) ?? "Ending soon");
+        if (G("grade") is { } grade) p.Add(grade == "A" ? "Grade A" : $"Grade {grade} or better");
+        if (G("q") is { } q) p.Add($"“{q}”");
+        return string.Join(" · ", p);
+    }
+
+    /// <summary>kindLabel(): the category's own kinds, else every category's in turn, else the kind as it is.</summary>
+    public static string? KindLabel(string? cat, string? kind)
+    {
+        if (string.IsNullOrEmpty(kind)) return null;
+        if (cat is not null && Named.Kinds.TryGetValue(cat, out var own)) return own.GetValueOrDefault(kind) ?? kind;
+        foreach (var kinds in Named.Kinds.Values) if (kinds.TryGetValue(kind, out var label)) return label;
+        return kind;
+    }
+
+    /// <summary>dateLong(): "Friday 18 December", in Brisbane.</summary>
+    public static string DateLong(DateTimeOffset? at) =>
+        at is { } d ? TimeZoneInfo.ConvertTime(d, Brisbane).ToString("dddd d MMMM", Au) : "–";
+
+    /// <summary>buyerWonDirectLine(): the won message for a marketplace sale (the buyer pays the seller).</summary>
+    public static string BuyerWonDirectLine(string title, double price, DateTimeOffset? dueAt) =>
+        $"You've won the {title}. Pay the seller {ErrorWords.Money(price)} directly by bank transfer{(dueAt is null ? " within 3 business days" : $" by {DateLong(dueAt)}")}. "
+        + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
+        + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address.";
+
+    private static string Grouped(double d) =>
+        d == Math.Floor(d) ? d.ToString("#,0", Au) : d.ToString("#,0.###", Au);
+
+    // JavaScript's regular expressions, exactly: \s is JavaScript's white space, \d is 0-9, \b is ASCII, $ is the very end,
+    // and the case-blind parts are ASCII only (only ASCII reaches them, or they're written out)
+    private const string JsSpace = @"\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{2,19}\z")] private static partial Regex MemberName();
+    [GeneratedRegex(@"^[0-9._-]+\z")] private static partial Regex OnlyMarks();
+    [GeneratedRegex(@"(tyrebiter|admin|staff|support|official|moderator|help)", RegexOptions.IgnoreCase)] private static partial Regex Reserved();
+    [GeneratedRegex(@"[^0-9]")] private static partial Regex NotDigits();
+    [GeneratedRegex(@"[0-9]{6,}")] private static partial Regex SixDigits();
+    [GeneratedRegex("[" + JsSpace + "]+")] private static partial Regex Spaces();
+    [GeneratedRegex(@"(@|[Hh][Tt][Tt][Pp][Ss]?://|[Ww][Ww][Ww]\.|\.[Cc][Oo][Mm](?![A-Za-z0-9_])|\.[Aa][Uu](?![A-Za-z0-9_]))")] private static partial Regex Contact();
+    [GeneratedRegex("[" + JsSpace + @"().+-]")] private static partial Regex PhoneMarks();
+    [GeneratedRegex(@"[0-9]{8,}")] private static partial Regex EightDigits();
+}

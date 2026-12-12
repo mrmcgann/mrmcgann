@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
 
@@ -19,6 +20,27 @@ public static class Members
     public static IResult SignInFirst(string message = "Sign in first.") => Results.Json(new { error = message }, statusCode: 401);
 
     public static IResult Fail(string message, int status = 400) => Results.Json(new { error = message }, statusCode: status);
+
+    /// <summary>A refusal in the website's words (friendly()); an unexpected one is logged for Site health.</summary>
+    public static string Friendly(PostgresException e, ILogger log)
+    {
+        var (text, unexpected) = ErrorWords.Friendly(e.MessageText);
+        if (unexpected) log.LogError(e, "Unexpected database error");
+        return text;
+    }
+
+    /// <summary>
+    /// A refusal from bidding, Buy Now or an offer (failBid()): a deposit that's too small comes back as 402 with the
+    /// amounts, a bid in the live room before its conditions were accepted as 403, outdated terms as 409.
+    /// </summary>
+    public static IResult FailBid(PostgresException e, ILogger log)
+    {
+        var words = Friendly(e, log);
+        if (ErrorWords.DepositShort(e.MessageText) is { } d)
+            return Results.Json(new { error = words, code = "deposit_short", need = d.Need, have = d.Have, topUp = Math.Max(0, Math.Ceiling(d.Need - d.Have)) }, statusCode: 402);
+        if (e.MessageText.Contains("enter_first", StringComparison.Ordinal)) return Results.Json(new { error = words, code = "enter_first" }, statusCode: 403);
+        return Fail(words, e.MessageText.Contains("terms_outdated", StringComparison.Ordinal) ? 409 : 400);
+    }
 
     /// <summary>A database refusal (raise exception 'some_code') in words; anything else is a plain "try again".</summary>
     public static string Words(PostgresException e, IReadOnlyDictionary<string, string> words) =>
