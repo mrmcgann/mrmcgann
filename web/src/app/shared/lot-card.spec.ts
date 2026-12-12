@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { LotCard } from './lot-card';
+
+const lot = {
+  id: 10716, title: '2018 Toyota HiLux SR5 dual cab', status: 'live', category: 'cars', kind: 'ute', vehicle_type: 'ute', backdrop: 'sky',
+  suburb: 'Fortitude Valley', state: 'QLD', year: 2018, make: 'Toyota', odometer: 142000, start_price: 15000, current_bid: 20000, bid_count: 1,
+  buy_now_price: 34000, has_reserve: true, reserve_met: false, ends_at: new Date(Date.now() + 86_400_000 * 6).toISOString(),
+  fees: { pay_mode: 'direct' }, cover_path: null,
+} as never;
+
+describe('LotCard', () => {
+  it('shows the price the buyer pays and Buy Now, with no all-in line', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', lot);
+    await f.whenStable();
+    const text = (f.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Current bid · 1 bid');
+    expect(text).toContain('$20,000');
+    expect(text).toContain('Buy Now');
+    expect(text).toContain('$34,000');
+    expect(text).not.toContain('All-in');
+  });
+  it('says No reserve on a listing without one', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), has_reserve: false });
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="card-reserve"]')?.textContent).toBe('No reserve');
+  });
+});

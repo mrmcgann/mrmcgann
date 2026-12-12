@@ -40,3 +40,25 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# the rebuild (docs/rebuild-plan.md): the C# API, the Angular website, the native apps, the infrastructure
+api/**/bin/
+api/**/obj/
+api/**/TestResults/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+ios/Tyrebiter.xcodeproj/
+ios/Tyrebiter/Info.plist
+ios/Tyrebiter/Tyrebiter.entitlements
+ios/TyrebiterKit/.build/
+ios/TyrebiterKit/.swiftpm/
+ios/build/
+ios/DerivedData/
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfplan

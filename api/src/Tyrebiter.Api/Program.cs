@@ -1,0 +1,85 @@
+using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+using Tyrebiter.Api;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Endpoints;
+
+// The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
+// Trade Me runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
+// and privacy rules live in the database (supabase/migrations); this service checks who's asking and passes it on.
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+builder.Services.AddSingleton(_ =>
+{
+    var cs = config.GetConnectionString("Database") ?? throw new InvalidOperationException("ConnectionStrings:Database isn't set.");
+    return new NpgsqlDataSourceBuilder(cs) { Name = "tyrebiter" }.Build();
+});
+builder.Services.AddSingleton<Db>();
+builder.Services.AddMemoryCache((o) => o.SizeLimit = 50_000);
+builder.Services.AddSingleton<PublicCache>();
+builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
+builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
+
+// Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
+var secret = config["Auth:JwtSecret"];
+if (string.IsNullOrEmpty(secret) || secret.Length < 32) throw new InvalidOperationException("Auth:JwtSecret must be set (32 characters or more).");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer((o) =>
+{
+    o.MapInboundClaims = false;
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        ValidateIssuer = !string.IsNullOrEmpty(config["Auth:Issuer"]),
+        ValidIssuer = config["Auth:Issuer"],
+        ValidateAudience = true,
+        ValidAudience = "authenticated",
+        ClockSkew = TimeSpan.FromSeconds(30),
+        NameClaimType = "sub",
+    };
+});
+builder.Services.AddAuthorization();
+
+// Cloud Run and Fastly say who the visitor is and which scheme they used.
+builder.Services.Configure<ForwardedHeadersOptions>((o) =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+// Writes are limited per member (or per address when signed out): 120 a minute is far beyond any person.
+builder.Services.AddRateLimiter((o) =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var app = builder.Build();
+app.UseForwardedHeaders();
+app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
+app.UseExceptionHandler((e) => e.Run(async (ctx) =>
+{
+    ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    ctx.Response.Headers.CacheControl = "no-store";
+    await ctx.Response.WriteAsJsonAsync(new { error = "Something went wrong. Please try again." });
+}));
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
+app.MapPublicEndpoints();
+app.MapMemberEndpoints();
+app.Run();
+
+/// <summary>For the integration tests (WebApplicationFactory).</summary>
+public partial class Program;

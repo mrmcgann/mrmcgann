@@ -1,0 +1,145 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Search;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// What anyone can read: the home page's rows, search, a listing and its live price. The same answers (and JSON shapes)
+/// the first website's /api routes gave, so the website and both apps move across without changing what they read.
+/// Each is cached for a few seconds here and at the edge (Fastly), and read as the public (role anon), so the
+/// database's own rules decide what's public.
+/// </summary>
+public static class PublicEndpoints
+{
+    public const int PageSize = 48;
+
+    /// <summary>A photo's address: a full URL or a site path as it is, otherwise in the public photo store ($1).</summary>
+    private static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
+
+    /// <summary>A listing for a card: the listing and its cover photo's address.</summary>
+    private static string Card(string alias) => $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}))";
+
+    public static void MapPublicEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/home", Home);
+        app.MapGet("/api/lots/search", SearchLots);
+        app.MapGet("/api/lots/{id:long}", Lot);
+        app.MapGet("/api/lots/{id:long}/live", Live);
+    }
+
+    private static async Task<string> FeesAsync(Db db, PublicCache cache) =>
+        await cache.GetAsync("fees", TimeSpan.FromMinutes(5), () => db.ScalarAsync(Caller.Service, "select platform_fees()::text")) ?? "{}";
+
+    /// <summary>The home page: closing soonest, the featured listing, just listed, the paid home page spots, and how many are live in each category.</summary>
+    internal static async Task<IResult> Home(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var json = await cache.GetAsync("home", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon, $"""
+            select jsonb_build_object(
+              'ending', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' order by ends_at limit 8) l),
+              'featured', (select {Card("l")} from (select * from lots where status = 'live' and featured order by ends_at limit 1) l),
+              'fresh', (select coalesce(jsonb_agg({Card("l")} order by l.published_at desc nulls last), '[]') from (select * from lots where status = 'live' order by published_at desc nulls last limit 4) l),
+              'promo', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' and home_feature order by ends_at limit 48) l),
+              'facets', lot_facets('{"{}"}'::jsonb))::text
+            """, [site.Value.PhotoBase]));
+        if (json is null) return Results.Problem(statusCode: 503);
+        var root = JsonNode.Parse(json)!.AsObject();
+        var ending = root["ending"]!.AsArray();
+        // the paid home page spots take turns, hour by hour
+        var promo = root["promo"]!.AsArray();
+        var turn = promo.Count == 0 ? 0 : (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 3600 % promo.Count);
+        var promoted = new JsonArray(promo.Skip(turn).Concat(promo.Take(turn)).Take(8).Select((n) => n!.DeepClone()).ToArray());
+        var facets = root["facets"] as JsonObject;
+        var body = new JsonObject
+        {
+            ["ending"] = ending.DeepClone(),
+            ["featured"] = (root["featured"] ?? (ending.Count > 0 ? ending[0] : null))?.DeepClone(),
+            ["fresh"] = root["fresh"]!.DeepClone(),
+            ["promoted"] = promoted,
+            ["cats"] = facets?["cats"]?.DeepClone() ?? new JsonObject(),
+            ["cheap"] = facets?["cheap"]?.DeepClone() ?? 0,
+            ["total"] = facets?["total"]?.DeepClone() ?? 0,
+            ["live"] = new JsonArray(),
+        };
+        Edge.Public(ctx, 15, 60);
+        return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>Search: a page of listings (48), whether there's another page, and the counts beside every filter.</summary>
+    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var q = ctx.Request.Query;
+        var filters = SearchFilters.Clean(q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.ToString())));
+        var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
+        var f = System.Text.Json.JsonSerializer.Serialize(filters);
+        var lotsJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon,
+            $"select coalesce(jsonb_agg({Card("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
+            [site.Value.PhotoBase, Db.Json(f), PageSize + 1, (page - 1) * PageSize]));
+        var lots = JsonNode.Parse(lotsJson ?? "[]")!.AsArray();
+        // the counts don't depend on the order, so one entry serves every order
+        var countKey = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
+        var facets = q["facets"] == "0" ? null : await cache.GetAsync($"facets:{countKey}", TimeSpan.FromSeconds(30), () => db.ScalarAsync(Caller.Anon, "select lot_facets($1)::text", [Db.Json(countKey)]));
+        var body = new JsonObject
+        {
+            ["lots"] = new JsonArray(lots.Take(PageSize).Select((n) => n!.DeepClone()).ToArray()),
+            ["hasMore"] = lots.Count > PageSize,
+            ["page"] = page,
+            ["facets"] = facets is null ? null : JsonNode.Parse(facets),
+            ["filters"] = JsonNode.Parse(f),
+            ["parts"] = new JsonArray(),
+            ["fees"] = JsonNode.Parse(await FeesAsync(db, cache)),
+        };
+        Edge.Public(ctx, 15, 60);
+        return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>Everything public about one listing, for its page (the same bundle the apps read).</summary>
+    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        if (id <= 0) return NotFound(ctx);
+        var json = await cache.GetAsync($"lot:{id}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon, $"""
+            select case when l.id is null then null else jsonb_build_object(
+              'lot', {Card("l")},
+              'photos', coalesce((select jsonb_agg(to_jsonb(p) || jsonb_build_object('url', {Photo("p.path")}) order by p.sort) from lot_photos p where p.lot_id = l.id), '[]'),
+              'flaws', coalesce((select jsonb_agg(to_jsonb(f) || jsonb_build_object('url', {Photo("f.photo_path")}) order by f.sort) from lot_flaws f where f.lot_id = l.id), '[]'),
+              'questions', coalesce((select jsonb_agg(jsonb_build_object('question', q.question, 'answer', q.answer, 'answered_at', q.answered_at) order by q.created_at)
+                 from (select question, answer, answered_at, created_at from lot_questions where lot_id = l.id and public and status = 'answered' order by created_at limit 50) q), '[]'),
+              'watchers', lot_watchers(l.id),
+              'videos', coalesce((select jsonb_agg(to_jsonb(v) || jsonb_build_object('url', case when v.public_path ~ '^https?:' then v.public_path else $2 || '/lot-videos/' || v.public_path end)) from lot_videos_public(l.id) v), '[]'),
+              'corrections', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at) from (select field, label, before, after, created_at from lot_corrections where lot_id = l.id order by created_at limit 100) c), '[]'),
+              'seller', lot_seller_card(l.id),
+              'similar', coalesce((select jsonb_agg({Card("s")} order by s.ends_at) from (select * from lots where status = 'live' and category = l.category and id <> l.id order by ends_at limit 4) s), '[]'),
+              'history', coalesce((select jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask, 'is_auto', h.is_auto)) from bid_history(l.id, 10) h), '[]'),
+              'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
+              'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
+            from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
+            """, [site.Value.PhotoBase, site.Value.VideoBase, id]));
+        if (json is null) return NotFound(ctx);
+        var body = JsonNode.Parse(json)!.AsObject();
+        body["fees"] = JsonNode.Parse(await FeesAsync(db, cache));
+        Edge.Public(ctx, 15, 60);
+        return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>One listing's live price: edge-cached for a second, so thousands watching it cost one read a second.</summary>
+    internal static async Task<IResult> Live(long id, HttpContext ctx, Db db, PublicCache cache)
+    {
+        var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, """
+            select (to_jsonb(x) || jsonb_build_object('server_time', now()))::text from (
+              select id, status, current_bid, bid_count, ends_at, reserve_met, reserve_near, has_reserve, leader_id, decision_by, sold_price, sold_via,
+                     winner_id, buy_now_price, method, live_state, tender_count from lots where id = $1 and status not in ('draft', 'cancelled')) x
+            """, [id]));
+        if (json is null) return NotFound(ctx);
+        ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";
+        ctx.Response.Headers["Surrogate-Control"] = "max-age=1, stale-while-revalidate=2";
+        return Edge.Json(json);
+    }
+
+    private static IResult NotFound(HttpContext ctx)
+    {
+        ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=30";
+        return Results.Json(new { error = "Not found" }, statusCode: 404);
+    }
+}

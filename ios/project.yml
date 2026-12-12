@@ -1,0 +1,70 @@
+# Tyrebiter for iPhone and iPad. The Xcode project is made from this file (XcodeGen), so it's never edited by hand
+# and never conflicts: brew install xcodegen && xcodegen generate, then open Tyrebiter.xcodeproj.
+name: Tyrebiter
+options:
+  bundleIdPrefix: au.com.tyrebiter
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en-AU
+packages:
+  TyrebiterKit:
+    path: TyrebiterKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Tyrebiter:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tyrebiter/Sources
+      - path: Tyrebiter/Resources
+    dependencies:
+      - package: TyrebiterKit
+    entitlements:
+      path: Tyrebiter/Tyrebiter.entitlements
+      properties:
+        # links to listings open in the app (the website serves the apple-app-site-association file)
+        com.apple.developer.associated-domains:
+          - applinks:tyrebiter.com.au
+          - webcredentials:tyrebiter.com.au
+    info:
+      path: Tyrebiter/Info.plist
+      properties:
+        CFBundleDisplayName: Tyrebiter
+        CFBundleDevelopmentRegion: en-AU
+        LSApplicationCategoryType: public.app-category.shopping
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIAppFonts:
+          - PlusJakartaSans_400Regular.ttf
+          - PlusJakartaSans_500Medium.ttf
+          - PlusJakartaSans_600SemiBold.ttf
+          - PlusJakartaSans_700Bold.ttf
+          - PlusJakartaSans_800ExtraBold.ttf
+          - Fraunces_600SemiBold_Italic.ttf
+        # the API is the website's own address (Fastly sends /api to the API on Google Cloud)
+        TyrebiterSiteURL: $(TYREBITER_SITE_URL)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.app
+        PRODUCT_NAME: Tyrebiter
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TYREBITER_SITE_URL: https://tyrebiter.com.au
+        # set by whoever signs: developer.apple.com > Membership (the same team as APPLE_TEAM_ID on the website)
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic

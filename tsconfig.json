@@ -37,6 +37,11 @@
   ],
   "exclude": [
     "node_modules",
-    "mobile"
+    "mobile",
+    "web",
+    "api",
+    "android",
+    "ios",
+    "infra"
   ]
 }

@@ -1,0 +1,240 @@
+import Foundation
+
+/// A listing as the API sends it for a card (the same JSON the website and the Android app read).
+public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
+    public var id: Int64
+    public var title: String
+    public var status: String
+    public var category: String?
+    public var suburb: String?
+    public var state: String?
+    public var backdrop: String?
+    public var vehicleType: String?
+    public var currentBid: Double?
+    public var startPrice: Double?
+    public var buyNowPrice: Double?
+    public var bidCount: Int
+    public var endsAt: String?
+    public var hasReserve: Bool
+    public var reserveMet: Bool
+    public var coverUrl: String?
+    public var soldPrice: Double?
+    public var year: Int?
+    public var make: String?
+    public var model: String?
+    public var odometer: Int64?
+    public var hours: Int64?
+    public var transmission: String?
+    public var fuel: String?
+    public var engineCc: Int?
+    public var lams: Bool?
+    public var berths: Int?
+    public var lengthM: Double?
+    public var gvmKg: Int?
+    public var kind: String?
+    public var condition: String?
+    public var subtitle: String?
+    public var cardSubtitle: Bool
+    public var featured: Bool
+    public var highlighted: Bool
+    public var registration: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
+        case lams, berths, kind, condition, subtitle, featured, highlighted, registration
+        case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
+        case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
+        case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
+        case cardSubtitle = "card_subtitle"
+    }
+
+    public init(id: Int64, title: String, status: String, category: String? = nil) {
+        self.id = id; self.title = title; self.status = status; self.category = category
+        bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
+    }
+
+    // Every field but the id, title and status may be missing or null: a missing one takes its default.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int64.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        status = try c.decode(String.self, forKey: .status)
+        category = try c.decodeIfPresent(String.self, forKey: .category)
+        suburb = try c.decodeIfPresent(String.self, forKey: .suburb)
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+        backdrop = try c.decodeIfPresent(String.self, forKey: .backdrop)
+        vehicleType = try c.decodeIfPresent(String.self, forKey: .vehicleType)
+        currentBid = try c.decodeIfPresent(Double.self, forKey: .currentBid)
+        startPrice = try c.decodeIfPresent(Double.self, forKey: .startPrice)
+        buyNowPrice = try c.decodeIfPresent(Double.self, forKey: .buyNowPrice)
+        bidCount = try c.decodeIfPresent(Int.self, forKey: .bidCount) ?? 0
+        endsAt = try c.decodeIfPresent(String.self, forKey: .endsAt)
+        hasReserve = try c.decodeIfPresent(Bool.self, forKey: .hasReserve) ?? false
+        reserveMet = try c.decodeIfPresent(Bool.self, forKey: .reserveMet) ?? false
+        coverUrl = try c.decodeIfPresent(String.self, forKey: .coverUrl)
+        soldPrice = try c.decodeIfPresent(Double.self, forKey: .soldPrice)
+        year = try c.decodeIfPresent(Int.self, forKey: .year)
+        make = try c.decodeIfPresent(String.self, forKey: .make)
+        model = try c.decodeIfPresent(String.self, forKey: .model)
+        odometer = try c.decodeIfPresent(Int64.self, forKey: .odometer)
+        hours = try c.decodeIfPresent(Int64.self, forKey: .hours)
+        transmission = try c.decodeIfPresent(String.self, forKey: .transmission)
+        fuel = try c.decodeIfPresent(String.self, forKey: .fuel)
+        engineCc = try c.decodeIfPresent(Int.self, forKey: .engineCc)
+        lams = try c.decodeIfPresent(Bool.self, forKey: .lams)
+        berths = try c.decodeIfPresent(Int.self, forKey: .berths)
+        lengthM = try c.decodeIfPresent(Double.self, forKey: .lengthM)
+        gvmKg = try c.decodeIfPresent(Int.self, forKey: .gvmKg)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind)
+        condition = try c.decodeIfPresent(String.self, forKey: .condition)
+        subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
+        cardSubtitle = try c.decodeIfPresent(Bool.self, forKey: .cardSubtitle) ?? false
+        featured = try c.decodeIfPresent(Bool.self, forKey: .featured) ?? false
+        highlighted = try c.decodeIfPresent(Bool.self, forKey: .highlighted) ?? false
+        registration = try c.decodeIfPresent(String.self, forKey: .registration)
+    }
+
+    /// What it's at now: the current bid, or the starting price before anyone bids.
+    public var price: Double { max(currentBid ?? 0, startPrice ?? 0) }
+
+    public var reserveLabel: String? {
+        guard status == "live" else { return nil }
+        if !hasReserve { return "No reserve" }
+        return reserveMet ? "Reserve met" : nil
+    }
+
+    /// Buy Now while it's live and the bidding hasn't passed it.
+    public var buyNow: Double? {
+        guard status == "live", let b = buyNowPrice, (currentBid ?? 0) < b else { return nil }
+        return b
+    }
+
+    /// "Current bid · 3 bids", "Starting price" or "Sold for", as the website's cards say it.
+    public var priceLabel: String {
+        if status == "sold" { return "Sold for" }
+        if bidCount > 0 { return "Current bid · \(bidCount) bid\(bidCount == 1 ? "" : "s")" }
+        return "Starting price"
+    }
+
+    public var shownPrice: Double? { status == "sold" ? soldPrice : price }
+    public var place: String { [suburb, state].compactMap { $0 }.joined(separator: " ") }
+}
+
+/// The home screen's data: GET /api/home.
+public struct Home: Decodable, Sendable {
+    public var ending: [CardLot]
+    public var fresh: [CardLot]
+    public var promoted: [CardLot]
+    public var cats: [String: Int]
+    public var total: Int
+
+    enum CodingKeys: String, CodingKey { case ending, fresh, promoted, cats, total }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ending = try c.decodeIfPresent([CardLot].self, forKey: .ending) ?? []
+        fresh = try c.decodeIfPresent([CardLot].self, forKey: .fresh) ?? []
+        promoted = try c.decodeIfPresent([CardLot].self, forKey: .promoted) ?? []
+        cats = try c.decodeIfPresent([String: Int].self, forKey: .cats) ?? [:]
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+    }
+}
+
+/// One page of search results: GET /api/lots/search.
+public struct SearchPage: Decodable, Sendable {
+    public var lots: [CardLot]
+    public var hasMore: Bool
+    public var page: Int
+
+    enum CodingKeys: String, CodingKey { case lots, hasMore, page }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lots = try c.decodeIfPresent([CardLot].self, forKey: .lots) ?? []
+        hasMore = try c.decodeIfPresent(Bool.self, forKey: .hasMore) ?? false
+        page = try c.decodeIfPresent(Int.self, forKey: .page) ?? 1
+    }
+}
+
+public struct Photo: Decodable, Sendable, Hashable {
+    public var id: String
+    public var url: String?
+    public var credit: String?
+}
+
+public struct FeedbackSummary: Decodable, Sendable, Hashable {
+    public var total: Int
+    public var positive: Int
+    public var neutral: Int
+    public var negative: Int
+    public var percent: Double?
+
+    public init(total: Int = 0, positive: Int = 0, neutral: Int = 0, negative: Int = 0, percent: Double? = nil) {
+        self.total = total; self.positive = positive; self.neutral = neutral; self.negative = negative; self.percent = percent
+    }
+
+    enum CodingKeys: String, CodingKey { case total, positive, neutral, negative, percent }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        positive = try c.decodeIfPresent(Int.self, forKey: .positive) ?? 0
+        neutral = try c.decodeIfPresent(Int.self, forKey: .neutral) ?? 0
+        negative = try c.decodeIfPresent(Int.self, forKey: .negative) ?? 0
+        percent = try c.decodeIfPresent(Double.self, forKey: .percent)
+    }
+}
+
+/// About the seller: their member name and feedback (never who or where they are).
+public struct SellerCard: Decodable, Sendable, Hashable {
+    public var name: String?
+    public var since: String?
+    public var business: Bool
+    public var idVerified: Bool
+    public var summary: FeedbackSummary
+
+    enum CodingKeys: String, CodingKey { case name, since, business, summary, idVerified = "id_verified" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        since = try c.decodeIfPresent(String.self, forKey: .since)
+        business = try c.decodeIfPresent(Bool.self, forKey: .business) ?? false
+        idVerified = try c.decodeIfPresent(Bool.self, forKey: .idVerified) ?? false
+        summary = try c.decodeIfPresent(FeedbackSummary.self, forKey: .summary) ?? FeedbackSummary()
+    }
+}
+
+/// The facts a listing page shows beyond its card.
+public struct ListingFacts: Decodable, Sendable, Hashable {
+    public var take: String?
+    public var colour: String?
+    public var body: String?
+    public var engine: String?
+    public var pickup: String?
+    public var payMethods: [String]
+    public var payNote: String?
+
+    enum CodingKeys: String, CodingKey { case take, colour, body, engine, pickup, payMethods = "pay_methods", payNote = "pay_note" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        take = try c.decodeIfPresent(String.self, forKey: .take)
+        colour = try c.decodeIfPresent(String.self, forKey: .colour)
+        body = try c.decodeIfPresent(String.self, forKey: .body)
+        engine = try c.decodeIfPresent(String.self, forKey: .engine)
+        pickup = try c.decodeIfPresent(String.self, forKey: .pickup)
+        payMethods = try c.decodeIfPresent([String].self, forKey: .payMethods) ?? []
+        payNote = try c.decodeIfPresent(String.self, forKey: .payNote)
+    }
+}
+
+/// A listing: GET /api/lots/{id}. The listing object carries the card's fields and the page's facts.
+public struct Listing: Sendable {
+    public var lot: CardLot
+    public var facts: ListingFacts
+    public var photos: [Photo]
+    public var seller: SellerCard?
+    public var similar: [CardLot]
+    public var watchers: Int
+}

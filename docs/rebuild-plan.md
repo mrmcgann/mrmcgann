@@ -1,0 +1,111 @@
+# The rebuild: built the way Trade Me builds
+
+Rory's decision (12 December 2026): Tyrebiter is rebuilt in the languages and on the infrastructure Trade Me uses,
+for the same resilience in a market several times the size of New Zealand's, before launch. This file is the plan,
+what's done, and the rules for working on it.
+
+## Trade Me's stack, and ours
+
+| Layer | Trade Me | Tyrebiter before | Tyrebiter now |
+| --- | --- | --- | --- |
+| API | C# on .NET | Next.js API routes (TypeScript) | C# on .NET 10 (`api/`) |
+| Website | Angular, rendered on the server | Next.js (React) | Angular 22 with server rendering (`web/`) |
+| iPhone app | Native: Swift | Expo (React Native) | Native: Swift and SwiftUI (`ios/`) |
+| Android app | Native: Kotlin | Expo (React Native) | Native: Kotlin and Jetpack Compose (`android/`) |
+| Hosting | Google Cloud: Cloud Run | Vercel | Google Cloud: Cloud Run (`infra/`) |
+| Database | AlloyDB for PostgreSQL | Supabase (PostgreSQL) | AlloyDB for PostgreSQL: the same schema and rules |
+| Edge | Fastly (CDN, Next-Gen WAF) | Vercel's | Fastly: cache, Next-Gen WAF, DDoS protection |
+| Queues, data | Pub/Sub, Kafka, BigQuery | Postgres outbox | Pub/Sub, BigQuery (the outbox stays the record) |
+| Search | Elasticsearch/OpenSearch | Postgres (`search_lots`) | Postgres now; OpenSearch in phase 5 |
+| Infrastructure as code | Terraform | none | Terraform (`infra/`) |
+
+## What stays
+
+- **The database is the rulebook.** Every money and bidding rule, the listing checks, row-level security and the
+  alerts stay in PostgreSQL (`supabase/migrations`, 54 of them, and the database tests). AlloyDB is PostgreSQL, so
+  they move unchanged. New rules are still new migrations.
+- **The API's contract.** The same `/api/...` paths and the same JSON, so the old and new services can run side by
+  side behind Fastly, route by route, and the apps can't tell which answered. The C# API runs each request as the
+  caller (`anon`, or the member with their token's claims) exactly as PostgREST did, so `auth.uid()` and every policy
+  work as they are.
+- **The shared rules in `src/lib`.** The website imports them as they are (`@/lib/...`). The API and the native apps
+  get what they need exported, never retyped: `api/tools/export-shared.mjs` (filter lists, the 13 categories in
+  Trade Me Motors' order, each state's clock, the listing words) and `scripts/export-native-art.mjs` (the
+  silhouettes and icons). CI fails when an export is out of date.
+- **The design.** Bright white with the flavour colours, Plus Jakarta Sans and Fraunces italic, on every screen.
+
+## Done: phase 0, the foundation (12 December 2026)
+
+- **API** (`api/`): public reads (home, search, a listing, live prices) and the member basics (`/api/me`, the
+  watchlist with reminders, favourite sellers), in-process caching plus edge cache headers for Fastly, rate limits,
+  JWT sign-in tokens, the edge check. 26 tests against a real database built from the migrations. Its answers match
+  the current API's, field for field.
+- **Website** (`web/`): home, search with the filter panel and the search box, the listing page, the header and
+  footer; rendered on the server, with the server's API answers handed to the browser (no second fetch).
+- **iPhone app** (`ios/`): the four tabs (Discover, Notifications, Watchlists, My Tyrebiter), Discover, all
+  categories, search, results, the listing, the signed-out member tabs, links to listings opening in the app.
+  `TyrebiterKit` (models, API, words) has 14 tests that run on Linux and on a Mac.
+- **Android app** (`android/`): the same screens as the iPhone app. 14 tests, Android lint clean, and screenshots of
+  Discover, a listing and a signed-out tab checked on every change.
+- **Containers**: `api/Dockerfile` (Microsoft's chiseled ASP.NET image: no shell, non-root, 243 MB) and
+  `web/Dockerfile` (Node 24, non-root). Both built and run together against the database.
+- **Infrastructure** (`infra/`): Terraform for the whole of production: a private network, AlloyDB (high
+  availability, continuous backup with 14 days of point-in-time recovery, daily backups kept 30 days), Cloud Run for
+  the API and the website (at least two warm instances each, across zones), Cloud Storage (public photos, private
+  files), Artifact Registry, Secret Manager, Pub/Sub, BigQuery, Cloud Scheduler (the clock, paused until phase 1),
+  and Fastly (routing, health checks, Next-Gen WAF in blocking mode, DDoS protection, HTTP/3, Brotli, HSTS,
+  certificates). Validated; not yet applied (it needs the accounts below).
+- **The edge check**: Fastly adds a secret (made by Terraform, kept in Secret Manager) to every request it passes
+  on; the API and the website refuse anything without it, so nobody can go around the cache and the firewall.
+- **CI** (`.github/workflows/rebuild.yml`): every piece built and tested on each push, the images built as they'll
+  run, the iPhone app built on GitHub's Macs, Terraform validated.
+
+## Still to do
+
+1. **API parity** (phase 1): every route still in Next.js moves to C#: sign-in and joining, bidding, Buy Now and
+   offers, the balance (top-ups, withdrawals, Stripe's webhooks), List an item and photos, questions, feedback,
+   stores, notifications and push, the clock (`/api/cron/process`) and the outbox sender, admin, Site health, SEO,
+   and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`, which the C# API doesn't read yet).
+   Each with a test that compares its answers with the current API's.
+2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,
+   member and store pages, help and the legal pages, admin).
+3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
+   Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
+   hold legal wording: the API serves it.
+4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
+   switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
+   service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the
+   database's rules don't change).
+5. **Search at scale** (phase 5): OpenSearch fed from the database, once listings are in the hundreds of thousands
+   (the database's own search stays the source of truth until then).
+6. **Launch** (phase 6): load tests at several times Trade Me's traffic, the switch route by route behind Fastly,
+   and the native apps replacing the Expo app in the same store listings (same bundle ids: `au.com.tyrebiter.app`).
+
+## What Rory supplies
+
+- A **Google Cloud** account with billing, and a project for production (the Terraform's `project_id`).
+- A **Fastly** account on a plan with Next-Gen WAF and DDoS protection (quoted by Fastly).
+- An **Apple Developer** membership (the team id goes in `ios/project.yml` and the website's `APPLE_TEAM_ID`) and a
+  **Google Play** developer account.
+- Access to the domain's **DNS**, to point it at Fastly when it's time.
+
+## Running each piece
+
+- API: `cd api && dotnet test` (a local PostgreSQL; `TEST_PG` overrides the connection), `dotnet run --project
+  src/Tyrebiter.Api` with `ConnectionStrings__Database` and `Auth__JwtSecret` set.
+- Website: `cd web && npx ng build && API_ORIGIN=http://localhost:5080 node dist/web/server/server.mjs`;
+  `npx ng test --watch=false`.
+- Android: `cd android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`;
+  `:app:updateDebugScreenshotTest` accepts a deliberate change to a screen.
+- iPhone: `cd ios/TyrebiterKit && swift test`; on a Mac, `cd ios && xcodegen generate && open Tyrebiter.xcodeproj`.
+- Infrastructure: `infra/README.md`.
+
+## Rules for the rebuild
+
+- The database decides; services and apps only show and ask. A rule that's in SQL is never copied into C#, Kotlin or
+  Swift: call the function.
+- One API contract for everyone. A change to an answer's shape changes `tests/fixtures/api`, and both apps' tests
+  read those files.
+- Never retype a shared list or word: export it (`api/tools/export-shared.mjs`, `scripts/export-native-art.mjs`).
+- Secrets only in Secret Manager (or Terraform's random values); never in the repository, an image or an app.
+- Every change keeps CI green: the old stack's checks (`ci.yml`) and the rebuild's (`rebuild.yml`).

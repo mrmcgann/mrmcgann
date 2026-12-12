@@ -1,0 +1,170 @@
+import SwiftUI
+import TyrebiterKit
+
+/// The listing's photo, or its silhouette on its backdrop colour while it has none.
+struct Stage: View {
+    @Environment(AppModel.self) private var app
+    let lot: CardLot
+    var artWidth: CGFloat = 0.78
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Palette.backdrop(lot.backdrop)
+            if let cover = lot.coverUrl, let url = URL(string: cover) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Color.clear
+                    }
+                }
+            } else {
+                GeometryReader { geo in
+                    CarArt(type: lot.vehicleType ?? app.shared.category(lot.category)?.silhouette)
+                        .frame(width: geo.size.width * artWidth)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 14)
+                }
+            }
+        }
+        .clipped()
+    }
+}
+
+/// The time left on a white chip, urgent orange in the last hour.
+struct TimeChip: View {
+    @Environment(AppModel.self) private var app
+    let lot: CardLot
+
+    var body: some View {
+        let clock = app.now
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let now = clock()
+            let urgent = Words.instant(lot.endsAt).map { $0.timeIntervalSince(now) < 3_600 } ?? false
+            HStack(spacing: 5) {
+                Glyph(ico: .clock, size: 14)
+                Text(Words.countdown(lot.endsAt, now: now)).font(Txt.jakarta("Bold", 12, .caption)).monospacedDigit()
+            }
+            .foregroundStyle(urgent ? Palette.urgent : Palette.ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.white, in: Capsule())
+        }
+    }
+}
+
+/// A listing in a list: photo with the time left, then where, what, and the price (the website's market card).
+struct LotCardView: View {
+    @Environment(AppModel.self) private var app
+    let lot: CardLot
+    var compact = false
+
+    var body: some View {
+        let live = lot.status == "live"
+        VStack(alignment: .leading, spacing: 12) {
+            Stage(lot: lot)
+                .frame(height: compact ? 170 : 220)
+                .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+                .overlay(alignment: .topLeading) { if live { TimeChip(lot: lot).padding(12) } }
+                .overlay(alignment: .bottom) {
+                    HStack {
+                        if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white) }
+                        Spacer()
+                        if let reserve = lot.reserveLabel { TagView(label: reserve, colour: reserve == "No reserve" ? Palette.lime : Palette.mint) }
+                    }
+                    .padding(12)
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                if !lot.place.isEmpty { Text(lot.place.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
+                Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink).lineLimit(2)
+                if live && lot.cardSubtitle, let sub = lot.subtitle, !sub.isEmpty {
+                    Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
+                }
+                if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
+                PriceRow(label: lot.priceLabel, value: Words.money(lot.shownPrice))
+                if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
+            }
+            .padding(.horizontal, 4)
+        }
+        .padding(live && lot.highlighted ? 8 : 0)
+        .background(live && lot.highlighted ? Palette.sun.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PriceRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(label).font(Txt.small).foregroundStyle(Palette.muted)
+            Spacer()
+            Text(value).font(Txt.price).foregroundStyle(Palette.ink)
+        }
+    }
+}
+
+/// A small card for the rows on Discover (featured, just listed, similar).
+struct MiniCardView: View {
+    @Environment(AppModel.self) private var app
+    let lot: CardLot
+    var featured = false
+
+    private var buyNowOnly: Bool { lot.buyNowPrice != nil && lot.bidCount == 0 }
+
+    /// "Buy Now", "3 bids" or "Starting price", then where.
+    private var line: String {
+        let what: String
+        if buyNowOnly {
+            what = "Buy Now"
+        } else if lot.bidCount > 0 {
+            what = lot.bidCount == 1 ? "1 bid" : "\(lot.bidCount) bids"
+        } else {
+            what = "Starting price"
+        }
+        return what + " · " + (lot.suburb ?? lot.state ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Stage(lot: lot, artWidth: 0.8)
+                .frame(width: 220, height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    if featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white).padding(10) }
+                }
+                .padding(.bottom, 6)
+            Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lineLimit(2)
+            Text(Words.money(buyNowOnly ? lot.buyNowPrice : lot.shownPrice)).font(Txt.price).foregroundStyle(Palette.ink)
+            Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1)
+        }
+        .frame(width: 220, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A category on Discover: its colour, its silhouette, what's live in it.
+struct CategoryTile: View {
+    let category: TyrebiterKit.Category
+    let live: Int?
+
+    var body: some View {
+        let ink = Palette.onBackdrop(category.backdrop)
+        VStack(alignment: .leading, spacing: 0) {
+            CarArt(type: category.silhouette)
+                .padding(.horizontal, 2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lineLimit(1)
+            Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink.opacity(0.75))
+        }
+        .padding(12)
+        .frame(width: 136, height: 122)
+        .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(category.label), \(live ?? 0) live")
+        .accessibilityAddTraits(.isButton)
+    }
+}

@@ -1,0 +1,169 @@
+package au.com.tyrebiter.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.Home
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Words
+
+/** A few searches to start from, as on the first app's Discover. */
+internal val TRY = listOf(
+    "HiLux under 30k" to "q=hilux+under+30k", "LAMS bikes" to "cat=motorbikes&lams=1", "Tinnies" to "cat=boats&q=tinny",
+    "Caravans that sleep 4" to "cat=caravans&berths=4", "Bull bars" to "cat=car-parts&q=bull+bar", "No reserve" to "nores=1",
+    "Closing today" to "ending=today",
+)
+
+/**
+ * Discover, the Trade Me way: search, the 13 categories with what's live in each, featured listings, closing soon,
+ * just listed, and List an item.
+ */
+@Composable
+fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
+    val model = viewModel(key = "home") { LoadModel { api.home() } }
+    val state by model.state.collectAsState()
+    val refreshing by model.refreshing.collectAsState()
+    DiscoverContent(state, refreshing, shared, nav, model::reload)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, onRefresh: () -> Unit) {
+    val home = (state as? Load.Ready<Home>)?.value
+    val open = { id: Long -> nav.go(Route.Listing(id)) }
+    val pad = Modifier.padding(horizontal = Shape.gutter)
+
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Wordmark()
+            PillButton("List an item", { nav.web("/sell/new") }, Modifier.height(40.dp), icon = Ico.Plus)
+        }
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        SearchPill(pad) { nav.go(Route.Search) }
+                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(TRY) { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
+                        }
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(pad) {
+                            SectionHead("Motors.", "All categories ›") { nav.go(Route.Categories) }
+                            if (home != null) Text("${Words.count(home.cats.values.sum())} listings live now", style = T.small, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(shared.categories, key = { it.key }) { c ->
+                                CategoryTile(c.short, c.backdrop, c.silhouette, home?.cats?.get(c.key) ?: if (home == null) null else 0) {
+                                    nav.go(Route.Results("cat=${c.key}", c.label))
+                                }
+                            }
+                        }
+                    }
+                }
+                when (state) {
+                    Load.Loading -> item { Loading() }
+                    Load.Failed, Load.Missing -> item { CantReach(onRefresh, pad) }
+                    is Load.Ready -> Unit
+                }
+                if (home != null) {
+                    if (home.promoted.isNotEmpty()) item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(pad) { SectionHead("Featured.", "See all ›") { nav.go(Route.Results("sort=featured", "Featured")) } }
+                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                items(home.promoted, key = { "p${it.id}" }) { MiniCard(it, shared, open, featured = true) }
+                            }
+                        }
+                    }
+                    if (home.ending.isNotEmpty()) {
+                        item { Column(pad) { SectionHead("Closing soon.", "See all ›") { nav.go(Route.Results("sort=ending", "Closing soon")) } } }
+                        items(home.ending.take(4), key = { "e${it.id}" }) { LotCard(it, shared, open, pad) }
+                    } else item {
+                        Empty("Nothing's live yet.", "Be the first: list something today, or save a search and we'll tell you when it's listed.", pad)
+                    }
+                    if (home.fresh.isNotEmpty()) item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(pad) { SectionHead("Just listed.", "See all ›") { nav.go(Route.Results("sort=newest", "Just listed")) } }
+                            LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                items(home.fresh, key = { "n${it.id}" }) { MiniCard(it, shared, open) }
+                            }
+                        }
+                    }
+                }
+                item { SellBand(pad) { nav.web("/sell/new") } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchPill(modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+            .background(Color.White, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
+            .clickable(role = Role.Button, onClickLabel = "Search Tyrebiter", onClick = onClick).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Glyph(Ico.Search, color = C.muted)
+        Text("Search cars, boats, bikes, parts…", style = T.body.copy(color = C.muted), maxLines = 1)
+    }
+}
+
+@Composable
+private fun TryChip(label: String, onClick: () -> Unit) {
+    Text(
+        label, style = T.label.copy(fontSize = 14.sp),
+        modifier = Modifier.background(C.panel, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
+/** The dark band at the foot of Discover: List an item. */
+@Composable
+private fun SellBand(modifier: Modifier, onList: () -> Unit) {
+    Column(modifier.fillMaxWidth().background(C.ink, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            buildAnnotatedString {
+                append("Got something ")
+                withStyle(SpanStyle(fontFamily = Fraunces, color = C.sun)) { append("to sell?") }
+            },
+            style = T.d3.copy(fontSize = 30.sp, lineHeight = 33.sp, color = Color.White),
+        )
+        Text(
+            "List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.",
+            style = T.body.copy(color = Color.White.copy(alpha = 0.85f)),
+        )
+        PillButton("List an item", onList, kind = ButtonKind.White)
+    }
+}

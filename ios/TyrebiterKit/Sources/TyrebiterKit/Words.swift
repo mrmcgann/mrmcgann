@@ -1,0 +1,140 @@
+import Foundation
+
+/// The same words and numbers as the website: "$20,000", "6d 01h 13m", "Saturday 12 December at 7pm Brisbane time".
+public enum Words {
+    /// A whole number with commas, the Australian way: 1,234,568.
+    public static func grouped(_ n: Int64) -> String {
+        let digits = String(n.magnitude)
+        var out = ""
+        for (i, ch) in digits.enumerated() {
+            if i > 0 && (digits.count - i) % 3 == 0 { out.append(",") }
+            out.append(ch)
+        }
+        return n < 0 ? "-" + out : out
+    }
+
+    /// Whole dollars: $20,000.
+    public static func money(_ n: Double?) -> String {
+        guard let n else { return "–" }
+        return "$" + grouped(Int64(n.rounded(.toNearestOrAwayFromZero)))
+    }
+
+    public static func count(_ n: Int) -> String { grouped(Int64(n)) }
+
+    /// The kilometres on the clock: "142,000 km".
+    public static func km(_ n: Int64?) -> String? { n.map { "\(grouped($0)) km" } }
+
+    /// A number the way the website's JavaScript writes it in a sentence: 4.2, 5 (never 5.0).
+    public static func plain(_ n: Double) -> String {
+        n.rounded() == n ? String(Int64(n)) : String(n)
+    }
+
+    /// Time left, as the website's countdown(): "6d 01h 13m", "3h 05m 09s", "9m 04s", or "Ended".
+    public static func countdown(seconds: Int64) -> String {
+        if seconds <= 0 { return "Ended" }
+        let d = seconds / 86_400, h = (seconds % 86_400) / 3_600, m = (seconds % 3_600) / 60, s = seconds % 60
+        func pad(_ v: Int64) -> String { v < 10 ? "0\(v)" : "\(v)" }
+        if d > 0 { return "\(d)d \(pad(h))h \(pad(m))m" }
+        if h > 0 { return "\(h)h \(pad(m))m \(pad(s))s" }
+        return "\(m)m \(pad(s))s"
+    }
+
+    public static func countdown(_ endsAt: String?, now: Date = Date()) -> String {
+        guard let end = instant(endsAt) else { return "–" }
+        return countdown(seconds: Int64(end.timeIntervalSince(now).rounded(.down)))
+    }
+
+    /// The API's timestamps ("2026-12-16T18:00:00+10:00", "…13:29:56.605914+10:00") as a date; nil when unreadable.
+    public static func instant(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let pattern = #"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}(?::?\d{2})?)?$"#
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: iso, range: NSRange(iso.startIndex..., in: iso)) else { return nil }
+        func part(_ i: Int) -> String? {
+            guard let r = Range(m.range(at: i), in: iso) else { return nil }
+            return String(iso[r])
+        }
+        var c = DateComponents()
+        c.year = Int(part(1) ?? ""); c.month = Int(part(2) ?? ""); c.day = Int(part(3) ?? "")
+        c.hour = Int(part(4) ?? ""); c.minute = Int(part(5) ?? ""); c.second = Int(part(6) ?? "")
+        var offset = 0
+        if let z = part(8), z != "Z" {
+            let sign = z.hasPrefix("-") ? -1 : 1
+            let digits = z.dropFirst().replacingOccurrences(of: ":", with: "")
+            let hh = Int(digits.prefix(2)) ?? 0, mm = Int(digits.dropFirst(2).prefix(2)) ?? 0
+            offset = sign * (hh * 3_600 + mm * 60)
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: offset) ?? TimeZone(identifier: "UTC")!
+        guard let date = cal.date(from: c) else { return nil }
+        let fraction = Double("0" + (part(7) ?? "")) ?? 0
+        return date.addingTimeInterval(fraction)
+    }
+
+    private static let au = Locale(identifier: "en_AU")
+
+    private static func format(_ date: Date, _ pattern: String, _ tz: TimeZone) -> String {
+        let f = DateFormatter()
+        f.locale = au
+        f.timeZone = tz
+        f.dateFormat = pattern
+        return f.string(from: date)
+    }
+
+    /// When a listing closes, on its own state's clock, as the website's closeLabel(): "Friday 18 December at 7pm Brisbane time".
+    public static func closeLabel(_ endsAt: String?, zone: Zone) -> String {
+        guard let at = instant(endsAt), let tz = TimeZone(identifier: zone.tz) else { return "–" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let hour = cal.component(.hour, from: at), minute = cal.component(.minute, from: at)
+        let h12 = hour % 12 == 0 ? 12 : hour % 12
+        let time = "\(h12)\(minute == 0 ? "" : ":" + (minute < 10 ? "0\(minute)" : "\(minute)"))\(hour < 12 ? "am" : "pm")"
+        return "\(format(at, "EEEE d MMMM", tz)) at \(time) \(zone.name) time"
+    }
+
+    /// The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet".
+    public static func feedbackLine(_ s: FeedbackSummary?) -> String {
+        guard let s, s.total > 0 else { return "No feedback yet" }
+        let pct = s.percent.map { "\(plain($0))% positive" } ?? "No positive or negative feedback"
+        return "\(pct) · \(s.total) feedback"
+    }
+
+    /// "Member since December 2026" (Brisbane time), as the website's sinceLine().
+    public static func sinceLine(_ iso: String?) -> String {
+        guard let at = instant(iso), let tz = TimeZone(identifier: "Australia/Brisbane") else { return "" }
+        return "Member since " + format(at, "MMMM yyyy", tz)
+    }
+
+    /// What a listing is in a line, as the website's specLine() (src/lib/vehicles.ts): "142,000 km · Automatic · Diesel".
+    public static func specLine(_ lot: CardLot, _ shared: Shared) -> String {
+        let kind = shared.kindLabel(lot.category, lot.kind)
+        let km = lot.odometer.map { "\(grouped($0)) km" }
+        let metres = lot.lengthM.flatMap { $0 > 0 ? "\(plain($0)) m" : nil }
+        let hrs = lot.hours.map { "\(grouped($0)) hrs" }
+        let parts: [String?]
+        switch lot.category {
+        case "motorbikes": parts = [km, lot.engineCc.flatMap { $0 > 0 ? "\(grouped(Int64($0))) cc" : nil }, lot.lams == true ? "LAMS" : nil]
+        case "caravans": parts = [kind, lot.berths.flatMap { $0 > 0 ? "Sleeps \($0)" : nil }, metres]
+        case "boats": parts = [kind, metres, hrs]
+        case "machinery": parts = [kind, hrs, lot.fuel]
+        case "trailers": parts = [kind, lot.gvmKg.flatMap { $0 > 0 ? "ATM \(grouped(Int64($0))) kg" : nil }, metres]
+        default: parts = [km, lot.transmission, lot.fuel]
+        }
+        return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The card's line under the title, as the website's market card: parts by condition and kind, the rest by specLine.
+    public static func cardSpec(_ lot: CardLot, _ shared: Shared) -> String? {
+        let parts: [String?]
+        if shared.category(lot.category)?.parts == true {
+            let cond: String? = lot.condition == "new" ? "New" : lot.condition == "used" ? "Used" : nil
+            parts = [cond, shared.kindLabel(lot.category, lot.kind)]
+        } else {
+            let spec = specLine(lot, shared)
+            let fallback = [lot.year.map(String.init), lot.make].compactMap { $0 }.joined(separator: " ")
+            parts = [spec.isEmpty ? fallback : spec, lot.registration == "unregistered" ? "Unregistered" : nil]
+        }
+        let line = parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return line.isEmpty ? nil : line
+    }
+}

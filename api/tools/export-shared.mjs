@@ -1,0 +1,49 @@
+// node --experimental-strip-types --no-warnings api/tools/export-shared.mjs [--check]
+// The shared lists, taken from the rules in src/lib so the website, the API and both native apps never disagree:
+// the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in Trade Me's order
+// (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
+import fs from 'node:fs';
+import { FILTER_KEYS, SORTS, HOW_SOLD } from '../../src/lib/search.ts';
+import { CAT, STATE_NAMES, FUELS, LICENCES } from '../../src/lib/vehicles.ts';
+import { DISCOVER_ORDER } from '../../src/lib/marketplace.ts';
+import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
+import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
+import { AUTH_FREE } from '../../src/lib/balance.ts';
+
+// what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
+// words the listing pages use (the apps never retype them)
+const apps = {
+  categories: DISCOVER_ORDER.map((k) => ({
+    key: k, label: CAT[k].label, short: CAT[k].short, backdrop: CAT[k].backdrop, silhouette: CAT[k].silhouette,
+    parts: isPartsCategory(k), kinds: Object.fromEntries(CAT[k].kinds),
+  })),
+  zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
+  words: { pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL },
+};
+
+const out = {
+  filterKeys: [...FILTER_KEYS],
+  sorts: SORTS.map(([k]) => k),
+  howSold: HOW_SOLD.map(([k]) => k),
+  categories: Object.keys(CAT),
+  states: Object.keys(STATE_NAMES),
+  fuels: FUELS.map(([k]) => k),
+  licences: LICENCES.map(([k]) => k),
+};
+const files = [
+  [new URL('../src/Tyrebiter.Api/Search/shared.json', import.meta.url), out],
+  [new URL('../../android/app/src/main/assets/shared.json', import.meta.url), apps],
+  [new URL('../../ios/Tyrebiter/Resources/shared.json', import.meta.url), apps],
+];
+let stale = false;
+for (const [file, data] of files) {
+  const text = JSON.stringify(data, null, 2) + '\n';
+  if (process.argv.includes('--check')) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) { console.error(`${file.pathname} is out of date: run node --experimental-strip-types api/tools/export-shared.mjs`); stale = true; }
+  } else {
+    fs.mkdirSync(new URL('.', file), { recursive: true });
+    fs.writeFileSync(file, text);
+    console.log('wrote', file.pathname);
+  }
+}
+if (stale) process.exit(1);

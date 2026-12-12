@@ -1,0 +1,20 @@
+# The Tyrebiter API on Cloud Run. Built with the .NET SDK, run on Microsoft's "chiseled" ASP.NET image: no shell, no
+# package manager, a non-root user, only what the API needs (plus ICU and the time zone data: "-extra").
+#   docker build -t tyrebiter-api api/
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Directory.Build.props Tyrebiter.slnx ./
+COPY src/Tyrebiter.Api/Tyrebiter.Api.csproj src/Tyrebiter.Api/
+RUN dotnet restore src/Tyrebiter.Api/Tyrebiter.Api.csproj
+COPY src/ src/
+RUN dotnet publish src/Tyrebiter.Api/Tyrebiter.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+WORKDIR /app
+COPY --from=build /app .
+# Cloud Run sends traffic to 8080; the server's garbage collector suits a busy API
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_gcServer=1
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Tyrebiter.Api.dll"]

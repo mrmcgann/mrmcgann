@@ -1,0 +1,74 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Tyrebiter.Api.Search;
+
+/// <summary>
+/// Search filters from an address, kept to known keys with sane values: the C# side of cleanFilters() in
+/// src/lib/search.ts, checked against the same lists (Search/shared.json, exported from src/lib). The database's
+/// search_lots() and lot_facets() take the result as JSON.
+/// </summary>
+public static partial class SearchFilters
+{
+    private sealed record Shared(string[] FilterKeys, string[] Sorts, string[] HowSold, string[] Categories, string[] States, string[] Fuels, string[] Licences);
+
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly Shared Lists = Load();
+
+    private static Shared Load()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return JsonSerializer.Deserialize<Shared>(stream, ReadOptions) ?? throw new InvalidOperationException("shared.json is empty");
+    }
+
+    public static IReadOnlyList<string> Keys => Lists.FilterKeys;
+
+    [GeneratedRegex(@"^\d{1,9}$")] private static partial Regex Digits();
+    [GeneratedRegex(@"^\d{1,2}(\.\d)?$")] private static partial Regex Length();
+    [GeneratedRegex(@"^[a-z0-9-]{1,30}$")] private static partial Regex Type();
+    [GeneratedRegex(@"^(2WD|4WD|AWD)$", RegexOptions.IgnoreCase)] private static partial Regex Drive();
+    [GeneratedRegex(@"^[A-E]$", RegexOptions.IgnoreCase)] private static partial Regex Grade();
+    [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
+
+    private static string? Check(string key, string v) => key switch
+    {
+        "cat" => v == "cheap" || Lists.Categories.Contains(v) ? v : null,
+        "type" => Type().IsMatch(v) ? v : null,
+        "state" => Lists.States.Contains(v.ToUpperInvariant()) ? v.ToUpperInvariant() : null,
+        "fuel" => Lists.Fuels.Contains(v.ToLowerInvariant()) ? v.ToLowerInvariant() : null,
+        "trans" => v.StartsWith("auto", StringComparison.OrdinalIgnoreCase) ? "auto" : v.StartsWith("manual", StringComparison.OrdinalIgnoreCase) ? "manual" : null,
+        "drive" => Drive().IsMatch(v) ? v.ToUpperInvariant() : null,
+        "lic" => Lists.Licences.Contains(v.ToUpperInvariant()) ? v.ToUpperInvariant() : null,
+        "seller" => v is "private" or "business" ? v : null,
+        "rego" => v is "registered" or "unregistered" ? v : null,
+        "runs" => v == "drives" ? v : null,
+        "wo" => v is "clear" or "writeoff" ? v : null,
+        "how" => Lists.HowSold.Contains(v) ? v : null,
+        "ending" => v is "1h" or "today" or "3d" ? v : null,
+        "grade" => Grade().IsMatch(v) ? v.ToUpperInvariant() : null,
+        "sort" => Lists.Sorts.Contains(v) ? v : null,
+        "view" => v is "offers" or "closed" ? v : null,
+        "lams" or "nores" or "buynow" or "inspected" => v == "1" ? v : null,
+        "make" or "model" => Cut(v.Trim(), 40),
+        "q" => Cut(Spaces().Replace(v, " ").Trim(), 80),
+        "ymin" or "ymax" or "min" or "max" or "km" or "hrs" or "ccmin" or "ccmax" or "berths" or "sale" => Digits().IsMatch(v) ? v : null,
+        "lenmin" or "lenmax" => Length().IsMatch(v) ? v : null,
+        _ => null,
+    };
+
+    private static string? Cut(string v, int max) => v.Length == 0 ? null : v.Length > max ? v[..max] : v;
+
+    /// <summary>Only known filters with sane values ("featured", the default order, is left out).</summary>
+    public static SortedDictionary<string, string> Clean(IEnumerable<KeyValuePair<string, string?>> input)
+    {
+        var given = input.Where((kv) => !string.IsNullOrEmpty(kv.Value)).GroupBy((kv) => kv.Key).ToDictionary((g) => g.Key, (g) => g.First().Value!);
+        var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in Lists.FilterKeys)
+            if (given.TryGetValue(key, out var raw) && Check(key, raw) is { } v) output[key] = v;
+        // older links: ?body=Tipper still works
+        if (!output.ContainsKey("q") && given.TryGetValue("body", out var body)) output["q"] = body.Length > 40 ? body[..40] : body;
+        if (output.TryGetValue("sort", out var s) && s == "featured") output.Remove("sort");
+        return output;
+    }
+}

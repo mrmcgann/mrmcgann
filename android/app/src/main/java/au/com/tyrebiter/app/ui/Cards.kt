@@ -1,0 +1,140 @@
+package au.com.tyrebiter.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.CardLot
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Words
+import coil3.compose.AsyncImage
+
+/** The listing's photo, or its silhouette on its backdrop colour while it has none. */
+@Composable
+fun Stage(lot: CardLot, shared: Shared, modifier: Modifier = Modifier, artWidth: Float = 0.78f) {
+    Box(modifier.background(backdrop(lot.backdrop)), contentAlignment = Alignment.BottomCenter) {
+        if (lot.coverUrl != null) {
+            AsyncImage(model = lot.coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(artWidth).padding(bottom = 14.dp))
+        }
+    }
+}
+
+/** A listing in a list: photo with the time left, then where, what, and the price (the website's market card). */
+@Composable
+fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val live = lot.status == "live"
+    val featured = live && lot.featured
+    val highlighted = live && lot.highlighted
+    val price = lot.shownPrice
+    Column(
+        modifier
+            .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
+            .clickable(role = Role.Button) { onOpen(lot.id) }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${lot.title}, ${lot.priceLabel.lowercase()} ${Words.money(price)}" + (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
+            },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box {
+            Stage(lot, shared, Modifier.fillMaxWidth().height(if (compact) 170.dp else 220.dp).clip(RoundedCornerShape(Shape.card)))
+            if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (featured) Tag(shared.words.featured, C.ink, ink = Color.White) else Box(Modifier)
+                lot.reserveLabel?.let { Tag(it, if (it == "No reserve") C.lime else C.mint) }
+            }
+        }
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (lot.place.isNotEmpty()) Text(lot.place.uppercase(), style = T.eyebrow)
+            Text(lot.title, style = T.title.copy(fontSize = if (compact) 17.sp else 19.sp, lineHeight = if (compact) 21.sp else 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (live && lot.cardSubtitle && !lot.subtitle.isNullOrBlank()) {
+                Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            PriceRow(lot.priceLabel, Words.money(price))
+            lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
+        }
+    }
+}
+
+@Composable
+private fun PriceRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = T.small)
+        Text(value, style = T.price)
+    }
+}
+
+/** The time left on a white chip, urgent orange in the last hour. */
+@Composable
+fun TimeChip(lot: CardLot, modifier: Modifier = Modifier) {
+    val left = rememberCountdown(lot.endsAt)
+    val now = LocalNow.current
+    val urgent = Words.instant(lot.endsAt)?.let { java.time.Duration.between(now(), it).toMinutes() < 60 } ?: false
+    Row(
+        modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Glyph(Ico.Clock, size = 14.dp, color = if (urgent) C.urgent else C.ink)
+        Text(left, style = T.label.copy(fontSize = 12.sp, lineHeight = 15.sp, color = if (urgent) C.urgent else C.ink))
+    }
+}
+
+/** A small card for the rows on Discover (featured, just listed, similar). */
+@Composable
+fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boolean = false) {
+    val bid = lot.bidCount > 0
+    val buyNowOnly = lot.buyNowPrice != null && !bid
+    Column(
+        Modifier.width(220.dp).clickable(role = Role.Button) { onOpen(lot.id) }
+            .semantics(mergeDescendants = true) { contentDescription = "${lot.title}, ${if (bid) "current bid" else "starting price"} ${Words.money(lot.shownPrice)}" },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.padding(bottom = 6.dp)) {
+            Stage(lot, shared, Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(22.dp)), artWidth = 0.8f)
+            if (featured) Tag(shared.words.featured, C.ink, Modifier.padding(10.dp), ink = Color.White)
+        }
+        Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(Words.money(if (buyNowOnly) lot.buyNowPrice else lot.shownPrice), style = T.price)
+        val what = if (buyNowOnly) "Buy Now" else if (bid) "${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}" else "Starting price"
+        Text("$what · ${lot.suburb ?: lot.state ?: ""}", style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A category on Discover: its colour, its silhouette, what's live in it. */
+@Composable
+fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, onOpen: () -> Unit) {
+    val ink = onBackdrop(backdropKey)
+    Column(
+        Modifier.width(136.dp).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
+            .clickable(role = Role.Button, onClick = onOpen)
+            .semantics(mergeDescendants = true) { contentDescription = "$label, ${live ?: 0} live" }.padding(12.dp),
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        CarArt(silhouette, Modifier.fillMaxWidth().padding(horizontal = 2.dp).weight(1f))
+        Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1)
+        Text(if (live == null) " " else "${Words.count(live)} live", style = T.small.copy(fontSize = 12.sp, lineHeight = 15.sp, color = ink.copy(alpha = 0.75f)))
+    }
+}

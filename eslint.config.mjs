@@ -20,6 +20,11 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       "mobile/**", // the app has its own setup (npx expo lint)
+      "web/**", // the Angular website has its own (ng lint, ng test)
+      "api/**",
+      "android/**",
+      "ios/**",
+      "infra/**",
     ],
   },
 ];

@@ -1,0 +1,117 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Tyrebiter.Api.Tests;
+
+/// <summary>What anyone can read: the same answers the first website's API gave, from the same database rules.</summary>
+[Collection("api")]
+public sealed class PublicApiTests(ApiFactory api)
+{
+    private async Task<JsonObject> GetAsync(string path, HttpStatusCode expect = HttpStatusCode.OK)
+    {
+        var res = await api.CreateClient().GetAsync(new Uri(path, UriKind.Relative));
+        Assert.Equal(expect, res.StatusCode);
+        return JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
+    }
+
+    [Fact]
+    public async Task Health()
+    {
+        var res = await api.CreateClient().GetAsync(new Uri("/healthz", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task HomeHasEveryRowAndTheCounts()
+    {
+        var home = await GetAsync("/api/home");
+        foreach (var key in new[] { "ending", "featured", "fresh", "promoted", "cats", "cheap", "total", "live" }) Assert.True(home.ContainsKey(key), key);
+        var ending = home["ending"]!.AsArray();
+        Assert.NotEmpty(ending);
+        Assert.All(ending, (l) => Assert.Equal("live", (string?)l!["status"]));
+        var ends = ending.Select((l) => DateTimeOffset.Parse((string)l!["ends_at"]!, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(ends.Order().ToList(), ends);
+        Assert.True((int)home["total"]! >= ending.Count);
+        Assert.True(ending.All((l) => l!.AsObject().ContainsKey("cover_url")));
+    }
+
+    [Fact]
+    public async Task PublicReadsSayHowLongTheEdgeMayKeepThem()
+    {
+        var res = await api.CreateClient().GetAsync(new Uri("/api/home", UriKind.Relative));
+        Assert.Contains("s-maxage=15", res.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        Assert.Contains("max-age=15", string.Join(",", res.Headers.GetValues("Surrogate-Control")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SearchKeepsToTheCategoryAndCountsIt()
+    {
+        var cats = (await GetAsync("/api/home"))["cats"]!.AsObject();
+        var cat = cats.First((kv) => (int)kv.Value! > 0).Key;
+        var found = await GetAsync($"/api/lots/search?cat={cat}");
+        var lots = found["lots"]!.AsArray();
+        Assert.NotEmpty(lots);
+        Assert.All(lots, (l) => Assert.Equal(cat, (string?)l!["category"]));
+        Assert.Equal(cat, (string?)found["filters"]!["cat"]);
+        Assert.Equal((int)cats[cat]!, lots.Count);
+        Assert.False((bool)found["hasMore"]!);
+    }
+
+    [Fact]
+    public async Task SearchDropsFiltersThatMakeNoSense()
+    {
+        var found = await GetAsync("/api/lots/search?state=XX&min=abc&sort=featured&make=Toyota&drive=4wd&evil=1");
+        var filters = found["filters"]!.AsObject();
+        Assert.Equal(["drive", "make"], filters.Select((kv) => kv.Key).Order());
+        Assert.Equal("4WD", (string?)filters["drive"]);
+    }
+
+    [Fact]
+    public async Task AListingAndItsLivePrice()
+    {
+        var id = (long)(await GetAsync("/api/home"))["ending"]![0]!["id"]!;
+        var bundle = await GetAsync($"/api/lots/{id}");
+        foreach (var key in new[] { "lot", "photos", "questions", "corrections", "watchers", "similar", "seller", "history", "fees" }) Assert.True(bundle.ContainsKey(key), key);
+        Assert.Equal(id, (long)bundle["lot"]!["id"]!);
+        Assert.All(bundle["photos"]!.AsArray(), (p) => Assert.False(string.IsNullOrEmpty((string?)p!["url"])));
+        var live = await GetAsync($"/api/lots/{id}/live");
+        Assert.Equal(id, (long)live["id"]!);
+        Assert.True(live.ContainsKey("server_time"));
+        Assert.False(live.ContainsKey("reserve_price"));
+    }
+
+    [Fact]
+    public async Task DraftsAndUnknownListingsAreNotFound()
+    {
+        var draft = await api.Database.RunAsync("""
+            insert into lots (id, status, title, category, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method)
+            values (nextval('lot_number_seq'), 'draft', 'A draft nobody should see', 'cars', 'car', 'Mazda', '3', 'QLD', 'Brisbane', '4000', 500, now() + interval '7 days', 'auction')
+            returning id
+            """);
+        await GetAsync($"/api/lots/{draft}", HttpStatusCode.NotFound);
+        await GetAsync("/api/lots/987654321", HttpStatusCode.NotFound);
+        await GetAsync($"/api/lots/{draft}/live", HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task PhotosStoredByPathGetThePublicAddress()
+    {
+        var id = (long)(await GetAsync("/api/home"))["ending"]![0]!["id"]!;
+        await api.Database.RunAsync("insert into lot_photos (lot_id, path, sort) values ($1, 'test/photo.jpg', 99)", id);
+        var photos = (await GetAsync($"/api/lots/{id}?fresh=1"))["photos"]!.AsArray();
+        Assert.Contains(photos, (p) => (string?)p!["url"] == "https://photos.example/storage/lot-photos/test/photo.jpg");
+    }
+
+    [Fact]
+    public void FiltersMatchTheSharedLists() => Assert.Contains("ending", Search.SearchFilters.Keys);
+
+    [Fact]
+    public async Task JsonIsTheDatabasesOwn()
+    {
+        var res = await api.CreateClient().GetAsync(new Uri("/api/home", UriKind.Relative));
+        Assert.Equal("application/json", res.Content.Headers.ContentType!.MediaType);
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Array, doc.RootElement.GetProperty("ending").ValueKind);
+    }
+}

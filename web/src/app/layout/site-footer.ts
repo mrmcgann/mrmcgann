@@ -1,0 +1,45 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CAT, type CategoryKey } from '@/lib/vehicles';
+import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { Site } from '../core/site';
+import { routeOf } from '../shared/links';
+
+type Col = { title: string; links: [string, string][] };
+
+/** The footer: buying, selling, My Tyrebiter and help, then every category for sale, the company and how to reach us. */
+@Component({
+  selector: 'tb-site-footer',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <footer>
+      <div class="wrap">
+        <div class="fcols" data-testid="footer-market">
+          @for (c of cols; track c.title) {
+            <div><b>{{ c.title }}</b>@for (l of c.links; track l[1]) { <a [routerLink]="routeOf(l[1]).path" [queryParams]="routeOf(l[1]).query" [fragment]="routeOf(l[1]).fragment">{{ l[0] }}</a> }</div>
+          }
+        </div>
+        <nav class="fbrowse" aria-label="Browse by category">
+          @for (c of cats; track c.key) { <a [routerLink]="['/for-sale', c.key]">{{ c.label }} for sale</a> }
+        </nav>
+        <div class="fbot">
+          <span>Copyright © {{ year }} {{ site.config.legalName }}.@if (site.config.abn) { ABN {{ site.config.abn }}.} Times shown in your local time zone.</span>
+          <span>@if (site.config.phone) {<span>{{ site.config.phone }} · </span>}{{ site.config.email }}</span>
+        </div>
+      </div>
+    </footer>
+  `,
+})
+export class SiteFooter {
+  readonly site = inject(Site);
+  readonly year = new Date().getFullYear();
+  readonly routeOf = routeOf;
+  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  readonly cols: Col[] = [
+    { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Stores', '/stores'], ['Watchlist', '/watchlist']] },
+    { title: 'Sell', links: [['List an item', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard']] },
+    { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Join free', '/join']] },
+    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy']] },
+  ];
+}

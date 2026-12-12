@@ -1,0 +1,26 @@
+using System.Security.Claims;
+using Npgsql;
+using Tyrebiter.Api.Data;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>The signed-in member behind a request, from their token.</summary>
+public static class Members
+{
+    public static Caller? Member(this HttpContext ctx)
+    {
+        var user = ctx.User;
+        if (user.Identity?.IsAuthenticated != true) return null;
+        return Guid.TryParse(user.FindFirstValue("sub"), out var id)
+            ? Caller.Member(id, user.FindFirstValue("aal") ?? "aal1", user.FindFirstValue("email"))
+            : null;
+    }
+
+    public static IResult SignInFirst(string message = "Sign in first.") => Results.Json(new { error = message }, statusCode: 401);
+
+    public static IResult Fail(string message, int status = 400) => Results.Json(new { error = message }, statusCode: status);
+
+    /// <summary>A database refusal (raise exception 'some_code') in words; anything else is a plain "try again".</summary>
+    public static string Words(PostgresException e, IReadOnlyDictionary<string, string> words) =>
+        words.FirstOrDefault((w) => e.MessageText.Contains(w.Key, StringComparison.Ordinal)).Value ?? "That didn't work. Try again.";
+}

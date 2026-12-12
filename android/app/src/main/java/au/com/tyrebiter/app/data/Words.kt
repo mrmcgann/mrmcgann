@@ -1,0 +1,94 @@
+package au.com.tyrebiter.app.data
+
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** The same words and numbers as the website (src/lib/format.ts): "$20,000", "6d 01h 13m". */
+object Words {
+    /** Whole dollars, the Australian way: $20,000. */
+    fun money(n: Double?): String = if (n == null) "–" else "$" + String.format(Locale.forLanguageTag("en-AU"), "%,d", Math.round(n))
+
+    /** Time left, as the website's countdown(): "6d 01h 13m", "3h 05m 09s", "9m 04s", or "Ended". */
+    fun countdown(left: Duration): String {
+        if (left.isNegative || left.isZero) return "Ended"
+        val s = left.seconds
+        val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        fun pad(v: Long) = v.toString().padStart(2, '0')
+        return when {
+            d > 0 -> "${d}d ${pad(h)}h ${pad(m)}m"
+            h > 0 -> "${h}h ${pad(m)}m ${pad(sec)}s"
+            else -> "${m}m ${pad(sec)}s"
+        }
+    }
+
+    fun countdown(endsAt: String?, now: Instant = Instant.now()): String =
+        instant(endsAt)?.let { countdown(Duration.between(now, it)) } ?: "–"
+
+    /** The API's timestamps ("2026-12-16T18:00:00+10:00") as an instant; null when missing or unreadable. */
+    fun instant(iso: String?): Instant? = try {
+        if (iso.isNullOrBlank()) null else OffsetDateTime.parse(iso.replace(' ', 'T')).toInstant()
+    } catch (_: Exception) {
+        null
+    }
+
+    private val AU = Locale.forLanguageTag("en-AU")
+
+    /** When a listing closes, on its own state's clock, as the website's closeLabel(): "Wednesday 16 December at 6pm Melbourne time". */
+    fun closeLabel(endsAt: String?, zone: au.com.tyrebiter.app.data.Zone): String {
+        val at = instant(endsAt) ?: return "–"
+        val local = at.atZone(ZoneId.of(zone.tz))
+        val day = DateTimeFormatter.ofPattern("EEEE d MMMM", AU).format(local)
+        val hour = local.hour % 12
+        val time = "${if (hour == 0) 12 else hour}${if (local.minute == 0) "" else ":" + local.minute.toString().padStart(2, '0')}${if (local.hour < 12) "am" else "pm"}"
+        return "$day at $time ${zone.name} time"
+    }
+
+    /** The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet". */
+    fun feedbackLine(s: au.com.tyrebiter.app.data.FeedbackSummary?): String = when {
+        s == null || s.total == 0 -> "No feedback yet"
+        else -> "${s.percent?.let { "${if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()}% positive" } ?: "No positive or negative feedback"} · ${s.total} feedback"
+    }
+
+    /** "Member since December 2026" (Brisbane time), as the website's sinceLine(). */
+    fun sinceLine(iso: String?): String = instant(iso)?.let {
+        "Member since " + DateTimeFormatter.ofPattern("MMMM yyyy", AU).format(it.atZone(ZoneId.of("Australia/Brisbane")))
+    } ?: ""
+
+    /** A number the way the website's JavaScript writes it in a sentence: 4.2, 5 (never 5.0). */
+    fun plain(n: Double): String = if (n % 1.0 == 0.0) n.toLong().toString() else n.toString()
+
+    /** What a listing is in a line, as the website's specLine() (src/lib/vehicles.ts): "142,000 km · Automatic · Diesel". */
+    fun specLine(lot: au.com.tyrebiter.app.data.CardLot, shared: au.com.tyrebiter.app.data.Shared): String {
+        val n = { v: Long -> String.format(AU, "%,d", v) }
+        val kind = shared.kindLabel(lot.category, lot.kind)
+        val parts: List<String?> = when (lot.category) {
+            "motorbikes" -> listOf(lot.odometer?.let { "${n(it)} km" }, lot.engineCc?.takeIf { it > 0 }?.let { "${n(it.toLong())} cc" }, if (lot.lams == true) "LAMS" else null)
+            "caravans" -> listOf(kind, lot.berths?.takeIf { it > 0 }?.let { "Sleeps $it" }, lot.lengthM?.takeIf { it > 0 }?.let { "${plain(it)} m" })
+            "boats" -> listOf(kind, lot.lengthM?.takeIf { it > 0 }?.let { "${plain(it)} m" }, lot.hours?.let { "${n(it)} hrs" })
+            "machinery" -> listOf(kind, lot.hours?.let { "${n(it)} hrs" }, lot.fuel)
+            "trailers" -> listOf(kind, lot.gvmKg?.takeIf { it > 0 }?.let { "ATM ${n(it.toLong())} kg" }, lot.lengthM?.takeIf { it > 0 }?.let { "${plain(it)} m" })
+            else -> listOf(lot.odometer?.let { "${n(it)} km" }, lot.transmission, lot.fuel)
+        }
+        return parts.filterNot { it.isNullOrBlank() }.joinToString(" · ")
+    }
+
+    /** The card's line under the title, as the website's market card: parts by condition and kind, the rest by specLine. */
+    fun cardSpec(lot: au.com.tyrebiter.app.data.CardLot, shared: au.com.tyrebiter.app.data.Shared): String? {
+        val parts = if (shared.category(lot.category)?.parts == true) {
+            listOf(when (lot.condition) { "new" -> "New"; "used" -> "Used"; else -> null }, shared.kindLabel(lot.category, lot.kind))
+        } else {
+            listOf(specLine(lot, shared).ifBlank { listOfNotNull(lot.year?.toString(), lot.make).joinToString(" ") }, if (lot.registration == "unregistered") "Unregistered" else null)
+        }
+        return parts.filterNot { it.isNullOrBlank() }.joinToString(" · ").ifBlank { null }
+    }
+
+    /** "1,234" the Australian way. */
+    fun count(n: Int): String = String.format(AU, "%,d", n)
+
+    /** The kilometres on the clock: "142,000 km". */
+    fun km(n: Long?): String? = n?.let { String.format(AU, "%,d km", it) }
+}

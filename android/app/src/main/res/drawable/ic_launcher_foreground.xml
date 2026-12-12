@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo's ring of six colours (the website's LogoMark), sized for an adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M77.077,54.000A23.077,23.077 0 0,1 67.479,72.731"
+        android:strokeColor="#FFFF7A2F"
+        android:strokeWidth="11.538" />
+    <path
+        android:pathData="M65.538,73.985A23.077,23.077 0 0,1 44.518,75.039"
+        android:strokeColor="#FFFFC93C"
+        android:strokeWidth="11.538" />
+    <path
+        android:pathData="M42.462,73.985A23.077,23.077 0 0,1 31.039,56.308"
+        android:strokeColor="#FFB8E62E"
+        android:strokeWidth="11.538" />
+    <path
+        android:pathData="M30.923,54.000A23.077,23.077 0 0,1 40.521,35.269"
+        android:strokeColor="#FF33C4F2"
+        android:strokeWidth="11.538" />
+    <path
+        android:pathData="M42.462,34.015A23.077,23.077 0 0,1 63.482,32.961"
+        android:strokeColor="#FF7A42E0"
+        android:strokeWidth="11.538" />
+    <path
+        android:pathData="M65.538,34.015A23.077,23.077 0 0,1 76.961,51.692"
+        android:strokeColor="#FFFF4F79"
+        android:strokeWidth="11.538" />
+</vector>

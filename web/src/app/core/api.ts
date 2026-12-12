@@ -1,0 +1,79 @@
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import type { Fees, Lot } from '@/lib/types';
+import type { SearchFilters, Facets } from '@/lib/search';
+import type { SellerCard } from '@/lib/feedback';
+import { Site } from './site';
+
+/** A listing as the API sends it for a card: the listing and its cover photo's address. */
+export type CardLot = Lot & { cover_url?: string | null };
+
+export interface HomeData {
+  ending: CardLot[];
+  featured: CardLot | null;
+  fresh: CardLot[];
+  /** listings whose sellers paid for Premium (migration 47) */
+  promoted: CardLot[];
+  cats: Record<string, number>;
+  total: number;
+}
+
+export interface SearchResult {
+  lots: CardLot[];
+  hasMore: boolean;
+  page: number;
+  facets: Facets | null;
+  filters: SearchFilters;
+  parts: string[];
+  fees: Fees;
+}
+
+export interface LotPhoto { id: number; path: string; url: string; position: number; credit?: string | null; credit_url?: string | null }
+export interface LotQuestion { question: string; answer: string | null; answered_at?: string | null }
+export interface LotCorrection { label: string; before: string; after: string; created_at: string }
+
+/** Everything public about one listing (the same bundle the apps get). */
+export interface LotBundle {
+  lot: CardLot;
+  photos: LotPhoto[];
+  questions: LotQuestion[];
+  corrections: LotCorrection[];
+  watchers: number;
+  similar: CardLot[];
+  seller: SellerCard | null;
+  history: { amount: number; created_at: string; bidder_mask?: string; is_auto: boolean }[];
+  fees: Fees;
+}
+
+/**
+ * The edge secret, on the server only (Cloud Run's environment, from Secret Manager): the API refuses requests without
+ * it, so the server sends it when it calls the API directly. Never in the browser.
+ */
+export const EDGE_SECRET = new InjectionToken<string>('EDGE_SECRET');
+
+/**
+ * The Tyrebiter API, one contract for the website and both apps. The server calls the API directly (its own address);
+ * the browser calls the page's own origin, where Fastly sends /api to the API. Both use the same full address for each
+ * request, so what the server fetched is handed to the browser and not fetched twice (HTTP_TRANSFER_CACHE_ORIGIN_MAP
+ * maps the server's API address to the public one).
+ */
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+  private readonly site = inject(Site);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly headers = (() => {
+    const secret = inject(EDGE_SECRET, { optional: true });
+    return !this.browser && secret ? new HttpHeaders({ 'X-Edge-Secret': secret }) : undefined;
+  })();
+
+  url(path: string): string {
+    if (this.browser) return `${location.origin}${path}`;
+    return `${this.site.config.apiOrigin}${path}`;
+  }
+
+  home() { return this.http.get<HomeData>(this.url('/api/home'), { headers: this.headers }); }
+  search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
+  lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
+}

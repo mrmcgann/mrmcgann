@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (never committed) and fill in.
+project_id = "tyrebiter-prod"
+# region   = "australia-southeast1"
+# domain   = "tyrebiter.com.au"
+# fastly_shield = ""   # the Fastly POP nearest Sydney, from Fastly's list of shield locations

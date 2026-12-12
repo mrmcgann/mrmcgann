@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Meta, Title } from '@angular/platform-browser';
+import { catchError, of } from 'rxjs';
+import { CAT, type CategoryKey } from '@/lib/vehicles';
+import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { FEATURED_NOTE } from '@/lib/listingPlans';
+import { Api, type HomeData } from '../core/api';
+import { LotCard } from '../shared/lot-card';
+import { CarArt } from '../shared/car-art';
+import { SearchBox } from '../shared/search-box';
+import { count } from '../shared/links';
+
+/**
+ * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
+ * featured listings sellers paid for, what's closing soon and what's just listed, and selling.
+ */
+@Component({
+  selector: 'tb-home',
+  imports: [RouterLink, LotCard, CarArt, SearchBox],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap">
+      <div class="center hero mh-hero">
+        <h1 class="d1">Anything with tyres.<br />Bought and <span class="serif" style="color:var(--blue)">sold.</span></h1>
+        <p class="lede">Cars, trucks, bikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.</p>
+        <div style="width:min(780px,100%);margin-top:8px"><tb-search-box variant="hero" /></div>
+        <div class="ctas"><a class="more" routerLink="/sell/new">List an item ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a></div>
+      </div>
+    </div>
+
+    @let h = home();
+    <section class="wrap mh-cats" aria-labelledby="mh-cats-h" data-testid="home-categories">
+      <div class="mh-rowhead">
+        <h2 class="d3" id="mh-cats-h">Browse by category</h2>
+        <a class="more" routerLink="/auctions">All {{ count(h?.total) }} listings ›</a>
+      </div>
+      <ul class="mh-catlist">
+        @for (c of cats; track c.key) {
+          <li>
+            <a routerLink="/auctions" [queryParams]="{ cat: c.key }" [attr.data-testid]="'home-cat-' + c.key">
+              <span [class]="'stage bg-' + c.backdrop" aria-hidden="true"><tb-car-art [type]="c.silhouette" /></span>
+              <span class="mh-catname">{{ c.label }}</span>
+              <span class="mh-catcount">{{ count(h?.cats?.[c.key]) }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (h) {
+      @if (h.promoted.length) {
+        <section class="wrap mh-row" data-testid="home-featured">
+          <div class="mh-rowhead"><h2 class="d3">Featured</h2><a class="more" routerLink="/auctions">See everything ›</a></div>
+          <p class="muted" style="margin:-10px 0 18px;font-size:14px">{{ featuredNote }}</p>
+          <div class="grid">@for (l of h.promoted; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+        </section>
+      }
+      @if (h.ending.length) {
+        <section class="wrap mh-row" data-testid="home-ending">
+          <div class="mh-rowhead"><h2 class="d3">Closing soon</h2><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Everything closing soon ›</a></div>
+          <div class="grid">@for (l of h.ending.slice(0, 8); track l.id) { <tb-lot-card [lot]="l" /> }</div>
+        </section>
+      }
+      @if (h.fresh.length) {
+        <section class="wrap mh-row" data-testid="home-fresh">
+          <div class="mh-rowhead"><h2 class="d3">Just listed</h2><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'newest' }">Everything new ›</a></div>
+          <div class="grid">@for (l of h.fresh; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+        </section>
+      }
+    } @else if (failed()) {
+      <div class="wrap"><div class="notice bad">We couldn't load the listings just now. Refresh to try again.</div></div>
+    }
+
+    <section class="wrap">
+      <div class="mh-sell bg-sun" data-testid="home-sell">
+        <div class="copy">
+          <h2 class="d2">Sell it yourself.</h2>
+          <p class="lede" style="margin:0">List in a few minutes from your phone. Parts and stereos are free to list (a small success fee when they sell). Buyers pay you directly, and you choose how long it runs.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <a class="btn btn-dark" routerLink="/sell/new">List an item</a>
+            <a class="btn btn-soft" style="background:rgba(255,255,255,.7)" routerLink="/sell" fragment="fees">See the fees</a>
+          </div>
+        </div>
+        <div class="mh-sell-art" aria-hidden="true"><tb-car-art type="ute" /></div>
+      </div>
+    </section>
+  `,
+})
+export class HomePage {
+  readonly count = count;
+  readonly featuredNote = FEATURED_NOTE;
+  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  readonly failed = signal(false);
+  readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
+
+  constructor() {
+    inject(Title).setTitle('Tyrebiter · Buy and sell anything with tyres');
+    inject(Meta).updateTag({ name: 'description', content: 'Cars, trucks, motorbikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.' });
+  }
+}

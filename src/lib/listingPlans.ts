@@ -153,9 +153,10 @@ export function hourLabel(h: number): string {
   return `${((v + 11) % 12) + 1}${v < 12 ? "am" : "pm"}`;
 }
 
-const TZ: Record<string, string> = { QLD: "Australia/Brisbane", NSW: "Australia/Sydney", ACT: "Australia/Sydney", VIC: "Australia/Melbourne",
+/** Each state's clock (a listing closes on its own state's time) and the name we give it ("Perth time"). */
+export const TZ: Record<string, string> = { QLD: "Australia/Brisbane", NSW: "Australia/Sydney", ACT: "Australia/Sydney", VIC: "Australia/Melbourne",
   TAS: "Australia/Hobart", SA: "Australia/Adelaide", NT: "Australia/Darwin", WA: "Australia/Perth" };
-const ZONE: Record<string, string> = { QLD: "Brisbane", NSW: "Sydney", ACT: "Canberra", VIC: "Melbourne", TAS: "Hobart", SA: "Adelaide", NT: "Darwin", WA: "Perth" };
+export const ZONE: Record<string, string> = { QLD: "Brisbane", NSW: "Sydney", ACT: "Canberra", VIC: "Melbourne", TAS: "Hobart", SA: "Adelaide", NT: "Darwin", WA: "Perth" };
 const tzOf = (state: string | null | undefined) => TZ[String(state || "").toUpperCase()] || TZ.QLD;
 const zoneOf = (state: string | null | undefined) => ZONE[String(state || "").toUpperCase()] || ZONE.QLD;
 

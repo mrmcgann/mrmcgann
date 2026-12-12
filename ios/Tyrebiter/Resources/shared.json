@@ -1,0 +1,278 @@
+{
+  "categories": [
+    {
+      "key": "cars",
+      "label": "Cars",
+      "short": "Cars",
+      "backdrop": "tangerine",
+      "silhouette": "car",
+      "parts": false,
+      "kinds": {
+        "sedan": "Sedan",
+        "hatch": "Hatchback",
+        "wagon": "Wagon",
+        "suv": "SUV",
+        "coupe": "Coupe",
+        "convertible": "Convertible",
+        "people-mover": "People mover",
+        "ute": "Ute",
+        "van": "Van"
+      }
+    },
+    {
+      "key": "trucks",
+      "label": "Trucks",
+      "short": "Trucks",
+      "backdrop": "lime",
+      "silhouette": "truck",
+      "parts": false,
+      "kinds": {
+        "prime-mover": "Prime mover",
+        "tipper": "Tipper",
+        "curtainsider": "Curtainsider",
+        "tray": "Tray / tabletop",
+        "pantech": "Pantech",
+        "refrigerated": "Refrigerated",
+        "cab-chassis": "Cab chassis",
+        "tilt-tray": "Tilt tray",
+        "beavertail": "Beavertail",
+        "crane": "Crane truck",
+        "tanker": "Tanker",
+        "agitator": "Concrete agitator",
+        "hook-lift": "Hook lift / skip",
+        "waste": "Waste / compactor",
+        "vacuum": "Vacuum / sucker",
+        "service": "Service body",
+        "livestock": "Livestock",
+        "car-carrier": "Car carrier",
+        "light": "Light truck",
+        "rigid": "Rigid truck"
+      }
+    },
+    {
+      "key": "motorbikes",
+      "label": "Motorbikes",
+      "short": "Motorbikes",
+      "backdrop": "berry",
+      "silhouette": "bike",
+      "parts": false,
+      "kinds": {
+        "road": "Road",
+        "sport": "Sport",
+        "cruiser": "Cruiser",
+        "adventure": "Adventure",
+        "dirt": "Dirt & off-road",
+        "scooter": "Scooter",
+        "atv": "Quad / ATV",
+        "utv": "Side-by-side"
+      }
+    },
+    {
+      "key": "boats",
+      "label": "Boats & marine",
+      "short": "Boats",
+      "backdrop": "blueberry",
+      "silhouette": "boat",
+      "parts": false,
+      "kinds": {
+        "runabout": "Runabout",
+        "tinny": "Tinny",
+        "fishing": "Fishing boat",
+        "cabin": "Cabin cruiser",
+        "jet-ski": "Jet ski",
+        "yacht": "Yacht",
+        "pontoon": "Pontoon"
+      }
+    },
+    {
+      "key": "caravans",
+      "label": "Caravans & motorhomes",
+      "short": "Caravans",
+      "backdrop": "mint",
+      "silhouette": "caravan",
+      "parts": false,
+      "kinds": {
+        "caravan": "Caravan",
+        "pop-top": "Pop-top",
+        "camper": "Camper trailer",
+        "motorhome": "Motorhome",
+        "campervan": "Campervan",
+        "fifth-wheeler": "Fifth wheeler"
+      }
+    },
+    {
+      "key": "car-parts",
+      "label": "Car parts & accessories",
+      "short": "Car parts",
+      "backdrop": "lilac",
+      "silhouette": "part",
+      "parts": true,
+      "kinds": {
+        "wheels-tyres": "Wheels & tyres",
+        "engine": "Engine & drivetrain",
+        "exterior": "Body & exterior",
+        "lighting": "Lights",
+        "interior": "Interior",
+        "performance": "Performance",
+        "towing": "Towing & racks",
+        "accessories": "Accessories",
+        "tools": "Tools & car care",
+        "other": "Other parts"
+      }
+    },
+    {
+      "key": "trailers",
+      "label": "Trailers",
+      "short": "Trailers",
+      "backdrop": "coral",
+      "silhouette": "trailer",
+      "parts": false,
+      "kinds": {
+        "box": "Box trailer",
+        "car": "Car trailer",
+        "plant": "Plant trailer",
+        "tipping": "Tipping trailer",
+        "flat-top": "Flat top",
+        "semi": "Semi-trailer",
+        "horse": "Horse float",
+        "boat": "Boat trailer"
+      }
+    },
+    {
+      "key": "buses",
+      "label": "Buses",
+      "short": "Buses",
+      "backdrop": "sun",
+      "silhouette": "bus",
+      "parts": false,
+      "kinds": {
+        "minibus": "Minibus",
+        "bus": "Bus",
+        "coach": "Coach"
+      }
+    },
+    {
+      "key": "specialist-cars",
+      "label": "Specialist cars",
+      "short": "Specialist cars",
+      "backdrop": "tangerine",
+      "silhouette": "classic",
+      "parts": false,
+      "kinds": {
+        "classic": "Classic",
+        "muscle": "Muscle & performance",
+        "hot-rod": "Hot rods & customs",
+        "race": "Race & rally",
+        "kit": "Kit & replica",
+        "vintage": "Vintage"
+      }
+    },
+    {
+      "key": "wrecked-cars",
+      "label": "Wrecked cars",
+      "short": "Wrecked cars",
+      "backdrop": "coral",
+      "silhouette": "wreck",
+      "parts": false,
+      "kinds": {
+        "repairable": "Repairable",
+        "parts": "For parts",
+        "statutory": "Statutory write-off"
+      }
+    },
+    {
+      "key": "car-stereos",
+      "label": "Car stereos",
+      "short": "Car stereos",
+      "backdrop": "grape",
+      "silhouette": "stereo",
+      "parts": true,
+      "kinds": {
+        "head-unit": "Head units",
+        "speakers": "Speakers",
+        "amplifiers": "Amplifiers",
+        "subwoofers": "Subwoofers",
+        "navigation": "GPS & navigation",
+        "other": "Other"
+      }
+    },
+    {
+      "key": "horse-floats",
+      "label": "Horse floats",
+      "short": "Horse floats",
+      "backdrop": "mint",
+      "silhouette": "float",
+      "parts": false,
+      "kinds": {
+        "one-horse": "1 horse",
+        "two-horse": "2 horse",
+        "three-plus": "3 horse or more",
+        "gooseneck": "Gooseneck",
+        "horse-truck": "Horse truck"
+      }
+    },
+    {
+      "key": "aircraft",
+      "label": "Aircraft",
+      "short": "Aircraft",
+      "backdrop": "sky",
+      "silhouette": "plane",
+      "parts": false,
+      "kinds": {
+        "aeroplane": "Aeroplanes",
+        "helicopter": "Helicopters",
+        "glider": "Gliders",
+        "microlight": "Microlights & gyrocopters"
+      }
+    }
+  ],
+  "zones": {
+    "QLD": {
+      "tz": "Australia/Brisbane",
+      "name": "Brisbane"
+    },
+    "NSW": {
+      "tz": "Australia/Sydney",
+      "name": "Sydney"
+    },
+    "ACT": {
+      "tz": "Australia/Sydney",
+      "name": "Canberra"
+    },
+    "VIC": {
+      "tz": "Australia/Melbourne",
+      "name": "Melbourne"
+    },
+    "TAS": {
+      "tz": "Australia/Hobart",
+      "name": "Hobart"
+    },
+    "SA": {
+      "tz": "Australia/Adelaide",
+      "name": "Adelaide"
+    },
+    "NT": {
+      "tz": "Australia/Darwin",
+      "name": "Darwin"
+    },
+    "WA": {
+      "tz": "Australia/Perth",
+      "name": "Perth"
+    }
+  },
+  "words": {
+    "pickup": {
+      "allowed": "Pick-up available",
+      "must": "Buyer must pick up",
+      "none": "No pick-ups"
+    },
+    "pay": {
+      "bank": "Bank transfer",
+      "payid": "PayID",
+      "cash": "Cash on pick-up",
+      "other": "Other (say how)"
+    },
+    "authFree": "Browsing, your watchlist and saved searches need only a free account.",
+    "featured": "Featured"
+  }
+}

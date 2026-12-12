@@ -1,0 +1,220 @@
+# The API (C#/.NET) and the website (Angular, rendered on the server), each on Cloud Run: at least two instances
+# always warm, spread across the region's zones, growing with the traffic. CI deploys new images; Terraform keeps the
+# rest (scaling, secrets, network) and never rolls an image back.
+resource "google_service_account" "api" {
+  account_id   = "tyrebiter-api"
+  display_name = "Tyrebiter API"
+}
+
+resource "google_service_account" "web" {
+  account_id   = "tyrebiter-web"
+  display_name = "Tyrebiter website"
+}
+
+resource "google_project_iam_member" "api" {
+  for_each = toset(["roles/alloydb.client", "roles/pubsub.publisher", "roles/cloudtrace.agent", "roles/monitoring.metricWriter"])
+  project  = var.project_id
+  role     = each.value
+  member   = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_storage_bucket_iam_member" "api" {
+  for_each = { media = google_storage_bucket.media.name, private = google_storage_bucket.private.name }
+  bucket   = each.value
+  role     = "roles/storage.objectAdmin"
+  member   = "serviceAccount:${google_service_account.api.email}"
+}
+
+resource "google_cloud_run_v2_service" "api" {
+  name                = "api"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = true
+
+  template {
+    service_account                  = google_service_account.api.email
+    max_instance_request_concurrency = 80
+    timeout                          = "30s"
+
+    scaling {
+      min_instance_count = var.api_min_instances
+      max_instance_count = var.api_max_instances
+    }
+
+    vpc_access {
+      egress = "PRIVATE_RANGES_ONLY"
+      network_interfaces {
+        network    = google_compute_network.main.id
+        subnetwork = google_compute_subnetwork.run.id
+      }
+    }
+
+    containers {
+      image = var.api_image
+
+      ports {
+        container_port = 8080
+      }
+
+      resources {
+        limits = {
+          cpu    = "2"
+          memory = "2Gi"
+        }
+        startup_cpu_boost = true
+      }
+
+      env {
+        name  = "Site__SiteUrl"
+        value = "https://${var.domain}"
+      }
+      env {
+        name  = "Site__PhotoBase"
+        value = "https://${var.domain}/media"
+      }
+      env {
+        name  = "Site__VideoBase"
+        value = "https://${var.domain}/media"
+      }
+      env {
+        name = "ConnectionStrings__Database"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["database-url"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "Auth__JwtSecret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["jwt-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      # requests without it (anything that didn't come through Fastly) are refused
+      env {
+        name = "Edge__Secret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["edge-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+
+      startup_probe {
+        http_get {
+          path = "/healthz"
+        }
+        period_seconds    = 2
+        failure_threshold = 30
+      }
+
+      liveness_probe {
+        http_get {
+          path = "/healthz"
+        }
+        period_seconds = 15
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image, client, client_version]
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret]
+}
+
+resource "google_cloud_run_v2_service" "web" {
+  name                = "web"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = true
+
+  template {
+    service_account                  = google_service_account.web.email
+    max_instance_request_concurrency = 80
+    timeout                          = "30s"
+
+    scaling {
+      min_instance_count = var.web_min_instances
+      max_instance_count = var.web_max_instances
+    }
+
+    containers {
+      image = var.web_image
+
+      ports {
+        container_port = 8080
+      }
+
+      resources {
+        limits = {
+          cpu    = "2"
+          memory = "1Gi"
+        }
+        startup_cpu_boost = true
+      }
+
+      # the website renders pages from the API directly (not back through Fastly)
+      env {
+        name  = "API_ORIGIN"
+        value = google_cloud_run_v2_service.api.uri
+      }
+      env {
+        name  = "PUBLIC_ORIGIN"
+        value = "https://${var.domain}"
+      }
+      env {
+        name  = "PHOTO_BASE"
+        value = "https://${var.domain}/media"
+      }
+      env {
+        name  = "NG_ALLOWED_HOSTS"
+        value = "${var.domain},www.${var.domain}"
+      }
+      env {
+        name  = "NG_TRUST_PROXY_HEADERS"
+        value = "x-forwarded-host,x-forwarded-proto"
+      }
+      # refuses requests that didn't come through Fastly, and is sent on the website's own calls to the API
+      env {
+        name = "EDGE_SECRET"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["edge-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+
+      startup_probe {
+        http_get {
+          path = "/healthz"
+        }
+        period_seconds    = 2
+        failure_threshold = 30
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image, client, client_version]
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.web, google_secret_manager_secret_version.edge_secret]
+}
+
+# Fastly reaches both over the internet, so they take requests from anyone; the edge secret (secrets.tf) is how
+# they tell Fastly's requests from the rest.
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  for_each = { api = google_cloud_run_v2_service.api.name, web = google_cloud_run_v2_service.web.name }
+  name     = each.value
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}

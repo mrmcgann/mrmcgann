@@ -12,12 +12,13 @@ import { useSession } from "~/lib/session";
 import type { AppLot, HomeData } from "~/lib/types";
 import { Button, Empty, Loading, Notice, Screen, T } from "./kit";
 import { CarArt, Icon, LogoMark } from "./art";
+import { DISCOVER_ORDER } from "@/lib/marketplace";
 import { LotCard, shownPrice } from "./LotCard";
 import { useWatch } from "./useWatch";
 import { C, F, backdrop, darkBackdrop } from "./theme";
 
 // The Discover tab's category row, the most searched first (the Categories screen lists all 13 in Trade Me's order).
-export const DISCOVER_ORDER = ["cars", "trucks", "motorbikes", "boats", "caravans", "car-parts", "trailers", "buses", "specialist-cars", "wrecked-cars", "car-stereos", "horse-floats", "aircraft"];
+export { DISCOVER_ORDER };
 const TRY: [string, string][] = [["HiLux under 30k", "q=hilux+under+30k"], ["LAMS bikes", "cat=motorbikes&lams=1"], ["Tinnies", "cat=boats&q=tinny"],
   ["Caravans that sleep 4", "cat=caravans&berths=4"], ["Bull bars", "cat=car-parts&q=bull+bar"], ["No reserve", "nores=1"], ["Closing today", "ending=today"]];
 

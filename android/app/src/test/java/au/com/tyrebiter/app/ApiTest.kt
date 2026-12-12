@@ -1,0 +1,65 @@
+package au.com.tyrebiter.app
+
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TyrebiterApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** The app reads the API's own answers (saved in tests/fixtures/api, shared with the iPhone app) and the shared lists. */
+class ApiTest {
+    private fun resource(name: String) = File("../../tests/fixtures/api/$name").readText()
+
+    @Test fun readsHome() {
+        val home = TyrebiterApi.parseHome(resource("home.json"))
+        assertEquals(2, home.ending.size)
+        assertTrue(home.cats.getValue("cars") > 0)
+        val lot = home.ending.first()
+        assertTrue(lot.id > 0)
+        assertTrue(lot.title.isNotBlank())
+        assertEquals("live", lot.status)
+        assertNotNull(lot.endsAt)
+    }
+
+    @Test fun readsAListing() {
+        val listing = TyrebiterApi.parseListing(resource("lot.json"))
+        val lot = listing.bundle.lot
+        assertEquals("2018 Toyota HiLux SR5 dual cab", lot.title)
+        assertEquals(2, listing.bundle.photos.size)
+        assertTrue(listing.bundle.photos.all { it.url != null })
+        assertEquals("rory_qld", listing.bundle.seller?.name)
+        assertEquals(listOf("bank", "payid", "cash"), listing.facts.payMethods)
+        assertEquals("allowed", listing.facts.pickup)
+        assertTrue(listing.facts.take!!.startsWith("One owner"))
+    }
+
+    @Test fun cardWords() {
+        val lot = TyrebiterApi.parseListing(resource("lot.json")).bundle.lot
+        assertEquals(if (lot.bidCount == 0) "Starting price" else "Current bid · ${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}", lot.priceLabel)
+        val sold = lot.copy(status = "sold", soldPrice = 31000.0)
+        assertEquals("Sold for", sold.priceLabel)
+        assertEquals(31000.0, sold.shownPrice!!, 0.0)
+        assertNull(sold.reserveLabel)
+        assertNull(sold.buyNow)
+        assertEquals("No reserve", lot.copy(status = "live", hasReserve = false).reserveLabel)
+        assertEquals("Reserve met", lot.copy(status = "live", hasReserve = true, reserveMet = true).reserveLabel)
+        assertNull(lot.copy(status = "live", hasReserve = true, reserveMet = false).reserveLabel)
+        assertEquals(9000.0, lot.copy(status = "live", currentBid = 5000.0, buyNowPrice = 9000.0).buyNow!!, 0.0)
+        assertNull(lot.copy(status = "live", currentBid = 9500.0, buyNowPrice = 9000.0).buyNow)
+    }
+
+    @Test fun sharedLists() {
+        val shared = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText())
+        // the 13 categories of Trade Me Motors, cars first
+        assertEquals(13, shared.categories.size)
+        assertEquals("cars", shared.categories.first().key)
+        assertEquals("Perth", shared.zone("wa").name)
+        assertEquals("Brisbane", shared.zone(null).name)
+        assertEquals("PayID", shared.words.pay["payid"])
+        assertFalse(shared.words.authFree.isBlank())
+    }
+}

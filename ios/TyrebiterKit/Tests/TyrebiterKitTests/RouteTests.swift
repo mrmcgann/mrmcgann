@@ -1,0 +1,25 @@
+import Foundation
+import Testing
+@testable import TyrebiterKit
+
+struct RouteTests {
+    /// Every screen can be saved and restored (the app put away and brought back).
+    @Test func routesRoundTrip() throws {
+        let routes: [Route] = [.discover, .categories, .search, .notifications, .watchlists, .account, .listing(id: 10716),
+                               .results(query: "cat=cars&sort=ending", title: "Cars")]
+        let data = try JSONEncoder().encode(routes)
+        #expect(try JSONDecoder().decode([Route].self, from: data) == routes)
+    }
+
+    @Test func links() {
+        #expect(Route.fromLink("/lot/10716") == .listing(id: 10716))
+        #expect(Route.fromLink("/lot/10716/") == .listing(id: 10716))
+        #expect(Route.fromLink("/lot/10716/photos") == nil)
+        #expect(Route.fromLink("/auctions") == nil)
+        #expect(Route.fromLink(nil) == nil)
+    }
+
+    @Test func tabs() {
+        #expect(AppTab.allCases.map(\.title) == ["Discover", "Notifications", "Watchlists", "My Tyrebiter"])
+    }
+}

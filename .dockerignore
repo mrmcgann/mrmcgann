@@ -1,0 +1,16 @@
+# The website's image is built from the root (it imports src/lib): send Docker only what it needs.
+**/node_modules
+**/.next
+**/dist
+**/bin
+**/obj
+.git
+mobile
+android
+ios
+infra
+supabase
+tests
+docs
+api
+public

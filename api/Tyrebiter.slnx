@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tyrebiter.Api/Tyrebiter.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tyrebiter.Api.Tests/Tyrebiter.Api.Tests.csproj" />
+  </Folder>
+</Solution>

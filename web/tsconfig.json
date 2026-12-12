@@ -1,0 +1,46 @@
+/* Angular, set up the Tyrebiter way: the shared rules and words in ../src/lib are imported as @/lib/* (pure TypeScript,
+   also used by the old website while it's replaced). */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/lib/*": [
+        "../src/lib/*"
+      ],
+      "@/content/*": [
+        "../src/content/*"
+      ],
+      "~/*": [
+        "./src/app/*"
+      ]
+    },
+    "rewriteRelativeImportExtensions": true
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
+}
