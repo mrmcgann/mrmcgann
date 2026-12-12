@@ -59,6 +59,26 @@ public sealed class PublicApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task TheAppsSettingsAreTheMarketplaces()
+    {
+        var res = await api.CreateClient().GetAsync(new Uri("/api/app/config", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("public, max-age=60, s-maxage=300, stale-while-revalidate=600", res.Headers.CacheControl!.ToString());
+        var config = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
+        Assert.True((bool)config["marketplace"]!);
+        Assert.Equal("own", (string?)config["auctionFormat"]);
+        Assert.False((bool)config["liveOnly"]!);
+        Assert.Equal(13, config["sell"]!["categories"]!.AsArray().Count);
+        Assert.Equal(8, config["sell"]!["states"]!.AsArray().Count);
+        Assert.Equal("direct", (string?)config["fees"]!["pay_mode"]);
+        Assert.Equal(10, (int)config["balance"]!["minTopup"]!);
+        Assert.Equal(49, (int)config["prices"]!["packages"]!["basic"]![2]!);
+        // card payments and SMS checks aren't set up in the tests
+        Assert.False((bool)config["stripe"]!);
+        Assert.False((bool)config["sms"]!);
+    }
+
+    [Fact]
     public async Task SearchDropsFiltersThatMakeNoSense()
     {
         var found = await GetAsync("/api/lots/search?state=XX&min=abc&sort=featured&make=Toyota&drive=4wd&evil=1");

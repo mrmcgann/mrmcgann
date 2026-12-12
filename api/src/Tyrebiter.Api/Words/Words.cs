@@ -120,6 +120,67 @@ public static partial class Words
         + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
         + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address.";
 
+    /// <summary>
+    /// safePath() in src/lib/safePath.ts: a path on our own site (a redirect after paying, say), or the fallback. The path
+    /// comes back the way browsers read it (new URL(path, our origin), the WHATWG URL standard): dot segments worked out,
+    /// and the characters a URL can't hold percent-encoded, as UTF-8.
+    /// </summary>
+    public static string SafePath(string? next, string fallback = "/account")
+    {
+        var s = Js.Trim(next ?? "");
+        if (!s.StartsWith('/') || s.StartsWith("//", StringComparison.Ordinal) || s.StartsWith("/\\", StringComparison.Ordinal)) return fallback;
+        foreach (var ch in s) if (ch < 0x20 || ch == '\\') return fallback;
+        var hash = s.IndexOf('#', StringComparison.Ordinal);
+        var beforeHash = hash < 0 ? s : s[..hash];
+        var q = beforeHash.IndexOf('?', StringComparison.Ordinal);
+        var path = q < 0 ? beforeHash : beforeHash[..q];
+        var segments = new List<string>();
+        var parts = path[1..].Split('/');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var seg = UrlEncode(parts[i], UrlSet.Path);
+            var last = i == parts.Length - 1;
+            if (seg is ".." or ".%2e" or ".%2E" or "%2e." or "%2E." || (seg.Length == 6 && seg.Equals("%2e%2e", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (segments.Count > 0) segments.RemoveAt(segments.Count - 1);
+                if (last) segments.Add("");
+            }
+            else if (seg is "." or "%2e" or "%2E")
+            {
+                if (last) segments.Add("");
+            }
+            else segments.Add(seg);
+        }
+        var query = q < 0 ? "" : beforeHash[(q + 1)..];
+        var fragment = hash < 0 ? "" : s[(hash + 1)..];
+        return "/" + string.Join('/', segments)
+            + (query.Length == 0 ? "" : "?" + UrlEncode(query, UrlSet.SpecialQuery))
+            + (fragment.Length == 0 ? "" : "#" + UrlEncode(fragment, UrlSet.Fragment));
+    }
+
+    private enum UrlSet { Path, SpecialQuery, Fragment }
+
+    /// <summary>UTF-8 percent-encodes what the set holds (the URL standard's path, special-query and fragment sets).</summary>
+    private static string UrlEncode(string s, UrlSet set)
+    {
+        var sb = new System.Text.StringBuilder(s.Length);
+        Span<byte> bytes = stackalloc byte[4];
+        foreach (var rune in s.EnumerateRunes())
+        {
+            var c = rune.Value;
+            var encode = c < 0x20 || c > 0x7E || set switch
+            {
+                UrlSet.Path => c is ' ' or '"' or '#' or '<' or '>' or '?' or '`' or '{' or '}',
+                UrlSet.SpecialQuery => c is ' ' or '"' or '#' or '<' or '>' or '\'',
+                _ => c is ' ' or '"' or '<' or '>' or '`',
+            };
+            if (!encode) { sb.Append((char)c); continue; }
+            var n = rune.EncodeToUtf8(bytes);
+            for (var i = 0; i < n; i++) sb.Append('%').Append(bytes[i].ToString("X2", CultureInfo.InvariantCulture));
+        }
+        return sb.ToString();
+    }
+
     private static string Grouped(double d) =>
         d == Math.Floor(d) ? d.ToString("#,0", Au) : d.ToString("#,0.###", Au);
 

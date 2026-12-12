@@ -1,0 +1,63 @@
+// What the apps read at start-up (/api/app/config), worked out from the public settings and the site's own details.
+// Pure, so the C# API (api/src/Tyrebiter.Api/Services/AppConfig.cs) is held to it: api/tools/export-words.mjs runs this
+// over sample settings and the API's tests check it gives the same answers.
+import { DEFAULT_FEES } from "./types.ts";
+import { mechanicFee, mechanicOn } from "./inspections.ts";
+import { sellCategories, sellStates, unregisteredOnly } from "./vehicles.ts";
+import { auctionFormat, weeklyLine } from "./auctionFormat.ts";
+import { isMarketplace, marketplaceSettings } from "./marketplace.ts";
+import { balanceRules } from "./balance.ts";
+
+/** The site's own details (environment, not settings). */
+export interface AppEnv {
+  siteUrl: string; phone: string; supportEmail: string; legalName: string; abn: string; testMode: boolean;
+  /** card payments are set up (Stripe's secret and publishable keys) */
+  stripe: boolean;
+  /** mobile checks by SMS are set up (Twilio Verify) */
+  sms: boolean;
+  iosStore: string | null; androidStore: string | null;
+}
+
+type Settings = Record<string, Record<string, unknown> | undefined>;
+
+/** The app's settings. `raw` is the public settings (the marketplace's overlay is applied here, and applying it twice
+ *  changes nothing). "minVersion" (settings key "app") asks people on a very old build to update. */
+export function appConfig(raw: Settings, env: AppEnv) {
+  const settings = marketplaceSettings(raw);
+  const app = (settings.app || {}) as { min_ios?: string; min_android?: string; notice?: string };
+  return {
+    fees: { ...DEFAULT_FEES, ...(settings.fees || {}) },
+    minVersion: { ios: app.min_ios || "1.0.0", android: app.min_android || "1.0.0" },
+    notice: app.notice || null,
+    siteUrl: env.siteUrl,
+    phone: env.phone,
+    supportEmail: env.supportEmail,
+    legalName: env.legalName,
+    abn: env.abn,
+    testMode: env.testMode,
+    stripe: env.stripe,
+    sms: env.sms,
+    stores: { ios: env.iosStore || null, android: env.androidStore || null },
+    // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
+    liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
+    // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"
+    auctionFormat: auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0]),
+    weeklyLine: weeklyLine(settings.auction as Parameters<typeof weeklyLine>[0]),
+    // business days to pay for a vehicle won
+    payDays: Number((settings.auction as { payment_days?: number } | undefined)?.payment_days) || 3,
+    // our mobile mechanic: whether it's taking bookings, and its fee (including GST)
+    mechanic: { on: mechanicOn(settings.selling as { mechanic?: unknown }), fee: mechanicFee(settings.selling as { mechanic_fee?: unknown }) },
+    // what we sell and where it's kept: the app's wording follows them; unregisteredOnly: every truck is sold
+    // unregistered, so there's no registration filter
+    sell: { categories: sellCategories(settings.selling as { categories?: unknown }), states: sellStates(settings.selling as { states?: unknown }),
+      unregisteredOnly: unregisteredOnly(settings.selling as { unregistered_only?: unknown }) },
+    // Tyrebiter the Trade Me way: members list their own, buyers pay sellers directly, and the balance (its top-up
+    // minimum and fees) authenticates them
+    marketplace: isMarketplace(settings.selling as Parameters<typeof isMarketplace>[0]),
+    balance: balanceRules(settings.balance as Parameters<typeof balanceRules>[0]),
+    // what listing costs (packages by price band, extras, parts), for the app's List an item: the same public settings
+    // the website's sell page reads (listingPlans.ts works the prices out from them)
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit }) => ({ packages, package_bands, extras, parts, free_relist_days, private_limit }))(
+      (settings.selling || {}) as Record<string, unknown>),
+  };
+}

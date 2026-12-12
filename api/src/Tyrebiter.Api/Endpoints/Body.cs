@@ -36,21 +36,62 @@ public sealed class Body(JsonObject o, bool parsed = true)
         }
     }
 
-    /// <summary>A JSON value as a node; a key given twice keeps its last value, as JSON.parse() does.</summary>
-    internal static JsonNode? Node(JsonElement e)
+    /// <summary>
+    /// A JSON value as a node, as JSON.parse() reads it: a key given twice keeps its last value, and text keeps a lone
+    /// surrogate (which System.Text.Json refuses to read; a key holding one is left out, as no route reads such a key).
+    /// </summary>
+    public static JsonNode? Node(JsonElement e)
     {
         switch (e.ValueKind)
         {
             case JsonValueKind.Object:
                 var o = new JsonObject();
-                foreach (var p in e.EnumerateObject()) o[p.Name] = Node(p.Value);
+                foreach (var p in e.EnumerateObject())
+                {
+                    string name;
+                    try { name = p.Name; }
+                    catch (InvalidOperationException) { continue; }
+                    o[name] = Node(p.Value);
+                }
                 return o;
             case JsonValueKind.Array:
                 return new JsonArray(e.EnumerateArray().Select(Node).ToArray());
             case JsonValueKind.Null or JsonValueKind.Undefined:
                 return null;
+            case JsonValueKind.String:
+                return JsonValue.Create(StringOf(e));
             default:
                 return JsonValue.Create(e.Clone());
+        }
+    }
+
+    /// <summary>A JSON string's text, a lone surrogate included.</summary>
+    public static string StringOf(JsonElement e)
+    {
+        try
+        {
+            return e.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            var raw = e.GetRawText();
+            var sb = new System.Text.StringBuilder(raw.Length);
+            for (var i = 1; i < raw.Length - 1; i++)
+            {
+                if (raw[i] != '\\') { sb.Append(raw[i]); continue; }
+                var n = raw[++i];
+                switch (n)
+                {
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'u': sb.Append((char)Convert.ToUInt16(raw.Substring(i + 1, 4), 16)); i += 4; break;
+                    default: sb.Append(n); break;
+                }
+            }
+            return sb.ToString();
         }
     }
 

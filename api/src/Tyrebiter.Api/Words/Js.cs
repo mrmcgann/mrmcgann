@@ -14,13 +14,16 @@ public static class Js
 
     public static string Trim(string s) => s.Trim(Space);
 
+    /// <summary>A JSON number's value, whatever holds it (a parsed element, or a long or double the API made).</summary>
+    public static double Double(JsonValue v) => double.Parse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
+
     public static bool Truthy(JsonNode? n) => n switch
     {
         null => false,
         JsonValue v => v.GetValueKind() switch
         {
             JsonValueKind.String => v.GetValue<string>().Length > 0,
-            JsonValueKind.Number => v.GetValue<double>() is var d && d != 0 && !double.IsNaN(d),
+            JsonValueKind.Number => Double(v) is var d && d != 0 && !double.IsNaN(d),
             JsonValueKind.True => true,
             _ => false,
         },
@@ -33,7 +36,7 @@ public static class Js
         null => 0,
         JsonValue v => v.GetValueKind() switch
         {
-            JsonValueKind.Number => v.GetValue<double>(),
+            JsonValueKind.Number => Double(v),
             JsonValueKind.String => StringToNumber(v.GetValue<string>()),
             JsonValueKind.True => 1,
             JsonValueKind.False => 0,
@@ -77,7 +80,7 @@ public static class Js
         JsonValue v => v.GetValueKind() switch
         {
             JsonValueKind.String => v.GetValue<string>(),
-            JsonValueKind.Number => NumberToString(v.GetValue<double>()),
+            JsonValueKind.Number => NumberToString(Double(v)),
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
             _ => "",

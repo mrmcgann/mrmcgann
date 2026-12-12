@@ -10,4 +10,12 @@ public sealed class SiteOptions
     /// <summary>The public website, for links in what the API sends.</summary>
     public string SiteUrl { get; set; } = "https://tyrebiter.com.au";
     public bool TestMode { get; set; }
+    /// <summary>The business's details, as the website's NEXT_PUBLIC_* (the placeholders until they're set).</summary>
+    public string Phone { get; set; } = "[1300 XXX XXX]";
+    public string SupportEmail { get; set; } = "help@tyrebiter.com.au";
+    public string LegalName { get; set; } = "[Company name Pty Ltd]";
+    public string Abn { get; set; } = "[ABN]";
+    /// <summary>The apps' store pages, once they're listed.</summary>
+    public string IosStoreUrl { get; set; } = "";
+    public string AndroidStoreUrl { get; set; } = "";
 }

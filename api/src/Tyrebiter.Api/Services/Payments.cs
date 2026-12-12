@@ -1,0 +1,112 @@
+using Stripe;
+using Stripe.Checkout;
+
+namespace Tyrebiter.Api.Services;
+
+/// <summary>A top-up being paid by card: what it's for, and who's paying.</summary>
+public sealed record TopupCharge(long TopupId, decimal Amount, decimal Fee, decimal Total, string Reference, Guid UserId, string? Email);
+
+/// <summary>A payment as Stripe reports it: whether it's paid, its metadata, the id recorded against it, and how much came in.</summary>
+public sealed record PaymentFacts(bool Paid, IReadOnlyDictionary<string, string> Metadata, string ProviderRef, long AmountCents);
+
+/// <summary>
+/// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
+/// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
+/// </summary>
+public interface IPayments
+{
+    bool Ready { get; }
+
+    /// <summary>Stripe's checkout page for a top-up: its address, or null.</summary>
+    Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl);
+
+    /// <summary>A payment for the app's card sheet: its client secret, or null.</summary>
+    Task<string?> TopupSheetAsync(TopupCharge t);
+
+    /// <summary>A checkout session, or null if Stripe doesn't know it.</summary>
+    Task<PaymentFacts?> CheckoutAsync(string sessionId);
+
+    /// <summary>A payment intent, or null if Stripe doesn't know it.</summary>
+    Task<PaymentFacts?> IntentAsync(string intentId);
+}
+
+/// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
+public sealed class StripePayments(StripeClient client) : IPayments
+{
+    public bool Ready => true;
+
+    /// <summary>cents(): Math.round(n * 100).</summary>
+    internal static long Cents(decimal n) => (long)Math.Floor(n * 100 + 0.5m);
+
+    private static Dictionary<string, string> Meta(TopupCharge t) =>
+        new() { ["kind"] = "topup", ["topup_id"] = t.TopupId.ToString(System.Globalization.CultureInfo.InvariantCulture), ["user_id"] = t.UserId.ToString() };
+
+    public async Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
+    {
+        var session = await new SessionService(client).CreateAsync(new SessionCreateOptions
+        {
+            Mode = "payment",
+            CustomerEmail = string.IsNullOrEmpty(t.Email) ? null : t.Email,
+            LineItems =
+            [
+                new() { Quantity = 1, PriceData = new() { Currency = "aud", UnitAmount = Cents(t.Amount), ProductData = new() { Name = "Tyrebiter balance top-up", Description = $"{Wording.ErrorWords.Money((double)t.Amount, true)} onto your Tyrebiter balance ({t.Reference})." } } },
+                new() { Quantity = 1, PriceData = new() { Currency = "aud", UnitAmount = Cents(t.Fee), ProductData = new() { Name = "Top-up fee", Description = "Includes GST." } } },
+            ],
+            PaymentIntentData = new() { Metadata = Meta(t) },
+            Metadata = Meta(t),
+            SuccessUrl = successUrl,
+            CancelUrl = cancelUrl,
+        }, new RequestOptions { IdempotencyKey = $"topup-{t.TopupId}" });
+        return session.Url;
+    }
+
+    public async Task<string?> TopupSheetAsync(TopupCharge t)
+    {
+        var pi = await new PaymentIntentService(client).CreateAsync(new PaymentIntentCreateOptions
+        {
+            Amount = Cents(t.Total),
+            Currency = "aud",
+            AutomaticPaymentMethods = new() { Enabled = true },
+            Metadata = Meta(t),
+            Description = $"{Wording.ErrorWords.Money((double)t.Amount, true)} onto your Tyrebiter balance ({t.Reference}), plus the {Wording.ErrorWords.Money((double)t.Fee, true)} top-up fee including GST",
+            ReceiptEmail = string.IsNullOrEmpty(t.Email) ? null : t.Email,
+        }, new RequestOptions { IdempotencyKey = $"topup-pi-{t.TopupId}" });
+        return pi.ClientSecret;
+    }
+
+    public async Task<PaymentFacts?> CheckoutAsync(string sessionId)
+    {
+        try
+        {
+            var s = await new SessionService(client).GetAsync(sessionId);
+            return new(s.PaymentStatus == "paid", s.Metadata ?? [], s.PaymentIntentId ?? s.Id, s.AmountTotal ?? 0);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<PaymentFacts?> IntentAsync(string intentId)
+    {
+        try
+        {
+            var pi = await new PaymentIntentService(client).GetAsync(intentId);
+            return new(pi.Status == "succeeded", pi.Metadata ?? [], pi.Id, pi.AmountReceived > 0 ? pi.AmountReceived : pi.Amount);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>No Stripe key: card payments are off.</summary>
+public sealed class NoPayments : IPayments
+{
+    public bool Ready => false;
+    public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl) => Task.FromResult<string?>(null);
+    public Task<string?> TopupSheetAsync(TopupCharge t) => Task.FromResult<string?>(null);
+    public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult<PaymentFacts?>(null);
+    public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult<PaymentFacts?>(null);
+}

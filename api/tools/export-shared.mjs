@@ -5,7 +5,9 @@
 import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
-import { DISCOVER_ORDER } from '../../src/lib/marketplace.ts';
+import { DISCOVER_ORDER, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
+import { DEFAULT_FEES } from '../../src/lib/types.ts';
+import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
 import { AUTH_FREE } from '../../src/lib/balance.ts';
@@ -34,6 +36,8 @@ const out = {
   // the alerts a member chooses (src/lib/alerts.ts) and the watchlist reminders (src/lib/reminders.ts)
   alertKinds: [...ALERT_KINDS],
   remindHours: [...REMIND_HOURS],
+  // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
+  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

@@ -33,8 +33,9 @@ export async function POST(req: Request) {
   if (op === "topup") {
     const amount = Math.round(Number(String(b.amount ?? "").replace(/[^0-9.]/g, "")) * 100) / 100;
     if (!(amount > 0)) return fail("Enter how much to top up.");
-    const back = safePath(String(b.back || "/account/balance")) || "/account/balance";
+    const back = safePath(String(b.back || "/account/balance"), "/account/balance");
     const r = await startTopup(db, user, amount, String(b.method || "card"), back, b.sheet === true);
+    if (r.say) return fail(r.say);
     if (r.error) return fail(friendly(r.error));
     if (r.paid) kickOutbox();
     return json(r);

@@ -8,6 +8,8 @@ import { memberNameProblem, commentProblem, COMMENT_MAX } from '../../src/lib/fe
 import { describe } from '../../src/lib/search.ts';
 import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
+import { safePath } from '../../src/lib/safePath.ts';
+import { appConfig } from '../../src/lib/appConfig.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -32,12 +34,52 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
 const dates = ['2026-12-18T09:00:00Z', '2026-12-31T14:30:00Z', '2027-01-01T13:59:59Z', '2027-06-15T00:00:00+10:00', null];
 const won = [['2018 Toyota HiLux', 20000, '2026-12-18T09:00:00Z'], ['Alloy bull bar, new', 450.5, null], ['Quintrex 420 Hornet tinny', 3000, '2027-01-04T06:00:00Z']];
 
+// paths after paying (the balance's "back"): our own site only, read the way browsers read them
+const paths = ['/account/balance', '  /account/balance?x=1#top  ', '/sell/new?step=3', '//evil.example/x', '/\\evil.example', 'https://evil.example/', 'account', '', null,
+  '/a/b/../c', '/a/./b/.', '/a/b/..', '/..', '/a/%2E%2e/b', '/a/.%2E', '/%2e', '/a b?c d#e f', '/a"b?c"d#e"f', "/x?it's#it's", '/q?a<b>c', '/p{x}`y`',
+  '/a^b|c[d]', '/' + ch(0xe9) + '?' + ch(0xe9) + '#' + ch(0xe9), '/a' + ch(0x7f) + 'b', '/tab' + ch(9) + 'x', '/nl' + ch(10), '/a?', '/a#', '/a?#', '/x?y?z#w#v',
+  '/emoji-' + ch(0xd83d, 0xde97), '/lone-' + ch(0xd83d) + '-x'];
+
+// the apps' settings (/api/app/config) from sample settings: the marketplace as it runs, the agent model, nothing set,
+// and odd values (the way JavaScript reads them)
+const weekly = { open_day: 1, close_day: 4, open_time: '11:00', close_time: '20:00', auctioneer: '', gap_seconds: 0, weeks_ahead: 4 };
+const sellingNow = { model: 'platform', parts: { extras: { feature: 2.83, subtitle: 0.45, highlight: 0.81 }, packages: { basic: 0, premium: 3.24, standard: 0.81 }, categories: ['car-parts', 'car-stereos'], success_cap: 409, success_rate: 0.099 },
+  extras: { feature: 29, subtitle: 5, highlight: 9 }, states: ['QLD'], mechanic: true, packages: { basic: [19, 39, 49], premium: [69, 109, 149], standard: [39, 69, 89] }, viewings: true, categories: ['trucks'],
+  collection: 'seller', listing_fee: 49, store_price: 71.5, store_setup: 359.7, mechanic_fee: 495, package_bands: [5000, 20000], private_limit: 3, require_checks: false, free_relist_days: 90, unregistered_only: true };
+const settingsNow = {
+  auction: { format: 'weekly', weekly, live_only: true, claim_days: 2, offer_days: 2, payout_days: 3, abandon_days: 10, payment_days: 3, referral_days: 2, extend_minutes: 10, collection_days: 5, exclusivity_days: 90 },
+  balance: { max_topup: 10000, min_topup: 10, topup_fee_min: 1, min_withdrawal: 10, topup_fee_rate: 0.025, withdrawal_fee: 4.1 },
+  fees: { nrd_low: 500, pay_mode: 'hold', admin_fee: 300, premium_rate: 0.135, withdrawal_fee: 250 },
+  selling: sellingNow, terms: { buyer_version: '2026-12-11' }, ads: { spots: { lot: true } },
+};
+const settingsAgent = {
+  ...settingsNow,
+  selling: { ...sellingNow, model: 'agent', categories: ['trucks', 'boats', 'trucks', 'spaceships', 7], states: ['qld', 'nsw', 'XX', 'QLD', null], unregistered_only: true, mechanic: false, mechanic_fee: '350.6', free_relist_days: null },
+  auction: { format: 'live', live_only: true, payment_days: '5', weekly: { open_day: 3, open_time: '7:05', close_day: 9, close_time: '24:00' } },
+  app: { min_ios: '1.2.0', notice: 'Update for the new Terms' },
+  balance: { min_topup: '', max_topup: null, topup_fee_rate: '0.03', topup_fee_min: true, withdrawal_fee: 'abc', min_withdrawal: ' 12 ' },
+};
+const settingsOdd = {
+  selling: { model: 'Platform', categories: 'trucks', states: null, mechanic_fee: -5, mechanic: 0 },
+  auction: { format: 'own', weekly: 'x', payment_days: 0 },
+  app: { notice: 0, min_android: 2 },
+  fees: { premium_rate: '0.2', pay_mode: 'transfer' },
+};
+const settingsWeek = { auction: { weekly: { open_day: '2', open_time: 9, close_day: 7, close_time: '00:00' }, payment_days: 2.5 }, selling: { mechanic_fee: null, packages: null } };
+const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', supportEmail: 'help@tyrebiter.com.au', legalName: 'Tyrebiter Pty Ltd', abn: '12 345 678 901', testMode: false, stripe: true, sms: true,
+  iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '' };
+const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null };
+const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev]];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
   ...filters.map((input) => ({ fn: 'describe', input, expect: describe(input) })),
   ...dates.map((input) => ({ fn: 'dateLong', input, expect: dateLong(input) })),
   ...won.map(([title, price, due]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due }, expect: buyerWonDirectLine(title, price, due) })),
+  ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),
+  ...paths.slice(0, 6).map((input) => ({ fn: 'safePathBalance', input, expect: safePath(input, '/account/balance') })),
+  ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

@@ -94,6 +94,16 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # card payments (top-ups, listing fees, stores) through Stripe
+      env {
+        name = "Stripe__SecretKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["stripe-secret-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # the links in emails that work without signing in (manage alerts)
       env {
         name = "Links__Secret"

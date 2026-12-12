@@ -18,6 +18,9 @@ public static class PublicEndpoints
 {
     public const int PageSize = 48;
 
+    // mobile checks by SMS need all three (Twilio Verify)
+    private static readonly string[] TwilioVerify = ["Twilio:AccountSid", "Twilio:AuthToken", "Twilio:VerifyServiceSid"];
+
     /// <summary>A photo's address: a full URL or a site path as it is, otherwise in the public photo store ($1).</summary>
     private static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
 
@@ -34,6 +37,7 @@ public static class PublicEndpoints
         app.MapGet("/api/lots/facets", Facets);
         app.MapGet("/api/lots/cards", Cards);
         app.MapPost("/api/lots/{id:long}/view", View);
+        app.MapGet("/api/app/config", AppSettings);
     }
 
     private static async Task<string> FeesAsync(Db db, PublicCache cache) =>
@@ -203,6 +207,23 @@ public static class PublicEndpoints
             MaxAge = TimeSpan.FromDays(1), HttpOnly = true, SameSite = SameSiteMode.Lax, Path = "/", Secure = ctx.Request.IsHttps,
         });
         return Results.NoContent();
+    }
+
+    /// <summary>
+    /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means
+    /// them, and the business's details. Apps keep it for a minute, the edge for five.
+    /// </summary>
+    internal static async Task<IResult> AppSettings(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, IPayments payments, IConfiguration config)
+    {
+        var json = await cache.GetAsync("app-config", TimeSpan.FromMinutes(1), () => db.ScalarAsync(Caller.Anon, "select coalesce(jsonb_object_agg(key, value), '{}')::text from settings"));
+        var s = site.Value;
+        var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
+            Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
+            Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
+            s.IosStoreUrl, s.AndroidStoreUrl);
+        ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+        ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
+        return Edge.Json(AppConfig.Build(JsonNode.Parse(json ?? "{}") as JsonObject ?? [], env).ToJsonString());
     }
 
     private static IResult NotFound(HttpContext ctx)

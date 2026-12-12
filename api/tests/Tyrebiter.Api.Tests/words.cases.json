@@ -702,6 +702,1031 @@
     "due": "2027-01-04T06:00:00Z"
    },
    "expect": "You've won the Quintrex 420 Hornet tinny. Pay the seller $3,000 directly by bank transfer by Monday 4 January. Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pickup address."
+  },
+  {
+   "fn": "safePath",
+   "input": "/account/balance",
+   "expect": "/account/balance"
+  },
+  {
+   "fn": "safePath",
+   "input": "  /account/balance?x=1#top  ",
+   "expect": "/account/balance?x=1#top"
+  },
+  {
+   "fn": "safePath",
+   "input": "/sell/new?step=3",
+   "expect": "/sell/new?step=3"
+  },
+  {
+   "fn": "safePath",
+   "input": "//evil.example/x",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "/\\evil.example",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "https://evil.example/",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "account",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": null,
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a/b/../c",
+   "expect": "/a/c"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a/./b/.",
+   "expect": "/a/b/"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a/b/..",
+   "expect": "/a/"
+  },
+  {
+   "fn": "safePath",
+   "input": "/..",
+   "expect": "/"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a/%2E%2e/b",
+   "expect": "/b"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a/.%2E",
+   "expect": "/"
+  },
+  {
+   "fn": "safePath",
+   "input": "/%2e",
+   "expect": "/"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a b?c d#e f",
+   "expect": "/a%20b?c%20d#e%20f"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a\"b?c\"d#e\"f",
+   "expect": "/a%22b?c%22d#e%22f"
+  },
+  {
+   "fn": "safePath",
+   "input": "/x?it's#it's",
+   "expect": "/x?it%27s#it's"
+  },
+  {
+   "fn": "safePath",
+   "input": "/q?a<b>c",
+   "expect": "/q?a%3Cb%3Ec"
+  },
+  {
+   "fn": "safePath",
+   "input": "/p{x}`y`",
+   "expect": "/p%7Bx%7D%60y%60"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a^b|c[d]",
+   "expect": "/a^b|c[d]"
+  },
+  {
+   "fn": "safePath",
+   "input": "/é?é#é",
+   "expect": "/%C3%A9?%C3%A9#%C3%A9"
+  },
+  {
+   "fn": "safePath",
+   "input": "/ab",
+   "expect": "/a%7Fb"
+  },
+  {
+   "fn": "safePath",
+   "input": "/tab\tx",
+   "expect": "/account"
+  },
+  {
+   "fn": "safePath",
+   "input": "/nl\n",
+   "expect": "/nl"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a?",
+   "expect": "/a"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a#",
+   "expect": "/a"
+  },
+  {
+   "fn": "safePath",
+   "input": "/a?#",
+   "expect": "/a"
+  },
+  {
+   "fn": "safePath",
+   "input": "/x?y?z#w#v",
+   "expect": "/x?y?z#w#v"
+  },
+  {
+   "fn": "safePath",
+   "input": "/emoji-🚗",
+   "expect": "/emoji-%F0%9F%9A%97"
+  },
+  {
+   "fn": "safePath",
+   "input": "/lone-\ud83d-x",
+   "expect": "/lone-%EF%BF%BD-x"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "/account/balance",
+   "expect": "/account/balance"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "  /account/balance?x=1#top  ",
+   "expect": "/account/balance?x=1#top"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "/sell/new?step=3",
+   "expect": "/sell/new?step=3"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "//evil.example/x",
+   "expect": "/account/balance"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "/\\evil.example",
+   "expect": "/account/balance"
+  },
+  {
+   "fn": "safePathBalance",
+   "input": "https://evil.example/",
+   "expect": "/account/balance"
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "auction": {
+      "format": "weekly",
+      "weekly": {
+       "open_day": 1,
+       "close_day": 4,
+       "open_time": "11:00",
+       "close_time": "20:00",
+       "auctioneer": "",
+       "gap_seconds": 0,
+       "weeks_ahead": 4
+      },
+      "live_only": true,
+      "claim_days": 2,
+      "offer_days": 2,
+      "payout_days": 3,
+      "abandon_days": 10,
+      "payment_days": 3,
+      "referral_days": 2,
+      "extend_minutes": 10,
+      "collection_days": 5,
+      "exclusivity_days": 90
+     },
+     "balance": {
+      "max_topup": 10000,
+      "min_topup": 10,
+      "topup_fee_min": 1,
+      "min_withdrawal": 10,
+      "topup_fee_rate": 0.025,
+      "withdrawal_fee": 4.1
+     },
+     "fees": {
+      "nrd_low": 500,
+      "pay_mode": "hold",
+      "admin_fee": 300,
+      "premium_rate": 0.135,
+      "withdrawal_fee": 250
+     },
+     "selling": {
+      "model": "platform",
+      "parts": {
+       "extras": {
+        "feature": 2.83,
+        "subtitle": 0.45,
+        "highlight": 0.81
+       },
+       "packages": {
+        "basic": 0,
+        "premium": 3.24,
+        "standard": 0.81
+       },
+       "categories": [
+        "car-parts",
+        "car-stereos"
+       ],
+       "success_cap": 409,
+       "success_rate": 0.099
+      },
+      "extras": {
+       "feature": 29,
+       "subtitle": 5,
+       "highlight": 9
+      },
+      "states": [
+       "QLD"
+      ],
+      "mechanic": true,
+      "packages": {
+       "basic": [
+        19,
+        39,
+        49
+       ],
+       "premium": [
+        69,
+        109,
+        149
+       ],
+       "standard": [
+        39,
+        69,
+        89
+       ]
+      },
+      "viewings": true,
+      "categories": [
+       "trucks"
+      ],
+      "collection": "seller",
+      "listing_fee": 49,
+      "store_price": 71.5,
+      "store_setup": 359.7,
+      "mechanic_fee": 495,
+      "package_bands": [
+       5000,
+       20000
+      ],
+      "private_limit": 3,
+      "require_checks": false,
+      "free_relist_days": 90,
+      "unregistered_only": true
+     },
+     "terms": {
+      "buyer_version": "2026-12-11"
+     },
+     "ads": {
+      "spots": {
+       "lot": true
+      }
+     }
+    },
+    "env": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "testMode": false,
+     "stripe": true,
+     "sms": true,
+     "iosStore": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "androidStore": ""
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0,
+     "premium_rate_high": 0,
+     "premium_tier": 0,
+     "premium_min": 0,
+     "admin_fee": 0,
+     "admin_gst": false,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 0,
+     "late_interest_rate": 10,
+     "pay_mode": "direct",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6,
+     "transport": 0
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": "1.0.0"
+    },
+    "notice": null,
+    "siteUrl": "https://tyrebiter.com.au",
+    "phone": "1300 000 000",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "Tyrebiter Pty Ltd",
+    "abn": "12 345 678 901",
+    "testMode": false,
+    "stripe": true,
+    "sms": true,
+    "stores": {
+     "ios": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "android": null
+    },
+    "liveOnly": false,
+    "auctionFormat": "own",
+    "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
+    "payDays": 3,
+    "mechanic": {
+     "on": true,
+     "fee": 495
+    },
+    "sell": {
+     "categories": [
+      "aircraft",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+     ],
+     "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": true,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {
+     "packages": {
+      "basic": [
+       19,
+       39,
+       49
+      ],
+      "premium": [
+       69,
+       109,
+       149
+      ],
+      "standard": [
+       39,
+       69,
+       89
+      ]
+     },
+     "package_bands": [
+      5000,
+      20000
+     ],
+     "extras": {
+      "feature": 29,
+      "subtitle": 5,
+      "highlight": 9
+     },
+     "parts": {
+      "extras": {
+       "feature": 2.83,
+       "subtitle": 0.45,
+       "highlight": 0.81
+      },
+      "packages": {
+       "basic": 0,
+       "premium": 3.24,
+       "standard": 0.81
+      },
+      "categories": [
+       "car-parts",
+       "car-stereos"
+      ],
+      "success_cap": 409,
+      "success_rate": 0.099
+     },
+     "free_relist_days": 90,
+     "private_limit": 3
+    }
+   }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "auction": {
+      "format": "live",
+      "live_only": true,
+      "payment_days": "5",
+      "weekly": {
+       "open_day": 3,
+       "open_time": "7:05",
+       "close_day": 9,
+       "close_time": "24:00"
+      }
+     },
+     "balance": {
+      "min_topup": "",
+      "max_topup": null,
+      "topup_fee_rate": "0.03",
+      "topup_fee_min": true,
+      "withdrawal_fee": "abc",
+      "min_withdrawal": " 12 "
+     },
+     "fees": {
+      "nrd_low": 500,
+      "pay_mode": "hold",
+      "admin_fee": 300,
+      "premium_rate": 0.135,
+      "withdrawal_fee": 250
+     },
+     "selling": {
+      "model": "agent",
+      "parts": {
+       "extras": {
+        "feature": 2.83,
+        "subtitle": 0.45,
+        "highlight": 0.81
+       },
+       "packages": {
+        "basic": 0,
+        "premium": 3.24,
+        "standard": 0.81
+       },
+       "categories": [
+        "car-parts",
+        "car-stereos"
+       ],
+       "success_cap": 409,
+       "success_rate": 0.099
+      },
+      "extras": {
+       "feature": 29,
+       "subtitle": 5,
+       "highlight": 9
+      },
+      "states": [
+       "qld",
+       "nsw",
+       "XX",
+       "QLD",
+       null
+      ],
+      "mechanic": false,
+      "packages": {
+       "basic": [
+        19,
+        39,
+        49
+       ],
+       "premium": [
+        69,
+        109,
+        149
+       ],
+       "standard": [
+        39,
+        69,
+        89
+       ]
+      },
+      "viewings": true,
+      "categories": [
+       "trucks",
+       "boats",
+       "trucks",
+       "spaceships",
+       7
+      ],
+      "collection": "seller",
+      "listing_fee": 49,
+      "store_price": 71.5,
+      "store_setup": 359.7,
+      "mechanic_fee": "350.6",
+      "package_bands": [
+       5000,
+       20000
+      ],
+      "private_limit": 3,
+      "require_checks": false,
+      "free_relist_days": null,
+      "unregistered_only": true
+     },
+     "terms": {
+      "buyer_version": "2026-12-11"
+     },
+     "ads": {
+      "spots": {
+       "lot": true
+      }
+     },
+     "app": {
+      "min_ios": "1.2.0",
+      "notice": "Update for the new Terms"
+     }
+    },
+    "env": {
+     "siteUrl": "http://localhost:3000",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "testMode": true,
+     "stripe": false,
+     "sms": false,
+     "iosStore": null,
+     "androidStore": null
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0.135,
+     "premium_rate_high": 0.099,
+     "premium_tier": 40000,
+     "premium_min": 0,
+     "admin_fee": 300,
+     "admin_gst": true,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 250,
+     "late_interest_rate": 10,
+     "pay_mode": "hold",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6
+    },
+    "minVersion": {
+     "ios": "1.2.0",
+     "android": "1.0.0"
+    },
+    "notice": "Update for the new Terms",
+    "siteUrl": "http://localhost:3000",
+    "phone": "[1300 XXX XXX]",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "[Company name Pty Ltd]",
+    "abn": "[ABN]",
+    "testMode": true,
+    "stripe": false,
+    "sms": false,
+    "stores": {
+     "ios": null,
+     "android": null
+    },
+    "liveOnly": true,
+    "auctionFormat": "live",
+    "weeklyLine": "Bidding opens Wednesday 7:05am and closes Thursday from 12pm (Brisbane time)",
+    "payDays": 5,
+    "mechanic": {
+     "on": false,
+     "fee": 351
+    },
+    "sell": {
+     "categories": [
+      "trucks",
+      "boats",
+      "trucks"
+     ],
+     "states": [
+      "QLD",
+      "NSW"
+     ],
+     "unregisteredOnly": true
+    },
+    "marketplace": false,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.03,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 12
+    },
+    "prices": {
+     "packages": {
+      "basic": [
+       19,
+       39,
+       49
+      ],
+      "premium": [
+       69,
+       109,
+       149
+      ],
+      "standard": [
+       39,
+       69,
+       89
+      ]
+     },
+     "package_bands": [
+      5000,
+      20000
+     ],
+     "extras": {
+      "feature": 29,
+      "subtitle": 5,
+      "highlight": 9
+     },
+     "parts": {
+      "extras": {
+       "feature": 2.83,
+       "subtitle": 0.45,
+       "highlight": 0.81
+      },
+      "packages": {
+       "basic": 0,
+       "premium": 3.24,
+       "standard": 0.81
+      },
+      "categories": [
+       "car-parts",
+       "car-stereos"
+      ],
+      "success_cap": 409,
+      "success_rate": 0.099
+     },
+     "free_relist_days": null,
+     "private_limit": 3
+    }
+   }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {},
+    "env": {
+     "siteUrl": "http://localhost:3000",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "testMode": true,
+     "stripe": false,
+     "sms": false,
+     "iosStore": null,
+     "androidStore": null
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0.135,
+     "premium_rate_high": 0.099,
+     "premium_tier": 40000,
+     "premium_min": 0,
+     "admin_fee": 300,
+     "admin_gst": true,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 250,
+     "late_interest_rate": 10,
+     "pay_mode": "hold",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": "1.0.0"
+    },
+    "notice": null,
+    "siteUrl": "http://localhost:3000",
+    "phone": "[1300 XXX XXX]",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "[Company name Pty Ltd]",
+    "abn": "[ABN]",
+    "testMode": true,
+    "stripe": false,
+    "sms": false,
+    "stores": {
+     "ios": null,
+     "android": null
+    },
+    "liveOnly": false,
+    "auctionFormat": "weekly",
+    "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
+    "payDays": 3,
+    "mechanic": {
+     "on": true,
+     "fee": 495
+    },
+    "sell": {
+     "categories": [
+      "trucks"
+     ],
+     "states": [
+      "QLD"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": false,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {}
+   }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "selling": {
+      "model": "Platform",
+      "categories": "trucks",
+      "states": null,
+      "mechanic_fee": -5,
+      "mechanic": 0
+     },
+     "auction": {
+      "format": "own",
+      "weekly": "x",
+      "payment_days": 0
+     },
+     "app": {
+      "notice": 0,
+      "min_android": 2
+     },
+     "fees": {
+      "premium_rate": "0.2",
+      "pay_mode": "transfer"
+     }
+    },
+    "env": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "testMode": false,
+     "stripe": true,
+     "sms": true,
+     "iosStore": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "androidStore": ""
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": "0.2",
+     "premium_rate_high": 0.099,
+     "premium_tier": 40000,
+     "premium_min": 0,
+     "admin_fee": 300,
+     "admin_gst": true,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 250,
+     "late_interest_rate": 10,
+     "pay_mode": "transfer",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": 2
+    },
+    "notice": null,
+    "siteUrl": "https://tyrebiter.com.au",
+    "phone": "1300 000 000",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "Tyrebiter Pty Ltd",
+    "abn": "12 345 678 901",
+    "testMode": false,
+    "stripe": true,
+    "sms": true,
+    "stores": {
+     "ios": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "android": null
+    },
+    "liveOnly": false,
+    "auctionFormat": "own",
+    "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
+    "payDays": 3,
+    "mechanic": {
+     "on": true,
+     "fee": 495
+    },
+    "sell": {
+     "categories": [
+      "trucks"
+     ],
+     "states": [
+      "QLD"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": false,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {}
+   }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "auction": {
+      "weekly": {
+       "open_day": "2",
+       "open_time": 9,
+       "close_day": 7,
+       "close_time": "00:00"
+      },
+      "payment_days": 2.5
+     },
+     "selling": {
+      "mechanic_fee": null,
+      "packages": null
+     }
+    },
+    "env": {
+     "siteUrl": "http://localhost:3000",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "testMode": true,
+     "stripe": false,
+     "sms": false,
+     "iosStore": null,
+     "androidStore": null
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0.135,
+     "premium_rate_high": 0.099,
+     "premium_tier": 40000,
+     "premium_min": 0,
+     "admin_fee": 300,
+     "admin_gst": true,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 250,
+     "late_interest_rate": 10,
+     "pay_mode": "hold",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": "1.0.0"
+    },
+    "notice": null,
+    "siteUrl": "http://localhost:3000",
+    "phone": "[1300 XXX XXX]",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "[Company name Pty Ltd]",
+    "abn": "[ABN]",
+    "testMode": true,
+    "stripe": false,
+    "sms": false,
+    "stores": {
+     "ios": null,
+     "android": null
+    },
+    "liveOnly": false,
+    "auctionFormat": "weekly",
+    "weeklyLine": "Bidding opens Tuesday 11am and closes Sunday from 12am (Brisbane time)",
+    "payDays": 2.5,
+    "mechanic": {
+     "on": true,
+     "fee": 0
+    },
+    "sell": {
+     "categories": [
+      "trucks"
+     ],
+     "states": [
+      "QLD"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": false,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {
+     "packages": null
+    }
+   }
   }
  ]
 }

@@ -170,7 +170,7 @@ public static partial class MemberEndpoints
         if (remindGiven && b["remindDefault"] is { } r)
         {
             // isRemindHours(): exactly the number 1, 12 or 24 ("12" or 12.5 aren't)
-            var hours = r is JsonValue rv && rv.GetValueKind() == JsonValueKind.Number ? rv.GetValue<double>() : double.NaN;
+            var hours = r is JsonValue rv && rv.GetValueKind() == JsonValueKind.Number ? Js.Double(rv) : double.NaN;
             if (!SharedLists.RemindHours.Any((x) => x == hours)) return Members.Fail("Choose 1, 12 or 24 hours, or no reminder.");
             remind = (int)hours;
         }

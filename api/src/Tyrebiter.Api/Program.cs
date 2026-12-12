@@ -32,6 +32,9 @@ builder.Services.AddSingleton<Limits>();
 builder.Services.AddSingleton<SignedLinks>();
 builder.Services.AddSingleton<Outbox>();
 builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
+// card payments through Stripe (its checkout page and card sheet); without a key they're off
+var stripeKey = config["Stripe:SecretKey"];
+builder.Services.AddSingleton<IPayments>(string.IsNullOrEmpty(stripeKey) ? new NoPayments() : new StripePayments(new Stripe.StripeClient(stripeKey)));
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
@@ -88,6 +91,7 @@ app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
 app.MapTradeEndpoints();
+app.MapBalanceEndpoints();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

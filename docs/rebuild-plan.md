@@ -77,6 +77,11 @@ Done (12 December 2026), each with tests against the real database:
   names, saved searches, push tokens, alert settings (signed in or from an email's link: email and push only),
   accepting the Terms, marking notifications read, a member's position on a listing, bid history, search counts,
   listings by id ("Recently viewed") and view counts.
+- **The balance** (`/api/balance`): top-ups by card (Stripe's checkout page, or the app's card sheet, through Stripe's
+  own .NET library), PayID or bank transfer, coming back from Stripe, and withdrawals; the same requests, words and
+  idempotency keys as the website's. Card payments sit behind `IPayments`, so tests stand in for Stripe.
+- **The apps' settings** (`/api/app/config`): `src/lib/appConfig.ts` is now a pure function both the website and the
+  API are held to (exported cases, odd settings included).
 - **Shared limits**: the database's `hit_rate_limit()` (the same counts as the website's), the visitor's address set
   by Fastly (`Fastly-Client-IP`, which nobody can send for themselves), signed "manage alerts" links (the link
   secret is made by Terraform), and the outbox nudged after a bid, an offer or a question (until the sender moves
@@ -86,8 +91,8 @@ Done (12 December 2026), each with tests against the real database:
 The C# API serves the marketplace (Tyrebiter the Trade Me way). The agent model's own routes (Form 9, depots,
 viewings, the live room, deposits) stay on the Next.js site, switched off, and aren't ported.
 
-Still to do in phase 1: `/api/app/config`; the balance (top-ups, withdrawals, Stripe's webhooks); List an item and
-photos; the listing fee and seller routes; stores; sign-in, joining and the mobile check; the clock
+Still to do in phase 1: Stripe's webhook (top-ups are also recorded there, and listing fees and stores need it); List
+an item and photos; the listing fee and seller routes; stores; sign-in, joining and the mobile check; the clock
 (`/api/cron/process`) and the outbox sender; admin; Site health (errors from the API reach Site health only once
 `/api/errors` moves: until then they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under
 30k": `src/lib/search.ts`; until it moves, the API searches the words as they're typed).

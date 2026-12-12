@@ -19,9 +19,10 @@ export async function recordTopup(topupId: number, providerRef: string, received
 }
 
 /** Starts a top-up: Stripe's checkout for a card (or, for the app, a payment its own card sheet takes), the reference for
- *  PayID or a bank transfer, or (test mode, no Stripe) done. */
+ *  PayID or a bank transfer, or (test mode, no Stripe) done. `error` is the database's refusal (words through friendly());
+ *  `say` is already in words. */
 export async function startTopup(db: SupabaseClient, user: { id: string; email?: string | null }, amount: number, method: string, back: string, sheet = false):
-  Promise<{ topup?: Topup; url?: string; clientSecret?: string; paid?: boolean; error?: string }> {
+  Promise<{ topup?: Topup; url?: string; clientSecret?: string; paid?: boolean; error?: string; say?: string }> {
   const { data, error } = await db.rpc("topup_start", { p_amount: amount, p_method: method });
   if (error) return { error: error.message };
   const t = data as Topup;
@@ -29,7 +30,7 @@ export async function startTopup(db: SupabaseClient, user: { id: string; email?:
   if (topup.method !== "card") return { topup };
   const stripe = getStripe();
   if (!stripe) {
-    if (!env.testMode) return { error: "Card top-ups aren't set up yet. Use PayID or a bank transfer." };
+    if (!env.testMode) return { say: "Card top-ups aren't set up yet. Use PayID or a bank transfer." };
     const r = await recordTopup(topup.id, `test_topup_${topup.id}`);
     return r.ok ? { topup, paid: true } : { error: r.error };
   }
@@ -41,7 +42,7 @@ export async function startTopup(db: SupabaseClient, user: { id: string; email?:
       description: `${money(topup.amount, true)} onto your Tyrebiter balance (${topup.reference}), plus the ${money(topup.fee, true)} top-up fee including GST`,
       receipt_email: user.email || undefined,
     }, { idempotencyKey: `topup-pi-${topup.id}` });
-    return pi.client_secret ? { topup, clientSecret: pi.client_secret } : { error: "Stripe didn't start the payment. Try again." };
+    return pi.client_secret ? { topup, clientSecret: pi.client_secret } : { say: "Stripe didn't start the payment. Try again." };
   }
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
@@ -55,7 +56,7 @@ export async function startTopup(db: SupabaseClient, user: { id: string; email?:
     success_url: `${env.siteUrl}${back}${back.includes("?") ? "&" : "?"}topup=${topup.id}&session={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.siteUrl}${back}`,
   }, { idempotencyKey: `topup-${topup.id}` });
-  return session.url ? { topup, url: session.url } : { error: "Stripe didn't start the payment. Try again." };
+  return session.url ? { topup, url: session.url } : { say: "Stripe didn't start the payment. Try again." };
 }
 
 /** Back from Stripe: records the top-up if the session is paid and is this member's. */
