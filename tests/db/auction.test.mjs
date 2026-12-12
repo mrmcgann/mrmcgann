@@ -3648,6 +3648,20 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('T3', `select prune_favourite_alerts(100)`); ok('favourites: only the server clears them', !!r.error, r.error);
   r = await as('T3', `select favourite_seller('tia_trades', false) x`); ok('favourites: and forgotten', r.rows?.[0]?.x?.on === false, JSON.stringify(r.rows || r.error));
   r = await as('T3', `select my_favourite_sellers() f`); ok('favourites: gone from the list', (r.rows?.[0]?.f || []).length === 0, JSON.stringify(r.rows || r.error));
+
+  // ---------- email and push only, the way Trade Me sends alerts (Rory, 12 December 2026; migration 55) ----------
+  await c.query(`update profiles set mobile = '+61400000099', mobile_verified = true,
+    notify = coalesce(notify, '{}'::jsonb) || '{"ending":{"sms":true,"email":true},"account":{"sms":true,"email":true}}'::jsonb where id = $1`, [U.T2]);
+  r = await as('service', `select queue_notice_many(array['${U.T2}'::uuid], 'ending', 'Closing within the hour: Text check', 'It closes soon.', '/lot/1', 'sms-check-ending')`);
+  ok('alerts: queued', !r.error, r.error);
+  await as('service', `select queue_notice_many(array['${U.T2}'::uuid], 'account', 'Your balance is topped up', 'Text check.', '/account/balance', 'sms-check-account')`);
+  let sx = (await c.query(`select channel, kind from outbox where dedupe_key like 'sms-check-%' order by kind, channel`)).rows;
+  ok('alerts: members hear by email (and push), never a text, even after choosing texts', sx.length === 2 && sx.every((x) => x.channel === 'email'), JSON.stringify(sx));
+  sx = (await c.query(`select channels from notifications where user_id = $1 and body = 'Text check.'`, [U.T2])).rows;
+  ok("alerts: and the notification doesn't say it went by text", sx.length === 1 && !sx[0].channels.includes('sms') && sx[0].channels.includes('email'), JSON.stringify(sx));
+  r = await c.query(`insert into outbox (channel, to_addr, kind, title, dedupe_key) values ('sms', '+61400000098', 'health', 'Site health: the clock has stopped', 'sms-check-health') returning id`);
+  ok('alerts: an urgent Site health alert still texts the admins', r.rows.length === 1, JSON.stringify(r.rows));
+  r = await as('anon', `select member_sms_off('ending')`); ok('alerts: the rule is the server\'s', !!r.error, r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

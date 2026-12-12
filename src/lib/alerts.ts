@@ -12,8 +12,15 @@ export function alertDefault(kind: string, ch: AlertChannel): boolean {
   return ch !== "sms";
 }
 
-/** What the member gets for this kind on this channel: what they set, else the default. */
-export function alertOn(prefs: AlertPrefs | null | undefined, kind: string, ch: AlertChannel): boolean {
+/** The ways a member can hear from us. The marketplace sends email and push only, the way Trade Me sends its alerts,
+ *  never a text (migration 55: the database won't queue one); the agent model kept SMS. */
+export function alertChannels(marketplace: boolean): AlertChannel[] {
+  return marketplace ? ["push", "email"] : ["push", "sms", "email"];
+}
+
+/** What the member gets for this kind on this channel: what they set, else the default (never SMS in the marketplace). */
+export function alertOn(prefs: AlertPrefs | null | undefined, kind: string, ch: AlertChannel, marketplace = false): boolean {
+  if (marketplace && ch === "sms") return false;
   const v = prefs?.[kind]?.[ch];
   return typeof v === "boolean" ? v : alertDefault(kind, ch);
 }

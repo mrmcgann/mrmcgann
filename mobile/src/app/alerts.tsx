@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-nati
 import { api, errText } from "~/lib/api";
 import { askForPush, pushPermission, type PushState } from "~/lib/push";
 import { useMarket, useSession } from "~/lib/session";
-import { ALERT_KINDS, alertOn } from "@/lib/alerts";
+import { ALERT_KINDS, alertChannels, alertOn } from "@/lib/alerts";
 import { isRemindHours, REMIND_HINT, REMIND_SHORT, type RemindHours } from "@/lib/reminders";
 import { Button, Notice, Pill, Screen, Soft, T } from "~/ui/kit";
 import { C, F } from "~/ui/theme";
@@ -50,8 +50,10 @@ export default function Alerts() {
   useEffect(() => { setPrefs((me?.profile?.notify || {}) as Prefs); }, [me?.profile?.notify]);
   useEffect(() => { pushPermission().then(setPerm); }, []);
 
-  const value = (k: string, ch: Ch) => (k === "won" ? true : alertOn(prefs, k, ch));
-  const flip = (k: string, ch: Ch) => { if (k === "won") return; setPrefs((p) => ({ ...p, [k]: { sms: alertOn(p, k, "sms"), email: alertOn(p, k, "email"), push: alertOn(p, k, "push"), [ch]: !value(k, ch) } })); setMsg(null); };
+  // the marketplace sends push and email, never a text (migration 55)
+  const channels = alertChannels(market) as Ch[];
+  const value = (k: string, ch: Ch) => (k === "won" ? ch !== "sms" || !market : alertOn(prefs, k, ch, market));
+  const flip = (k: string, ch: Ch) => { if (k === "won") return; setPrefs((p) => ({ ...p, [k]: { sms: alertOn(p, k, "sms", market), email: alertOn(p, k, "email", market), push: alertOn(p, k, "push", market), [ch]: !value(k, ch) } })); setMsg(null); };
   async function save() {
     setBusy(true);
     try {
@@ -78,12 +80,12 @@ export default function Alerts() {
       ) : null}
       <View style={s.head}>
         <View style={{ flex: 1 }} />
-        {(["push", "sms", "email"] as Ch[]).map((c) => <Text key={c} style={s.col}>{c === "sms" ? "SMS" : c === "push" ? "Push" : "Email"}</Text>)}
+        {channels.map((c) => <Text key={c} style={s.col}>{c === "sms" ? "SMS" : c === "push" ? "Push" : "Email"}</Text>)}
       </View>
       {shown.map(([k, label, sub]) => (
         <View key={k} style={s.row}>
           <View style={{ flex: 1, gap: 2 }}><T v="strong">{label}</T><T v="small">{sub}</T></View>
-          {(["push", "sms", "email"] as Ch[]).map((ch) => {
+          {channels.map((ch) => {
             const on = value(k, ch);
             return (
               <Pressable key={ch} accessibilityRole="switch" accessibilityState={{ checked: on, disabled: k === "won" }} accessibilityLabel={`${label} by ${ch}`} onPress={() => flip(k, ch)} style={[s.cell, on && { backgroundColor: k === "won" ? C.panel2 : C.blue }]}>

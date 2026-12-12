@@ -17,7 +17,9 @@ const WEEKLY_ROWS: [string, string][] = ROWS.filter(([k]) => k !== "price_drop")
 
 export function NotifySettings({ initial, token, liveOnly, weekly, market = false, remindDefault }: { initial: AlertPrefs | null; token?: string; liveOnly?: boolean; weekly?: boolean; market?: boolean; remindDefault?: number | null }) {
   // every kind with what the member gets now (a kind they haven't set does what the database does: src/lib/alerts.ts)
-  const [n, setN] = useState<Record<string, { sms: boolean; email: boolean }>>(() => Object.fromEntries(ALERT_KINDS.map((k) => [k, { sms: alertOn(initial, k, "sms"), email: alertOn(initial, k, "email") }])));
+  const [n, setN] = useState<Record<string, { sms: boolean; email: boolean }>>(() => Object.fromEntries(ALERT_KINDS.map((k) => [k, { sms: alertOn(initial, k, "sms", market), email: alertOn(initial, k, "email", market) }])));
+  // the marketplace sends email and push, never a text (push is chosen in the app)
+  const channels = market ? (["email"] as const) : (["sms", "email"] as const);
   const [remind, setRemind] = useState<number | null>(isRemindHours(remindDefault) ? remindDefault : remindDefault === null ? null : 1);
   const [saved, setSaved] = useState(false);
   const post = (body: Record<string, unknown>) => fetch(`/api/notify-settings${token ? `?t=${encodeURIComponent(token)}` : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -40,7 +42,7 @@ export function NotifySettings({ initial, token, liveOnly, weekly, market = fals
         <div className="check" key={k} style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <b>{label}</b>
           <span style={{ display: "flex", gap: 18 }}>
-            {(["sms", "email"] as const).map((ch) => (
+            {channels.map((ch) => (
               <button key={ch} className="switch" role="switch" aria-checked={!!n[k]?.[ch]} onClick={() => flip(k, ch)} aria-label={`${ch} for ${label}`}><span className="track"><span className="knob" /></span>{ch === "sms" ? "SMS" : "Email"}</button>
             ))}
           </span>
@@ -54,7 +56,9 @@ export function NotifySettings({ initial, token, liveOnly, weekly, market = fals
           </select>
         </label>
       )}
-      <p className="hint" style={{ marginTop: 12 }}>{saved ? "Saved. " : ""}Payment and account messages always go out by SMS and email. We send alerts as fast as we can, but delivery isn&apos;t guaranteed, so keep an eye on auctions you care about.</p>
+      <p className="hint" style={{ marginTop: 12 }}>{saved ? "Saved. " : ""}{market
+        ? "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want."
+        : "Payment and account messages always go out by SMS and email. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on auctions you care about."}</p>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // node --experimental-strip-types tests/unit/reminders.test.mjs
 import fs from 'node:fs';
-import { ALERT_KINDS, alertOn } from '../../src/lib/alerts.ts';
+import { ALERT_KINDS, alertChannels, alertOn } from '../../src/lib/alerts.ts';
+import { MARKET_HELP } from '../../src/content/marketplace.ts';
 import { REMIND_CHOICES, REMIND_HOURS, favouriteError, favouriteTitle, isRemindHours, remindLabel, reminderTitle } from '../../src/lib/reminders.ts';
 
 let pass = 0, fail = 0;
@@ -28,6 +29,17 @@ ok('alerts: what the member set wins', !alertOn({ favourites: { email: false } }
 ok('alerts: favourite sellers are a kind members choose', ALERT_KINDS.includes('favourites') && ALERT_KINDS.includes('question'));
 const route = fs.readFileSync(new URL('../../src/app/api/notify-settings/route.ts', import.meta.url), 'utf8');
 ok('alerts: the settings route keeps every kind', route.includes('ALERT_KINDS'));
+
+// email and push only, the way Trade Me sends alerts (Rory, 12 December 2026; migration 55)
+const m55 = fs.readFileSync(new URL('../../supabase/migrations/20261212000055_alerts_email_push.sql', import.meta.url), 'utf8');
+ok('alerts: the marketplace offers push and email, never SMS', alertChannels(true).join() === 'push,email' && alertChannels(false).join() === 'push,sms,email');
+ok('alerts: a text a member chose earlier counts for nothing in the marketplace', !alertOn({ ending: { sms: true } }, 'ending', 'sms', true) && alertOn({ ending: { sms: true } }, 'ending', 'sms', false));
+ok('alerts: email and push keep their defaults in the marketplace', alertOn({}, 'ending', 'email', true) && alertOn({}, 'ending', 'push', true) && !alertOn({ ending: { email: false } }, 'ending', 'email', true));
+ok('alerts: the database never queues a member a text in the marketplace (only staff health alerts)', /platform_mode\(\) and p_kind is distinct from 'health'/.test(m55)
+  && /before insert on public\.outbox[\s\S]*when \(new\.channel = 'sms'\)/.test(m55) && /array_remove\(new\.channels, 'sms'\)/.test(m55));
+ok('alerts: the settings route saves no SMS choice in the marketplace', route.includes('sms: !market &&'));
+const alertsHelp = MARKET_HELP.find(([id]) => id === 'h-alerts')?.[2]?.find(([q]) => q === 'How do alerts reach me?')?.[1] || '';
+ok('alerts: the help says push and email, never by text', /By push on the Tyrebiter app and by email, never by text/.test(alertsHelp) && !/by SMS/i.test(alertsHelp), alertsHelp);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
