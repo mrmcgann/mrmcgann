@@ -14,6 +14,9 @@ public static partial class Js
 
     public static string Trim(string s) => s.Trim(Space);
 
+    /// <summary>s.replace(/\s*$/, ""): JavaScript's spaces gone from the end.</summary>
+    public static string TrimEnd(string s) => s.TrimEnd(Space);
+
     /// <summary>A JSON number's value, whatever holds it (a parsed element, or a long or double the API made).</summary>
     public static double Double(JsonValue v) => double.Parse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
 
@@ -107,6 +110,26 @@ public static partial class Js
 
     /// <summary>A whole-number id from Number(x): the id, or null (NaN, fractions and out-of-range numbers).</summary>
     public static long? Id(double d) => double.IsFinite(d) && d == Math.Floor(d) && Math.Abs(d) <= 9007199254740991 ? (long)d : null;
+
+    /// <summary>
+    /// encodeURIComponent(s): everything but letters, digits and - _ . ! ~ * ' ( ) percent-encoded as UTF-8 (upper-case
+    /// hex). A lone surrogate throws, as JavaScript's URIError.
+    /// </summary>
+    public static string EncodeUriComponent(string s)
+    {
+        var o = new System.Text.StringBuilder(s.Length);
+        for (var i = 0; i < s.Length; i++)
+        {
+            var c = s[i];
+            if (char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' or '!' or '~' or '*' or '\'' or '(' or ')') { o.Append(c); continue; }
+            string text;
+            if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) text = s.Substring(i++, 2);
+            else if (char.IsSurrogate(c)) throw new ArgumentException("URI malformed", nameof(s));
+            else text = c.ToString();
+            foreach (var b in System.Text.Encoding.UTF8.GetBytes(text)) o.Append('%').Append(b.ToString("X2", CultureInfo.InvariantCulture));
+        }
+        return o.ToString();
+    }
 
     /// <summary>Math.round(x): halves go up (towards +∞), as JavaScript rounds.</summary>
     public static double Round(double d) => double.IsFinite(d) ? Math.Floor(d + 0.5) : d;

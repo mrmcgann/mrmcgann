@@ -541,7 +541,51 @@
       "rail",
       "lot",
       "watch"
-    ]
+    ],
+    "link": {
+      "source": "^(https:\\/\\/[^\\s<>\"\\\\]+|\\/([^/\\\\\\s<>\"][^\\s<>\"\\\\]*)?)$",
+      "flags": ""
+    }
+  },
+  "partners": {
+    "kinds": [
+      "finance",
+      "insurance",
+      "inspection",
+      "transport",
+      "warranty"
+    ],
+    "fields": {
+      "finance": [
+        "amount",
+        "deposit",
+        "term_months",
+        "balloon",
+        "frequency"
+      ],
+      "insurance": [
+        "cover",
+        "vehicle"
+      ],
+      "inspection": [
+        "notes"
+      ],
+      "transport": [
+        "notes"
+      ],
+      "warranty": [
+        "vehicle",
+        "odometer",
+        "notes"
+      ]
+    },
+    "kindNoun": {
+      "finance": "car finance",
+      "insurance": "an insurance quote",
+      "inspection": "a mechanical inspection of this vehicle",
+      "transport": "a transport quote for this vehicle",
+      "warranty": "a warranty or roadside assistance quote"
+    }
   },
   "traffic": {
     "sources": [
@@ -740,7 +784,15 @@
         },
         "Safari"
       ]
-    ]
+    ],
+    "linkBot": {
+      "source": "bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless",
+      "flags": "i"
+    },
+    "prefetch": {
+      "source": "prefetch|prerender",
+      "flags": "i"
+    }
   },
   "errorTrack": {
     "urlQuery": {

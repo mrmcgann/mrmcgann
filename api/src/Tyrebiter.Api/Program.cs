@@ -39,6 +39,7 @@ builder.Services.AddSingleton<ListingFees>();
 builder.Services.AddSingleton<HealthMarks>();
 builder.Services.AddSingleton<StoreBilling>();
 builder.Services.AddSingleton<ErrorReports>();
+builder.Services.AddSingleton<Partners>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
 // a secret that's set: "none" is how a service not used yet is left in Secret Manager (infra/README.md, step 4)
@@ -154,6 +155,8 @@ app.MapStoreEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();
+app.MapGoEndpoints();
+app.MapLeadsEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

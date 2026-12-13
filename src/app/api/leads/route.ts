@@ -3,23 +3,14 @@ import { currentUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPartnersCached } from "@/lib/cache";
-import { consentText, isPostcode, KIND_NOUN } from "@/lib/partners";
+import { consentText, isPostcode, KIND_NOUN, LEAD_FIELDS, LEAD_KINDS } from "@/lib/partners";
 import { kickOutbox } from "@/lib/notify";
 import { json, fail } from "@/lib/api";
 import { money } from "@/lib/format";
 import { env } from "@/lib/env";
 import type { PartnerKind } from "@/lib/types";
 
-const KINDS: PartnerKind[] = ["finance", "insurance", "inspection", "transport", "warranty"];
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
-// What each kind of enquiry may carry to the partner (the consent text lists the same things).
-const FIELDS: Record<PartnerKind, string[]> = {
-  finance: ["amount", "deposit", "term_months", "balloon", "frequency"],
-  insurance: ["cover", "vehicle"],
-  inspection: ["notes"],
-  transport: ["notes"],
-  warranty: ["vehicle", "odometer", "notes"],
-};
 
 // A member asks a partner (lender, insurer, mobile inspector) to contact them. Only signed-in
 // members with a verified mobile can do this, and their verified name, mobile and email are
@@ -29,7 +20,7 @@ const FIELDS: Record<PartnerKind, string[]> = {
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const kind = b.kind as PartnerKind;
-  if (!KINDS.includes(kind)) return fail("Choose what you'd like help with.");
+  if (!LEAD_KINDS.includes(kind)) return fail("Choose what you'd like help with.");
   if (b.consent !== true) return fail("Tick the box so we can pass your details on.");
 
   const db = await supabaseServer();
@@ -77,7 +68,7 @@ export async function POST(req: Request) {
 
   const d = (b.details && typeof b.details === "object" ? b.details : {}) as Record<string, unknown>;
   const details: Record<string, string | number> = {};
-  for (const k of FIELDS[kind]) {
+  for (const k of LEAD_FIELDS[kind]) {
     if (d[k] == null || d[k] === "") continue;
     details[k] = typeof d[k] === "number" && Number.isFinite(d[k]) ? (d[k] as number) : clip(d[k], k === "notes" ? 500 : 80);
   }

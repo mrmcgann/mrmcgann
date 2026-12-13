@@ -36,6 +36,8 @@ public static class Traffic
     private static readonly Regex LotPath = Rx(Shared["lotPath"]);
     private static readonly Regex Private = Rx(Shared["private"]);
     private static readonly Regex AppAgent = Rx(Shared["appAgent"]);
+    private static readonly Regex LinkBot = Rx(Shared["linkBot"]);
+    private static readonly Regex Prefetch = Rx(Shared["prefetch"]);
     private static readonly Dictionary<string, string> Pages = Shared["pages"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!);
     private static readonly string[] Regions = Shared["regions"]!.AsArray().Select((x) => (string)x!).ToArray();
 
@@ -146,134 +148,14 @@ public static class Traffic
             if (re.IsMatch(ua)) return name;
         return "Other";
     }
+
+    /// <summary>personClicked(): a browser's click on one of our outbound links, not a robot's, a link preview's or a prefetch.</summary>
+    public static bool PersonClicked(string? ua, IEnumerable<string?> purposes) =>
+        !string.IsNullOrEmpty(ua) && !LinkBot.IsMatch(ua) && !Prefetch.IsMatch(string.Join(" ", purposes.Select((x) => x ?? "")));
 }
 
-/// <summary>
-/// new URL(s).hostname, for the addresses a visit or a form brings (the WHATWG URL Standard's host parsing, for the
-/// special schemes and others): null where the URL constructor throws.
-/// </summary>
-public static partial class Url
+/// <summary>new URL(x).hostname, as the website reads a host (WebUrl): null where new URL() would throw.</summary>
+public static class Url
 {
-    private static readonly string[] Special = ["http", "https", "ws", "wss", "ftp", "file"];
-
-    public static string? Hostname(string input)
-    {
-        // leading and trailing C0 controls and spaces go; tabs and newlines go everywhere
-        var s = input.Trim(Enumerable.Range(0, 33).Select((c) => (char)c).ToArray()).Replace("\t", "", StringComparison.Ordinal)
-            .Replace("\n", "", StringComparison.Ordinal).Replace("\r", "", StringComparison.Ordinal);
-        var m = Scheme().Match(s);
-        if (!m.Success) return null;
-        var scheme = m.Groups[1].Value.ToLowerInvariant();
-        var rest = s[m.Length..];
-        if (scheme == "file")
-        {
-            // the file host state: the host sits between the second slash and the next one (file:///x has none), and a
-            // drive letter (C: or C|) or localhost is no host either
-            if (rest.Length < 2 || rest[0] is not ('/' or '\\') || rest[1] is not ('/' or '\\')) return "";
-            var r = rest[2..];
-            var end = r.IndexOfAny(['/', '\\', '?', '#']);
-            var host = end < 0 ? r : r[..end];
-            if (host.Length == 0 || WindowsDrive().IsMatch(host)) return "";
-            var parsed = Host(host, special: true);
-            return parsed == "localhost" ? "" : parsed;
-        }
-        if (Special.Contains(scheme))
-        {
-            var r = rest.TrimStart('/', '\\');
-            var end = r.IndexOfAny(['/', '\\', '?', '#']);
-            var authority = end < 0 ? r : r[..end];
-            var at = authority.LastIndexOf('@');
-            if (at >= 0) authority = authority[(at + 1)..];
-            var host = StripPort(authority);
-            if (host is null || host.Length == 0) return null;
-            return Host(host, special: true);
-        }
-        if (!rest.StartsWith("//", StringComparison.Ordinal)) return "";
-        {
-            var r = rest[2..];
-            var end = r.IndexOfAny(['/', '?', '#']);
-            var authority = end < 0 ? r : r[..end];
-            var at = authority.LastIndexOf('@');
-            if (at >= 0) authority = authority[(at + 1)..];
-            var host = StripPort(authority);
-            if (host is null) return null;
-            return host.Length == 0 ? "" : Host(host, special: false);
-        }
-    }
-
-    /// <summary>The host without its port (digits only), or null for a port that isn't one.</summary>
-    private static string? StripPort(string authority)
-    {
-        var close = authority.StartsWith('[') ? authority.IndexOf(']', StringComparison.Ordinal) : -1;
-        var colon = authority.IndexOf(':', close < 0 ? 0 : close);
-        if (colon < 0) return authority;
-        var port = authority[(colon + 1)..];
-        return port.All(char.IsAsciiDigit) && (port.Length == 0 || long.TryParse(port, out var n) && n <= 65535) ? authority[..colon] : null;
-    }
-
-    private static string? Host(string host, bool special)
-    {
-        if (host.StartsWith('['))
-            return host.EndsWith(']') && System.Net.IPAddress.TryParse(host[1..^1], out var v6) && v6.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
-                ? $"[{CompressV6(v6)}]" : null;
-        if (!special) return ForbiddenOpaque().IsMatch(host) ? null : host;
-        string decoded;
-        try
-        {
-            decoded = Uri.UnescapeDataString(host);
-        }
-        catch (UriFormatException)
-        {
-            return null;
-        }
-        string ascii;
-        try
-        {
-            ascii = new IdnMapping { AllowUnassigned = true, UseStd3AsciiRules = false }.GetAscii(decoded).ToLowerInvariant();
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-        if (ascii.Length == 0 || ForbiddenDomain().IsMatch(ascii)) return null;
-        // a host ending in a number is an IPv4 address (or nothing)
-        var labels = ascii.TrimEnd('.').Split('.');
-        if (labels.Length > 0 && NumberLabel().IsMatch(labels[^1])) return Ipv4(ascii);
-        return ascii;
-    }
-
-    private static string? Ipv4(string host)
-    {
-        var parts = host.Split('.').ToList();
-        if (parts[^1].Length == 0 && parts.Count > 1) parts.RemoveAt(parts.Count - 1);
-        if (parts.Count > 4) return null;
-        var numbers = new List<long>();
-        foreach (var p in parts)
-        {
-            if (p.Length == 0) return null;
-            long n;
-            try
-            {
-                n = p.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? (p.Length == 2 ? 0 : Convert.ToInt64(p[2..], 16))
-                    : p.Length > 1 && p[0] == '0' ? Convert.ToInt64(p[1..], 8) : long.Parse(p, NumberStyles.None, CultureInfo.InvariantCulture);
-            }
-            catch (Exception e) when (e is FormatException or OverflowException or ArgumentException)
-            {
-                return null;
-            }
-            numbers.Add(n);
-        }
-        if (numbers.Take(numbers.Count - 1).Any((n) => n > 255) || numbers[^1] >= Math.Pow(256, 5 - numbers.Count)) return null;
-        var value = numbers[^1];
-        for (var i = 0; i < numbers.Count - 1; i++) value += numbers[i] * (long)Math.Pow(256, 3 - i);
-        return $"{(value >> 24) & 255}.{(value >> 16) & 255}.{(value >> 8) & 255}.{value & 255}";
-    }
-
-    private static string CompressV6(System.Net.IPAddress a) => a.ToString().ToLowerInvariant();
-
-    [GeneratedRegex("^([A-Za-z][A-Za-z0-9+.-]*):")] private static partial Regex Scheme();
-    [GeneratedRegex("^[A-Za-z][:|]\\z")] private static partial Regex WindowsDrive();
-    [GeneratedRegex(@"^(0[xX][0-9A-Fa-f]*|[0-9]+)\z")] private static partial Regex NumberLabel();
-    [GeneratedRegex(@"[\u0000-\u001f #%/:<>?@\[\\\]^|\u007f]")] private static partial Regex ForbiddenDomain();
-    [GeneratedRegex(@"[\u0000\t\n\r #/:<>?@\[\\\]^|]")] private static partial Regex ForbiddenOpaque();
+    public static string? Hostname(string input) => WebUrl.Parse(input)?.Hostname;
 }

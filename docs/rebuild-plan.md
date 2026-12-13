@@ -133,15 +133,21 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   similar ones sold for. The API's own failures now reach Site health too: a crash (500) and an unexpected database
   error are recorded the website's way, with the release the image was built from.
 
+- **Banner and partner links, and partner enquiries** (`/go/ad/[id]`, `/go/[slug]`, `/api/leads`; 13 December 2026):
+  a click on a banner goes to the advertiser's page tagged with the spot it was in (or to our own page), a click on a
+  partner to its link filled with the listing's and loan's details, each counted for real people only; an enquiry
+  carries the member's own verified details and the exact consent words to the partner through the outbox, with a
+  copy to the member. Web addresses are read and written exactly as the website's `new URL()` does (`WebUrl`, held
+  to Node by exported cases), so a link sends people to the same place from either.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
 (`/constructor`, `toString`) was read as a real one (`in` looks at an object's inherited names); the website now asks
-`Object.hasOwn`, as the API does.
+`Object.hasOwn`, as the API does; so does filling a partner's link (`{constructor}` filled in JavaScript's own code).
 
 Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
-outbox sender; admin (Site health's pages and checks among it); SEO; the banner click-through (`/go/ad/[id]`) and the
-partners' links and enquiries (`/go/[slug]`, `/api/leads`); and the plain-English search reader ("hilux under 30k":
+outbox sender; admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
 `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1

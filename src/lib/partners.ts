@@ -2,6 +2,17 @@
 // mechanical inspections, transport, warranties). The exact consent text is saved with each lead.
 import type { Partner, PartnerKind } from "./types";
 
+/** The kinds of enquiry a member can send a partner (/api/leads), and what each may carry to the partner: the consent
+ *  text below lists the same things. */
+export const LEAD_FIELDS: Record<PartnerKind, string[]> = {
+  finance: ["amount", "deposit", "term_months", "balloon", "frequency"],
+  insurance: ["cover", "vehicle"],
+  inspection: ["notes"],
+  transport: ["notes"],
+  warranty: ["vehicle", "odometer", "notes"],
+};
+export const LEAD_KINDS = Object.keys(LEAD_FIELDS) as PartnerKind[];
+
 export const KIND_NOUN: Record<PartnerKind, string> = {
   finance: "car finance", insurance: "an insurance quote", inspection: "a mechanical inspection of this vehicle",
   transport: "a transport quote for this vehicle", warranty: "a warranty or roadside assistance quote",

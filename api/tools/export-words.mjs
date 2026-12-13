@@ -15,8 +15,10 @@ import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanS
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
-import { imageInfo } from '../../src/lib/ads.ts';
-import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf } from '../../src/lib/traffic.ts';
+import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
+import { referralTarget } from '../../src/lib/finance.ts';
+import { consentText } from '../../src/lib/partners.ts';
+import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
@@ -257,6 +259,53 @@ const noises = [[{ name: 'TypeError', message: 'Failed to fetch' }, 'web'], [{ n
   [{ name: 'Error', message: 'NEXT_REDIRECT' }, 'server'], [{ name: 'TypeError', message: 'Failed to fetch' }, 'server'], [{ name: 'Error', message: 'ResizeObserver loop limit exceeded' }, 'web'],
   [{ name: 'TypeError', message: "Cannot read properties of undefined (reading 'title')" }, 'web'], [{ message: 'chun' + ch(0x212a) + ' failed' }, 'web'], [{}, 'web']];
 
+// web addresses, read and written as new URL() does (WebUrl.cs)
+const href = (x, base) => { try { return (base === undefined ? new URL(x) : new URL(x, base)).href; } catch { return null; } };
+const addresses = [...urls, 'https://a.example/p a?b c#d e', 'data:text/plain,a b?x', 'mailto:a b#c', "https://Ex.com:443/a/../b/./%2e/c?q=1 2'#f`g",
+  'https://-lead.example/', 'https://a..b/', 'https://1.2.3.4../', 'https://[::ffff:1.2.3.4]/', 'https://[0:0::1]/', 'https://exa%2Dmple.com/', 'data:a ?x', 'mailto:a #c',
+  'data:a  ', 'https://ex.com:0443/', 'http://ex.com:80', 'https://ex.com:65536/', 'https://xn--abc/', 'https://xn--bcher-kva.example/', 'https://XN--BCHER-KVA.example/',
+  'https://xn--a.example/', 'https://bücher.example/', 'https://ex.com/^x', 'https://ex.com/{a}|b', 'https://u:p@ex.com/', 'https://u@:p@ex.com/', 'https://@ex.com/',
+  'https:////ex.com', 'file:///C|/x', 'file:///c:/a/../../b', 'file://localhost/x', 'non-spec://ex.com/a b', 'non-spec:/a/../../b', 'non-spec:', 'web+x://h:12/p?q#f',
+  'non-spec://[::1]:80/', 'non-spec://h%41st/x', 'non-spec://a b/', 'non-spec://Host.Example', 'https://ex.com/%zz', 'https://ex.com?a=1&b', 'https://ex.com/a\\b',
+  'https://ex.com/' + ch(0xe9) + '?' + ch(0xe9) + '#' + ch(0xe9), 'https://ex.com/' + ch(0xd83d, 0xde97), 'https://ex.com/' + ch(0xd83d), 'HTTPS://EX.COM', 'https://0x7f.1/',
+  'https://[1::]/', 'https://[1:0:0:1::]/', 'https://[::1.2.3.4]/', 'https://[1:2:3:4:5:6:7::]/', 'https://[1:2:3:4:5:6:7:8:9]/', 'https://[::1.2.3]/', 'https://[fe80::1%25eth0]/',
+  'https://[0001::]/', 'https://[::ffff:256.1.1.1]/', 'https://[1::2::3]/', 'https://[]/', 'https://[::]/', 'https://[0:0:0:0:0:0:0:1]/', 'https://[1:0:0:2:0:0:0:3]/',
+  'https://4294967295/', 'https://4294967296/', 'https://0.0.0.0x100/', 'https://1.2.3.09/', 'https://08/', 'https://0x/', 'https://foo.0x/', 'https://foo.09/',
+  'https://ex.com/a/%2E%2e/b', 'https://ex.com/a/.%2E', 'https://ex.com/a/..', 'https://ex.com/a/.', 'https://ex.com#a b`<>', "http://ex.com/?q='x'", "ws://ex.com/?q='x'",
+  "non-spec://ex.com/?q='x'", 'https://ex.com/' + ch(0) + 'x', 'https://ex.com/' + ch(0x7f), 'https://ex.' + ch(0x7f) + 'com/', 'https://ex%00.com/', 'https://ex%.com/',
+  'https://' + ch(0xff21) + 'B.example/', 'https://faß.example/', 'https://xn--fa-hia.example/', 'https://' + ch(0x200d) + '.example/', 'javascript:alert(1)',
+  'https://ex.com:8080', 'https://ex.com:8080:9/', 'https://u%zz@ex.com', 'https://user name:pa ss@ex.com/', 'https://:@ex.com/', 'https://a@b@c/', 'https:/ex.com',
+  'https:\\\\ex.com\\x', 'blob:https://ex.com/uuid', 'about:blank', 'https://ex.com/' + 'a/'.repeat(5) + '..', 'file:/c:/x/..', 'file://C:/x', 'file:c:\\x', 'FILE:///x',
+  'file://host.example/' + ch(0xe9), 'https://%E2%98%83.example/', 'https://☃.example/', 'https://ex.com/?' + ch(0xd800) + '#' + ch(0xdfff)];
+const relatives = [['/sell', 'https://tyrebiter.com.au'], ['/a b?c d#e f', 'https://tyrebiter.com.au'], ['/' + ch(0xe9), 'https://tyrebiter.com.au'], ['/x/../y', 'https://tyrebiter.com.au/'],
+  ['/', 'https://tyrebiter.com.au'], ['/?q', 'https://tyrebiter.com.au:8443']];
+
+// banner and partner links (/go/ad/[id], /go/[slug])
+const adLinks = ['https://advertiser.example/offer', 'https://advertiser.example/offer?x=1&y=two+words&z=%20q', 'https://advertiser.example/?utm_source=them',
+  'https://advertiser.example/p?a=1&a=2#frag', 'https://advertiser.example/p?=x&&y', 'https://advertiser.example/p?x', 'https://ADVERTISER.example:443/a/../b',
+  'https://advertiser.example/' + ch(0xe9) + '?q=' + ch(0xe9), 'https://advertiser.example/p?utm_campaign=old&x=1', 'https://advertiser.example/p?q=a%26b%3Dc',
+  'https://advertiser.example/p?q=1+1%2B1', 'https://advertiser.example/p?q=*-._~!\'()', '/sell', '/sell?x=1#top', '/' + ch(0xe9), '//evil.example/x', '/\\evil.example',
+  'http://advertiser.example/', 'https://advertiser.example/ x', 'https://advertiser.example/<x>', 'https://advertiser.example/"x"', 'https://advertiser.example/\\x',
+  'javascript:alert(1)', 'https://', 'https://[::1/', 'https://exa mple.com/', 'https://u@:p@ex.com/', '', '/', 'https://advertiser.example/' + 'x'.repeat(480)];
+const adSpots = ['home', 'search', 'lot', 'toString', null, '', 'nowhere'];
+const templates = ['https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}',
+  'https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}', 'https://insurer.example/quote#{ref}', 'not a url {ref}', 'https://lender.example/{amount}{amount}'];
+const goQueries = ['amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot',
+  'amount=-5&term=121&year=2101&lot=1e9&make=' + encodeURIComponent('Ölaf <b>') + '&src=nowhere', 'amount=5e6&term=120&lot=1000000001&postcode=+12+34+',
+  'amount=0x10&term=+12+&year=2019.5&make=' + 'a'.repeat(50), 'amount=&term=&make=&src=', '', 'amount=1&amount=2&make=%zz&model=a%2Bb', 'lot=12.5&amount=Infinity&term=NaN'];
+const clicks = [[null, []], ['', []], ['Mozilla/5.0 Chrome', []], ['Mozilla/5.0 Chrome', [null, 'prefetch', null]], ['Mozilla/5.0 Chrome', ['', '', 'Prerender']],
+  ['Mozilla/5.0 Chrome', ['prefetch;anonymous-client-ip', null, null]], ['WhatsApp/2.23', []], ['Mozilla/5.0 (compatible; Googlebot/2.1)', []],
+  ['python-requests/2.31', []], ['Mozilla/5.0 HeadlessChrome/120', []], ['Mozilla/5.0 Chrome', ['nope', 'fetch', 'x']], ['ROBOT ' + ch(0x212a), []]];
+
+// what a member agrees to before an enquiry goes to a partner (/api/leads)
+const partnersFor = ['finance', 'insurance', 'inspection', 'transport', 'warranty'].flatMap((kind) => [
+  { name: 'Lendco', licence: null, commission_note: null, kind },
+  { name: 'Lendco Pty Ltd', licence: 'ACL 123456', commission_note: 'We may receive a referral fee of $150  ', kind },
+  { name: 'Cover Co', licence: '', commission_note: 'Fee disclosed.', kind },
+  { name: 'Cover Co', licence: 'AFSL 1', commission_note: '   ', kind },
+  { name: 'Ünïcode & Co', licence: 'AR 9', commission_note: 'Ends with an emoji ' + ch(0xd83d, 0xde97) + '\n\t', kind },
+]);
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -283,6 +332,17 @@ const cases = [
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
+  ...partnersFor.flatMap((partner) => [true, false].map((withVehicle) => ({ fn: 'consentText', input: { partner, withVehicle }, expect: consentText(partner, withVehicle) }))),
+  ...addresses.map((input) => ({ fn: 'webUrl', input, expect: href(input) })),
+  ...relatives.map(([x, base]) => ({ fn: 'webUrlBase', input: { x, base }, expect: href(x, base) })),
+  ...adLinks.map((input) => ({ fn: 'adLinkOk', input, expect: String(adLinkOk(input)) })),
+  ...adLinks.flatMap((link) => ['home', 'lot'].map((spot) => ({ fn: 'withUtm', input: { link, spot }, expect: withUtm(link, spot) }))),
+  ...adLinks.flatMap((link) => adSpots.map((spot) => ({ fn: 'adTarget', input: { link, spot, site: 'https://tyrebiter.com.au' }, expect: adTarget(link, spot, 'https://tyrebiter.com.au') }))),
+  ...templates.flatMap((template) => goQueries.map((query) => {
+    const r = referralTarget(template, new URLSearchParams(query));
+    return { fn: 'referralTarget', input: { template, query }, expect: { lot: r.lot, source: r.source, target: r.target, href: href(r.target) } };
+  })),
+  ...clicks.map(([ua, purposes]) => ({ fn: 'personClicked', input: { ua, purposes }, expect: String(personClicked(ua, purposes)) })),
   ...urls.map((input) => ({ fn: 'hostOf', input, expect: hostOf(input) })),
   ...sourcesIn.map((input) => ({ fn: 'classifySource', input, expect: classifySource(input) })),
   ...agents.flatMap((ua) => [null, 'ios', 'android'].map((app) => ({ fn: 'deviceOf', input: { ua, app }, expect: deviceOf(ua, app) }))),

@@ -1,7 +1,8 @@
 import { NextResponse, after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { allow, clientIp } from "@/lib/ratelimit";
-import { adLinkOk, isSpot, withUtm } from "@/lib/ads";
+import { adLinkOk, adTarget, isSpot } from "@/lib/ads";
+import { personClicked } from "@/lib/traffic";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -23,19 +24,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const runs = !!data && data.active && new Date(data.starts_at).getTime() <= now && (!data.ends_at || new Date(data.ends_at).getTime() > now);
   if (!runs || !adLinkOk(link)) return home();
 
+  const target = adTarget(link, spot, env.siteUrl);
+  if (!target) return home();
+
   // Count people, once in a while: no bots, link previews or browser prefetches, and at most 5 an hour per network.
-  const ua = req.headers.get("user-agent") || "";
-  const prefetch = /prefetch|prerender/i.test(`${req.headers.get("purpose") || ""} ${req.headers.get("sec-purpose") || ""} ${req.headers.get("x-purpose") || ""}`);
-  const bot = !ua || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless/i.test(ua);
-  if (!prefetch && !bot && isSpot(spot)) {
+  const h = req.headers;
+  if (personClicked(h.get("user-agent"), [h.get("purpose"), h.get("sec-purpose"), h.get("x-purpose")]) && isSpot(spot)) {
     const ip = await clientIp();
     after(async () => {
       if (!(await allow(`adclick:${n}:${ip}`, 5, 3600))) return;
       await supabaseAdmin().rpc("ad_count", { p_banner: n, p_spot: spot, p_what: "click" });
     });
   }
-  let res: NextResponse;
-  try { res = NextResponse.redirect(link.startsWith("/") ? new URL(link, env.siteUrl) : new URL(isSpot(spot) ? withUtm(link, spot) : link), 302); } catch { return home(); }
+  const res = NextResponse.redirect(target, 302);
   res.headers.set("Cache-Control", "no-store");
   res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;

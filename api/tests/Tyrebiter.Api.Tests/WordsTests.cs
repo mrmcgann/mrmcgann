@@ -20,7 +20,7 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" ? Canon(c["expect"]) : (string?)c["expect"];
+            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -65,6 +65,14 @@ public sealed class WordsTests
                 "normalise" => ErrorTrack.Normalise((string)input!),
                 "hash" => ErrorTrack.Hash((string)input!),
                 "fingerprint" => ErrorTrack.Fingerprint((string)input!["source"]!, (string?)input["name"], (string)input["message"]!, (string?)input["route"]),
+                "webUrl" => WebUrl.Parse((string?)input)?.Href,
+                "webUrlBase" => WebUrl.Resolve((string?)input!["x"], (string)input["base"]!)?.Href,
+                "adLinkOk" => Links.AdLinkOk((string)input!) ? "true" : "false",
+                "withUtm" => Links.WithUtm((string)input!["link"]!, (string)input["spot"]!),
+                "adTarget" => Links.AdTarget((string)input!["link"]!, (string?)input["spot"], (string)input["site"]!),
+                "referralTarget" => Canon(ReferralJson((string)input!["template"]!, (string)input["query"]!)),
+                "consentText" => PartnerWords.ConsentText(input!["partner"]!.AsObject(), (bool)input["withVehicle"]!),
+                "personClicked" => Traffic.PersonClicked((string?)input!["ua"], input["purposes"]!.AsArray().Select((x) => (string?)x)) ? "true" : "false",
                 "isNoise" => ErrorTrack.IsNoise((string?)input!["name"], (string?)input["message"], (string?)input["stack"], (string)input["source"]!) ? "true" : "false",
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
                 "storeError" => Stores.StoreError((string?)input),
@@ -87,6 +95,14 @@ public sealed class WordsTests
         var r = Traffic.ClassifySource(Js.Truthy(i["referrer"]) ? Js.String(i["referrer"]) : null, i["utmSource"], i["utmMedium"], i["utmCampaign"],
             (string?)i["ownHost"], Js.Truthy(i["app"]));
         return new JsonObject { ["source"] = r.Name, ["medium"] = r.Medium, ["campaign"] = r.Campaign, ["referrer"] = r.Referrer };
+    }
+
+    /// <summary>referralTarget()'s answer for a query, with the address new URL() makes of it.</summary>
+    private static JsonObject ReferralJson(string template, string query)
+    {
+        var pairs = WebUrl.FormParse(query);
+        var (lot, source, target) = Links.ReferralTarget(template, (k) => pairs.Where((p) => p.Name == k).Select((p) => p.Value).FirstOrDefault((string?)null));
+        return new JsonObject { ["lot"] = lot is { } l ? JsonValue.Create(l) : null, ["source"] = source, ["target"] = target, ["href"] = WebUrl.Parse(target)?.Href };
     }
 
     private static JsonObject PageJson(string path)

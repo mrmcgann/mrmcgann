@@ -121,3 +121,13 @@ export function browserOf(ua: string): string {
   for (const [re, name] of BROWSERS) if (re.test(ua)) return name;
   return "Other";
 }
+
+/** Outbound links (/go): robots, link previews and fetch tools, which aren't people clicking. */
+export const LINK_BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless/i;
+/** A browser fetching a link before anyone has clicked it (the Purpose, Sec-Purpose and X-Purpose headers). */
+export const PREFETCH = /prefetch|prerender/i;
+
+/** Whether a click on one of our outbound links (/go) is a person's: a browser, not a robot or link preview, and not a prefetch. */
+export function personClicked(ua: string | null | undefined, purposes: (string | null | undefined)[]): boolean {
+  return !!ua && !LINK_BOT.test(ua) && !PREFETCH.test(purposes.map((x) => x || "").join(" "));
+}

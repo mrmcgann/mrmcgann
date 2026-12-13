@@ -19,8 +19,9 @@ import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_STATES } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS } from '../../src/lib/ads.ts';
-import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS } from '../../src/lib/traffic.ts';
+import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK } from '../../src/lib/ads.ts';
+import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
+import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
 import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
@@ -62,12 +63,14 @@ const out = {
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
   },
   // the ad spots a banner view can be counted in (src/lib/ads.ts)
-  ads: { spots: AD_SPOT_KEYS },
+  ads: { spots: AD_SPOT_KEYS, link: rx(AD_LINK) },
+  // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
+  partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },
   // where a visit came from and what kind of page and device it is (src/lib/traffic.ts; Traffic.cs)
   traffic: {
     sources: SOURCES, search: SEARCH.map(([re, s]) => [rx(re), s]), social: SOCIAL.map(([re, s]) => [rx(re), s]), webmail: rx(WEBMAIL), tablet: rx(TABLET),
     mobile: rx(MOBILE), bot: rx(BOT), lotPath: rx(LOT_PATH), pages: PAGES, private: rx(PRIVATE), appAgent: rx(APP_AGENT), regions: AU_REGIONS,
-    browsers: BROWSERS.map(([re, s]) => [rx(re), s]),
+    browsers: BROWSERS.map(([re, s]) => [rx(re), s]), linkBot: rx(LINK_BOT), prefetch: rx(PREFETCH),
   },
   // error reports, cleaned and grouped (src/lib/errorTrack.ts; ErrorTrack.cs)
   errorTrack: {

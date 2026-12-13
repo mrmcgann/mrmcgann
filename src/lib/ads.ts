@@ -143,8 +143,11 @@ export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], n
 }
 
 /** A link is one of our pages ("/sell") or a secure page elsewhere ("https://..."): the database's ad_link_ok(). */
+/** A banner's link: one of our own pages ("/…") or another site over https, with nothing that could break out of the address. */
+export const AD_LINK = /^(https:\/\/[^\s<>"\\]+|\/([^/\\\s<>"][^\s<>"\\]*)?)$/;
+
 export function adLinkOk(link: string): boolean {
-  return link.length <= 500 && /^(https:\/\/[^\s<>"\\]+|\/([^/\\\s<>"][^\s<>"\\]*)?)$/.test(link);
+  return link.length <= 500 && AD_LINK.test(link);
 }
 
 /** Tags a link to another site so the advertiser sees where the visit came from (unless it's tagged already). */
@@ -158,6 +161,12 @@ export function withUtm(link: string, spot: AdSpot): string {
     u.searchParams.set("utm_campaign", spot);
     return u.toString();
   } catch { return link; }
+}
+
+/** Where a click on a banner goes (/go/ad/[id]): our own page on the site's address, or the advertiser's page tagged with
+ *  the spot it was in; null when the link can't be read as an address. */
+export function adTarget(link: string, spot: unknown, siteUrl: string): string | null {
+  try { return (link.startsWith("/") ? new URL(link, siteUrl) : new URL(isSpot(spot) ? withUtm(link, spot) : link)).href; } catch { return null; }
 }
 
 export type BannerInput = {

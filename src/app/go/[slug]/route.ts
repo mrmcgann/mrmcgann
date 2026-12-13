@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { getPartnersCached } from "@/lib/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { fillReferral } from "@/lib/finance";
+import { referralTarget } from "@/lib/finance";
+import { personClicked } from "@/lib/traffic";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { env } from "@/lib/env";
 
@@ -16,18 +17,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const u = new URL(req.url);
   const p = (await getPartnersCached()).find((x) => x.slug === slug);
   if (!p?.referral_url) return NextResponse.redirect(new URL("/finance", env.siteUrl), 302);
-  const n = (k: string, max: number) => { const v = Number(u.searchParams.get(k)); return Number.isFinite(v) && v > 0 && v <= max ? Math.round(v) : null; };
-  const s = (k: string) => (u.searchParams.get(k) || "").replace(/[^\w .-]/g, "").slice(0, 40) || null;
-  const lot = n("lot", 1e9), source = s("src");
-  const target = fillReferral(p.referral_url, {
-    amount: n("amount", 5e6), term: n("term", 120), lot, make: s("make"), model: s("model"), year: n("year", 2100), postcode: (u.searchParams.get("postcode") || "").replace(/\D/g, "").slice(0, 4),
-    ref: "tyrebiter",
-  });
+  const { lot, source, target } = referralTarget(p.referral_url, u.searchParams);
   // Count real people once per partner per day: skip bots, link previews and browser prefetches.
-  const ua = req.headers.get("user-agent") || "";
-  const prefetch = /prefetch|prerender/i.test(`${req.headers.get("purpose") || ""} ${req.headers.get("sec-purpose") || ""} ${req.headers.get("x-purpose") || ""}`);
-  const bot = !ua || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|curl|wget|python|headless/i.test(ua);
-  if (!prefetch && !bot) {
+  const h = req.headers;
+  if (personClicked(h.get("user-agent"), [h.get("purpose"), h.get("sec-purpose"), h.get("x-purpose")])) {
     const ip = await clientIp();
     after(async () => {
       if (!(await allow(`click:${p.id}:${ip}`, 1, 86400))) return;

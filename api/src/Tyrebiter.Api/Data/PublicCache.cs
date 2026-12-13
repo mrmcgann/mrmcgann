@@ -10,6 +10,9 @@ public sealed class PublicCache(IMemoryCache cache)
 {
     private readonly SemaphoreSlim[] gates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
+    /// <summary>Drops what's kept under a key, so the next read loads it again (after a change staff make, or a test's).</summary>
+    public void Forget(string key) => cache.Remove(key);
+
     public async Task<string?> GetAsync(string key, TimeSpan life, Func<Task<string?>> load)
     {
         if (cache.TryGetValue(key, out string? hit)) return hit;

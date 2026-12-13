@@ -24427,6 +24427,4641 @@
    "expect": "NaN"
   },
   {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "finance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the loan amount, deposit, term and balloon I've entered with Lendco so they can contact me by phone, SMS and email about car finance. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "finance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the loan amount, deposit, term and balloon I've entered with Lendco so they can contact me by phone, SMS and email about car finance. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "finance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the loan amount, deposit, term and balloon I've entered with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about car finance. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "finance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the loan amount, deposit, term and balloon I've entered with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about car finance. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "finance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the loan amount, deposit, term and balloon I've entered with Cover Co so they can contact me by phone, SMS and email about car finance. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "finance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the loan amount, deposit, term and balloon I've entered with Cover Co so they can contact me by phone, SMS and email about car finance. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "finance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the loan amount, deposit, term and balloon I've entered with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about car finance.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "finance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the loan amount, deposit, term and balloon I've entered with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about car finance.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "finance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the loan amount, deposit, term and balloon I've entered with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about car finance. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "finance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the loan amount, deposit, term and balloon I've entered with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about car finance. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "insurance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the cover I've chosen with Lendco so they can contact me by phone, SMS and email about an insurance quote. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "insurance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the cover I've chosen with Lendco so they can contact me by phone, SMS and email about an insurance quote. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "insurance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the cover I've chosen with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about an insurance quote. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "insurance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the cover I've chosen with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about an insurance quote. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "insurance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the cover I've chosen with Cover Co so they can contact me by phone, SMS and email about an insurance quote. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "insurance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the cover I've chosen with Cover Co so they can contact me by phone, SMS and email about an insurance quote. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "insurance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the cover I've chosen with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about an insurance quote.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "insurance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the cover I've chosen with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about an insurance quote.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "insurance"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the cover I've chosen with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about an insurance quote. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "insurance"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the cover I've chosen with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about an insurance quote. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "inspection"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, any notes I add, and the vehicle's location with Lendco so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "inspection"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, any notes I add, and the vehicle's location with Lendco so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "inspection"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, any notes I add, and the vehicle's location with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "inspection"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, any notes I add, and the vehicle's location with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "inspection"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, any notes I add, and the vehicle's location with Cover Co so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "inspection"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, any notes I add, and the vehicle's location with Cover Co so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "inspection"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, any notes I add, and the vehicle's location with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "inspection"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, any notes I add, and the vehicle's location with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "inspection"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, any notes I add, and the vehicle's location with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "inspection"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, any notes I add, and the vehicle's location with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a mechanical inspection of this vehicle. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "transport"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, the vehicle I'm looking at, any notes I add, and the suburb the vehicle is collected from with Lendco so they can contact me by phone, SMS and email about a transport quote for this vehicle. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "transport"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, any notes I add, and the suburb the vehicle is collected from with Lendco so they can contact me by phone, SMS and email about a transport quote for this vehicle. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "transport"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, the vehicle I'm looking at, any notes I add, and the suburb the vehicle is collected from with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a transport quote for this vehicle. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "transport"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, any notes I add, and the suburb the vehicle is collected from with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a transport quote for this vehicle. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "transport"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, the vehicle I'm looking at, any notes I add, and the suburb the vehicle is collected from with Cover Co so they can contact me by phone, SMS and email about a transport quote for this vehicle. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "transport"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, any notes I add, and the suburb the vehicle is collected from with Cover Co so they can contact me by phone, SMS and email about a transport quote for this vehicle. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "transport"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, the vehicle I'm looking at, any notes I add, and the suburb the vehicle is collected from with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a transport quote for this vehicle.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "transport"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, any notes I add, and the suburb the vehicle is collected from with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a transport quote for this vehicle.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "transport"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, the vehicle I'm looking at, any notes I add, and the suburb the vehicle is collected from with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a transport quote for this vehicle. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "transport"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, the postcode I want it delivered to, any notes I add, and the suburb the vehicle is collected from with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a transport quote for this vehicle. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "warranty"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the vehicle's odometer reading and any notes I add with Lendco so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco",
+     "licence": null,
+     "commission_note": null,
+     "kind": "warranty"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle's odometer reading and any notes I add with Lendco so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Lendco's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "warranty"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the vehicle's odometer reading and any notes I add with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Lendco Pty Ltd",
+     "licence": "ACL 123456",
+     "commission_note": "We may receive a referral fee of $150  ",
+     "kind": "warranty"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle's odometer reading and any notes I add with Lendco Pty Ltd (ACL 123456) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. We may receive a referral fee of $150. Lendco Pty Ltd's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "warranty"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the vehicle's odometer reading and any notes I add with Cover Co so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "",
+     "commission_note": "Fee disclosed.",
+     "kind": "warranty"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle's odometer reading and any notes I add with Cover Co so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Fee disclosed. Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "warranty"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the vehicle's odometer reading and any notes I add with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Cover Co",
+     "licence": "AFSL 1",
+     "commission_note": "   ",
+     "kind": "warranty"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle's odometer reading and any notes I add with Cover Co (AFSL 1) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote.  Cover Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "warranty"
+    },
+    "withVehicle": true
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle I'm looking at, the vehicle's odometer reading and any notes I add with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "consentText",
+   "input": {
+    "partner": {
+     "name": "Ünïcode & Co",
+     "licence": "AR 9",
+     "commission_note": "Ends with an emoji 🚗\n\t",
+     "kind": "warranty"
+    },
+    "withVehicle": false
+   },
+   "expect": "I agree that Tyrebiter can share my name, mobile, email, postcode, the vehicle's odometer reading and any notes I add with Ünïcode & Co (AR 9) so they can contact me by phone, SMS and email about a warranty or roadside assistance quote. Ends with an emoji 🚗. Ünïcode & Co's privacy policy applies to what they do with my details."
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://www.google.com.au/",
+   "expect": "https://www.google.com.au/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://www.google.com/search?q=hilux",
+   "expect": "https://www.google.com/search?q=hilux"
+  },
+  {
+   "fn": "webUrl",
+   "input": "http://m.facebook.com/x",
+   "expect": "http://m.facebook.com/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://l.facebook.com/l.php?u=x",
+   "expect": "https://l.facebook.com/l.php?u=x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://t.co/abc",
+   "expect": "https://t.co/abc"
+  },
+  {
+   "fn": "webUrl",
+   "input": "android-app://com.google.android.gm/",
+   "expect": "android-app://com.google.android.gm/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "android-app://com.Google.Android.GM",
+   "expect": "android-app://com.Google.Android.GM"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://WWW.Example.COM:8080/x",
+   "expect": "https://www.example.com:8080/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://bücher.example/",
+   "expect": "https://xn--bcher-kva.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://xn--bcher-kva.example/",
+   "expect": "https://xn--bcher-kva.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "mailto:rory@example.com",
+   "expect": "mailto:rory@example.com"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:///etc/passwd",
+   "expect": "file:///etc/passwd"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://user:pass@host.example.com/",
+   "expect": "https://user:pass@host.example.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "//host.example.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "not a url",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https:example.com",
+   "expect": "https://example.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https:\\\\example.com\\x",
+   "expect": "https://example.com/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://192.168.0.1/",
+   "expect": "https://192.168.0.1/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://0x7f.1/",
+   "expect": "https://127.0.0.1/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://127.1/",
+   "expect": "https://127.0.0.1/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::1]:3000/",
+   "expect": "https://[::1]:3000/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://foo.123/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://exa mple.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://example.com:99999/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://example.com:/x",
+   "expect": "https://example.com/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "HTTPS://Tyrebiter.com.au/auctions",
+   "expect": "https://tyrebiter.com.au/auctions"
+  },
+  {
+   "fn": "webUrl",
+   "input": " https://tyrebiter.com.au/ ",
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://tyre\tbiter.com.au/",
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://forum.4x4.com.au/thread/1",
+   "expect": "https://forum.4x4.com.au/thread/1"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://%65xample.com/",
+   "expect": "https://example.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex%2Fample.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://example.com./",
+   "expect": "https://example.com./"
+  },
+  {
+   "fn": "webUrl",
+   "input": "ftp://files.example.com/x",
+   "expect": "ftp://files.example.com/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "ws://live.example.com/",
+   "expect": "ws://live.example.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "blob:https://tyrebiter.com.au/abc",
+   "expect": "blob:https://tyrebiter.com.au/abc"
+  },
+  {
+   "fn": "webUrl",
+   "input": "data:text/html,hi",
+   "expect": "data:text/html,hi"
+  },
+  {
+   "fn": "webUrl",
+   "input": "android-app://com.google.android.gm:5/",
+   "expect": "android-app://com.google.android.gm:5/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "web+app://Thing.example/x",
+   "expect": "web+app://Thing.example/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://www.www.example.com/",
+   "expect": "https://www.www.example.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://host.example/x",
+   "expect": "file://host.example/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://C:/x",
+   "expect": "file:///C:/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://c|/x",
+   "expect": "file:///c:/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://localhost/x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://LOCALHOST/x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:/x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:\\\\server\\share",
+   "expect": "file://server/share"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:\\\\\\\\server",
+   "expect": "file:////server"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://a@b/x",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://h:1/x",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "FILE://Host.Example/",
+   "expect": "file://host.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://a.example/p a?b c#d e",
+   "expect": "https://a.example/p%20a?b%20c#d%20e"
+  },
+  {
+   "fn": "webUrl",
+   "input": "data:text/plain,a b?x",
+   "expect": "data:text/plain,a b?x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "mailto:a b#c",
+   "expect": "mailto:a b#c"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://Ex.com:443/a/../b/./%2e/c?q=1 2'#f`g",
+   "expect": "https://ex.com/b/c?q=1%202%27#f%60g"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://-lead.example/",
+   "expect": "https://-lead.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://a..b/",
+   "expect": "https://a..b/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://1.2.3.4../",
+   "expect": "https://1.2.3.4../"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::ffff:1.2.3.4]/",
+   "expect": "https://[::ffff:102:304]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[0:0::1]/",
+   "expect": "https://[::1]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://exa%2Dmple.com/",
+   "expect": "https://exa-mple.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "data:a ?x",
+   "expect": "data:a ?x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "mailto:a #c",
+   "expect": "mailto:a #c"
+  },
+  {
+   "fn": "webUrl",
+   "input": "data:a  ",
+   "expect": "data:a"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com:0443/",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "http://ex.com:80",
+   "expect": "http://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com:65536/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://xn--abc/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://xn--bcher-kva.example/",
+   "expect": "https://xn--bcher-kva.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://XN--BCHER-KVA.example/",
+   "expect": "https://xn--bcher-kva.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://xn--a.example/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://bücher.example/",
+   "expect": "https://xn--bcher-kva.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/^x",
+   "expect": "https://ex.com/^x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/{a}|b",
+   "expect": "https://ex.com/%7Ba%7D|b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://u:p@ex.com/",
+   "expect": "https://u:p@ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://u@:p@ex.com/",
+   "expect": "https://u%40:p@ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://@ex.com/",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https:////ex.com",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:///C|/x",
+   "expect": "file:///C:/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:///c:/a/../../b",
+   "expect": "file:///c:/b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://localhost/x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://ex.com/a b",
+   "expect": "non-spec://ex.com/a%20b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec:/a/../../b",
+   "expect": "non-spec:/b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec:",
+   "expect": "non-spec:"
+  },
+  {
+   "fn": "webUrl",
+   "input": "web+x://h:12/p?q#f",
+   "expect": "web+x://h:12/p?q#f"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://[::1]:80/",
+   "expect": "non-spec://[::1]:80/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://h%41st/x",
+   "expect": "non-spec://h%41st/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://a b/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://Host.Example",
+   "expect": "non-spec://Host.Example"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/%zz",
+   "expect": "https://ex.com/%zz"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com?a=1&b",
+   "expect": "https://ex.com/?a=1&b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a\\b",
+   "expect": "https://ex.com/a/b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/é?é#é",
+   "expect": "https://ex.com/%C3%A9?%C3%A9#%C3%A9"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/🚗",
+   "expect": "https://ex.com/%F0%9F%9A%97"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/\ud83d",
+   "expect": "https://ex.com/%EF%BF%BD"
+  },
+  {
+   "fn": "webUrl",
+   "input": "HTTPS://EX.COM",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://0x7f.1/",
+   "expect": "https://127.0.0.1/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1::]/",
+   "expect": "https://[1::]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1:0:0:1::]/",
+   "expect": "https://[1:0:0:1::]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::1.2.3.4]/",
+   "expect": "https://[::102:304]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1:2:3:4:5:6:7::]/",
+   "expect": "https://[1:2:3:4:5:6:7:0]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1:2:3:4:5:6:7:8:9]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::1.2.3]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[fe80::1%25eth0]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[0001::]/",
+   "expect": "https://[1::]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::ffff:256.1.1.1]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1::2::3]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[]/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[::]/",
+   "expect": "https://[::]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[0:0:0:0:0:0:0:1]/",
+   "expect": "https://[::1]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://[1:0:0:2:0:0:0:3]/",
+   "expect": "https://[1:0:0:2::3]/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://4294967295/",
+   "expect": "https://255.255.255.255/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://4294967296/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://0.0.0.0x100/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://1.2.3.09/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://08/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://0x/",
+   "expect": "https://0.0.0.0/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://foo.0x/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://foo.09/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a/%2E%2e/b",
+   "expect": "https://ex.com/b"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a/.%2E",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a/..",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a/.",
+   "expect": "https://ex.com/a/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com#a b`<>",
+   "expect": "https://ex.com/#a%20b%60%3C%3E"
+  },
+  {
+   "fn": "webUrl",
+   "input": "http://ex.com/?q='x'",
+   "expect": "http://ex.com/?q=%27x%27"
+  },
+  {
+   "fn": "webUrl",
+   "input": "ws://ex.com/?q='x'",
+   "expect": "ws://ex.com/?q=%27x%27"
+  },
+  {
+   "fn": "webUrl",
+   "input": "non-spec://ex.com/?q='x'",
+   "expect": "non-spec://ex.com/?q='x'"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/\u0000x",
+   "expect": "https://ex.com/%00x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/",
+   "expect": "https://ex.com/%7F"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex%00.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex%.com/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ＡB.example/",
+   "expect": "https://ab.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://faß.example/",
+   "expect": "https://xn--fa-hia.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://xn--fa-hia.example/",
+   "expect": "https://xn--fa-hia.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://‍.example/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "javascript:alert(1)",
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com:8080",
+   "expect": "https://ex.com:8080/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com:8080:9/",
+   "expect": null
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://u%zz@ex.com",
+   "expect": "https://u%zz@ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://user name:pa ss@ex.com/",
+   "expect": "https://user%20name:pa%20ss@ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://:@ex.com/",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://a@b@c/",
+   "expect": "https://a%40b@c/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https:/ex.com",
+   "expect": "https://ex.com/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https:\\\\ex.com\\x",
+   "expect": "https://ex.com/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "blob:https://ex.com/uuid",
+   "expect": "blob:https://ex.com/uuid"
+  },
+  {
+   "fn": "webUrl",
+   "input": "about:blank",
+   "expect": "about:blank"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/a/a/a/a/a/..",
+   "expect": "https://ex.com/a/a/a/a/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:/c:/x/..",
+   "expect": "file:///c:/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://C:/x",
+   "expect": "file:///C:/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file:c:\\x",
+   "expect": "file:///c:/x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "FILE:///x",
+   "expect": "file:///x"
+  },
+  {
+   "fn": "webUrl",
+   "input": "file://host.example/é",
+   "expect": "file://host.example/%C3%A9"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://%E2%98%83.example/",
+   "expect": "https://xn--n3h.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://☃.example/",
+   "expect": "https://xn--n3h.example/"
+  },
+  {
+   "fn": "webUrl",
+   "input": "https://ex.com/?\ud800#\udfff",
+   "expect": "https://ex.com/?%EF%BF%BD#%EF%BF%BD"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/sell",
+    "base": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/a b?c d#e f",
+    "base": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/a%20b?c%20d#e%20f"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/é",
+    "base": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/x/../y",
+    "base": "https://tyrebiter.com.au/"
+   },
+   "expect": "https://tyrebiter.com.au/y"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/",
+    "base": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "webUrlBase",
+   "input": {
+    "x": "/?q",
+    "base": "https://tyrebiter.com.au:8443"
+   },
+   "expect": "https://tyrebiter.com.au:8443/?q"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/offer",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/?utm_source=them",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?a=1&a=2#frag",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?=x&&y",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?x",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://ADVERTISER.example:443/a/../b",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/é?q=é",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?utm_campaign=old&x=1",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?q=a%26b%3Dc",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?q=1+1%2B1",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/p?q=*-._~!'()",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "/sell",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "/sell?x=1#top",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "/é",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "//evil.example/x",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "/\\evil.example",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "http://advertiser.example/",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/ x",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/<x>",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/\"x\"",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/\\x",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "javascript:alert(1)",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://[::1/",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://exa mple.com/",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://u@:p@ex.com/",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "",
+   "expect": "false"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "/",
+   "expect": "true"
+  },
+  {
+   "fn": "adLinkOk",
+   "input": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "false"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=display&utm_campaign=home#frag"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot#frag"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=home&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=lot&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell",
+    "spot": "home"
+   },
+   "expect": "/sell"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell",
+    "spot": "lot"
+   },
+   "expect": "/sell"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "home"
+   },
+   "expect": "/sell?x=1#top"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "lot"
+   },
+   "expect": "/sell?x=1#top"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/é",
+    "spot": "home"
+   },
+   "expect": "/é"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/é",
+    "spot": "lot"
+   },
+   "expect": "/é"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "home"
+   },
+   "expect": "//evil.example/x"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "lot"
+   },
+   "expect": "//evil.example/x"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "home"
+   },
+   "expect": "/\\evil.example"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "lot"
+   },
+   "expect": "/\\evil.example"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "home"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "lot"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "home"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "lot"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://",
+    "spot": "home"
+   },
+   "expect": "https://"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://",
+    "spot": "lot"
+   },
+   "expect": "https://"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "home"
+   },
+   "expect": "https://[::1/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "lot"
+   },
+   "expect": "https://[::1/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "home"
+   },
+   "expect": "https://exa mple.com/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "lot"
+   },
+   "expect": "https://exa mple.com/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "home"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "lot"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "",
+    "spot": "home"
+   },
+   "expect": ""
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "",
+    "spot": "lot"
+   },
+   "expect": ""
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/",
+    "spot": "home"
+   },
+   "expect": "/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "/",
+    "spot": "lot"
+   },
+   "expect": "/"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "home"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "withUtm",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "lot"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=+q&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=%20q"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=%20q"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=%20q"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/offer?x=1&y=two+words&z=%20q",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/offer?x=1&y=two+words&z=%20q"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/?utm_source=them",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/?utm_source=them"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=display&utm_campaign=home#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=display&utm_campaign=search#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?a=1&a=2#frag",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?a=1&a=2#frag"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&y=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&&y"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&&y"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&&y"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?=x&&y",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?=x&&y"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x=&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?x",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://ADVERTISER.example:443/a/../b",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/b"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/é?q=é",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%C3%A9?q=%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=home&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=search&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=lot&x=1&utm_source=tyrebiter&utm_medium=display"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=old&x=1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=old&x=1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=old&x=1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?utm_campaign=old&x=1",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?utm_campaign=old&x=1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=a%26b%3Dc",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=a%26b%3Dc"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=1+1%2B1",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=1+1%2B1"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._%7E%21%27%28%29&utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._~!%27()"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._~!%27()"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._~!%27()"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/p?q=*-._~!'()",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/p?q=*-._~!%27()"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/sell?x=1#top",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/sell?x=1#top"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/é",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/%C3%A9"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "//evil.example/x",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/\\evil.example",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://evil.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "http://advertiser.example/",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "http://advertiser.example/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/ x",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%20x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/<x>",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%3Cx%3E"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\"x\"",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/%22x%22"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/\\x",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example//x"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "javascript:alert(1)",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "javascript:alert(1)"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://[::1/",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://exa mple.com/",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://u@:p@ex.com/",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://u%40:p@ex.com/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "/",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://tyrebiter.com.au/"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "home",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=home"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "search",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=search"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "lot",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?utm_source=tyrebiter&utm_medium=display&utm_campaign=lot"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "toString",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": null,
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "adTarget",
+   "input": {
+    "link": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "spot": "nowhere",
+    "site": "https://tyrebiter.com.au"
+   },
+   "expect": "https://advertiser.example/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot"
+   },
+   "expect": {
+    "lot": 12,
+    "source": "lot",
+    "target": "https://lender.example/apply?amount=25000&term=60&make=Toyota%20Hilux&model=SR5%20Dual&year=2019&postcode=4000&lot=12&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=25000&term=60&make=Toyota%20Hilux&model=SR5%20Dual&year=2019&postcode=4000&lot=12&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=-5&term=121&year=2101&lot=1e9&make=%C3%96laf%20%3Cb%3E&src=nowhere"
+   },
+   "expect": {
+    "lot": 1000000000,
+    "source": "nowhere",
+    "target": "https://lender.example/apply?amount=&term=&make=laf%20b&model=&year=&postcode=&lot=1000000000&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=&term=&make=laf%20b&model=&year=&postcode=&lot=1000000000&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=5e6&term=120&lot=1000000001&postcode=+12+34+"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/apply?amount=5000000&term=120&make=&model=&year=&postcode=1234&lot=&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=5000000&term=120&make=&model=&year=&postcode=1234&lot=&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=0x10&term=+12+&year=2019.5&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/apply?amount=16&term=12&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&model=&year=2020&postcode=&lot=&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=16&term=12&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&model=&year=2020&postcode=&lot=&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=&term=&make=&src="
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": ""
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "amount=1&amount=2&make=%zz&model=a%2Bb"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/apply?amount=1&term=&make=zz&model=ab&year=&postcode=&lot=&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=1&term=&make=zz&model=ab&year=&postcode=&lot=&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/apply?amount={amount}&term={term}&make={make}&model={model}&year={year}&postcode={postcode}&lot={lot}&ref={ref}",
+    "query": "lot=12.5&amount=Infinity&term=NaN"
+   },
+   "expect": {
+    "lot": 13,
+    "source": null,
+    "target": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=13&ref=tyrebiter",
+    "href": "https://lender.example/apply?amount=&term=&make=&model=&year=&postcode=&lot=13&ref=tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot"
+   },
+   "expect": {
+    "lot": 12,
+    "source": "lot",
+    "target": "https://lender.example/Toyota%20Hilux/SR5%20Dual?x=&y=&z=",
+    "href": "https://lender.example/Toyota%20Hilux/SR5%20Dual?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=-5&term=121&year=2101&lot=1e9&make=%C3%96laf%20%3Cb%3E&src=nowhere"
+   },
+   "expect": {
+    "lot": 1000000000,
+    "source": "nowhere",
+    "target": "https://lender.example/laf%20b/?x=&y=&z=",
+    "href": "https://lender.example/laf%20b/?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=5e6&term=120&lot=1000000001&postcode=+12+34+"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example//?x=&y=&z=",
+    "href": "https://lender.example//?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=0x10&term=+12+&year=2019.5&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/?x=&y=&z=",
+    "href": "https://lender.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=&term=&make=&src="
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example//?x=&y=&z=",
+    "href": "https://lender.example//?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": ""
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example//?x=&y=&z=",
+    "href": "https://lender.example//?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "amount=1&amount=2&make=%zz&model=a%2Bb"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/zz/ab?x=&y=&z=",
+    "href": "https://lender.example/zz/ab?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{make}/{model}?x={unknown}&y={constructor}&z={toString}",
+    "query": "lot=12.5&amount=Infinity&term=NaN"
+   },
+   "expect": {
+    "lot": 13,
+    "source": null,
+    "target": "https://lender.example//?x=&y=&z=",
+    "href": "https://lender.example//?x=&y=&z="
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot"
+   },
+   "expect": {
+    "lot": 12,
+    "source": "lot",
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=-5&term=121&year=2101&lot=1e9&make=%C3%96laf%20%3Cb%3E&src=nowhere"
+   },
+   "expect": {
+    "lot": 1000000000,
+    "source": "nowhere",
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=5e6&term=120&lot=1000000001&postcode=+12+34+"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=0x10&term=+12+&year=2019.5&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=&term=&make=&src="
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": ""
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "amount=1&amount=2&make=%zz&model=a%2Bb"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://insurer.example/quote#{ref}",
+    "query": "lot=12.5&amount=Infinity&term=NaN"
+   },
+   "expect": {
+    "lot": 13,
+    "source": null,
+    "target": "https://insurer.example/quote#tyrebiter",
+    "href": "https://insurer.example/quote#tyrebiter"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot"
+   },
+   "expect": {
+    "lot": 12,
+    "source": "lot",
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=-5&term=121&year=2101&lot=1e9&make=%C3%96laf%20%3Cb%3E&src=nowhere"
+   },
+   "expect": {
+    "lot": 1000000000,
+    "source": "nowhere",
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=5e6&term=120&lot=1000000001&postcode=+12+34+"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=0x10&term=+12+&year=2019.5&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=&term=&make=&src="
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": ""
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "amount=1&amount=2&make=%zz&model=a%2Bb"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "not a url {ref}",
+    "query": "lot=12.5&amount=Infinity&term=NaN"
+   },
+   "expect": {
+    "lot": 13,
+    "source": null,
+    "target": "not a url tyrebiter",
+    "href": null
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=25000.4&term=60&make=Toyota%20Hilux!&model=SR5+(Dual)&year=2019&postcode=4000ab12&lot=12&src=lot"
+   },
+   "expect": {
+    "lot": 12,
+    "source": "lot",
+    "target": "https://lender.example/2500025000",
+    "href": "https://lender.example/2500025000"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=-5&term=121&year=2101&lot=1e9&make=%C3%96laf%20%3Cb%3E&src=nowhere"
+   },
+   "expect": {
+    "lot": 1000000000,
+    "source": "nowhere",
+    "target": "https://lender.example/",
+    "href": "https://lender.example/"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=5e6&term=120&lot=1000000001&postcode=+12+34+"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/50000005000000",
+    "href": "https://lender.example/50000005000000"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=0x10&term=+12+&year=2019.5&make=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/1616",
+    "href": "https://lender.example/1616"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=&term=&make=&src="
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/",
+    "href": "https://lender.example/"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": ""
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/",
+    "href": "https://lender.example/"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "amount=1&amount=2&make=%zz&model=a%2Bb"
+   },
+   "expect": {
+    "lot": null,
+    "source": null,
+    "target": "https://lender.example/11",
+    "href": "https://lender.example/11"
+   }
+  },
+  {
+   "fn": "referralTarget",
+   "input": {
+    "template": "https://lender.example/{amount}{amount}",
+    "query": "lot=12.5&amount=Infinity&term=NaN"
+   },
+   "expect": {
+    "lot": 13,
+    "source": null,
+    "target": "https://lender.example/",
+    "href": "https://lender.example/"
+   }
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": null,
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 Chrome",
+    "purposes": []
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 Chrome",
+    "purposes": [
+     null,
+     "prefetch",
+     null
+    ]
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 Chrome",
+    "purposes": [
+     "",
+     "",
+     "Prerender"
+    ]
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 Chrome",
+    "purposes": [
+     "prefetch;anonymous-client-ip",
+     null,
+     null
+    ]
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "WhatsApp/2.23",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 (compatible; Googlebot/2.1)",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "python-requests/2.31",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 HeadlessChrome/120",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "Mozilla/5.0 Chrome",
+    "purposes": [
+     "nope",
+     "fetch",
+     "x"
+    ]
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "personClicked",
+   "input": {
+    "ua": "ROBOT K",
+    "purposes": []
+   },
+   "expect": "false"
+  },
+  {
    "fn": "hostOf",
    "input": "https://www.google.com.au/",
    "expect": "google.com.au"

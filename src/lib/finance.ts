@@ -48,7 +48,20 @@ export function listingEstimate(price: number, partners: Partner[], s: FinanceSe
 
 /** Fill a partner's referral link template: {amount} {term} {lot} {make} {model} {year} {postcode}. */
 export function fillReferral(template: string, v: Record<string, string | number | null | undefined>) {
-  return template.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(v[k] == null ? "" : String(v[k])));
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(Object.hasOwn(v, k) && v[k] != null ? String(v[k]) : ""));
+}
+
+/** What /go/[slug] passes to a partner: the listing's and loan's details from the link's query (each checked and trimmed),
+ *  filled into the partner's link; and the listing and the page the click came from, for counting it. */
+export function referralTarget(template: string, q: { get(name: string): string | null }) {
+  const n = (k: string, max: number) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 0 && v <= max ? Math.round(v) : null; };
+  const s = (k: string) => (q.get(k) || "").replace(/[^\w .-]/g, "").slice(0, 40) || null;
+  const lot = n("lot", 1e9);
+  const target = fillReferral(template, {
+    amount: n("amount", 5e6), term: n("term", 120), lot, make: s("make"), model: s("model"), year: n("year", 2100),
+    postcode: (q.get("postcode") || "").replace(/\D/g, "").slice(0, 4), ref: "tyrebiter",
+  });
+  return { lot, source: s("src"), target };
 }
 
 // The comparison rate warning, in the short form prescribed by reg 99 of the National Consumer Credit Protection
