@@ -145,14 +145,23 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   once `Outbox__SendUrl` is unset; until then the API nudges the website's sender. It never sends a channel it can't
   really send (no Resend key, or texts without Twilio's Messaging): those go back to the queue.
 
+- **The clock** (`/api/cron/process`, `/api/cron/send`; 13 December 2026): the website's every-minute steps in its
+  order (closing listings, finishing sales, alerts, reminders, saved searches, the numbers, tidying, sending), each
+  guarded and recorded, run by Cloud Scheduler with its Google-signed token (checked by the API) or the cron secret.
+  Every step is safe to run twice at once, so it can run beside the website's clock while the last steps move: card
+  holds (the agent model's), video clean-up (with the videos), the newsletter (it needs marketplace words first: it
+  still adds buyer's fees and says what the agent model checked), SEO, insights and the health checks.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
 (`/constructor`, `toString`) was read as a real one (`in` looks at an object's inherited names); the website now asks
 `Object.hasOwn`, as the API does; so does filling a partner's link (`{constructor}` filled in JavaScript's own code).
+A marketplace win's email attached our agent-model tax invoice ("sold as agent for the seller"), and a marketplace
+buyer would have had the agent model's "pay us" balance reminders; both are gone (nothing of the price passes through
+us).
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process` and the
-sender's minute run, called by Cloud Scheduler with its Google-signed token, which the API checks); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock's last steps (above); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
 `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1

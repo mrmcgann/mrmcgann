@@ -19,7 +19,9 @@ public static class EdgeGuard
         var expected = Encoding.UTF8.GetBytes(secret);
         return app.Use(async (ctx, next) =>
         {
-            if (ctx.Request.Path.Equals("/healthz", StringComparison.Ordinal) || Matches(ctx.Request.Headers[Header].ToString(), expected))
+            // the clock comes straight from Cloud Scheduler with its own token (checked by CronAuth), not through Fastly
+            if (ctx.Request.Path.Equals("/healthz", StringComparison.Ordinal) || ctx.Request.Path.StartsWithSegments("/api/cron", StringComparison.Ordinal)
+                || Matches(ctx.Request.Headers[Header].ToString(), expected))
             {
                 await next(ctx);
                 return;

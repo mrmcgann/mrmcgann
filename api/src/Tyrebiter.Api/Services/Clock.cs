@@ -1,0 +1,329 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Services;
+
+/// <summary>A database step that refused (recorded as the website's "DatabaseError": the function's name and its words).</summary>
+public sealed class DatabaseErrorException : Exception
+{
+    public DatabaseErrorException() { }
+
+    public DatabaseErrorException(string message) : base(message) { }
+
+    public DatabaseErrorException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>
+/// The clock (src/app/api/cron/process and src/app/api/cron/send), every minute. Every step works in batches and is
+/// safe to run twice at once (rows are locked and skipped), so a slow minute never double-closes an auction or
+/// double-sends an alert, and the website's clock can run beside it while the rest moves. Each step is guarded: one
+/// that fails is recorded (Admin → Site health) and the rest still run. Still on the website's clock: card holds (the
+/// agent model's), cleaning up video uploads (with the videos), the weekly newsletter (it needs its marketplace words),
+/// search engines and insights, and the health checks themselves.
+/// </summary>
+public sealed class Clock(Db db, Sales sales, Sender sender, ErrorReports reports)
+{
+    private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
+
+    private static readonly Dictionary<string, string> StepLabels = new(StringComparer.Ordinal)
+    {
+        ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["health"] = "health checks", ["healthPrune"] = "health tidy-up",
+    };
+
+    private async Task<long?> BeginRunAsync(string job)
+    {
+        try
+        {
+            return long.Parse(await db.ScalarAsync(Caller.Service, "insert into clock_runs (job) values ($1) returning id::text", [job]) ?? "", CultureInfo.InvariantCulture);
+        }
+        catch (Exception e) when (e is NpgsqlException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    private async Task EndRunAsync(long? run, long ms, List<string> failed, JsonObject stats)
+    {
+        if (run is null) return;
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "update clock_runs set ms = $2, ok = $3, failed = $4, stats = $5 where id = $1",
+                [run, (int)Math.Min(int.MaxValue, ms), failed.Count == 0, failed.Take(20).ToArray(), Db.Json(stats.ToJsonString())]);
+        }
+        catch (NpgsqlException)
+        {
+            // the run's row stays as it started
+        }
+    }
+
+    /// <summary>markRun(): the failures so far on a run that's still going (so this minute's checks already see them).</summary>
+    private async Task MarkRunAsync(long? run, List<string> failed)
+    {
+        if (run is null || failed.Count == 0) return;
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "update clock_runs set ok = false, failed = $2 where id = $1", [run, failed.Take(20).ToArray()]);
+        }
+        catch (NpgsqlException)
+        {
+            // recorded at the end
+        }
+    }
+
+    private Task<JsonNode?> ReportAsync(Exception e, string route, string path) => reports.ReportAsync(new ErrorReport("clock", e is DatabaseErrorException ? "DatabaseError" : e.GetType().Name,
+        e.Message, e.StackTrace, path, route));
+
+    /// <summary>A database step: its answer as text (a refusal becomes a <see cref="DatabaseErrorException"/>).</summary>
+    private async Task<string?> CallAsync(string fn, string args = "", params object?[] values)
+    {
+        try
+        {
+            return await db.ScalarAsync(Caller.Service, $"select {fn}({args})::text", values);
+        }
+        catch (PostgresException e)
+        {
+            throw new DatabaseErrorException($"{fn}: {e.MessageText}", e);
+        }
+    }
+
+    private async Task<long> CountAsync(string fn, string args = "", params object?[] values) =>
+        long.TryParse(await CallAsync(fn, args, values), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
+
+    /// <summary>GET/POST /api/cron/process: one minute of the clock.</summary>
+    public async Task<JsonObject> ProcessAsync(DateTimeOffset? at = null)
+    {
+        const string Path = "/api/cron/process";
+        var started = Environment.TickCount64;
+        long Left() => 280_000 - (Environment.TickCount64 - started);
+        var now = at ?? DateTimeOffset.UtcNow;
+        var minute = now.UtcDateTime.Minute;
+        var s = new JsonObject();
+        var failed = new List<string>();
+        var run = await BeginRunAsync("process");
+        async Task Guard(string name, Func<Task> step)
+        {
+            try
+            {
+                await step();
+            }
+            catch (Exception e)
+            {
+                failed.Add(name);
+                await ReportAsync(e, $"clock: {name}", Path);
+            }
+        }
+
+        // 1. auctions whose time is up (500 a pass)
+        s["closed"] = 0;
+        await Guard("close auctions", async () =>
+        {
+            for (long n = 1, total = 0; n > 0 && Left() > 200_000;)
+            {
+                n = await CountAsync("close_due_lots", "p_limit => 500");
+                s["closed"] = total += n;
+            }
+        });
+        // 1b. live auctions (the agent model's room); 1c. offers after the auction that nobody answered, or whose cooling-off ended
+        await Guard("live auctions", async () => s["live"] = await CountAsync("live_sweep"));
+        await Guard("after-auction sales", async () => s["afterSales"] = await CountAsync("finish_after_offers", "p_limit => 200"));
+
+        // 2. new invoices: a marketplace sale is confirmed and the buyer told to pay the seller
+        await Guard("charge winners", async () => s["charged"] = await sales.ProcessAsync(TimeSpan.FromMilliseconds(Math.Min(90_000, Left() - 150_000))));
+        // 2c. the weekly auctions for the coming weeks (once an hour; none in the marketplace)
+        if (minute == 4) await Guard("weekly auctions", async () => s["weeklySales"] = await CountAsync("ensure_weekly_sales", "p_weeks => null"));
+
+        // 3. sold, passed, referred and offers alerts (buyers, watchers, losing bidders, sellers)
+        s["statusNotices"] = 0;
+        await Guard("status alerts", async () =>
+        {
+            for (long n = 1, total = 0; n > 0 && Left() > 120_000;)
+            {
+                n = await CountAsync("queue_status_notices", "p_limit => 200");
+                s["statusNotices"] = total += n;
+            }
+        });
+        // 3b. damage and flaw edits on live listings: one correction once the editing stops
+        await Guard("flaw corrections", async () => s["flawCorrections"] = await CountAsync("announce_flaw_changes"));
+
+        // 4. watchlist reminders, and the buyer's own registration transfer (the agent model's)
+        await Guard("ending reminders", async () => s["reminders"] = await CountAsync("queue_ending_reminders", "p_limit => 50000"));
+        await Guard("transfer reminders", async () => s["transferNudges"] = await CountAsync("queue_transfer_reminders", "p_limit => 2000"));
+
+        // 5. saved-search alerts (every 15 minutes)
+        if (minute % 15 == 0) await Guard("saved-search alerts", async () => s["searchAlerts"] = await CountAsync("queue_search_alerts"));
+
+        // 6. the agent model's sweeps (viewings, inspections, payouts, creators): nothing to do in the marketplace
+        await Guard("viewings", async () => s["viewings"] = await CountAsync("viewing_sweep"));
+        await Guard("inspections", async () => s["inspections"] = await CountAsync("inspection_sweep"));
+        await Guard("seller payouts", async () => s["payoutsReady"] = await CountAsync("release_payouts"));
+        await Guard("creator commissions", async () => s["creators"] = await CountAsync("creator_commission_sweep"));
+
+        // 7. reminders for payments to us (never a marketplace sale: the buyer pays the seller)
+        await Guard("payment reminders", () => PaymentRemindersAsync(now));
+
+        // 8. lookups and favourite-seller marks no longer needed
+        if (minute == 7) await Guard("lookup clean-up", async () => s["lookupsPruned"] = await CountAsync("prune_rego_lookups"));
+        if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
+
+        // 10. the numbers (Brisbane time): daily jobs run once at or after their hour, and record the day they ran
+        var b = TimeZoneInfo.ConvertTime(now, Brisbane);
+        var bday = b.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        async Task<bool> Step(string name, Func<Task<JsonNode?>> step)
+        {
+            try
+            {
+                var r = await step();
+                s[name] = r is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number ? r : 1;
+                return true;
+            }
+            catch (Exception e)
+            {
+                s[$"{name}Failed"] = 1;
+                failed.Add(StepLabels.GetValueOrDefault(name, name));
+                await ReportAsync(e, $"clock: {name}", Path);
+                return false;
+            }
+        }
+        var jobs = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select value::text from settings where key = 'jobs'") ?? "null") as JsonObject ?? [];
+        bool Due(string name, int hour, int min = 0) => (string?)jobs[name] != bday && (b.Hour > hour || (b.Hour == hour && b.Minute >= min));
+        async Task Done(string name)
+        {
+            jobs[name] = bday;
+            // merged into what's there, so the website's clock running beside this one keeps its own marks
+            await db.ScalarAsync(Caller.Service, """
+                insert into settings (key, value) values ('jobs', $1) on conflict (key) do update set value = settings.value || excluded.value
+                """, [Db.Json(new JsonObject { [name] = bday }.ToJsonString())]);
+        }
+
+        // today's numbers every 15 minutes
+        if (b.Minute % 15 == 3 && Left() > 150_000)
+            await Step("metrics", async () => await CountAsync("compute_daily_metrics", "p_day => $1::date, p_traffic => true", bday));
+        // after midnight: yesterday with its traffic, the business numbers of the 35 days before that again (late
+        // payments, cancellations: a day a call), and traffic rows over 90 days old deleted
+        if (Due("metrics_backfill", 0, 20) && Left() > 150_000)
+        {
+            string Day(int k) => b.AddDays(-k).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var ok = await Step("metricsYesterday", async () => await CountAsync("compute_daily_metrics", "p_day => $1::date, p_traffic => true", Day(1)));
+            for (var k = 2; k <= 35 && ok && Left() > 120_000; k++)
+            {
+                try
+                {
+                    await CallAsync("compute_daily_metrics", "p_day => $1::date, p_traffic => false", Day(k));
+                }
+                catch (DatabaseErrorException)
+                {
+                    ok = false;
+                }
+            }
+            long pruned = 0;
+            for (long n = 50_000; n == 50_000 && Left() > 100_000; pruned += n)
+            {
+                try
+                {
+                    n = await CountAsync("prune_web_events", "p_days => 90");
+                }
+                catch (DatabaseErrorException)
+                {
+                    n = 0;
+                }
+            }
+            s["eventsPruned"] = pruned;
+            if (ok) await Done("metrics_backfill");
+        }
+
+        // 11. what's failed so far, for this minute's checks (the checks themselves are still the website's)
+        if (Left() > 60_000) await MarkRunAsync(run, failed);
+        if (Due("health_prune", 1, 5) && Left() > 60_000)
+        {
+            if (await Step("healthPrune", async () => JsonNode.Parse(await CallAsync("prune_health") ?? "null"))) await Done("health_prune");
+        }
+
+        // 12. the rest of the minute: send what's queued (when this server can send)
+        if (sender.CanSend)
+            await Guard("send messages", async () =>
+            {
+                var (sent, notSent) = await sender.DrainAsync(max: 5000, deadline: TimeSpan.FromMilliseconds(Math.Max(0, Math.Min(40_000, Left() - 20_000))));
+                s["sent"] = sent;
+                s["sendFailed"] = notSent;
+            });
+        var ms = Environment.TickCount64 - started;
+        s["ms"] = ms;
+        await EndRunAsync(run, ms, failed, s);
+        var answer = new JsonObject { ["ok"] = failed.Count == 0, ["failed"] = new JsonArray(failed.Select((f) => (JsonNode?)f).ToArray()) };
+        foreach (var (k, v) in s) answer[k] = v?.DeepClone();
+        return answer;
+    }
+
+    /// <summary>
+    /// The reminders the Terms of sale promise for payments to us: the balance due tomorrow, then overdue; collecting
+    /// by tomorrow, then storage. Never for a marketplace sale (pay_method 'direct').
+    /// </summary>
+    private async Task PaymentRemindersAsync(DateTimeOffset now)
+    {
+        static string T(JsonNode? v) => v is null ? "undefined" : Js.String(v);
+        static DateTimeOffset? When(JsonNode? v) => v is null ? null : DateTimeOffset.Parse((string)v!, CultureInfo.InvariantCulture);
+        async Task<List<JsonObject>> Rows(string where) => (JsonNode.Parse(await db.ScalarAsync(Caller.Service, $"""
+            select coalesce(jsonb_agg(x), '[]')::text from (
+              select i.id, i.ref, i.buyer_id, i.balance_due, i.due_at, i.collect_by, l.title from invoices i left join lots l on l.id = i.lot_id
+              where i.pay_method <> 'direct' and {where} limit 500) x
+            """, [now, now.AddHours(26)]) ?? "[]") as JsonArray ?? []).OfType<JsonObject>().ToList();
+        async Task Notice(JsonObject i, string title, string body, string dedupe)
+        {
+            try
+            {
+                await db.ScalarAsync(Caller.Service, "select queue_notice($1::uuid, 'account', $2, $3, $4, $5, '{}'::jsonb, null)::text",
+                    [(string)i["buyer_id"]!, title, body, $"/account/invoices/{i["id"]}", dedupe]);
+            }
+            catch (PostgresException)
+            {
+                // as the website: one that didn't queue doesn't stop the rest
+            }
+        }
+        foreach (var i in await Rows("i.status = 'deposit_paid' and i.due_at <= $2"))
+            await Notice(i, $"Balance due for the {T(i["title"])}",
+                $"Please pay the {ErrorWords.Money(Js.Number(i["balance_due"]), true)} balance by PayID or bank transfer by {Words.DateLong(When(i["due_at"]))}, reference {T(i["ref"])}, from an account in your name. Details are on your invoice. We never change our bank details by email.",
+                $"balance-due:{i["id"]}");
+        foreach (var i in await Rows("i.status = 'deposit_paid' and i.due_at < $1"))
+            await Notice(i, $"Your balance for the {T(i["title"])} is overdue",
+                $"Please pay the {ErrorWords.Money(Js.Number(i["balance_due"]), true)} balance within 1 business day, reference {T(i["ref"])}. If it isn't paid, we may cancel the sale (you'd lose the amount held on your card, or the deposit that went towards it) and offer it at a later auction. Call us if something's holding you up.",
+                $"balance-overdue:{i["id"]}");
+        var today = now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        foreach (var i in await Rows("i.status = 'paid' and i.collected_at is null and i.collect_by is not null and i.collect_by <= $2"))
+        {
+            var by = When(i["collect_by"]);
+            var overdue = by < now;
+            await Notice(i, overdue ? $"Storage is now being charged for the {T(i["title"])}" : $"Collect the {T(i["title"])} by {Words.DateLong(by)}",
+                overdue ? "The collection window has passed, so daily storage now applies (see your invoice). Book a collection time today." : "Book a collection time from your invoice if you haven't already.",
+                overdue ? $"storage:{i["id"]}:{today}" : $"collect-soon:{i["id"]}");
+        }
+    }
+
+    /// <summary>GET/POST /api/cron/send: a minute of sending (?kick=1: just what's queued now, as kickOutbox() sends it).</summary>
+    public async Task<JsonObject> SendAsync(bool kick)
+    {
+        if (!sender.CanSend) return new JsonObject { ["ok"] = false, ["sent"] = 0, ["failed"] = 0, ["error"] = "This server can't send email yet (no Resend key): the website's sender sends." };
+        if (kick)
+        {
+            var (s, f) = await sender.DrainAsync(max: 200, deadline: TimeSpan.FromSeconds(20), throttle: true);
+            return new JsonObject { ["ok"] = true, ["sent"] = s, ["failed"] = f, ["kick"] = true };
+        }
+        var started = Environment.TickCount64;
+        var run = await BeginRunAsync("send");
+        var failed = new List<string>();
+        int sent = 0, notSent = 0;
+        try
+        {
+            (sent, notSent) = await sender.DrainAsync(max: 50_000, deadline: TimeSpan.FromMilliseconds(270_000 - (Environment.TickCount64 - started)));
+        }
+        catch (Exception e)
+        {
+            failed.Add("send messages");
+            await ReportAsync(e, "clock: send messages", "/api/cron/send");
+        }
+        await EndRunAsync(run, Environment.TickCount64 - started, failed, new JsonObject { ["sent"] = sent, ["failed"] = notSent, ["watched"] = 0 });
+        return new JsonObject { ["ok"] = failed.Count == 0, ["sent"] = sent, ["failed"] = notSent, ["watched"] = false };
+    }
+}

@@ -86,6 +86,17 @@ builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0
     : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>()));
 builder.Services.AddSingleton<IPush>((sp) => new ExpoPush(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), sp.GetRequiredService<Db>(), messages));
 builder.Services.AddSingleton<Sender>();
+// the clock: Cloud Scheduler's Google-signed token (or the cron secret), and every minute's steps
+builder.Services.Configure<CronOptions>((o) =>
+{
+    o.Secret = Set(config["Cron:Secret"]);
+    o.Audience = config["Cron:Audience"] ?? "";
+    o.Invoker = config["Cron:Invoker"] ?? "";
+});
+builder.Services.AddHttpClient("google", (c) => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IGoogleKeys>((sp) => new GoogleKeys(sp.GetRequiredService<IHttpClientFactory>().CreateClient("google")));
+builder.Services.AddSingleton<CronAuth>();
+builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode));
@@ -166,6 +177,7 @@ app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();
 app.MapGoEndpoints();
 app.MapLeadsEndpoints();
+app.MapClockEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

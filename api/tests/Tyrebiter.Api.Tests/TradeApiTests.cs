@@ -130,7 +130,8 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.Equal("deposit_paid", (string?)(await api.Database.RunAsync("select status::text from invoices where id = $1::uuid", invoice)));
         var due = (DateTime?)(await api.Database.RunAsync("select due_at from invoices where id = $1::uuid", invoice));
         var told = (string?)(await api.Database.RunAsync("select body from notifications where user_id = $1 and kind = 'won' and title = 'You won the Test Piper Cub'", bea));
-        Assert.Equal(invoice, (string?)(await api.Database.RunAsync("select meta->>'invoice_id' from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)));
+        // and no tax invoice of ours attached: nothing of the price passes through us
+        Assert.Equal("{}", (string?)(await api.Database.RunAsync("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)));
         Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from outbox where user_id = $1 and channel = 'sms'", bea))!);
         Assert.Equal(Wording.Words.BuyerWonDirectLine("Test Piper Cub", 45000, due is null ? null : new DateTimeOffset(DateTime.SpecifyKind(due.Value, DateTimeKind.Utc))), told);
         res = await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = lot });

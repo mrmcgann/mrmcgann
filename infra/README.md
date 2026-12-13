@@ -27,6 +27,9 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    deploy is CI's, and Terraform never rolls an image back.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
+8. **The clock**: the two Cloud Scheduler jobs (`clock`, `sender`) start paused. Resume them once the API sends email
+   (a Resend key in Secret Manager); every step is safe to run twice at once, so they can overlap the website's clock
+   until it's switched off. They call Cloud Run directly with the clock's Google-signed token, which the API checks.
 
 ## What it costs to run
 

@@ -30,11 +30,15 @@ resource "google_cloud_run_v2_service" "api" {
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
+  # the clock's tokens are made for this audience (the API checks them itself: the service is public behind Fastly)
+  custom_audiences = [local.clock_audience]
 
   template {
     service_account                  = google_service_account.api.email
     max_instance_request_concurrency = 80
-    timeout                          = "30s"
+    # the clock's minute runs up to 280 seconds (it comes straight from Cloud Scheduler); every other answer is far
+    # quicker, and Fastly ends a slow one long before this
+    timeout = "300s"
 
     scaling {
       min_instance_count = var.api_min_instances
@@ -172,6 +176,15 @@ resource "google_cloud_run_v2_service" "api" {
             version = "latest"
           }
         }
+      }
+      # the clock: Cloud Scheduler's Google-signed token, for this audience and the clock's own service account
+      env {
+        name  = "Cron__Audience"
+        value = local.clock_audience
+      }
+      env {
+        name  = "Cron__Invoker"
+        value = google_service_account.clock.email
       }
       # requests without it (anything that didn't come through Fastly) are refused
       env {

@@ -1,24 +1,32 @@
 # The clock (every minute: closing listings, sending alerts, reminders, the outbox) and the queues behind it.
+locals {
+  # the audience of the clock's Google-signed tokens, checked by the API (Cron__Audience)
+  clock_audience = "tyrebiter-clock"
+}
+
 resource "google_service_account" "clock" {
   account_id   = "tyrebiter-clock"
   display_name = "Tyrebiter clock"
 }
 
+# Two jobs a minute, as the website's clock runs: the clock's steps, and the outbox sender. Paused until they're switched
+# over from the website (docs/rebuild-plan.md); every step is safe to run twice at once, so the two clocks can overlap.
 resource "google_cloud_scheduler_job" "clock" {
-  name      = "clock"
-  region    = var.region
-  schedule  = "* * * * *"
-  time_zone = "Australia/Brisbane"
-  # paused until the clock moves into the C# API (docs/rebuild-plan.md, phase 3); the current site runs it until then
-  paused = true
+  for_each         = { clock = "/api/cron/process", sender = "/api/cron/send" }
+  name             = each.key
+  region           = var.region
+  schedule         = "* * * * *"
+  time_zone        = "Australia/Brisbane"
+  paused           = true
+  attempt_deadline = "320s"
 
   http_target {
     http_method = "POST"
-    uri         = "${google_cloud_run_v2_service.api.uri}/api/cron/process"
+    uri         = "${google_cloud_run_v2_service.api.uri}${each.value}"
 
     oidc_token {
       service_account_email = google_service_account.clock.email
-      audience              = google_cloud_run_v2_service.api.uri
+      audience              = local.clock_audience
     }
   }
 
@@ -27,6 +35,12 @@ resource "google_cloud_scheduler_job" "clock" {
   }
 
   depends_on = [google_project_service.apis]
+}
+
+# the clock was one job before the sender joined it
+moved {
+  from = google_cloud_scheduler_job.clock
+  to   = google_cloud_scheduler_job.clock["clock"]
 }
 
 # Alerts (email, SMS, push) and listing events go through queues, so a rush never slows bidding down.

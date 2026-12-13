@@ -140,8 +140,9 @@ async function finishBankInvoice(inv: Invoice & { lots?: { title: string } }) {
     holdText = `We're holding ${money(Number(hold.amount), true)} on ${card} until your payment clears (it isn't a charge). If it isn't paid, we take the ${money(Number(hold.amount), true)} and keep it. `;
   }
   if (inv.pay_method === "direct") {
-    // the marketplace: the buyer pays the seller, and nothing passes through us
-    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`, { dedupe: `won:${inv.id}`, invoiceId: inv.id });
+    // the marketplace: the buyer pays the seller, and nothing passes through us, so there's no tax invoice of ours to
+    // attach (its page is a purchase record: MarketPurchase)
+    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`, { dedupe: `won:${inv.id}` });
     return "paid";
   }
   const body = full
