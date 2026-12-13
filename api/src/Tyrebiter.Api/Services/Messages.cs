@@ -13,18 +13,75 @@ public sealed class MessageOptions
     public string TwilioAccountSid { get; set; } = "";
     public string TwilioAuthToken { get; set; } = "";
     public string TwilioVerifySid { get; set; } = "";
+
+    /// <summary>Texts go from a Messaging Service (the registered "Tyrebiter" sender) when it's set, else from this number.</summary>
+    public string TwilioMessagingServiceSid { get; set; } = "";
+    public string TwilioFrom { get; set; } = "";
+
+    /// <summary>Expo's push service: an access token when "enhanced push security" is on; Disabled marks pushes sent without sending.</summary>
+    public string ExpoAccessToken { get; set; } = "";
+    public bool PushDisabled { get; set; }
 }
+
+/// <summary>What a provider said to a message (sendEmail()'s result).</summary>
+public sealed record SendResult(bool Ok, int Status, string? Error = null);
 
 /// <summary>One email sent straight away (sendEmail() in src/lib/email.ts): for staff and one-off notes, never in a loop (alerts go through the outbox).</summary>
 public interface IEmail
 {
+    /// <summary>False when emails only go to the log (no Resend key).</summary>
+    bool Real { get; }
+
     /// <summary>Sends it (replies going to replyTo when given); false when the sender refused.</summary>
     Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null);
+
+    /// <summary>sendEmail(): one email with its HTML and headers.</summary>
+    Task<SendResult> SendMailAsync(Wording.Mail mail);
+
+    /// <summary>sendEmailBatch(): up to 100 emails in one request (Resend's batch; no attachments).</summary>
+    Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails);
 }
 
 /// <summary>Resend, as the website sends: from Email__From, text only.</summary>
 public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger<ResendEmail> log) : IEmail
 {
+    public bool Real => true;
+
+    private JsonObject Json(Wording.Mail m)
+    {
+        var o = new JsonObject { ["from"] = options.EmailFrom, ["to"] = m.To, ["subject"] = m.Subject, ["text"] = m.Text };
+        if (m.Html is not null) o["html"] = m.Html;
+        if (m.Headers is { } h) o["headers"] = new JsonObject(h.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value)));
+        return o;
+    }
+
+    private async Task<SendResult> PostAsync(string path, JsonNode body)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://api.resend.com/{path}"))
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ResendApiKey);
+        try
+        {
+            using var res = await http.SendAsync(req);
+            if (res.IsSuccessStatusCode) return new SendResult(true, (int)res.StatusCode);
+            var text = await res.Content.ReadAsStringAsync();
+            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            log.LogWarning(e, "Resend didn't answer");
+            var text = e.Message;
+            return new SendResult(false, 0, text.Length > 200 ? text[..200] : text);
+        }
+    }
+
+    public Task<SendResult> SendMailAsync(Wording.Mail mail) => PostAsync("emails", Json(mail));
+
+    public async Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails) =>
+        mails.Count == 0 ? new SendResult(true, 200) : await PostAsync("emails/batch", new JsonArray(mails.Select((m) => (JsonNode?)Json(m)).ToArray()));
+
     public async Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
         var mail = new JsonObject { ["from"] = options.EmailFrom, ["to"] = to, ["subject"] = subject, ["text"] = text };
@@ -51,6 +108,20 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
 /// <summary>No Resend key: the email is written to the log, as the website's test mode does.</summary>
 public sealed class LoggedEmail(ILogger<LoggedEmail> log) : IEmail
 {
+    public bool Real => false;
+
+    public Task<SendResult> SendMailAsync(Wording.Mail mail)
+    {
+        log.LogInformation("[email:test] to {To}: {Subject}", mail.To, mail.Subject);
+        return Task.FromResult(new SendResult(true, 200));
+    }
+
+    public Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails)
+    {
+        foreach (var m in mails) log.LogInformation("[email:test] to {To}: {Subject}", m.To, m.Subject);
+        return Task.FromResult(new SendResult(true, 200));
+    }
+
     public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
         log.LogInformation("[email:test] to {To}: {Subject}", to, subject);
@@ -180,4 +251,54 @@ public sealed class SupabaseAuthAdmin(HttpClient http, string url, string servic
 public sealed class NoAuthAdmin : IAuthAdmin
 {
     public Task<string?> DeleteUserAsync(Guid userId) => Task.FromResult<string?>("sign-in isn't connected to the API");
+}
+
+/// <summary>A text message (sendSms() in src/lib/sms.ts): only staff alerts in the marketplace (members are never texted).</summary>
+public interface ISms
+{
+    /// <summary>False when texts only go to the log (Twilio's Messaging isn't set up).</summary>
+    bool Real { get; }
+
+    Task<SendResult> SendAsync(string to, string body);
+}
+
+/// <summary>Twilio's Messages API, from the Messaging Service (the registered sender) or the number.</summary>
+public sealed class TwilioSms(HttpClient http, MessageOptions options) : ISms
+{
+    public bool Real => true;
+
+    public async Task<SendResult> SendAsync(string to, string body)
+    {
+        var form = new Dictionary<string, string> { ["To"] = TwilioVerify.E164(to), ["Body"] = body };
+        if (options.TwilioMessagingServiceSid.Length > 0) form["MessagingServiceSid"] = options.TwilioMessagingServiceSid;
+        else form["From"] = options.TwilioFrom;
+        using var req = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://api.twilio.com/2010-04-01/Accounts/{options.TwilioAccountSid}/Messages.json"))
+        {
+            Content = new FormUrlEncodedContent(form),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{options.TwilioAccountSid}:{options.TwilioAuthToken}")));
+        try
+        {
+            using var res = await http.SendAsync(req);
+            if (res.IsSuccessStatusCode) return new SendResult(true, (int)res.StatusCode);
+            var text = await res.Content.ReadAsStringAsync();
+            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            return new SendResult(false, 0, e.Message.Length > 200 ? e.Message[..200] : e.Message);
+        }
+    }
+}
+
+/// <summary>No Twilio Messaging: the text is written to the log.</summary>
+public sealed class LoggedSms(ILogger<LoggedSms> log) : ISms
+{
+    public bool Real => false;
+
+    public Task<SendResult> SendAsync(string to, string body)
+    {
+        log.LogInformation("[sms:test] to {To}: {Body}", to, body);
+        return Task.FromResult(new SendResult(true, 200));
+    }
 }

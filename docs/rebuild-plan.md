@@ -140,14 +140,19 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   copy to the member. Web addresses are read and written exactly as the website's `new URL()` does (`WebUrl`, held
   to Node by exported cases), so a link sends people to the same place from either.
 
+- **The outbox sender** (13 December 2026): queued emails, texts and pushes go from the API the way the website's
+  `drainOutbox()` sends them (the words, HTML and opt-out links held to `src/lib/outboxWords.ts` by exported cases),
+  once `Outbox__SendUrl` is unset; until then the API nudges the website's sender. It never sends a channel it can't
+  really send (no Resend key, or texts without Twilio's Messaging): those go back to the queue.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
 (`/constructor`, `toString`) was read as a real one (`in` looks at an object's inherited names); the website now asks
 `Object.hasOwn`, as the API does; so does filling a partner's link (`{constructor}` filled in JavaScript's own code).
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
-outbox sender; admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process` and the
+sender's minute run, called by Cloud Scheduler with its Google-signed token, which the API checks); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
 `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1

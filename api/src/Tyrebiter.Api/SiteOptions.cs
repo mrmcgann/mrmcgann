@@ -15,6 +15,7 @@ public sealed class SiteOptions
     public string SupportEmail { get; set; } = "help@tyrebiter.com.au";
     public string LegalName { get; set; } = "[Company name Pty Ltd]";
     public string Abn { get; set; } = "[ABN]";
+    public string Address { get; set; } = "[Business address]";
     /// <summary>The apps' store pages, once they're listed.</summary>
     public string IosStoreUrl { get; set; } = "";
     public string AndroidStoreUrl { get; set; } = "";

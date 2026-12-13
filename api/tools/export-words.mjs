@@ -18,6 +18,7 @@ import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/
 import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
 import { referralTarget } from '../../src/lib/finance.ts';
 import { consentText } from '../../src/lib/partners.ts';
+import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 
@@ -306,6 +307,22 @@ const partnersFor = ['finance', 'insurance', 'inspection', 'transport', 'warrant
   { name: 'Ünïcode & Co', licence: 'AR 9', commission_note: 'Ends with an emoji ' + ch(0xd83d, 0xde97) + '\n\t', kind },
 ]);
 
+// queued messages as they're sent (src/lib/outboxWords.ts; OutboxWords.cs): a made-up business and signer
+const business = { siteUrl: 'https://tyrebiter.com.au', legalName: 'Tyrebiter Pty Ltd', abn: '12 345 678 901', address: '1 Queen St, Brisbane QLD 4000', phone: '1300 000 000' };
+const placeholderBusiness = { siteUrl: 'https://test.example:8443', legalName: '[Company name Pty Ltd]', abn: '[ABN]', address: '[Business address]', phone: '[1300 XXX XXX]' };
+const signer = (payload) => 'SIG.' + payload.replace(/[^a-z0-9]/gi, '');
+const bodies = ['', 'One line.', 'Two\nlines.', 'Two\n\nparagraphs.', 'Three\n\n\nnewlines.', 'See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.',
+  'Not ours: https://evil.example/tyrebiter.com.au/x', 'Escapes <b>&amp;</b> "quoted" \'single\'', 'Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au',
+  'Unicode ' + ch(0xe9) + ' ' + ch(0xd83d, 0xde97) + ' · dots', 'Trailing newline\n', '\nLeading newline', 'https://tyrebiter.com.auX/a', 'https://test.example:8443/a?b'];
+const htmlCases = bodies.flatMap((body, i) => [
+  { b: business, title: i % 2 ? 'You won the <Hilux> & "more"' : 'Plain title', body, link: i % 3 ? 'https://tyrebiter.com.au/lot/1?a=1&b="2"' : undefined, label: i % 4 ? undefined : 'View <it>', footer: i % 5 ? undefined : '<a href="x">Manage</a>' },
+  { b: placeholderBusiness, title: 'Placeholders', body, link: 'https://test.example:8443/x', label: 'Open', footer: undefined },
+]);
+const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won', 'u3', '/account/invoices/9'], ['account', 'u4', '/account'], ['question', null, '/lot/5'],
+  ['marketing', 'u5', ''], ['price_drop', 'u6', '/lot/7?x=1'], ['lead', null, null], ['favourites', 'u7', '/members/abc']].map(([kind, user, link], i) => ({
+  id: i + 1, user_id: user, channel: 'email', to_addr: 'member' + i + '@example.com', kind, title: 'Title ' + i + (i % 2 ? ' <&>' : ''), body: bodies[i % bodies.length], link, meta: null,
+}));
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -332,6 +349,9 @@ const cases = [
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
+  ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),
+  ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxMail', input: { b, row }, expect: mailFor(b, row, signer) }))),
+  ...outboxRows.flatMap((row) => [business, placeholderBusiness].map((b) => ({ fn: 'outboxSms', input: { b, row }, expect: smsText(b, row, signer) }))),
   ...partnersFor.flatMap((partner) => [true, false].map((withVehicle) => ({ fn: 'consentText', input: { partner, withVehicle }, expect: consentText(partner, withVehicle) }))),
   ...addresses.map((input) => ({ fn: 'webUrl', input, expect: href(input) })),
   ...relatives.map(([x, base]) => ({ fn: 'webUrlBase', input: { x, base }, expect: href(x, base) })),

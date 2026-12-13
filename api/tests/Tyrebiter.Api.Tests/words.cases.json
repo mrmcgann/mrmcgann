@@ -24427,6 +24427,1464 @@
    "expect": "NaN"
   },
   {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "",
+    "label": "View <it>",
+    "footer": "<a href=\"x\">Manage</a>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"x\">Manage</a></p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "One line.",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\""
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">One line.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "One line.",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">One line.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "Two\nlines.",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\""
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">lines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Two\nlines.",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">lines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "Two\n\nparagraphs."
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">paragraphs.</p>\n\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Two\n\nparagraphs.",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">paragraphs.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "Three\n\n\nnewlines.",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\"",
+    "label": "View <it>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Three</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">newlines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">View &lt;it&gt;</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Three\n\n\nnewlines.",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Three</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">newlines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\"",
+    "footer": "<a href=\"x\">Manage</a>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">See <a href=\"https://tyrebiter.com.au/lot/12\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/lot/12</a> and <a href=\"https://tyrebiter.com.au/u/a.b?c=1\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/u/a.b?c=1</a> now.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"x\">Manage</a></p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "Not ours: https://evil.example/tyrebiter.com.au/x"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Not ours: https://evil.example/tyrebiter.com.au/x</p>\n\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Not ours: https://evil.example/tyrebiter.com.au/x",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Not ours: https://evil.example/tyrebiter.com.au/x</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\""
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Escapes &lt;b&gt;&amp;amp;&lt;/b&gt; &quot;quoted&quot; 'single'</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Escapes &lt;b&gt;&amp;amp;&lt;/b&gt; &quot;quoted&quot; 'single'</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\"",
+    "label": "View <it>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Edge <a href=\"https://tyrebiter.com.au/&lt;x&gt;\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/&lt;x&gt;</a> <a href=\"https://tyrebiter.com.au/\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/</a>\tx https://tyrebiter.com.au</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">View &lt;it&gt;</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Edge https://tyrebiter.com.au/&lt;x&gt; https://tyrebiter.com.au/\tx https://tyrebiter.com.au</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "Unicode é 🚗 · dots"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Unicode é 🚗 · dots</p>\n\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Unicode é 🚗 · dots",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Unicode é 🚗 · dots</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "Trailing newline\n",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\"",
+    "footer": "<a href=\"x\">Manage</a>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Trailing newline</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"x\">Manage</a></p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "Trailing newline\n",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Trailing newline</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "\nLeading newline",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\""
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Leading newline</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "\nLeading newline",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Leading newline</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "Plain title",
+    "body": "https://tyrebiter.com.auX/a",
+    "label": "View <it>"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Plain title</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">https://tyrebiter.com.auX/a</p>\n\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "https://tyrebiter.com.auX/a",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">https://tyrebiter.com.auX/a</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "title": "You won the <Hilux> & \"more\"",
+    "body": "https://test.example:8443/a?b",
+    "link": "https://tyrebiter.com.au/lot/1?a=1&b=\"2\""
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">You won the &lt;Hilux&gt; &amp; &quot;more&quot;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">https://test.example:8443/a?b</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/1?a=1&amp;b=&quot;2&quot;\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "mailHtml",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "title": "Placeholders",
+    "body": "https://test.example:8443/a?b",
+    "link": "https://test.example:8443/x",
+    "label": "Open"
+   },
+   "expect": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Placeholders</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"><a href=\"https://test.example:8443/a?b\" style=\"color:#2F5BFF\">https://test.example:8443/a?b</a></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/x\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 1,
+     "user_id": "u1",
+     "channel": "email",
+     "to_addr": "member0@example.com",
+     "kind": "ending",
+     "title": "Title 0",
+     "body": "",
+     "link": "/lot/12",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member0@example.com",
+    "subject": "Title 0",
+    "text": "\n\nhttps://tyrebiter.com.au/lot/12\n\nTyrebiter Pty Ltd · ABN 12 345 678 901\nManage alerts or unsubscribe: https://tyrebiter.com.au/u/SIG.uu1",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 0</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/12\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"https://tyrebiter.com.au/u/SIG.uu1\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://tyrebiter.com.au/api/unsubscribe?t=SIG.uu1>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 1,
+     "user_id": "u1",
+     "channel": "email",
+     "to_addr": "member0@example.com",
+     "kind": "ending",
+     "title": "Title 0",
+     "body": "",
+     "link": "/lot/12",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member0@example.com",
+    "subject": "Title 0",
+    "text": "\n\nhttps://test.example:8443/lot/12\n\n[Company name Pty Ltd] · ABN [ABN]\nManage alerts or unsubscribe: https://test.example:8443/u/SIG.uu1",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 0</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/lot/12\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.<br><a href=\"https://test.example:8443/u/SIG.uu1\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://test.example:8443/api/unsubscribe?t=SIG.uu1>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 2,
+     "user_id": "u2",
+     "channel": "email",
+     "to_addr": "member1@example.com",
+     "kind": "outbid",
+     "title": "Title 1 <&>",
+     "body": "One line.",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member1@example.com",
+    "subject": "Title 1 <&>",
+    "text": "One line.\n\nhttps://tyrebiter.com.au\n\nTyrebiter Pty Ltd · ABN 12 345 678 901\nManage alerts or unsubscribe: https://tyrebiter.com.au/u/SIG.uu2",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 1 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">One line.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"https://tyrebiter.com.au/u/SIG.uu2\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://tyrebiter.com.au/api/unsubscribe?t=SIG.uu2>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 2,
+     "user_id": "u2",
+     "channel": "email",
+     "to_addr": "member1@example.com",
+     "kind": "outbid",
+     "title": "Title 1 <&>",
+     "body": "One line.",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member1@example.com",
+    "subject": "Title 1 <&>",
+    "text": "One line.\n\nhttps://test.example:8443\n\n[Company name Pty Ltd] · ABN [ABN]\nManage alerts or unsubscribe: https://test.example:8443/u/SIG.uu2",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 1 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">One line.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.<br><a href=\"https://test.example:8443/u/SIG.uu2\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://test.example:8443/api/unsubscribe?t=SIG.uu2>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 3,
+     "user_id": "u3",
+     "channel": "email",
+     "to_addr": "member2@example.com",
+     "kind": "won",
+     "title": "Title 2",
+     "body": "Two\nlines.",
+     "link": "/account/invoices/9",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member2@example.com",
+    "subject": "Title 2",
+    "text": "Two\nlines.\n\nhttps://tyrebiter.com.au/account/invoices/9\n\nTyrebiter Pty Ltd · ABN 12 345 678 901",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 2</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">lines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/account/invoices/9\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">View invoice and collection</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 3,
+     "user_id": "u3",
+     "channel": "email",
+     "to_addr": "member2@example.com",
+     "kind": "won",
+     "title": "Title 2",
+     "body": "Two\nlines.",
+     "link": "/account/invoices/9",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member2@example.com",
+    "subject": "Title 2",
+    "text": "Two\nlines.\n\nhttps://test.example:8443/account/invoices/9\n\n[Company name Pty Ltd] · ABN [ABN]",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 2</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">lines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/account/invoices/9\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">View invoice and collection</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 4,
+     "user_id": "u4",
+     "channel": "email",
+     "to_addr": "member3@example.com",
+     "kind": "account",
+     "title": "Title 3 <&>",
+     "body": "Two\n\nparagraphs.",
+     "link": "/account",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member3@example.com",
+    "subject": "Title 3 <&>",
+    "text": "Two\n\nparagraphs.\n\nhttps://tyrebiter.com.au/account\n\nTyrebiter Pty Ltd · ABN 12 345 678 901",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 3 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">paragraphs.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/account\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 4,
+     "user_id": "u4",
+     "channel": "email",
+     "to_addr": "member3@example.com",
+     "kind": "account",
+     "title": "Title 3 <&>",
+     "body": "Two\n\nparagraphs.",
+     "link": "/account",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member3@example.com",
+    "subject": "Title 3 <&>",
+    "text": "Two\n\nparagraphs.\n\nhttps://test.example:8443/account\n\n[Company name Pty Ltd] · ABN [ABN]",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 3 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Two</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">paragraphs.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/account\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 5,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member4@example.com",
+     "kind": "question",
+     "title": "Title 4",
+     "body": "Three\n\n\nnewlines.",
+     "link": "/lot/5",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member4@example.com",
+    "subject": "Title 4",
+    "text": "Three\n\n\nnewlines.\n\nhttps://tyrebiter.com.au/lot/5\n\nTyrebiter Pty Ltd · ABN 12 345 678 901",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 4</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Three</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">newlines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/5\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 5,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member4@example.com",
+     "kind": "question",
+     "title": "Title 4",
+     "body": "Three\n\n\nnewlines.",
+     "link": "/lot/5",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member4@example.com",
+    "subject": "Title 4",
+    "text": "Three\n\n\nnewlines.\n\nhttps://test.example:8443/lot/5\n\n[Company name Pty Ltd] · ABN [ABN]",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 4</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Three</p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\"></p><p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">newlines.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/lot/5\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 6,
+     "user_id": "u5",
+     "channel": "email",
+     "to_addr": "member5@example.com",
+     "kind": "marketing",
+     "title": "Title 5 <&>",
+     "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+     "link": "",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member5@example.com",
+    "subject": "Title 5 <&>",
+    "text": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.\n\nhttps://tyrebiter.com.au\n\nTyrebiter Pty Ltd · ABN 12 345 678 901\nManage alerts or unsubscribe: https://tyrebiter.com.au/u/SIG.uu5",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 5 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">See <a href=\"https://tyrebiter.com.au/lot/12\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/lot/12</a> and <a href=\"https://tyrebiter.com.au/u/a.b?c=1\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/u/a.b?c=1</a> now.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"https://tyrebiter.com.au/u/SIG.uu5\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://tyrebiter.com.au/api/unsubscribe?t=SIG.uu5>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 6,
+     "user_id": "u5",
+     "channel": "email",
+     "to_addr": "member5@example.com",
+     "kind": "marketing",
+     "title": "Title 5 <&>",
+     "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+     "link": "",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member5@example.com",
+    "subject": "Title 5 <&>",
+    "text": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.\n\nhttps://test.example:8443\n\n[Company name Pty Ltd] · ABN [ABN]\nManage alerts or unsubscribe: https://test.example:8443/u/SIG.uu5",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 5 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.<br><a href=\"https://test.example:8443/u/SIG.uu5\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://test.example:8443/api/unsubscribe?t=SIG.uu5>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 7,
+     "user_id": "u6",
+     "channel": "email",
+     "to_addr": "member6@example.com",
+     "kind": "price_drop",
+     "title": "Title 6",
+     "body": "Not ours: https://evil.example/tyrebiter.com.au/x",
+     "link": "/lot/7?x=1",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member6@example.com",
+    "subject": "Title 6",
+    "text": "Not ours: https://evil.example/tyrebiter.com.au/x\n\nhttps://tyrebiter.com.au/lot/7?x=1\n\nTyrebiter Pty Ltd · ABN 12 345 678 901\nManage alerts or unsubscribe: https://tyrebiter.com.au/u/SIG.uu6",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 6</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Not ours: https://evil.example/tyrebiter.com.au/x</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/lot/7?x=1\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"https://tyrebiter.com.au/u/SIG.uu6\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://tyrebiter.com.au/api/unsubscribe?t=SIG.uu6>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 7,
+     "user_id": "u6",
+     "channel": "email",
+     "to_addr": "member6@example.com",
+     "kind": "price_drop",
+     "title": "Title 6",
+     "body": "Not ours: https://evil.example/tyrebiter.com.au/x",
+     "link": "/lot/7?x=1",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member6@example.com",
+    "subject": "Title 6",
+    "text": "Not ours: https://evil.example/tyrebiter.com.au/x\n\nhttps://test.example:8443/lot/7?x=1\n\n[Company name Pty Ltd] · ABN [ABN]\nManage alerts or unsubscribe: https://test.example:8443/u/SIG.uu6",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 6</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Not ours: https://evil.example/tyrebiter.com.au/x</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/lot/7?x=1\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.<br><a href=\"https://test.example:8443/u/SIG.uu6\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://test.example:8443/api/unsubscribe?t=SIG.uu6>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 8,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member7@example.com",
+     "kind": "lead",
+     "title": "Title 7 <&>",
+     "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member7@example.com",
+    "subject": "Title 7 <&>",
+    "text": "Escapes <b>&amp;</b> \"quoted\" 'single'\n\nhttps://tyrebiter.com.au\n\nTyrebiter Pty Ltd · ABN 12 345 678 901",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 7 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Escapes &lt;b&gt;&amp;amp;&lt;/b&gt; &quot;quoted&quot; 'single'</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 8,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member7@example.com",
+     "kind": "lead",
+     "title": "Title 7 <&>",
+     "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member7@example.com",
+    "subject": "Title 7 <&>",
+    "text": "Escapes <b>&amp;</b> \"quoted\" 'single'\n\nhttps://test.example:8443\n\n[Company name Pty Ltd] · ABN [ABN]",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 7 &lt;&amp;&gt;</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Escapes &lt;b&gt;&amp;amp;&lt;/b&gt; &quot;quoted&quot; 'single'</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.</p>\n</td></tr></table></body></html>"
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 9,
+     "user_id": "u7",
+     "channel": "email",
+     "to_addr": "member8@example.com",
+     "kind": "favourites",
+     "title": "Title 8",
+     "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+     "link": "/members/abc",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member8@example.com",
+    "subject": "Title 8",
+    "text": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au\n\nhttps://tyrebiter.com.au/members/abc\n\nTyrebiter Pty Ltd · ABN 12 345 678 901\nManage alerts or unsubscribe: https://tyrebiter.com.au/u/SIG.uu7",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 8</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Edge <a href=\"https://tyrebiter.com.au/&lt;x&gt;\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/&lt;x&gt;</a> <a href=\"https://tyrebiter.com.au/\" style=\"color:#2F5BFF\">https://tyrebiter.com.au/</a>\tx https://tyrebiter.com.au</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://tyrebiter.com.au/members/abc\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">Tyrebiter Pty Ltd · ABN 12 345 678 901 · 1 Queen St, Brisbane QLD 4000<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call 1300 000 000 if in doubt.<br><a href=\"https://tyrebiter.com.au/u/SIG.uu7\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://tyrebiter.com.au/api/unsubscribe?t=SIG.uu7>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxMail",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 9,
+     "user_id": "u7",
+     "channel": "email",
+     "to_addr": "member8@example.com",
+     "kind": "favourites",
+     "title": "Title 8",
+     "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+     "link": "/members/abc",
+     "meta": null
+    }
+   },
+   "expect": {
+    "to": "member8@example.com",
+    "subject": "Title 8",
+    "text": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au\n\nhttps://test.example:8443/members/abc\n\n[Company name Pty Ltd] · ABN [ABN]\nManage alerts or unsubscribe: https://test.example:8443/u/SIG.uu7",
+    "html": "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n<h1 style=\"font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em\">Title 8</h1>\n<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">Edge https://tyrebiter.com.au/&lt;x&gt; https://tyrebiter.com.au/\tx https://tyrebiter.com.au</p>\n<p style=\"margin:22px 0 6px\"><a href=\"https://test.example:8443/members/abc\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">Open Tyrebiter</a></p>\n</td></tr></table>\n<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">[Company name Pty Ltd] · ABN [ABN] · [Business address]<br>\nWe will never ask you to pay a seller directly or change our bank details by email. Call [1300 XXX XXX] if in doubt.<br><a href=\"https://test.example:8443/u/SIG.uu7\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a></p>\n</td></tr></table></body></html>",
+    "headers": {
+     "List-Unsubscribe": "<https://test.example:8443/api/unsubscribe?t=SIG.uu7>",
+     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+    }
+   }
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 1,
+     "user_id": "u1",
+     "channel": "email",
+     "to_addr": "member0@example.com",
+     "kind": "ending",
+     "title": "Title 0",
+     "body": "",
+     "link": "/lot/12",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 0. https://tyrebiter.com.au/lot/12 Opt out: https://tyrebiter.com.au/u/SIG.uu1"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 1,
+     "user_id": "u1",
+     "channel": "email",
+     "to_addr": "member0@example.com",
+     "kind": "ending",
+     "title": "Title 0",
+     "body": "",
+     "link": "/lot/12",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 0. https://test.example:8443/lot/12 Opt out: https://test.example:8443/u/SIG.uu1"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 2,
+     "user_id": "u2",
+     "channel": "email",
+     "to_addr": "member1@example.com",
+     "kind": "outbid",
+     "title": "Title 1 <&>",
+     "body": "One line.",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 1 <&>. https://tyrebiter.com.au Opt out: https://tyrebiter.com.au/u/SIG.uu2"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 2,
+     "user_id": "u2",
+     "channel": "email",
+     "to_addr": "member1@example.com",
+     "kind": "outbid",
+     "title": "Title 1 <&>",
+     "body": "One line.",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 1 <&>. https://test.example:8443 Opt out: https://test.example:8443/u/SIG.uu2"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 3,
+     "user_id": "u3",
+     "channel": "email",
+     "to_addr": "member2@example.com",
+     "kind": "won",
+     "title": "Title 2",
+     "body": "Two\nlines.",
+     "link": "/account/invoices/9",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 2. https://tyrebiter.com.au/account/invoices/9"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 3,
+     "user_id": "u3",
+     "channel": "email",
+     "to_addr": "member2@example.com",
+     "kind": "won",
+     "title": "Title 2",
+     "body": "Two\nlines.",
+     "link": "/account/invoices/9",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 2. https://test.example:8443/account/invoices/9"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 4,
+     "user_id": "u4",
+     "channel": "email",
+     "to_addr": "member3@example.com",
+     "kind": "account",
+     "title": "Title 3 <&>",
+     "body": "Two\n\nparagraphs.",
+     "link": "/account",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 3 <&>. https://tyrebiter.com.au/account"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 4,
+     "user_id": "u4",
+     "channel": "email",
+     "to_addr": "member3@example.com",
+     "kind": "account",
+     "title": "Title 3 <&>",
+     "body": "Two\n\nparagraphs.",
+     "link": "/account",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 3 <&>. https://test.example:8443/account"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 5,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member4@example.com",
+     "kind": "question",
+     "title": "Title 4",
+     "body": "Three\n\n\nnewlines.",
+     "link": "/lot/5",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 4. https://tyrebiter.com.au/lot/5"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 5,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member4@example.com",
+     "kind": "question",
+     "title": "Title 4",
+     "body": "Three\n\n\nnewlines.",
+     "link": "/lot/5",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 4. https://test.example:8443/lot/5"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 6,
+     "user_id": "u5",
+     "channel": "email",
+     "to_addr": "member5@example.com",
+     "kind": "marketing",
+     "title": "Title 5 <&>",
+     "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+     "link": "",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 5 <&>. https://tyrebiter.com.au Opt out: https://tyrebiter.com.au/u/SIG.uu5"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 6,
+     "user_id": "u5",
+     "channel": "email",
+     "to_addr": "member5@example.com",
+     "kind": "marketing",
+     "title": "Title 5 <&>",
+     "body": "See https://tyrebiter.com.au/lot/12 and https://tyrebiter.com.au/u/a.b?c=1 now.",
+     "link": "",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 5 <&>. https://test.example:8443 Opt out: https://test.example:8443/u/SIG.uu5"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 7,
+     "user_id": "u6",
+     "channel": "email",
+     "to_addr": "member6@example.com",
+     "kind": "price_drop",
+     "title": "Title 6",
+     "body": "Not ours: https://evil.example/tyrebiter.com.au/x",
+     "link": "/lot/7?x=1",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 6. https://tyrebiter.com.au/lot/7?x=1 Opt out: https://tyrebiter.com.au/u/SIG.uu6"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 7,
+     "user_id": "u6",
+     "channel": "email",
+     "to_addr": "member6@example.com",
+     "kind": "price_drop",
+     "title": "Title 6",
+     "body": "Not ours: https://evil.example/tyrebiter.com.au/x",
+     "link": "/lot/7?x=1",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 6. https://test.example:8443/lot/7?x=1 Opt out: https://test.example:8443/u/SIG.uu6"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 8,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member7@example.com",
+     "kind": "lead",
+     "title": "Title 7 <&>",
+     "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 7 <&>. https://tyrebiter.com.au"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 8,
+     "user_id": null,
+     "channel": "email",
+     "to_addr": "member7@example.com",
+     "kind": "lead",
+     "title": "Title 7 <&>",
+     "body": "Escapes <b>&amp;</b> \"quoted\" 'single'",
+     "link": null,
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 7 <&>. https://test.example:8443"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000"
+    },
+    "row": {
+     "id": 9,
+     "user_id": "u7",
+     "channel": "email",
+     "to_addr": "member8@example.com",
+     "kind": "favourites",
+     "title": "Title 8",
+     "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+     "link": "/members/abc",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 8. https://tyrebiter.com.au/members/abc Opt out: https://tyrebiter.com.au/u/SIG.uu7"
+  },
+  {
+   "fn": "outboxSms",
+   "input": {
+    "b": {
+     "siteUrl": "https://test.example:8443",
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]"
+    },
+    "row": {
+     "id": 9,
+     "user_id": "u7",
+     "channel": "email",
+     "to_addr": "member8@example.com",
+     "kind": "favourites",
+     "title": "Title 8",
+     "body": "Edge https://tyrebiter.com.au/<x> https://tyrebiter.com.au/\tx https://tyrebiter.com.au",
+     "link": "/members/abc",
+     "meta": null
+    }
+   },
+   "expect": "Tyrebiter: Title 8. https://test.example:8443/members/abc Opt out: https://test.example:8443/u/SIG.uu7"
+  },
+  {
    "fn": "consentText",
    "input": {
     "partner": {

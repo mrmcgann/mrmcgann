@@ -587,6 +587,17 @@
       "warranty": "a warranty or roadside assistance quote"
     }
   },
+  "outbox": {
+    "optional": [
+      "ending",
+      "searches",
+      "marketing",
+      "outbid",
+      "favourites",
+      "price_drop",
+      "question"
+    ]
+  },
   "traffic": {
     "sources": [
       "google",

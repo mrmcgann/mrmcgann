@@ -1,20 +1,13 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { sendEmail, sendEmailBatch, mailHtml, type Mail } from "@/lib/email";
+import { sendEmail, sendEmailBatch, business } from "@/lib/email";
+import { mailFor, smsText as smsWords, type OutboxRow } from "@/lib/outboxWords";
 import { sendSms } from "@/lib/sms";
 import { sendPushRows } from "@/lib/push";
 import { invoicePdf } from "@/lib/pdf";
 import { sign } from "@/lib/links";
-import { env } from "@/lib/env";
 
-interface Row {
-  id: number; user_id: string | null; channel: "sms" | "email" | "push"; to_addr: string; kind: string;
-  title: string; body: string; link: string | null; meta: Record<string, string> | null;
-}
-
-// Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
-// (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54)
-const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question"]);
+type Row = OutboxRow;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function pacer(perSecond: number) {
@@ -22,28 +15,8 @@ function pacer(perSecond: number) {
   return async () => { const wait = next - Date.now(); next = Math.max(next, Date.now()) + 1000 / perSecond; if (wait > 0) await sleep(wait); };
 }
 
-function smsText(r: Row) {
-  const url = r.link ? env.siteUrl + r.link : env.siteUrl;
-  let t = `Tyrebiter: ${r.title}. ${url}`;
-  if (OPTIONAL.has(r.kind) && r.user_id) t += ` Opt out: ${env.siteUrl}/u/${sign(`u:${r.user_id}`)}`;
-  return t;
-}
-
-function mail(r: Row): Mail {
-  const url = r.link ? env.siteUrl + r.link : env.siteUrl;
-  const optional = OPTIONAL.has(r.kind) && r.user_id;
-  const token = optional ? sign(`u:${r.user_id}`) : null;
-  const manage = token ? `${env.siteUrl}/u/${token}` : null;
-  const text = `${r.body}\n\n${url}\n\n${env.legalName} · ABN ${env.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
-  return {
-    to: r.to_addr,
-    subject: r.title,
-    text,
-    html: mailHtml(r.title, r.body, url, r.kind === "won" ? "View invoice and collection" : "Open Tyrebiter",
-      manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
-    headers: token ? { "List-Unsubscribe": `<${env.siteUrl}/api/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
-  };
-}
+const smsText = (r: Row) => smsWords(business(), r, sign);
+const mail = (r: Row) => mailFor(business(), r, sign);
 
 let lastDrain = 0;
 

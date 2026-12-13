@@ -1,0 +1,69 @@
+// What a queued message says when it's sent (src/lib/outbox.ts sends it): an email's text and HTML with its opt-out
+// link and headers, and a text message's words. Pure (the business's details and the link signer are passed in), so
+// the API's sender is held to it word for word by exported cases (api/tools/export-words.mjs).
+
+export interface Business { siteUrl: string; legalName: string; abn: string; address: string; phone: string }
+
+export interface OutboxRow {
+  id: number; user_id: string | null; channel: "sms" | "email" | "push"; to_addr: string; kind: string;
+  title: string; body: string; link: string | null; meta: Record<string, string> | null;
+}
+
+export interface Mail {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  headers?: Record<string, string>;
+  attachments?: { filename: string; content: string }[]; // base64
+}
+
+// Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
+// (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54)
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question"]);
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+// Branded, simple HTML that renders well in every mail app.
+export function mailHtmlFor(b: Business, title: string, body: string, link?: string, linkLabel = "Open Tyrebiter", footer?: string) {
+  // Links to our own site in the text become clickable (the text is escaped first).
+  const site = b.siteUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const linkify = (t: string) => t.replace(new RegExp(`(${site}/[^\\s<]*)`, "g"), '<a href="$1" style="color:#2F5BFF">$1</a>');
+  const paras = esc(body).split(/\n{1,2}/).map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`).join("");
+  return `<!doctype html><html><body style="margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" style="max-width:560px;background:#FFFFFF;border-radius:20px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
+<div style="font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px">Tyrebiter<span style="color:#2F5BFF">.</span></div>
+<h1 style="font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em">${esc(title)}</h1>
+${paras}
+${link ? `<p style="margin:22px 0 6px"><a href="${esc(link)}" style="display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px">${esc(linkLabel)}</a></p>` : ""}
+</td></tr></table>
+<p style="max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0">${esc(b.legalName)} · ABN ${esc(b.abn)} · ${esc(b.address)}<br>
+We will never ask you to pay a seller directly or change our bank details by email. Call ${esc(b.phone)} if in doubt.${footer ? `<br>${footer}` : ""}</p>
+</td></tr></table></body></html>`;
+}
+
+/** A queued text message as it's sent: the title, the link, and the opt-out link for alerts people can turn off. */
+export function smsText(b: Business, r: OutboxRow, sign: (payload: string) => string) {
+  const url = r.link ? b.siteUrl + r.link : b.siteUrl;
+  let t = `Tyrebiter: ${r.title}. ${url}`;
+  if (OPTIONAL.has(r.kind) && r.user_id) t += ` Opt out: ${b.siteUrl}/u/${sign(`u:${r.user_id}`)}`;
+  return t;
+}
+
+/** A queued email as it's sent: text and HTML, and for alerts people can turn off, the manage link and one-click headers. */
+export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => string): Mail {
+  const url = r.link ? b.siteUrl + r.link : b.siteUrl;
+  const optional = OPTIONAL.has(r.kind) && r.user_id;
+  const token = optional ? sign(`u:${r.user_id}`) : null;
+  const manage = token ? `${b.siteUrl}/u/${token}` : null;
+  const text = `${r.body}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
+  return {
+    to: r.to_addr,
+    subject: r.title,
+    text,
+    html: mailHtmlFor(b, r.title, r.body, url, r.kind === "won" ? "View invoice and collection" : "Open Tyrebiter",
+      manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
+    headers: token ? { "List-Unsubscribe": `<${b.siteUrl}/api/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
+  };
+}

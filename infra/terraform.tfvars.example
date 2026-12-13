@@ -6,4 +6,5 @@ project_id = "tyrebiter-prod"
 # stripe_publishable_key = "pk_live_..."   # Stripe's publishable key (public); empty keeps card payments off in the apps
 # twilio_account_sid = "AC..."           # Twilio's account SID; the auth token goes into Secret Manager (twilio-auth-token)
 # twilio_verify_sid  = "VA..."           # the Twilio Verify service for the mobile check
+# twilio_messaging_service_sid = "MG..." # the Messaging Service staff alerts are texted from (or sms_from = "+61...")
 # email_from         = "Tyrebiter <hello@tyrebiter.com.au>"

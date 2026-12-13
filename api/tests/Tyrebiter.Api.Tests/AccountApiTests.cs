@@ -15,6 +15,26 @@ internal sealed class FakeEmail : IEmail
     public List<(string To, string Subject, string Text)> Sent { get; } = [];
     public List<string?> ReplyTo { get; } = [];
 
+    /// <summary>The outbox's emails, as the sender handed them over (each batch one list).</summary>
+    public List<List<Wording.Mail>> Batches { get; } = [];
+
+    /// <summary>What the provider says to a batch (Resend refusing one, say).</summary>
+    public SendResult Answer { get; set; } = new(true, 200);
+
+    public bool Real => true;
+
+    public Task<SendResult> SendMailAsync(Wording.Mail mail)
+    {
+        lock (Batches) Batches.Add([mail]);
+        return Task.FromResult(Answer);
+    }
+
+    public Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails)
+    {
+        lock (Batches) Batches.Add([.. mails]);
+        return Task.FromResult(Answer);
+    }
+
     public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
         lock (Sent)

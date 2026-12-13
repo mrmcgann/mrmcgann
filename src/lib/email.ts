@@ -1,37 +1,18 @@
 import "server-only";
 import { env, has } from "@/lib/env";
+import { mailHtmlFor, type Business, type Mail } from "@/lib/outboxWords";
 
-export interface Mail {
-  to: string;
-  subject: string;
-  text: string;
-  html?: string;
-  headers?: Record<string, string>;
-  attachments?: { filename: string; content: string }[]; // base64
-}
+export type { Mail } from "@/lib/outboxWords";
 
 export interface SendResult { ok: boolean; status: number; error?: string; test?: boolean }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-// Branded, simple HTML that renders well in every mail app.
+// Branded, simple HTML that renders well in every mail app (the words: src/lib/outboxWords.ts).
 export function mailHtml(title: string, body: string, link?: string, linkLabel = "Open Tyrebiter", footer?: string) {
-  // Links to our own site in the text become clickable (the text is escaped first).
-  const site = env.siteUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const linkify = (t: string) => t.replace(new RegExp(`(${site}/[^\\s<]*)`, "g"), '<a href="$1" style="color:#2F5BFF">$1</a>');
-  const paras = esc(body).split(/\n{1,2}/).map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`).join("");
-  return `<!doctype html><html><body style="margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" style="max-width:560px;background:#FFFFFF;border-radius:20px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
-<div style="font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px">Tyrebiter<span style="color:#2F5BFF">.</span></div>
-<h1 style="font-size:24px;line-height:1.25;margin:0 0 16px;color:#1D1D1F;letter-spacing:-0.02em">${esc(title)}</h1>
-${paras}
-${link ? `<p style="margin:22px 0 6px"><a href="${esc(link)}" style="display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px">${esc(linkLabel)}</a></p>` : ""}
-</td></tr></table>
-<p style="max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0">${esc(env.legalName)} · ABN ${esc(env.abn)} · ${esc(env.address)}<br>
-We will never ask you to pay a seller directly or change our bank details by email. Call ${esc(env.phone)} if in doubt.${footer ? `<br>${footer}` : ""}</p>
-</td></tr></table></body></html>`;
+  return mailHtmlFor(business(), title, body, link, linkLabel, footer);
 }
+
+/** The business's details as emails and texts carry them. */
+export const business = (): Business => ({ siteUrl: env.siteUrl, legalName: env.legalName, abn: env.abn, address: env.address, phone: env.phone });
 
 export async function sendEmail(m: Mail): Promise<SendResult> {
   if (!has.email) {

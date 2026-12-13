@@ -20,7 +20,7 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" ? Canon(c["expect"]) : (string?)c["expect"];
+            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -72,6 +72,9 @@ public sealed class WordsTests
                 "adTarget" => Links.AdTarget((string)input!["link"]!, (string?)input["spot"], (string)input["site"]!),
                 "referralTarget" => Canon(ReferralJson((string)input!["template"]!, (string)input["query"]!)),
                 "consentText" => PartnerWords.ConsentText(input!["partner"]!.AsObject(), (bool)input["withVehicle"]!),
+                "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"]),
+                "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
+                "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer),
                 "personClicked" => Traffic.PersonClicked((string?)input!["ua"], input["purposes"]!.AsArray().Select((x) => (string?)x)) ? "true" : "false",
                 "isNoise" => ErrorTrack.IsNoise((string?)input!["name"], (string?)input["message"], (string?)input["stack"], (string)input["source"]!) ? "true" : "false",
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
@@ -103,6 +106,22 @@ public sealed class WordsTests
         var pairs = WebUrl.FormParse(query);
         var (lot, source, target) = Links.ReferralTarget(template, (k) => pairs.Where((p) => p.Name == k).Select((p) => p.Value).FirstOrDefault((string?)null));
         return new JsonObject { ["lot"] = lot is { } l ? JsonValue.Create(l) : null, ["source"] = source, ["target"] = target, ["href"] = WebUrl.Parse(target)?.Href };
+    }
+
+    private static Business BusinessOf(JsonNode b) =>
+        new((string)b["siteUrl"]!, (string)b["legalName"]!, (string)b["abn"]!, (string)b["address"]!, (string)b["phone"]!);
+
+    private static OutboxRow RowOf(JsonNode r) => new((long)r["id"]!, (string?)r["user_id"], (string)r["channel"]!, (string)r["to_addr"]!, (string)r["kind"]!,
+        (string)r["title"]!, (string)r["body"]!, (string?)r["link"], r["meta"] as JsonObject);
+
+    /// <summary>The made-up signer the website's cases use.</summary>
+    private static string Signer(string payload) => "SIG." + string.Concat(payload.Where(char.IsAsciiLetterOrDigit));
+
+    private static JsonObject MailJson(Mail m)
+    {
+        var o = new JsonObject { ["to"] = m.To, ["subject"] = m.Subject, ["text"] = m.Text, ["html"] = m.Html };
+        if (m.Headers is { } h) o["headers"] = new JsonObject(h.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value)));
+        return o;
     }
 
     private static JsonObject PageJson(string path)

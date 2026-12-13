@@ -87,6 +87,18 @@ variable "twilio_verify_sid" {
   default     = ""
 }
 
+variable "twilio_messaging_service_sid" {
+  description = "The Twilio Messaging Service staff alerts are texted from (MG…; the registered \"Tyrebiter\" sender). Members are never texted."
+  type        = string
+  default     = ""
+}
+
+variable "sms_from" {
+  description = "The number staff alerts are texted from when there's no Messaging Service (+61…)."
+  type        = string
+  default     = ""
+}
+
 variable "email_from" {
   description = "Who emails come from (a sender verified in Resend)."
   type        = string

@@ -71,12 +71,21 @@ var messages = new MessageOptions
 {
     ResendApiKey = Set(config["Resend:ApiKey"]), EmailFrom = config["Email:From"] is { Length: > 0 } from ? from : "Tyrebiter <hello@tyrebiter.com.au>",
     TwilioAccountSid = Set(config["Twilio:AccountSid"]), TwilioAuthToken = Set(config["Twilio:AuthToken"]), TwilioVerifySid = Set(config["Twilio:VerifySid"]),
+    TwilioMessagingServiceSid = Set(config["Twilio:MessagingServiceSid"]), TwilioFrom = Set(config["Twilio:From"]),
+    ExpoAccessToken = Set(config["Push:ExpoAccessToken"]), PushDisabled = config.GetValue<bool>("Push:Disabled"),
 };
 builder.Services.AddSingleton(messages);
 builder.Services.AddHttpClient("messages", (c) => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<IEmail>((sp) => messages.ResendApiKey.Length > 0
     ? new ResendEmail(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages, sp.GetRequiredService<ILogger<ResendEmail>>())
     : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>()));
+// texts (staff alerts only: members are never texted) through Twilio's Messaging; pushes through Expo; and the sender
+builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0
+    && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0)
+    ? new TwilioSms(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
+    : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>()));
+builder.Services.AddSingleton<IPush>((sp) => new ExpoPush(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), sp.GetRequiredService<Db>(), messages));
+builder.Services.AddSingleton<Sender>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode));

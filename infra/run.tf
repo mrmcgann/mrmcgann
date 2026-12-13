@@ -132,6 +132,15 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Twilio__VerifySid"
         value = var.twilio_verify_sid
       }
+      # texts from the outbox (staff alerts only)
+      env {
+        name  = "Twilio__MessagingServiceSid"
+        value = var.twilio_messaging_service_sid
+      }
+      env {
+        name  = "Twilio__From"
+        value = var.sms_from
+      }
       env {
         name = "Twilio__AuthToken"
         value_source {
