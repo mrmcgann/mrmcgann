@@ -1727,6 +1727,666 @@
      "packages": null
     }
    }
+  },
+  {
+   "fn": "cleanPlan",
+   "input": null,
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {},
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": "x",
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": [
+    1
+   ],
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": "premium",
+    "extras": [
+     "feature",
+     "subtitle",
+     "highlight"
+    ]
+   },
+   "expect": "{\"package\":\"premium\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": "standard",
+    "extras": [
+     "highlight",
+     "subtitle",
+     "feature",
+     "feature",
+     "bogus"
+    ]
+   },
+   "expect": "{\"package\":\"standard\",\"extras\":[\"feature\",\"highlight\"]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": "PREMIUM"
+   },
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": 1
+   },
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "extras": "feature"
+   },
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": "basic",
+    "extras": [
+     1,
+     null,
+     "feature",
+     "highlight",
+     "highlight"
+    ]
+   },
+   "expect": "{\"package\":\"basic\",\"extras\":[\"feature\",\"highlight\"]}"
+  },
+  {
+   "fn": "cleanPlan",
+   "input": {
+    "package": "standard",
+    "extras": [
+     "subtitle"
+    ]
+   },
+   "expect": "{\"package\":\"standard\",\"extras\":[]}"
+  },
+  {
+   "fn": "planName",
+   "input": null,
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": {},
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": "x",
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": [
+    1
+   ],
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": "premium",
+    "extras": [
+     "feature",
+     "subtitle",
+     "highlight"
+    ]
+   },
+   "expect": "Premium"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": "standard",
+    "extras": [
+     "highlight",
+     "subtitle",
+     "feature",
+     "feature",
+     "bogus"
+    ]
+   },
+   "expect": "Standard + Home page + Highlight"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": "PREMIUM"
+   },
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": 1
+   },
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "extras": "feature"
+   },
+   "expect": "Basic"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": "basic",
+    "extras": [
+     1,
+     null,
+     "feature",
+     "highlight",
+     "highlight"
+    ]
+   },
+   "expect": "Basic + Home page + Highlight"
+  },
+  {
+   "fn": "planName",
+   "input": {
+    "package": "standard",
+    "extras": [
+     "subtitle"
+    ]
+   },
+   "expect": "Standard"
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {},
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": "7"
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": 7.5
+   },
+   "expect": "An auction runs from 2 to 30 days."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": 1
+   },
+   "expect": "An auction runs from 2 to 30 days."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": 31
+   },
+   "expect": "An auction runs from 2 to 30 days."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": ""
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": null
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "end_hour": "23"
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "end_hour": 24
+   },
+   "expect": "Choose the hour it closes."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "end_hour": -1
+   },
+   "expect": "Choose the hour it closes."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "end_hour": "x"
+   },
+   "expect": "Choose the hour it closes."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": "A subtitle is up to 70 characters."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": "  lots   of   space  "
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": "call 0412 345 678"
+   },
+   "expect": "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": "see example.com"
+   },
+   "expect": "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "subtitle": 12345678
+   },
+   "expect": "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": true
+   },
+   "expect": "An auction runs from 2 to 30 days."
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": [
+     7
+    ]
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "end_hour": []
+   },
+   "expect": null
+  },
+  {
+   "fn": "optionsProblem",
+   "input": {
+    "run_days": "2",
+    "end_hour": "0",
+    "subtitle": "One owner, logbooks"
+   },
+   "expect": null
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 0,
+    "selling": {}
+   },
+   "expect": "Under $5,000"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 1,
+    "selling": {}
+   },
+   "expect": "$5,000 to $19,999"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 2,
+    "selling": {}
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 3,
+    "selling": {}
+   },
+   "expect": "Parts and accessories"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 5,
+    "selling": {}
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 0,
+    "selling": {
+     "package_bands": [
+      10000,
+      50000
+     ]
+    }
+   },
+   "expect": "Under $10,000"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 1,
+    "selling": {
+     "package_bands": [
+      10000,
+      50000
+     ]
+    }
+   },
+   "expect": "$10,000 to $49,999"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 2,
+    "selling": {
+     "package_bands": [
+      10000,
+      50000
+     ]
+    }
+   },
+   "expect": "$50,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 3,
+    "selling": {
+     "package_bands": [
+      10000,
+      50000
+     ]
+    }
+   },
+   "expect": "Parts and accessories"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 5,
+    "selling": {
+     "package_bands": [
+      10000,
+      50000
+     ]
+    }
+   },
+   "expect": "$50,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 0,
+    "selling": {
+     "package_bands": [
+      "",
+      null
+     ]
+    }
+   },
+   "expect": "Under $5,000"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 1,
+    "selling": {
+     "package_bands": [
+      "",
+      null
+     ]
+    }
+   },
+   "expect": "$5,000 to $19,999"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 2,
+    "selling": {
+     "package_bands": [
+      "",
+      null
+     ]
+    }
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 3,
+    "selling": {
+     "package_bands": [
+      "",
+      null
+     ]
+    }
+   },
+   "expect": "Parts and accessories"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 5,
+    "selling": {
+     "package_bands": [
+      "",
+      null
+     ]
+    }
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 0,
+    "selling": {
+     "package_bands": "x"
+    }
+   },
+   "expect": "Under $5,000"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 1,
+    "selling": {
+     "package_bands": "x"
+    }
+   },
+   "expect": "$5,000 to $19,999"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 2,
+    "selling": {
+     "package_bands": "x"
+    }
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 3,
+    "selling": {
+     "package_bands": "x"
+    }
+   },
+   "expect": "Parts and accessories"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 5,
+    "selling": {
+     "package_bands": "x"
+    }
+   },
+   "expect": "$20,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 0,
+    "selling": {
+     "package_bands": [
+      7500.5,
+      30000
+     ]
+    }
+   },
+   "expect": "Under $7,501"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 1,
+    "selling": {
+     "package_bands": [
+      7500.5,
+      30000
+     ]
+    }
+   },
+   "expect": "$7,501 to $29,999"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 2,
+    "selling": {
+     "package_bands": [
+      7500.5,
+      30000
+     ]
+    }
+   },
+   "expect": "$30,000 and over"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 3,
+    "selling": {
+     "package_bands": [
+      7500.5,
+      30000
+     ]
+    }
+   },
+   "expect": "Parts and accessories"
+  },
+  {
+   "fn": "bandLabel",
+   "input": {
+    "band": 5,
+    "selling": {
+     "package_bands": [
+      7500.5,
+      30000
+     ]
+    }
+   },
+   "expect": "$30,000 and over"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": null,
+   "expect": "null"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "",
+   "expect": "null"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "not json",
+   "expect": "null"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "{\"package\":\"standard\",\"extras\":[\"highlight\"]}",
+   "expect": "{\"package\":\"standard\",\"extras\":[\"highlight\"]}"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "null",
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "[1]",
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "\"premium\"",
+   "expect": "{\"package\":\"basic\",\"extras\":[]}"
+  },
+  {
+   "fn": "planFromMeta",
+   "input": "{\"package\":\"premium\",\"extras\":[\"feature\"]}",
+   "expect": "{\"package\":\"premium\",\"extras\":[]}"
   }
  ]
 }

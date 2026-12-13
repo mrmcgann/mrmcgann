@@ -31,6 +31,10 @@ builder.Services.AddSingleton<Settings>();
 builder.Services.AddSingleton<Limits>();
 builder.Services.AddSingleton<SignedLinks>();
 builder.Services.AddSingleton<Outbox>();
+builder.Services.AddSingleton<Notices>();
+builder.Services.AddSingleton<Sales>();
+builder.Services.AddSingleton<ListingFees>();
+builder.Services.AddSingleton<HealthMarks>();
 builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
 // card payments through Stripe (its checkout page and card sheet); without a key they're off
 var stripeKey = config["Stripe:SecretKey"];
@@ -92,6 +96,8 @@ app.MapPublicEndpoints();
 app.MapMemberEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
+app.MapSellingEndpoints();
+app.MapStripeWebhook();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

@@ -10,6 +10,7 @@ import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
+import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -71,6 +72,15 @@ const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', su
 const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null };
 const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev]];
 
+// listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
+const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
+  { package: 'PREMIUM' }, { package: 1 }, { extras: 'feature' }, { package: 'basic', extras: [1, null, 'feature', 'highlight', 'highlight'] }, { package: 'standard', extras: ['subtitle'] }];
+const options = [{}, { run_days: '7' }, { run_days: 7.5 }, { run_days: 1 }, { run_days: 31 }, { run_days: '' }, { run_days: null }, { end_hour: '23' }, { end_hour: 24 }, { end_hour: -1 },
+  { end_hour: 'x' }, { subtitle: 'a'.repeat(70) }, { subtitle: 'a'.repeat(71) }, { subtitle: '  lots   of   space  ' }, { subtitle: 'call 0412 345 678' }, { subtitle: 'see example.com' },
+  { subtitle: 12345678 }, { run_days: true }, { run_days: [7] }, { end_hour: [] }, { run_days: '2', end_hour: '0', subtitle: 'One owner, logbooks' }];
+const sellings = [{}, { package_bands: [10000, 50000] }, { package_bands: ['', null] }, { package_bands: 'x' }, { package_bands: [7500.5, 30000] }];
+const metas = [null, '', 'not json', '{"package":"standard","extras":["highlight"]}', 'null', '[1]', '"premium"', '{"package":"premium","extras":["feature"]}'];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -80,6 +90,11 @@ const cases = [
   ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),
   ...paths.slice(0, 6).map((input) => ({ fn: 'safePathBalance', input, expect: safePath(input, '/account/balance') })),
   ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),
+  ...plans.map((input) => ({ fn: 'cleanPlan', input, expect: JSON.stringify(cleanPlan(input)) })),
+  ...plans.map((input) => ({ fn: 'planName', input, expect: planName(input) })),
+  ...options.map((input) => ({ fn: 'optionsProblem', input, expect: optionsProblem(input) })),
+  ...sellings.flatMap((selling) => [0, 1, 2, 3, 5].map((band) => ({ fn: 'bandLabel', input: { band, selling }, expect: bandLabel(band, selling) }))),
+  ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

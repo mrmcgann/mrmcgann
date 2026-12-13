@@ -1,0 +1,291 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// The seller's side (src/app/api/listing-fee, listing-fee/options, seller/questions, seller/reserve, seller/sale,
+/// seller/decide): paying for a listing and putting it live, how long it runs, answering questions, the reserve,
+/// referred bids and offers, and the sale itself. The database checks every listing is the seller's own.
+/// </summary>
+public static class SellingEndpoints
+{
+    private static readonly string[] Decisions = ["accept_referral", "decline_referral", "accept_offer", "decline_offer"];
+
+    public static void MapSellingEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/listing-fee", PlanPicker);
+        app.MapPost("/api/listing-fee", PayForListing).RequireRateLimiting("member");
+        app.MapPost("/api/listing-fee/options", ListingOptions).RequireRateLimiting("member");
+        app.MapGet("/api/seller/questions", Questions);
+        app.MapPost("/api/seller/questions", Answer).RequireRateLimiting("member");
+        app.MapGet("/api/seller/reserve", Reserve);
+        app.MapPost("/api/seller/reserve", SetReserve).RequireRateLimiting("member");
+        app.MapPost("/api/seller/sale", Sale).RequireRateLimiting("member");
+        app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
+    }
+
+    private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Selling");
+
+    /// <summary>A positive whole number, as Number.isInteger(n) and n > 0.</summary>
+    private static long? Positive(double n) => Js.Id(n) is > 0 and var id ? id : null;
+
+    /// <summary>
+    /// GET ?lotId=: the seller's own listing as the plan picker needs it (planPickerProps()): its band and the band's
+    /// words, the prices, what it has, what's been paid, how long it runs, and the seller's balance.
+    /// </summary>
+    internal static async Task<IResult> PlanPicker(HttpContext ctx, Db db, Settings settings, ListingFees fees)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Positive(Js.StringToNumber(ctx.Request.Query["lotId"].FirstOrDefault() ?? "")) is not { } lotId) return Members.Fail("Which listing?");
+        // row level security: a seller reads their own listings, drafts included
+        if (await db.ScalarAsync(who, "select seller_id from lots where id = $1", [lotId]) != who.UserId.ToString())
+            return Members.Fail("We couldn't find that listing in your account.", 404);
+        var me = JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null");
+        var q = await fees.QuoteAsync(lotId, null);
+        var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
+            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle)::text from lots where id = $1", [lotId]) ?? "null");
+        if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
+        var selling = AppConfig.Overlay(await settings.AllAsync())["selling"];
+        var balance = Js.Number(me?["balance"] ?? JsonValue.Create(0));
+        return Edge.Json(new JsonObject
+        {
+            ["lotId"] = lotId, ["status"] = lot["status"]?.DeepClone(), ["state"] = lot["state"]?.DeepClone(), ["band"] = q.Band,
+            ["bandText"] = Plans.BandLabel(q.Band, selling), ["prices"] = selling?.DeepClone() ?? new JsonObject(), ["current"] = q.Current.ToJson(),
+            ["paid"] = q.Paid, ["hasPaid"] = q.HasPaid, ["runDays"] = lot["run_days"]?.DeepClone(), ["endHour"] = lot["end_hour"]?.DeepClone(),
+            ["subtitle"] = lot["subtitle"]?.DeepClone(), ["balance"] = double.IsFinite(balance) && balance != 0 ? balance : 0,
+            ["authenticated"] = Js.Truthy(me?["authenticated"]),
+        }.ToJsonString());
+    }
+
+    /// <summary>The seller's own choices before paying: how long it runs and the hour it closes (before it's live), the subtitle.</summary>
+    private static async Task<IResult?> SaveOptionsAsync(Db db, Caller who, long lotId, JsonObject o, bool fromPay)
+    {
+        if (Plans.OptionsProblem(o) is { } problem) return Members.Fail(problem);
+        static int? Opt(JsonObject o, string key) =>
+            !o.TryGetPropertyValue(key, out var v) || v is null || (v is JsonValue s && s.GetValueKind() == JsonValueKind.String && s.GetValue<string>().Length == 0) ? null : (int)Js.Number(v);
+        var subtitle = o.TryGetPropertyValue("subtitle", out var sv) && sv is not null ? Js.String(sv) : null;
+        try
+        {
+            await db.ScalarAsync(who, "select seller_listing_options($1, $2, $3, $4)::text", [lotId, Opt(o, "run_days"), Opt(o, "end_hour"), subtitle]);
+            return null;
+        }
+        catch (PostgresException e)
+        {
+            var m = e.MessageText;
+            if (m.Contains("already_listed", StringComparison.Ordinal)) return Members.Fail("It's live now, so how long it runs stays as it is.");
+            if (!fromPay && m.Contains("no_contact_details", StringComparison.Ordinal))
+                return Members.Fail("A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.");
+            if (fromPay && (m.Contains("no_contact_details", StringComparison.Ordinal) || m.Contains("subtitle_long", StringComparison.Ordinal)
+                || m.Contains("bad_days", StringComparison.Ordinal) || m.Contains("bad_hour", StringComparison.Ordinal)))
+            {
+                var words = string.Join(':', m.Split(':').Skip(1)).Trim();
+                return Members.Fail(words.Length > 0 ? $"{char.ToUpperInvariant(words[0])}{words[1..]}." : "Check what you chose.");
+            }
+            return Members.Fail("We couldn't find that listing in your account.", 404);
+        }
+    }
+
+    /// <summary>
+    /// POST: { sessionId } back from Stripe (recorded, then live); { lotId, publish: true } puts a paid draft live;
+    /// { lotId, plan, options?, method? } saves the options, then pays what's due: from the balance (method "balance"),
+    /// on Stripe's page, or nothing (then live at once).
+    /// </summary>
+    internal static async Task<IResult> PayForListing(HttpContext ctx, Limits limits, ListingFees fees, Db db, Outbox outbox)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var me = who.UserId!.Value;
+        if (!await limits.AllowAsync($"listing-fee:{me}", 30, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
+        if (b.Truthy("sessionId"))
+        {
+            var ok = await fees.ConfirmAsync(Js.String(b["sessionId"]), me);
+            var lotBack = Positive(b.Number("lotId"));
+            (bool Ok, string? Error)? live = ok && lotBack is { } l ? await fees.PublishAsync(l, me) : null;
+            var answer = new JsonObject { ["ok"] = ok, ["live"] = live?.Ok ?? false };
+            if (live?.Error is { } err) answer["liveError"] = err;
+            return Edge.Json(answer.ToJsonString());
+        }
+        if (Positive(b.Number("lotId")) is not { } lotId) return Members.Fail("Choose the listing to pay for.");
+        if (b["publish"] is JsonValue pub && pub.GetValueKind() == JsonValueKind.True)
+        {
+            var (ok, error) = await fees.PublishAsync(lotId, me);
+            return ok ? Results.Json(new { ok = true, live = true }) : Members.Fail(error ?? "It couldn't go live.");
+        }
+        if (b["options"] is JsonObject options && await SaveOptionsAsync(db, who, lotId, options, fromPay: true) is { } refused) return refused;
+        if (b.Text("method") == "balance")
+        {
+            try
+            {
+                await db.ScalarAsync(who, "select pay_listing_from_balance($1, $2::jsonb)::text", [lotId, Db.Json(Plans.Clean(b["plan"]).ToJson().ToJsonString())]);
+            }
+            catch (PostgresException e)
+            {
+                return Members.Fail(Members.Friendly(e, Log(ctx)));
+            }
+            outbox.Kick(ctx);
+            return Paid(await fees.PublishAsync(lotId, me));
+        }
+        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email);
+        if (r.Error is not null) return Members.Fail(r.Error);
+        if (r.Paid) return Paid(await fees.PublishAsync(lotId, me));
+        return Results.Json(new { url = r.Url });
+    }
+
+    private static IResult Paid((bool Ok, string? Error) live)
+    {
+        var answer = new JsonObject { ["paid"] = true, ["live"] = live.Ok };
+        if (live.Error is { } e) answer["liveError"] = e;
+        return Edge.Json(answer.ToJsonString());
+    }
+
+    /// <summary>The seller's own choices with nothing to pay: POST { lotId, run_days?, end_hour?, subtitle? }.</summary>
+    internal static async Task<IResult> ListingOptions(HttpContext ctx, Db db, Limits limits)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"listing-options:{who.UserId}", 60, 3600)) return Members.Fail("Too many changes. Try again in a while.", 429);
+        if (Positive(b.Number("lotId")) is not { } lotId) return Members.Fail("Choose the listing.");
+        return await SaveOptionsAsync(db, who, lotId, b.Root, fromPay: false) ?? Results.Json(new { ok = true });
+    }
+
+    /// <summary>The seller's questions: the open ones and the last 30 days' answers.</summary>
+    internal static async Task<IResult> Questions(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        try
+        {
+            return Edge.Json($"{{\"questions\":{await db.ScalarAsync(who, "select coalesce(seller_questions(), '[]'::jsonb)::text")}}}");
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("We couldn't load your questions.");
+        }
+    }
+
+    /// <summary>POST { id, answer }: answered on the listing for everyone, and the asker is told.</summary>
+    internal static async Task<IResult> Answer(HttpContext ctx, Db db, Limits limits, Outbox outbox)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"answer:{who.UserId}", 60, 3600)) return Members.Fail("Too many answers in an hour. Try again soon.", 429);
+        try
+        {
+            await db.ScalarAsync(who, "select seller_answer_question($1::uuid, $2)::text", [b.TextOrEmpty("id"), b.TextOrEmpty("answer")]);
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+        outbox.Kick(ctx);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>GET ?lot=: the seller's reserve on their own listing.</summary>
+    internal static async Task<IResult> Reserve(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        try
+        {
+            return Edge.Json(await db.ScalarAsync(who, "select seller_lot_reserve($1)::text", [Js.Id(Js.StringToNumber(ctx.Request.Query["lot"].FirstOrDefault() ?? ""))]) ?? "null");
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)), 403);
+        }
+    }
+
+    /// <summary>POST { lotId, reserve }: lowers the reserve, or removes it (reserve: null), until the close.</summary>
+    internal static async Task<IResult> SetReserve(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        double? amount = null;
+        if (!(b.Has("reserve") && b["reserve"] is null))
+        {
+            var raw = b.Has("reserve") ? Js.String(b["reserve"]) : "";
+            amount = Js.Round(Js.StringToNumber(System.Text.RegularExpressions.Regex.Replace(raw, "[^0-9.]", "")));
+            if (!(amount > 0)) return Members.Fail("Enter the new reserve in whole dollars.");
+        }
+        try
+        {
+            var data = await db.ScalarAsync(who, "select seller_set_reserve($1, $2::numeric)::text", [Js.Id(b.Number("lotId")), amount]);
+            var answer = new JsonObject { ["ok"] = true };
+            if (JsonNode.Parse(data ?? "null") is JsonObject o)
+                foreach (var (k, v) in o) answer[k] = v?.DeepClone();
+            return Edge.Json(answer.ToJsonString());
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+    }
+
+    /// <summary>
+    /// The seller's side of a marketplace sale: { action: "confirm_paid", invoiceId } (the money is in their account),
+    /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again).
+    /// </summary>
+    internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"seller-sale:{who.UserId}", 30, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
+        try
+        {
+            switch (b.Text("action"))
+            {
+                case "confirm_paid":
+                    await db.ScalarAsync(who, "select seller_confirm_paid($1::uuid)::text", [b.TextOrEmpty("invoiceId")]);
+                    return Results.Json(new { ok = true });
+                case "report":
+                    var note = b.TextOrEmpty("note");
+                    var id = await db.ScalarAsync(who, "select seller_report_failed_sale($1::uuid, $2, $3)", [b.TextOrEmpty("invoiceId"), b.TextOrEmpty("reason"), note.Length > 1000 ? note[..1000] : note]);
+                    return Edge.Json($"{{\"ok\":true,\"id\":{id ?? "null"}}}");
+                case "relist":
+                    var lot = await db.ScalarAsync(who, "select seller_relist($1)", [Js.Id(b.Number("lotId"))]);
+                    return Edge.Json($"{{\"ok\":true,\"lotId\":{lot ?? "null"}}}");
+                default:
+                    return Members.Fail("Choose what to do.");
+            }
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(ErrorWords.Marketplace(e.MessageText) ?? Members.Friendly(e, Log(ctx)));
+        }
+    }
+
+    /// <summary>The seller accepts or declines a referred bid or an offer; an accepted one becomes a sale.</summary>
+    internal static async Task<IResult> Decide(HttpContext ctx, Db db, Sales sales, Outbox outbox)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (b.Text("action") is not { } action || !Decisions.Contains(action)) return Members.Fail("Unknown action.");
+        string? invoiceId;
+        try
+        {
+            invoiceId = await db.ScalarAsync(who, "select seller_decide($1, $2, $3::uuid)::text",
+                [Js.Id(b.Number("lotId")), action, b.Truthy("offerId") ? Js.String(b["offerId"]) : null]);
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+        if (invoiceId is not null) await sales.FinishDirectAsync(Guid.Parse(invoiceId));
+        outbox.Kick(ctx);
+        return Results.Json(new { ok = true, invoiceId });
+    }
+}

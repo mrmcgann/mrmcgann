@@ -33,7 +33,7 @@ export const EXTRAS: Record<ExtraKey, { name: string; does: string }> = {
 /** The extras a package already includes (listing_included()). */
 export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: ["subtitle"], premium: ["subtitle", "highlight", "feature"] };
 
-const DEFAULT_BANDS = [5000, 20000];
+export const DEFAULT_BANDS = [5000, 20000];
 const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
 const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
 // Car parts and car stereos (migration 50): free to list, promotions at Trade Me's general-item prices in Australian
@@ -104,6 +104,12 @@ export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | un
   const want = Array.isArray(p?.extras) ? (p!.extras as unknown[]).map(String) : [];
   const extras = [...new Set(want)].filter((e): e is ExtraKey => (EXTRA_KEYS as string[]).includes(e) && !INCLUDED[pkg].includes(e as ExtraKey)).sort();
   return { package: pkg, extras };
+}
+
+/** The plan a payment was for, from its metadata (anything else counts as the listing's plan as it is). */
+export function planFromMeta(raw: string | undefined | null): ListingPlan | null {
+  if (!raw) return null;
+  try { return cleanPlan(JSON.parse(raw)); } catch { return null; }
 }
 
 /** What a plan costs in a band, GST included (listing_price()). */

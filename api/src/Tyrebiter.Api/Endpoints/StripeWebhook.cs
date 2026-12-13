@@ -1,0 +1,198 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Notes for Site health (health_marks; mark() in src/lib/health.ts): when something last happened, at most once a minute
+/// for each kind, so a flood never floods the database.
+/// </summary>
+public sealed class HealthMarks(Db db, ILogger<HealthMarks> log)
+{
+    private readonly ConcurrentDictionary<string, long> last = new();
+
+    public async Task MarkAsync(string key, JsonObject? value = null)
+    {
+        var now = Environment.TickCount64;
+        if (last.TryGetValue(key, out var at) && now - at < 60_000) return;
+        last[key] = now;
+        try
+        {
+            await db.ScalarAsync(Caller.Service, """
+                insert into health_marks (key, at, value) values ($1, now(), $2) on conflict (key) do update set at = excluded.at, value = excluded.value
+                """, [key, Db.Json(value?.ToJsonString() ?? "{}")]);
+        }
+        catch (Exception e) when (e is NpgsqlException or InvalidOperationException)
+        {
+            log.LogWarning(e, "Couldn't note {Key} for Site health", key);
+        }
+    }
+}
+
+/// <summary>
+/// Stripe's messages (src/app/api/stripe/webhook): each is checked against the endpoint's signing secret, then a paid
+/// top-up, listing fee or invoice is recorded (once: the member's return records it too), a store's month is recorded
+/// or its subscription ended, and an ID check's result is saved. Stripe's own shapes are read as JSON, so a new API
+/// version changes nothing here.
+/// </summary>
+public static class StripeWebhook
+{
+    public static void MapStripeWebhook(this IEndpointRouteBuilder app) => app.MapPost("/api/stripe/webhook", Receive);
+
+    private static string? IdOf(JsonNode? v) => v switch
+    {
+        JsonValue s when s.GetValueKind() == JsonValueKind.String => s.GetValue<string>(),
+        JsonObject o => (string?)o["id"],
+        _ => null,
+    } is { Length: > 0 } id ? id : null;
+
+    internal static async Task<IResult> Receive(HttpContext ctx, IPayments payments, IConfiguration config, Db db, ListingFees fees, Outbox outbox,
+        HealthMarks health, ILoggerFactory logs)
+    {
+        var secret = config["Stripe:WebhookSecret"];
+        if (!payments.Ready || string.IsNullOrEmpty(secret)) return Results.Text("Not configured", statusCode: 400);
+        string body;
+        using (var reader = new StreamReader(ctx.Request.Body))
+            body = await reader.ReadToEndAsync(ctx.RequestAborted);
+        try
+        {
+            Stripe.EventUtility.ValidateSignature(body, ctx.Request.Headers["Stripe-Signature"].ToString(), secret);
+        }
+        catch (Stripe.StripeException)
+        {
+            // anyone can post here, so one bad signature isn't an error; Site health warns if Stripe's own keep being
+            // turned away (usually the signing secret isn't this endpoint's)
+            await health.MarkAsync("stripe_webhook_bad");
+            return Results.Text("Bad signature", statusCode: 400);
+        }
+        var ev = JsonNode.Parse(body)!;
+        var type = (string?)ev["type"] ?? "";
+        var obj = ev["data"]?["object"] as JsonObject ?? [];
+        await health.MarkAsync("stripe_webhook", new JsonObject { ["type"] = type });
+        var log = logs.CreateLogger("Tyrebiter.Api.StripeWebhook");
+        switch (type)
+        {
+            // a store's month (migration 49): recorded once, whichever comes first
+            case "invoice.paid":
+                await RecordStoreInvoiceAsync(db, obj);
+                break;
+            case "customer.subscription.deleted":
+                if ((string?)obj["metadata"]?["kind"] == "store") await StoreEndedAsync(db, obj);
+                break;
+            case "identity.verification_session.verified" or "identity.verification_session.requires_input" or "identity.verification_session.canceled":
+                if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, session);
+                break;
+            case "payment_intent.succeeded":
+            {
+                var meta = obj["metadata"] as JsonObject ?? [];
+                string? M(string key) => (string?)meta[key] is { Length: > 0 } v ? v : null;
+                var intent = (string?)obj["id"] ?? "";
+                var received = Js.Number(obj["amount_received"]) is var r && double.IsFinite(r) && r != 0 ? (decimal)r / 100 : 0;
+                // any payment for an invoice (the old card charges, a pay-now, or one that was "processing")
+                if (M("invoice_id") is { } invoice && M("kind") != "cancel_fee" && Guid.TryParse(invoice, out var invoiceId)) await MarkInvoicePaidAsync(db, invoiceId, intent);
+                // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first
+                if (M("kind") == "listing_fee" && M("lot_id") is { } lot && M("seller_id") is { } seller && Guid.TryParse(seller, out var sellerId))
+                    await fees.RecordAsync(Js.Id(Js.StringToNumber(lot)), sellerId, received, intent, Plans.FromMeta(M("plan")));
+                // a top-up to the balance (migration 50): recorded once, whether this or the member's return comes first
+                if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
+                {
+                    await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
+                    outbox.Kick(ctx);
+                }
+                break;
+            }
+            default:
+                log.LogDebug("Stripe sent {Type}; nothing to do", type);
+                break;
+        }
+        return Results.Text("ok");
+    }
+
+    /// <summary>markInvoicePaid(): an invoice still waiting on its card payment is paid (or its deposit is).</summary>
+    private static async Task MarkInvoicePaidAsync(Db db, Guid invoiceId, string intent) => await db.ScalarAsync(Caller.Service, """
+        update invoices set status = case when mode = 'card' then 'paid' else 'deposit_paid' end, paid_at = now(), stripe_payment_intent = $2, failure_reason = null
+        where id = $1 and status in ('pending_charge', 'charging', 'payment_failed')
+        """, [invoiceId, intent]);
+
+    /// <summary>
+    /// recordStoreInvoice(): a paid invoice, if it's a store's (any API version's shape: the subscription on the invoice,
+    /// or on its parent). The one-off setup is the invoice's lines that don't repeat, kept on its own line.
+    /// </summary>
+    internal static async Task<bool> RecordStoreInvoiceAsync(Db db, JsonObject inv)
+    {
+        var sub = IdOf(inv["subscription"]) ?? IdOf(inv["parent"]?["subscription_details"]?["subscription"]);
+        var meta = (inv["parent"]?["subscription_details"]?["metadata"] ?? inv["subscription_details"]?["metadata"]) as JsonObject ?? [];
+        var metaStore = meta["store_id"];
+        if (sub is null && !Js.Truthy(metaStore)) return false;
+        var n = metaStore is null ? double.NaN : Js.Number(metaStore);
+        long? storeId = double.IsNaN(n) || n == 0 ? null : (long)n;
+        if (storeId is null && sub is not null && await db.ScalarAsync(Caller.Service, "select store_id from store_private where stripe_subscription = $1 limit 1", [sub]) is { } s)
+            storeId = long.Parse(s, CultureInfo.InvariantCulture);
+        if (storeId is null || (Js.Truthy(meta["kind"]) && (string?)meta["kind"] != "store")) return false;
+        var lines = inv["lines"]?["data"] as JsonArray ?? [];
+        var period = lines.Count > 0 ? lines[0]?["period"] : null;
+        static DateTimeOffset? At(JsonNode? t) => Js.Truthy(t) ? DateTimeOffset.FromUnixTimeSeconds((long)Js.Number(t)) : null;
+        var setup = lines.Where((l) => l?["price"] is JsonObject price ? !Js.Truthy(price["recurring"]) : !Js.Truthy(l?["parent"]?["subscription_item_details"]))
+            .Sum((l) => Js.Number(l?["amount"]) is var a && double.IsFinite(a) ? (decimal)a : 0) / 100;
+        var invoiceId = (string?)inv["id"] ?? "";
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select record_store_payment($1, $2, $3, $4, $5, $6, $7)::text",
+                [storeId, (Js.Number(inv["amount_paid"]) is var p && double.IsFinite(p) ? (decimal)p : 0) / 100, invoiceId,
+                 At(period?["start"]) ?? DateTimeOffset.UtcNow, At(period?["end"]) ?? DateTimeOffset.UtcNow.AddDays(31), IdOf(inv["customer"]), sub]);
+        }
+        catch (PostgresException)
+        {
+            return false;
+        }
+        if (setup > 0) await db.ScalarAsync(Caller.Service, "update store_payments set setup = $2 where stripe_invoice = $1", [invoiceId, setup]);
+        return true;
+    }
+
+    /// <summary>storeSubscriptionEnded(): the store stays up until the end of the month paid for.</summary>
+    private static async Task StoreEndedAsync(Db db, JsonObject sub)
+    {
+        var t = Js.Truthy(sub["ended_at"]) ? sub["ended_at"] : sub["current_period_end"];
+        var until = Js.Truthy(t) ? DateTimeOffset.FromUnixTimeSeconds((long)Js.Number(t)) : DateTimeOffset.UtcNow;
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select store_cancelled($1, $2)::text", [(string?)sub["id"] ?? "", until]);
+        }
+        catch (PostgresException)
+        {
+            // an unknown subscription: nothing to end
+        }
+    }
+
+    /// <summary>
+    /// syncIdentity(): an ID check's result, with the document's name and date of birth checked against the member's
+    /// own details (verified only when they match).
+    /// </summary>
+    internal static async Task<string?> SyncIdentityAsync(Db db, IPayments payments, string sessionId)
+    {
+        var s = await payments.IdentityAsync(sessionId);
+        if (s?.UserId is not { } user || !Guid.TryParse(user, out var userId)) return null;
+        var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('first_name', first_name, 'last_name', last_name, 'dob', dob)::text from profiles where id = $1", [userId]) ?? "{}")!;
+        static string Norm(string? v) => new((v ?? "").Trim().ToLowerInvariant().Where((c) => c is >= 'a' and <= 'z').ToArray());
+        var status = "pending";
+        if (s.Status == "verified")
+        {
+            var first = Norm((string?)p["first_name"]);
+            var nameOk = Norm(s.LastName) == Norm((string?)p["last_name"]) && Norm(s.FirstName).StartsWith(first[..Math.Min(3, first.Length)], StringComparison.Ordinal);
+            var dob = s.Dob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            status = nameOk && (dob is null || dob == (string?)p["dob"]) ? "verified" : "failed";
+        }
+        else if (s.Status is "requires_input" or "canceled")
+        {
+            status = s.HasError ? "failed" : "pending";
+        }
+        await db.ScalarAsync(Caller.Service, "update profiles set id_status = $2, id_session_id = $3 where id = $1", [userId, status, sessionId]);
+        return status;
+    }
+}

@@ -99,7 +99,7 @@ public static partial class TradeEndpoints
     /// seller (finishBankInvoice() in src/lib/charges.ts). Anything else is left to the clock, which charges it within
     /// the minute.
     /// </summary>
-    internal static async Task<IResult> BuyNow(HttpContext ctx, Db db, Outbox outbox)
+    internal static async Task<IResult> BuyNow(HttpContext ctx, Db db, Outbox outbox, Sales sales)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -113,33 +113,9 @@ public static partial class TradeEndpoints
         {
             return Members.FailBid(e, Log(ctx));
         }
-        if (invoiceId is not null) await FinishDirectAsync(db, Guid.Parse(invoiceId));
+        if (invoiceId is not null) await sales.FinishDirectAsync(Guid.Parse(invoiceId));
         outbox.Kick(ctx);
         return Results.Json(new { invoiceId });
-    }
-
-    /// <summary>
-    /// A marketplace sale, once its invoice exists: claimed (claim_invoice_charges(), so the clock never does it twice),
-    /// marked waiting for the buyer's payment to the seller, and the buyer told how to pay the seller.
-    /// </summary>
-    internal static async Task FinishDirectAsync(Db db, Guid invoiceId)
-    {
-        if (await db.ScalarAsync(Caller.Service, "select pay_method from invoices where id = $1", [invoiceId]) != "direct") return;
-        var claimed = await db.ScalarAsync(Caller.Service, """
-            select jsonb_build_object('title', coalesce(l.title, 'Lot ' || c.lot_id), 'price', c.price, 'due_at', c.due_at)::text
-            from claim_invoice_charges(1, $1) c left join lots l on l.id = c.lot_id limit 1
-            """, [invoiceId]);
-        if (claimed is null) return;
-        var inv = JsonNode.Parse(claimed)!;
-        var title = (string)inv["title"]!;
-        var due = inv["due_at"] is { } d ? DateTimeOffset.Parse((string)d!, System.Globalization.CultureInfo.InvariantCulture) : (DateTimeOffset?)null;
-        await db.ScalarAsync(Caller.Service, """
-            with u as (
-              update invoices set status = case when balance_due <= 0 then 'paid' else 'deposit_paid' end, paid_at = now(), failure_reason = null,
-                     balance_paid_at = case when balance_due <= 0 then now() else balance_paid_at end
-              where id = $1 and status = 'charging' returning id, buyer_id)
-            select count(queue_notice(u.buyer_id, 'won', $2, $3, '/account/invoices/' || u.id, 'won:' || u.id, jsonb_build_object('invoice_id', u.id), null)) from u
-            """, [invoiceId, $"You won the {title}", Words.BuyerWonDirectLine(title, (double)inv["price"]!, due)]);
     }
 
     /// <summary>The buyer says they've paid the seller: the seller is asked to check their account and confirm it.</summary>

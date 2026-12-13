@@ -109,6 +109,47 @@
     12,
     24
   ],
+  "plans": {
+    "packageKeys": [
+      "basic",
+      "standard",
+      "premium"
+    ],
+    "extraKeys": [
+      "subtitle",
+      "highlight",
+      "feature"
+    ],
+    "included": {
+      "basic": [],
+      "standard": [
+        "subtitle"
+      ],
+      "premium": [
+        "subtitle",
+        "highlight",
+        "feature"
+      ]
+    },
+    "packageNames": {
+      "basic": "Basic",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "extraNames": {
+      "subtitle": "Subtitle",
+      "highlight": "Highlight",
+      "feature": "Home page"
+    },
+    "runDaysMin": 2,
+    "runDaysMax": 30,
+    "subtitleMax": 70,
+    "partsBand": 3,
+    "defaultBands": [
+      5000,
+      20000
+    ]
+  },
   "appConfig": {
     "defaultFees": {
       "premium_rate": 0.135,

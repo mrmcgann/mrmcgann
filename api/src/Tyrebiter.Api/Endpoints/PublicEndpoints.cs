@@ -213,9 +213,8 @@ public static class PublicEndpoints
     /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means
     /// them, and the business's details. Apps keep it for a minute, the edge for five.
     /// </summary>
-    internal static async Task<IResult> AppSettings(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, IPayments payments, IConfiguration config)
+    internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config)
     {
-        var json = await cache.GetAsync("app-config", TimeSpan.FromMinutes(1), () => db.ScalarAsync(Caller.Anon, "select coalesce(jsonb_object_agg(key, value), '{}')::text from settings"));
         var s = site.Value;
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
             Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
@@ -223,7 +222,7 @@ public static class PublicEndpoints
             s.IosStoreUrl, s.AndroidStoreUrl);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
-        return Edge.Json(AppConfig.Build(JsonNode.Parse(json ?? "{}") as JsonObject ?? [], env).ToJsonString());
+        return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());
     }
 
     private static IResult NotFound(HttpContext ctx)

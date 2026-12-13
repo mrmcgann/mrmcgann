@@ -6,6 +6,16 @@ namespace Tyrebiter.Api.Services;
 /// <summary>A top-up being paid by card: what it's for, and who's paying.</summary>
 public sealed record TopupCharge(long TopupId, decimal Amount, decimal Fee, decimal Total, string Reference, Guid UserId, string? Email);
 
+/// <summary>
+/// One payment on Stripe's checkout page: a line, the metadata on both the session and its payment (so the webhook and
+/// the return both know what it was for), where Stripe sends them back, and the key that makes a retry the same payment.
+/// </summary>
+public sealed record PaymentPage(string Name, string Description, long AmountCents, IReadOnlyDictionary<string, string> Metadata, string SuccessUrl,
+    string CancelUrl, string IdempotencyKey, string? Email);
+
+/// <summary>A Stripe Identity check as Stripe reports it, with what the document says (once verified).</summary>
+public sealed record IdentityFacts(string Status, bool HasError, string? UserId, string? FirstName, string? LastName, DateOnly? Dob);
+
 /// <summary>A payment as Stripe reports it: whether it's paid, its metadata, the id recorded against it, and how much came in.</summary>
 public sealed record PaymentFacts(bool Paid, IReadOnlyDictionary<string, string> Metadata, string ProviderRef, long AmountCents);
 
@@ -28,6 +38,15 @@ public interface IPayments
 
     /// <summary>A payment intent, or null if Stripe doesn't know it.</summary>
     Task<PaymentFacts?> IntentAsync(string intentId);
+
+    /// <summary>Stripe's checkout page for one payment: its address, or null.</summary>
+    Task<string?> PaymentPageAsync(PaymentPage page);
+
+    /// <summary>Gives a payment back in full (once: the key makes a retry the same refund). False if Stripe refused.</summary>
+    Task<bool> RefundAsync(string intentId, string idempotencyKey);
+
+    /// <summary>A Stripe Identity check, or null if Stripe doesn't know it.</summary>
+    Task<IdentityFacts?> IdentityAsync(string sessionId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -99,6 +118,50 @@ public sealed class StripePayments(StripeClient client) : IPayments
             return null;
         }
     }
+
+    public async Task<string?> PaymentPageAsync(PaymentPage page)
+    {
+        var meta = new Dictionary<string, string>(page.Metadata);
+        var session = await new SessionService(client).CreateAsync(new SessionCreateOptions
+        {
+            Mode = "payment",
+            CustomerEmail = string.IsNullOrEmpty(page.Email) ? null : page.Email,
+            LineItems = [new() { Quantity = 1, PriceData = new() { Currency = "aud", UnitAmount = page.AmountCents, ProductData = new() { Name = page.Name, Description = page.Description } } }],
+            PaymentIntentData = new() { Metadata = meta },
+            Metadata = meta,
+            SuccessUrl = page.SuccessUrl,
+            CancelUrl = page.CancelUrl,
+        }, new RequestOptions { IdempotencyKey = page.IdempotencyKey });
+        return session.Url;
+    }
+
+    public async Task<bool> RefundAsync(string intentId, string idempotencyKey)
+    {
+        try
+        {
+            await new RefundService(client).CreateAsync(new RefundCreateOptions { PaymentIntent = intentId }, new RequestOptions { IdempotencyKey = idempotencyKey });
+            return true;
+        }
+        catch (StripeException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<IdentityFacts?> IdentityAsync(string sessionId)
+    {
+        try
+        {
+            var s = await new Stripe.Identity.VerificationSessionService(client).GetAsync(sessionId, new Stripe.Identity.VerificationSessionGetOptions { Expand = ["verified_outputs"] });
+            var o = s.VerifiedOutputs;
+            DateOnly? dob = o?.Dob is { Year: { } y, Month: { } m, Day: { } d } ? new DateOnly((int)y, (int)m, (int)d) : null;
+            return new(s.Status, s.LastError is not null, s.Metadata?.GetValueOrDefault("user_id"), o?.FirstName, o?.LastName, dob);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>No Stripe key: card payments are off.</summary>
@@ -109,4 +172,7 @@ public sealed class NoPayments : IPayments
     public Task<string?> TopupSheetAsync(TopupCharge t) => Task.FromResult<string?>(null);
     public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult<PaymentFacts?>(null);
     public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult<PaymentFacts?>(null);
+    public Task<string?> PaymentPageAsync(PaymentPage page) => Task.FromResult<string?>(null);
+    public Task<bool> RefundAsync(string intentId, string idempotencyKey) => Task.FromResult(false);
+    public Task<IdentityFacts?> IdentityAsync(string sessionId) => Task.FromResult<IdentityFacts?>(null);
 }

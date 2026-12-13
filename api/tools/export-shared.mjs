@@ -8,6 +8,7 @@ import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/
 import { DISCOVER_ORDER, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
+import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
 import { AUTH_FREE } from '../../src/lib/balance.ts';
@@ -36,6 +37,12 @@ const out = {
   // the alerts a member chooses (src/lib/alerts.ts) and the watchlist reminders (src/lib/reminders.ts)
   alertKinds: [...ALERT_KINDS],
   remindHours: [...REMIND_HOURS],
+  // the listing packages and extras (src/lib/listingPlans.ts; Plans.cs)
+  plans: {
+    packageKeys: PACKAGE_KEYS, extraKeys: EXTRA_KEYS, included: INCLUDED,
+    packageNames: Object.fromEntries(Object.entries(PACKAGES).map(([k, v]) => [k, v.name])), extraNames: Object.fromEntries(Object.entries(EXTRAS).map(([k, v]) => [k, v.name])),
+    runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
+  },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)

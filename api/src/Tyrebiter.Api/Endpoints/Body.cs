@@ -102,6 +102,9 @@ public sealed class Body(JsonObject o, bool parsed = true)
 
     public JsonObject? Object(string key) => this[key] as JsonObject;
 
+    /// <summary>The whole body (an empty object when it wasn't one).</summary>
+    public JsonObject Root => o;
+
     /// <summary>if (b.key): false for absent, null, false, 0, NaN and "".</summary>
     public bool Truthy(string key) => Has(key) && Js.Truthy(this[key]);
 

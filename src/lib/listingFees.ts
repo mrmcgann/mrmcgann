@@ -4,7 +4,8 @@ import { getStripe, cents } from "@/lib/stripe";
 import { env } from "@/lib/env";
 import { notify } from "@/lib/notify";
 import { money } from "@/lib/format";
-import { cleanPlan, planName, type ListingPlan } from "@/lib/listingPlans";
+import { friendly } from "@/lib/api";
+import { cleanPlan, planName, planFromMeta, type ListingPlan } from "@/lib/listingPlans";
 
 // The seller's listing fee (migrations 44 and 47): a package and extras, priced by the vehicle's band, paid by card on
 // Stripe's own checkout page and recorded once Stripe says it's paid (the return to the dashboard and the webhook both
@@ -76,7 +77,7 @@ export async function startListingFee(lotId: number, sellerId: string, plan: Lis
   if (!stripe) {
     if (!env.testMode) return { error: "Card payments aren't set up yet. Call us and we'll take the fee over the phone." };
     const r = await recordListingFee(lotId, sellerId, q.due, `test_listing_${lotId}_${Date.now()}`, want);
-    return r.ok ? { paid: true } : { error: r.error };
+    return r.ok ? { paid: true } : { error: friendly(r.error) };
   }
   const meta = { kind: "listing_fee", lot_id: String(lotId), seller_id: sellerId, plan: JSON.stringify(want) };
   const session = await stripe.checkout.sessions.create({
@@ -93,11 +94,7 @@ export async function startListingFee(lotId: number, sellerId: string, plan: Lis
   return session.url ? { url: session.url } : { error: "Stripe didn't start the payment. Try again." };
 }
 
-/** The plan a payment was for, from its metadata (anything else counts as the listing's plan as it is). */
-export function planFromMeta(raw: string | undefined | null): ListingPlan | null {
-  if (!raw) return null;
-  try { return cleanPlan(JSON.parse(raw)); } catch { return null; }
-}
+export { planFromMeta };
 
 /** Back from Stripe: records the fee if the session is paid and is this seller's. */
 export async function confirmListingFee(sessionId: string, sellerId: string): Promise<boolean> {

@@ -68,3 +68,9 @@ variable "fastly_shield" {
   type        = string
   default     = ""
 }
+
+variable "stripe_publishable_key" {
+  description = "Stripe's publishable key (pk_live_…): public, so not a secret. Empty keeps card payments off in the apps."
+  type        = string
+  default     = ""
+}

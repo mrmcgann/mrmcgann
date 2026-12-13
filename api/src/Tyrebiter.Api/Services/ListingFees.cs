@@ -1,0 +1,169 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Services;
+
+/// <summary>What a plan costs a listing now (listing_quote()): its band, price, what's been paid, what's due.</summary>
+public sealed record ListingQuote(Plan Plan, int Band, decimal Price, decimal Paid, decimal Due, bool HasPaid, bool More, string Status, Plan Current);
+
+/// <summary>
+/// The seller's listing fee (migrations 44 and 47; src/lib/listingFees.ts and publish.ts): a package and extras, priced by
+/// the listing's band, paid on Stripe's own checkout page and recorded once Stripe says it's paid (the return to the
+/// dashboard and the webhook both record it; the same payment counts once). Promoting a live listing later pays only
+/// the difference; a plan already paid for needs no payment. Test mode without Stripe pretends.
+/// </summary>
+public sealed partial class ListingFees(Db db, IPayments payments, Notices notices, IOptions<SiteOptions> site, ILogger<ListingFees> log)
+{
+    private static decimal Dec(JsonNode? n) => n is null ? 0 : decimal.Parse(n.ToJsonString().Trim('"'), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    public async Task<ListingQuote?> QuoteAsync(long lotId, Plan? plan)
+    {
+        string? json;
+        try
+        {
+            json = await db.ScalarAsync(Caller.Service, "select listing_quote($1, $2::jsonb)::text", [lotId, plan is null ? DBNull.Value : Db.Json(plan.ToJson().ToJsonString())]);
+        }
+        catch (PostgresException)
+        {
+            return null;
+        }
+        if (JsonNode.Parse(json ?? "null") is not JsonObject q) return null;
+        return new(new((string)q["package"]!, q["extras"]!.AsArray().Select((e) => (string)e!).ToList()), (int)Js.Number(q["band"]), Dec(q["price"]), Dec(q["paid"]),
+            Dec(q["due"]), Js.Truthy(q["has_paid"]), Js.Truthy(q["more"]), (string?)q["status"] ?? "", Plans.Clean(q["current"]));
+    }
+
+    /// <summary>
+    /// Records a paid fee (once per payment) with the plan it bought, and tells the seller. Paid for something the listing
+    /// already has (two payments at once), or for a listing that has since closed: the money goes straight back.
+    /// </summary>
+    public async Task<(bool Ok, string? Error)> RecordAsync(long? lotId, Guid sellerId, decimal amount, string intent, Plan? plan)
+    {
+        var before = await db.ScalarAsync(Caller.Service, "select id from listing_fees where stripe_payment_intent = $1 limit 1", [intent]);
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select record_listing_fee($1, $2, $3, $4, $5::jsonb)::text",
+                [lotId, sellerId, amount, intent, plan is null ? DBNull.Value : Db.Json(plan.ToJson().ToJsonString())]);
+        }
+        catch (PostgresException e)
+        {
+            if (AlreadyHad().IsMatch(e.MessageText) && intent.StartsWith("pi_", StringComparison.Ordinal) && lotId is { } lot) await RefundAsync(intent, sellerId, amount, lot);
+            return (false, e.MessageText);
+        }
+        if (before is null)
+        {
+            var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('title', title, 'status', status, 'package', package, 'extras', extras)::text from lots where id = $1", [lotId]) ?? "{}")!;
+            var what = Plans.Name(new JsonObject { ["package"] = lot["package"]?.DeepClone(), ["extras"] = lot["extras"]?.DeepClone() });
+            var title = (string?)lot["title"] is { Length: > 0 } t ? t : $"lot {lotId}";
+            var paid = ErrorWords.Money((double)amount);
+            await notices.QueueAsync(sellerId, "seller", $"Listing paid: {title}", (string?)lot["status"] == "live"
+                    ? $"Thanks: we've received {paid} (including GST), and your listing is now {what}. Your tax invoice is in your seller dashboard."
+                    : $"Thanks: we've received {paid} (including GST) for {what}, and your tax invoice is in your seller dashboard. We'll check the details and let you know when it goes live.",
+                "/sell/dashboard", $"listing-fee:{intent}");
+        }
+        return (true, null);
+    }
+
+    private async Task RefundAsync(string intent, Guid sellerId, decimal amount, long lotId)
+    {
+        if (!await payments.RefundAsync(intent, $"listing-fee-refund-{intent}")) return;
+        await notices.QueueAsync(sellerId, "seller", "We've refunded a payment",
+            $"Your listing already had what you paid for (or had closed), so we've refunded {ErrorWords.Money((double)amount)} to your card. It can take a few business days to show.",
+            "/sell/dashboard", $"listing-fee-refund:{intent}:{lotId}");
+    }
+
+    /// <summary>Starts paying for a plan: Stripe's page for what's due, or (nothing due, or test mode without Stripe) applies it now.</summary>
+    public async Task<(string? Url, bool Paid, string? Error)> StartAsync(long lotId, Guid sellerId, Plan plan, string? email)
+    {
+        var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('title', title, 'status', status, 'seller_id', seller_id)::text from lots where id = $1", [lotId]) ?? "null");
+        if (lot is null || (string?)lot["seller_id"] != sellerId.ToString()) return (null, false, "We couldn't find that listing in your account.");
+        var status = (string?)lot["status"];
+        if (status is not ("draft" or "scheduled" or "live")) return (null, false, "This listing has closed.");
+        if (await QuoteAsync(lotId, plan) is not { } q) return (null, false, "We couldn't price that. Try again.");
+        if (status == "live" && !q.More) return (null, false, "Your listing already has all of that.");
+        var want = q.Plan;
+        if (q.Due <= 0)
+        {
+            try
+            {
+                await db.ScalarAsync(Caller.Service, "select apply_listing_plan($1, $2, $3::jsonb)::text", [lotId, sellerId, Db.Json(want.ToJson().ToJsonString())]);
+                return (null, true, null);
+            }
+            catch (PostgresException)
+            {
+                return (null, false, "We couldn't change the listing. Try again.");
+            }
+        }
+        if (!payments.Ready)
+        {
+            if (!site.Value.TestMode) return (null, false, "Card payments aren't set up yet. Call us and we'll take the fee over the phone.");
+            var r = await RecordAsync(lotId, sellerId, q.Due, $"test_listing_{lotId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", want);
+            return r.Ok ? (null, true, null) : (null, false, ErrorWords.Friendly(r.Error).Text);
+        }
+        var title = (string?)lot["title"] ?? "";
+        var name = Plans.Name(want);
+        var meta = new Dictionary<string, string>
+        {
+            ["kind"] = "listing_fee", ["lot_id"] = lotId.ToString(CultureInfo.InvariantCulture), ["seller_id"] = sellerId.ToString(), ["plan"] = want.ToJson().ToJsonString(),
+        };
+        var siteUrl = site.Value.SiteUrl;
+        var dueCents = StripePayments.Cents(q.Due);
+        try
+        {
+            var url = await payments.PaymentPageAsync(new PaymentPage(
+                $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}",
+                $"{name} on Tyrebiter{(q.Paid > 0 ? $" ({ErrorWords.Money((double)q.Price)}, less {ErrorWords.Money((double)q.Paid)} already paid)" : "")}. Includes GST.",
+                dueCents, meta, $"{siteUrl}/sell/dashboard?fee={lotId}&session={{CHECKOUT_SESSION_ID}}", $"{siteUrl}/sell/dashboard?fee={lotId}",
+                $"listing-fee-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+            return url is null ? (null, false, "Stripe didn't start the payment. Try again.") : (url, false, null);
+        }
+        catch (Stripe.StripeException e)
+        {
+            log.LogError(e, "Stripe refused a listing fee");
+            return (null, false, "Stripe didn't start the payment. Try again.");
+        }
+    }
+
+    /// <summary>Back from Stripe: records the fee if the session is paid, is a listing fee, and is this seller's.</summary>
+    public async Task<bool> ConfirmAsync(string sessionId, Guid sellerId)
+    {
+        if (!payments.Ready || !SessionId().IsMatch(sessionId)) return false;
+        var s = await payments.CheckoutAsync(sessionId);
+        if (s is null || !s.Paid || s.Metadata.GetValueOrDefault("kind") != "listing_fee" || s.Metadata.GetValueOrDefault("seller_id") != sellerId.ToString()) return false;
+        var lot = Js.Id(Js.StringToNumber(s.Metadata.GetValueOrDefault("lot_id") ?? ""));
+        return (await RecordAsync(lot, sellerId, s.AmountCents / 100m, s.ProviderRef, Plans.FromMeta(s.Metadata.GetValueOrDefault("plan")))).Ok;
+    }
+
+    /// <summary>
+    /// Puts a paid listing live straight away (publishListing(); register section 27): the database checks everything as
+    /// it goes live (lot_00_market_rules, lot_publish_check), so it's done as the server, never by a function that would
+    /// skip them.
+    /// </summary>
+    public async Task<(bool Ok, string? Error)> PublishAsync(long lotId, Guid sellerId)
+    {
+        var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('status', status, 'seller_id', seller_id)::text from lots where id = $1", [lotId]) ?? "null");
+        if (lot is null || (string?)lot["seller_id"] != sellerId.ToString()) return (false, "We couldn't find that listing in your account.");
+        var status = (string?)lot["status"];
+        if (status == "live") return (true, null);
+        if (status is not ("draft" or "scheduled")) return (false, "This listing has closed.");
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "update lots set status = 'live' where id = $1 and status in ('draft', 'scheduled')", [lotId]);
+            return (true, null);
+        }
+        catch (PostgresException e)
+        {
+            var (text, unexpected) = ErrorWords.Friendly(e.MessageText);
+            if (unexpected) log.LogError(e, "Unexpected database error");
+            return (false, text);
+        }
+    }
+
+    [GeneratedRegex("already_paid|already_listed")] private static partial Regex AlreadyHad();
+    [GeneratedRegex("[^A-Za-z0-9_]+")] private static partial Regex NotWord();
+    [GeneratedRegex("^cs_[A-Za-z0-9_]+\\z")] private static partial Regex SessionId();
+}

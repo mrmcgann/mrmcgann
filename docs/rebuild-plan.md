@@ -80,6 +80,13 @@ Done (12 December 2026), each with tests against the real database:
 - **The balance** (`/api/balance`): top-ups by card (Stripe's checkout page, or the app's card sheet, through Stripe's
   own .NET library), PayID or bank transfer, coming back from Stripe, and withdrawals; the same requests, words and
   idempotency keys as the website's. Card payments sit behind `IPayments`, so tests stand in for Stripe.
+- **Selling** (`/api/listing-fee`, `/api/listing-fee/options`, `/api/seller/questions`, `/api/seller/reserve`,
+  `/api/seller/sale`, `/api/seller/decide`): paying for a listing (from the balance, on Stripe's page, or nothing due)
+  and putting it live, how long it runs, answering questions, the reserve, referred bids and offers, and the sale.
+  The plan words (`cleanPlan`, `planName`, `optionsProblem`, `bandLabel`, `planFromMeta`) are held to the website's by
+  exported cases.
+- **Stripe's webhook** (`/api/stripe/webhook`): signatures checked, then top-ups, listing fees (a double payment goes
+  straight back), invoices, stores' months and ID checks recorded, with Site health's notes.
 - **The apps' settings** (`/api/app/config`): `src/lib/appConfig.ts` is now a pure function both the website and the
   API are held to (exported cases, odd settings included).
 - **Shared limits**: the database's `hit_rate_limit()` (the same counts as the website's), the visitor's address set
@@ -91,11 +98,11 @@ Done (12 December 2026), each with tests against the real database:
 The C# API serves the marketplace (Tyrebiter the Trade Me way). The agent model's own routes (Form 9, depots,
 viewings, the live room, deposits) stay on the Next.js site, switched off, and aren't ported.
 
-Still to do in phase 1: Stripe's webhook (top-ups are also recorded there, and listing fees and stores need it); List
-an item and photos; the listing fee and seller routes; stores; sign-in, joining and the mobile check; the clock
-(`/api/cron/process`) and the outbox sender; admin; Site health (errors from the API reach Site health only once
-`/api/errors` moves: until then they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under
-30k": `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
+Still to do in phase 1: List an item and photos (and where photos live: Cloud Storage); stores and the ID check;
+sign-in, joining and the mobile check; the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
+outbox sender; admin; Site health (errors from the API reach Site health only once `/api/errors` moves: until then
+they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`; until it
+moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

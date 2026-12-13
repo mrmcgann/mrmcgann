@@ -40,31 +40,6 @@ public sealed class BalanceApiTests(ApiFactory api)
 
     private static string Words(string code) => ErrorWords.Friendly(code).Text;
 
-    /// <summary>Stands in for Stripe: records what's asked, and answers with the payments set up beforehand.</summary>
-    private sealed class FakeStripe : IPayments
-    {
-        public readonly List<(TopupCharge Charge, string Success, string Cancel)> Pages = [];
-        public readonly List<TopupCharge> Sheets = [];
-        public readonly Dictionary<string, PaymentFacts> Known = [];
-        public bool Ready => true;
-
-        public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
-        {
-            Pages.Add((t, successUrl, cancelUrl));
-            return Task.FromResult<string?>($"https://checkout.stripe.example/c/pay/cs_test_{t.TopupId}");
-        }
-
-        public Task<string?> TopupSheetAsync(TopupCharge t)
-        {
-            Sheets.Add(t);
-            return Task.FromResult<string?>($"pi_test_{t.TopupId}_secret_x");
-        }
-
-        public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult(Known.GetValueOrDefault(sessionId));
-
-        public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult(Known.GetValueOrDefault(intentId));
-    }
-
     [Fact]
     public async Task TheBalanceAndItsChecks()
     {

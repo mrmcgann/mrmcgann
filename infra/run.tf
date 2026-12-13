@@ -104,6 +104,20 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # Stripe's signature on its messages to /api/stripe/webhook
+      env {
+        name = "Stripe__WebhookSecret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["stripe-webhook-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "Stripe__PublishableKey"
+        value = var.stripe_publishable_key
+      }
       # the links in emails that work without signing in (manage alerts)
       env {
         name = "Links__Secret"

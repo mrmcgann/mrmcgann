@@ -48,9 +48,15 @@ public static partial class Words
         var v = Js.Trim(Spaces().Replace(raw ?? "", " "));
         if (v.Length < 3) return "Say a few words about the trade.";
         if (v.Length > max) return $"Up to {max} characters.";
-        if (Contact().IsMatch(v) || EightDigits().IsMatch(PhoneMarks().Replace(v, ""))) return "No phone numbers, emails or websites.";
+        if (HasContactDetails(v)) return "No phone numbers, emails or websites.";
         return null;
     }
+
+    /// <summary>Runs of JavaScript's white space made one space (.replace(/\s+/g, " ")).</summary>
+    public static string JsSpaces(string s) => Spaces().Replace(s, " ");
+
+    /// <summary>A phone number, email or website in the text (the website's check, and has_contact_details() in the database).</summary>
+    public static bool HasContactDetails(string s) => Contact().IsMatch(s) || EightDigits().IsMatch(PhoneMarks().Replace(s, ""));
 
     /// <summary>describe(): a search's name ("Toyota HiLux · Under $30,000"), from its filters.</summary>
     public static string Describe(IReadOnlyDictionary<string, string> f)
