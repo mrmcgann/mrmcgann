@@ -45,7 +45,7 @@ public static class StripeWebhook
 {
     public static void MapStripeWebhook(this IEndpointRouteBuilder app) => app.MapPost("/api/stripe/webhook", Receive);
 
-    private static string? IdOf(JsonNode? v) => v switch
+    internal static string? IdOf(JsonNode? v) => v switch
     {
         JsonValue s when s.GetValueKind() == JsonValueKind.String => s.GetValue<string>(),
         JsonObject o => (string?)o["id"],

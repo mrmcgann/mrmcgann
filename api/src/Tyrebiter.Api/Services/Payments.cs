@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Stripe;
 using Stripe.Checkout;
 
@@ -12,6 +13,19 @@ public sealed record TopupCharge(long TopupId, decimal Amount, decimal Fee, deci
 /// </summary>
 public sealed record PaymentPage(string Name, string Description, long AmountCents, IReadOnlyDictionary<string, string> Metadata, string SuccessUrl,
     string CancelUrl, string IdempotencyKey, string? Email);
+
+/// <summary>A line on Stripe's checkout page for a subscription: by the month, or once with the first month.</summary>
+public sealed record SubscriptionLine(string Name, string Description, long AmountCents, bool Monthly);
+
+/// <summary>
+/// A subscription on Stripe's checkout page: its lines, the metadata on both the session and the subscription (so its
+/// invoices say what they're for), where Stripe sends them back, and the key that makes a retry the same page.
+/// </summary>
+public sealed record SubscriptionPage(IReadOnlyList<SubscriptionLine> Lines, IReadOnlyDictionary<string, string> Metadata, string SuccessUrl, string CancelUrl,
+    string IdempotencyKey, string? Email);
+
+/// <summary>A Stripe Identity check just started: its id, and the page the member goes to.</summary>
+public sealed record IdentityStart(string Id, string? Url);
 
 /// <summary>A Stripe Identity check as Stripe reports it, with what the document says (once verified).</summary>
 public sealed record IdentityFacts(string Status, bool HasError, string? UserId, string? FirstName, string? LastName, DateOnly? Dob);
@@ -47,6 +61,24 @@ public interface IPayments
 
     /// <summary>A Stripe Identity check, or null if Stripe doesn't know it.</summary>
     Task<IdentityFacts?> IdentityAsync(string sessionId);
+
+    /// <summary>Stripe's checkout page for a subscription: its address, or null.</summary>
+    Task<string?> SubscriptionPageAsync(SubscriptionPage page);
+
+    /// <summary>A checkout session as Stripe sends it, or null (unknown, or Stripe didn't answer).</summary>
+    Task<JsonObject?> CheckoutJsonAsync(string sessionId);
+
+    /// <summary>An invoice as Stripe sends it, or null.</summary>
+    Task<JsonObject?> InvoiceJsonAsync(string invoiceId);
+
+    /// <summary>Ends a subscription when the period paid for ends: the subscription as Stripe sends it, or null if Stripe refused.</summary>
+    Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId);
+
+    /// <summary>
+    /// Starts an ID check: a live photo of the member's own driver licence or passport (no selfie), their email given to
+    /// Stripe, their id in the metadata, and where Stripe sends them back.
+    /// </summary>
+    Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -162,6 +194,82 @@ public sealed class StripePayments(StripeClient client) : IPayments
             return null;
         }
     }
+
+    public async Task<string?> SubscriptionPageAsync(SubscriptionPage page)
+    {
+        var meta = new Dictionary<string, string>(page.Metadata);
+        var session = await new SessionService(client).CreateAsync(new SessionCreateOptions
+        {
+            Mode = "subscription",
+            CustomerEmail = string.IsNullOrEmpty(page.Email) ? null : page.Email,
+            LineItems = [.. page.Lines.Select((l) => new SessionLineItemOptions
+            {
+                Quantity = 1,
+                PriceData = new()
+                {
+                    Currency = "aud", UnitAmount = l.AmountCents, Recurring = l.Monthly ? new() { Interval = "month" } : null,
+                    ProductData = new() { Name = l.Name, Description = l.Description },
+                },
+            })],
+            SubscriptionData = new() { Metadata = meta },
+            Metadata = meta,
+            SuccessUrl = page.SuccessUrl,
+            CancelUrl = page.CancelUrl,
+        }, new RequestOptions { IdempotencyKey = page.IdempotencyKey });
+        return session.Url;
+    }
+
+    /// <summary>What Stripe sent, as it sent it (the website works on Stripe's JSON; so does the API).</summary>
+    private static JsonObject? Raw(StripeEntity e) => e.RawJsonElement is { } raw ? JsonNode.Parse(raw.GetRawText()) as JsonObject : null;
+
+    public async Task<JsonObject?> CheckoutJsonAsync(string sessionId)
+    {
+        try
+        {
+            return Raw(await new SessionService(client).GetAsync(sessionId));
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<JsonObject?> InvoiceJsonAsync(string invoiceId)
+    {
+        try
+        {
+            return Raw(await new InvoiceService(client).GetAsync(invoiceId));
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId)
+    {
+        try
+        {
+            return Raw(await new SubscriptionService(client).UpdateAsync(subscriptionId, new SubscriptionUpdateOptions { CancelAtPeriodEnd = true }));
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl)
+    {
+        var s = await new Stripe.Identity.VerificationSessionService(client).CreateAsync(new Stripe.Identity.VerificationSessionCreateOptions
+        {
+            Type = "document",
+            Options = new() { Document = new() { AllowedTypes = ["driving_license", "passport"], RequireMatchingSelfie = false, RequireLiveCapture = true } },
+            ProvidedDetails = new() { Email = string.IsNullOrEmpty(email) ? null : email },
+            Metadata = new() { ["user_id"] = userId.ToString() },
+            ReturnUrl = returnUrl,
+        });
+        return new(s.Id, s.Url);
+    }
 }
 
 /// <summary>No Stripe key: card payments are off.</summary>
@@ -175,4 +283,9 @@ public sealed class NoPayments : IPayments
     public Task<string?> PaymentPageAsync(PaymentPage page) => Task.FromResult<string?>(null);
     public Task<bool> RefundAsync(string intentId, string idempotencyKey) => Task.FromResult(false);
     public Task<IdentityFacts?> IdentityAsync(string sessionId) => Task.FromResult<IdentityFacts?>(null);
+    public Task<string?> SubscriptionPageAsync(SubscriptionPage page) => Task.FromResult<string?>(null);
+    public Task<JsonObject?> CheckoutJsonAsync(string sessionId) => Task.FromResult<JsonObject?>(null);
+    public Task<JsonObject?> InvoiceJsonAsync(string invoiceId) => Task.FromResult<JsonObject?>(null);
+    public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId) => Task.FromResult<JsonObject?>(null);
+    public Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl) => throw new InvalidOperationException("ID checks aren't set up.");
 }

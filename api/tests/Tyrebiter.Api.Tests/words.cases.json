@@ -23579,6 +23579,927 @@
    "fn": "stripImage",
    "input": "/9g=",
    "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {},
+   "expect": "The web address is 3 to 40 lowercase letters, numbers or dashes."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "ab"
+   },
+   "expect": "The web address is 3 to 40 lowercase letters, numbers or dashes."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "  Tia-Trades  ",
+    "name": "  Tia Trades  "
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tyrebiter-cars",
+    "name": "Tia Trades"
+   },
+   "expect": "That web address is kept for Tyrebiter."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "my-help-desk",
+    "name": "Tia Trades"
+   },
+   "expect": "That web address is kept for Tyrebiter."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "Kelvin-cars",
+    "name": "Tia Trades"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "İstanbul-cars",
+    "name": "Tia Trades"
+   },
+   "expect": "The web address is 3 to 40 lowercase letters, numbers or dashes."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": 12345,
+    "name": "Tia Trades"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "Tia Trades"
+   },
+   "expect": "The web address is 3 to 40 lowercase letters, numbers or dashes."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "T"
+   },
+   "expect": "The store's name is 2 to 60 characters."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+   },
+   "expect": "The store's name is 2 to 60 characters."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": 0
+   },
+   "expect": "The store's name is 2 to 60 characters."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "tagline": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+   },
+   "expect": "The tagline is up to 90 characters."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "tagline": "Call 0412 345 678"
+   },
+   "expect": "Put your phone number and website in their own boxes, not the tagline."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "tagline": "see www.tia.example"
+   },
+   "expect": "Put your phone number and website in their own boxes, not the tagline."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "tagline": "Best utes in Penrith"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "about": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": "About your business is up to 2,000 characters."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "about": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": "#ABCDEF"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": "#abcdeg"
+   },
+   "expect": "Choose a colour."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": "red"
+   },
+   "expect": "Choose a colour."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": "#abcdef\n"
+   },
+   "expect": "Choose a colour."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": 0
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "colour": true
+   },
+   "expect": "Choose a colour."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "phone": "0412 345 678"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "phone": "(07) 3123 4567"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "phone": "+61 412 345 678"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "phone": "0412-345-678"
+   },
+   "expect": "Check the phone number."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "phone": "1234567"
+   },
+   "expect": "Check the phone number."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "https://tia.com.au"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "http://tia.com.au"
+   },
+   "expect": "The website starts with https://."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "https://a b"
+   },
+   "expect": "The website starts with https://."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "https://ab cd"
+   },
+   "expect": "The website starts with https://."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "https://abcd"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "website": "https://ab﻿cd"
+   },
+   "expect": "The website starts with https://."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "state": "qld"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "state": "Queensland"
+   },
+   "expect": "Choose the state."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "state": "nſw"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "state": "wıa"
+   },
+   "expect": "Choose the state."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "dealer_licence": "1234567"
+   },
+   "expect": "Give the licence number and the state that issued it, or neither."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "dealer_licence": "1234567",
+    "dealer_licence_state": "QLD"
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "dealer_licence_state": "QLD"
+   },
+   "expect": "Give the licence number and the state that issued it, or neither."
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "dealer_licence": "   ",
+    "dealer_licence_state": ""
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeProblem",
+   "input": {
+    "slug": "tia-trades",
+    "name": "Tia Trades",
+    "dealer_licence": 0,
+    "dealer_licence_state": false
+   },
+   "expect": null
+  },
+  {
+   "fn": "storeError",
+   "input": "not_signed_in",
+   "expect": "Sign in first."
+  },
+  {
+   "fn": "storeError",
+   "input": "account_suspended",
+   "expect": "Your account is suspended. Call us."
+  },
+  {
+   "fn": "storeError",
+   "input": "slug_taken:that web address is taken",
+   "expect": "That web address is taken. Try another."
+  },
+  {
+   "fn": "storeError",
+   "input": "slug_fixed:the web address can't change once the store has gone live",
+   "expect": "The web address can't change once the store has gone live."
+  },
+  {
+   "fn": "storeError",
+   "input": "store_suspended",
+   "expect": "Your store is suspended. Call us to sort it out."
+  },
+  {
+   "fn": "storeError",
+   "input": "bad_name:the store's name is 2 to 60 characters",
+   "expect": "The store's name is 2 to 60 characters."
+  },
+  {
+   "fn": "storeError",
+   "input": "not_business:a store is for a business: add its name and ABN to your account first",
+   "expect": "A store is for a business: add its name and ABN to your account first."
+  },
+  {
+   "fn": "storeError",
+   "input": "not_verified:verify your ID first",
+   "expect": "Verify your ID first."
+  },
+  {
+   "fn": "storeError",
+   "input": "reserved_slug:that web address is kept for Tyrebiter",
+   "expect": "That web address is kept for Tyrebiter."
+  },
+  {
+   "fn": "storeError",
+   "input": " slug_taken : spaced ",
+   "expect": "That web address is taken. Try another."
+  },
+  {
+   "fn": "storeError",
+   "input": "code:",
+   "expect": "That didn't work. Try again."
+  },
+  {
+   "fn": "storeError",
+   "input": "code: padded reason  ",
+   "expect": "Padded reason."
+  },
+  {
+   "fn": "storeError",
+   "input": "a:b:c",
+   "expect": "B:c."
+  },
+  {
+   "fn": "storeError",
+   "input": "weird",
+   "expect": "That didn't work. Try again."
+  },
+  {
+   "fn": "storeError",
+   "input": "",
+   "expect": "That didn't work. Try again."
+  },
+  {
+   "fn": "storeError",
+   "input": null,
+   "expect": "That didn't work. Try again."
+  },
+  {
+   "fn": "storePrice",
+   "input": null,
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {},
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": 71.5,
+    "store_setup": 359.7
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": "80"
+   },
+   "expect": "80"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": 0
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": -5
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": "abc"
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_price": [
+     99
+    ]
+   },
+   "expect": "99"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": 0
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": ""
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": null
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": "0"
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": "abc"
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": false
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": []
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": true
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": -1
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": {
+    "store_setup": " 12.5 "
+   },
+   "expect": "71.5"
+  },
+  {
+   "fn": "storePrice",
+   "input": "selling",
+   "expect": "71.5"
+  },
+  {
+   "fn": "storeSetup",
+   "input": null,
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {},
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": 71.5,
+    "store_setup": 359.7
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": "80"
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": 0
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": -5
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": "abc"
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_price": [
+     99
+    ]
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": 0
+   },
+   "expect": "0"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": ""
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": null
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": "0"
+   },
+   "expect": "0"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": "abc"
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": false
+   },
+   "expect": "0"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": []
+   },
+   "expect": "0"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": true
+   },
+   "expect": "1"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": -1
+   },
+   "expect": "359.7"
+  },
+  {
+   "fn": "storeSetup",
+   "input": {
+    "store_setup": " 12.5 "
+   },
+   "expect": "12.5"
+  },
+  {
+   "fn": "storeSetup",
+   "input": "selling",
+   "expect": "359.7"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUgAABLAAAAGQCAYAAAA=",
+   "expect": "png:1200:400"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUv////8AAAABCAYAAAA=",
+   "expect": "png:4294967295:1"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUgAAAHgAAAA=",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "R0lGODlhwAPgAQAAAA==",
+   "expect": "gif:960:480"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "R0lGODdhAQD//wAAAA==",
+   "expect": "gif:1:65535"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "R0lGOTBhCQAJAAAAAA==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhYAAABXRUJQVlA4WAoAAAAQAAAAfwcANwQA",
+   "expect": "webp:1920:1080"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhYAAABXRUJQVlA4WAoAAAAQAAAA////AAAA",
+   "expect": "webp:16777216:1"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhgAAABXRUJQVlA4IA4AAAAwAQCdASroA/QBAAA=",
+   "expect": "webp:1000:500"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhgAAABXRUJQVlA4IA4AAAAwAQCdASvoA/QBAAA=",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhgAAABXRUJQVlA4IA4AAAAwAQCdASr/////AAA=",
+   "expect": "webp:16383:16383"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhEAAABXRUJQVlA4TAUAAAAvr8RjAA==",
+   "expect": "webp:1200:400"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhEAAABXRUJQVlA4TAUAAAAv////Dw==",
+   "expect": "webp:16384:16384"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhEAAABXRUJQVlA4TAUAAAAuBAABAA==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhoAAABXRUJQQUxQSAQAAAABAgMEBQYHCAkKCwwNDg==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRgUAAABXRUJQAQ==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/4AAJSkZJRgABAv/AAAgIAeADwAP/2gADAf/Z",
+   "expect": "jpeg:960:480"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/xAAFAQID/8wABAEC/8gAAwH/wgAICAJYBLAD",
+   "expect": "jpeg:1200:600"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j////Q/88ACAgAyAEsAw==",
+   "expect": "jpeg:300:200"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/2gADAf/AAAgIAeADwAM=",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/wAARCAE=",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/4QAGRXhpZgDA",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/2Q==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "JVBERi0xLjcgbm90IGEgcGljdHVyZQ==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/4AAJSkZJRgABAv/hAB1FeGlmAABHUFMgLTI3LjQ2OTggMTUzLjAyNTH/4gAVSUNDX1BST0ZJTEUAY29sb3Vyc//hAD5odHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvADx4OnhtcG1ldGE+QnJpc2JhbmU8L3g6eG1wbWV0YT7/7QAbUGhvdG9zaG9wIDMuMAA4QklNIEJ5bGluZf/uAAlBZG9iZQBk//4AFlRha2VuIGF0IDEgU2FtcGxlIFN0/9sABgABAgP/wAAICAABAAEB/9oABQECAxL/ADT/01Z4/9n/2P/hAAxFeGlmAABHUFMy/9k=",
+   "expect": "jpeg:1:1"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j////gAAZYWFhY/9oAAwEBAv/Z",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/4QDIAQI=",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9j/2wAEAQL/2gADAQEC",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "/9gAAQ==",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAAE3RFWHRMb2NhdGlvbgBQYWRkaW5ndG9uAQIDBAAAAAdlWElmTU0AKkdQUwECAwQAAAAHdElNRQfqDA0BAgMBAgMEAAAADmlUWHRBdXRob3IAAAAAAFNhbQECAwQAAAACcHJWVwkJAQIDBAAAAAlwSFlzAgICAgICAgICAQIDBAAAAANJREFUBQYHAQIDBAAAAABJRU5EAQIDBAkJ",
+   "expect": "png:16843009:16843009"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAAAUlEQVQFAQIDBA==",
+   "expect": "png:16843009:16843009"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "iVBORw0KGgoAAAANSUhEUgEB",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRkwAAABXRUJQVlA4WAoAAAAcAAAACQAACQAAVlA4IAUAAAABAgMEBQBFWElGCgAAAFBhZGRpbmd0b25YTVAgDQAAADx4PlNlbGxlcjwveD4A",
+   "expect": "webp:10:10"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhAAAABXRUJQRVhJRgMAAABHUFMA",
+   "expect": null
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRhYAAABXRUJQVlA4WAAAAABWUDhMAQAAAAcA",
+   "expect": "webp:2:1793"
+  },
+  {
+   "fn": "imageInfo",
+   "input": "UklGRigAAABXRUJQVlA4IGQAAAABAg==",
+   "expect": null
   }
  ]
 }

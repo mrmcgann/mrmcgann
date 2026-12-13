@@ -46,6 +46,11 @@ public sealed class WordsTests
                 "cleanAbn" => ListItem.CleanAbn(input is null ? "" : Js.String(input)),
                 "stripImage" => Services.ImageMetadata.Strip(Convert.FromBase64String((string)input!)) is { } img
                     ? $"{img.Kind.ToString().ToLowerInvariant()}:{Convert.ToBase64String(img.Bytes)}" : null,
+                "storeProblem" => Stores.StoreProblem(input!.AsObject()),
+                "storeError" => Stores.StoreError((string?)input),
+                "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
+                "storeSetup" => Js.NumberToString(Stores.StoreSetup(input)),
+                "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
                 _ => throw new InvalidOperationException(fn),

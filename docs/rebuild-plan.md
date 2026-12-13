@@ -107,12 +107,19 @@ Done (12 December 2026), each with tests against the real database:
 The C# API serves the marketplace (Tyrebiter the Trade Me way). The agent model's own routes (Form 9, depots,
 viewings, the live room, deposits) stay on the Next.js site, switched off, and aren't ported.
 
+- **Stores and the ID check** (`/api/stores`, `/api/stores/image`, `/api/stores/subscribe`, `/api/stores/cancel`,
+  `/api/identity/start`, `/api/identity/refresh`; 13 December 2026): a business's store page (checked with the
+  website's `storeProblem`, refused in `storeError`'s words), its logo and banner (kind and size read from the bytes,
+  as `imageInfo` reads them, then stripped and kept a year), paying by the month on Stripe's own page (the setup once,
+  on its own line; back from Stripe, the month recorded from Stripe's invoice as it sent it), cancelling at the end
+  of the month paid for, and starting and reading Stripe Identity's check. The store's words and the picture reading
+  are held to the website's by exported cases; the store's tax invoice comes with the other PDFs.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API.
 
-Still to do in phase 1: stores and the ID check;
-sign-in, joining and the mobile check; the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
+Still to do in phase 1: sign-in, joining and the mobile check; the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
 outbox sender; admin; Site health (errors from the API reach Site health only once `/api/errors` moves: until then
 they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`; until it
 moves, the API searches the words as they're typed).

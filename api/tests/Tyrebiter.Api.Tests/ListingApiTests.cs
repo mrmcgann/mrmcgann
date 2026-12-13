@@ -14,14 +14,14 @@ namespace Tyrebiter.Api.Tests;
 /// <summary>Photos kept in memory, as the API hands them to Cloud Storage.</summary>
 internal sealed class FakeMedia : IMediaStore
 {
-    public ConcurrentDictionary<string, (byte[] Bytes, string Type)> Stored { get; } = new();
+    public ConcurrentDictionary<string, (byte[] Bytes, string Type, int MaxAge)> Stored { get; } = new();
     public ConcurrentQueue<string> Removed { get; } = new();
     public bool Refuse { get; set; }
 
-    public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType)
+    public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600)
     {
         if (Refuse) return Task.FromResult(false);
-        return Task.FromResult(Stored.TryAdd($"{folder}/{path}", (bytes, contentType)));
+        return Task.FromResult(Stored.TryAdd($"{folder}/{path}", (bytes, contentType, maxAge)));
     }
 
     public Task DeleteAsync(string folder, IReadOnlyCollection<string> paths)
@@ -288,6 +288,7 @@ public sealed class ListingApiTests(ApiFactory api)
         var stored = media.Stored[$"{ListingsEndpoints.PhotoFolder}/{firstPhoto["path"]}"];
         Assert.Equal(JpegKept, stored.Bytes);
         Assert.Equal("image/jpeg", stored.Type);
+        Assert.Equal(3600, stored.MaxAge);
         Assert.DoesNotContain("GPS", Encoding.Latin1.GetString(stored.Bytes), StringComparison.Ordinal);
 
         var second = (await Json(await PhotoAsync(client, $" {lot} ", Png, "photo.png")))["photo"]!.AsObject();

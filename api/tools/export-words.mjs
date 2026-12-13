@@ -14,6 +14,8 @@ import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '..
 import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping } from '../../src/lib/listItem.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
+import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
+import { imageInfo } from '../../src/lib/ads.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -157,6 +159,47 @@ const notImages = [[0, 0, 0, 24, ...bytes('ftypheic'), 0, 0, 0, 0], bytes('%PDF-
 const b64 = (a) => Buffer.from(Uint8Array.from(a)).toString('base64');
 const images = [...jpegs, ...pngs, ...webps, ...notImages];
 
+// stores: every check, with JavaScript's own edges (toLowerCase()'s Kelvin sign and dotted I, toUpperCase()'s long s,
+// what \S and $ count), store_save()'s refusals, the price and setup from odd settings
+const store = { slug: 'tia-trades', name: 'Tia Trades' };
+const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Tia Trades  ' }, { ...store, slug: 'tyrebiter-cars' }, { ...store, slug: 'my-help-desk' },
+  { ...store, slug: ch(0x212a) + 'elvin-cars' }, { ...store, slug: ch(0x130) + 'stanbul-cars' }, { ...store, slug: 12345 }, { ...store, slug: 'a'.repeat(41) },
+  { ...store, name: 'T' }, { ...store, name: 'n'.repeat(61) }, { ...store, name: 0 }, { ...store, tagline: 't'.repeat(91) }, { ...store, tagline: 'Call 0412 345 678' },
+  { ...store, tagline: 'see www.tia.example' }, { ...store, tagline: 'Best utes in Penrith' }, { ...store, about: 'a'.repeat(2001) }, { ...store, about: 'a'.repeat(2000) },
+  { ...store, colour: '#ABCDEF' }, { ...store, colour: '#abcdeg' }, { ...store, colour: 'red' }, { ...store, colour: '#abcdef\n' }, { ...store, colour: 0 }, { ...store, colour: true },
+  { ...store, phone: '0412 345 678' }, { ...store, phone: '(07) 3123 4567' }, { ...store, phone: '+61 412 345 678' }, { ...store, phone: '0412-345-678' }, { ...store, phone: '1234567' },
+  { ...store, website: 'https://tia.com.au' }, { ...store, website: 'http://tia.com.au' }, { ...store, website: 'https://a b' }, { ...store, website: 'https://ab' + ch(0xa0) + 'cd' },
+  { ...store, website: 'https://ab' + ch(0x85) + 'cd' }, { ...store, website: 'https://ab' + ch(0xfeff) + 'cd' }, { ...store, state: 'qld' }, { ...store, state: 'Queensland' },
+  { ...store, state: 'n' + ch(0x17f) + 'w' }, { ...store, state: 'w' + ch(0x131) + 'a' }, { ...store, dealer_licence: '1234567' }, { ...store, dealer_licence: '1234567', dealer_licence_state: 'QLD' },
+  { ...store, dealer_licence_state: 'QLD' }, { ...store, dealer_licence: '   ', dealer_licence_state: '' }, { ...store, dealer_licence: 0, dealer_licence_state: false }];
+const storeMessages = ['not_signed_in', 'account_suspended', 'slug_taken:that web address is taken', 'slug_fixed:the web address can\'t change once the store has gone live',
+  'store_suspended', 'bad_name:the store\'s name is 2 to 60 characters', 'not_business:a store is for a business: add its name and ABN to your account first',
+  'not_verified:verify your ID first', 'reserved_slug:that web address is kept for Tyrebiter', ' slug_taken : spaced ', 'code:', 'code: padded reason  ', 'a:b:c', 'weird', '', null];
+const storeSettings = [null, {}, { store_price: 71.5, store_setup: 359.7 }, { store_price: '80' }, { store_price: 0 }, { store_price: -5 }, { store_price: 'abc' }, { store_price: [99] },
+  { store_setup: 0 }, { store_setup: '' }, { store_setup: null }, { store_setup: '0' }, { store_setup: 'abc' }, { store_setup: false }, { store_setup: [] }, { store_setup: true },
+  { store_setup: -1 }, { store_setup: ' 12.5 ' }, 'selling'];
+
+// pictures: which kind and how big, from the first bytes (as base64)
+const be = (n, w) => Array.from({ length: w }, (_, i) => Math.floor(n / 256 ** (w - 1 - i)) % 256);
+const lew = (n, w) => Array.from({ length: w }, (_, i) => Math.floor(n / 256 ** i) % 256);
+const pngOf = (w, h) => [...pngHead, 0, 0, 0, 13, ...bytes('IHDR'), ...be(w, 4), ...be(h, 4), 8, 6, 0, 0, 0];
+const gifOf = (v, w, h) => [...bytes(v), ...lew(w, 2), ...lew(h, 2), 0, 0, 0];
+const riff = (body) => [...bytes('RIFF'), ...le(body.length + 4), ...bytes('WEBP'), ...body];
+const vp8x = (w, h) => riff([...bytes('VP8X'), ...le(10), 0x10, 0, 0, 0, ...lew(w - 1, 3), ...lew(h - 1, 3)]);
+const vp8 = (w, h, sig = [0x9d, 0x01, 0x2a]) => riff([...bytes('VP8 '), ...le(14), 0x30, 0x01, 0x00, ...sig, ...lew(w, 2), ...lew(h, 2), 0, 0]);
+const vp8l = (w, h, sig = 0x2f) => { const v = (w - 1) | ((h - 1) << 14); return riff([...bytes('VP8L'), ...le(5), sig, v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 15]); };
+const sof = (m, w, h) => seg(m, [8, ...be(h, 2), ...be(w, 2), 3]);
+const pictures = [pngOf(1200, 400), pngOf(4294967295, 1), pngOf(120, 120).slice(0, 23), gifOf('GIF89a', 960, 480), gifOf('GIF87a', 1, 65535), gifOf('GIF90a', 9, 9),
+  vp8x(1920, 1080), vp8x(16777216, 1), vp8(1000, 500), vp8(1000, 500, [0x9d, 0x01, 0x2b]), vp8(65535, 65535), vp8l(1200, 400), vp8l(16384, 16384), vp8l(5, 5, 0x2e),
+  riff([...bytes('ALPH'), ...le(4), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]), riff([1]),
+  [0xff, 0xd8, ...seg(0xe0, bytes('JFIF\0\x01\x02')), ...sof(0xc0, 960, 480), ...seg(0xda, [1]), 0xff, 0xd9],
+  [0xff, 0xd8, ...seg(0xc4, [1, 2, 3]), ...seg(0xcc, [1, 2]), ...seg(0xc8, [1]), ...sof(0xc2, 1200, 600)],
+  [0xff, 0xd8, 0xff, 0xff, 0xff, 0xd0, ...sof(0xcf, 300, 200)],
+  [0xff, 0xd8, ...seg(0xda, [1]), ...sof(0xc0, 960, 480)],
+  [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 8, 1],
+  [0xff, 0xd8, ...seg(0xe1, bytes('Exif')), 0x00, 0xc0],
+  [0xff, 0xd8, 0xff, 0xd9], [0xff, 0xd8, 0xff], [], bytes('%PDF-1.7 not a picture'), ...jpegs, ...pngs, ...webps];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -178,6 +221,11 @@ const cases = [
   ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),
   ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
   ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),
+  ...stores.map((input) => ({ fn: 'storeProblem', input, expect: storeProblem(input) })),
+  ...storeMessages.map((input) => ({ fn: 'storeError', input, expect: storeError(input) })),
+  ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
+  ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
+  ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

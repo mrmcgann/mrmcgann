@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Tests;
@@ -11,6 +12,12 @@ internal sealed class FakeStripe : IPayments
     public List<(string Intent, string Key)> Refunds { get; } = [];
     public Dictionary<string, PaymentFacts> Known { get; } = [];
     public Dictionary<string, IdentityFacts> Identities { get; } = [];
+    public List<SubscriptionPage> SubscriptionPages { get; } = [];
+    public Dictionary<string, JsonObject> Sessions { get; } = [];
+    public Dictionary<string, JsonObject> Invoices { get; } = [];
+    public Dictionary<string, JsonObject> Subscriptions { get; } = [];
+    public List<string> Cancelled { get; } = [];
+    public List<(string? Email, Guid User, string ReturnUrl)> IdentityStarts { get; } = [];
     public bool Ready => true;
 
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
@@ -42,4 +49,26 @@ internal sealed class FakeStripe : IPayments
     }
 
     public Task<IdentityFacts?> IdentityAsync(string sessionId) => Task.FromResult(Identities.GetValueOrDefault(sessionId));
+
+    public Task<string?> SubscriptionPageAsync(SubscriptionPage page)
+    {
+        SubscriptionPages.Add(page);
+        return Task.FromResult<string?>($"https://checkout.stripe.example/c/pay/cs_test_sub_{SubscriptionPages.Count}");
+    }
+
+    public Task<JsonObject?> CheckoutJsonAsync(string sessionId) => Task.FromResult(Sessions.GetValueOrDefault(sessionId)?.DeepClone() as JsonObject);
+
+    public Task<JsonObject?> InvoiceJsonAsync(string invoiceId) => Task.FromResult(Invoices.GetValueOrDefault(invoiceId)?.DeepClone() as JsonObject);
+
+    public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId)
+    {
+        Cancelled.Add(subscriptionId);
+        return Task.FromResult(Subscriptions.GetValueOrDefault(subscriptionId)?.DeepClone() as JsonObject);
+    }
+
+    public Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl)
+    {
+        IdentityStarts.Add((email, userId, returnUrl));
+        return Task.FromResult(new IdentityStart($"vs_test_{IdentityStarts.Count}_{userId:N}", $"https://verify.stripe.example/start/{IdentityStarts.Count}"));
+    }
 }

@@ -534,6 +534,30 @@
       20000
     ]
   },
+  "stores": {
+    "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+    ],
+    "imageExt": {
+      "png": "png",
+      "jpeg": "jpg",
+      "webp": "webp",
+      "gif": "gif"
+    },
+    "imageMime": {
+      "png": "image/png",
+      "jpeg": "image/jpeg",
+      "webp": "image/webp",
+      "gif": "image/gif"
+    }
+  },
   "appConfig": {
     "defaultFees": {
       "premium_rate": 0.135,

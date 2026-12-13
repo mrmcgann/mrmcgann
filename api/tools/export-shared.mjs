@@ -17,6 +17,8 @@ import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.
 import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
+import { STORE_STATES } from '../../src/lib/stores.ts';
+import { IMAGE_EXT, IMAGE_MIME } from '../../src/lib/ads.ts';
 
 // what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
@@ -53,6 +55,8 @@ const out = {
     packageNames: Object.fromEntries(Object.entries(PACKAGES).map(([k, v]) => [k, v.name])), extraNames: Object.fromEntries(Object.entries(EXTRAS).map(([k, v]) => [k, v.name])),
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
   },
+  // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
+  stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)

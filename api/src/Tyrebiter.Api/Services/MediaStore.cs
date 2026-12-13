@@ -13,8 +13,8 @@ namespace Tyrebiter.Api.Services;
 /// </summary>
 public interface IMediaStore
 {
-    /// <summary>Stores a photo; false when it couldn't be.</summary>
-    Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType);
+    /// <summary>Stores a picture (kept by browsers and Fastly for maxAge seconds: its name is new each time); false when it couldn't be.</summary>
+    Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600);
 
     /// <summary>Removes photos (a failure is logged, never shown: the website does the same).</summary>
     Task DeleteAsync(string folder, IReadOnlyCollection<string> paths);
@@ -23,10 +23,7 @@ public interface IMediaStore
 /// <summary>Cloud Storage, written by the API's own service account (roles/storage.objectAdmin on the media bucket).</summary>
 public sealed class CloudStorageMedia(StorageClient client, string bucket, ILogger<CloudStorageMedia> log) : IMediaStore
 {
-    /// <summary>The same hour Supabase Storage gives a photo, so a removed one stops showing as soon on either.</summary>
-    public const string CacheControl = "public, max-age=3600";
-
-    public async Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType)
+    public async Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600)
     {
         try
         {
@@ -34,7 +31,7 @@ public sealed class CloudStorageMedia(StorageClient client, string bucket, ILogg
             // never replaces a photo: each one's name is new (ifGenerationMatch 0: only if nothing has that name)
             await client.UploadObjectAsync(new Google.Apis.Storage.v1.Data.Object
             {
-                Bucket = bucket, Name = $"{folder}/{path}", ContentType = contentType, CacheControl = CacheControl,
+                Bucket = bucket, Name = $"{folder}/{path}", ContentType = contentType, CacheControl = $"public, max-age={maxAge}",
             }, stream, new UploadObjectOptions { IfGenerationMatch = 0 });
             return true;
         }
@@ -76,13 +73,13 @@ public sealed class SupabaseMedia(HttpClient http, string url, string serviceKey
         return req;
     }
 
-    public async Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType)
+    public async Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600)
     {
         var body = new ByteArrayContent(bytes);
         body.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         using var req = Request(HttpMethod.Post, $"{folder}/{path}", body);
         req.Headers.Add("x-upsert", "false");
-        req.Headers.CacheControl = new CacheControlHeaderValue { MaxAge = TimeSpan.FromHours(1) };
+        req.Headers.CacheControl = new CacheControlHeaderValue { MaxAge = TimeSpan.FromSeconds(maxAge) };
         try
         {
             using var res = await http.SendAsync(req);
@@ -115,6 +112,6 @@ public sealed class SupabaseMedia(HttpClient http, string url, string serviceKey
 /// <summary>Nowhere set up to keep photos: adding one says it couldn't be stored.</summary>
 public sealed class NoMedia : IMediaStore
 {
-    public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType) => Task.FromResult(false);
+    public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType, int maxAge = 3600) => Task.FromResult(false);
     public Task DeleteAsync(string folder, IReadOnlyCollection<string> paths) => Task.CompletedTask;
 }
