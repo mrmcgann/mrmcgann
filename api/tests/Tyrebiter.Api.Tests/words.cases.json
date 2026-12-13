@@ -27242,7 +27242,7 @@
   },
   {
    "fn": "scrub",
-   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "input": "key=madeUp51HabcdefGHIJ password: hunter2",
    "expect": "key=[hidden] password: [hidden]"
   },
   {
@@ -27367,7 +27367,7 @@
   },
   {
    "fn": "scrub100",
-   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "input": "key=madeUp51HabcdefGHIJ password: hunter2",
    "expect": "key=[hidden] password: [hidden]"
   },
   {
@@ -27552,7 +27552,7 @@
   },
   {
    "fn": "normalise",
-   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "input": "key=madeUp51HabcdefGHIJ password: hunter2",
    "expect": "key=# password: #"
   },
   {
@@ -27830,7 +27830,7 @@
    "input": {
     "source": "web",
     "name": "TypeError",
-    "message": "key=sk_live_51HabcdefGHIJ password: hunter2",
+    "message": "key=madeUp51HabcdefGHIJ password: hunter2",
     "route": "/lot/1"
    },
    "expect": "web:12f0525320cce2"
@@ -27840,7 +27840,7 @@
    "input": {
     "source": "server",
     "name": "",
-    "message": "key=sk_live_51HabcdefGHIJ password: hunter2",
+    "message": "key=madeUp51HabcdefGHIJ password: hunter2",
     "route": "/sell?x=1"
    },
    "expect": "server:0a30f3027b1f5e"

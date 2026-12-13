@@ -245,7 +245,7 @@ const queries = ['  hilux   under 30k  ', '', null, 'x'.repeat(130), 'tab\tand' 
 // error reports, cleaned and grouped exactly as Site health groups them
 const texts = ['failed for rory@example.com.au', 'sms to +61 412 345 678 failed', 'to 0412345678', 'card 4242 4242 4242 4242 declined',
   'GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed', 'Authorization: Bearer abc.def.ghi', 'bearer [already] hidden', 'BEARER xyz123',
-  'token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here', 'key=sk_live_51HabcdefGHIJ password: hunter2', 'code: 123456 expired', 'Code="abc" API_KEY : "x y"',
+  'token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here', 'key=madeUp51HabcdefGHIJ password: hunter2', 'code: 123456 expired', 'Code="abc" API_KEY : "x y"',
   'row 7f9c1a2e-1111-2222-3333-444455556666 missing', 'link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used', 'duplicate key value violates unique constraint "profiles_pkey"',
   "Cannot read properties of undefined (reading 'title') at lot 12345", 'x'.repeat(5000), 'at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2', '  padded  ',
   'numbers 12-34-56 and 1234-5678 and +1 2', 'secret' + ch(0x17f) + '=x', 'to' + ch(0x212a) + 'en=abc', 'ID 0x1F3A at 3.14 and "' + 'q'.repeat(40) + '" done', null, 42];

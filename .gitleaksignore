@@ -1,2 +1,9 @@
 # Made-up keys in tests (they check that secrets are hidden from error reports)
 53e90a25c72ba0e8c621f27fdbcc47b206457288:tests/unit/health.test.mjs:stripe-access-token:18
+# The same made-up key in the cases that hold the API to the website (since changed so it no longer looks like one)
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tools/export-words.mjs:stripe-access-token:248
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tests/Tyrebiter.Api.Tests/words.cases.json:stripe-access-token:27245
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tests/Tyrebiter.Api.Tests/words.cases.json:stripe-access-token:27370
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tests/Tyrebiter.Api.Tests/words.cases.json:stripe-access-token:27555
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tests/Tyrebiter.Api.Tests/words.cases.json:stripe-access-token:27833
+4d2eb82c20ed8b8d843d2834586ae3f2c672e1b0:api/tests/Tyrebiter.Api.Tests/words.cases.json:stripe-access-token:27843
