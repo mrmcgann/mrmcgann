@@ -11,6 +11,9 @@ import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
+import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping } from '../../src/lib/listItem.ts';
+import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
+import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -81,6 +84,79 @@ const options = [{}, { run_days: '7' }, { run_days: 7.5 }, { run_days: 1 }, { ru
 const sellings = [{}, { package_bands: [10000, 50000] }, { package_bands: ['', null] }, { package_bands: 'x' }, { package_bands: [7500.5, 30000] }];
 const metas = [null, '', 'not json', '{"package":"standard","extras":["highlight"]}', 'null', '[1]', '"premium"', '{"package":"premium","extras":["feature"]}'];
 
+// List an item: forms the way the website's form sends them, each changed to trip one check, every step checked, and
+// the row each becomes (and rows back into forms)
+const car = { ...BLANK_LISTING, category: 'cars', kind: 'sedan', title: '2018 Toyota Camry Ascent', description: 'One owner, full service history, new tyres last year.',
+  make: 'Toyota', model: 'Camry', variant: 'Ascent', year: '2018', odometer: '120000', transmission: 'Automatic', fuel: 'Petrol', colour: 'White', registration: 'unregistered',
+  suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: '8000', run_days: '7', end_hour: '19' };
+const part = { ...BLANK_LISTING, category: 'car-parts', kind: 'exterior', title: 'Steel bull bar', description: 'Off a 2019 HiLux, straight, a few scratches on the powder coat.',
+  condition: 'used', make: 'Toyota', model: 'HiLux', suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: '300', buy_now: '450' };
+const boat = { ...car, category: 'boats', kind: 'tinny', title: 'Quintrex 420 Hornet tinny', make: 'Quintrex', model: '420 Hornet', year: '2015', odometer: '', hours: '450',
+  length_m: '4.2', transmission: '', fuel: '', registration: '' };
+const bike = { ...car, category: 'motorbikes', kind: 'road', title: 'Honda CBR500R', make: 'Honda', model: 'CBR500R', variant: '', engine_cc: '471', lams: 'yes', transmission: '', fuel: '' };
+const registered = { ...car, registration: 'registered', rego_plate: ' abc123xyz999 ', rego_expiry: '2027-05-01' };
+const forms = [car, part, boat, bike, registered,
+  { ...part, kind: 'bull-bar' }, { ...car, category: '' }, { ...car, category: 'spaceships' }, { ...car, category: 'utes', kind: 'dual-cab' }, { ...car, kind: '' }, { ...car, kind: 'tinny' },
+  { ...car, title: 'Ute' }, { ...car, title: 'Call 0412345678 now please' }, { ...car, subtitle: 'email me@example.com' }, { ...car, subtitle: 'a'.repeat(71) },
+  { ...car, description: 'Too short.' }, { ...car, description: 'x'.repeat(6001) }, { ...car, description: 'Great car, see www.example.com for more photos.' },
+  { ...part, condition: '' }, { ...car, make: 'T' }, { ...car, year: '1899' }, { ...car, year: 'abc' }, { ...car, year: '' }, { ...car, odometer: '-5' },
+  { ...car, odometer: '3000001' }, { ...car, odometer: 'lots' }, { ...boat, hours: '250000' }, { ...car, registration: '' }, { ...registered, rego_expiry: '05/2027' },
+  { ...car, suburb: '' }, { ...car, state: 'XX' }, { ...car, postcode: '275' },
+  { ...car, start_price: '' }, { ...car, start_price: '0' }, { ...car, start_price: '6000000' }, { ...car, reserve: '5000' }, { ...car, reserve: '9000', buy_now: '8000' },
+  { ...car, buy_now: '8000' }, { ...car, reserve: '$12,000', buy_now: '$11,000' }, { ...car, run_days: '1' }, { ...car, run_days: '31' }, { ...car, end_hour: '24' },
+  { ...car, end_hour: 'x' }, { ...car, start_price: '8000.50', buy_now: '9999.5' },
+  { ...car, shipping: [{ label: 'A', cost: 5 }] }, { ...car, pickup: 'none' }, { ...car, pickup: 'none', ship_arrange: true }, { ...car, pay_methods: [] },
+  { ...car, pay_methods: ['other'], pay_note: 'ok' }, { ...car, pay_methods: ['other', 'cash'], pay_note: 'Crypto at pick-up' }, { ...car, pay_note: 'ring 0412 345 678' },
+  { ...car, shipping: Array.from({ length: 7 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 10 })) }, { ...car, shipping: 'x' },
+  { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] }];
+const steps = LIST_STEPS.map(([k]) => k);
+const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
+  'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }]];
+const rows = [
+  { category: 'cars', kind: 'sedan', title: '2018 Toyota Camry', subtitle: null, take: 'One owner.', condition: null, make: 'Toyota', model: 'Camry', variant: null, year: 2018,
+    odometer: 120000, hours: null, transmission: 'Automatic', fuel: 'Petrol', colour: 'White', engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null,
+    registration: 'registered', rego_plate: 'ABC123', rego_expiry: '2027-05-01', suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: 8000, buy_now_price: null,
+    run_days: null, end_hour: 19, pickup: null, shipping: [{ label: 'Sydney metro', cost: 50 }], ship_arrange: true, pay_methods: ['bank', 'cash'], pay_note: null },
+  { category: 'boats', kind: 'tinny', title: 'Quintrex', take: 'Tidy.', length_m: 4.2, lams: false, start_price: 3000.5, buy_now_price: 4500, run_days: 10, end_hour: 0, pickup: 'must',
+    shipping: null, ship_arrange: false, pay_methods: [], pay_note: 'Cash only' },
+  { category: 'motorbikes', lams: true, engine_cc: 471, rego_expiry: '2027-05-01T00:00:00+00:00', pay_methods: null }, {}];
+const abns = ['51 824 753 556', '51-824-753-556', '51824753557', '01824753556', '5182475355', '', 'abc', 51824753556, ' 51 824 753 556 ', '53 004 085 616'];
+
+// photos: JPEG, PNG and WebP with their metadata, broken ones, and things that aren't photos (bytes as base64)
+const bytes = (s) => [...s].map((c) => c.charCodeAt(0) & 255);
+const seg = (marker, body) => { const len = body.length + 2; return [0xff, marker, (len >> 8) & 255, len & 255, ...body]; };
+const scan = [0x12, 0xff, 0x00, 0x34, 0xff, 0xd3, 0x56, 0x78];
+const jpegs = [
+  [0xff, 0xd8, ...seg(0xe0, bytes('JFIF\0\x01\x02')), ...seg(0xe1, bytes('Exif\0\0GPS -27.4698 153.0251')), ...seg(0xe2, bytes('ICC_PROFILE\0colours')),
+    ...seg(0xe1, bytes('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>Brisbane</x:xmpmeta>')), ...seg(0xed, bytes('Photoshop 3.0\x008BIM Byline')), ...seg(0xee, bytes('Adobe\0d')),
+    ...seg(0xfe, bytes('Taken at 1 Sample St')), ...seg(0xdb, [0, 1, 2, 3]), ...seg(0xc0, [8, 0, 1, 0, 1, 1]), ...seg(0xda, [1, 2, 3]), ...scan, 0xff, 0xd9,
+    0xff, 0xd8, ...seg(0xe1, bytes('Exif\0\0GPS2')), 0xff, 0xd9],
+  [0xff, 0xd8, 0xff, 0xff, ...seg(0xe0, bytes('XXXX')), ...seg(0xda, [1]), 0x01, 0x02, 0xff, 0xd9],
+  [0xff, 0xd8, 0xff, 0xe1, 0, 200, 1, 2],
+  [0xff, 0xd8, ...seg(0xdb, [1, 2]), ...seg(0xda, [1]), 0x01, 0x02],
+  [0xff, 0xd8, 0x00, 0x01],
+];
+const chunk = (type, data) => [(data.length >>> 24) & 255, (data.length >> 16) & 255, (data.length >> 8) & 255, data.length & 255, ...bytes(type), ...data, 1, 2, 3, 4];
+const pngHead = [0x89, ...bytes('PNG\r\n\x1a\n')];
+const pngs = [
+  [...pngHead, ...chunk('IHDR', Array(13).fill(1)), ...chunk('tEXt', bytes('Location\0Paddington')), ...chunk('eXIf', bytes('MM\0*GPS')), ...chunk('tIME', [7, 234, 12, 13, 1, 2, 3]),
+    ...chunk('iTXt', bytes('Author\0\0\0\0\0Sam')), ...chunk('prVW', [9, 9]), ...chunk('pHYs', Array(9).fill(2)), ...chunk('IDAT', [5, 6, 7]), ...chunk('IEND', []), 9, 9],
+  [...pngHead, ...chunk('IHDR', Array(13).fill(1)), ...chunk('IDAT', [5])],
+  [...pngHead, ...chunk('IHDR', Array(13).fill(1)).slice(0, 10)],
+];
+const le = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+const wchunk = (type, data) => [...bytes(type), ...le(data.length), ...data, ...(data.length % 2 ? [0] : [])];
+const webp = (...chunks) => { const body = [...bytes('WEBP'), ...chunks.flat()]; return [...bytes('RIFF'), ...le(body.length), ...body]; };
+const webps = [
+  webp(wchunk('VP8X', [0x0c | 0x10, 0, 0, 0, 9, 0, 0, 9, 0, 0]), wchunk('VP8 ', [1, 2, 3, 4, 5]), wchunk('EXIF', bytes('Paddington')), wchunk('XMP ', bytes('<x>Seller</x>'))),
+  webp(wchunk('EXIF', bytes('GPS'))),
+  webp(wchunk('VP8X', []), wchunk('VP8L', [7])),
+  [...bytes('RIFF'), ...le(40), ...bytes('WEBP'), ...bytes('VP8 '), ...le(100), 1, 2],
+];
+const notImages = [[0, 0, 0, 24, ...bytes('ftypheic'), 0, 0, 0, 0], bytes('%PDF-1.7'), [], [0xff, 0xd8]];
+const b64 = (a) => Buffer.from(Uint8Array.from(a)).toString('base64');
+const images = [...jpegs, ...pngs, ...webps, ...notImages];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -95,6 +171,13 @@ const cases = [
   ...options.map((input) => ({ fn: 'optionsProblem', input, expect: optionsProblem(input) })),
   ...sellings.flatMap((selling) => [0, 1, 2, 3, 5].map((band) => ({ fn: 'bandLabel', input: { band, selling }, expect: bandLabel(band, selling) }))),
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
+  ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
+  ...forms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
+  ...shippings.map((input) => ({ fn: 'cleanShipping', input, expect: cleanShipping(input) })),
+  ...rows.flatMap((row) => [null, 12000, 12000.5].map((reserve) => ({ fn: 'formFromRow', input: { row, reserve }, expect: formFromRow(row, reserve) }))),
+  ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),
+  ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
+  ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

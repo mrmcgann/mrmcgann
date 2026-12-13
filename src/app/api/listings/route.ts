@@ -8,6 +8,7 @@ import { BLANK_LISTING, LIST_STEPS, formFromRow, listingRow, stepProblem, type L
 import { MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import { MARKET_TERMS_VERSION } from "@/content/marketplace";
 import { isAbn, cleanAbn } from "@/lib/abn";
+import { feedbackError, memberNameProblem } from "@/lib/feedback";
 
 // List an item (migration 52; register section 27): the seller's own drafts, written by the server for them.
 // GET ?id=: a draft of theirs, its photos and what they've confirmed.
@@ -108,8 +109,11 @@ export async function POST(req: Request) {
     if (!handle?.name) {
       const name = txt(b.memberName, 20);
       if (!name) return fail("Choose your member name: it's shown on your listing instead of your real name.");
+      // checked and worded as the member name page does it (friendly() would read "bad_name" as an ad's "ad_name")
+      const nameProblem = memberNameProblem(name);
+      if (nameProblem) return fail(nameProblem);
       const { error: nameError } = await db.rpc("set_member_name", { p_name: name });
-      if (nameError) return fail(friendly(nameError.message));
+      if (nameError) return fail(feedbackError(nameError.message));
     }
     const { data: fee } = await admin.rpc("listing_fee_amount");
     await admin.from("seller_agreements").update({ status: "superseded" }).eq("lot_id", id).eq("status", "signed");

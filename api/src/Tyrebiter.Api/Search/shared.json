@@ -109,6 +109,390 @@
     12,
     24
   ],
+  "listItem": {
+    "categories": {
+      "cars": {
+        "one": "car",
+        "usage": "km",
+        "extras": [
+          "drive"
+        ],
+        "silhouette": "car",
+        "backdrop": "tangerine",
+        "kinds": [
+          "sedan",
+          "hatch",
+          "wagon",
+          "suv",
+          "coupe",
+          "convertible",
+          "people-mover",
+          "ute",
+          "van"
+        ],
+        "road": true
+      },
+      "utes": {
+        "one": "ute",
+        "usage": "km",
+        "extras": [
+          "drive"
+        ],
+        "silhouette": "ute",
+        "backdrop": "sky",
+        "kinds": [
+          "dual-cab",
+          "single-cab",
+          "extra-cab",
+          "cab-chassis",
+          "4wd-wagon"
+        ],
+        "road": false
+      },
+      "vans": {
+        "one": "van",
+        "usage": "km",
+        "extras": [
+          "drive"
+        ],
+        "silhouette": "van",
+        "backdrop": "lilac",
+        "kinds": [
+          "van",
+          "crew-van",
+          "refrigerated-van",
+          "high-roof"
+        ],
+        "road": false
+      },
+      "trucks": {
+        "one": "truck",
+        "usage": "km",
+        "extras": [
+          "lic",
+          "gvm",
+          "drive"
+        ],
+        "silhouette": "truck",
+        "backdrop": "lime",
+        "kinds": [
+          "prime-mover",
+          "tipper",
+          "curtainsider",
+          "tray",
+          "pantech",
+          "refrigerated",
+          "cab-chassis",
+          "tilt-tray",
+          "beavertail",
+          "crane",
+          "tanker",
+          "agitator",
+          "hook-lift",
+          "waste",
+          "vacuum",
+          "service",
+          "livestock",
+          "car-carrier",
+          "light",
+          "rigid"
+        ],
+        "road": true
+      },
+      "trailers": {
+        "one": "trailer",
+        "usage": "none",
+        "extras": [
+          "gvm",
+          "length"
+        ],
+        "silhouette": "trailer",
+        "backdrop": "coral",
+        "kinds": [
+          "box",
+          "car",
+          "plant",
+          "tipping",
+          "flat-top",
+          "semi",
+          "horse",
+          "boat"
+        ],
+        "road": true
+      },
+      "buses": {
+        "one": "bus",
+        "usage": "km",
+        "extras": [
+          "lic"
+        ],
+        "silhouette": "bus",
+        "backdrop": "sun",
+        "kinds": [
+          "minibus",
+          "bus",
+          "coach"
+        ],
+        "road": true
+      },
+      "motorbikes": {
+        "one": "motorbike",
+        "usage": "km",
+        "extras": [
+          "cc",
+          "lams"
+        ],
+        "silhouette": "bike",
+        "backdrop": "berry",
+        "kinds": [
+          "road",
+          "sport",
+          "cruiser",
+          "adventure",
+          "dirt",
+          "scooter",
+          "atv",
+          "utv"
+        ],
+        "road": true
+      },
+      "caravans": {
+        "one": "caravan",
+        "usage": "none",
+        "extras": [
+          "berths",
+          "length"
+        ],
+        "silhouette": "caravan",
+        "backdrop": "mint",
+        "kinds": [
+          "caravan",
+          "pop-top",
+          "camper",
+          "motorhome",
+          "campervan",
+          "fifth-wheeler"
+        ],
+        "road": true
+      },
+      "boats": {
+        "one": "boat",
+        "usage": "hours",
+        "extras": [
+          "length",
+          "hours"
+        ],
+        "silhouette": "boat",
+        "backdrop": "blueberry",
+        "kinds": [
+          "runabout",
+          "tinny",
+          "fishing",
+          "cabin",
+          "jet-ski",
+          "yacht",
+          "pontoon"
+        ],
+        "road": false
+      },
+      "aircraft": {
+        "one": "aircraft",
+        "usage": "hours",
+        "extras": [
+          "hours"
+        ],
+        "silhouette": "plane",
+        "backdrop": "sky",
+        "kinds": [
+          "aeroplane",
+          "helicopter",
+          "glider",
+          "microlight"
+        ],
+        "road": false
+      },
+      "car-parts": {
+        "one": "part",
+        "usage": "none",
+        "extras": [],
+        "silhouette": "part",
+        "backdrop": "lilac",
+        "kinds": [
+          "wheels-tyres",
+          "engine",
+          "exterior",
+          "lighting",
+          "interior",
+          "performance",
+          "towing",
+          "accessories",
+          "tools",
+          "other"
+        ],
+        "road": false
+      },
+      "car-stereos": {
+        "one": "stereo",
+        "usage": "none",
+        "extras": [],
+        "silhouette": "stereo",
+        "backdrop": "grape",
+        "kinds": [
+          "head-unit",
+          "speakers",
+          "amplifiers",
+          "subwoofers",
+          "navigation",
+          "other"
+        ],
+        "road": false
+      },
+      "horse-floats": {
+        "one": "horse float",
+        "usage": "none",
+        "extras": [
+          "gvm"
+        ],
+        "silhouette": "float",
+        "backdrop": "mint",
+        "kinds": [
+          "one-horse",
+          "two-horse",
+          "three-plus",
+          "gooseneck",
+          "horse-truck"
+        ],
+        "road": true
+      },
+      "specialist-cars": {
+        "one": "car",
+        "usage": "km",
+        "extras": [
+          "drive"
+        ],
+        "silhouette": "classic",
+        "backdrop": "tangerine",
+        "kinds": [
+          "classic",
+          "muscle",
+          "hot-rod",
+          "race",
+          "kit",
+          "vintage"
+        ],
+        "road": true
+      },
+      "wrecked-cars": {
+        "one": "car",
+        "usage": "km",
+        "extras": [],
+        "silhouette": "wreck",
+        "backdrop": "coral",
+        "kinds": [
+          "repairable",
+          "parts",
+          "statutory"
+        ],
+        "road": true
+      },
+      "machinery": {
+        "one": "machine",
+        "usage": "hours",
+        "extras": [
+          "hours"
+        ],
+        "silhouette": "tractor",
+        "backdrop": "grape",
+        "kinds": [
+          "tractor",
+          "excavator",
+          "skid-steer",
+          "loader",
+          "backhoe",
+          "forklift",
+          "telehandler",
+          "mower"
+        ],
+        "road": false
+      }
+    },
+    "blank": {
+      "category": "",
+      "kind": "",
+      "title": "",
+      "subtitle": "",
+      "description": "",
+      "condition": "",
+      "make": "",
+      "model": "",
+      "variant": "",
+      "year": "",
+      "odometer": "",
+      "hours": "",
+      "transmission": "",
+      "fuel": "",
+      "colour": "",
+      "engine_cc": "",
+      "gvm_kg": "",
+      "berths": "",
+      "length_m": "",
+      "lams": "",
+      "registration": "",
+      "rego_plate": "",
+      "rego_expiry": "",
+      "suburb": "",
+      "state": "",
+      "postcode": "",
+      "start_price": "",
+      "reserve": "",
+      "buy_now": "",
+      "run_days": "14",
+      "end_hour": "19",
+      "pickup": "allowed",
+      "shipping": [],
+      "ship_arrange": false,
+      "pay_methods": [
+        "bank"
+      ],
+      "pay_note": ""
+    },
+    "steps": [
+      "category",
+      "details",
+      "photos",
+      "price",
+      "delivery",
+      "confirm"
+    ],
+    "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+    ],
+    "payMethods": [
+      "bank",
+      "payid",
+      "cash",
+      "other"
+    ],
+    "pickups": [
+      "allowed",
+      "must",
+      "none"
+    ],
+    "sellerAcks": [
+      "owner",
+      "handover",
+      "viewings",
+      "true"
+    ],
+    "termsVersion": "2026-12-11"
+  },
   "plans": {
     "packageKeys": [
       "basic",

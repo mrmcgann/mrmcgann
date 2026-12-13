@@ -1,5 +1,7 @@
 # Listing photos and videos (public, served through Fastly) and members' private files (inspection reports,
 # transfer papers, uploads waiting for a check): never public, read only through the API.
+# A photo a seller removes is gone for the public at once: no old versions anyone could ask for. A mistake can still be
+# undone for a week (soft delete keeps it, readable only by staff restoring it).
 resource "google_storage_bucket" "media" {
   name                        = "${var.project_id}-media"
   location                    = upper(var.region)
@@ -7,24 +9,21 @@ resource "google_storage_bucket" "media" {
   public_access_prevention    = "inherited"
 
   versioning {
-    enabled = true
+    enabled = false
   }
 
-  lifecycle_rule {
-    condition {
-      days_since_noncurrent_time = 30
-    }
-    action {
-      type = "Delete"
-    }
+  soft_delete_policy {
+    retention_duration_seconds = 604800
   }
 
   depends_on = [google_project_service.apis]
 }
 
+# Anyone can read a photo they have the address of, never list the bucket (a draft's photos stay unfound, as on the
+# website): legacyObjectReader is storage.objects.get alone, where objectViewer would add storage.objects.list.
 resource "google_storage_bucket_iam_member" "media_public" {
   bucket = google_storage_bucket.media.name
-  role   = "roles/storage.objectViewer"
+  role   = "roles/storage.legacyObjectReader"
   member = "allUsers"
 }
 

@@ -87,6 +87,15 @@ Done (12 December 2026), each with tests against the real database:
   exported cases.
 - **Stripe's webhook** (`/api/stripe/webhook`): signatures checked, then top-ups, listing fees (a double payment goes
   straight back), invoices, stores' months and ID checks recorded, with Site health's notes.
+- **List an item** (`/api/listings`, `/api/listings/photos`; 13 December 2026): a draft saved step by step and checked
+  with the website's own rules (`src/lib/listItem.ts`, held to the C# `ListItem` by exported cases, lists from
+  `shared.json`), the seller terms and declarations, the address and the account the buyer pays, deleting a draft,
+  and photos: each one's bytes stripped of everything but the picture (`stripImageMetadata`, held the same way),
+  stored, ordered and removed. Photos live in Cloud Storage (`Media__Bucket`, the media bucket, served by Fastly at
+  `/media`), or in the website's Supabase Storage meanwhile (`Supabase__Url`, `Supabase__ServiceKey`), behind
+  `IMediaStore`. The media bucket can't be listed (anyone can read a photo they have the address of, the way
+  Supabase's public bucket works), keeps no old versions (a removed photo is gone; soft delete keeps it a week for
+  staff only), and Fastly sends it no query (no `?generation=`).
 - **The apps' settings** (`/api/app/config`): `src/lib/appConfig.ts` is now a pure function both the website and the
   API are held to (exported cases, odd settings included).
 - **Shared limits**: the database's `hit_rate_limit()` (the same counts as the website's), the visitor's address set
@@ -98,7 +107,11 @@ Done (12 December 2026), each with tests against the real database:
 The C# API serves the marketplace (Tyrebiter the Trade Me way). The agent model's own routes (Form 9, depots,
 viewings, the live room, deposits) stay on the Next.js site, switched off, and aren't ported.
 
-Still to do in phase 1: List an item and photos (and where photos live: Cloud Storage); stores and the ID check;
+Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
+staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
+name page does, and so does the API.
+
+Still to do in phase 1: stores and the ID check;
 sign-in, joining and the mobile check; the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
 outbox sender; admin; Site health (errors from the API reach Site health only once `/api/errors` moves: until then
 they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`; until it

@@ -20,7 +20,7 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn == "appConfig" ? Canon(c["expect"]) : (string?)c["expect"];
+            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -38,6 +38,14 @@ public sealed class WordsTests
                 "optionsProblem" => Plans.OptionsProblem(input!.AsObject()),
                 "bandLabel" => Plans.BandLabel((int)input!["band"]!, input["selling"]),
                 "planFromMeta" => Plans.FromMeta((string?)input)?.ToJson().ToJsonString() ?? "null",
+                "stepProblem" => ListItem.StepProblem((string)input!["step"]!, ListItem.Form.From(input["form"])),
+                "listingRow" => Canon(ListItem.ListingRow(ListItem.Form.From(input))),
+                "cleanShipping" => Canon(ListItem.CleanShipping(input)),
+                "formFromRow" => Canon(ListItem.FormFromRow(input!["row"]!.AsObject(), input["reserve"] is { } r ? (double)r : null)),
+                "isAbn" => ListItem.IsAbn(input is null ? "" : Js.String(input)) ? "true" : "false",
+                "cleanAbn" => ListItem.CleanAbn(input is null ? "" : Js.String(input)),
+                "stripImage" => Services.ImageMetadata.Strip(Convert.FromBase64String((string)input!)) is { } img
+                    ? $"{img.Kind.ToString().ToLowerInvariant()}:{Convert.ToBase64String(img.Bytes)}" : null,
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
                 _ => throw new InvalidOperationException(fn),

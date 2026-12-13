@@ -1,0 +1,373 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// List an item (migration 52; src/app/api/listings and listings/photos): the seller's own drafts, written by the server
+/// for them and checked step by step with the website's own rules (<see cref="ListItem"/>); the seller terms, the
+/// declarations, where it is and how the buyer pays; and the photos, each stripped of everything but the picture before
+/// it's stored. Paying to list and going live are /api/listing-fee. Where the website carries on past a write that
+/// failed (the reserve, the address, the bank account), so does this.
+/// </summary>
+public static partial class ListingsEndpoints
+{
+    public const string PhotoFolder = "lot-photos";
+    private const long MaxPhotoBytes = 8 * 1024 * 1024;
+
+    public static void MapListingsEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/listings", Draft);
+        app.MapPost("/api/listings", Change).RequireRateLimiting("member");
+        app.MapPost("/api/listings/photos", AddPhoto).RequireRateLimiting("member");
+        app.MapDelete("/api/listings/photos", RemovePhoto).RequireRateLimiting("member");
+        app.MapPut("/api/listings/photos", OrderPhotos).RequireRateLimiting("member");
+    }
+
+    private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Listings");
+
+    /// <summary>txt(): the text (nothing is ""), trimmed, up to n characters.</summary>
+    private static string Txt(JsonNode? v, int n = 200)
+    {
+        var s = Js.Trim(v is null ? "" : Js.String(v));
+        return s.Length > n ? s[..n] : s;
+    }
+
+    /// <summary>A photo's id as Postgres reads one (any case, braces, hyphens after any four digits), or none.</summary>
+    internal static Guid? PgUuid(string s)
+    {
+        var m = UuidText().Match(s);
+        return m.Success ? Guid.ParseExact(m.Groups["hex"].Captures.Aggregate("", (a, c) => a + c.Value), "N") : null;
+    }
+
+    /// <summary>Runs a write the website doesn't check: whatever happens, carry on.</summary>
+    private static async Task UncheckedAsync(HttpContext ctx, Func<Task> write)
+    {
+        try
+        {
+            await write();
+        }
+        catch (NpgsqlException e)
+        {
+            Log(ctx).LogWarning(e, "A listing write didn't go through");
+        }
+    }
+
+    /// <summary>The seller's own listing (any status), as its row; null when it isn't theirs.</summary>
+    private static async Task<JsonObject?> MineAsync(Db db, long? id, Guid userId)
+    {
+        if (id is null) return null;
+        var row = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select to_jsonb(l)::text from lots l where id = $1", [id]) ?? "null") as JsonObject;
+        return row is not null && (string?)row["seller_id"] == userId.ToString() ? row : null;
+    }
+
+    /// <summary>GET ?id=: a draft of theirs, its photos and what they've confirmed.</summary>
+    internal static async Task<IResult> Draft(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Js.Id(Js.StringToNumber(ctx.Request.Query["id"].FirstOrDefault() ?? "")) is not { } id || id <= 0) return Members.Fail("Which listing?");
+        if (await MineAsync(db, id, who.UserId!.Value) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
+        var extra = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'priv', (select jsonb_build_object('reserve_price', reserve_price, 'seller_address', seller_address, 'pickup_notes', pickup_notes) from lot_private where lot_id = $1),
+              'photos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'path', path, 'sort', sort) order by sort) from lot_photos where lot_id = $1), '[]'::jsonb),
+              'agreed', exists (select 1 from seller_agreements where lot_id = $1 and status = 'signed'))::text
+            """, [id]) ?? "{}")!;
+        var priv = extra["priv"] as JsonObject;
+        double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
+        return Edge.Json(new JsonObject
+        {
+            ["id"] = id, ["status"] = lot["status"]?.DeepClone(), ["form"] = ListItem.FormFromRow(lot, reserve), ["photos"] = extra["photos"]!.DeepClone(),
+            ["confirmed"] = Js.Truthy(extra["agreed"]),
+            ["address"] = Js.Truthy(priv?["seller_address"]) ? priv!["seller_address"]!.DeepClone() : "",
+            ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
+        }.ToJsonString());
+    }
+
+    /// <summary>POST { op: "save" | "confirm" | "delete", … }.</summary>
+    internal static async Task<IResult> Change(HttpContext ctx, Db db, Limits limits, IMediaStore media)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"listing:{who.UserId}", 120, 3600)) return Members.Fail("Too many changes in an hour. Try again soon.", 429);
+        JsonNode? me;
+        try
+        {
+            me = JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null");
+        }
+        catch (NpgsqlException)
+        {
+            me = null;
+        }
+        if (!Js.Truthy(me?["details_done"]) || !Js.Truthy(me?["mobile_verified"])) return Members.Fail("Add your details and check your mobile number first.");
+        if (Js.Truthy(me!["suspended"])) return Members.Fail("Your account is suspended. Contact us.");
+        try
+        {
+            return b.Text("op") switch
+            {
+                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value),
+                "confirm" => await ConfirmAsync(ctx, db, b, who, me!),
+                "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
+                _ => Members.Fail("Unknown request."),
+            };
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+    }
+
+    private static readonly string[] Order = [.. ListItem.Steps];
+
+    /// <summary>The listing row's columns (fixed names from ListItem.ListingRow), as PostgREST writes a JSON body: jsonb_populate_record.</summary>
+    private static string Columns(JsonObject row) => string.Join(", ", row.Select((kv) => $"\"{kv.Key}\""));
+
+    /// <summary>{ op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.</summary>
+    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId)
+    {
+        var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
+        var step = b.Text("step") is { } s && Order.Contains(s) ? s : "category";
+        foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
+            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+        var row = ListItem.ListingRow(form);
+        // the reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none)
+        double? reserve = null;
+        if (Js.Truthy(form["reserve"]) && Js.Trim(Js.String(form["reserve"])).Length > 0
+            && Js.Round(Js.StringToNumber(NotNumber().Replace(Js.String(form["reserve"]), ""))) is var rv && double.IsFinite(rv))
+            reserve = rv;
+        var cols = Columns(row);
+        var idNum = b.Number("id");
+        if (!double.IsNaN(idNum) && idNum != 0)
+        {
+            var id = Js.Id(idNum);
+            if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
+            if ((string?)lot["status"] != "draft") return Members.Fail("It's listed now, so it can't be changed here. Ask us if something needs correcting.");
+            await db.ScalarAsync(Caller.Service, $"update lots set ({cols}) = (select {cols} from jsonb_populate_record(null::lots, $1)) where id = $2 and status = 'draft'",
+                [Db.Json(row.ToJsonString()), id]);
+            if (Array.IndexOf(Order, step) >= Array.IndexOf(Order, "price")) await SaveReserveAsync(ctx, db, id!.Value, reserve);
+            return Results.Json(new { ok = true, id });
+        }
+        // a new draft: at most 20 at a time
+        if (long.Parse(await db.ScalarAsync(Caller.Service, "select count(*) from lots where seller_id = $1 and status = 'draft'", [userId]) ?? "0", CultureInfo.InvariantCulture) >= 20)
+            return Members.Fail("You have 20 listings you haven't finished. Finish or delete some first.");
+        var made = long.Parse((await db.ScalarAsync(Caller.Service,
+            $"insert into lots ({cols}, status, seller_id, method) select {cols}, 'draft', $2, 'auction' from jsonb_populate_record(null::lots, $1) returning id",
+            [Db.Json(row.ToJsonString()), userId]))!, CultureInfo.InvariantCulture);
+        await SaveReserveAsync(ctx, db, made, reserve);
+        return Results.Json(new { ok = true, id = made });
+    }
+
+    private static Task SaveReserveAsync(HttpContext ctx, Db db, long id, double? reserve) => UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+        insert into lot_private (lot_id, reserve_price) values ($1, $2::float8) on conflict (lot_id) do update set reserve_price = excluded.reserve_price
+        """, [id, reserve]));
+
+    /// <summary>
+    /// { op: "confirm", id, … }: the seller terms and declarations (each ticked), the street address (the buyer gets it
+    /// only once they've paid), the account the buyer pays, a business's ABN, and their member name if they haven't one.
+    /// </summary>
+    private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me)
+    {
+        var userId = who.UserId!.Value;
+        var id = Js.Id(b.Number("id"));
+        if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
+        if ((string?)lot["status"] != "draft") return Members.Fail("It's listed already.");
+        var form = new ListItem.Form(ListItem.FormFromRow(lot));
+        foreach (var each in Order.Take(Array.IndexOf(Order, "delivery") + 1))
+            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+        var ticked = b["acknowledgements"] as JsonArray;
+        var acks = ListItem.SellerAcks
+            .Where((k) => ticked?.Any((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == k) == true).ToArray();
+        if (acks.Length < ListItem.SellerAcks.Count) return Members.Fail("Tick each box to agree to it.");
+        if (!b.Truthy("agree")) return Members.Fail("Tick the box to accept the seller terms.");
+        var address = Txt(b["address"]);
+        if (address.Length < 8) return Members.Fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
+        var bank = b["bank"] as JsonObject;
+        string Digits(string key) => NotDigit().Replace(Js.Truthy(bank?[key]) ? Js.String(bank![key]) : "", "");
+        var bsb = Digits("bsb");
+        var account = Digits("account");
+        var bankName = Txt(bank?["name"], 120);
+        var payid = Txt(bank?["payid"], 120);
+        var needsBank = form.PayMethods.Any((m) => m is "bank" or "payid");
+        if (needsBank && (!SixDigits().IsMatch(bsb) || !AccountDigits().IsMatch(account) || bankName.Length < 2))
+            return Members.Fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
+        if (form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
+        var business = b["business"] is JsonValue bv && bv.GetValueKind() == JsonValueKind.True;
+        var abn = business && b.Truthy("abn") ? ListItem.CleanAbn(Js.String(b["abn"])) : null;
+        if (business && b.Truthy("gst") && (string.IsNullOrEmpty(abn) || !ListItem.IsAbn(abn))) return Members.Fail("Check the ABN.");
+        // the member name shows on the listing and with feedback (migration 48)
+        if (string.IsNullOrEmpty(await db.ScalarAsync(who, "select name from member_names where user_id = auth.uid()")))
+        {
+            var name = Txt(b["memberName"], 20);
+            if (name.Length == 0) return Members.Fail("Choose your member name: it's shown on your listing instead of your real name.");
+            // checked and worded as /api/member-name does it
+            if (Words.MemberNameProblem(name) is { } nameProblem) return Members.Fail(nameProblem);
+            try
+            {
+                await db.ScalarAsync(who, "select set_member_name(p_name => $1)", [name]);
+            }
+            catch (PostgresException e)
+            {
+                return Members.Fail(ErrorWords.Feedback(e.MessageText));
+            }
+        }
+        string? fee = null;
+        await UncheckedAsync(ctx, async () => fee = await db.ScalarAsync(Caller.Service, "select listing_fee_amount()::text"));
+        await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, "update seller_agreements set status = 'superseded' where lot_id = $1 and status = 'signed'", [id]));
+        var signed = Js.Trim($"{(Js.Truthy(me["first_name"]) ? Js.String(me["first_name"]) : "")} {(Js.Truthy(me["last_name"]) ? Js.String(me["last_name"]) : "")}");
+        var gst = business && b.Truthy("gst");
+        try
+        {
+            await db.ScalarAsync(Caller.Service, """
+                insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures, gst_registered, abn, owner_type, acknowledgements, ip, user_agent)
+                values ($1, $2, $3, $4, jsonb_build_object('listing_fee', coalesce($5::numeric, 49)::float8), jsonb_build_object('business', $6::text), $7, $8, $9, $10, $11, $12)
+                """, [id, userId, $"market-{ListItem.TermsVersion}", signed.Length > 0 ? signed : who.Email, fee, business ? "yes" : "no", gst, abn,
+                    business ? "company" : "individual", acks, Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString()]);
+        }
+        catch (NpgsqlException)
+        {
+            return Members.Fail("We couldn't save that. Try again.");
+        }
+        var notes = Txt(b["addressNotes"], 300);
+        await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+            update lots set disclosures = coalesce(disclosures, '{}'::jsonb) || jsonb_build_object('business', $2::text), gst_status = $3 where id = $1
+            """, [id, business ? "yes" : "no", gst ? "inc" : "private"]));
+        await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+            insert into lot_private (lot_id, seller_address, pickup_notes) values ($1, $2, $3)
+            on conflict (lot_id) do update set seller_address = excluded.seller_address, pickup_notes = excluded.pickup_notes
+            """, [id, address, notes.Length > 0 ? notes : null]));
+        if (needsBank)
+            await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+                insert into seller_bank (seller_id, account_name, bsb, account_number, payid, confirmed_at, updated_at) values ($1, $2, $3, $4, $5, null, now())
+                on conflict (seller_id) do update set account_name = excluded.account_name, bsb = excluded.bsb, account_number = excluded.account_number,
+                  payid = excluded.payid, confirmed_at = null, updated_at = now()
+                """, [userId, bankName, $"{bsb[..3]}-{bsb[3..]}", account, payid.Length > 0 ? payid : null]));
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>{ op: "delete", id }: a draft that isn't paid for is cancelled, and its photos removed.</summary>
+    private static async Task<IResult> DeleteAsync(Db db, IMediaStore media, Body b, Guid userId)
+    {
+        var id = Js.Id(b.Number("id"));
+        if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
+        if ((string?)lot["status"] != "draft") return Members.Fail("Only a listing that isn't live yet can be deleted.");
+        if (await db.ScalarAsync(Caller.Service, "select id::text from listing_fees where lot_id = $1 and status = 'paid' limit 1", [id]) is not null)
+            return Members.Fail("It's paid for, so it can't be deleted. List it, or ask us about a refund.");
+        var paths = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select coalesce(jsonb_agg(path), '[]')::text from lot_photos where lot_id = $1", [id]) ?? "[]")!
+            .AsArray().Select((p) => (string)p!).ToList();
+        await db.ScalarAsync(Caller.Service, "update lots set status = 'cancelled' where id = $1 and status = 'draft'", [id]);
+        if (paths.Count > 0) await media.DeleteAsync(PhotoFolder, paths);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>A listing of theirs that can still take photos (a draft, or live).</summary>
+    private static async Task<bool> OwnedAsync(Db db, long? lotId, Guid userId) =>
+        lotId is not null && await db.ScalarAsync(Caller.Service, "select 1 from lots where id = $1 and seller_id = $2 and status in ('draft', 'live', 'scheduled')", [lotId, userId]) is not null;
+
+    /// <summary>
+    /// POST (form data: lotId, file): one photo. The bytes are checked (JPEG, PNG or WebP, by their first bytes), stripped
+    /// of everything but the picture (place, camera and the rest), stored, then added; how many a listing can have is the
+    /// database's rule (media_limit).
+    /// </summary>
+    internal static async Task<IResult> AddPhoto(HttpContext ctx, Db db, Limits limits, IMediaStore media)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var userId = who.UserId!.Value;
+        if (!await limits.AllowAsync($"listing-photo:{userId}", 200, 3600)) return Members.Fail("Too many photos in an hour. Try again soon.", 429);
+        IFormCollection? form = null;
+        if (ctx.Request.HasFormContentType)
+        {
+            try
+            {
+                form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
+            {
+                form = null;
+            }
+        }
+        // Number(form.get("lotId")): nothing is 0; a file sent as the lotId isn't a number
+        var lotNumber = form is null ? double.NaN
+            : form.TryGetValue("lotId", out var lotText) ? Js.StringToNumber(lotText.FirstOrDefault() ?? "")
+            : form.Files.GetFile("lotId") is not null ? double.NaN : 0;
+        var lotId = Js.Id(lotNumber);
+        var file = form?.Files.GetFile("file");
+        if (form is null || lotId is null || file is null) return Members.Fail("Choose a photo.");
+        if (!await OwnedAsync(db, lotId, userId)) return Members.Fail("We couldn't find that listing in your account.", 404);
+        if (file.Length > MaxPhotoBytes) return Members.Fail("That photo is too big. Try a smaller one.");
+        byte[] raw;
+        using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms, ctx.RequestAborted);
+            raw = ms.ToArray();
+        }
+        if (ImageMetadata.Strip(raw) is not { } clean) return Members.Fail("Photos must be JPEG, PNG or WebP.");
+        var count = long.Parse(await db.ScalarAsync(Caller.Service, "select count(*) from lot_photos where lot_id = $1", [lotId]) ?? "0", CultureInfo.InvariantCulture);
+        var path = $"{lotId}/{Guid.NewGuid()}.{ImageMetadata.Extension(clean.Kind)}";
+        if (!await media.PutAsync(PhotoFolder, path, clean.Bytes, ImageMetadata.ContentType(clean.Kind))) return Members.Fail("We couldn't store that photo. Try again.");
+        try
+        {
+            var photo = await db.ScalarAsync(Caller.Service, """
+                insert into lot_photos (lot_id, path, sort) values ($1, $2, $3) returning jsonb_build_object('id', id, 'path', path, 'sort', sort)::text
+                """, [lotId, path, (int)count]);
+            return Edge.Json($"{{\"ok\":true,\"photo\":{photo}}}");
+        }
+        catch (PostgresException e)
+        {
+            await media.DeleteAsync(PhotoFolder, [path]);
+            if (!e.MessageText.Contains("media_limit", StringComparison.Ordinal)) return Members.Fail("We couldn't add that photo.");
+            // error.message.split("media_limit:")[1]?.split("\n")[0]
+            var said = e.MessageText.Split("media_limit:") is { Length: > 1 } parts ? parts[1].Split('\n')[0] : "";
+            return Members.Fail(said.Length > 0 ? said : "That's as many photos as this listing can have.");
+        }
+    }
+
+    /// <summary>DELETE { lotId, id }: removes one photo.</summary>
+    internal static async Task<IResult> RemovePhoto(HttpContext ctx, Db db, IMediaStore media)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var lotId = Js.Id(b.Number("lotId"));
+        if (!await OwnedAsync(db, lotId, who.UserId!.Value)) return Members.Fail("We couldn't find that listing in your account.", 404);
+        var photoId = PgUuid(b.TextOrEmpty("id"));
+        var path = photoId is null ? null : await db.ScalarAsync(Caller.Service, "select path from lot_photos where id = $1 and lot_id = $2", [photoId, lotId]);
+        if (path is null) return Members.Fail("That photo has gone already.");
+        await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, "delete from lot_photos where id = $1", [photoId]));
+        await media.DeleteAsync(PhotoFolder, [path]);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>PUT { lotId, order: [ids] }: the photos in the seller's order (the first is the cover); up to 30.</summary>
+    internal static async Task<IResult> OrderPhotos(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var lotId = Js.Id(b.Number("lotId"));
+        if (!await OwnedAsync(db, lotId, who.UserId!.Value)) return Members.Fail("We couldn't find that listing in your account.", 404);
+        // each id at its place in the list (one Postgres can't read is skipped, as the website's update of it fails)
+        var order = (b["order"] as JsonArray ?? []).Select((x) => Js.String(x)).Take(30).Select((s, n) => (Id: PgUuid(s), N: n)).Where((p) => p.Id is not null).ToArray();
+        if (order.Length > 0)
+            await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+                update lot_photos p set sort = o.n from unnest($2::uuid[], $3::int[]) o(id, n) where p.id = o.id and p.lot_id = $1
+                """, [lotId, order.Select((p) => p.Id!.Value).ToArray(), order.Select((p) => p.N).ToArray()]));
+        return Results.Json(new { ok = true });
+    }
+
+    [GeneratedRegex("[^0-9.]")] private static partial Regex NotNumber();
+    [GeneratedRegex("[^0-9]")] private static partial Regex NotDigit();
+    [GeneratedRegex("^[0-9]{6}\\z")] private static partial Regex SixDigits();
+    [GeneratedRegex("^[0-9]{5,10}\\z")] private static partial Regex AccountDigits();
+
+    // uuid_in: an optional "{", 32 hex digits with an optional "-" after each group of four (but the last), the "}" to match
+    [GeneratedRegex("^(?<open>\\{)?(?<hex>[0-9a-fA-F]{4})(?:-?(?<hex>[0-9a-fA-F]{4})){7}(?(open)\\})\\z")] private static partial Regex UuidText();
+}

@@ -112,13 +112,13 @@ resource "fastly_service_vcl" "site" {
     window         = 5
   }
 
-  # /media/<path> is <path> in the photo bucket
+  # /media/<path> is <path> in the photo bucket, without any query (no ?generation= or other Cloud Storage options)
   header {
     name              = "media-path"
     action            = "regex"
     type              = "request"
     destination       = "url"
-    source            = "req.url"
+    source            = "req.url.path"
     regex             = "^/media/"
     substitution      = "/${google_storage_bucket.media.name}/"
     request_condition = "to-media"

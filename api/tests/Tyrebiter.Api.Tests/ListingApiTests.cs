@@ -1,0 +1,406 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Services;
+
+namespace Tyrebiter.Api.Tests;
+
+/// <summary>Photos kept in memory, as the API hands them to Cloud Storage.</summary>
+internal sealed class FakeMedia : IMediaStore
+{
+    public ConcurrentDictionary<string, (byte[] Bytes, string Type)> Stored { get; } = new();
+    public ConcurrentQueue<string> Removed { get; } = new();
+    public bool Refuse { get; set; }
+
+    public Task<bool> PutAsync(string folder, string path, byte[] bytes, string contentType)
+    {
+        if (Refuse) return Task.FromResult(false);
+        return Task.FromResult(Stored.TryAdd($"{folder}/{path}", (bytes, contentType)));
+    }
+
+    public Task DeleteAsync(string folder, IReadOnlyCollection<string> paths)
+    {
+        foreach (var p in paths)
+        {
+            Removed.Enqueue($"{folder}/{p}");
+            Stored.TryRemove($"{folder}/{p}", out _);
+        }
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Answers every request with one status, and keeps what was sent.</summary>
+internal sealed class Recorder(HttpStatusCode status) : HttpMessageHandler
+{
+    public List<(HttpMethod Method, Uri Uri, Dictionary<string, string> Headers, byte[] Body)> Sent { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var headers = request.Headers.Concat(request.Content?.Headers ?? Enumerable.Empty<KeyValuePair<string, IEnumerable<string>>>())
+            .ToDictionary((h) => h.Key.ToLowerInvariant(), (h) => string.Join(",", h.Value));
+        Sent.Add((request.Method, request.RequestUri!, headers, request.Content is null ? [] : await request.Content.ReadAsByteArrayAsync(cancellationToken)));
+        return new HttpResponseMessage(status) { Content = new StringContent("{}") };
+    }
+}
+
+/// <summary>List an item: the seller's drafts step by step, the seller terms, deleting a draft, and its photos.</summary>
+[Collection("api")]
+public sealed class ListingApiTests(ApiFactory api)
+{
+    private static int mobiles;
+    private static readonly string[] AllAcks = ["owner", "handover", "viewings", "true"];
+    private static readonly string[] ThreeAcks = ["owner", "handover", "viewings"];
+    private static readonly int[] SortsAfterOrder = [0, 2];
+
+    // a photo carrying the place it was taken (EXIF "GPS -27.4698 153.0251"), and what's kept of it: the website's own case
+    private static readonly byte[] JpegWithPlace = Convert.FromBase64String(
+        "/9j/4AAJSkZJRgABAv/hAB1FeGlmAABHUFMgLTI3LjQ2OTggMTUzLjAyNTH/4gAVSUNDX1BST0ZJTEUAY29sb3Vyc//hAD5odHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvADx4OnhtcG1ldGE+QnJpc2JhbmU8L3g6eG1wbWV0YT7/7QAbUGhvdG9zaG9wIDMuMAA4QklNIEJ5bGluZf/uAAlBZG9iZQBk//4AFlRha2VuIGF0IDEgU2FtcGxlIFN0/9sABgABAgP/wAAICAABAAEB/9oABQECAxL/ADT/01Z4/9n/2P/hAAxFeGlmAABHUFMy/9k=");
+    private static readonly byte[] JpegKept = Convert.FromBase64String(
+        "/9j/4AAJSkZJRgABAv/iABVJQ0NfUFJPRklMRQBjb2xvdXJz/+4ACUFkb2JlAGT/2wAGAAECA//AAAgIAAEAAQH/2gAFAQIDEv8ANP/TVnj/2Q==");
+    private static readonly byte[] Png = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+
+    private async Task<Guid> MemberAsync(string email, bool details = true)
+    {
+        var id = Guid.NewGuid();
+        await api.Database.RunAsync("insert into auth.users (id, email) values ($1, $2)", id, email);
+        if (details)
+            await api.Database.RunAsync("""
+                update profiles set details_done = true, first_name = 'Sal', last_name = 'Seller', mobile = $2, mobile_verified = true, authenticated_at = now(),
+                  terms_version = (select value->>'buyer_version' from settings where key = 'terms')
+                where id = $1
+                """, id, $"0478{Interlocked.Increment(ref mobiles) + 300000:D6}");
+        return id;
+    }
+
+    /// <summary>A member name nobody has: letters only (six digits in a name read as a phone number).</summary>
+    private static string Letters(string start) => start + string.Concat(Guid.NewGuid().ToString("N").Take(9).Select((c) => (char)('a' + Convert.ToInt32(c.ToString(), 16))));
+
+    private static async Task<JsonObject> Json(HttpResponseMessage res) => JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
+
+    private static async Task<string?> ErrorOf(HttpResponseMessage res) => (string?)(await Json(res))["error"];
+
+    private static Task<HttpResponseMessage> Post(HttpClient client, object body) => client.PostAsJsonAsync(new Uri("/api/listings", UriKind.Relative), body);
+
+    private static Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, object body) =>
+        client.SendAsync(new HttpRequestMessage(method, new Uri("/api/listings/photos", UriKind.Relative)) { Content = JsonContent.Create(body) });
+
+    private static async Task<HttpResponseMessage> PhotoAsync(HttpClient client, string? lotId, byte[]? bytes, string name = "photo.jpg")
+    {
+        using var form = new MultipartFormDataContent();
+        if (lotId is not null) form.Add(new StringContent(lotId), "lotId");
+        if (bytes is not null) form.Add(new ByteArrayContent(bytes), "file", name);
+        return await client.PostAsync(new Uri("/api/listings/photos", UriKind.Relative), form);
+    }
+
+    /// <summary>A ute, filled in up to the step asked for (as the List an item pages send it).</summary>
+    private static Dictionary<string, object> Form(string step = "delivery", string reserve = "18000") => step switch
+    {
+        "category" => new() { ["category"] = "cars", ["kind"] = "ute" },
+        "details" => new(Form("category"))
+        {
+            ["title"] = "Toyota HiLux SR5 dual cab", ["description"] = "One owner, serviced on time, towbar and canopy, small dent on the tailgate.",
+            ["make"] = "Toyota", ["model"] = "HiLux", ["year"] = "2019", ["odometer"] = "98500", ["registration"] = "unregistered",
+            ["suburb"] = "Penrith", ["state"] = "NSW", ["postcode"] = "2750",
+        },
+        "price" => new(Form("details")) { ["start_price"] = "15000", ["reserve"] = reserve, ["buy_now"] = "25000" },
+        _ => new(Form("price", reserve)) { ["pickup"] = "allowed", ["pay_methods"] = new[] { "bank" } },
+    };
+
+    private async Task<long> SaveAsync(HttpClient client, string step = "delivery")
+    {
+        var res = await Post(client, new { op = "save", step, form = Form(step) });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        return (long)(await Json(res))["id"]!;
+    }
+
+    [Fact]
+    public async Task ADraftIsSavedStepByStep()
+    {
+        var anon = api.CreateClient();
+        var noDraft = await anon.GetAsync(new Uri("/api/listings?id=1", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.Unauthorized, noDraft.StatusCode);
+        Assert.Equal("Sign in first.", await ErrorOf(noDraft));
+
+        var newcomer = api.MemberClient(await MemberAsync("newcomer@example.com", details: false), "newcomer@example.com");
+        Assert.Equal("Add your details and check your mobile number first.", await ErrorOf(await Post(newcomer, new { op = "save", form = Form("category") })));
+
+        var seller = await MemberAsync("drafts@example.com");
+        var client = api.MemberClient(seller, "drafts@example.com");
+        Assert.Equal("Unknown request.", await ErrorOf(await Post(client, new { op = "publish" })));
+        // each step is checked with the website's words, up to the one they've reached
+        Assert.Equal("Choose what kind of car it is.", await ErrorOf(await Post(client, new { op = "save", step = "category", form = new { category = "cars" } })));
+        Assert.Equal("The title is 5 to 80 characters.", await ErrorOf(await Post(client, new { op = "save", step = "details", form = Form("category") })));
+
+        // a new draft keeps a reserve however far it got ("$12,000" is 12000)
+        var made = await Post(client, new { op = "save", step = "category", form = new Dictionary<string, object>(Form("category")) { ["reserve"] = "$12,000" } });
+        Assert.Equal(HttpStatusCode.OK, made.StatusCode);
+        var id = (long)(await Json(made))["id"]!;
+        Assert.Equal("draft|auction|cars|ute|car|tangerine|" + seller, (string?)await api.Database.RunAsync(
+            "select concat_ws('|', status, method, category, kind, vehicle_type, backdrop, seller_id) from lots where id = $1", id));
+        Assert.Equal(12000m, (decimal?)await api.Database.RunAsync("select reserve_price from lot_private where lot_id = $1", id));
+
+        // later steps update it; the reserve only from the price step on
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, new { op = "save", id, step = "details", form = new Dictionary<string, object>(Form("details")) { ["reserve"] = "99999" } })).StatusCode);
+        Assert.Equal(12000m, (decimal?)await api.Database.RunAsync("select reserve_price from lot_private where lot_id = $1", id));
+        Assert.Equal("The reserve can't be below the starting price.", await ErrorOf(await Post(client, new { op = "save", id = id.ToString(CultureInfo.InvariantCulture), step = "price", form = Form("price", "9000") })));
+        var priced = await Post(client, new { op = "save", id = id.ToString(CultureInfo.InvariantCulture), step = "price", form = Form("price") });
+        Assert.Equal(id, (long)(await Json(priced))["id"]!);
+        Assert.Equal("Toyota HiLux SR5 dual cab|Toyota|2019|98500|15000.00|25000.00|18000.00", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', l.title, l.make, l.year, l.odometer, l.start_price, l.buy_now_price, p.reserve_price) from lots l join lot_private p on p.lot_id = l.id where l.id = $1", id));
+
+        // read back as the form, with its photos and what's been confirmed
+        var draft = await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative)));
+        Assert.Equal(id, (long)draft["id"]!);
+        Assert.Equal("draft", (string?)draft["status"]);
+        Assert.Equal("18000", (string?)draft["form"]!["reserve"]);
+        Assert.Equal("Penrith", (string?)draft["form"]!["suburb"]);
+        Assert.Equal("25000", (string?)draft["form"]!["buy_now"]);
+        Assert.Empty(draft["photos"]!.AsArray());
+        Assert.False((bool)draft["confirmed"]!);
+        Assert.Equal("", (string?)draft["address"]);
+
+        Assert.Equal("Which listing?", await ErrorOf(await client.GetAsync(new Uri("/api/listings?id=abc", UriKind.Relative))));
+        Assert.Equal("Which listing?", await ErrorOf(await client.GetAsync(new Uri("/api/listings", UriKind.Relative))));
+        var stranger = api.MemberClient(await MemberAsync("stranger@example.com"), "stranger@example.com");
+        var notTheirs = await stranger.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, notTheirs.StatusCode);
+        Assert.Equal("We couldn't find that listing in your account.", await ErrorOf(notTheirs));
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(stranger, new { op = "save", id, step = "category", form = Form("category") })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(client, new { op = "save", id = 1.5, step = "category", form = Form("category") })).StatusCode);
+
+        // once it's listed, it isn't changed here
+        await api.Database.RunAsync("update lots set status = 'cancelled' where id = $1", id);
+        Assert.Equal("It's listed now, so it can't be changed here. Ask us if something needs correcting.",
+            await ErrorOf(await Post(client, new { op = "save", id, step = "category", form = Form("category") })));
+
+        // 20 unfinished at most
+        await api.Database.RunAsync("""
+            insert into lots (status, title, category, vehicle_type, state, suburb, postcode, start_price, ends_at, method, seller_id)
+            select 'draft', 'Spare ute ' || n, 'cars', 'car', 'NSW', 'Penrith', '2750', 1, now() + interval '30 days', 'auction', $1 from generate_series(1, 20) n
+            """, seller);
+        Assert.Equal("You have 20 listings you haven't finished. Finish or delete some first.",
+            await ErrorOf(await Post(client, new { op = "save", step = "category", form = Form("category") })));
+    }
+
+    [Fact]
+    public async Task TheSellerTermsAddressAndAccount()
+    {
+        var seller = await MemberAsync("terms@example.com");
+        var client = api.MemberClient(seller, "terms@example.com");
+        var id = await SaveAsync(client);
+        var acks = AllAcks;
+        var bank = new { name = "S Seller", bsb = "123 456", account = "1234 5678" };
+        var name = Letters("sal");
+
+        Assert.Equal("Tick each box to agree to it.", await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = ThreeAcks })));
+        Assert.Equal("Tick the box to accept the seller terms.", await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks })));
+        Assert.Equal("Add the street address where it is. Buyers get it only once you've confirmed their payment.",
+            await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true, address = "  12 Ab " })));
+        Assert.Equal("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.",
+            await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith" })));
+        Assert.Equal("Check the ABN.", await ErrorOf(await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank, business = true, gst = true, abn = "12 345 678 901",
+        })));
+        Assert.Equal("Choose your member name: it's shown on your listing instead of your real name.", await ErrorOf(await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank,
+        })));
+        var badName = await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank, memberName = "x" });
+        Assert.Equal(HttpStatusCode.BadRequest, badName.StatusCode);
+        Assert.Equal("A member name is 3 to 20 letters, numbers, dots, dashes or underscores, starting with a letter or number.", await ErrorOf(badName));
+        // a name the database refuses (taken) in the member name page's words
+        var other = await MemberAsync("taken@example.com");
+        var taken = Letters("tkn");
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, $2)", other, taken);
+        Assert.Equal("That member name is taken. Try another.", await ErrorOf(await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank, memberName = taken.ToUpperInvariant(),
+        })));
+
+        var ok = await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks.Append("extra"), agree = true, address = "  12 Mulgoa Road, Penrith ", addressNotes = "Gate code at the shed",
+            bank, business = true, gst = 1, abn = "51 824 753 556", memberName = name,
+        });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.True((bool)(await Json(ok))["ok"]!);
+        Assert.Equal("signed|market-2026-12-11|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
+            select concat_ws('|', status, version, signed_name, fees->>'listing_fee', disclosures->>'business', gst_registered, abn, owner_type, acknowledgements, ip is not null)
+            from seller_agreements where lot_id = $1
+            """, id));
+        Assert.Equal("yes|inc|12 Mulgoa Road, Penrith|Gate code at the shed", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', l.disclosures->>'business', l.gst_status, p.seller_address, p.pickup_notes) from lots l join lot_private p on p.lot_id = l.id where l.id = $1", id));
+        Assert.Equal("S Seller|123-456|12345678|", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', account_name, bsb, account_number, coalesce(payid, '')) from seller_bank where seller_id = $1", seller));
+        Assert.Equal(name, (string?)await api.Database.RunAsync("select name from member_names where user_id = $1", seller));
+
+        var draft = await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative)));
+        Assert.True((bool)draft["confirmed"]!);
+        Assert.Equal("12 Mulgoa Road, Penrith", (string?)draft["address"]);
+        Assert.Equal("Gate code at the shed", (string?)draft["addressNotes"]);
+
+        // confirming again replaces the agreement (the member name stays); a private seller, paid by PayID
+        await api.Database.RunAsync("update lots set pay_methods = '{payid}' where id = $1", id);
+        Assert.Equal("Add your PayID (an email address, mobile number or ABN).", await ErrorOf(await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank,
+        })));
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, new
+        {
+            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank = new { name = "S Seller", bsb = "123456", account = "12345678", payid = "sal@example.com" },
+        })).StatusCode);
+        Assert.Equal("superseded:1 signed:1", (string?)await api.Database.RunAsync(
+            "select string_agg(status || ':' || n, ' ' order by status desc) from (select status, count(*) n from seller_agreements where lot_id = $1 group by status) s", id));
+        Assert.Equal("no|private|individual|sal@example.com", (string?)await api.Database.RunAsync("""
+            select concat_ws('|', l.disclosures->>'business', l.gst_status, a.owner_type, b.payid)
+            from lots l join seller_agreements a on a.lot_id = l.id and a.status = 'signed' join seller_bank b on b.seller_id = l.seller_id where l.id = $1
+            """, id));
+
+        await api.Database.RunAsync("update lots set status = 'cancelled' where id = $1", id);
+        Assert.Equal("It's listed already.", await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true })));
+    }
+
+    [Fact]
+    public async Task PhotosAreStrippedStoredOrderedAndRemoved()
+    {
+        var media = new FakeMedia();
+        using var withMedia = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IMediaStore>(media)));
+        var seller = await MemberAsync("photos@example.com");
+        var client = withMedia.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(seller, "photos@example.com"));
+        var id = await SaveAsync(client, "category");
+        var lot = id.ToString(CultureInfo.InvariantCulture);
+
+        // the place it was taken never reaches storage
+        var first = await Json(await PhotoAsync(client, lot, JpegWithPlace));
+        Assert.True((bool)first["ok"]!);
+        var firstPhoto = first["photo"]!.AsObject();
+        Assert.Matches($"^{id}/[0-9a-f-]{{36}}\\.jpg$", (string)firstPhoto["path"]!);
+        Assert.Equal(0, (int)firstPhoto["sort"]!);
+        var stored = media.Stored[$"{ListingsEndpoints.PhotoFolder}/{firstPhoto["path"]}"];
+        Assert.Equal(JpegKept, stored.Bytes);
+        Assert.Equal("image/jpeg", stored.Type);
+        Assert.DoesNotContain("GPS", Encoding.Latin1.GetString(stored.Bytes), StringComparison.Ordinal);
+
+        var second = (await Json(await PhotoAsync(client, $" {lot} ", Png, "photo.png")))["photo"]!.AsObject();
+        Assert.EndsWith(".png", (string)second["path"]!, StringComparison.Ordinal);
+        Assert.Equal(1, (int)second["sort"]!);
+        Assert.Equal("image/png", media.Stored[$"{ListingsEndpoints.PhotoFolder}/{second["path"]}"].Type);
+
+        Assert.Equal("Photos must be JPEG, PNG or WebP.", await ErrorOf(await PhotoAsync(client, lot, Encoding.UTF8.GetBytes("%PDF-1.7 not a photo"))));
+        Assert.Equal("Choose a photo.", await ErrorOf(await PhotoAsync(client, lot, null)));
+        Assert.Equal("Choose a photo.", await ErrorOf(await PhotoAsync(client, "abc", JpegWithPlace)));
+        Assert.Equal("Choose a photo.", await ErrorOf(await client.PostAsJsonAsync(new Uri("/api/listings/photos", UriKind.Relative), new { lotId = id })));
+        // no lotId is Number(null): 0, a listing nobody has
+        Assert.Equal(HttpStatusCode.NotFound, (await PhotoAsync(client, null, JpegWithPlace)).StatusCode);
+        Assert.Equal("That photo is too big. Try a smaller one.", await ErrorOf(await PhotoAsync(client, lot, new byte[(8 * 1024 * 1024) + 1])));
+        media.Refuse = true;
+        Assert.Equal("We couldn't store that photo. Try again.", await ErrorOf(await PhotoAsync(client, lot, JpegWithPlace)));
+        media.Refuse = false;
+
+        var stranger = withMedia.CreateClient();
+        stranger.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(await MemberAsync("nosy@example.com"), "nosy@example.com"));
+        Assert.Equal(HttpStatusCode.NotFound, (await PhotoAsync(stranger, lot, JpegWithPlace)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(stranger, HttpMethod.Put, new { lotId = id, order = Array.Empty<string>() })).StatusCode);
+
+        // the seller's order (Postgres reads an id in capitals or braces as the same id)
+        var firstId = (string)firstPhoto["id"]!;
+        var secondId = (string)second["id"]!;
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Put, new { lotId = id, order = new[] { $"{{{secondId.ToUpperInvariant()}}}", "not-an-id", firstId } })).StatusCode);
+        var photos = (await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative))))["photos"]!.AsArray();
+        Assert.Equal(new[] { secondId, firstId }, photos.Select((p) => (string)p!["id"]!));
+        Assert.Equal(SortsAfterOrder, photos.Select((p) => (int)p!["sort"]!));
+
+        Assert.Equal("That photo has gone already.", await ErrorOf(await Send(client, HttpMethod.Delete, new { lotId = id, id = "nonsense" })));
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Delete, new { lotId = id, id = secondId.Replace("-", "", StringComparison.Ordinal) })).StatusCode);
+        Assert.Contains($"{ListingsEndpoints.PhotoFolder}/{second["path"]}", media.Removed);
+        Assert.Equal(1L, (long?)await api.Database.RunAsync("select count(*) from lot_photos where lot_id = $1", id));
+
+        // the database's limit, in its own words; the photo it refused isn't kept
+        await api.Database.RunAsync("insert into lot_photos (lot_id, path, sort) select $1, $1 || '/filler-' || n || '.jpg', n from generate_series(1, 9) n", id);
+        var refused = await PhotoAsync(client, lot, JpegWithPlace);
+        Assert.Equal("A listing can have 10 photos and videos in total. Remove one first.", await ErrorOf(refused));
+        Assert.Single(media.Stored);
+        Assert.Equal(2, media.Removed.Count);
+
+        // deleting the draft removes its photos
+        var deleted = await Post(client, new { op = "delete", id });
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        Assert.Equal("cancelled", (string?)await api.Database.RunAsync("select status from lots where id = $1", id));
+        Assert.Contains($"{ListingsEndpoints.PhotoFolder}/{id}/filler-9.jpg", media.Removed);
+        Assert.Empty(media.Stored);
+        Assert.Equal("Only a listing that isn't live yet can be deleted.", await ErrorOf(await Post(client, new { op = "delete", id })));
+    }
+
+    [Fact]
+    public async Task APaidDraftIsKept()
+    {
+        var seller = await MemberAsync("paid@example.com");
+        var client = api.MemberClient(seller, "paid@example.com");
+        var id = await SaveAsync(client, "category");
+        await api.Database.RunAsync("insert into listing_fees (lot_id, seller_id, amount, status) values ($1, $2, 49, 'paid')", id, seller);
+        Assert.Equal("It's paid for, so it can't be deleted. List it, or ask us about a refund.", await ErrorOf(await Post(client, new { op = "delete", id })));
+        Assert.Equal("draft", (string?)await api.Database.RunAsync("select status from lots where id = $1", id));
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(client, new { op = "delete", id = "nope" })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11", true)]
+    [InlineData("A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11", true)]
+    [InlineData("{a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11}", true)]
+    [InlineData("a0eebc999c0b4ef8bb6d6bb9bd380a11", true)]
+    [InlineData("a0ee-bc99-9c0b-4ef8-bb6d-6bb9-bd38-0a11", true)]
+    [InlineData(" a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11", false)]
+    [InlineData("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11 ", false)]
+    [InlineData("(a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11)", false)]
+    [InlineData("{a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11", false)]
+    [InlineData("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11}", false)]
+    [InlineData("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a1", false)]
+    [InlineData("a0eebc99--9c0b-4ef8-bb6d-6bb9bd380a11", false)]
+    [InlineData("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11-", false)]
+    [InlineData("", false)]
+    public async Task PhotoIdsAreReadAsPostgresReadsThem(string text, bool valid)
+    {
+        Assert.Equal(valid, ListingsEndpoints.PgUuid(text) is not null);
+        // and Postgres agrees, with the same id
+        var pg = await api.Database.RunAsync("select pg_input_is_valid($1, 'uuid')", text);
+        Assert.Equal(valid, (bool)pg!);
+        if (valid) Assert.Equal(ListingsEndpoints.PgUuid(text)!.Value.ToString(), (string?)await api.Database.RunAsync("select $1::uuid::text", text));
+    }
+
+    [Fact]
+    public async Task SupabaseStorageGetsWhatSupabaseJsSends()
+    {
+        using var ok = new Recorder(HttpStatusCode.OK);
+        var store = new SupabaseMedia(new HttpClient(ok), "https://project.example/", "service-key-for-tests",
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SupabaseMedia>.Instance);
+        Assert.True(await store.PutAsync("lot-photos", "12/a.jpg", JpegKept, "image/jpeg"));
+        var (method, uri, headers, body) = ok.Sent.Single();
+        Assert.Equal(HttpMethod.Post, method);
+        Assert.Equal("https://project.example/storage/v1/object/lot-photos/12/a.jpg", uri.ToString());
+        Assert.Equal("Bearer service-key-for-tests", headers["authorization"]);
+        Assert.Equal("service-key-for-tests", headers["apikey"]);
+        Assert.Equal("false", headers["x-upsert"]);
+        Assert.Equal("max-age=3600", headers["cache-control"]);
+        Assert.Equal("image/jpeg", headers["content-type"]);
+        Assert.Equal(JpegKept, body);
+
+        await store.DeleteAsync("lot-photos", ["12/a.jpg", "12/b.png"]);
+        var (delete, at, _, sent) = ok.Sent[1];
+        Assert.Equal(HttpMethod.Delete, delete);
+        Assert.Equal("https://project.example/storage/v1/object/lot-photos", at.ToString());
+        Assert.Equal("""{"prefixes":["12/a.jpg","12/b.png"]}""", Encoding.UTF8.GetString(sent));
+
+        using var refused = new Recorder(HttpStatusCode.BadRequest);
+        Assert.False(await new SupabaseMedia(new HttpClient(refused), "https://project.example", "k",
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SupabaseMedia>.Instance).PutAsync("lot-photos", "12/c.jpg", JpegKept, "image/jpeg"));
+    }
+}

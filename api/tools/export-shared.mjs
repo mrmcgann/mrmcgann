@@ -8,6 +8,9 @@ import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/
 import { DISCOVER_ORDER, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
+import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
+import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
+import { MARKET_TERMS_VERSION } from '../../src/content/marketplace.ts';
 import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
@@ -37,6 +40,13 @@ const out = {
   // the alerts a member chooses (src/lib/alerts.ts) and the watchlist reminders (src/lib/reminders.ts)
   alertKinds: [...ALERT_KINDS],
   remindHours: [...REMIND_HOURS],
+  // List an item (src/lib/listItem.ts; ListItem.cs): each category's words and fields, the blank form, the steps
+  listItem: {
+    categories: Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, { one: c.one, usage: c.usage, extras: c.extras, silhouette: c.silhouette, backdrop: c.backdrop,
+      kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k) }])),
+    blank: BLANK_LISTING, steps: LIST_STEPS.map(([k]) => k), states: LIST_STATES, payMethods: PAY_METHODS.map(([k]) => k), pickups: PICKUP.map(([k]) => k),
+    sellerAcks: MARKET_SELLER_ACKS.map(([k]) => k), termsVersion: MARKET_TERMS_VERSION,
+  },
   // the listing packages and extras (src/lib/listingPlans.ts; Plans.cs)
   plans: {
     packageKeys: PACKAGE_KEYS, extraKeys: EXTRA_KEYS, included: INCLUDED,

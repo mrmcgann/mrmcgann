@@ -1,0 +1,281 @@
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Tyrebiter.Api.Wording;
+
+/// <summary>
+/// List an item (migration 52; src/lib/listItem.ts): the seller's form, each step's checks, the lots row it becomes and
+/// back. The website's form, its server and the app all check a draft with the same rules, and so does this: exported
+/// cases (api/tools/export-words.mjs) hold every function to the website's answers, and the lists come from the website
+/// (Search/shared.json, "listItem").
+/// </summary>
+public static partial class ListItem
+{
+    private sealed record Category(string One, string Usage, string[] Extras, string Silhouette, string Backdrop, string[] Kinds, bool Road);
+
+    private sealed record Lists(Dictionary<string, Category> Categories, JsonObject Blank, string[] Steps, string[] States, string[] PayMethods, string[] Pickups,
+        string[] SellerAcks, string TermsVersion);
+
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly Lists Shared = Load();
+    private static readonly string[] MarketCategories = LoadMarket();
+    private static readonly string[] VehicleDetail = ["cars", "specialist-cars", "wrecked-cars", "trucks", "buses"];
+
+    private static Lists Load()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return (JsonNode.Parse(stream)!["listItem"] ?? throw new InvalidOperationException("shared.json has no listItem: run api/tools/export-shared.mjs"))
+            .Deserialize<Lists>(ReadOptions) ?? throw new InvalidOperationException("shared.json's listItem is empty");
+    }
+
+    private static string[] LoadMarket()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json")!;
+        return JsonNode.Parse(stream)!["appConfig"]!["marketCategories"]!.AsArray().Select((x) => (string)x!).ToArray();
+    }
+
+    public static IReadOnlyList<string> Steps => Shared.Steps;
+    public static IReadOnlyList<string> SellerAcks => Shared.SellerAcks;
+    public static string TermsVersion => Shared.TermsVersion;
+
+    /// <summary>The seller's form: what they sent over the blank one ({ ...BLANK_LISTING, ...form }).</summary>
+    public sealed class Form(JsonObject values)
+    {
+        public JsonObject Values { get; } = values;
+
+        public static Form From(JsonNode? sent)
+        {
+            var f = (JsonObject)Shared.Blank.DeepClone();
+            if (sent is JsonObject o)
+                foreach (var (k, v) in o) f[k] = v?.DeepClone();
+            return new(f);
+        }
+
+        /// <summary>A text field as the form holds it (anything else as JavaScript would write it; nothing is "").</summary>
+        public string S(string key) => Values[key] switch
+        {
+            null => "",
+            JsonValue v when v.GetValueKind() == JsonValueKind.String => v.GetValue<string>(),
+            var other => Js.String(other),
+        };
+
+        public JsonNode? this[string key] => Values[key];
+
+        public IReadOnlyList<string> PayMethods => Values["pay_methods"] is JsonArray a ? a.Select((x) => Js.String(x)).ToList() : [];
+    }
+
+    public static bool IsParts(string c) => c is "car-parts" or "car-stereos";
+
+    private static bool IsRoad(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.Road;
+
+    /// <summary>detailFields(): what the details step asks for, by category.</summary>
+    public static List<string> DetailFields(string category)
+    {
+        if (IsParts(category)) return ["condition", "make", "model"];
+        if (!Shared.Categories.TryGetValue(category, out var c)) return [];
+        var f = new List<string> { "make", "model", "variant", "year" };
+        if (c.Usage == "km") f.Add("odometer");
+        if (c.Usage == "hours" || c.Extras.Contains("hours")) f.Add("hours");
+        if (VehicleDetail.Contains(category)) f.AddRange(["transmission", "fuel"]);
+        if (c.Extras.Contains("cc")) f.Add("engine_cc");
+        if (c.Extras.Contains("lams")) f.Add("lams");
+        if (c.Extras.Contains("gvm")) f.Add("gvm_kg");
+        if (c.Extras.Contains("berths")) f.Add("berths");
+        if (c.Extras.Contains("length")) f.Add("length_m");
+        if (category != "aircraft") f.Add("colour");
+        if (IsRoad(category)) f.Add("registration");
+        return f;
+    }
+
+    /// <summary>num(): the number in the text (only its digits and dots), or null.</summary>
+    public static double? Num(string v)
+    {
+        var n = Js.StringToNumber(NotNumber().Replace(v, ""));
+        return Js.Trim(v).Length == 0 || !double.IsFinite(n) ? null : n;
+    }
+
+    public static double? Whole(string v) => Num(v) is { } n ? Js.Round(n) : null;
+
+    /// <summary>cleanShipping(): up to six options, each with a label and a price (0 is free).</summary>
+    public static JsonArray CleanShipping(JsonNode? list)
+    {
+        var out_ = new JsonArray();
+        if (list is not JsonArray a) return out_;
+        foreach (var o in a.Take(6))
+        {
+            var labelNode = (o as JsonObject)?["label"];
+            var label = Js.Trim(labelNode is null ? "" : Js.String(labelNode));
+            if (label.Length > 40) label = label[..40];
+            var costNode = (o as JsonObject)?["cost"];
+            var cost = Js.Round((Num(costNode is null ? "" : Js.String(costNode)) ?? -1) * 100) / 100;
+            if (label.Length >= 2 && cost >= 0 && cost <= 20000) out_.Add(new JsonObject { ["label"] = label, ["cost"] = Number(cost) });
+        }
+        return out_;
+    }
+
+    private static JsonValue Number(double d) => d == Math.Floor(d) && Math.Abs(d) < 1e15 ? JsonValue.Create((long)d) : JsonValue.Create(d);
+
+    private static JsonValue? Number(double? d) => d is { } v ? Number(v) : null;
+
+    /// <summary>stepProblem(): what's wrong with a step, or null.</summary>
+    public static string? StepProblem(string step, Form f)
+    {
+        var category = f.S("category");
+        Shared.Categories.TryGetValue(category, out var cat);
+        switch (step)
+        {
+            case "category":
+                if (category.Length == 0 || !MarketCategories.Contains(category)) return "Choose a category.";
+                var kind = f.S("kind");
+                if (kind.Length == 0 || cat is null || !cat.Kinds.Contains(kind)) return $"Choose what kind of {cat?.One ?? "item"} it is.";
+                return null;
+            case "details":
+            {
+                var title = Js.Trim(f.S("title"));
+                if (title.Length is < 5 or > 80) return "The title is 5 to 80 characters.";
+                if (Words.HasContactDetails(title) || Words.HasContactDetails(f.S("subtitle"))) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
+                if (f.S("subtitle").Length > 70) return "The subtitle is up to 70 characters.";
+                var description = f.S("description");
+                if (Js.Trim(description).Length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
+                if (description.Length > 6000) return "The description is up to 6,000 characters.";
+                if (Words.HasContactDetails(description)) return "Leave phone numbers, emails and websites out of the description: buyers ask through Tyrebiter.";
+                var fields = DetailFields(category);
+                if (fields.Contains("condition") && f.S("condition").Length == 0) return "Say whether it's new or used.";
+                if (!IsParts(category))
+                {
+                    if (fields.Contains("make") && Js.Trim(f.S("make")).Length < 2) return "Add the make.";
+                    var y = Whole(f.S("year"));
+                    if (fields.Contains("year") && (y is null || y < 1900 || y > DateTime.UtcNow.Year + 1)) return "Add the year it was built.";
+                    var odo = Whole(f.S("odometer"));
+                    if (Js.Trim(f.S("odometer")).Length > 0 && (odo is null || odo < 0 || odo > 3_000_000)) return "Check the odometer reading.";
+                    var hrs = Whole(f.S("hours"));
+                    if (Js.Trim(f.S("hours")).Length > 0 && (hrs is null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
+                    if (fields.Contains("registration") && f.S("registration").Length == 0) return "Say whether it's registered.";
+                    if (f.S("registration") == "registered" && f.S("rego_expiry").Length > 0 && !IsoDate().IsMatch(f.S("rego_expiry"))) return "Check the registration expiry date.";
+                }
+                if (Js.Trim(f.S("suburb")).Length < 2 || !Shared.States.Contains(f.S("state")) || !Postcode().IsMatch(f.S("postcode"))) return "Add the suburb, state and postcode where it is.";
+                return null;
+            }
+            case "price":
+            {
+                var start = Whole(f.S("start_price"));
+                var reserve = Whole(f.S("reserve"));
+                var buyNow = Whole(f.S("buy_now"));
+                if (start is null || start < 1) return "Set a starting price of at least $1.";
+                if (start > 5_000_000) return "Check the starting price.";
+                if (Js.Trim(f.S("reserve")).Length > 0 && (reserve is null || reserve < start)) return "The reserve can't be below the starting price.";
+                if (Js.Trim(f.S("buy_now")).Length > 0 && (buyNow is null || buyNow <= start)) return "The Buy Now price is more than the starting price.";
+                if (buyNow is not null && reserve is not null && buyNow < reserve) return "The Buy Now price can't be below your reserve.";
+                var days = Whole(f.S("run_days"));
+                var hour = Whole(f.S("end_hour"));
+                if (days is null || days < 2 || days > 30) return "It runs 2 to 30 days.";
+                if (hour is null || hour < 0 || hour > 23) return "Choose the hour it closes.";
+                return null;
+            }
+            case "delivery":
+            {
+                var ship = CleanShipping(f["shipping"]);
+                var sent = f["shipping"] switch
+                {
+                    JsonArray a => a.Count,
+                    JsonValue v when v.GetValueKind() == JsonValueKind.String => v.GetValue<string>().Length,
+                    var x when !Js.Truthy(x) => 0,
+                    _ => -1,
+                };
+                if (ship.Count != sent) return "Each shipping option needs a description (like \"Sydney metro\") and a price ($0 for free).";
+                if (f.S("pickup") == "none" && ship.Count == 0 && !Js.Truthy(f["ship_arrange"])) return "With no pick-ups, offer shipping: a price, or shipping you'll arrange with the buyer.";
+                if (f.PayMethods.Count == 0) return "Choose at least one way the buyer can pay you.";
+                if (f.PayMethods.Contains("other") && Js.Trim(f.S("pay_note")).Length < 3) return "Say what the other way to pay is.";
+                if (Words.HasContactDetails(f.S("pay_note"))) return "Leave phone numbers, emails and websites out of how to pay.";
+                return null;
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static string? OrNull(string s) => s.Length == 0 ? null : s;
+
+    /// <summary>listingRow(): the form as the lots row it becomes (the server adds the seller, status and method).</summary>
+    public static JsonObject ListingRow(Form f)
+    {
+        var category = f.S("category");
+        var parts = IsParts(category);
+        Shared.Categories.TryGetValue(category, out var c);
+        var reg = !parts && IsRoad(category) ? OrNull(f.S("registration")) : null;
+        var registered = reg == "registered";
+        var plate = Js.Trim(f.S("rego_plate")).ToUpperInvariant();
+        var payMethods = f.PayMethods;
+        var payNote = Js.Trim(f.S("pay_note"));
+        return new JsonObject
+        {
+            ["category"] = f["category"]?.DeepClone(), ["kind"] = Js.Truthy(f["kind"]) ? f["kind"]!.DeepClone() : null,
+            ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
+            ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
+            ["condition"] = parts && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : null,
+            ["make"] = OrNull(Js.Trim(f.S("make"))), ["model"] = OrNull(Js.Trim(f.S("model"))), ["variant"] = parts ? null : OrNull(Js.Trim(f.S("variant"))),
+            ["year"] = parts ? null : Number(Whole(f.S("year"))), ["odometer"] = parts ? null : Number(Whole(f.S("odometer"))), ["hours"] = parts ? null : Number(Whole(f.S("hours"))),
+            ["transmission"] = Js.Truthy(f["transmission"]) ? f["transmission"]!.DeepClone() : null, ["fuel"] = Js.Truthy(f["fuel"]) ? f["fuel"]!.DeepClone() : null,
+            ["colour"] = OrNull(Js.Trim(f.S("colour"))),
+            ["engine_cc"] = Number(Whole(f.S("engine_cc"))), ["gvm_kg"] = Number(Whole(f.S("gvm_kg"))), ["berths"] = Number(Whole(f.S("berths"))), ["length_m"] = Number(Num(f.S("length_m"))),
+            ["lams"] = Js.Truthy(f["lams"]) ? f.S("lams") == "yes" : null,
+            ["registration"] = reg, ["rego_plate"] = registered ? OrNull(plate.Length > 10 ? plate[..10] : plate) : null,
+            ["rego_state"] = registered ? f["state"]?.DeepClone() : null,
+            ["rego_expiry"] = registered && IsoDate().IsMatch(f.S("rego_expiry")) ? f.S("rego_expiry") : null,
+            ["suburb"] = Js.Trim(f.S("suburb")), ["state"] = f["state"]?.DeepClone(), ["postcode"] = Js.Trim(f.S("postcode")),
+            ["start_price"] = Number(Whole(f.S("start_price")) ?? 1), ["buy_now_price"] = Number(Whole(f.S("buy_now"))),
+            ["run_days"] = Number(Whole(f.S("run_days"))), ["end_hour"] = Number(Whole(f.S("end_hour"))),
+            ["pickup"] = f["pickup"]?.DeepClone(), ["shipping"] = CleanShipping(f["shipping"]), ["ship_arrange"] = Js.Truthy(f["ship_arrange"]),
+            ["pay_methods"] = payMethods.Count > 0 ? f["pay_methods"]!.DeepClone() : new JsonArray("bank"),
+            ["pay_note"] = payMethods.Contains("other") ? OrNull(payNote.Length > 200 ? payNote[..200] : payNote) : null,
+        };
+    }
+
+    /// <summary>formFromRow(): a lots row (and its reserve) back into the form, for editing a draft.</summary>
+    public static JsonObject FormFromRow(JsonObject l, double? reserve = null)
+    {
+        string S(string key) => l[key] is null ? "" : Js.String(l[key]);
+        var f = (JsonObject)Shared.Blank.DeepClone();
+        foreach (var (key, from) in new[] { ("category", "category"), ("kind", "kind"), ("title", "title"), ("subtitle", "subtitle"), ("description", "take"),
+            ("condition", "condition"), ("make", "make"), ("model", "model"), ("variant", "variant"), ("year", "year"), ("odometer", "odometer"), ("hours", "hours"),
+            ("transmission", "transmission"), ("fuel", "fuel"), ("colour", "colour"), ("engine_cc", "engine_cc"), ("gvm_kg", "gvm_kg"), ("berths", "berths"),
+            ("length_m", "length_m"), ("registration", "registration"), ("rego_plate", "rego_plate"), ("suburb", "suburb"), ("state", "state"),
+            ("postcode", "postcode"), ("start_price", "start_price"), ("buy_now", "buy_now_price"), ("pay_note", "pay_note") })
+            f[key] = S(from);
+        f["lams"] = l["lams"] is null ? "" : Js.Truthy(l["lams"]) ? "yes" : "no";
+        var expiry = S("rego_expiry");
+        f["rego_expiry"] = expiry.Length > 10 ? expiry[..10] : expiry;
+        f["reserve"] = reserve is { } r ? Js.NumberToString(r) : "";
+        f["run_days"] = S("run_days") is { Length: > 0 } d ? d : (string)Shared.Blank["run_days"]!;
+        f["end_hour"] = S("end_hour") is { Length: > 0 } h ? h : (string)Shared.Blank["end_hour"]!;
+        f["pickup"] = S("pickup") is { Length: > 0 } p ? p : "allowed";
+        f["shipping"] = CleanShipping(l["shipping"]);
+        f["ship_arrange"] = Js.Truthy(l["ship_arrange"]);
+        f["pay_methods"] = l["pay_methods"] is JsonArray { Count: > 0 } pm ? pm.DeepClone() : new JsonArray("bank");
+        return f;
+    }
+
+    /// <summary>cleanAbn(): the ABN without its spaces and dashes.</summary>
+    public static string CleanAbn(string v) => AbnMarks().Replace(v, "");
+
+    private static readonly int[] AbnWeights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+
+    /// <summary>isAbn(): 11 digits, not starting with 0, with the ATO's check digits.</summary>
+    public static bool IsAbn(string v)
+    {
+        var d = CleanAbn(v);
+        if (!ElevenDigits().IsMatch(d) || d[0] == '0') return false;
+        var sum = 0;
+        for (var i = 0; i < 11; i++) sum += (d[i] - '0' - (i == 0 ? 1 : 0)) * AbnWeights[i];
+        return sum % 89 == 0;
+    }
+
+    [GeneratedRegex("[^0-9.]")] private static partial Regex NotNumber();
+    [GeneratedRegex("^[0-9]{4}-[0-9]{2}-[0-9]{2}\\z")] private static partial Regex IsoDate();
+    [GeneratedRegex("^[0-9]{4}\\z")] private static partial Regex Postcode();
+    [GeneratedRegex("[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff-]")] private static partial Regex AbnMarks();
+    [GeneratedRegex("^[0-9]{11}\\z")] private static partial Regex ElevenDigits();
+}

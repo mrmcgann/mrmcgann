@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using Google.Cloud.Storage.V1;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
@@ -39,6 +40,24 @@ builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds
 // card payments through Stripe (its checkout page and card sheet); without a key they're off
 var stripeKey = config["Stripe:SecretKey"];
 builder.Services.AddSingleton<IPayments>(string.IsNullOrEmpty(stripeKey) ? new NoPayments() : new StripePayments(new Stripe.StripeClient(stripeKey)));
+// listing photos: Cloud Storage in production (the media bucket), or the Next.js site's Supabase Storage meanwhile
+var mediaBucket = config["Media:Bucket"];
+var supabaseUrl = config["Supabase:Url"];
+var supabaseKey = config["Supabase:ServiceKey"];
+if (!string.IsNullOrEmpty(mediaBucket))
+{
+    builder.Services.AddSingleton<IMediaStore>((sp) => new CloudStorageMedia(StorageClient.Create(), mediaBucket, sp.GetRequiredService<ILogger<CloudStorageMedia>>()));
+}
+else if (!string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey))
+{
+    builder.Services.AddHttpClient("media", (c) => c.Timeout = TimeSpan.FromSeconds(60));
+    builder.Services.AddSingleton<IMediaStore>((sp) => new SupabaseMedia(sp.GetRequiredService<IHttpClientFactory>().CreateClient("media"), supabaseUrl, supabaseKey,
+        sp.GetRequiredService<ILogger<SupabaseMedia>>()));
+}
+else
+{
+    builder.Services.AddSingleton<IMediaStore, NoMedia>();
+}
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
@@ -97,6 +116,7 @@ app.MapMemberEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
 app.MapSellingEndpoints();
+app.MapListingsEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

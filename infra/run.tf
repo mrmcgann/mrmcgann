@@ -76,6 +76,11 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Site__VideoBase"
         value = "https://${var.domain}/media"
       }
+      # where the API keeps listing photos (lot-photos/…), served by Fastly at /media
+      env {
+        name  = "Media__Bucket"
+        value = google_storage_bucket.media.name
+      }
       env {
         name = "ConnectionStrings__Database"
         value_source {
