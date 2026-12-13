@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>JavaScript's conversions, for values from a JSON body.</summary>
-public static class Js
+public static partial class Js
 {
     // String.prototype.trim(): JavaScript's white space and line terminators (not .NET's, which differ at the edges)
     private static readonly char[] Space = ['\t', '\n', '\v', '\f', '\r', ' ', '\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004',
@@ -110,4 +110,41 @@ public static class Js
 
     /// <summary>Math.round(x): halves go up (towards +∞), as JavaScript rounds.</summary>
     public static double Round(double d) => double.IsFinite(d) ? Math.Floor(d + 0.5) : d;
+
+    /// <summary>
+    /// new Date(s).getTime(): the ECMAScript date forms exactly as V8 reads them (a date alone is UTC, a time with no zone
+    /// is the server's own, which is UTC; months 1 to 12, days up to 31, an overflowing day running into the next month);
+    /// anything else as .NET reads it leniently (JavaScript's own fallback is the engine's). NaN when it isn't a date.
+    /// </summary>
+    public static double DateMs(string s)
+    {
+        var m = IsoDate().Match(s);
+        if (!m.Success)
+            return DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces, out var parsed)
+                ? parsed.ToUnixTimeMilliseconds() : double.NaN;
+        var g = m.Groups;
+        if (g["y"].Value == "-000000") return double.NaN;
+        long y = long.Parse(g["y"].Value, CultureInfo.InvariantCulture);
+        int Num(string name, int none) => g[name].Success ? int.Parse(g[name].Value, CultureInfo.InvariantCulture) : none;
+        int mo = Num("mo", 1), d = Num("d", 1), h = Num("h", 0), mi = Num("mi", 0), sec = Num("s", 0);
+        var ms = g["f"].Success ? int.Parse((g["f"].Value + "00")[..3], CultureInfo.InvariantCulture) : 0;
+        if (mo is < 1 or > 12 || d is < 1 or > 31 || h > 24 || mi > 59 || sec > 59 || (h == 24 && (mi > 0 || sec > 0 || ms > 0))) return double.NaN;
+        var offset = 0;
+        if (g["z"].Success && g["z"].Value != "Z")
+        {
+            var z = g["z"].Value;
+            offset = (z[0] == '-' ? -1 : 1) * ((int.Parse(z[1..3], CultureInfo.InvariantCulture) * 60) + int.Parse(z[4..6], CultureInfo.InvariantCulture));
+        }
+        // days from 1 January 1970 (proleptic Gregorian, the day running on into the next month as JavaScript's does)
+        var yy = y - (mo <= 2 ? 1 : 0);
+        var era = (yy >= 0 ? yy : yy - 399) / 400;
+        var yoe = yy - (era * 400);
+        var doy = ((153 * (mo + (mo > 2 ? -3 : 9))) + 2) / 5;
+        var days = (era * 146097) + (yoe * 365) + (yoe / 4) - (yoe / 100) + doy - 719468 + (d - 1);
+        var t = (days * 86_400_000.0) + (h * 3_600_000.0) + (mi * 60_000.0) + (sec * 1000.0) + ms - (offset * 60_000.0);
+        return Math.Abs(t) > 8.64e15 ? double.NaN : t;
+    }
+
+    [GeneratedRegex(@"^(?<y>[+-][0-9]{6}|[0-9]{4})(?:-(?<mo>[0-9]{2})(?:-(?<d>[0-9]{2}))?)?(?:T(?<h>[0-9]{2}):(?<mi>[0-9]{2})(?::(?<s>[0-9]{2})(?:\.(?<f>[0-9]+))?)?(?<z>Z|[+-][0-9]{2}:[0-9]{2})?)?\z")]
+    private static partial Regex IsoDate();
 }

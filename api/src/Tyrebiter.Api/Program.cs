@@ -38,9 +38,12 @@ builder.Services.AddSingleton<ListingFees>();
 builder.Services.AddSingleton<HealthMarks>();
 builder.Services.AddSingleton<StoreBilling>();
 builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
+// a secret that's set: "none" is how a service not used yet is left in Secret Manager (infra/README.md, step 4)
+static string Set(string? value) => value is { Length: > 0 } && value != "none" ? value : "";
+
 // card payments through Stripe (its checkout page and card sheet); without a key they're off
-var stripeKey = config["Stripe:SecretKey"];
-builder.Services.AddSingleton<IPayments>(string.IsNullOrEmpty(stripeKey) ? new NoPayments() : new StripePayments(new Stripe.StripeClient(stripeKey)));
+var stripeKey = Set(config["Stripe:SecretKey"]);
+builder.Services.AddSingleton<IPayments>(stripeKey.Length == 0 ? new NoPayments() : new StripePayments(new Stripe.StripeClient(stripeKey)));
 // listing photos: Cloud Storage in production (the media bucket), or the Next.js site's Supabase Storage meanwhile
 var mediaBucket = config["Media:Bucket"];
 var supabaseUrl = config["Supabase:Url"];
@@ -59,6 +62,24 @@ else
 {
     builder.Services.AddSingleton<IMediaStore, NoMedia>();
 }
+// email (Resend) and the mobile check (Twilio Verify); without them, email goes to the log and test mode takes 123456
+var messages = new MessageOptions
+{
+    ResendApiKey = Set(config["Resend:ApiKey"]), EmailFrom = config["Email:From"] is { Length: > 0 } from ? from : "Tyrebiter <hello@tyrebiter.com.au>",
+    TwilioAccountSid = Set(config["Twilio:AccountSid"]), TwilioAuthToken = Set(config["Twilio:AuthToken"]), TwilioVerifySid = Set(config["Twilio:VerifySid"]),
+};
+builder.Services.AddSingleton(messages);
+builder.Services.AddHttpClient("messages", (c) => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddSingleton<IEmail>((sp) => messages.ResendApiKey.Length > 0
+    ? new ResendEmail(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages, sp.GetRequiredService<ILogger<ResendEmail>>())
+    : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>()));
+builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
+    ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
+    : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode));
+// removing a member's sign-in when they delete their account: Supabase Auth's admin API while sign-in is there
+builder.Services.AddSingleton<IAuthAdmin>((sp) => !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
+    ? new SupabaseAuthAdmin(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), supabaseUrl, supabaseKey)
+    : new NoAuthAdmin());
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
@@ -119,6 +140,7 @@ app.MapBalanceEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapStoreEndpoints();
+app.MapAccountEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

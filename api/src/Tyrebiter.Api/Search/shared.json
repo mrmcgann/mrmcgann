@@ -534,6 +534,18 @@
       20000
     ]
   },
+  "profile": {
+    "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "NT",
+      "ACT"
+    ]
+  },
   "stores": {
     "states": [
       "QLD",

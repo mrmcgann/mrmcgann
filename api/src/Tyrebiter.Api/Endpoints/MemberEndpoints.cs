@@ -56,12 +56,14 @@ public static partial class MemberEndpoints
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        var version = await db.ScalarAsync(Caller.Service, """
-            with v as (select coalesce(nullif((select value->>'buyer_version' from settings where key = 'terms'), ''), 'unversioned') as version)
-            update profiles set terms_version = v.version, terms_accepted_at = now() from v where id = $1 returning v.version
-            """, [who.UserId]);
-        return Results.Json(new { ok = true, version = version ?? "unversioned" });
+        return Results.Json(new { ok = true, version = await AcceptTermsAsync(db, who.UserId!.Value) });
     }
+
+    /// <summary>acceptCurrentTerms(): the member's acceptance of the current version (terms.buyer_version), now.</summary>
+    internal static async Task<string> AcceptTermsAsync(Db db, Guid userId) => await db.ScalarAsync(Caller.Service, """
+        with v as (select coalesce(nullif((select value->>'buyer_version' from settings where key = 'terms'), ''), 'unversioned') as version)
+        update profiles set terms_version = v.version, terms_accepted_at = now() from v where id = $1 returning v.version
+        """, [userId]) ?? "unversioned";
 
     /// <summary>
     /// Save a search (up to 50). It's named from its filters ("Toyota HiLux · Under $30,000", describe()), and alerts

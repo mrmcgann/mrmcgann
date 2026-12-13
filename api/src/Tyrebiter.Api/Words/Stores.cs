@@ -139,5 +139,5 @@ public static partial class Stores
     [GeneratedRegex("(tyrebiter|admin|staff|support|official|help)")] private static partial Regex KeptSlug();
     [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")] private static partial Regex Colour();
     [GeneratedRegex(@"^[0-9 +()]{8,20}\z")] private static partial Regex Phone();
-    [GeneratedRegex(@"^https://[^\t\n\v\f\r    -     　﻿]{4,200}\z")] private static partial Regex Website();
+    [GeneratedRegex("^https://[^" + Words.JsSpace + "]{4,200}\\z")] private static partial Regex Website();
 }

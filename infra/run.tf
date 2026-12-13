@@ -123,6 +123,37 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Stripe__PublishableKey"
         value = var.stripe_publishable_key
       }
+      # the mobile check (Twilio Verify) and emails sent straight away (Resend)
+      env {
+        name  = "Twilio__AccountSid"
+        value = var.twilio_account_sid
+      }
+      env {
+        name  = "Twilio__VerifySid"
+        value = var.twilio_verify_sid
+      }
+      env {
+        name = "Twilio__AuthToken"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["twilio-auth-token"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "Resend__ApiKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["resend-api-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "Email__From"
+        value = var.email_from
+      }
       # the links in emails that work without signing in (manage alerts)
       env {
         name = "Links__Secret"

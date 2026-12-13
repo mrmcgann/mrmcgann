@@ -79,6 +79,9 @@ public interface IPayments
     /// Stripe, their id in the metadata, and where Stripe sends them back.
     /// </summary>
     Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl);
+
+    /// <summary>Removes a customer and their saved card (Stripe keeps payment records for the law); a refusal is ignored.</summary>
+    Task DeleteCustomerAsync(string customerId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -258,6 +261,18 @@ public sealed class StripePayments(StripeClient client) : IPayments
         }
     }
 
+    public async Task DeleteCustomerAsync(string customerId)
+    {
+        try
+        {
+            await new CustomerService(client).DeleteAsync(customerId);
+        }
+        catch (StripeException)
+        {
+            // gone already, or Stripe refused: the account is deleted either way
+        }
+    }
+
     public async Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl)
     {
         var s = await new Stripe.Identity.VerificationSessionService(client).CreateAsync(new Stripe.Identity.VerificationSessionCreateOptions
@@ -288,4 +303,5 @@ public sealed class NoPayments : IPayments
     public Task<JsonObject?> InvoiceJsonAsync(string invoiceId) => Task.FromResult<JsonObject?>(null);
     public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId) => Task.FromResult<JsonObject?>(null);
     public Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl) => throw new InvalidOperationException("ID checks aren't set up.");
+    public Task DeleteCustomerAsync(string customerId) => Task.CompletedTask;
 }

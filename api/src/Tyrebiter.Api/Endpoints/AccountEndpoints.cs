@@ -1,0 +1,290 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Joining and the member's own account (src/app/api/profile, verify, account and unsubscribe): their details, the
+/// Terms (and the creator whose link they joined by), the mobile check, a business's name and ABN, asking to close the
+/// account, deleting it (the app stores require it), and one-click unsubscribing from optional emails.
+/// </summary>
+public static partial class AccountEndpoints
+{
+    private static readonly string[] States = LoadStates();
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop"];
+
+    private static string[] LoadStates()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return JsonNode.Parse(stream)!["profile"]!["states"]!.AsArray().Select((x) => (string)x!).ToArray();
+    }
+
+    public static void MapAccountEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/api/profile", Profile).RequireRateLimiting("member");
+        app.MapPost("/api/verify/send", SendCode).RequireRateLimiting("member");
+        app.MapPost("/api/verify/check", CheckCode).RequireRateLimiting("member");
+        app.MapPost("/api/account/business", Business).RequireRateLimiting("member");
+        app.MapPost("/api/account/close", Close).RequireRateLimiting("member");
+        app.MapGet("/api/account/delete", DeletionBlockers);
+        app.MapPost("/api/account/delete", Delete).RequireRateLimiting("member");
+        app.MapPost("/api/unsubscribe", Unsubscribe);
+    }
+
+    private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Account");
+
+    /// <summary>String(x || ""): nothing, or anything falsy, is "".</summary>
+    private static string Or(JsonNode? v) => Js.Truthy(v) ? Js.String(v) : "";
+
+    /// <summary>The member's profile as the website's getSession() has it (me()), or null.</summary>
+    private static async Task<JsonObject?> ProfileAsync(Db db, Caller who) => JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null") as JsonObject;
+
+    /// <summary>
+    /// POST { terms: true }: the member accepts the current Terms, and is counted for the creator whose link they used
+    /// first or whose code they typed (creator agreement 6.2). POST the details: name, date of birth, mobile, address and
+    /// why they're here; each problem comes back against its field.
+    /// </summary>
+    internal static async Task<IResult> Profile(HttpContext ctx, Db db, Limits limits, SignedLinks links, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"profile:{who.UserId}", 40, 3600)) return Members.Fail("Too many changes. Try again in an hour.", 429);
+        if (b.Truthy("terms"))
+        {
+            await MemberEndpoints.AcceptTermsAsync(db, who.UserId!.Value);
+            await ClaimReferralAsync(ctx, db, links, env, who.UserId!.Value);
+            return Results.Json(new { ok = true });
+        }
+        var v = new JsonObject
+        {
+            ["first_name"] = Js.Trim(Or(b["first_name"])), ["last_name"] = Js.Trim(Or(b["last_name"])), ["dob"] = Or(b["dob"]),
+            ["mobile"] = NoSpaces().Replace(Or(b["mobile"]), ""), ["street"] = Js.Trim(Or(b["street"])), ["suburb"] = Js.Trim(Or(b["suburb"])),
+            ["state"] = Or(b["state"]), ["postcode"] = Js.Trim(Or(b["postcode"])), ["intent"] = b.Text("intent") is "buy" or "sell" or "both" ? b.Text("intent") : "buy",
+        };
+        string S(string k) => (string)v[k]!;
+        var err = new JsonObject();
+        if (S("first_name").Length == 0) err["first_name"] = "Enter your first name.";
+        if (S("last_name").Length == 0) err["last_name"] = "Enter your last name.";
+        var age = S("dob").Length > 0 ? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Js.DateMs(S("dob"))) / 31557600000 : 0;
+        if (S("dob").Length == 0) err["dob"] = "Enter your date of birth.";
+        else if (age < 18) err["dob"] = "You must be 18 or over to join.";
+        if (!Mobile().IsMatch(S("mobile"))) err["mobile"] = "Enter an Australian mobile, like 0412 345 678.";
+        if (S("street").Length == 0) err["street"] = "Enter your street address.";
+        if (S("suburb").Length == 0) err["suburb"] = "Enter your suburb.";
+        if (!States.Contains(S("state"))) err["state"] = "Choose your state.";
+        if (!Postcode().IsMatch(S("postcode"))) err["postcode"] = "4 digits.";
+        if (err.Count > 0) return Edge.Json(new JsonObject { ["errors"] = err }.ToJsonString(), 400);
+        v["details_done"] = true;
+        var cols = string.Join(", ", v.Select((kv) => kv.Key));
+        try
+        {
+            await db.ScalarAsync(who, $"update profiles set ({cols}) = (select {cols} from jsonb_populate_record(null::profiles, $1)) where id = auth.uid()", [Db.Json(v.ToJsonString())]);
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("We couldn't save your details. Please try again.");
+        }
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>
+    /// claimAndClear(): as someone joins, count them for the creator whose link they used first (the signed st_ref
+    /// cookie) or whose code they typed on the sign-up form. Never fails the joining; the cookie goes once it's done its job.
+    /// </summary>
+    private static async Task ClaimReferralAsync(HttpContext ctx, Db db, SignedLinks links, IHostEnvironment env, Guid userId)
+    {
+        var cookie = ctx.Request.Cookies[SignedLinks.CreatorCookie];
+        string result;
+        try
+        {
+            var r = links.CreatorRef(cookie);
+            var said = await db.ScalarAsync(Caller.Service, "select creator_claim($1, $2::text, $3::timestamptz)", [userId, r?.Code, r?.At]);
+            result = string.IsNullOrEmpty(said) ? "none" : said;
+        }
+        catch (NpgsqlException e)
+        {
+            Log(ctx).LogError(e, "Creator referral not recorded");
+            result = "error";
+        }
+        if (!string.IsNullOrEmpty(cookie) && result != "error")
+            ctx.Response.Cookies.Append(SignedLinks.CreatorCookie, "", new CookieOptions
+            {
+                HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = env.IsProduction(), Path = "/", MaxAge = TimeSpan.Zero, Expires = DateTimeOffset.UnixEpoch,
+            });
+    }
+
+    /// <summary>POST: a code by SMS to the member's mobile. SMS pumping protection: limits per person, per number and per network.</summary>
+    internal static async Task<IResult> SendCode(HttpContext ctx, Db db, Limits limits, IMobileCheck check)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who || await ProfileAsync(db, who) is not { } profile) return Members.SignInFirst();
+        if (!Js.Truthy(profile["mobile"])) return Members.Fail("Add your mobile number first.");
+        var mobile = Js.String(profile["mobile"]);
+        var digits = NotDigit().Replace(mobile, "");
+        var ok = await limits.AllowAsync($"sms:user:{who.UserId}", 5, 3600) && await limits.AllowAsync($"sms:to:{digits}", 5, 3600)
+            && await limits.AllowAsync($"sms:ip:{Limits.ClientIp(ctx)}", 20, 3600);
+        if (!ok) return Members.Fail("Too many codes requested. Please wait an hour, or call us.", 429);
+        try
+        {
+            return Results.Json(new { ok = true, test = await check.StartAsync(mobile) });
+        }
+        catch (MobileCheckException e)
+        {
+            return Members.Fail(e.Message);
+        }
+    }
+
+    /// <summary>POST { code }: the six digits from the SMS. Guessing is limited (and Twilio cancels a code after 5 wrong tries).</summary>
+    internal static async Task<IResult> CheckCode(HttpContext ctx, Db db, Limits limits, IMobileCheck check)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who || await ProfileAsync(db, who) is not { } profile || !Js.Truthy(profile["mobile"])) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"verify-check:{who.UserId}", 10, 3600)) return Members.Fail("Too many tries. Wait an hour, or call us.", 429);
+        var code = NotDigit().Replace(Or(b["code"]), "");
+        if (code.Length != 6) return Members.Fail("Enter all 6 digits.");
+        if (!await check.CheckAsync(Js.String(profile["mobile"]), code)) return Members.Fail("That code doesn't match. Check the SMS or send a new code.");
+        await db.ScalarAsync(Caller.Service, "update profiles set mobile_verified = true where id = $1", [who.UserId]);
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>POST { company, abn }: a business's name and ABN (checked with the ATO's check digits), or neither.</summary>
+    internal static async Task<IResult> Business(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var company = Js.Trim(Or(b["company"]));
+        if (company.Length > 120) company = company[..120];
+        // cleanAbn(b.abn): String(v ?? "") of whatever was sent, its spaces and dashes removed
+        var abn = ListItem.CleanAbn(b["abn"] is null ? "" : Js.String(b["abn"]));
+        if (abn.Length > 0 && !ListItem.IsAbn(abn)) return Members.Fail("That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.");
+        try
+        {
+            await db.ScalarAsync(who, "update profiles set company_name = $2, abn = $3 where id = $1", [who.UserId, company.Length > 0 ? company : null, abn.Length > 0 ? abn : null]);
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("Couldn't save.");
+        }
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>POST: closing an account is handled by the team (open sales, payouts and legal record keeping first).</summary>
+    internal static async Task<IResult> Close(HttpContext ctx, Db db, IEmail email, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('first_name', first_name, 'last_name', last_name, 'email', email)::text from profiles where id = $1",
+            [who.UserId]) ?? "null");
+        var name = Js.Trim($"{Or(p?["first_name"])} {Or(p?["last_name"])}");
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "insert into contact_messages (user_id, name, email, topic, message) values ($1, $2, $3, 'Close account', $4)",
+                [who.UserId, name.Length > 0 ? name : "Member", Js.Truthy(p?["email"]) ? Js.String(p!["email"]) : who.Email, $"Please close account {who.UserId}."]);
+        }
+        catch (PostgresException e)
+        {
+            Log(ctx).LogWarning(e, "Close request not recorded");
+        }
+        // `${p?.email}`: the email, "null" when there's none, "undefined" without a profile
+        var said = p is null ? "undefined" : p["email"] is { } e1 ? Js.String(e1) : "null";
+        await email.SendAsync(site.Value.SupportEmail, "Account closure request", $"{said} ({who.UserId}) asked to close their account. Check for open invoices, payouts and claims first.");
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>GET: what would stop deletion right now (shown before the member confirms).</summary>
+    internal static async Task<IResult> DeletionBlockers(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var list = await db.ScalarAsync(Caller.Service, "select coalesce(to_jsonb(account_deletion_blockers($1)), '[]'::jsonb)::text", [who.UserId]);
+        return Edge.Json($"{{\"blockers\":{list ?? "[]"}}}");
+    }
+
+    /// <summary>
+    /// POST { confirm: "DELETE" }: the member deletes their own account (website and apps; the App Store and Google Play
+    /// require it). Anything still in progress has to finish first, and the answer says what. The saved card goes from
+    /// Stripe, the sign-in is removed, and the member and our team get an email.
+    /// </summary>
+    internal static async Task<IResult> Delete(HttpContext ctx, Db db, IPayments payments, IAuthAdmin auth, IEmail email, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (b.Text("confirm") != "DELETE") return Members.Fail("Type DELETE to confirm.");
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var before = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('email', email, 'stripe_customer_id', stripe_customer_id)::text from profiles where id = $1",
+            [who.UserId]) ?? "null");
+        JsonNode? r;
+        try
+        {
+            r = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select delete_account($1)::text", [who.UserId]) ?? "null");
+        }
+        catch (PostgresException)
+        {
+            return Members.Fail("We couldn't delete your account. Please try again or call us.");
+        }
+        if (!Js.Truthy(r?["ok"])) return Edge.Json(new JsonObject { ["ok"] = false, ["blockers"] = r?["blockers"]?.DeepClone() ?? new JsonArray() }.ToJsonString(), 409);
+        // the saved card (Stripe keeps payment records for the law), then the sign-in itself (soft: sale records stay linked)
+        if (payments.Ready && Js.Truthy(before?["stripe_customer_id"])) await payments.DeleteCustomerAsync(Js.String(before!["stripe_customer_id"]));
+        var authError = await auth.DeleteUserAsync(who.UserId!.Value);
+        var s = site.Value;
+        await email.SendAsync(s.SupportEmail, "Account deleted",
+            $"Member {who.UserId} deleted their account{(authError is null ? "" : $" (sign-in removal failed: {authError}; remove it in Supabase Auth)")}.");
+        if (Js.Truthy(before?["email"]))
+            await email.SendAsync(Js.String(before!["email"]), "Your Tyrebiter account has been deleted",
+                $"Your Tyrebiter account and personal details have been deleted. We keep records of any purchases or sales only for as long as tax law requires.\n\nIf you didn't ask for this, call us on {s.Phone}.\n\n{s.LegalName} · ABN {s.Abn}");
+        return Results.Json(new { ok = true });
+    }
+
+    /// <summary>
+    /// POST ?t= (or the form's t): one-click unsubscribe (RFC 8058) from optional emails (marketing, saved searches,
+    /// watchlist reminders, favourite sellers, price drops); push on the app is the app's own setting, left as it was.
+    /// </summary>
+    internal static async Task<IResult> Unsubscribe(HttpContext ctx, Db db, SignedLinks links, IOptions<SiteOptions> site)
+    {
+        ctx.Response.Headers.CacheControl = "no-store";
+        IFormCollection? form = null;
+        if (ctx.Request.HasFormContentType)
+        {
+            try
+            {
+                form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
+            {
+                form = null;
+            }
+        }
+        var token = ctx.Request.Query["t"].FirstOrDefault() is { Length: > 0 } q ? q : form?["t"].FirstOrDefault() ?? "";
+        if (links.UserFromToken(token) is not { } userId) return Results.Text("Invalid link", "text/plain; charset=utf-8", statusCode: 400);
+        var n = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select notify::text from profiles where id = $1", [userId]) ?? "null") as JsonObject ?? [];
+        foreach (var k in Optional)
+        {
+            var was = (n[k] as JsonObject)?["push"];
+            var next = new JsonObject();
+            if (was is JsonValue pv && pv.GetValueKind() is JsonValueKind.True or JsonValueKind.False) next["push"] = pv.DeepClone();
+            next["sms"] = false;
+            next["email"] = false;
+            n[k] = next;
+        }
+        await db.ScalarAsync(Caller.Service, "update profiles set notify = $2 where id = $1", [userId, Db.Json(n.ToJsonString())]);
+        // mail apps' one-click unsubscribe expects a plain 200; people pressing the button get a page
+        if (form is not null && form["List-Unsubscribe"].FirstOrDefault() is { Length: > 0 }) return Results.Text("Unsubscribed", "text/plain; charset=utf-8");
+        ctx.Response.Headers.Location = $"{site.Value.SiteUrl}/u/{Uri.EscapeDataString(token)}?done=1";
+        return Results.StatusCode(StatusCodes.Status303SeeOther);
+    }
+
+    [GeneratedRegex("[" + Words.JsSpace + "]")] private static partial Regex NoSpaces();
+    [GeneratedRegex("^04[0-9]{8}\\z")] private static partial Regex Mobile();
+    [GeneratedRegex("^[0-9]{4}\\z")] private static partial Regex Postcode();
+    [GeneratedRegex("[^0-9]")] private static partial Regex NotDigit();
+}

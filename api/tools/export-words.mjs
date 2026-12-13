@@ -200,6 +200,15 @@ const pictures = [pngOf(1200, 400), pngOf(4294967295, 1), pngOf(120, 120).slice(
   [0xff, 0xd8, ...seg(0xe1, bytes('Exif')), 0x00, 0xc0],
   [0xff, 0xd8, 0xff, 0xd9], [0xff, 0xd8, 0xff], [], bytes('%PDF-1.7 not a picture'), ...jpegs, ...pngs, ...webps];
 
+// a date of birth as new Date(s) reads it, on a server keeping UTC (Vercel's and Cloud Run's clock)
+const dobs = ['1990-05-12', '1990-02-30', '1990-13-01', '1990-00-10', '1990-05-32', '1990', '1990-05', '+001990-05-12', '0000-01-01',
+  '2010-05-12T10:00', '2010-05-12T10:00:00Z', '2010-05-12T10:00:00.1234+10:00', '2010-05-12T24:00', '2010-05-12T24:01', '2010-05-12T23:60',
+  '1990-5-12', '12/05/1990', '1990/05/12', '12 May 1990', '  1990-05-12 ', '19900512', 'abc', ''];
+const tzWas = process.env.TZ;
+process.env.TZ = 'UTC';
+const dobCases = dobs.map((input) => ({ fn: 'dateMs', input, expect: String(new Date(input).getTime()) }));
+if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas;
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -225,6 +234,7 @@ const cases = [
   ...storeMessages.map((input) => ({ fn: 'storeError', input, expect: storeError(input) })),
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
+  ...dobCases,
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
 ];
 

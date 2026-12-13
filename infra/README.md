@@ -16,8 +16,10 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `jwt-secret`, `stripe-secret-key`,
-   `stripe-webhook-secret`, `twilio-auth-token` and `resend-api-key`. Terraform makes and fills `database-url`,
-   `edge-secret` and `link-secret` (which signs the links in emails) itself.
+   `stripe-webhook-secret`, `twilio-auth-token` and `resend-api-key` (for a service you don't use yet, the word
+   `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test mode and emails
+   go to the log). Terraform makes and fills `database-url`, `edge-secret` and `link-secret` (which signs the links in
+   emails) itself.
 5. **The database**: run the same files the tests run, in order, through the AlloyDB Auth Proxy:
    `tests/db/supabase_base.sql` (the sign-in schema, until sign-in moves in phase 4), then every file in
    `supabase/migrations`.

@@ -192,7 +192,8 @@ public static partial class Words
 
     // JavaScript's regular expressions, exactly: \s is JavaScript's white space, \d is 0-9, \b is ASCII, $ is the very end,
     // and the case-blind parts are ASCII only (only ASCII reaches them, or they're written out)
-    private const string JsSpace = @"\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+    /// <summary>JavaScript's white space and line terminators (its \s), for a regex character class.</summary>
+    internal const string JsSpace = @"\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{2,19}\z")] private static partial Regex MemberName();
     [GeneratedRegex(@"^[0-9._-]+\z")] private static partial Regex OnlyMarks();
     [GeneratedRegex(@"(tyrebiter|admin|staff|support|official|moderator|help)", RegexOptions.IgnoreCase)] private static partial Regex Reserved();

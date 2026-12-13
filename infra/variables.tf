@@ -74,3 +74,21 @@ variable "stripe_publishable_key" {
   type        = string
   default     = ""
 }
+
+variable "twilio_account_sid" {
+  description = "Twilio's account SID (AC…), for the mobile check. Not a secret (the auth token is, in Secret Manager). Empty keeps the mobile check off."
+  type        = string
+  default     = ""
+}
+
+variable "twilio_verify_sid" {
+  description = "The Twilio Verify service that sends the mobile check's codes (VA…)."
+  type        = string
+  default     = ""
+}
+
+variable "email_from" {
+  description = "Who emails come from (a sender verified in Resend)."
+  type        = string
+  default     = "Tyrebiter <hello@tyrebiter.com.au>"
+}

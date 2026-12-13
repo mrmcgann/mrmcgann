@@ -18,6 +18,7 @@ internal sealed class FakeStripe : IPayments
     public Dictionary<string, JsonObject> Subscriptions { get; } = [];
     public List<string> Cancelled { get; } = [];
     public List<(string? Email, Guid User, string ReturnUrl)> IdentityStarts { get; } = [];
+    public List<string> DeletedCustomers { get; } = [];
     public bool Ready => true;
 
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
@@ -70,5 +71,11 @@ internal sealed class FakeStripe : IPayments
     {
         IdentityStarts.Add((email, userId, returnUrl));
         return Task.FromResult(new IdentityStart($"vs_test_{IdentityStarts.Count}_{userId:N}", $"https://verify.stripe.example/start/{IdentityStarts.Count}"));
+    }
+
+    public Task DeleteCustomerAsync(string customerId)
+    {
+        DeletedCustomers.Add(customerId);
+        return Task.CompletedTask;
     }
 }

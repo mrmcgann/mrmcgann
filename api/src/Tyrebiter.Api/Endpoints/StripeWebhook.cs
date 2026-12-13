@@ -56,7 +56,7 @@ public static class StripeWebhook
         HealthMarks health, ILoggerFactory logs)
     {
         var secret = config["Stripe:WebhookSecret"];
-        if (!payments.Ready || string.IsNullOrEmpty(secret)) return Results.Text("Not configured", statusCode: 400);
+        if (!payments.Ready || string.IsNullOrEmpty(secret) || secret == "none") return Results.Text("Not configured", statusCode: 400);
         string body;
         using (var reader = new StreamReader(ctx.Request.Body))
             body = await reader.ReadToEndAsync(ctx.RequestAborted);

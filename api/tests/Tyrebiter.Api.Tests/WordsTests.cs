@@ -46,6 +46,7 @@ public sealed class WordsTests
                 "cleanAbn" => ListItem.CleanAbn(input is null ? "" : Js.String(input)),
                 "stripImage" => Services.ImageMetadata.Strip(Convert.FromBase64String((string)input!)) is { } img
                     ? $"{img.Kind.ToString().ToLowerInvariant()}:{Convert.ToBase64String(img.Bytes)}" : null,
+                "dateMs" => Js.NumberToString(Js.DateMs((string)input!)),
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
                 "storeError" => Stores.StoreError((string?)input),
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),

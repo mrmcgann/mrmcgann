@@ -14,15 +14,57 @@ public sealed class SignedLinkOptions
 /// them (src/lib/links.ts): base64url(payload) "." the first 22 characters of the HMAC-SHA256, base64url. Without a
 /// secret, the live site refuses them; development and tests use the website's own development value.
 /// </summary>
-public sealed class SignedLinks(Microsoft.Extensions.Options.IOptions<SignedLinkOptions> options, IHostEnvironment env, Microsoft.Extensions.Options.IOptions<SiteOptions> site)
+public sealed partial class SignedLinks(Microsoft.Extensions.Options.IOptions<SignedLinkOptions> options, IHostEnvironment env, Microsoft.Extensions.Options.IOptions<SiteOptions> site)
 {
-    private byte[] Key()
+    /// <summary>signingSecret(purpose): LINK_SECRET, or (development and tests only) the website's own value for the purpose.</summary>
+    private byte[] Key(string purpose = "links")
     {
         var s = options.Value.Secret;
         if (s.Length > 0) return Encoding.UTF8.GetBytes(s);
-        if (env.IsProduction() && !site.Value.TestMode) throw new InvalidOperationException("No signing secret for links: set Links__Secret (LINK_SECRET)");
-        return Encoding.UTF8.GetBytes("supertrucker-dev-links");
+        if (env.IsProduction() && !site.Value.TestMode) throw new InvalidOperationException($"No signing secret for {purpose}: set Links__Secret (LINK_SECRET)");
+        return Encoding.UTF8.GetBytes($"supertrucker-dev-{purpose}");
     }
+
+    /// <summary>The creator link cookie (st_ref): "code.seconds.signature", signed as src/lib/creatorsServer.ts signs it.</summary>
+    public const string CreatorCookie = "st_ref";
+
+    private string CreatorMac(string code, long at) => Base64Url(HMACSHA256.HashData(Key("creator-ref"), Encoding.UTF8.GetBytes($"creator-ref|{code}|{at}")))[..32];
+
+    /// <summary>refCookieValue(): a creator link's cookie, signed now (or at the second given).</summary>
+    public string CreatorRefValue(string code, long? at = null)
+    {
+        var when = at ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        return $"{code}.{when}.{CreatorMac(code, when)}";
+    }
+
+    /// <summary>readRefCookie(): the link's code and when it was used, if the cookie is ours, unchanged and under 30 days old.</summary>
+    public (string Code, DateTimeOffset At)? CreatorRef(string? value)
+    {
+        var m = RefCookie().Match(value ?? "");
+        if (!m.Success || !CreatorCode().IsMatch(m.Groups[1].Value)) return null;
+        var code = m.Groups[1].Value;
+        var at = long.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        string want;
+        try
+        {
+            want = CreatorMac(code, at);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(want), Encoding.UTF8.GetBytes(m.Groups[3].Value))) return null;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        if (at * 1000 > now + (5 * 60_000) || at * 1000 < now - (30L * 86_400_000)) return null;
+        return (code, DateTimeOffset.FromUnixTimeSeconds(at));
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([a-z0-9-]{3,24})\.([0-9]{9,11})\.([A-Za-z0-9_-]{32})\z")]
+    private static partial System.Text.RegularExpressions.Regex RefCookie();
+
+    // CODE_RE in src/lib/creators.ts (the creators.code check)
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]\z")]
+    private static partial System.Text.RegularExpressions.Regex CreatorCode();
 
     private string Mac(string payload) => Base64Url(HMACSHA256.HashData(Key(), Encoding.UTF8.GetBytes(payload)))[..22];
 

@@ -115,11 +115,19 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   of the month paid for, and starting and reading Stripe Identity's check. The store's words and the picture reading
   are held to the website's by exported cases; the store's tax invoice comes with the other PDFs.
 
+- **Joining and the account** (`/api/profile`, `/api/verify/send`, `/api/verify/check`, `/api/account/business`,
+  `/api/account/close`, `/api/account/delete`, `/api/unsubscribe`; 13 December 2026): the member's details (each
+  problem against its field, the date of birth read as JavaScript reads it), the Terms and the creator link they
+  joined by (the same signed cookie), the mobile check through Twilio Verify (or test mode's 123456), a business's
+  name and ABN, asking to close, deleting the account (what stops it, the saved card and the sign-in removed, both
+  emails) and one-click unsubscribing. Emails go straight through Resend (`Resend__ApiKey`, `Email__From`) or to
+  the log; the alerts still go through the outbox.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API.
 
-Still to do in phase 1: sign-in, joining and the mobile check; the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
 outbox sender; admin; Site health (errors from the API reach Site health only once `/api/errors` moves: until then
 they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`; until it
 moves, the API searches the words as they're typed).

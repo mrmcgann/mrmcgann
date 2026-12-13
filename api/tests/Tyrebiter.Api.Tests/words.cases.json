@@ -24312,6 +24312,121 @@
    "expect": "359.7"
   },
   {
+   "fn": "dateMs",
+   "input": "1990-05-12",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-02-30",
+   "expect": "636336000000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-13-01",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-00-10",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-05-32",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990",
+   "expect": "631152000000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-05",
+   "expect": "641520000000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "+001990-05-12",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "0000-01-01",
+   "expect": "-62167219200000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T10:00",
+   "expect": "1273658400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T10:00:00Z",
+   "expect": "1273658400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T10:00:00.1234+10:00",
+   "expect": "1273622400123"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T24:00",
+   "expect": "1273708800000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T24:01",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "2010-05-12T23:60",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990-5-12",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "12/05/1990",
+   "expect": "660355200000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "1990/05/12",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "12 May 1990",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "  1990-05-12 ",
+   "expect": "642470400000"
+  },
+  {
+   "fn": "dateMs",
+   "input": "19900512",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "abc",
+   "expect": "NaN"
+  },
+  {
+   "fn": "dateMs",
+   "input": "",
+   "expect": "NaN"
+  },
+  {
    "fn": "imageInfo",
    "input": "iVBORw0KGgoAAAANSUhEUgAABLAAAAGQCAYAAAA=",
    "expect": "png:1200:400"
