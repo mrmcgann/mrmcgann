@@ -144,6 +144,26 @@ resource "fastly_service_vcl" "site" {
     request_condition = "to-services"
   }
 
+  # where the visitor is, roughly (country, and state in Australia), for Insights' visits by state; set here so nobody
+  # can send their own (Fastly's ** and *** for an address it can't place are read by the API as not known)
+  header {
+    name              = "geo-country"
+    action            = "set"
+    type              = "request"
+    destination       = "http.X-Geo-Country"
+    source            = "client.geo.country_code"
+    request_condition = "to-services"
+  }
+
+  header {
+    name              = "geo-region"
+    action            = "set"
+    type              = "request"
+    destination       = "http.X-Geo-Region"
+    source            = "client.geo.region"
+    request_condition = "to-services"
+  }
+
   header {
     name        = "hsts"
     action      = "set"

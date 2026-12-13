@@ -19,7 +19,12 @@ import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_STATES } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME } from '../../src/lib/ads.ts';
+import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS } from '../../src/lib/ads.ts';
+import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS } from '../../src/lib/traffic.ts';
+import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
+
+// a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
+const rx = (re) => ({ source: re.source, flags: re.flags });
 
 // what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
@@ -55,6 +60,20 @@ const out = {
     packageKeys: PACKAGE_KEYS, extraKeys: EXTRA_KEYS, included: INCLUDED,
     packageNames: Object.fromEntries(Object.entries(PACKAGES).map(([k, v]) => [k, v.name])), extraNames: Object.fromEntries(Object.entries(EXTRAS).map(([k, v]) => [k, v.name])),
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
+  },
+  // the ad spots a banner view can be counted in (src/lib/ads.ts)
+  ads: { spots: AD_SPOT_KEYS },
+  // where a visit came from and what kind of page and device it is (src/lib/traffic.ts; Traffic.cs)
+  traffic: {
+    sources: SOURCES, search: SEARCH.map(([re, s]) => [rx(re), s]), social: SOCIAL.map(([re, s]) => [rx(re), s]), webmail: rx(WEBMAIL), tablet: rx(TABLET),
+    mobile: rx(MOBILE), bot: rx(BOT), lotPath: rx(LOT_PATH), pages: PAGES, private: rx(PRIVATE), appAgent: rx(APP_AGENT), regions: AU_REGIONS,
+    browsers: BROWSERS.map(([re, s]) => [rx(re), s]),
+  },
+  // error reports, cleaned and grouped (src/lib/errorTrack.ts; ErrorTrack.cs)
+  errorTrack: {
+    urlQuery: rx(URL_QUERY), ownAssets: rx(OWN_ASSETS), email: rx(EMAIL), jwt: rx(JWT), bearer: rx(BEARER), secret: rx(SECRET), uuid: rx(UUID), isUuid: rx(IS_UUID),
+    longToken: rx(LONG_TOKEN), number: rx(NUMBER), digits: rx(DIGITS), normalise: NORMALISE.map(([re, to]) => [rx(re), to]),
+    noise: Object.fromEntries(Object.entries(NOISE).map(([k, re]) => [k, rx(re)])),
   },
   // a member's details (/api/profile: the state they live in, src/lib/grades.ts)
   profile: { states: PROFILE_STATES },

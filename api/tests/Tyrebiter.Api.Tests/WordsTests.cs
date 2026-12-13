@@ -20,7 +20,7 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" ? Canon(c["expect"]) : (string?)c["expect"];
+            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -47,6 +47,25 @@ public sealed class WordsTests
                 "stripImage" => Services.ImageMetadata.Strip(Convert.FromBase64String((string)input!)) is { } img
                     ? $"{img.Kind.ToString().ToLowerInvariant()}:{Convert.ToBase64String(img.Bytes)}" : null,
                 "dateMs" => Js.NumberToString(Js.DateMs((string)input!)),
+                "hostOf" => Traffic.HostOf((string?)input),
+                "classifySource" => Canon(SourceJson(input!.AsObject())),
+                "deviceOf" => Traffic.DeviceOf((string)input!["ua"]!, (string?)input["app"]),
+                "isBot" => Traffic.IsBot((string?)input) ? "true" : "false",
+                "isAppAgent" => Traffic.IsAppAgent((string)input!) ? "true" : "false",
+                "browserOf" => Traffic.BrowserOf((string)input!),
+                "cleanPath" => Traffic.CleanPath(input?.DeepClone()),
+                "pageOf" => Canon(PageJson((string)input!)),
+                "ipKey" => Traffic.IpKey((string)input!),
+                "regionOf" => Traffic.RegionOf((string?)input!["country"], (string?)input["region"]),
+                "cleanQuery" => Traffic.CleanQuery(input?.DeepClone()),
+                "scrub" => ErrorTrack.Scrub(input is null ? null : Js.String(input)),
+                "scrub100" => ErrorTrack.Scrub(input is null ? null : Js.String(input), 100),
+                "scrubStack" => ErrorTrack.ScrubStack((string?)input),
+                "routeOf" => ErrorTrack.RouteOf((string?)input),
+                "normalise" => ErrorTrack.Normalise((string)input!),
+                "hash" => ErrorTrack.Hash((string)input!),
+                "fingerprint" => ErrorTrack.Fingerprint((string)input!["source"]!, (string?)input["name"], (string)input["message"]!, (string?)input["route"]),
+                "isNoise" => ErrorTrack.IsNoise((string?)input!["name"], (string?)input["message"], (string?)input["stack"], (string)input["source"]!) ? "true" : "false",
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
                 "storeError" => Stores.StoreError((string?)input),
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
@@ -62,6 +81,20 @@ public sealed class WordsTests
     }
 
     /// <summary>JSON in one canonical form: keys in order, numbers as numbers (4.10 is 4.1), so two answers compare by meaning.</summary>
+    /// <summary>classifySource()'s answer from a case's input, as the website's JSON.</summary>
+    private static JsonObject SourceJson(JsonObject i)
+    {
+        var r = Traffic.ClassifySource(Js.Truthy(i["referrer"]) ? Js.String(i["referrer"]) : null, i["utmSource"], i["utmMedium"], i["utmCampaign"],
+            (string?)i["ownHost"], Js.Truthy(i["app"]));
+        return new JsonObject { ["source"] = r.Name, ["medium"] = r.Medium, ["campaign"] = r.Campaign, ["referrer"] = r.Referrer };
+    }
+
+    private static JsonObject PageJson(string path)
+    {
+        var (page, lot) = Traffic.PageOf(path);
+        return new JsonObject { ["page"] = page, ["lotId"] = lot };
+    }
+
     private static string Canon(JsonNode? n) => n switch
     {
         null => "null",

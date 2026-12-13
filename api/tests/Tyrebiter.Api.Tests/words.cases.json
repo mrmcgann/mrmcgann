@@ -24427,6 +24427,3807 @@
    "expect": "NaN"
   },
   {
+   "fn": "hostOf",
+   "input": "https://www.google.com.au/",
+   "expect": "google.com.au"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://www.google.com/search?q=hilux",
+   "expect": "google.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "http://m.facebook.com/x",
+   "expect": "m.facebook.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://l.facebook.com/l.php?u=x",
+   "expect": "l.facebook.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://t.co/abc",
+   "expect": "t.co"
+  },
+  {
+   "fn": "hostOf",
+   "input": "android-app://com.google.android.gm/",
+   "expect": "com.google.android.gm"
+  },
+  {
+   "fn": "hostOf",
+   "input": "android-app://com.Google.Android.GM",
+   "expect": "com.google.android.gm"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://WWW.Example.COM:8080/x",
+   "expect": "example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://bücher.example/",
+   "expect": "xn--bcher-kva.example"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://xn--bcher-kva.example/",
+   "expect": "xn--bcher-kva.example"
+  },
+  {
+   "fn": "hostOf",
+   "input": "mailto:rory@example.com",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file:///etc/passwd",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://user:pass@host.example.com/",
+   "expect": "host.example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "//host.example.com/",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "not a url",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "https:example.com",
+   "expect": "example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https:\\\\example.com\\x",
+   "expect": "example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://192.168.0.1/",
+   "expect": "192.168.0.1"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://0x7f.1/",
+   "expect": "127.0.0.1"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://127.1/",
+   "expect": "127.0.0.1"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://[::1]:3000/",
+   "expect": "[::1]"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://foo.123/",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://exa mple.com/",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://example.com:99999/",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://example.com:/x",
+   "expect": "example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "HTTPS://Tyrebiter.com.au/auctions",
+   "expect": "tyrebiter.com.au"
+  },
+  {
+   "fn": "hostOf",
+   "input": " https://tyrebiter.com.au/ ",
+   "expect": "tyrebiter.com.au"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://tyre\tbiter.com.au/",
+   "expect": "tyrebiter.com.au"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://forum.4x4.com.au/thread/1",
+   "expect": "forum.4x4.com.au"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://%65xample.com/",
+   "expect": "example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://ex%2Fample.com/",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://example.com./",
+   "expect": "example.com."
+  },
+  {
+   "fn": "hostOf",
+   "input": "ftp://files.example.com/x",
+   "expect": "files.example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "ws://live.example.com/",
+   "expect": "live.example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "blob:https://tyrebiter.com.au/abc",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "data:text/html,hi",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "android-app://com.google.android.gm:5/",
+   "expect": "com.google.android.gm"
+  },
+  {
+   "fn": "hostOf",
+   "input": "web+app://Thing.example/x",
+   "expect": "thing.example"
+  },
+  {
+   "fn": "hostOf",
+   "input": "https://www.www.example.com/",
+   "expect": "www.example.com"
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://host.example/x",
+   "expect": "host.example"
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://C:/x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://c|/x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://localhost/x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://LOCALHOST/x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file:/x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file:x",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file:\\\\server\\share",
+   "expect": "server"
+  },
+  {
+   "fn": "hostOf",
+   "input": "file:\\\\\\\\server",
+   "expect": ""
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://a@b/x",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "file://h:1/x",
+   "expect": null
+  },
+  {
+   "fn": "hostOf",
+   "input": "FILE://Host.Example/",
+   "expect": "host.example"
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.google.com.au/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "google",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "google.com.au"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.google.com/search?q=hilux",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "google",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "google.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "http://m.facebook.com/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "facebook",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "m.facebook.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://l.facebook.com/l.php?u=x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "facebook",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "l.facebook.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://t.co/abc",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "x",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "t.co"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "android-app://com.google.android.gm/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "google",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "com.google.android.gm"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "android-app://com.Google.Android.GM",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "google",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "com.google.android.gm"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://WWW.Example.COM:8080/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://bücher.example/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "xn--bcher-kva.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://xn--bcher-kva.example/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "xn--bcher-kva.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "mailto:rory@example.com",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file:///etc/passwd",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://user:pass@host.example.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "host.example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "//host.example.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "not a url",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https:example.com",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https:\\\\example.com\\x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://192.168.0.1/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "192.168.0.1"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://0x7f.1/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "127.0.0.1"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://127.1/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "127.0.0.1"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://[::1]:3000/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "[::1]"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://foo.123/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://exa mple.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://example.com:99999/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://example.com:/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "HTTPS://Tyrebiter.com.au/auctions",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": " https://tyrebiter.com.au/ ",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://tyre\tbiter.com.au/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://forum.4x4.com.au/thread/1",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "forum.4x4.com.au"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://%65xample.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://ex%2Fample.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://example.com./",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com."
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "ftp://files.example.com/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "files.example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "ws://live.example.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "live.example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "blob:https://tyrebiter.com.au/abc",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "data:text/html,hi",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "android-app://com.google.android.gm:5/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "google",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "com.google.android.gm"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "web+app://Thing.example/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "thing.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.www.example.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "www.example.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://host.example/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "host.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://C:/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://c|/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://localhost/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://LOCALHOST/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file:/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file:x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file:\\\\server\\share",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "server"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file:\\\\\\\\server",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://a@b/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "file://h:1/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "FILE://Host.Example/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "host.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "Newsletter",
+    "utmMedium": "email",
+    "utmCampaign": "Week 41",
+    "referrer": "https://www.google.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "newsletter",
+    "medium": "email",
+    "campaign": "week 41",
+    "referrer": "google.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "facebook",
+    "utmCampaign": "Utes <b>Sale</b>",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "facebook",
+    "medium": "tagged",
+    "campaign": "utes bsaleb",
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "fb",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "facebook",
+    "medium": "tagged",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "ig",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "instagram",
+    "medium": "tagged",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "sms",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "sms",
+    "medium": "sms",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "email",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "email",
+    "medium": "email",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "Big Rig Dave!",
+    "utmMedium": "Video",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "big rig dave",
+    "medium": "video",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "KELVIN",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "kelvin",
+    "medium": "tagged",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "İNSTA",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "insta",
+    "medium": "tagged",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "utmCampaign": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "medium": "tagged",
+    "campaign": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "utmSource": 12345,
+    "utmMedium": true,
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "12345",
+    "medium": "true",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "app": true,
+    "utmMedium": "Push"
+   },
+   "expect": {
+    "source": "app",
+    "medium": "push",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "app": true
+   },
+   "expect": {
+    "source": "app",
+    "medium": "app",
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.tyrebiter.com.au/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://news.tyrebiter.com.au/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "direct",
+    "medium": null,
+    "campaign": null,
+    "referrer": null
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://tyrebiter.com.au.evil.example/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "tyrebiter.com.au.evil.example"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://outlook.live.com/mail/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "email",
+    "medium": "email",
+    "campaign": null,
+    "referrer": "outlook.live.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://search.brave.com/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "other-search",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "search.brave.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.yandex.ru/",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "other-search",
+    "medium": "organic",
+    "campaign": null,
+    "referrer": "yandex.ru"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://youtu.be/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "youtube",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "youtu.be"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://lnkd.in/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "linkedin",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "lnkd.in"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://www.reddit.com/r/x",
+    "ownHost": "tyrebiter.com.au"
+   },
+   "expect": {
+    "source": "reddit",
+    "medium": "social",
+    "campaign": null,
+    "referrer": "reddit.com"
+   }
+  },
+  {
+   "fn": "classifySource",
+   "input": {
+    "referrer": "https://example.com/"
+   },
+   "expect": {
+    "source": "referral",
+    "medium": "referral",
+    "campaign": null,
+    "referrer": "example.com"
+   }
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "short",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "short",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "short",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+    "app": null
+   },
+   "expect": "mobile"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+    "app": null
+   },
+   "expect": "mobile"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+    "app": null
+   },
+   "expect": "mobile"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+    "app": null
+   },
+   "expect": "mobile"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "facebookexternalhit/1.1",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "facebookexternalhit/1.1",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "facebookexternalhit/1.1",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "curl/8.5.0 something",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "curl/8.5.0 something",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "curl/8.5.0 something",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "okhttp/4.12.0 (Android)",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "okhttp/4.12.0 (Android)",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "okhttp/4.12.0 (Android)",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Expo/2.31 something",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Expo/2.31 something",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Expo/2.31 something",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Super%20Trucker/1.0 CFNetwork",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Super%20Trucker/1.0 CFNetwork",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Super%20Trucker/1.0 CFNetwork",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "SuperTrucker Android",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "SuperTrucker Android",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "SuperTrucker Android",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 PlayBook tablet thing",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 PlayBook tablet thing",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 PlayBook tablet thing",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Opera Mini/8 something",
+    "app": null
+   },
+   "expect": "mobile"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Opera Mini/8 something",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Opera Mini/8 something",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+    "app": null
+   },
+   "expect": "tablet"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 BOT checker KIT",
+    "app": null
+   },
+   "expect": "desktop"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 BOT checker KIT",
+    "app": "ios"
+   },
+   "expect": "ios-app"
+  },
+  {
+   "fn": "deviceOf",
+   "input": {
+    "ua": "Mozilla/5.0 BOT checker KIT",
+    "app": "android"
+   },
+   "expect": "android-app"
+  },
+  {
+   "fn": "isBot",
+   "input": "",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "short",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "facebookexternalhit/1.1",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "curl/8.5.0 something",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "okhttp/4.12.0 (Android)",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "Expo/2.31 something",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Super%20Trucker/1.0 CFNetwork",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "SuperTrucker Android",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+   "expect": "true"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 PlayBook tablet thing",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Opera Mini/8 something",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+   "expect": "false"
+  },
+  {
+   "fn": "isBot",
+   "input": "Mozilla/5.0 BOT checker KIT",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "short",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "facebookexternalhit/1.1",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "curl/8.5.0 something",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "okhttp/4.12.0 (Android)",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Expo/2.31 something",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Super%20Trucker/1.0 CFNetwork",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "SuperTrucker Android",
+   "expect": "true"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 PlayBook tablet thing",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Opera Mini/8 something",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+   "expect": "false"
+  },
+  {
+   "fn": "isAppAgent",
+   "input": "Mozilla/5.0 BOT checker KIT",
+   "expect": "false"
+  },
+  {
+   "fn": "browserOf",
+   "input": "",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "short",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36",
+   "expect": "Safari"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36",
+   "expect": "Safari"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+   "expect": "Chrome"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Windows NT 10.0) Edg/131.0",
+   "expect": "Edge"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 SamsungBrowser/25.0 Mobile",
+   "expect": "Samsung Internet"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+   "expect": "Firefox"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15",
+   "expect": "Safari"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (iPhone) CriOS/131.0 Mobile",
+   "expect": "Chrome"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Googlebot/2.1 (+http://www.google.com/bot.html)",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "facebookexternalhit/1.1",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "curl/8.5.0 something",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Tyrebiter/12 CFNetwork/1568 Darwin/24.0",
+   "expect": "app"
+  },
+  {
+   "fn": "browserOf",
+   "input": "okhttp/4.12.0 (Android)",
+   "expect": "app"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Expo/2.31 something",
+   "expect": "app"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Super%20Trucker/1.0 CFNetwork",
+   "expect": "app"
+  },
+  {
+   "fn": "browserOf",
+   "input": "SuperTrucker Android",
+   "expect": "app"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131",
+   "expect": "Chrome"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (compatible; Kindle Silk/1.0)",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 PlayBook tablet thing",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Opera Mini/8 something",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari",
+   "expect": "Other"
+  },
+  {
+   "fn": "browserOf",
+   "input": "Mozilla/5.0 BOT checker KIT",
+   "expect": "Other"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/",
+   "expect": "/"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "",
+   "expect": "/"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/lot/123",
+   "expect": "/lot/123"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/lot/123/bids",
+   "expect": "/lot/123/bids"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/lot/1234567890123",
+   "expect": "/lot/1234567890123"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/lot/abc",
+   "expect": "/lot/abc"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/auctions?make=toyota",
+   "expect": "/auctions"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/for-sale#top",
+   "expect": "/for-sale"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/makes/toyota/hilux",
+   "expect": "/makes/toyota/hilux"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/constructor",
+   "expect": "/constructor"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/__proto__",
+   "expect": "/__proto__"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/u/abc.def",
+   "expect": "/u/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/handover/abcdef",
+   "expect": "/handover/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/sell/agreement/12",
+   "expect": "/sell/agreement/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/account/invoices/55/pdf",
+   "expect": "/account/invoices/:private/pdf"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/invoice/7",
+   "expect": "/invoice/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/offers/9",
+   "expect": "/offers/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/reset/token",
+   "expect": "/reset/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/auth/callback",
+   "expect": "/auth/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "lot/5",
+   "expect": "/lot/5"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/a b<c>d\"e",
+   "expect": "/abcde"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/x/7f9c1a2e-1111-2222-3333-444455556666/y",
+   "expect": "/x/:private/y"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/x/abcdefghijklmnopqrstuvwxyz",
+   "expect": "/x/:private"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/",
+   "expect": "/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a"
+  },
+  {
+   "fn": "cleanPath",
+   "input": "/café",
+   "expect": "/caf"
+  },
+  {
+   "fn": "cleanPath",
+   "input": null,
+   "expect": "/"
+  },
+  {
+   "fn": "cleanPath",
+   "input": 123,
+   "expect": "/123"
+  },
+  {
+   "fn": "cleanPath",
+   "input": true,
+   "expect": "/true"
+  },
+  {
+   "fn": "pageOf",
+   "input": "/",
+   "expect": {
+    "page": "home",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "",
+   "expect": {
+    "page": "home",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/lot/123",
+   "expect": {
+    "page": "lot",
+    "lotId": 123
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/lot/123/bids",
+   "expect": {
+    "page": "lot",
+    "lotId": 123
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/lot/1234567890123",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/lot/abc",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/auctions?make=toyota",
+   "expect": {
+    "page": "auctions",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/for-sale#top",
+   "expect": {
+    "page": "for-sale",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/makes/toyota/hilux",
+   "expect": {
+    "page": "for-sale",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/constructor",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/__proto__",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/u/abc.def",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/handover/abcdef",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/sell/agreement/12",
+   "expect": {
+    "page": "sell",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/account/invoices/55/pdf",
+   "expect": {
+    "page": "account",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/invoice/7",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/offers/9",
+   "expect": {
+    "page": "account",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/reset/token",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/auth/callback",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "lot/5",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/a b<c>d\"e",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/x/7f9c1a2e-1111-2222-3333-444455556666/y",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/x/abcdefghijklmnopqrstuvwxyz",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "pageOf",
+   "input": "/café",
+   "expect": {
+    "page": "other",
+    "lotId": null
+   }
+  },
+  {
+   "fn": "ipKey",
+   "input": "203.0.113.5",
+   "expect": "203.0.113.5"
+  },
+  {
+   "fn": "ipKey",
+   "input": "2001:db8:1:2:3:4:5:6",
+   "expect": "2001:db8:1:2"
+  },
+  {
+   "fn": "ipKey",
+   "input": "::1",
+   "expect": "::1"
+  },
+  {
+   "fn": "ipKey",
+   "input": "unknown",
+   "expect": "unknown"
+  },
+  {
+   "fn": "ipKey",
+   "input": "",
+   "expect": ""
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "AU",
+    "region": "QLD"
+   },
+   "expect": "QLD"
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "au",
+    "region": "au-nsw"
+   },
+   "expect": "NSW"
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "AU",
+    "region": "XX"
+   },
+   "expect": null
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "AU",
+    "region": null
+   },
+   "expect": null
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "NZ",
+    "region": "AUK"
+   },
+   "expect": "overseas"
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": null,
+    "region": "QLD"
+   },
+   "expect": null
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "",
+    "region": "QLD"
+   },
+   "expect": null
+  },
+  {
+   "fn": "regionOf",
+   "input": {
+    "country": "AU",
+    "region": "act"
+   },
+   "expect": "ACT"
+  },
+  {
+   "fn": "cleanQuery",
+   "input": "  hilux   under 30k  ",
+   "expect": "hilux under 30k"
+  },
+  {
+   "fn": "cleanQuery",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "cleanQuery",
+   "input": null,
+   "expect": null
+  },
+  {
+   "fn": "cleanQuery",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "cleanQuery",
+   "input": "tab\tand nbsp",
+   "expect": "tab and nbsp"
+  },
+  {
+   "fn": "cleanQuery",
+   "input": 42,
+   "expect": "42"
+  },
+  {
+   "fn": "cleanQuery",
+   "input": "  ",
+   "expect": null
+  },
+  {
+   "fn": "scrub",
+   "input": "failed for rory@example.com.au",
+   "expect": "failed for [email]"
+  },
+  {
+   "fn": "scrub",
+   "input": "sms to +61 412 345 678 failed",
+   "expect": "sms to [number] failed"
+  },
+  {
+   "fn": "scrub",
+   "input": "to 0412345678",
+   "expect": "to [number]"
+  },
+  {
+   "fn": "scrub",
+   "input": "card 4242 4242 4242 4242 declined",
+   "expect": "card [number] declined"
+  },
+  {
+   "fn": "scrub",
+   "input": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+   "expect": "GET https://tyrebiter.com.au/api/x failed"
+  },
+  {
+   "fn": "scrub",
+   "input": "Authorization: Bearer abc.def.ghi",
+   "expect": "Authorization: Bearer [hidden]"
+  },
+  {
+   "fn": "scrub",
+   "input": "bearer [already] hidden",
+   "expect": "bearer [already] hidden"
+  },
+  {
+   "fn": "scrub",
+   "input": "BEARER xyz123",
+   "expect": "Bearer [hidden]"
+  },
+  {
+   "fn": "scrub",
+   "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+   "expect": "token [token] here"
+  },
+  {
+   "fn": "scrub",
+   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "expect": "key=[hidden] password: [hidden]"
+  },
+  {
+   "fn": "scrub",
+   "input": "code: 123456 expired",
+   "expect": "code: [hidden] expired"
+  },
+  {
+   "fn": "scrub",
+   "input": "Code=\"abc\" API_KEY : \"x y\"",
+   "expect": "Code=\"[hidden]\" API_KEY : \"[hidden] y\""
+  },
+  {
+   "fn": "scrub",
+   "input": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+   "expect": "row [id] missing"
+  },
+  {
+   "fn": "scrub",
+   "input": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+   "expect": "link /handover/[token] used"
+  },
+  {
+   "fn": "scrub",
+   "input": "duplicate key value violates unique constraint \"profiles_pkey\"",
+   "expect": "duplicate key value violates unique constraint \"profiles_pkey\""
+  },
+  {
+   "fn": "scrub",
+   "input": "Cannot read properties of undefined (reading 'title') at lot 12345",
+   "expect": "Cannot read properties of undefined (reading 'title') at lot 12345"
+  },
+  {
+   "fn": "scrub",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "scrub",
+   "input": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+   "expect": "at /_next/static/chunks/a.js:1:2"
+  },
+  {
+   "fn": "scrub",
+   "input": "  padded  ",
+   "expect": "padded"
+  },
+  {
+   "fn": "scrub",
+   "input": "numbers 12-34-56 and 1234-5678 and +1 2",
+   "expect": "numbers 12-34-56 and [number] and +1 2"
+  },
+  {
+   "fn": "scrub",
+   "input": "secretſ=x",
+   "expect": "secretſ=x"
+  },
+  {
+   "fn": "scrub",
+   "input": "toKen=abc",
+   "expect": "toKen=abc"
+  },
+  {
+   "fn": "scrub",
+   "input": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+   "expect": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done"
+  },
+  {
+   "fn": "scrub",
+   "input": null,
+   "expect": ""
+  },
+  {
+   "fn": "scrub",
+   "input": 42,
+   "expect": "42"
+  },
+  {
+   "fn": "scrub100",
+   "input": "failed for rory@example.com.au",
+   "expect": "failed for [email]"
+  },
+  {
+   "fn": "scrub100",
+   "input": "sms to +61 412 345 678 failed",
+   "expect": "sms to [number] failed"
+  },
+  {
+   "fn": "scrub100",
+   "input": "to 0412345678",
+   "expect": "to [number]"
+  },
+  {
+   "fn": "scrub100",
+   "input": "card 4242 4242 4242 4242 declined",
+   "expect": "card [number] declined"
+  },
+  {
+   "fn": "scrub100",
+   "input": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+   "expect": "GET https://tyrebiter.com.au/api/x failed"
+  },
+  {
+   "fn": "scrub100",
+   "input": "Authorization: Bearer abc.def.ghi",
+   "expect": "Authorization: Bearer [hidden]"
+  },
+  {
+   "fn": "scrub100",
+   "input": "bearer [already] hidden",
+   "expect": "bearer [already] hidden"
+  },
+  {
+   "fn": "scrub100",
+   "input": "BEARER xyz123",
+   "expect": "Bearer [hidden]"
+  },
+  {
+   "fn": "scrub100",
+   "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+   "expect": "token [token] here"
+  },
+  {
+   "fn": "scrub100",
+   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "expect": "key=[hidden] password: [hidden]"
+  },
+  {
+   "fn": "scrub100",
+   "input": "code: 123456 expired",
+   "expect": "code: [hidden] expired"
+  },
+  {
+   "fn": "scrub100",
+   "input": "Code=\"abc\" API_KEY : \"x y\"",
+   "expect": "Code=\"[hidden]\" API_KEY : \"[hidden] y\""
+  },
+  {
+   "fn": "scrub100",
+   "input": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+   "expect": "row [id] missing"
+  },
+  {
+   "fn": "scrub100",
+   "input": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+   "expect": "link /handover/[token] used"
+  },
+  {
+   "fn": "scrub100",
+   "input": "duplicate key value violates unique constraint \"profiles_pkey\"",
+   "expect": "duplicate key value violates unique constraint \"profiles_pkey\""
+  },
+  {
+   "fn": "scrub100",
+   "input": "Cannot read properties of undefined (reading 'title') at lot 12345",
+   "expect": "Cannot read properties of undefined (reading 'title') at lot 12345"
+  },
+  {
+   "fn": "scrub100",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "scrub100",
+   "input": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+   "expect": "at /_next/static/chunks/a.js:1:2"
+  },
+  {
+   "fn": "scrub100",
+   "input": "  padded  ",
+   "expect": "padded"
+  },
+  {
+   "fn": "scrub100",
+   "input": "numbers 12-34-56 and 1234-5678 and +1 2",
+   "expect": "numbers 12-34-56 and [number] and +1 2"
+  },
+  {
+   "fn": "scrub100",
+   "input": "secretſ=x",
+   "expect": "secretſ=x"
+  },
+  {
+   "fn": "scrub100",
+   "input": "toKen=abc",
+   "expect": "toKen=abc"
+  },
+  {
+   "fn": "scrub100",
+   "input": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+   "expect": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done"
+  },
+  {
+   "fn": "scrub100",
+   "input": null,
+   "expect": ""
+  },
+  {
+   "fn": "scrub100",
+   "input": 42,
+   "expect": "42"
+  },
+  {
+   "fn": "scrubStack",
+   "input": "Error: boom\n    at f (https://tyrebiter.com.au/_next/static/chunks/main.js?v=1:1:2)\n    at g (rory@example.com)\n\n    at h0 (x.js:0:1)\n    at h1 (x.js:1:1)\n    at h2 (x.js:2:1)\n    at h3 (x.js:3:1)\n    at h4 (x.js:4:1)\n    at h5 (x.js:5:1)\n    at h6 (x.js:6:1)\n    at h7 (x.js:7:1)\n    at h8 (x.js:8:1)\n    at h9 (x.js:9:1)\n    at h10 (x.js:10:1)\n    at h11 (x.js:11:1)\n    at h12 (x.js:12:1)\n    at h13 (x.js:13:1)\n    at h14 (x.js:14:1)\n    at h15 (x.js:15:1)\n    at h16 (x.js:16:1)\n    at h17 (x.js:17:1)\n    at h18 (x.js:18:1)\n    at h19 (x.js:19:1)\n    at h20 (x.js:20:1)\n    at h21 (x.js:21:1)\n    at h22 (x.js:22:1)\n    at h23 (x.js:23:1)\n    at h24 (x.js:24:1)\n    at h25 (x.js:25:1)\n    at h26 (x.js:26:1)\n    at h27 (x.js:27:1)\n    at h28 (x.js:28:1)\n    at h29 (x.js:29:1)",
+   "expect": "Error: boom\nat f (/_next/static/chunks/main.js\nat g ([email])\nat h0 (x.js:0:1)\nat h1 (x.js:1:1)\nat h2 (x.js:2:1)\nat h3 (x.js:3:1)\nat h4 (x.js:4:1)\nat h5 (x.js:5:1)\nat h6 (x.js:6:1)\nat h7 (x.js:7:1)\nat h8 (x.js:8:1)\nat h9 (x.js:9:1)\nat h10 (x.js:10:1)\nat h11 (x.js:11:1)\nat h12 (x.js:12:1)\nat h13 (x.js:13:1)\nat h14 (x.js:14:1)\nat h15 (x.js:15:1)\nat h16 (x.js:16:1)\nat h17 (x.js:17:1)\nat h18 (x.js:18:1)\nat h19 (x.js:19:1)\nat h20 (x.js:20:1)"
+  },
+  {
+   "fn": "scrubStack",
+   "input": "",
+   "expect": ""
+  },
+  {
+   "fn": "scrubStack",
+   "input": null,
+   "expect": ""
+  },
+  {
+   "fn": "routeOf",
+   "input": "/lot/123/bids",
+   "expect": "/lot/:id/bids"
+  },
+  {
+   "fn": "routeOf",
+   "input": "/handover/7f9c1a2e-1111-2222-3333-444455556666",
+   "expect": "/handover/:private"
+  },
+  {
+   "fn": "routeOf",
+   "input": "/u/abcdefghijklmnopqrstuvwxyz",
+   "expect": "/u/:private"
+  },
+  {
+   "fn": "routeOf",
+   "input": "/auctions?make=toyota",
+   "expect": "/auctions"
+  },
+  {
+   "fn": "routeOf",
+   "input": "/x#y",
+   "expect": "/x"
+  },
+  {
+   "fn": "routeOf",
+   "input": "",
+   "expect": "/"
+  },
+  {
+   "fn": "routeOf",
+   "input": null,
+   "expect": "/"
+  },
+  {
+   "fn": "routeOf",
+   "input": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "expect": "/:private"
+  },
+  {
+   "fn": "routeOf",
+   "input": "?only",
+   "expect": "/"
+  },
+  {
+   "fn": "normalise",
+   "input": "failed for rory@example.com.au",
+   "expect": "failed for #"
+  },
+  {
+   "fn": "normalise",
+   "input": "sms to +61 412 345 678 failed",
+   "expect": "sms to # failed"
+  },
+  {
+   "fn": "normalise",
+   "input": "to 0412345678",
+   "expect": "to #"
+  },
+  {
+   "fn": "normalise",
+   "input": "card 4242 4242 4242 4242 declined",
+   "expect": "card # declined"
+  },
+  {
+   "fn": "normalise",
+   "input": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+   "expect": "get https://tyrebiter.com.au/api/x failed"
+  },
+  {
+   "fn": "normalise",
+   "input": "Authorization: Bearer abc.def.ghi",
+   "expect": "authorization: bearer #"
+  },
+  {
+   "fn": "normalise",
+   "input": "bearer [already] hidden",
+   "expect": "bearer [already] hidden"
+  },
+  {
+   "fn": "normalise",
+   "input": "BEARER xyz123",
+   "expect": "bearer #"
+  },
+  {
+   "fn": "normalise",
+   "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+   "expect": "token # here"
+  },
+  {
+   "fn": "normalise",
+   "input": "key=sk_live_51HabcdefGHIJ password: hunter2",
+   "expect": "key=# password: #"
+  },
+  {
+   "fn": "normalise",
+   "input": "code: 123456 expired",
+   "expect": "code: # expired"
+  },
+  {
+   "fn": "normalise",
+   "input": "Code=\"abc\" API_KEY : \"x y\"",
+   "expect": "code=\"#\" api_key : \"# y\""
+  },
+  {
+   "fn": "normalise",
+   "input": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+   "expect": "row # missing"
+  },
+  {
+   "fn": "normalise",
+   "input": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+   "expect": "link /handover/# used"
+  },
+  {
+   "fn": "normalise",
+   "input": "duplicate key value violates unique constraint \"profiles_pkey\"",
+   "expect": "duplicate key value violates unique constraint \"profiles_pkey\""
+  },
+  {
+   "fn": "normalise",
+   "input": "Cannot read properties of undefined (reading 'title') at lot 12345",
+   "expect": "cannot read properties of undefined (reading 'title') at lot #"
+  },
+  {
+   "fn": "normalise",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "normalise",
+   "input": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+   "expect": "at /_next/static/chunks/a.js:#:#"
+  },
+  {
+   "fn": "normalise",
+   "input": "  padded  ",
+   "expect": "padded"
+  },
+  {
+   "fn": "normalise",
+   "input": "numbers 12-34-56 and 1234-5678 and +1 2",
+   "expect": "numbers #-#-# and # and +# #"
+  },
+  {
+   "fn": "normalise",
+   "input": "secretſ=x",
+   "expect": "secretſ=x"
+  },
+  {
+   "fn": "normalise",
+   "input": "toKen=abc",
+   "expect": "token=abc"
+  },
+  {
+   "fn": "normalise",
+   "input": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+   "expect": "id # at # and '…' done"
+  },
+  {
+   "fn": "hash",
+   "input": "",
+   "expect": "0bdcb81aee8d83"
+  },
+  {
+   "fn": "hash",
+   "input": "abc",
+   "expect": "11f9f91ac18c8d"
+  },
+  {
+   "fn": "hash",
+   "input": "abd",
+   "expect": "11c90e9f719d7d"
+  },
+  {
+   "fn": "hash",
+   "input": "Ölaf 🚗",
+   "expect": "05c0ef48326bb6"
+  },
+  {
+   "fn": "hash",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "1a7942aee5273b"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "failed for rory@example.com.au",
+    "route": "/lot/1"
+   },
+   "expect": "web:171c83ea3ccd3a"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "failed for rory@example.com.au",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:03df747f055c29"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "sms to +61 412 345 678 failed",
+    "route": "/lot/1"
+   },
+   "expect": "web:1c12b1547dc0f1"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "sms to +61 412 345 678 failed",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1df2e545876f68"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "to 0412345678",
+    "route": "/lot/1"
+   },
+   "expect": "web:009966810d22dd"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "to 0412345678",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:036566ffbabed0"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "card 4242 4242 4242 4242 declined",
+    "route": "/lot/1"
+   },
+   "expect": "web:088eecc594f27c"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "card 4242 4242 4242 4242 declined",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1431eb9c998b69"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+    "route": "/lot/1"
+   },
+   "expect": "web:11804a48887eeb"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:16f7b2e44f26ad"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "Authorization: Bearer abc.def.ghi",
+    "route": "/lot/1"
+   },
+   "expect": "web:1fb16aeaf66e7a"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "Authorization: Bearer abc.def.ghi",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:16f37be68c7263"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "bearer [already] hidden",
+    "route": "/lot/1"
+   },
+   "expect": "web:1486d5f1cb7f60"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "bearer [already] hidden",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1c0e78595deefa"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "BEARER xyz123",
+    "route": "/lot/1"
+   },
+   "expect": "web:1aacb8d5c06678"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "BEARER xyz123",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:14bd944a46af50"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+    "route": "/lot/1"
+   },
+   "expect": "web:1515f6c86771c1"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:159d92060bdab1"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "key=sk_live_51HabcdefGHIJ password: hunter2",
+    "route": "/lot/1"
+   },
+   "expect": "web:12f0525320cce2"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "key=sk_live_51HabcdefGHIJ password: hunter2",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:0a30f3027b1f5e"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "code: 123456 expired",
+    "route": "/lot/1"
+   },
+   "expect": "web:0376521bbdb5f5"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "code: 123456 expired",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1e4086d72b7758"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "Code=\"abc\" API_KEY : \"x y\"",
+    "route": "/lot/1"
+   },
+   "expect": "web:165c2229bea883"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "Code=\"abc\" API_KEY : \"x y\"",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1b5a5cf4f16482"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+    "route": "/lot/1"
+   },
+   "expect": "web:19d0baf8837c2e"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:031b5a6c3a0d82"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+    "route": "/lot/1"
+   },
+   "expect": "web:14b75a9a5c6c98"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1488efa7742e08"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "duplicate key value violates unique constraint \"profiles_pkey\"",
+    "route": "/lot/1"
+   },
+   "expect": "web:0a2ac73cc09d79"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "duplicate key value violates unique constraint \"profiles_pkey\"",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:0ebefa9a133d50"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'title') at lot 12345",
+    "route": "/lot/1"
+   },
+   "expect": "web:129f31b9ade71a"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "Cannot read properties of undefined (reading 'title') at lot 12345",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:04493066f2490a"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "route": "/lot/1"
+   },
+   "expect": "web:00dfcaa165a191"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1c0181aa7f2fbf"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+    "route": "/lot/1"
+   },
+   "expect": "web:04c85323bb783c"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:03b00421528939"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "  padded  ",
+    "route": "/lot/1"
+   },
+   "expect": "web:0cacbd5e0424e0"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "  padded  ",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:022a22dbbdf128"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "numbers 12-34-56 and 1234-5678 and +1 2",
+    "route": "/lot/1"
+   },
+   "expect": "web:1b21057a35ca4a"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "numbers 12-34-56 and 1234-5678 and +1 2",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:130afa834cc876"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "secretſ=x",
+    "route": "/lot/1"
+   },
+   "expect": "web:1569f3a68d137d"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "secretſ=x",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:0ebf802eaa6d49"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "toKen=abc",
+    "route": "/lot/1"
+   },
+   "expect": "web:0a88d09d6bc20c"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "toKen=abc",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:02ca12edfcdfce"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "web",
+    "name": "TypeError",
+    "message": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+    "route": "/lot/1"
+   },
+   "expect": "web:165a42ecea9821"
+  },
+  {
+   "fn": "fingerprint",
+   "input": {
+    "source": "server",
+    "name": "",
+    "message": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+    "route": "/sell?x=1"
+   },
+   "expect": "server:1a206cf90b22ae"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "TypeError",
+    "message": "Failed to fetch",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "TypeError",
+    "message": "Load failed",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "message": "NetworkError when attempting to fetch resource.",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "AbortError",
+    "message": "The user aborted a request.",
+    "source": "app"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "Error",
+    "message": "x",
+    "stack": "at chrome-extension://abc/content.js:1:1",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "ChunkLoadError",
+    "message": "Loading chunk 123 failed.",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "message": "Script error.",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "message": "Script error.",
+    "stack": "x",
+    "source": "web"
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "Error",
+    "message": "NEXT_REDIRECT",
+    "source": "server"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "TypeError",
+    "message": "Failed to fetch",
+    "source": "server"
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "Error",
+    "message": "ResizeObserver loop limit exceeded",
+    "source": "web"
+   },
+   "expect": "true"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "name": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'title')",
+    "source": "web"
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "message": "chunK failed",
+    "source": "web"
+   },
+   "expect": "false"
+  },
+  {
+   "fn": "isNoise",
+   "input": {
+    "source": "web"
+   },
+   "expect": "false"
+  },
+  {
    "fn": "imageInfo",
    "input": "iVBORw0KGgoAAAANSUhEUgAABLAAAAGQCAYAAAA=",
    "expect": "png:1200:400"

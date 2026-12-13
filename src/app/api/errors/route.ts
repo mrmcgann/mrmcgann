@@ -1,6 +1,6 @@
 import { reportError } from "@/lib/errors";
 import { env } from "@/lib/env";
-import { deviceOf, hostOf, ipKey, isAppAgent, isBot } from "@/lib/traffic";
+import { browserOf, deviceOf, hostOf, ipKey, isAppAgent, isBot } from "@/lib/traffic";
 
 export const dynamic = "force-dynamic";
 
@@ -42,14 +42,4 @@ export async function POST(req: Request) {
     context: { kind: typeof b.k === "string" ? b.k.slice(0, 20) : null, device: app ? `${app}-app` : deviceOf(ua), browser: browserOf(ua) },
   });
   return new Response(null, { status: 204 });
-}
-
-function browserOf(ua: string) {
-  if (/Expo|CFNetwork|okhttp|Super(?:%20|\s)?Trucker/i.test(ua)) return "app";
-  if (/Edg\//.test(ua)) return "Edge";
-  if (/SamsungBrowser/.test(ua)) return "Samsung Internet";
-  if (/Firefox\//.test(ua)) return "Firefox";
-  if (/CriOS|Chrome\//.test(ua)) return "Chrome";
-  if (/Safari\//.test(ua)) return "Safari";
-  return "Other";
 }

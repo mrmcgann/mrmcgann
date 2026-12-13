@@ -12,9 +12,12 @@ RUN dotnet publish src/Tyrebiter.Api/Tyrebiter.Api.csproj -c Release -o /app --n
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
 WORKDIR /app
 COPY --from=build /app .
-# Cloud Run sends traffic to 8080; the server's garbage collector suits a busy API
+# Cloud Run sends traffic to 8080; the server's garbage collector suits a busy API; the commit it was built from names
+# the release in Site health's error reports (CI passes it: --build-arg RELEASE=<commit>)
+ARG RELEASE=local
 ENV ASPNETCORE_HTTP_PORTS=8080 \
-    DOTNET_gcServer=1
+    DOTNET_gcServer=1 \
+    Release=$RELEASE
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Tyrebiter.Api.dll"]

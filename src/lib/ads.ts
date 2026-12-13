@@ -26,8 +26,8 @@ export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [Ad
   watch: { label: "Watchlist", where: "On members' watchlists, under the trucks they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
-export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && x in AD_SPOTS;
-export const isSize = (x: unknown): x is AdSize => typeof x === "string" && x in AD_SIZES;
+export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
+export const isSize = (x: unknown): x is AdSize => typeof x === "string" && Object.hasOwn(AD_SIZES, x);
 
 /** Every size the spots need (a banner needs an image for each), biggest first. */
 export function sizesFor(spots: readonly AdSpot[]): AdSize[] {

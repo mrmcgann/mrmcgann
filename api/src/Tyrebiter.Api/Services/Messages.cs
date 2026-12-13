@@ -18,17 +18,20 @@ public sealed class MessageOptions
 /// <summary>One email sent straight away (sendEmail() in src/lib/email.ts): for staff and one-off notes, never in a loop (alerts go through the outbox).</summary>
 public interface IEmail
 {
-    Task<bool> SendAsync(string to, string subject, string text);
+    /// <summary>Sends it (replies going to replyTo when given); false when the sender refused.</summary>
+    Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null);
 }
 
 /// <summary>Resend, as the website sends: from Email__From, text only.</summary>
 public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger<ResendEmail> log) : IEmail
 {
-    public async Task<bool> SendAsync(string to, string subject, string text)
+    public async Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
+        var mail = new JsonObject { ["from"] = options.EmailFrom, ["to"] = to, ["subject"] = subject, ["text"] = text };
+        if (replyTo is not null) mail["headers"] = new JsonObject { ["Reply-To"] = replyTo };
         using var req = new HttpRequestMessage(HttpMethod.Post, new Uri("https://api.resend.com/emails"))
         {
-            Content = new StringContent(new JsonObject { ["from"] = options.EmailFrom, ["to"] = to, ["subject"] = subject, ["text"] = text }.ToJsonString(), Encoding.UTF8, "application/json"),
+            Content = new StringContent(mail.ToJsonString(), Encoding.UTF8, "application/json"),
         };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ResendApiKey);
         try
@@ -48,7 +51,7 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
 /// <summary>No Resend key: the email is written to the log, as the website's test mode does.</summary>
 public sealed class LoggedEmail(ILogger<LoggedEmail> log) : IEmail
 {
-    public Task<bool> SendAsync(string to, string subject, string text)
+    public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
         log.LogInformation("[email:test] to {To}: {Subject}", to, subject);
         return Task.FromResult(true);

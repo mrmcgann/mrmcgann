@@ -123,14 +123,26 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   emails) and one-click unsubscribing. Emails go straight through Resend (`Resend__ApiKey`, `Email__From`) or to
   the log; the alerts still go through the outbox.
 
+- **The site's own counters and forms** (`/api/t`, `/api/errors`, `/api/health`, `/api/ads/seen`, `/api/contact`,
+  `/api/reports`, `/api/estimate`; 13 December 2026): visits for Insights (where a visit came from, the device, the
+  page, a search's words, the visitor's state from Fastly, and an anonymous code for the day: no cookies and no
+  addresses kept), error reports from browsers and the apps for Site health (cleaned of email addresses, numbers,
+  tokens and secrets, and grouped, exactly as the website does: `src/lib/traffic.ts` and `src/lib/errorTrack.ts` are
+  held to the C# by exported cases, the regular expressions shared through `shared.json`), the yes-or-no answer for an
+  uptime monitor, banner views (totals only, capped per network), the contact form, reporting a listing, and what
+  similar ones sold for. The API's own failures now reach Site health too: a crash (500) and an unexpected database
+  error are recorded the website's way, with the release the image was built from.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
-name page does, and so does the API.
+name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
+(`/constructor`, `toString`) was read as a real one (`in` looks at an object's inherited names); the website now asks
+`Object.hasOwn`, as the API does.
 
 Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock (`/api/cron/process`) and the
-outbox sender; admin; Site health (errors from the API reach Site health only once `/api/errors` moves: until then
-they're in Cloud Logging); SEO; and the plain-English search reader ("hilux under 30k": `src/lib/search.ts`; until it
-moves, the API searches the words as they're typed).
+outbox sender; admin (Site health's pages and checks among it); SEO; the banner click-through (`/go/ad/[id]`) and the
+partners' links and enquiries (`/go/[slug]`, `/api/leads`); and the plain-English search reader ("hilux under 30k":
+`src/lib/search.ts`; until it moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

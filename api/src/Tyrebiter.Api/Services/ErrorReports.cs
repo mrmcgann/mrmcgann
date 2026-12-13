@@ -1,0 +1,95 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Services;
+
+/// <summary>An error to record for Admin → Site health (reportError() in src/lib/errors.ts).</summary>
+public sealed record ErrorReport(string Source, string? Name, string? Message, string? Stack, string? Path, string? Route = null,
+    IReadOnlyDictionary<string, JsonNode?>? Context = null, string? Release = null);
+
+/// <summary>
+/// Records errors for Admin → Site health, cleaned and grouped exactly as the website records them. Never throws and
+/// never holds a request up for long: if the database is what's broken, the report is dropped (the health checks
+/// notice that separately). The same error from this server is written at most once every 2 seconds, the count carried.
+/// </summary>
+public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorReports> log)
+{
+    private readonly ConcurrentDictionary<string, (long At, int Pending)> recent = new();
+
+    private static ErrorReports? shared;
+    private static IHttpContextAccessor? requests;
+
+    /// <summary>Set at startup: the reporter for code with no services to hand (an unexpected database error's words).</summary>
+    public static void Attach(IServiceProvider services)
+    {
+        shared = services.GetRequiredService<ErrorReports>();
+        requests = services.GetService<IHttpContextAccessor>();
+    }
+
+    /// <summary>
+    /// reportLater(): recorded once the answer has gone (or straight away outside a request), never failing. Without a
+    /// place of its own it takes the request's (as the website takes the route it matched), else the route "server".
+    /// </summary>
+    public static void Later(ErrorReport r)
+    {
+        if (shared is not { } reports) return;
+        var ctx = requests?.HttpContext;
+        if (string.IsNullOrEmpty(r.Path) && string.IsNullOrEmpty(r.Route))
+            r = ctx is null ? r with { Route = "server" } : r with { Path = ctx.Request.Path.Value };
+        if (ctx is not null && !ctx.Response.HasStarted) ctx.Response.OnCompleted(() => reports.ReportAsync(r));
+        else _ = Task.Run(() => reports.ReportAsync(r));
+    }
+
+    /// <summary>The release this server runs (the commit CI built it from), as the website's release().</summary>
+    public string Release => config["Release"] is { Length: > 0 } r ? (r.Length > 7 ? r[..7] : r) : "local";
+
+    public async Task<JsonNode?> ReportAsync(ErrorReport r)
+    {
+        try
+        {
+            var name = string.IsNullOrEmpty(r.Name) ? "Error" : r.Name;
+            if (ErrorTrack.IsNoise(name, r.Message, r.Stack, r.Source)) return null;
+            var message = ErrorTrack.Scrub(r.Message, 1000);
+            if (message.Length == 0) message = "Unknown error";
+            var path = string.IsNullOrEmpty(r.Path) ? null : ErrorTrack.Scrub(Traffic.CleanPath(JsonValue.Create(r.Path)), 200);
+            var route = string.IsNullOrEmpty(r.Route) ? ErrorTrack.RouteOf(r.Path) : r.Route;
+            var fp = ErrorTrack.Fingerprint(r.Source, name, message, route);
+            var now = Environment.TickCount64;
+            var pending = 0;
+            if (recent.TryGetValue(fp, out var seen))
+            {
+                if (now - seen.At < 2000)
+                {
+                    recent[fp] = (seen.At, seen.Pending + 1);
+                    return null;
+                }
+                pending = seen.Pending;
+            }
+            recent[fp] = (now, 0);
+            if (recent.Count > 5000) recent.Clear();
+            var context = new JsonObject();
+            foreach (var (k, v) in r.Context ?? new Dictionary<string, JsonNode?>())
+            {
+                if (v is null || (v is JsonValue sv && sv.GetValueKind() == System.Text.Json.JsonValueKind.String && sv.GetValue<string>().Length == 0)) continue;
+                context[k.Length > 40 ? k[..40] : k] = v is JsonValue jv && jv.GetValueKind() is System.Text.Json.JsonValueKind.String
+                    ? ErrorTrack.Scrub(jv.GetValue<string>(), 200)
+                    : v is JsonValue nv && nv.GetValueKind() is System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
+                        ? nv.DeepClone() : ErrorTrack.Scrub(v.ToJsonString(), 200);
+            }
+            var stack = ErrorTrack.ScrubStack(r.Stack);
+            var release = string.IsNullOrEmpty(r.Release) ? Release : r.Release;
+            var said = await db.ScalarAsync(Caller.Service, "select record_error($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)::text",
+                [fp, r.Source, ErrorTrack.Scrub(name, 120) is { Length: > 0 } n ? n : "Error", message, stack.Length > 0 ? stack : null, path, route,
+                 release.Length > 40 ? release[..40] : release, Db.Json(context.ToJsonString()), 1 + pending]);
+            return JsonNode.Parse(said ?? "null");
+        }
+        catch (Exception e) when (e is NpgsqlException or ObjectDisposedException or InvalidOperationException or TimeoutException)
+        {
+            log.LogWarning(e, "An error report wasn't recorded");
+            return null;
+        }
+    }
+}

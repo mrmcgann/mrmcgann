@@ -5,16 +5,16 @@
 export type ErrorSource = "web" | "server" | "app" | "clock";
 export type ErrorFields = { name: string; message: string; stack: string };
 
-const URL_QUERY = /(https?:\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/g;
-const OWN_ASSETS = /https?:\/\/[^/\s"'<>]+(\/_next\/)/g;
-const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
-const JWT = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g;
-const BEARER = /\bbearer\s+(?!\[)[^\s"',;]+/gi;
-const SECRET = /\b(token|key|secret|password|passwd|apikey|api_key|access_token|refresh_token|sig|signature|code|otp)(["']?\s*[=:]\s*["']?)(?!\[)[^\s&"',;)}]+/gi;
-const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
-const IS_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
-const LONG_TOKEN = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}\b/g;
-const NUMBER = /\+?\d(?:[\d \-]{5,}\d)/g; // phone, card and account numbers: 7 or more digits, with spaces or dashes
+export const URL_QUERY = /(https?:\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/g;
+export const OWN_ASSETS = /https?:\/\/[^/\s"'<>]+(\/_next\/)/g;
+export const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
+export const JWT = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g;
+export const BEARER = /\bbearer\s+(?!\[)[^\s"',;]+/gi;
+export const SECRET = /\b(token|key|secret|password|passwd|apikey|api_key|access_token|refresh_token|sig|signature|code|otp)(["']?\s*[=:]\s*["']?)(?!\[)[^\s&"',;)}]+/gi;
+export const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+export const IS_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+export const LONG_TOKEN = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}\b/g;
+export const NUMBER = /\+?\d(?:[\d \-]{5,}\d)/g; // phone, card and account numbers: 7 or more digits, with spaces or dashes
 
 /** Removes personal details and secrets from any text that might end up in an error report. */
 export function scrub(text: unknown, max = 1000): string {
@@ -50,22 +50,22 @@ export function errorFields(err: unknown): ErrorFields {
 }
 const safeJson = (o: unknown) => { try { return JSON.stringify(o).slice(0, 300); } catch { return "Unknown error"; } };
 
+export const DIGITS = /^\d+$/;
+
 /** The page or API path as a pattern: /lot/123 → /lot/:id (so one bug on many vehicles is one error). */
 export function routeOf(path: unknown): string {
   const p = String(path ?? "/").split(/[?#]/)[0] || "/";
-  return p.split("/").map((s) => (/^\d+$/.test(s) ? ":id" : s.length >= 20 || IS_UUID.test(s) ? ":private" : s)).join("/").slice(0, 200) || "/";
+  return p.split("/").map((s) => (DIGITS.test(s) ? ":id" : s.length >= 20 || IS_UUID.test(s) ? ":private" : s)).join("/").slice(0, 200) || "/";
 }
 
 /** What makes two reports "the same error": where, what type, and the message with numbers and ids taken out. */
+export const NORMALISE: [RegExp, string][] = [
+  [/\[(email|token|id|number|hidden)\]/g, "#"], [/\b0x[0-9a-f]+\b/g, "#"], [/\d+(\.\d+)?/g, "#"], [/(["'`])[^"'`]{30,}\1/g, "'…'"], [/\s+/g, " "],
+];
 export function normalise(message: string): string {
-  return scrub(message, 400).toLowerCase()
-    .replace(/\[(email|token|id|number|hidden)\]/g, "#")
-    .replace(/\b0x[0-9a-f]+\b/g, "#")
-    .replace(/\d+(\.\d+)?/g, "#")
-    .replace(/(["'`])[^"'`]{30,}\1/g, "'…'")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 300);
+  let m = scrub(message, 400).toLowerCase();
+  for (const [re, to] of NORMALISE) m = m.replace(re, to);
+  return m.trim().slice(0, 300);
 }
 
 /** A short, stable hash (cyrb53), the same in browsers, Node and the app. */
@@ -87,16 +87,26 @@ export function fingerprint(source: ErrorSource, name: string, message: string, 
 
 /** Things that aren't our bugs: redirects, and from browsers and the app, extensions, people's flaky connections and
  *  old tabs after a deploy. (On the server a timeout or a dropped connection is a real problem, so it's kept.) */
+export const NOISE = {
+  framework: /NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING/i,
+  script: /^(\w*: )?script error\.?$/i,
+  resize: /ResizeObserver loop/i,
+  abort: /AbortError|The (user|operation) (aborted|was aborted)|signal is aborted/i,
+  network: /Failed to fetch|NetworkError when attempting|^\w*:? ?Load failed|Network request failed|ERR_NETWORK|ERR_INTERNET_DISCONNECTED|The network connection was lost/i,
+  chunk: /ChunkLoadError|Loading (CSS )?chunk [\w-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed/i,
+  extension: /chrome-extension:|moz-extension:|safari(-web)?-extension:|webkit-masked-url:/i,
+};
+
 export function isNoise(f: { name?: string; message?: string; stack?: string }, source: ErrorSource = "web"): boolean {
   const m = `${f.name || ""}: ${f.message || ""}`;
-  if (/NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING/i.test(m)) return true;
+  if (NOISE.framework.test(m)) return true;
   if (source === "server" || source === "clock") return false;
-  if (/^(\w*: )?script error\.?$/i.test(m.trim()) && !f.stack) return true;
-  if (/ResizeObserver loop/i.test(m)) return true;
-  if (/AbortError|The (user|operation) (aborted|was aborted)|signal is aborted/i.test(m)) return true;
-  if (/Failed to fetch|NetworkError when attempting|^\w*:? ?Load failed|Network request failed|ERR_NETWORK|ERR_INTERNET_DISCONNECTED|The network connection was lost/i.test(m)) return true;
-  if (/ChunkLoadError|Loading (CSS )?chunk [\w-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(m)) return true;
-  if (/chrome-extension:|moz-extension:|safari(-web)?-extension:|webkit-masked-url:/i.test(f.stack || "") ) return true;
+  if (NOISE.script.test(m.trim()) && !f.stack) return true;
+  if (NOISE.resize.test(m)) return true;
+  if (NOISE.abort.test(m)) return true;
+  if (NOISE.network.test(m)) return true;
+  if (NOISE.chunk.test(m)) return true;
+  if (NOISE.extension.test(f.stack || "")) return true;
   return false;
 }
 

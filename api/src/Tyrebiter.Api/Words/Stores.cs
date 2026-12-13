@@ -33,7 +33,7 @@ public static partial class Stores
     private static string Or(JsonNode? v) => Js.Truthy(v) ? Js.String(v) : "";
 
     /// <summary>toLowerCase(), where it can end in plain letters: İ is "i" and a combining dot, as in JavaScript.</summary>
-    public static string Lower(string s) => s.Replace("İ", "i̇", StringComparison.Ordinal).ToLowerInvariant();
+    public static string Lower(string s) => Js.Lower(s);
 
     /// <summary>storeProblem(): checks a store before it's saved (store_save() checks it again).</summary>
     public static string? StoreProblem(JsonObject f)

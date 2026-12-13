@@ -13,10 +13,15 @@ namespace Tyrebiter.Api.Tests;
 internal sealed class FakeEmail : IEmail
 {
     public List<(string To, string Subject, string Text)> Sent { get; } = [];
+    public List<string?> ReplyTo { get; } = [];
 
-    public Task<bool> SendAsync(string to, string subject, string text)
+    public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
-        lock (Sent) Sent.Add((to, subject, text));
+        lock (Sent)
+        {
+            Sent.Add((to, subject, text));
+            ReplyTo.Add(replyTo);
+        }
         return Task.FromResult(true);
     }
 }

@@ -16,6 +16,8 @@ import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
 import { imageInfo } from '../../src/lib/ads.ts';
+import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf } from '../../src/lib/traffic.ts';
+import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -209,6 +211,52 @@ process.env.TZ = 'UTC';
 const dobCases = dobs.map((input) => ({ fn: 'dateMs', input, expect: String(new Date(input).getTime()) }));
 if (tzWas === undefined) delete process.env.TZ; else process.env.TZ = tzWas;
 
+// visits: where from (the URL constructor's own idea of a host), what device and page, and robots
+const urls = ['https://www.google.com.au/', 'https://www.google.com/search?q=hilux', 'http://m.facebook.com/x', 'https://l.facebook.com/l.php?u=x', 'https://t.co/abc',
+  'android-app://com.google.android.gm/', 'android-app://com.Google.Android.GM', 'https://WWW.Example.COM:8080/x', 'https://bücher.example/', 'https://xn--bcher-kva.example/',
+  'mailto:rory@example.com', 'file:///etc/passwd', 'https://user:pass@host.example.com/', '//host.example.com/', 'not a url', '', 'https:example.com', 'https:\\\\example.com\\x',
+  'https://192.168.0.1/', 'https://0x7f.1/', 'https://127.1/', 'https://[::1]:3000/', 'https://foo.123/', 'https://exa mple.com/', 'https://example.com:99999/', 'https://example.com:/x',
+  'HTTPS://Tyrebiter.com.au/auctions', ' https://tyrebiter.com.au/ ', 'https://tyre\tbiter.com.au/', 'https://forum.4x4.com.au/thread/1', 'https://%65xample.com/',
+  'https://ex%2Fample.com/', 'https://example.com./', 'ftp://files.example.com/x', 'ws://live.example.com/', 'blob:https://tyrebiter.com.au/abc', 'data:text/html,hi',
+  'android-app://com.google.android.gm:5/', 'web+app://Thing.example/x', 'https://www.www.example.com/', 'file://host.example/x', 'file://C:/x', 'file://c|/x',
+  'file://localhost/x', 'file://LOCALHOST/x', 'file:/x', 'file:x', 'file:\\\\server\\share', 'file:\\\\\\\\server', 'file://a@b/x', 'file://h:1/x', 'FILE://Host.Example/'];
+const own = 'tyrebiter.com.au';
+const sourcesIn = [...urls.map((referrer) => ({ referrer, ownHost: own })), { utmSource: 'Newsletter', utmMedium: 'email', utmCampaign: 'Week 41', referrer: 'https://www.google.com/', ownHost: own },
+  { utmSource: 'facebook', utmCampaign: 'Utes <b>Sale</b>', ownHost: own }, { utmSource: 'fb', ownHost: own }, { utmSource: 'ig', ownHost: own }, { utmSource: 'sms', ownHost: own },
+  { utmSource: 'email', ownHost: own }, { utmSource: 'Big Rig Dave!', utmMedium: 'Video', ownHost: own }, { utmSource: ch(0x212a) + 'ELVIN', ownHost: own }, { utmSource: ch(0x130) + 'NSTA', ownHost: own },
+  { utmSource: 'x'.repeat(50), utmCampaign: 'y'.repeat(90), ownHost: own }, { utmSource: 12345, utmMedium: true, ownHost: own }, { app: true, utmMedium: 'Push' }, { app: true },
+  { ownHost: own }, { referrer: 'https://www.tyrebiter.com.au/', ownHost: own }, { referrer: 'https://news.tyrebiter.com.au/', ownHost: own }, { referrer: 'https://tyrebiter.com.au.evil.example/', ownHost: own },
+  { referrer: 'https://outlook.live.com/mail/', ownHost: own }, { referrer: 'https://search.brave.com/', ownHost: own }, { referrer: 'https://www.yandex.ru/', ownHost: own },
+  { referrer: 'https://youtu.be/x', ownHost: own }, { referrer: 'https://lnkd.in/x', ownHost: own }, { referrer: 'https://www.reddit.com/r/x', ownHost: own }, { referrer: 'https://example.com/' }];
+const agents = ['', 'short', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36',
+  'Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36', 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0) Edg/131.0', 'Mozilla/5.0 SamsungBrowser/25.0 Mobile', 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  'Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/18 Safari/605.1.15', 'Mozilla/5.0 (iPhone) CriOS/131.0 Mobile', 'Googlebot/2.1 (+http://www.google.com/bot.html)',
+  'facebookexternalhit/1.1', 'curl/8.5.0 something', 'Tyrebiter/12 CFNetwork/1568 Darwin/24.0', 'okhttp/4.12.0 (Android)', 'Expo/2.31 something', 'Super%20Trucker/1.0 CFNetwork',
+  'SuperTrucker Android', 'Mozilla/5.0 (Linux; Android 14) HeadlessChrome/131', 'Mozilla/5.0 (compatible; Kindle Silk/1.0)', 'Mozilla/5.0 PlayBook tablet thing', 'Opera Mini/8 something',
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8)\u2028Mobile Safari', 'Mozilla/5.0 (Linux; Android 14; Pixel 8)\nMobile Safari', 'Mozilla/5.0 BOT checker ' + ch(0x212a) + 'IT'];
+const trafficPaths = ['/', '', '/lot/123', '/lot/123/bids', '/lot/1234567890123', '/lot/abc', '/auctions?make=toyota', '/for-sale#top', '/makes/toyota/hilux', '/constructor', '/__proto__',
+  '/u/abc.def', '/handover/abcdef', '/sell/agreement/12', '/account/invoices/55/pdf', '/invoice/7', '/offers/9', '/reset/token', '/auth/callback', 'lot/5', '/a b<c>d"e', '/x/7f9c1a2e-1111-2222-3333-444455556666/y',
+  '/x/abcdefghijklmnopqrstuvwxyz', '/' + 'a/'.repeat(120), '/caf' + ch(0xe9), null, 123, true];
+const ips = ['203.0.113.5', '2001:db8:1:2:3:4:5:6', '::1', 'unknown', ''];
+const regions = [['AU', 'QLD'], ['au', 'au-nsw'], ['AU', 'XX'], ['AU', null], ['NZ', 'AUK'], [null, 'QLD'], ['', 'QLD'], ['AU', 'act']];
+const queries = ['  hilux   under 30k  ', '', null, 'x'.repeat(130), 'tab\tand' + ch(0xa0) + 'nbsp', 42, '  '];
+
+// error reports, cleaned and grouped exactly as Site health groups them
+const texts = ['failed for rory@example.com.au', 'sms to +61 412 345 678 failed', 'to 0412345678', 'card 4242 4242 4242 4242 declined',
+  'GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed', 'Authorization: Bearer abc.def.ghi', 'bearer [already] hidden', 'BEARER xyz123',
+  'token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here', 'key=sk_live_51HabcdefGHIJ password: hunter2', 'code: 123456 expired', 'Code="abc" API_KEY : "x y"',
+  'row 7f9c1a2e-1111-2222-3333-444455556666 missing', 'link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used', 'duplicate key value violates unique constraint "profiles_pkey"',
+  "Cannot read properties of undefined (reading 'title') at lot 12345", 'x'.repeat(5000), 'at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2', '  padded  ',
+  'numbers 12-34-56 and 1234-5678 and +1 2', 'secret' + ch(0x17f) + '=x', 'to' + ch(0x212a) + 'en=abc', 'ID 0x1F3A at 3.14 and "' + 'q'.repeat(40) + '" done', null, 42];
+const stacks = ['Error: boom\n    at f (https://tyrebiter.com.au/_next/static/chunks/main.js?v=1:1:2)\n    at g (rory@example.com)\n\n' + Array.from({ length: 30 }, (_, i) => `    at h${i} (x.js:${i}:1)`).join('\n'), '', null];
+const routes = ['/lot/123/bids', '/handover/7f9c1a2e-1111-2222-3333-444455556666', '/u/abcdefghijklmnopqrstuvwxyz', '/auctions?make=toyota', '/x#y', '', null, '/' + 'a'.repeat(250), '?only'];
+const noises = [[{ name: 'TypeError', message: 'Failed to fetch' }, 'web'], [{ name: 'TypeError', message: 'Load failed' }, 'web'], [{ message: 'NetworkError when attempting to fetch resource.' }, 'web'],
+  [{ name: 'AbortError', message: 'The user aborted a request.' }, 'app'], [{ name: 'Error', message: 'x', stack: 'at chrome-extension://abc/content.js:1:1' }, 'web'],
+  [{ name: 'ChunkLoadError', message: 'Loading chunk 123 failed.' }, 'web'], [{ message: 'Script error.' }, 'web'], [{ message: 'Script error.', stack: 'x' }, 'web'],
+  [{ name: 'Error', message: 'NEXT_REDIRECT' }, 'server'], [{ name: 'TypeError', message: 'Failed to fetch' }, 'server'], [{ name: 'Error', message: 'ResizeObserver loop limit exceeded' }, 'web'],
+  [{ name: 'TypeError', message: "Cannot read properties of undefined (reading 'title')" }, 'web'], [{ message: 'chun' + ch(0x212a) + ' failed' }, 'web'], [{}, 'web']];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -235,6 +283,26 @@ const cases = [
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
+  ...urls.map((input) => ({ fn: 'hostOf', input, expect: hostOf(input) })),
+  ...sourcesIn.map((input) => ({ fn: 'classifySource', input, expect: classifySource(input) })),
+  ...agents.flatMap((ua) => [null, 'ios', 'android'].map((app) => ({ fn: 'deviceOf', input: { ua, app }, expect: deviceOf(ua, app) }))),
+  ...agents.map((input) => ({ fn: 'isBot', input, expect: String(isBot(input)) })),
+  ...agents.map((input) => ({ fn: 'isAppAgent', input, expect: String(isAppAgent(input)) })),
+  ...agents.map((input) => ({ fn: 'browserOf', input, expect: browserOf(input) })),
+  ...trafficPaths.map((input) => ({ fn: 'cleanPath', input, expect: cleanPath(input) })),
+  ...trafficPaths.filter((p) => typeof p === 'string').map((input) => ({ fn: 'pageOf', input, expect: pageOf(input) })),
+  ...ips.map((input) => ({ fn: 'ipKey', input, expect: ipKey(input) })),
+  ...regions.map(([c, r]) => ({ fn: 'regionOf', input: { country: c, region: r }, expect: regionOf(c, r) })),
+  ...queries.map((input) => ({ fn: 'cleanQuery', input, expect: cleanQuery(input) })),
+  ...texts.map((input) => ({ fn: 'scrub', input, expect: scrub(input) })),
+  ...texts.map((input) => ({ fn: 'scrub100', input, expect: scrub(input, 100) })),
+  ...stacks.map((input) => ({ fn: 'scrubStack', input, expect: scrubStack(input) })),
+  ...routes.map((input) => ({ fn: 'routeOf', input, expect: routeOf(input) })),
+  ...texts.filter((t) => typeof t === 'string').map((input) => ({ fn: 'normalise', input, expect: normalise(input) })),
+  ...['', 'abc', 'abd', 'Ölaf ' + ch(0xd83d, 0xde97), 'x'.repeat(1000)].map((input) => ({ fn: 'hash', input, expect: hash(input) })),
+  ...texts.filter((t) => typeof t === 'string').flatMap((m) => [['web', 'TypeError', '/lot/1'], ['server', '', '/sell?x=1']].map(([source, name, route]) =>
+    ({ fn: 'fingerprint', input: { source, name, message: m, route }, expect: fingerprint(source, name, m, route) }))),
+  ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
 ];
 

@@ -36,6 +36,22 @@ public sealed class Body(JsonObject o, bool parsed = true)
         }
     }
 
+    /// <summary>JSON.parse(text): the value (null for JSON's null), or false when it isn't JSON.</summary>
+    public static bool TryParse(string text, out JsonNode? value)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            value = Node(doc.RootElement);
+            return true;
+        }
+        catch (JsonException)
+        {
+            value = null;
+            return false;
+        }
+    }
+
     /// <summary>
     /// A JSON value as a node, as JSON.parse() reads it: a key given twice keeps its last value, and text keeps a lone
     /// surrogate (which System.Text.Json refuses to read; a key holding one is left out, as no route reads such a key).

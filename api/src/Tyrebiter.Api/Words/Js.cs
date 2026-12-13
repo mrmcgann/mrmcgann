@@ -112,6 +112,25 @@ public static partial class Js
     public static double Round(double d) => double.IsFinite(d) ? Math.Floor(d + 0.5) : d;
 
     /// <summary>
+    /// toLowerCase(), as JavaScript lowers: the dotted capital I is "i" and a combining dot, and a capital sigma ending a
+    /// word is the final sigma (anything else as .NET's invariant lowering, which agrees).
+    /// </summary>
+    public static string Lower(string s)
+    {
+        if (!s.Contains('\u0130', StringComparison.Ordinal) && !s.Contains('\u03a3', StringComparison.Ordinal)) return s.ToLowerInvariant();
+        var sb = new System.Text.StringBuilder(s.Length + 4);
+        for (var i = 0; i < s.Length; i++)
+        {
+            var c = s[i];
+            if (c == '\u0130') sb.Append("i\u0307");
+            else if (c == '\u03a3')
+                sb.Append(i > 0 && char.IsLetter(s[i - 1]) && !(i + 1 < s.Length && char.IsLetter(s[i + 1])) ? '\u03c2' : '\u03c3');
+            else sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
     /// new Date(s).getTime(): the ECMAScript date forms exactly as V8 reads them (a date alone is UTC, a time with no zone
     /// is the server's own, which is UTC; months 1 to 12, days up to 31, an overflowing day running into the next month);
     /// anything else as .NET reads it leniently (JavaScript's own fallback is the engine's). NaN when it isn't a date.

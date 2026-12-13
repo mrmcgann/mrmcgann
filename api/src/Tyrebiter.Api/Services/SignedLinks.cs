@@ -25,6 +25,19 @@ public sealed partial class SignedLinks(Microsoft.Extensions.Options.IOptions<Si
         return Encoding.UTF8.GetBytes($"supertrucker-dev-{purpose}");
     }
 
+    private static readonly string Fallback = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+
+    /// <summary>
+    /// softSecret(purpose): the secret as text, for a value that only needs to be unguessable while this server runs (it
+    /// never fails: without a secret on the live site, one made up for this process).
+    /// </summary>
+    public string SoftSecret(string purpose)
+    {
+        var s = options.Value.Secret;
+        if (s.Length > 0) return s;
+        return env.IsProduction() && !site.Value.TestMode ? Fallback : $"supertrucker-dev-{purpose}";
+    }
+
     /// <summary>The creator link cookie (st_ref): "code.seconds.signature", signed as src/lib/creatorsServer.ts signs it.</summary>
     public const string CreatorCookie = "st_ref";
 

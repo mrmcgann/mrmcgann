@@ -63,7 +63,7 @@ jobs:
           dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
           ! grep -q "has the following vulnerable packages" vulnerable.txt
       - name: The image Cloud Run runs
-        run: docker build -t tyrebiter-api api/
+        run: docker build --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api api/
 
   web:
     name: Website (Angular)

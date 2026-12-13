@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -21,11 +22,15 @@ public static class Members
 
     public static IResult Fail(string message, int status = 400) => Results.Json(new { error = message }, statusCode: status);
 
-    /// <summary>A refusal in the website's words (friendly()); an unexpected one is logged for Site health.</summary>
+    /// <summary>A refusal in the website's words (friendly()); an unexpected one is logged and recorded for Site health.</summary>
     public static string Friendly(PostgresException e, ILogger log)
     {
         var (text, unexpected) = ErrorWords.Friendly(e.MessageText);
-        if (unexpected) log.LogError(e, "Unexpected database error");
+        if (unexpected)
+        {
+            log.LogError(e, "Unexpected database error");
+            ErrorReports.Later(new ErrorReport("server", "Unexpected database error", e.MessageText, null, null));
+        }
         return text;
     }
 

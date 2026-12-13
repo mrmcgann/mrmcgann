@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Google.Cloud.Storage.V1;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
@@ -37,6 +38,8 @@ builder.Services.AddSingleton<Sales>();
 builder.Services.AddSingleton<ListingFees>();
 builder.Services.AddSingleton<HealthMarks>();
 builder.Services.AddSingleton<StoreBilling>();
+builder.Services.AddSingleton<ErrorReports>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
 // a secret that's set: "none" is how a service not used yet is left in Secret Manager (infra/README.md, step 4)
 static string Set(string? value) => value is { Length: > 0 } && value != "none" ? value : "";
@@ -120,11 +123,19 @@ builder.Services.AddRateLimiter((o) =>
 });
 
 var app = builder.Build();
+ErrorReports.Attach(app.Services);
 app.UseForwardedHeaders();
 app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
 app.UseExceptionHandler((e) => e.Run(async (ctx) =>
 {
-    ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    // a request too big or cut off is the sender's, not a fault here; anything else is recorded for Site health, as the
+    // website's onRequestError records it
+    var failed = ctx.Features.Get<IExceptionHandlerPathFeature>();
+    var status = failed?.Error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError;
+    if (failed is not null && status == StatusCodes.Status500InternalServerError && !ctx.RequestAborted.IsCancellationRequested)
+        ErrorReports.Later(new ErrorReport("server", failed.Error.GetType().Name, failed.Error.Message, failed.Error.StackTrace, failed.Path, null,
+            new Dictionary<string, System.Text.Json.Nodes.JsonNode?> { ["method"] = ctx.Request.Method, ["type"] = "route" }));
+    ctx.Response.StatusCode = status;
     ctx.Response.Headers.CacheControl = "no-store";
     await ctx.Response.WriteAsJsonAsync(new { error = "Something went wrong. Please try again." });
 }));
@@ -141,6 +152,8 @@ app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapStoreEndpoints();
 app.MapAccountEndpoints();
+app.MapTelemetryEndpoints();
+app.MapSiteEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

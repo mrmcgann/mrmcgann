@@ -534,6 +534,327 @@
       20000
     ]
   },
+  "ads": {
+    "spots": [
+      "home",
+      "search",
+      "rail",
+      "lot",
+      "watch"
+    ]
+  },
+  "traffic": {
+    "sources": [
+      "google",
+      "bing",
+      "other-search",
+      "facebook",
+      "instagram",
+      "tiktok",
+      "youtube",
+      "linkedin",
+      "reddit",
+      "x",
+      "email",
+      "sms",
+      "newsletter",
+      "app",
+      "referral",
+      "direct"
+    ],
+    "search": [
+      [
+        {
+          "source": "(^|\\.)google\\.[a-z.]+$",
+          "flags": ""
+        },
+        "google"
+      ],
+      [
+        {
+          "source": "(^|\\.)bing\\.com$",
+          "flags": ""
+        },
+        "bing"
+      ],
+      [
+        {
+          "source": "(^|\\.)(duckduckgo\\.com|search\\.yahoo\\.com|yahoo\\.com|ecosia\\.org|search\\.brave\\.com|startpage\\.com|baidu\\.com|yandex\\.[a-z]+)$",
+          "flags": ""
+        },
+        "other-search"
+      ]
+    ],
+    "social": [
+      [
+        {
+          "source": "(^|\\.)(facebook\\.com|fb\\.com|fb\\.me|m\\.facebook\\.com|l\\.facebook\\.com)$",
+          "flags": ""
+        },
+        "facebook"
+      ],
+      [
+        {
+          "source": "(^|\\.)instagram\\.com$",
+          "flags": ""
+        },
+        "instagram"
+      ],
+      [
+        {
+          "source": "(^|\\.)tiktok\\.com$",
+          "flags": ""
+        },
+        "tiktok"
+      ],
+      [
+        {
+          "source": "(^|\\.)(youtube\\.com|youtu\\.be)$",
+          "flags": ""
+        },
+        "youtube"
+      ],
+      [
+        {
+          "source": "(^|\\.)(linkedin\\.com|lnkd\\.in)$",
+          "flags": ""
+        },
+        "linkedin"
+      ],
+      [
+        {
+          "source": "(^|\\.)reddit\\.com$",
+          "flags": ""
+        },
+        "reddit"
+      ],
+      [
+        {
+          "source": "(^|\\.)(x\\.com|twitter\\.com|t\\.co)$",
+          "flags": ""
+        },
+        "x"
+      ]
+    ],
+    "webmail": {
+      "source": "(^|\\.)(mail\\.google\\.com|outlook\\.(live|office)\\.com|mail\\.yahoo\\.com)$",
+      "flags": ""
+    },
+    "tablet": {
+      "source": "iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))",
+      "flags": "i"
+    },
+    "mobile": {
+      "source": "Mobi|iPhone|iPod|Android|BlackBerry|Opera Mini|IEMobile",
+      "flags": "i"
+    },
+    "bot": {
+      "source": "bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link|whatsapp|telegram|skype|preview|headless|lighthouse|pagespeed|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch|undici|go-http|java\\/|okhttp|httpclient|scrapy|phantom|selenium|playwright|puppeteer",
+      "flags": "i"
+    },
+    "lotPath": {
+      "source": "^\\/lot\\/(\\d{1,12})(\\/|$)",
+      "flags": ""
+    },
+    "pages": {
+      "auctions": "auctions",
+      "for-sale": "for-sale",
+      "makes": "for-sale",
+      "sold": "sold",
+      "sell": "sell",
+      "sales": "sales",
+      "help": "help",
+      "join": "join",
+      "signin": "account",
+      "account": "account",
+      "watchlist": "account",
+      "finance": "partners",
+      "insurance": "partners",
+      "warranty": "partners",
+      "terms": "legal",
+      "privacy": "legal",
+      "website-terms": "legal",
+      "seller-agreement": "legal",
+      "listing-promise": "legal",
+      "contact": "help",
+      "offers": "account"
+    },
+    "private": {
+      "source": "^\\/(u|handover|sell\\/agreement|reset|auth|account\\/invoices|invoice|offers)\\/[^/]+",
+      "flags": ""
+    },
+    "appAgent": {
+      "source": "CFNetwork|okhttp|Dalvik|Expo|Super(?:%20|\\s)?Trucker",
+      "flags": "i"
+    },
+    "regions": [
+      "NSW",
+      "VIC",
+      "QLD",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+    ],
+    "browsers": [
+      [
+        {
+          "source": "Expo|CFNetwork|okhttp|Super(?:%20|\\s)?Trucker",
+          "flags": "i"
+        },
+        "app"
+      ],
+      [
+        {
+          "source": "Edg\\/",
+          "flags": ""
+        },
+        "Edge"
+      ],
+      [
+        {
+          "source": "SamsungBrowser",
+          "flags": ""
+        },
+        "Samsung Internet"
+      ],
+      [
+        {
+          "source": "Firefox\\/",
+          "flags": ""
+        },
+        "Firefox"
+      ],
+      [
+        {
+          "source": "CriOS|Chrome\\/",
+          "flags": ""
+        },
+        "Chrome"
+      ],
+      [
+        {
+          "source": "Safari\\/",
+          "flags": ""
+        },
+        "Safari"
+      ]
+    ]
+  },
+  "errorTrack": {
+    "urlQuery": {
+      "source": "(https?:\\/\\/[^\\s?#\"'<>]+)[?#][^\\s\"'<>]*",
+      "flags": "g"
+    },
+    "ownAssets": {
+      "source": "https?:\\/\\/[^/\\s\"'<>]+(\\/_next\\/)",
+      "flags": "g"
+    },
+    "email": {
+      "source": "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+",
+      "flags": "g"
+    },
+    "jwt": {
+      "source": "\\beyJ[\\w-]{5,}\\.[\\w-]{5,}\\.[\\w-]*",
+      "flags": "g"
+    },
+    "bearer": {
+      "source": "\\bbearer\\s+(?!\\[)[^\\s\"',;]+",
+      "flags": "gi"
+    },
+    "secret": {
+      "source": "\\b(token|key|secret|password|passwd|apikey|api_key|access_token|refresh_token|sig|signature|code|otp)([\"']?\\s*[=:]\\s*[\"']?)(?!\\[)[^\\s&\"',;)}]+",
+      "flags": "gi"
+    },
+    "uuid": {
+      "source": "\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b",
+      "flags": "gi"
+    },
+    "isUuid": {
+      "source": "^[0-9a-f]{8}-[0-9a-f]{4}-",
+      "flags": "i"
+    },
+    "longToken": {
+      "source": "\\b(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}\\b",
+      "flags": "g"
+    },
+    "number": {
+      "source": "\\+?\\d(?:[\\d \\-]{5,}\\d)",
+      "flags": "g"
+    },
+    "digits": {
+      "source": "^\\d+$",
+      "flags": ""
+    },
+    "normalise": [
+      [
+        {
+          "source": "\\[(email|token|id|number|hidden)\\]",
+          "flags": "g"
+        },
+        "#"
+      ],
+      [
+        {
+          "source": "\\b0x[0-9a-f]+\\b",
+          "flags": "g"
+        },
+        "#"
+      ],
+      [
+        {
+          "source": "\\d+(\\.\\d+)?",
+          "flags": "g"
+        },
+        "#"
+      ],
+      [
+        {
+          "source": "([\"'`])[^\"'`]{30,}\\1",
+          "flags": "g"
+        },
+        "'…'"
+      ],
+      [
+        {
+          "source": "\\s+",
+          "flags": "g"
+        },
+        " "
+      ]
+    ],
+    "noise": {
+      "framework": {
+        "source": "NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING",
+        "flags": "i"
+      },
+      "script": {
+        "source": "^(\\w*: )?script error\\.?$",
+        "flags": "i"
+      },
+      "resize": {
+        "source": "ResizeObserver loop",
+        "flags": "i"
+      },
+      "abort": {
+        "source": "AbortError|The (user|operation) (aborted|was aborted)|signal is aborted",
+        "flags": "i"
+      },
+      "network": {
+        "source": "Failed to fetch|NetworkError when attempting|^\\w*:? ?Load failed|Network request failed|ERR_NETWORK|ERR_INTERNET_DISCONNECTED|The network connection was lost",
+        "flags": "i"
+      },
+      "chunk": {
+        "source": "ChunkLoadError|Loading (CSS )?chunk [\\w-]+ failed|Failed to fetch dynamically imported module|Importing a module script failed",
+        "flags": "i"
+      },
+      "extension": {
+        "source": "chrome-extension:|moz-extension:|safari(-web)?-extension:|webkit-masked-url:",
+        "flags": "i"
+      }
+    }
+  },
   "profile": {
     "states": [
       "QLD",
