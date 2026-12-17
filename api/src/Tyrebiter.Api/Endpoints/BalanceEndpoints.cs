@@ -21,7 +21,16 @@ public static partial class BalanceEndpoints
     public static void MapBalanceEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/balance", Get);
+        app.MapGet("/api/balance/gst-receipts", GstReceipts);
         app.MapPost("/api/balance", Post).RequireRateLimiting("member");
+    }
+
+    /// <summary>The member's months with a GST receipt ready, newest first: the month, its total and how many fees (my_gst_receipts()).</summary>
+    internal static async Task<IResult> GstReceipts(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        return Edge.Json(await db.ScalarAsync(who, "select my_gst_receipts()::text"));
     }
 
     internal static async Task<IResult> Get(HttpContext ctx, Db db)

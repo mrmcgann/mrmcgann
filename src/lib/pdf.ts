@@ -12,7 +12,7 @@ import { ruleFor, namesOwner, odometerLine, engineLine, soldLine, ACK_TEXT, ackN
 import { FORM9_END, type Appointment } from "@/lib/appointment";
 import { lineLabel, monthLabel, payByLabel, RCTI_TERMS, statementNumber, statementTitle, SUPPLY_WORDS, withholdingFor, type CreatorStatement } from "@/lib/creators";
 import { formatAbn } from "@/lib/abn";
-import { letterhead, listingFeeInvoice, PAGE_SIZE, Paper, safe, storeInvoice, type ListingFeeRow, type Op, type PaperBusiness, type StorePaymentRow } from "@/lib/paper";
+import { gstReceipt, letterhead, listingFeeInvoice, PAGE_SIZE, Paper, safe, storeInvoice, type GstReceiptRow, type ListingFeeRow, type Op, type PaperBusiness, type StorePaymentRow } from "@/lib/paper";
 
 const INK = rgb(0.114, 0.114, 0.122);
 const MUTED = rgb(0.43, 0.43, 0.45);
@@ -311,6 +311,12 @@ export async function storeInvoicePdf(paymentId: number): Promise<{ bytes: Uint8
   const st = (p.stores || {}) as { owner_id?: string };
   const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", st.owner_id || "").maybeSingle();
   const { paper, filename } = storeInvoice(p as StorePaymentRow, who, business());
+  return { bytes: await paperPdf(paper), filename };
+}
+
+// A member's GST receipt for a month (migration 56): from my_gst_receipt(), which only ever gives the member their own.
+export async function gstReceiptPdf(row: GstReceiptRow): Promise<{ bytes: Uint8Array; filename: string }> {
+  const { paper, filename } = gstReceipt(row, business());
   return { bytes: await paperPdf(paper), filename };
 }
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TopUp } from "@/components/balance/TopUp";
 import { PayBox, type Bank } from "@/components/deposit/PayBox";
-import { AUTH_UNLOCKS, AUTH_FREE, BALANCE_PAYS, ENTRY_LABEL, METHOD_LABEL, authenticateLine, balanceRules, minWithdrawal, withdrawLine, withdrawalPayout, type BalanceSettings } from "@/lib/balance";
+import { AUTH_UNLOCKS, AUTH_FREE, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, authenticateLine, balanceRules, gstMonthName, minWithdrawal, withdrawLine, withdrawalPayout, type BalanceSettings } from "@/lib/balance";
 import { money } from "@/lib/format";
 
 const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
@@ -18,7 +18,10 @@ export interface MyBalance {
 }
 
 // The member's Tyrebiter balance (migration 50): authentication, topping up, what it's paid for, and taking it back.
-export function BalanceHome({ b, bank, back, session, name, fullName = "" }: { b: MyBalance; bank: Bank | null; back: string | null; session: string | null; name: string; fullName?: string }) {
+/** A month with a GST receipt ready (my_gst_receipts()). */
+export type GstReceiptMonth = { month: string; total: number; lines: number };
+
+export function BalanceHome({ b, receipts = [], bank, back, session, name, fullName = "" }: { b: MyBalance; receipts?: GstReceiptMonth[]; bank: Bank | null; back: string | null; session: string | null; name: string; fullName?: string }) {
   const router = useRouter();
   const rules = balanceRules(b.settings);
   const bal = Number(b.balance) || 0;
@@ -145,6 +148,21 @@ export function BalanceHome({ b, bank, back, session, name, fullName = "" }: { b
           <div className="dep-list">
             {b.withdrawals.filter((x) => x.status !== "requested").map((x) => (
               <div key={x.id} className="dep-row"><span><b>{x.status === "paid" ? "Paid to your bank" : "Cancelled"}</b><span className="muted"> · {day(x.paid_at || x.at)} · account {x.account}</span></span><b>{cents(x.payout)}</b></div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="dep-sec" aria-labelledby="gst-h">
+        <h2 id="gst-h">GST receipts.</h2>
+        <p className="muted">{GST_RECEIPTS_LINE}</p>
+        {receipts.length === 0 ? <p className="muted">None yet.</p> : (
+          <div className="dep-list" data-testid="gst-receipts">
+            {receipts.map((r) => (
+              <div key={r.month} className="dep-row">
+                <span><b>{gstMonthName(r.month)}</b><span className="muted"> · {r.lines} fee{r.lines === 1 ? "" : "s"} · {Number(r.total) < 0 ? `−${cents(-Number(r.total))}` : cents(Number(r.total))}</span></span>
+                <a className="blue" href={`/api/balance/gst-receipt?m=${r.month}`} target="_blank" rel="noreferrer">Tax invoice ›</a>
+              </div>
             ))}
           </div>
         )}

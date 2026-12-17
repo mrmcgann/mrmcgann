@@ -158,6 +158,12 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   standard fonts, measured with pdf-lib's own numbers (exported), so the two PDFs look the same to the pixel. The agent
   model's paperwork (its invoices, contracts, certificates, statements and Form 9) stays on the website, switched off.
 
+- **Monthly GST receipts** (`GET /api/balance/gst-receipts`, `GET /api/balance/gst-receipt?m=`; 17 December 2026): new
+  on both, the Trade Me way. A tax invoice for each month's fees that have no tax invoice of their own (top-up and
+  cash-out fees, success fees on parts, less one refunded that month), ready once the month has ended, from the
+  database's own reading of the member's fees (migration 56); the website lists them on the balance page. Both draw the
+  receipt from `src/lib/paper.ts`, held together by exported cases.
+
 - **The search reader** (`GET /api/lots/search/read?text=`; 17 December 2026): what someone types ("hilux under 30k
   in qld diesel") read into filters the way the website's search bar reads it, for the apps to show as they type and
   search with. The reader's patterns and word lists come from `src/lib/search.ts` and `vehicles.ts` as written, and
@@ -177,9 +183,7 @@ item and "Listing #", and a long title or name wraps in its column. The weekly n
 it now lists only the marketplace's own listings, with the starting price or current bid, Buy Now, and when each closes
 on its own state's clock ("Friday 18 December at 7pm Perth time"), and says there are no buyer fees.
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); monthly GST receipts for the fees charged to a
-member's balance (Trade Me's "GST receipts": top-up and cash-out fees, parts success fees and promotions); the clock's
-last steps (above); admin (Site health's pages and checks among it); SEO; and the search bar's suggestions as people
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the clock's last steps (above); admin (Site health's pages and checks among it); SEO; and the search bar's suggestions as people
 type (`suggest()` in `src/lib/search.ts`, with the counts beside them).
 
 ## Still to do after phase 1

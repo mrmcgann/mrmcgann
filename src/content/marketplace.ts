@@ -163,6 +163,7 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
   ["h-balance", "Your balance", [
     ["What is the Tyrebiter balance?", "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."],
     ["How much does a top-up cost?", "A top-up fee of {{TOPUP_FEE}} is added, the same whether you pay by card, PayID or bank transfer, and you see it before you pay. Top up {{MIN_TOPUP}} or more."],
+    ["Can I get a tax invoice for my fees?", "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."],
     ["Can I get my money back?", "Yes. Take what's left back to a bank account in your name any time, less a {{CASHOUT_FEE}} fee. We usually pay it the next business day."],
   ]],
   ["h-selling", "Selling", [

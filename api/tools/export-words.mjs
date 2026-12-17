@@ -21,7 +21,7 @@ import { consentText } from '../../src/lib/partners.ts';
 import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
-import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice } from '../../src/lib/paper.ts';
+import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt } from '../../src/lib/paper.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
@@ -410,6 +410,24 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
   'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
 
+// monthly GST receipts (gstReceipt() in src/lib/paper.ts, words in src/lib/balance.ts; Invoices.GstReceipt): every kind
+// of fee, the year's turn, a month that's only a refund (an adjustment note), and a long listing title
+const gstWho = { id: 'a1b2c3d4-e5f6-4789-9abc-def012345678', first_name: 'Sam', last_name: 'Seller', email: 'sam@example.com', company_name: 'Seller & Sons Pty Ltd', abn: '51 824 753 556' };
+const receipts = [
+  { month: '2026-11', who: gstWho, lines: [
+    { at: '2026-11-03T01:00:00+00:00', kind: 'topup_fee', amount: 1, ref: 'TU0000012', base: 10, lot_id: null, title: null },
+    { at: '2026-11-03T02:00:00+00:00', kind: 'topup_fee', amount: 1.25, ref: 'TU0000013', base: 50, lot_id: null, title: null },
+    { at: '2026-11-20T05:30:00+00:00', kind: 'success_fee', amount: 44.55, ref: null, base: null, lot_id: 345, title: 'Steel bull bar ' + ch(0x2013) + ' fits 2019 HiLux' },
+    { at: '2026-11-29T23:00:00+00:00', kind: 'cashout_fee', amount: 4.1, ref: null, base: 250, lot_id: null, title: null },
+  ] },
+  { month: '2026-12', who: { id: null, first_name: 'Tia', last_name: null, email: null, company_name: null, abn: null }, lines: [
+    { at: '2026-12-31T13:59:00+00:00', kind: 'success_fee', amount: '409.00', lot_id: 9, title: 'A set of four alloy wheels and tyres off a 2022 Ford Ranger Wildtrak, with the wheel nuts, the caps and a spare' },
+    { at: '2026-12-31T14:30:00+00:00', kind: 'topup_fee', amount: '2.50', ref: null, base: '100.00' },
+  ] },
+  { month: '2027-01', who: null, lines: [{ at: '2027-01-05T00:00:00Z', kind: 'success_refund', amount: -44.55, lot_id: 345, title: null }] },
+  { month: '2027-02', who: gstWho, lines: [{ at: '2027-02-01T00:00:00Z', kind: 'something_new', amount: 0 }, { at: '2027-02-02T00:00:00Z', kind: 'success_refund', amount: -1.01, lot_id: null, title: 'Mags' }] },
+];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -486,6 +504,10 @@ const cases = [
   ...fees.flatMap((fee, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shopDev : shop, earlier: (i + j) % 3 })).map(({ who, b, earlier }) => {
     const r = listingFeeInvoice(fee, who, earlier, b);
     return { fn: 'listingFeeInvoice', input: { fee, who, earlier, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
+  ...receipts.flatMap((r, i) => [shop, shopDev].map((b) => {
+    const x = gstReceipt(r, b);
+    return { fn: 'gstReceipt', input: { r, b }, expect: { filename: x.filename, ...paperOf(x.paper) } };
   })),
   ...pays.flatMap((pay, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shop : shopDev })).map(({ who, b }) => {
     const r = storeInvoice(pay, who, b);

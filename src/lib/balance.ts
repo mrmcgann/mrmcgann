@@ -67,6 +67,28 @@ export const ENTRY_LABEL: Record<string, string> = {
   withdrawal_reversed: "Withdrawal cancelled", refund: "Refund", adjustment: "Adjustment",
 };
 
+// Monthly GST receipts (migration 56, the Trade Me way): a tax invoice for each month's fees that have no tax invoice of
+// their own (my_gst_receipts(), my_gst_receipt()); the receipt itself is drawn by gstReceipt() in src/lib/paper.ts.
+export const GST_RECEIPTS_LINE =
+  "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own.";
+export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-12" as "December 2026". */
+export const gstMonthName = (month: string) => {
+  const [y, m] = String(month).split("-");
+  return MONTH_NAMES[Number(m) - 1] ? `${MONTH_NAMES[Number(m) - 1]} ${y}` : String(month);
+};
+/** A fee on a month's GST receipt. */
+export type GstReceiptLine = { at: string; kind: string; amount: number | string; ref?: string | null; base?: number | string | null; lot_id?: number | string | null; title?: string | null };
+/** What a fee on a GST receipt was for. */
+export function gstReceiptLine(l: GstReceiptLine): string {
+  const listing = `${l.title || "a listing"}${l.lot_id ? ` (Listing #${l.lot_id})` : ""}`;
+  if (l.kind === "topup_fee") return `Top-up fee on ${money(Number(l.base), true)}${l.ref ? ` (${l.ref})` : ""}`;
+  if (l.kind === "cashout_fee") return `Cash-out fee on ${money(Number(l.base), true)}`;
+  if (l.kind === "success_fee") return `Success fee: ${listing}`;
+  if (l.kind === "success_refund") return `Success fee refunded: ${listing}`;
+  return "Fee";
+}
+
 export const METHOD_LABEL: Record<string, string> = { card: "Card", payid: "PayID", bank: "Bank transfer" };
 
 /** The database's refusals, in words (null when it isn't one of these). */

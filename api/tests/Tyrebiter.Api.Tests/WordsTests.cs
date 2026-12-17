@@ -21,7 +21,7 @@ public sealed class WordsTests
             var fn = (string)c!["fn"]!;
             var input = c["input"];
             var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -98,6 +98,7 @@ public sealed class WordsTests
                     .Select((x) => (JsonNode?)x)])),
                 "paperWrap" => Canon(PaperJson(Wrapped((string)input!["text"]!, (double)input["width"]!, (double)input["size"]!))),
                 "listingFeeInvoice" => Canon(InvoiceJson(Invoices.ListingFee(input!["fee"]!.AsObject(), input["who"] as JsonObject, (long)input["earlier"]!, PaperBusinessOf(input["b"]!)))),
+                "gstReceipt" => Canon(InvoiceJson(Invoices.GstReceipt(input!["r"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "storeInvoice" => Canon(InvoiceJson(Invoices.Store(input!["pay"]!.AsObject(), input["who"] as JsonObject, PaperBusinessOf(input["b"]!)))),
                 _ => throw new InvalidOperationException(fn),
             };

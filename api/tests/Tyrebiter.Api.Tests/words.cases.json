@@ -47033,6 +47033,3306 @@
    }
   },
   {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2026-11",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     },
+     "lines": [
+      {
+       "at": "2026-11-03T01:00:00+00:00",
+       "kind": "topup_fee",
+       "amount": 1,
+       "ref": "TU0000012",
+       "base": 10,
+       "lot_id": null,
+       "title": null
+      },
+      {
+       "at": "2026-11-03T02:00:00+00:00",
+       "kind": "topup_fee",
+       "amount": 1.25,
+       "ref": "TU0000013",
+       "base": 50,
+       "lot_id": null,
+       "title": null
+      },
+      {
+       "at": "2026-11-20T05:30:00+00:00",
+       "kind": "success_fee",
+       "amount": 44.55,
+       "ref": null,
+       "base": null,
+       "lot_id": 345,
+       "title": "Steel bull bar – fits 2019 HiLux"
+      },
+      {
+       "at": "2026-11-29T23:00:00+00:00",
+       "kind": "cashout_fee",
+       "amount": 4.1,
+       "ref": null,
+       "base": 250,
+       "lot_id": null,
+       "title": null
+      }
+     ]
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202611-A1B2C3D4.pdf",
+    "y": 440,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202611-A1B2C3D4",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 December 2026",
+       "x": 433.28,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "November 2026",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "3 November 2026: Top-up fee on $10.00 (TU0000012)",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.00",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "3 November 2026: Top-up fee on $50.00 (TU0000013)",
+       "x": 50,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.25",
+       "x": 519.98,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "20 November 2026: Success fee: Steel bull bar – fits 2019 HiLux (Listing #345)",
+       "x": 50,
+       "y": 556,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$44.55",
+       "x": 514.42,
+       "y": 556,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "30 November 2026: Cash-out fee on $250.00",
+       "x": 50,
+       "y": 540,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$4.10",
+       "x": 519.98,
+       "y": 540,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 530,
+       "x2": 545,
+       "y2": 530,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 514,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$50.90",
+       "x": 514.42,
+       "y": 514,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 498,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$4.63",
+       "x": 519.98,
+       "y": 498,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 478,
+       "x2": 545,
+       "y2": 478,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in November 2026.",
+       "x": 50,
+       "y": 462,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 451,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2026-11",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     },
+     "lines": [
+      {
+       "at": "2026-11-03T01:00:00+00:00",
+       "kind": "topup_fee",
+       "amount": 1,
+       "ref": "TU0000012",
+       "base": 10,
+       "lot_id": null,
+       "title": null
+      },
+      {
+       "at": "2026-11-03T02:00:00+00:00",
+       "kind": "topup_fee",
+       "amount": 1.25,
+       "ref": "TU0000013",
+       "base": 50,
+       "lot_id": null,
+       "title": null
+      },
+      {
+       "at": "2026-11-20T05:30:00+00:00",
+       "kind": "success_fee",
+       "amount": 44.55,
+       "ref": null,
+       "base": null,
+       "lot_id": 345,
+       "title": "Steel bull bar – fits 2019 HiLux"
+      },
+      {
+       "at": "2026-11-29T23:00:00+00:00",
+       "kind": "cashout_fee",
+       "amount": 4.1,
+       "ref": null,
+       "base": 250,
+       "lot_id": null,
+       "title": null
+      }
+     ]
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202611-A1B2C3D4.pdf",
+    "y": 440,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202611-A1B2C3D4",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 December 2026",
+       "x": 433.28,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "November 2026",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "3 November 2026: Top-up fee on $10.00 (TU0000012)",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.00",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "3 November 2026: Top-up fee on $50.00 (TU0000013)",
+       "x": 50,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.25",
+       "x": 519.98,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "20 November 2026: Success fee: Steel bull bar – fits 2019 HiLux (Listing #345)",
+       "x": 50,
+       "y": 556,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$44.55",
+       "x": 514.42,
+       "y": 556,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "30 November 2026: Cash-out fee on $250.00",
+       "x": 50,
+       "y": 540,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$4.10",
+       "x": 519.98,
+       "y": 540,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 530,
+       "x2": 545,
+       "y2": 530,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 514,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$50.90",
+       "x": 514.42,
+       "y": 514,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 498,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$4.63",
+       "x": 519.98,
+       "y": 498,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 478,
+       "x2": 545,
+       "y2": 478,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in November 2026.",
+       "x": 50,
+       "y": 462,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 451,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2026-12",
+     "who": {
+      "id": null,
+      "first_name": "Tia",
+      "last_name": null,
+      "email": null,
+      "company_name": null,
+      "abn": null
+     },
+     "lines": [
+      {
+       "at": "2026-12-31T13:59:00+00:00",
+       "kind": "success_fee",
+       "amount": "409.00",
+       "lot_id": 9,
+       "title": "A set of four alloy wheels and tyres off a 2022 Ford Ranger Wildtrak, with the wheel nuts, the caps and a spare"
+      },
+      {
+       "at": "2026-12-31T14:30:00+00:00",
+       "kind": "topup_fee",
+       "amount": "2.50",
+       "ref": null,
+       "base": "100.00"
+      }
+     ]
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202612-.pdf",
+    "y": 487,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202612-",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 January 2027",
+       "x": 443.83,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tia",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "December 2026",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 632,
+       "x2": 545,
+       "y2": 632,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "31 December 2026: Success fee: A set of four alloy wheels and tyres off a 2022 Ford",
+       "x": 50,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$409.00",
+       "x": 508.86,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Ranger Wildtrak, with the wheel nuts, the caps and a spare (Listing #9)",
+       "x": 50,
+       "y": 603,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 January 2027: Top-up fee on $100.00",
+       "x": 50,
+       "y": 587,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$2.50",
+       "x": 519.98,
+       "y": 587,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 577,
+       "x2": 545,
+       "y2": 577,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 561,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$411.50",
+       "x": 508.86,
+       "y": 561,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 545,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$37.41",
+       "x": 514.42,
+       "y": 545,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 525,
+       "x2": 545,
+       "y2": 525,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in December 2026.",
+       "x": 50,
+       "y": 509,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 498,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2026-12",
+     "who": {
+      "id": null,
+      "first_name": "Tia",
+      "last_name": null,
+      "email": null,
+      "company_name": null,
+      "abn": null
+     },
+     "lines": [
+      {
+       "at": "2026-12-31T13:59:00+00:00",
+       "kind": "success_fee",
+       "amount": "409.00",
+       "lot_id": 9,
+       "title": "A set of four alloy wheels and tyres off a 2022 Ford Ranger Wildtrak, with the wheel nuts, the caps and a spare"
+      },
+      {
+       "at": "2026-12-31T14:30:00+00:00",
+       "kind": "topup_fee",
+       "amount": "2.50",
+       "ref": null,
+       "base": "100.00"
+      }
+     ]
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202612-.pdf",
+    "y": 487,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202612-",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 January 2027",
+       "x": 443.83,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tia",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "December 2026",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 632,
+       "x2": 545,
+       "y2": 632,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "31 December 2026: Success fee: A set of four alloy wheels and tyres off a 2022 Ford",
+       "x": 50,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$409.00",
+       "x": 508.86,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Ranger Wildtrak, with the wheel nuts, the caps and a spare (Listing #9)",
+       "x": 50,
+       "y": 603,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 January 2027: Top-up fee on $100.00",
+       "x": 50,
+       "y": 587,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$2.50",
+       "x": 519.98,
+       "y": 587,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 577,
+       "x2": 545,
+       "y2": 577,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 561,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$411.50",
+       "x": 508.86,
+       "y": 561,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 545,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$37.41",
+       "x": 514.42,
+       "y": 545,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 525,
+       "x2": 545,
+       "y2": 525,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in December 2026.",
+       "x": 50,
+       "y": 509,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 498,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2027-01",
+     "who": null,
+     "lines": [
+      {
+       "at": "2027-01-05T00:00:00Z",
+       "kind": "success_refund",
+       "amount": -44.55,
+       "lot_id": 345,
+       "title": null
+      }
+     ]
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202701-.pdf",
+    "y": 516,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Adjustment note",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202701-",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 February 2027",
+       "x": 439.24,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "January 2027",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 632,
+       "x2": 545,
+       "y2": 632,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "5 January 2027: Success fee refunded: a listing (Listing #345)",
+       "x": 50,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$44.55",
+       "x": 511.09,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 606,
+       "x2": 545,
+       "y2": 606,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 590,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$44.55",
+       "x": 511.09,
+       "y": 590,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 574,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$4.05",
+       "x": 516.65,
+       "y": 574,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 554,
+       "x2": 545,
+       "y2": 554,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in January 2027.",
+       "x": 50,
+       "y": 538,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 527,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2027-01",
+     "who": null,
+     "lines": [
+      {
+       "at": "2027-01-05T00:00:00Z",
+       "kind": "success_refund",
+       "amount": -44.55,
+       "lot_id": 345,
+       "title": null
+      }
+     ]
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202701-.pdf",
+    "y": 516,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Adjustment note",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202701-",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 February 2027",
+       "x": 439.24,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "January 2027",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 632,
+       "x2": 545,
+       "y2": 632,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "5 January 2027: Success fee refunded: a listing (Listing #345)",
+       "x": 50,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$44.55",
+       "x": 511.09,
+       "y": 616,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 606,
+       "x2": 545,
+       "y2": 606,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 590,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$44.55",
+       "x": 511.09,
+       "y": 590,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 574,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$4.05",
+       "x": 516.65,
+       "y": 574,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 554,
+       "x2": 545,
+       "y2": 554,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in January 2027. Listing",
+       "x": 50,
+       "y": 538,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 527,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2027-02",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     },
+     "lines": [
+      {
+       "at": "2027-02-01T00:00:00Z",
+       "kind": "something_new",
+       "amount": 0
+      },
+      {
+       "at": "2027-02-02T00:00:00Z",
+       "kind": "success_refund",
+       "amount": -1.01,
+       "lot_id": null,
+       "title": "Mags"
+      }
+     ]
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202702-A1B2C3D4.pdf",
+    "y": 472,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Adjustment note",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202702-A1B2C3D4",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 March 2027",
+       "x": 451.62,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "February 2027",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 February 2027: Fee",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$0.00",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "2 February 2027: Success fee refunded: Mags",
+       "x": 50,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$1.01",
+       "x": 516.65,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 562,
+       "x2": 545,
+       "y2": 562,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$1.01",
+       "x": 516.65,
+       "y": 546,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 530,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$0.09",
+       "x": 516.65,
+       "y": 530,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 510,
+       "x2": 545,
+       "y2": 510,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in February 2027.",
+       "x": 50,
+       "y": 494,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 483,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "gstReceipt",
+   "input": {
+    "r": {
+     "month": "2027-02",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     },
+     "lines": [
+      {
+       "at": "2027-02-01T00:00:00Z",
+       "kind": "something_new",
+       "amount": 0
+      },
+      {
+       "at": "2027-02-02T00:00:00Z",
+       "kind": "success_refund",
+       "amount": -1.01,
+       "lot_id": null,
+       "title": "Mags"
+      }
+     ]
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-GR-202702-A1B2C3D4.pdf",
+    "y": 472,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Adjustment note",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST receipt GR-202702-A1B2C3D4",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 1 March 2027",
+       "x": 451.62,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter marketplace fees",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "February 2027",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 February 2027: Fee",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$0.00",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "2 February 2027: Success fee refunded: Mags",
+       "x": 50,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$1.01",
+       "x": 516.65,
+       "y": 572,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 562,
+       "x2": 545,
+       "y2": 562,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$1.01",
+       "x": 516.65,
+       "y": 546,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 530,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "-$0.09",
+       "x": 516.65,
+       "y": 530,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 510,
+       "x2": 545,
+       "y2": 510,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in February 2027.",
+       "x": 50,
+       "y": 494,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing fees, promotions and store payments have their own tax invoices.",
+       "x": 50,
+       "y": 483,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
    "fn": "storeInvoice",
    "input": {
     "pay": {

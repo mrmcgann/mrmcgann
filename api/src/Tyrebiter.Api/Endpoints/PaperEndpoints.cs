@@ -7,9 +7,10 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// The marketplace's tax invoices as PDFs (src/app/api/listing-fee/[id] and src/app/api/stores/invoice/[id]): a seller's
-/// listing fee, and a month of a business's store. Each member gets their own only: the database's row rules decide
-/// what they can see, as the caller, before the invoice is made.
+/// The marketplace's tax invoices as PDFs (src/app/api/listing-fee/[id], src/app/api/stores/invoice/[id] and
+/// src/app/api/balance/gst-receipt): a seller's listing fee, a month of a business's store, and a member's GST receipt
+/// for a month's fees. Each member gets their own only: the database decides what they can see, as the caller, before
+/// the invoice is made.
 /// </summary>
 public static class PaperEndpoints
 {
@@ -17,6 +18,7 @@ public static class PaperEndpoints
     {
         app.MapGet("/api/listing-fee/{id}", ListingFee);
         app.MapGet("/api/stores/invoice/{id}", StoreInvoice);
+        app.MapGet("/api/balance/gst-receipt", GstReceipt);
     }
 
     private static IResult NotFound() => Members.Fail("Not found", 404);
@@ -65,6 +67,17 @@ public static class PaperEndpoints
             """, [key]) ?? "null") as JsonObject;
         if (row?["pay"] is not JsonObject pay) return NotFound();
         var (paper, filename) = Invoices.Store(pay, row["who"] as JsonObject, Business(site.Value));
+        return Pdf(ctx, paper, filename);
+    }
+
+    /// <summary>A member's GST receipt for a month (?m=2026-12), once the month has ended (my_gst_receipt(), their own only).</summary>
+    internal static async Task<IResult> GstReceipt(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var row = JsonNode.Parse(await db.ScalarAsync(who, "select my_gst_receipt($1)::text", [ctx.Request.Query["m"].ToString()]) ?? "null") as JsonObject;
+        if (row is null) return NotFound();
+        var (paper, filename) = Invoices.GstReceipt(row, Business(site.Value));
         return Pdf(ctx, paper, filename);
     }
 }

@@ -3536,6 +3536,26 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `update invoices set status = 'paid' where id = '${INV.id}'`); await as('service', `update invoices set status = 'cancelled' where id = '${INV.id}'`);
   r = await as('service', `select count(*)::int n from balance_entries where invoice_id = '${INV.id}' and kind = 'refund'`); ok('parts: and only once', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
 
+  // monthly GST receipts (migration 56): the fees with no tax invoice of their own, once the month has ended
+  r = await as('T1', `select my_gst_receipts() m, my_gst_receipt(to_char(now() at time zone 'Australia/Brisbane', 'YYYY-MM')) now_r`);
+  ok('GST receipts: nothing until the month has ended', JSON.stringify(r.rows?.[0]?.m) === '[]' && r.rows?.[0]?.now_r === null, JSON.stringify(r.rows || r.error));
+  const LAST = `(date_trunc('month', now() at time zone 'Australia/Brisbane') - interval '10 days') at time zone 'Australia/Brisbane'`;
+  await as('service', `update balance_topups set paid_at = ${LAST} where user_id = '${U.T1}' and status = 'paid'`);
+  await as('service', `update balance_entries set created_at = ${LAST} where user_id = '${U.T1}' and (kind = 'success_fee' or (kind = 'refund' and invoice_id is not null))`);
+  r = await as('service', `select to_char((date_trunc('month', now() at time zone 'Australia/Brisbane') - interval '10 days'), 'YYYY-MM') m`); const GM = r.rows?.[0]?.m;
+  r = await as('T1', `select my_gst_receipts() m`); const GR = r.rows?.[0]?.m || [];
+  ok('GST receipts: last month, $2.25 (the $1 and $1.25 top-up fees; the $44.55 success fee given back), four fees',
+    GR.length === 1 && GR[0].month === GM && Number(GR[0].total) === 2.25 && GR[0].lines === 4, JSON.stringify(GR));
+  r = await as('T1', `select my_gst_receipt('${GM}') g`); const G1 = r.rows?.[0]?.g || {};
+  ok('GST receipts: each fee, and who it is made out to (not the listing fee, which has its own tax invoice)',
+    JSON.stringify((G1.lines || []).map((l) => l.kind).sort()) === '["success_fee","success_refund","topup_fee","topup_fee"]' && G1.who?.id === U.T1
+      && (G1.lines || []).every((l) => l.kind !== 'topup_fee' || /^TU\d{7}$/.test(l.ref)), JSON.stringify(G1).slice(0, 400));
+  r = await as('T2', `select my_gst_receipt('${GM}') g`); ok("GST receipts: never another member's", r.rows?.[0]?.g === null, JSON.stringify(r.rows || r.error));
+  r = await as('T1', `select my_gst_receipt('2026-13') a, my_gst_receipt('26-12') b, my_gst_receipt(null) c, my_gst_receipt('2099-01') d`);
+  ok('GST receipts: only a real month that has ended', ['a', 'b', 'c', 'd'].every((k) => r.rows?.[0]?.[k] === null), JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select my_gst_receipts()`); ok('GST receipts: signed-out visitors get none', !!r.error, r.error);
+  r = await as('T1', `select * from gst_receipt_rows('${U.T2}', now() - interval '1 year', now())`); ok('GST receipts: only the server reads anyone\'s fees', r.error?.includes('permission denied'), r.error);
+
   // certificates
   r = await as('anon', `select roadworthy_needed('NSW', 2015, 'car-parts', null) a, roadworthy_needed('NSW', 2015, 'horse-floats', null) b, roadworthy_needed('NSW', 2015, 'trailers', null) c,
     roadworthy_needed('QLD', 1978, 'aircraft', null) d, roadworthy_needed('QLD', 2009, 'specialist-cars', null) e, roadworthy_needed('QLD', 2009, 'cars', null) f`);

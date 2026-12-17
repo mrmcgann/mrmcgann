@@ -5,6 +5,7 @@
 // between each pair), and the API measures with the same numbers, exported (api/tools/export-shared.mjs).
 import { StandardFontEmbedder, StandardFonts } from "pdf-lib";
 import { planName } from "./listingPlans.ts";
+import { gstMonthName, gstReceiptLine, MONTH_NAMES, type GstReceiptLine } from "./balance.ts";
 
 export type Colour = readonly [number, number, number];
 export const INK: Colour = [0.114, 0.114, 0.122];
@@ -104,9 +105,9 @@ export function columnLines(items: unknown[], width: number, size = 10) {
 
 // The top of a tax invoice: its number and date, then who it's billed to beside what it's for (a long title wraps
 // inside its column rather than running off the page).
-function invoiceTop(p: Paper, ref: string, issued: string | null | undefined, left: unknown[], right: unknown[]) {
-  p.text("Tax invoice", 50, 26, { bold: true }); p.line(26);
-  p.text(`Invoice ${ref}`, 50, 11, { bold: true }); p.text(`Issued ${paperDay(issued)}`, 0, 10, { right: 545 }); p.line(24);
+function invoiceTop(p: Paper, ref: string, issued: string | null | undefined, left: unknown[], right: unknown[], o: { title?: string; number?: string; issuedLabel?: string } = {}) {
+  p.text(o.title ?? "Tax invoice", 50, 26, { bold: true }); p.line(26);
+  p.text(`${o.number ?? "Invoice"} ${ref}`, 50, 11, { bold: true }); p.text(`Issued ${o.issuedLabel ?? paperDay(issued)}`, 0, 10, { right: 545 }); p.line(24);
   p.text("Billed to", 50, 9, { colour: MUTED }); p.text("Service", 300, 9, { colour: MUTED }); p.line(14);
   const l = columnLines(left, 240), r = columnLines(right, 245);
   for (let k = 0; k < Math.max(l.length, r.length); k++) { if (l[k]) p.text(l[k], 50, 10); if (r[k]) p.text(r[k], 300, 10); p.line(14); }
@@ -167,5 +168,36 @@ export function storeInvoice(pay: StorePaymentRow, who: BilledTo, b: PaperBusine
   p.row("Status", pay.status === "refunded" ? "REFUNDED" : `PAID ${paperDay(pay.paid_at)}`, { bold: true });
   p.line(10); p.rule();
   p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}
+
+/** An amount that may be taken off: "-$44.55" rather than "$-44.55". */
+const signed = (n: number) => (n < 0 ? `-${aud(-n)}` : aud(n));
+
+/** A line of a receipt: what it was for (wrapped, so a long title stays clear of the amount) and the amount. */
+function itemRow(p: Paper, label: string, value: string) {
+  const lines = columnLines([label], 400);
+  lines.forEach((l, k) => { p.text(l, 50, 10); if (k === 0) p.text(value, 0, 10, { right: 545 }); p.line(k === lines.length - 1 ? 16 : 13); });
+}
+
+/** A month's GST receipt (my_gst_receipt()): the fees charged that month that have no tax invoice of their own. */
+export type GstReceiptRow = { month: string; who?: (NonNullable<BilledTo> & { id?: string | null }) | null; lines: GstReceiptLine[] };
+
+/** The member's GST receipt for a month, issued the day after it ends (an adjustment note when refunds outweigh fees). */
+export function gstReceipt(r: GstReceiptRow, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const who = r.who || null;
+  const cents = r.lines.reduce((sum, l) => sum + Math.round(Number(l.amount) * 100), 0);
+  const ref = `GR-${String(r.month).replace("-", "")}-${String(who?.id || "").replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const [y, m] = String(r.month).split("-").map(Number);
+  invoiceTop(p, ref, null, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email], ["Tyrebiter marketplace fees", gstMonthName(r.month)],
+    { title: cents < 0 ? "Adjustment note" : "Tax invoice", number: "GST receipt", issuedLabel: `1 ${MONTH_NAMES[m % 12]} ${m === 12 ? y + 1 : y}` });
+  for (const l of r.lines) itemRow(p, `${paperDay(l.at)}: ${gstReceiptLine(l)}`, signed(Number(l.amount)));
+  p.rule();
+  p.row("Total (AUD, includes GST)", signed(cents / 100), { bold: true });
+  p.row("GST included", signed(Math.round(cents / 11) / 100));
+  p.line(10); p.rule();
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in ${gstMonthName(r.month)}. Listing fees, promotions and store payments have their own tax invoices.`, 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }

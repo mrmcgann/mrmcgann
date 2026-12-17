@@ -16,12 +16,13 @@ public static class Invoices
 
     // the top of a tax invoice: its number and date, then who it's billed to beside what it's for (a long title wraps
     // inside its column rather than running off the page)
-    private static void Top(Paper p, string reference, string? issued, IEnumerable<string?> left, IEnumerable<string?> right)
+    private static void Top(Paper p, string reference, string? issued, IEnumerable<string?> left, IEnumerable<string?> right,
+        string title = "Tax invoice", string number = "Invoice", string? issuedLabel = null)
     {
-        p.Text("Tax invoice", 50, 26, bold: true);
+        p.Text(title, 50, 26, bold: true);
         p.Line(26);
-        p.Text($"Invoice {reference}", 50, 11, bold: true);
-        p.Text($"Issued {Paper.Day(issued)}", 0, 10, right: 545);
+        p.Text($"{number} {reference}", 50, 11, bold: true);
+        p.Text($"Issued {issuedLabel ?? Paper.Day(issued)}", 0, 10, right: 545);
         p.Line(24);
         p.Text("Billed to", 50, 9, colour: Paper.Muted);
         p.Text("Service", 300, 9, colour: Paper.Muted);
@@ -93,6 +94,84 @@ public static class Invoices
         p.Line(10);
         p.Rule();
         p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.", 50, 495, 8);
+        return (p, $"Tyrebiter-{reference}.pdf");
+    }
+
+    private static readonly string[] Months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    // Math.round(): halves go up (towards positive infinity), as JavaScript rounds
+    private static double JsRound(double x) => Math.Floor(x + 0.5);
+
+    /// <summary>gstMonthName(): "2026-12" as "December 2026".</summary>
+    public static string MonthName(string month)
+    {
+        ArgumentNullException.ThrowIfNull(month);
+        var parts = month.Split('-');
+        var n = parts.Length > 1 ? Js.StringToNumber(parts[1]) - 1 : double.NaN;
+        return n is >= 0 and <= 11 && n == Math.Floor(n) ? $"{Months[(int)n]} {parts[0]}" : month;
+    }
+
+    /// <summary>gstReceiptLine(): what a fee on a GST receipt was for.</summary>
+    public static string ReceiptLine(JsonObject l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var listing = $"{(Js.Truthy(l["title"]) ? Js.String(l["title"]) : "a listing")}{(Js.Truthy(l["lot_id"]) ? $" (Listing #{Js.String(l["lot_id"])})" : "")}";
+        return (l["kind"] as JsonValue)?.GetValueKind() == System.Text.Json.JsonValueKind.String ? (string)l["kind"]! switch
+        {
+            "topup_fee" => $"Top-up fee on {ErrorWords.Money(Js.Number(l["base"]), true)}{(Js.Truthy(l["ref"]) ? $" ({Js.String(l["ref"])})" : "")}",
+            "cashout_fee" => $"Cash-out fee on {ErrorWords.Money(Js.Number(l["base"]), true)}",
+            "success_fee" => $"Success fee: {listing}",
+            "success_refund" => $"Success fee refunded: {listing}",
+            _ => "Fee",
+        } : "Fee";
+    }
+
+    // an amount that may be taken off: "-$44.55" rather than "$-44.55"
+    private static string Signed(double n) => n < 0 ? $"-{Paper.Aud(-n)}" : Paper.Aud(n);
+
+    // a line of a receipt: what it was for (wrapped, so a long title stays clear of the amount) and the amount
+    private static void ItemRow(Paper p, string label, string value)
+    {
+        var lines = Paper.ColumnLines([label], 400);
+        for (var k = 0; k < lines.Count; k++)
+        {
+            p.Text(lines[k], 50, 10);
+            if (k == 0) p.Text(value, 0, 10, right: 545);
+            p.Line(k == lines.Count - 1 ? 16 : 13);
+        }
+    }
+
+    /// <summary>
+    /// gstReceipt(): a member's GST receipt for a month (my_gst_receipt()), the fees charged that month that have no tax
+    /// invoice of their own, issued the day after the month ends (an adjustment note when refunds outweigh the fees).
+    /// </summary>
+    public static (Paper Paper, string Filename) GstReceipt(JsonObject r, PaperBusiness b)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        ArgumentNullException.ThrowIfNull(b);
+        var p = new Paper();
+        p.Letterhead(b);
+        var who = r["who"] as JsonObject;
+        var lines = (r["lines"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var cents = lines.Sum((l) => JsRound(Js.Number(l["amount"]) * 100));
+        var month = Js.String(r["month"]);
+        var dash = month.IndexOf('-', StringComparison.Ordinal);
+        var id = Js.Truthy(who?["id"]) ? Js.String(who!["id"]) : "";
+        id = id.Replace("-", "", StringComparison.Ordinal);
+        var reference = $"GR-{(dash >= 0 ? month.Remove(dash, 1) : month)}-{id[..Math.Min(8, id.Length)].ToUpperInvariant()}";
+        var parts = month.Split('-');
+        var (y, m) = (Js.StringToNumber(parts[0]), parts.Length > 1 ? Js.StringToNumber(parts[1]) : double.NaN);
+        Top(p, reference, null,
+            [Str(who?["company_name"]), FullName(who), Str(who?["abn"]) is { } abn ? $"ABN {abn}" : null, Str(who?["email"])],
+            ["Tyrebiter marketplace fees", MonthName(month)],
+            cents < 0 ? "Adjustment note" : "Tax invoice", "GST receipt", $"1 {Months[(int)(m % 12)]} {Js.NumberToString(m == 12 ? y + 1 : y)}");
+        foreach (var l in lines) ItemRow(p, $"{Paper.Day(Str(l["at"]))}: {ReceiptLine(l)}", Signed(Js.Number(l["amount"])));
+        p.Rule();
+        p.Row("Total (AUD, includes GST)", Signed(cents / 100), bold: true);
+        p.Row("GST included", Signed(JsRound(cents / 11) / 100));
+        p.Line(10);
+        p.Rule();
+        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in {MonthName(month)}. Listing fees, promotions and store payments have their own tax invoices.", 50, 495, 8);
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 }

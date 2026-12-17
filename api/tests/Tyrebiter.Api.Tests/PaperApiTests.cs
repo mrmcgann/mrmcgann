@@ -139,4 +139,43 @@ public sealed partial class PaperApiTests(ApiFactory api)
             Assert.Contains(said, texts);
         Assert.DoesNotContain(texts, (t) => t.Contains("vehicle", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public async Task AMemberGetsAGstReceiptForEachMonthOfFees()
+    {
+        var member = await MemberAsync($"paper.gst.{Guid.NewGuid():N}@example.com", "Paper Test Parts Pty Ltd");
+        var other = await MemberAsync($"paper.gst.other.{Guid.NewGuid():N}@example.com");
+        const string Last = "(date_trunc('month', now() at time zone 'Australia/Brisbane') - interval '10 days') at time zone 'Australia/Brisbane'";
+        var month = (string)(await api.Database.RunAsync("select to_char(date_trunc('month', now() at time zone 'Australia/Brisbane') - interval '10 days', 'YYYY-MM')"))!;
+        var reference = $"TU{Random.Shared.Next(1000000, 9999999)}";
+        var lot = (long)(await api.Database.RunAsync("insert into lots (status, title, category, state, seller_id) values ('draft', 'Paper Test Tyres', 'car-parts', 'QLD', $1) returning id", member))!;
+        await api.Database.RunAsync($"insert into balance_topups (user_id, amount, fee, total, method, status, reference, paid_at) values ($1, 50, 1.25, 51.25, 'card', 'paid', $2, {Last})", member, reference);
+        await api.Database.RunAsync($"insert into balance_withdrawals (user_id, amount, fee, payout, account_name, bsb, account_number, status, paid_at) values ($1, 100, 4.10, 95.90, 'Pat Paper', '123456', '12345678', 'paid', {Last})", member);
+        await api.Database.RunAsync($"insert into balance_entries (user_id, kind, amount, lot_id, note, created_at) values ($1, 'success_fee', -12.38, $2, 'Success fee: Paper Test Tyres', {Last})", member, lot);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/balance/gst-receipts", UriKind.Relative))).StatusCode);
+        var list = JsonNode.Parse(await api.MemberClient(member).GetStringAsync(new Uri("/api/balance/gst-receipts", UriKind.Relative)))!.AsArray();
+        Assert.Equal($"{month}|17.73|3", $"{list[0]!["month"]}|{list[0]!["total"]}|{list[0]!["lines"]}");
+
+        var r = await api.MemberClient(member).GetAsync(new Uri($"/api/balance/gst-receipt?m={month}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("application/pdf", r.Content.Headers.ContentType?.MediaType);
+        var number = $"GR-{month.Replace("-", "", StringComparison.Ordinal)}-{member.ToString("N")[..8].ToUpperInvariant()}";
+        Assert.Equal($"inline; filename=\"Tyrebiter-{number}.pdf\"", r.Content.Headers.ContentDisposition?.ToString());
+        var texts = PdfTexts(await r.Content.ReadAsByteArrayAsync());
+        foreach (var said in new[] { "Tax invoice", $"GST receipt {number}", "Paper Test Parts Pty Ltd", "Tyrebiter marketplace fees", "$1.25", "$4.10", "$12.38", "$17.73", "$1.61" })
+            Assert.Contains(said, texts);
+        Assert.Contains(texts, (t) => t.EndsWith($": Top-up fee on $50.00 ({reference})", StringComparison.Ordinal));
+        Assert.Contains(texts, (t) => t.EndsWith(": Cash-out fee on $100.00", StringComparison.Ordinal));
+        Assert.Contains(texts, (t) => t.EndsWith($": Success fee: Paper Test Tyres (Listing #{lot})", StringComparison.Ordinal));
+
+        // someone else's, this month (not over yet), and something that isn't a month
+        var thisMonth = (string)(await api.Database.RunAsync("select to_char(now() at time zone 'Australia/Brisbane', 'YYYY-MM')"))!;
+        foreach (var (who, m) in new[] { (other, month), (member, thisMonth), (member, "soon") })
+        {
+            var refused = await api.MemberClient(who).GetAsync(new Uri($"/api/balance/gst-receipt?m={m}", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+            Assert.Equal("Not found", await ErrorOf(refused));
+        }
+    }
 }
