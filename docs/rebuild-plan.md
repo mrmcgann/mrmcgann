@@ -195,6 +195,18 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   under stays, a higher price band costs the difference from the balance once agreed, and the database decides it all
   (migration 57). The rules and words are the website's (`src/lib/listItem.ts`), held to the API's by exported cases.
 
+- **Signing in** (`/api/auth`; 17 December 2026): the one door, so neither the new website nor the apps ever talk to
+  the sign-in service, and moving to Identity Platform in phase 4 changes the API alone (`ISignIn`; Supabase Auth
+  now). Joining with the 6-digit code we email (a creator's code kept with the sign-in, the Terms recorded and the
+  creator counted when the code is entered), signing in, a new code, a forgotten password by code (`forgot`, then
+  `forgot/verify` signs them in to choose a new one), a new password or email, staying signed in, signing out (ended at
+  Supabase too), an emailed link finished in the browser that asked for it (PKCE), and the admins' two-step sign-in. A
+  browser's session is kept in cookies its pages can't read, and a browser is never given the tokens; an app gets them
+  in the answer, for the Keychain or Keystore. The same cross-site check as the website's stops another website
+  signing anyone in or acting for them. Every word is the website's (`src/lib/authWords.ts`, now used by its own sign-in
+  pages too). Supabase is called with a secret key and each member's own address, so its limits count per person once
+  "IP address forwarding" is on (Site health says when it can't be).
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -220,11 +232,14 @@ Console rows that came out the same once cut to our length (a long search, or on
 website's save refuse its whole batch of 1,000 without a word; they're added together now. A page title, a Search
 Console search or Claude Code's summary cut through the middle of an emoji couldn't be saved; nothing is cut through a
 character now. The API wouldn't have printed the business's real details on its tax invoices in production (Terraform
-didn't pass them on); it does now.
+didn't pass them on); it does now. The API checked members' tokens only against Supabase's old shared secret, so once
+the project signs with its published keys (as the README says to set it up) it would have turned every member away;
+it now checks them against the keys Supabase publishes, and the old secret only while it's set. Production never told
+the API where Supabase was, so deleting an account there wouldn't have removed the sign-in; Terraform passes it now.
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); admin (Site health's, Insights' and SEO's pages
-among it, with opening, replying to and putting live Claude Code's fixes); and the website's SEO pages (the sitemap,
-robots.txt and the key file, which the Angular site serves at switch-over).
+Still to do in phase 1: admin (Site health's, Insights' and SEO's pages among it, with opening, replying to and putting
+live Claude Code's fixes); and the website's SEO pages (the sitemap, robots.txt and the key file, which the Angular site
+serves at switch-over).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

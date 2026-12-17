@@ -99,7 +99,7 @@ public static partial class AccountEndpoints
     /// claimAndClear(): as someone joins, count them for the creator whose link they used first (the signed st_ref
     /// cookie) or whose code they typed on the sign-up form. Never fails the joining; the cookie goes once it's done its job.
     /// </summary>
-    private static async Task ClaimReferralAsync(HttpContext ctx, Db db, SignedLinks links, IHostEnvironment env, Guid userId)
+    internal static async Task ClaimReferralAsync(HttpContext ctx, Db db, SignedLinks links, IHostEnvironment env, Guid userId)
     {
         var cookie = ctx.Request.Cookies[SignedLinks.CreatorCookie];
         string result;

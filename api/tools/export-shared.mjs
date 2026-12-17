@@ -30,6 +30,8 @@ import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
 import { KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
 import { MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
+import { AUTH_WORDS, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
+import { CODE_RE } from '../../src/lib/creators.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -122,6 +124,9 @@ const out = {
     kpis: KPIS.map(({ key, label, group, fmt, good }) => ({ key, label, group, fmt, good })), sources: SOURCE_LABELS,
     movers: MOVERS, ratio: RATIO_KPIS, headline: HEADLINE, hostWords: HOST_WORDS,
   },
+  // signing in, joining and the admins' two-step sign-in (src/lib/authWords.ts; AuthWords.cs): the words /api/auth
+  // answers with, the shortest password, and the email and creator code checks
+  auth: { words: AUTH_WORDS, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), creatorCode: rx(CODE_RE) },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

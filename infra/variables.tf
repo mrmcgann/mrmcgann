@@ -147,6 +147,12 @@ variable "search_console_site" {
   default     = ""
 }
 
+variable "supabase_url" {
+  description = "The Supabase project members sign in through until phase 4 (https://<ref>.supabase.co): the API checks members' tokens against the keys it publishes, and signs members in through it with supabase-secret-key."
+  type        = string
+  default     = ""
+}
+
 variable "github_repo" {
   description = "The repository Claude Code fixes from Site health go to (owner/name). Empty leaves it off."
   type        = string

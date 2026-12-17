@@ -1,4 +1,6 @@
+using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,32 +29,66 @@ internal sealed class FakeSite : Services.ISiteFetch
     }
 }
 
+/// <summary>
+/// The sign-in service's published keys, as Supabase serves them at /auth/v1/.well-known/jwks.json: the tests' own key
+/// pair's public half (made up here, never a real one).
+/// </summary>
+internal sealed class FakeKeys : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var p = ApiFactory.SigningKey.ExportParameters(false);
+        var jwks = $$"""{"keys":[{"kty":"EC","crv":"P-256","alg":"ES256","use":"sig","key_ops":["verify"],"kid":"{{ApiFactory.SigningKeyId}}","x":"{{Base64UrlEncoder.Encode(p.Q.X)}}","y":"{{Base64UrlEncoder.Encode(p.Q.Y)}}"}]}""";
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(jwks, Encoding.UTF8, "application/json") });
+    }
+}
+
 /// <summary>The API, running in the test against the test database, and tokens for members.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     /// <summary>The tests' own signing key: made up here, never a real one (and nothing a secret scanner mistakes for one).</summary>
     public static readonly string Secret = new('k', 48);
+
+    /// <summary>The key pair the sign-in service signs with now (ES256), its public half published at Auth:JwksUrl.</summary>
+    public static readonly ECDsa SigningKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    public const string SigningKeyId = "tests-es256";
+    public const string KeysUrl = "https://auth.example/auth/v1/.well-known/jwks.json";
     public TestDatabase Database { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Database", TestDatabase.ConnectionString);
         builder.UseSetting("Auth:JwtSecret", Secret);
+        builder.UseSetting("Auth:JwksUrl", KeysUrl);
         builder.UseSetting("Site:PhotoBase", "https://photos.example/storage");
         builder.UseSetting("Site:VideoBase", "https://videos.example/storage");
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:LogLevel:Default"] = "Warning" }));
         // the site's own pages (Site health's self-test, the SEO audit) answer here, never from the internet
-        builder.ConfigureTestServices((s) => s.AddSingleton<Services.ISiteFetch>(new FakeSite()));
+        builder.ConfigureTestServices((s) =>
+        {
+            s.AddSingleton<Services.ISiteFetch>(new FakeSite());
+            s.AddHttpClient("auth-keys").ConfigurePrimaryHttpMessageHandler(() => new FakeKeys());
+        });
     }
 
     /// <summary>A signed-in member's token, as the sign-in service gives it.</summary>
-    public static string Token(Guid user, string email = "member@example.com", DateTime? expires = null, string? secret = null) =>
+    public static string Token(Guid user, string email = "member@example.com", DateTime? expires = null, string? secret = null, string aal = "aal1") =>
+        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity([new Claim("sub", user.ToString()), new Claim("role", "authenticated"), new Claim("aal", aal), new Claim("email", email)]),
+            Audience = "authenticated",
+            Expires = expires ?? DateTime.UtcNow.AddHours(1),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret ?? Secret)), SecurityAlgorithms.HmacSha256),
+        });
+
+    /// <summary>A token as Supabase signs them now (ES256, the key named in its header), signed with the given key.</summary>
+    public static string KeyToken(Guid user, ECDsa key, string keyId = SigningKeyId, string email = "member@example.com") =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity([new Claim("sub", user.ToString()), new Claim("role", "authenticated"), new Claim("aal", "aal1"), new Claim("email", email)]),
             Audience = "authenticated",
-            Expires = expires ?? DateTime.UtcNow.AddHours(1),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret ?? Secret)), SecurityAlgorithms.HmacSha256),
+            Expires = DateTime.UtcNow.AddHours(1),
+            SigningCredentials = new SigningCredentials(new ECDsaSecurityKey(key) { KeyId = keyId }, SecurityAlgorithms.EcdsaSha256),
         });
 
     public HttpClient MemberClient(Guid user, string email = "member@example.com")

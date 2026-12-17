@@ -77,6 +77,9 @@ export type Setup = {
   linkSecret: boolean;    // a separate LINK_SECRET (not falling back to CRON_SECRET); on Google Cloud, Links__Secret
   business?: string[];    // business details still showing their placeholder ("[ABN]" and so on)
   smsSender?: string;     // TWILIO_FROM_NUMBER (sms_from on Google Cloud), when it's a name rather than a number
+  // the API's sign-in (/api/auth, Google Cloud only): Supabase Auth with a secret key that forwards each member's own
+  // address ("forwarding"), a key that can't ("shared"), or none ("missing")
+  signIn?: "forwarding" | "shared" | "missing";
 };
 
 export type Probe = { at: string; results: { path: string; status: number; ms: number; error?: string }[] } | null;
@@ -426,6 +429,16 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
         ? { key: "setup.secrets", area: AREA_SET, status: "fail", title: "Email links can't be signed", detail: "Without the link secret, emails that carry an unsubscribe or alert-settings link can't be sent.",
             fix: "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy." }
         : { key: "setup.secrets", area: AREA_SET, status: "warn", title: "Email links are signed with the clock's secret", fix: "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch." });
+    // Signing in through the API: Supabase limits sign-ins, codes and refreshes per address. With a secret key and IP
+    // forwarding on, that's each member's own; with any other key every member counts as the API's one address, and a
+    // busy evening turns people away.
+    if (setup.signIn) add(setup.signIn === "missing"
+      ? { key: "setup.signin", area: AREA_SET, status: "fail", title: "Members can't sign in", detail: "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+          fix: "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply." }
+      : setup.signIn === "shared"
+        ? { key: "setup.signin", area: AREA_SET, status: "warn", title: "Every sign-in counts as one address", detail: "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+            fix: "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase." }
+        : { key: "setup.signin", area: AREA_SET, status: "ok", title: "Sign-ins count each member's own address", detail: "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase." });
   }
 
   // ---- Public holidays (business days, and a buyer's cooling-off period after an auction)

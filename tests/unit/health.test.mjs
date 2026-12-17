@@ -216,6 +216,11 @@ const vw = words(evaluate({ ...healthy, ...broken }, { ...cloudSetup, host: unde
 ok('website: fixes still say Vercel and Supabase', /Vercel/.test(vw) && /Supabase/.test(vw) && !/AlloyDB|Cloud Scheduler/.test(vw));
 ok('cloud: the database grows by itself, so its size never alarms', get(run({ db_bytes: 7.9 * 1024 ** 3 }, cloud), 'db.size').status === 'ok' && get(run({ db_bytes: 7.9 * 1024 ** 3 }), 'db.size').status === 'fail');
 ok('cloud: without its own link secret, email links fail (no fallback there)', get(run({}, { ...cloud, linkSecret: false }), 'setup.secrets').status === 'fail' && get(run({}, { ...live, linkSecret: false }), 'setup.secrets').status === 'warn');
+ok('cloud: sign-in through the API counts each member\'s own address', get(run({}, { ...cloud, signIn: 'forwarding' }), 'setup.signin').status === 'ok'
+  && get(run({}, { ...cloud, signIn: 'shared' }), 'setup.signin').status === 'warn' && get(run({}, { ...cloud, signIn: 'missing' }), 'setup.signin').status === 'fail');
+ok('sign-in: the website signs in its own way (no check there)', !run({}, live).some((x) => x.key === 'setup.signin'));
+ok('sign-in: the fix says what to do (a secret key, IP forwarding)', /sb_secret_/.test(get(run({}, { ...cloud, signIn: 'shared' }), 'setup.signin').fix)
+  && /Enable IP address forwarding/.test(get(run({}, { ...cloud, signIn: 'shared' }), 'setup.signin').fix) && /terraform apply/.test(get(run({}, { ...cloud, signIn: 'missing' }), 'setup.signin').fix));
 ok('database down email: where to look, by host', /Supabase/.test(directAlert('timeout', 'https://t.au').text) && /AlloyDB/.test(directAlert('timeout', 'https://t.au', 'cloud').text)
   && directAlert('<b>x</b>', 'https://t.au').html.includes('bx/b') && directAlert('x', 'https://t.au').text.endsWith('Site health: https://t.au/admin/health'));
 

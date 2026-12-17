@@ -27,6 +27,7 @@ import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { clockCases } from './clock-cases.mjs';
+import { authCases } from './auth-cases.mjs';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -580,6 +581,8 @@ const cases = [
   })),
   // the clock's last jobs: SEO, the numbers, insights and the briefing, Site health, Claude Code's progress
   ...clockCases(),
+  // signing in and joining: the email, code and creator code checks, the join form, the words' blanks, the QR code
+  ...authCases(),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

@@ -103,6 +103,20 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # signing in (/api/auth) through Supabase Auth until phase 4, and the keys members' tokens are checked against
+      env {
+        name  = "Supabase__Url"
+        value = var.supabase_url
+      }
+      env {
+        name = "Supabase__ServiceKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["supabase-secret-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # card payments (top-ups, listing fees, stores) through Stripe
       env {
         name = "Stripe__SecretKey"

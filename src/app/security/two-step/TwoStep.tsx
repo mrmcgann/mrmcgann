@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AuthSide } from "@/components/AuthSide";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { safePath } from "@/lib/safePath";
+import { AUTH_WORDS, codeDigits, twoStepQr } from "@/lib/authWords";
 
 type Mode = { k: "loading" } | { k: "enrol"; factorId: string; qr: string; secret: string } | { k: "verify"; factorId: string } | { k: "error"; text: string };
 
@@ -23,29 +24,26 @@ export function TwoStep() {
     const { data: level } = await auth.mfa.getAuthenticatorAssuranceLevel();
     if (level?.currentLevel === "aal2") { router.replace(next); return; }
     const { data, error } = await auth.mfa.listFactors();
-    if (error) { setMode({ k: "error", text: "Sign in again, then come back to this page." }); return; }
+    if (error) { setMode({ k: "error", text: AUTH_WORDS.totpSignInAgain }); return; }
     const ready = (data?.totp as { id: string; status: string }[] | undefined)?.find((f) => f.status === "verified");
     if (ready) { setMode({ k: "verify", factorId: ready.id }); return; }
     // a half-finished set-up from before is cleared so the new code matches
     for (const f of (data?.all || []) as { id: string; status: string }[]) if (f.status !== "verified") await auth.mfa.unenroll({ factorId: f.id });
     const { data: e, error: enrolErr } = await auth.mfa.enroll({ factorType: "totp", friendlyName: `Tyrebiter ${new Date().toISOString().slice(0, 10)}`, issuer: "Tyrebiter" });
-    if (enrolErr || !e) { setMode({ k: "error", text: "Two-step sign-in couldn't be set up. Try again in a minute." }); return; }
-    // Supabase gives "data:image/svg+xml;utf-8,<svg…>"; characters like # in raw SVG would cut the picture short
-    const raw = e.totp.qr_code.replace(/^data:image\/svg\+xml;utf-8,/, "");
-    const qr = raw.startsWith("<") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}` : e.totp.qr_code;
-    setMode({ k: "enrol", factorId: e.id, qr, secret: e.totp.secret });
+    if (enrolErr || !e) { setMode({ k: "error", text: AUTH_WORDS.totpSetupFailed }); return; }
+    setMode({ k: "enrol", factorId: e.id, qr: twoStepQr(e.totp.qr_code), secret: e.totp.secret });
   }, [next, router]);
   useEffect(() => { void start(); }, [start]);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (mode.k !== "enrol" && mode.k !== "verify") return;
-    const clean = code.replace(/\D/g, "");
-    if (clean.length !== 6) { setErr("Enter the 6-digit code from your authenticator app."); return; }
+    const clean = codeDigits(code);
+    if (clean.length !== 6) { setErr(AUTH_WORDS.totpEnter); return; }
     setBusy(true); setErr("");
     const { error } = await supabaseBrowser().auth.mfa.challengeAndVerify({ factorId: mode.factorId, code: clean });
     setBusy(false);
-    if (error) { setErr("That code didn't match. Codes change every 30 seconds: use the one showing now."); setCode(""); return; }
+    if (error) { setErr(AUTH_WORDS.totpWrong); setCode(""); return; }
     router.replace(next);
     router.refresh();
   }

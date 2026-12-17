@@ -8648,6 +8648,49 @@
       }
     }
   },
+  "auth": {
+    "words": {
+      "enterBoth": "Enter your email and password.",
+      "badLogin": "That email and password don't match. Try again or reset your password.",
+      "confirmFirst": "Confirm your email first, using the code or the link we sent you.",
+      "badEmail": "Enter a valid email.",
+      "shortPassword": "Use at least 10 characters.",
+      "breached": "That password has turned up in a data breach on another website, so it isn't safe here. Choose a different one.",
+      "emailTaken": "That email already has an account. Sign in instead.",
+      "creatorCode": "Check the code: letters, numbers and hyphens only.",
+      "terms": "Tick the box to confirm you’re 18 or over and agree to the terms.",
+      "sixDigits": "Enter all 6 digits.",
+      "badCode": "That code doesn't match or has expired. Check your email or send a new one.",
+      "newCode": "New code sent.",
+      "resetSent": "If an account exists for {email}, we've emailed a code to reset your password.",
+      "resetLinkSent": "If an account exists for {email}, we've emailed a link to reset your password.",
+      "resetExpired": "That reset link has expired. Request a new one.",
+      "linkElsewhere": "That link was opened in a different browser, or has expired. Sign in here, or ask for a new code.",
+      "passwordChanged": "Password changed.",
+      "samePassword": "That's the password you have now. Choose a different one.",
+      "emailCheck": "Check {email} (and {old}) for a confirmation link.",
+      "emailInUse": "That email is already used by another account.",
+      "totpEnter": "Enter the 6-digit code from your authenticator app.",
+      "totpWrong": "That code didn't match. Codes change every 30 seconds: use the one showing now.",
+      "totpSetupFailed": "Two-step sign-in couldn't be set up. Try again in a minute.",
+      "totpSignInAgain": "Sign in again, then come back to this page.",
+      "totpAdmins": "Two-step sign-in is for admin accounts.",
+      "signInAgain": "Sign in again.",
+      "signInFresh": "Sign in again first: it's been a while since you did.",
+      "tooMany": "Too many tries. Wait a few minutes, then try again.",
+      "down": "Signing in isn't working right now. Try again in a minute.",
+      "crossSite": "This request didn't come from the Tyrebiter site."
+    },
+    "passwordMin": 10,
+    "email": {
+      "source": "^\\S+@\\S+\\.\\S+$",
+      "flags": ""
+    },
+    "creatorCode": {
+      "source": "^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$",
+      "flags": ""
+    }
+  },
   "labels": {
     "categories": {
       "cars": "Cars",

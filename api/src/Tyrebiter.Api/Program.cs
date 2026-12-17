@@ -51,7 +51,7 @@ builder.Services.AddSingleton<IPayments>(stripeKey.Length == 0 ? new NoPayments(
 // listing photos: Cloud Storage in production (the media bucket), or the Next.js site's Supabase Storage meanwhile
 var mediaBucket = config["Media:Bucket"];
 var supabaseUrl = config["Supabase:Url"];
-var supabaseKey = config["Supabase:ServiceKey"];
+var supabaseKey = Set(config["Supabase:ServiceKey"]);
 if (!string.IsNullOrEmpty(mediaBucket))
 {
     builder.Services.AddSingleton<IMediaStore>((sp) => new CloudStorageMedia(StorageClient.Create(), mediaBucket, sp.GetRequiredService<ILogger<CloudStorageMedia>>()));
@@ -145,18 +145,39 @@ builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Le
 builder.Services.AddSingleton<IAuthAdmin>((sp) => !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
     ? new SupabaseAuthAdmin(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), supabaseUrl, supabaseKey)
     : new NoAuthAdmin());
+// signing in, joining, the codes we email and two-step sign-in (/api/auth): Supabase Auth with its secret key, each
+// member's own address forwarded so its limits count per person (infra/README.md, step 4); without it, sign-in is off
+builder.Services.AddHttpClient("signin", (c) => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<ISignIn>((sp) => !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
+    ? new SupabaseSignIn(sp.GetRequiredService<IHttpClientFactory>().CreateClient("signin"), supabaseUrl, supabaseKey, sp.GetRequiredService<ILogger<SupabaseSignIn>>())
+    : new NoSignIn());
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
-// Members sign in with a token sent as "Authorization: Bearer …" (the website and both apps alike).
-var secret = config["Auth:JwtSecret"];
-if (string.IsNullOrEmpty(secret) || secret.Length < 32) throw new InvalidOperationException("Auth:JwtSecret must be set (32 characters or more).");
+// Members' sign-in tokens: an app's "Authorization: Bearer …", or the website's own cookie (tb_access, set by /api/auth).
+// Checked against the keys the sign-in service publishes (Supabase's, from Supabase:Url, or Auth:JwksUrl), and the
+// legacy shared secret while it's set (Auth:JwtSecret; "none" leaves it off).
+var secret = Set(config["Auth:JwtSecret"]);
+var keysUrl = config["Auth:JwksUrl"] is { Length: > 0 } jwks ? jwks
+    : !string.IsNullOrEmpty(supabaseUrl) ? $"{supabaseUrl.TrimEnd('/')}/auth/v1/.well-known/jwks.json" : "";
+if (secret.Length is > 0 and < 32) throw new InvalidOperationException("Auth:JwtSecret must be 32 characters or more.");
+if (secret.Length == 0 && keysUrl.Length == 0) throw new InvalidOperationException("Sign-in tokens can't be checked: set Supabase:Url (or Auth:JwksUrl), or Auth:JwtSecret.");
+builder.Services.AddHttpClient("auth-keys", (c) => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer((o) =>
 {
     o.MapInboundClaims = false;
+    o.Events = new JwtBearerEvents
+    {
+        // the website's pages send the session in its cookie; an app's Authorization header comes first
+        OnMessageReceived = (ctx) =>
+        {
+            if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.AccessCookie] is { Length: > 0 } token) ctx.Token = token;
+            return Task.CompletedTask;
+        },
+    };
     o.TokenValidationParameters = new TokenValidationParameters
     {
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        IssuerSigningKey = secret.Length > 0 ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)) : null,
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256, SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.RsaSha256],
         ValidateIssuer = !string.IsNullOrEmpty(config["Auth:Issuer"]),
         ValidIssuer = config["Auth:Issuer"],
         ValidateAudience = true,
@@ -165,6 +186,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         NameClaimType = "sub",
     };
 });
+if (keysUrl.Length > 0)
+    builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        .Configure<IHttpClientFactory>((o, http) => o.ConfigurationManager = PublishedKeys.At(keysUrl, http.CreateClient("auth-keys")));
 builder.Services.AddAuthorization();
 
 // Cloud Run and Fastly say who the visitor is and which scheme they used.
@@ -188,6 +212,7 @@ var app = builder.Build();
 ErrorReports.Attach(app.Services);
 app.UseForwardedHeaders();
 app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
+app.UseSameSiteGuard(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.SiteUrl);
 app.UseExceptionHandler((e) => e.Run(async (ctx) =>
 {
     // a request too big or cut off is the sender's, not a fault here; anything else is recorded for Site health, as the
@@ -221,6 +246,7 @@ app.MapLeadsEndpoints();
 app.MapClockEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();
+app.MapAuthEndpoints();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

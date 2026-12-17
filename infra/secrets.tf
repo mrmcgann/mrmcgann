@@ -5,8 +5,12 @@ locals {
   secrets = {
     # the API's database connection (made from the cluster below; its value is the one secret Terraform writes)
     "database-url" = "api"
-    # signs and checks members' sign-in tokens
+    # Supabase's legacy shared secret, for tokens signed before the project moved to its published signing keys ("none"
+    # once it has: the API checks today's tokens against the keys Supabase publishes)
     "jwt-secret" = "api"
+    # Supabase's secret key (sb_secret_…): signing members in through /api/auth with each member's own address
+    # forwarded, and removing a sign-in when an account is deleted
+    "supabase-secret-key" = "api"
     # Fastly adds it to every request it sends on, so the services can refuse traffic that didn't come through Fastly
     "edge-secret" = "both"
     # signs the links in emails that work without signing in (manage alerts, unsubscribe): LINK_SECRET on the website

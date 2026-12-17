@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { safePath } from "@/lib/safePath";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { AuthSide } from "@/components/AuthSide";
+import { AUTH_WORDS, cleanEmail } from "@/lib/authWords";
 
 export function SignInForm() {
   const router = useRouter();
@@ -14,10 +15,12 @@ export function SignInForm() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const email = cleanEmail(f.get("email")), password = String(f.get("password") || "");
+    if (!email || !password) { setErr(AUTH_WORDS.enterBoth); return; }
     setBusy(true);
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
+    const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) { setErr(error.message.includes("confirm") ? "Confirm your email first, using the link we sent you." : "That email and password don't match. Try again or reset your password."); return; }
+    if (error) { setErr(error.message.includes("confirm") ? AUTH_WORDS.confirmFirst : AUTH_WORDS.badLogin); return; }
     router.push(next);
     router.refresh();
   }

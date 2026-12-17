@@ -22,7 +22,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -84,6 +84,13 @@ public sealed class WordsTests
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
                 "storeSetup" => Js.NumberToString(Stores.StoreSetup(input)),
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
+                "emailOk" => AuthWords.EmailOk((string)input!) ? "true" : "false",
+                "cleanEmail" => AuthWords.CleanEmail(input),
+                "codeDigits" => AuthWords.CodeDigits(input),
+                "cleanCode" => AuthWords.CleanCode(input),
+                "joinProblems" => Canon(AuthWords.JoinProblems(AuthWords.JoinForm.From(input?["email"], input?["password"], input?["creator"], input?["terms"]))),
+                "fillAuth" => AuthWords.Fill((string)input!["text"]!, input["values"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!)),
+                "twoStepQr" => AuthWords.TwoStepQr((string)input!),
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
                 "parseQuery" => Canon(ReadJson(Search.Reader.Parse((string?)input))),
@@ -196,7 +203,7 @@ public sealed class WordsTests
                 var su = input!["setup"]!.AsObject();
                 var setup = new HealthSetup((string?)su["host"], (bool)su["production"]!, (bool)su["testMode"]!, (string)su["siteUrl"]!, (string)su["stripe"]!, (bool)su["stripeWebhook"]!,
                     (bool)su["email"]!, (bool)su["sms"]!, (bool)su["smsVerify"]!, (bool)su["cronSecret"]!, (bool)su["linkSecret"]!,
-                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"]);
+                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"]);
                 var clock = input["clock"]!;
                 var opts = input["opts"]!.AsObject();
                 var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),

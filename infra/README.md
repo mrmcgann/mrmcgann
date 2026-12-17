@@ -15,13 +15,23 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 3. **Apply**: with a Fastly API token in `FASTLY_API_KEY`,
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
-   `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `jwt-secret`, `stripe-secret-key`,
-   `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's fixes from Site
-   health) and `anthropic-api-key` (Claude's summary in the weekly briefing). For a service you don't use yet, the word
-   `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test mode, emails go
-   to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and `link-secret`
-   (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`) go on tax
-   invoices: Site health fails until they're real.
+   `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
+   `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
+   fixes from Site health) and `anthropic-api-key` (Claude's summary in the weekly briefing). For a service you don't use
+   yet, the word `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test
+   mode, emails go to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and
+   `link-secret` (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`)
+   go on tax invoices: Site health fails until they're real.
+
+   **Signing in** (Supabase Auth until phase 4): set `supabase_url` in `terraform.tfvars`, and put a Supabase secret key
+   (Project Settings → API Keys → a secret key, `sb_secret_…`; never the publishable or the legacy `service_role` key)
+   in `supabase-secret-key`. Then in Supabase turn on **Authentication → Rate Limits → Enable IP address forwarding**:
+   members sign in through the API, and Supabase's limits on sign-ins, codes and refreshes count per address, so
+   without it every member counts as the API's one address and a busy evening turns people away (Site health says
+   which). `jwt-secret` is Supabase's legacy JWT secret while tokens it signed before the project moved to its
+   published signing keys are still about, then `none`: the API checks today's tokens against the keys Supabase
+   publishes. And add the code to **Authentication → Emails → Templates → Reset Password** (the website's README, step
+   4), so a forgotten password can be reset in the apps and the new website with the code.
 5. **The database**: run the same files the tests run, in order, through the AlloyDB Auth Proxy:
    `tests/db/supabase_base.sql` (the sign-in schema, until sign-in moves in phase 4), then every file in
    `supabase/migrations`.

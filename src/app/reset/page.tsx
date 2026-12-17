@@ -1,5 +1,6 @@
 "use client";
-import { BREACHED, isWeakPassword } from "@/lib/passwords";
+import { isWeakPassword } from "@/lib/passwords";
+import { AUTH_WORDS, PASSWORD_MIN } from "@/lib/authWords";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -11,9 +12,9 @@ export default function Reset() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const pw = String(new FormData(e.currentTarget).get("password") || "");
-    if (pw.length < 10) { setErr("Use at least 10 characters."); return; }
+    if (pw.length < PASSWORD_MIN) { setErr(AUTH_WORDS.shortPassword); return; }
     const { error } = await supabaseBrowser().auth.updateUser({ password: pw });
-    if (error) { setErr(isWeakPassword(error) ? BREACHED : "That reset link has expired. Request a new one."); return; }
+    if (error) { setErr(isWeakPassword(error) ? AUTH_WORDS.breached : AUTH_WORDS.resetExpired); return; }
     router.push("/account");
     router.refresh();
   }

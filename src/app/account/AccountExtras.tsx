@@ -1,5 +1,6 @@
 "use client";
-import { BREACHED, isWeakPassword } from "@/lib/passwords";
+import { isWeakPassword } from "@/lib/passwords";
+import { AUTH_WORDS, PASSWORD_MIN, cleanEmail, fillAuth } from "@/lib/authWords";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -16,15 +17,15 @@ export function AccountExtras({ company, abn, email }: { company: string; abn: s
   async function changePassword(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const pw = String(new FormData(e.currentTarget).get("pw") || "");
-    if (pw.length < 10) { setMsg({ ok: false, text: "Use at least 10 characters." }); return; }
+    if (pw.length < PASSWORD_MIN) { setMsg({ ok: false, text: AUTH_WORDS.shortPassword }); return; }
     const { error } = await supabaseBrowser().auth.updateUser({ password: pw });
-    setMsg(error ? { ok: false, text: isWeakPassword(error) ? BREACHED : error.message } : { ok: true, text: "Password changed." });
+    setMsg(error ? { ok: false, text: isWeakPassword(error) ? AUTH_WORDS.breached : error.message } : { ok: true, text: AUTH_WORDS.passwordChanged });
   }
   async function changeEmail(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const em = String(new FormData(e.currentTarget).get("email") || "").trim();
+    const em = cleanEmail(new FormData(e.currentTarget).get("email"));
     const { error } = await supabaseBrowser().auth.updateUser({ email: em });
-    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: `Check ${em} (and ${email}) for a confirmation link.` });
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: fillAuth(AUTH_WORDS.emailCheck, { email: em, old: email }) });
   }
   // Deletes the account straight away when nothing is in progress (live bids, unpaid
   // or uncollected purchases, vehicles for sale); otherwise says what to finish first.

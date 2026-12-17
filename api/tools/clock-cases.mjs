@@ -215,6 +215,7 @@ export function clockCases() {
     stripe: pick(['live', 'live', 'test', 'missing']), stripeWebhook: chance(0.8), email: chance(0.85), sms: chance(0.8), smsVerify: chance(0.85), cronSecret: chance(0.85), linkSecret: chance(0.8),
     ...(chance(0.8) ? { business: pick([[], [], ['The ABN'], ['The legal name', 'The ABN', 'The phone number']]) } : {}),
     ...(chance(0.6) ? { smsSender: pick(['', '+61400000000', 'Tyrebiter', 'Tyrebiter Australia', 'Tyre-biter', 'Tyrebiter ' + emoji]) } : {}),
+    ...(chance(0.6) ? { signIn: pick(['forwarding', 'shared', 'missing']) } : {}),
   });
   const probes = [null, { at: iso(60_000), results: [] },
     { at: iso(60_000), results: [{ path: '/', status: 200, ms: 420 }, { path: '/api/home', status: 200, ms: 180.6 }] },

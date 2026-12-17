@@ -129,16 +129,22 @@ With `NEXT_PUBLIC_TEST_MODE=true` the site runs without Stripe or Twilio: the SM
    <h2>Your Tyrebiter code: {{ .Token }}</h2>
    <p>Enter this code on the sign-up page, or <a href="{{ .ConfirmationURL }}">tap here to confirm</a>.</p>
    ```
-   Do the same for **Magic Link** (used when someone asks for a new code).
+   Do the same for **Magic Link** (used when someone asks for a new code). And **Reset Password**, so a forgotten
+   password can be reset with the code in the apps and the new website (this site uses the link):
+   ```html
+   <h2>Your Tyrebiter code: {{ .Token }}</h2>
+   <p>Enter this code to choose a new password, or <a href="{{ .ConfirmationURL }}">tap here to reset it</a>.</p>
+   ```
 5. **Authentication → Emails → SMTP Settings**: turn on custom SMTP so emails actually arrive (Supabase's built-in mailer only sends a few an hour). With Resend: host `smtp.resend.com`, port `465`, username `resend`, password = your Resend API key, sender `hello@tyrebiter.com.au`.
 6. **Authentication → URL Configuration**: set Site URL to your site address (e.g. `https://tyrebiter.com.au`) and add `https://tyrebiter.com.au/auth/callback` to Redirect URLs. Add your Vercel preview address too.
-7. **Project Settings → API**: copy the Project URL, the `anon` key and the `service_role` key.
+7. **Project Settings → API**: copy the Project URL, the `anon` key and the `service_role` key. The API on Google Cloud
+   signs members in with a secret key (`sb_secret_…`, under API Keys) instead: `infra/README.md`, step 4.
 8. **Project Settings → JWT Keys**: make sure the project uses the new asymmetric signing keys (new projects do by default; older ones: "Migrate JWT secret", then rotate). This lets the site check who's signed in without calling Supabase on every page.
 9. **Realtime → Settings**: leave **Allow public access** on (live prices use public Broadcast channels named `lot:<id>`; they carry only what's already on the page).
 10. **Storage → Settings**: raise the upload file size limit to **250 MB** (needs the Pro plan; the free plan stops at 50 MB). Listing videos use it. Ask sellers for MP4 (H.264) from a phone in landscape; 1 to 3 minutes is plenty.
 11. **Authentication → Multi-Factor**: make sure **TOTP (App Authenticator)** is enabled (it is by default). Admins need it: see "Security" below.
 12. **Authentication → Attack Protection**: turn on **Prevent use of leaked passwords** and set the minimum password length to **10**. Leave **CAPTCHA protection** off: the sign-in forms don't show a CAPTCHA, so turning it on would stop everyone signing in. Under **Sessions**, a JWT expiry of 1 hour (the default) is right.
-13. **Authentication → Rate Limits**: raise "emails sent" (custom SMTP starts at 30 an hour), sign-ups/sign-ins and token refreshes to suit launch traffic. Tell Supabase support 2 weeks before a big launch.
+13. **Authentication → Rate Limits**: raise "emails sent" (custom SMTP starts at 30 an hour), sign-ups/sign-ins and token refreshes to suit launch traffic. Tell Supabase support 2 weeks before a big launch. Once members sign in through the API, turn on **Enable IP address forwarding** there too, so those limits count each member's own address rather than the API's.
 
 #### Plan and size for 1,000,000 accounts / 10,000 people online
 - **Pro plan with the spend cap turned off.** With the cap on, Realtime stops at 500 live connections and 100,000 monthly active users. Off, it allows 10,000 connections (about US$10 per extra 1,000 at peak) and bills MAU above 100,000 at US$0.00325 each.

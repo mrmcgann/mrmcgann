@@ -3,6 +3,8 @@
 // signed-in member bid, pay or change their details behind their back (cross-site request forgery). The phone app
 // and webhooks send no cookies, so they're unaffected (the app signs its requests with a token instead).
 // Pure, so it's unit-tested (tests/unit/security.test.mjs).
+export const CROSS_SITE = "This request didn't come from the Tyrebiter site.";
+
 export function crossSite(r: { method: string; headers: { get(name: string): string | null }; cookieNames: string[]; host: string }): boolean {
   if (["GET", "HEAD", "OPTIONS"].includes(r.method.toUpperCase())) return false;
   const cookieAuth = r.cookieNames.some((n) => n.startsWith("sb-") && n.includes("-auth-token"));

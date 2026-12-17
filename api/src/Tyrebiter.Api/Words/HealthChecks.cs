@@ -20,7 +20,7 @@ public sealed record HealthCheck(string Key, string Area, string Status, string 
 
 /// <summary>What the checks know about how this copy of the site is set up (never a secret, only whether it's there).</summary>
 public sealed record HealthSetup(string? Host, bool Production, bool TestMode, string SiteUrl, string Stripe, bool StripeWebhook, bool Email, bool Sms, bool SmsVerify,
-    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null);
+    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null);
 
 /// <summary>Brisbane's time now (for the nightly jobs).</summary>
 public sealed record HealthClock(string Day, int Hour, int Minute);
@@ -384,6 +384,17 @@ public static partial class HealthChecks
                         "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy.")
                     : new("setup.secrets", AreaSet, "warn", "Email links are signed with the clock's secret", null,
                         "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch."));
+            // Signing in through the API: Supabase limits sign-ins, codes and refreshes per address. With a secret key and
+            // IP forwarding on, that's each member's own; with any other key every member counts as the API's one address,
+            // and a busy evening turns people away.
+            if (setup.SignIn is { Length: > 0 } signIn)
+                Add(signIn == "missing"
+                    ? new("setup.signin", AreaSet, "fail", "Members can't sign in", "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+                        "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply.")
+                    : signIn == "shared"
+                        ? new("setup.signin", AreaSet, "warn", "Every sign-in counts as one address", "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+                            "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase.")
+                        : new("setup.signin", AreaSet, "ok", "Sign-ins count each member's own address", "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."));
         }
 
         // ---- Public holidays (business days, and a buyer's cooling-off period after an auction): running out is

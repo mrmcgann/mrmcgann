@@ -1,5 +1,6 @@
 "use client";
-import { BREACHED, isWeakPassword } from "@/lib/passwords";
+import { isWeakPassword } from "@/lib/passwords";
+import { AUTH_WORDS, codeDigits, joinForm, joinProblems } from "@/lib/authWords";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,7 +16,6 @@ import { DepositPay } from "@/components/deposit/DepositPay";
 import type { Bank } from "@/components/deposit/PayBox";
 import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { safePath } from "@/lib/safePath";
-import { cleanCode, isCode } from "@/lib/creators";
 import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 import { TopUp } from "@/components/balance/TopUp";
@@ -84,13 +84,9 @@ export function JoinWizard() {
   async function submitAccount(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") || "").trim(), password = String(f.get("password") || ""), terms = f.get("terms") === "on";
-    const creator = cleanCode(f.get("creator"));
-    const err: Record<string, string> = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) err.email = "Enter a valid email.";
-    if (password.length < 10) err.password = "Use at least 10 characters.";
-    if (creator && !isCode(creator)) err.creator = "Check the code: letters, numbers and hyphens only.";
-    if (!terms) err.terms = "Tick the box to confirm you’re 18 or over and agree to the terms.";
+    const form = joinForm({ email: f.get("email"), password: f.get("password"), creator: f.get("creator"), terms: f.get("terms") === "on" });
+    const { email, password, creator } = form;
+    const err = joinProblems(form);
     setErrors(err);
     if (Object.keys(err).length) return;
     setBusy(true);
@@ -98,8 +94,8 @@ export function JoinWizard() {
     // a creator's code is kept with the sign-in; the server counts it when the account is opened (creator agreement 6.2)
     const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/auth/callback?next=/join`, ...(creator ? { data: { creator_code: creator } } : {}) } });
     setBusy(false);
-    if (error && isWeakPassword(error)) { setErrors({ password: BREACHED }); return; }
-    if (error) { setErrors({ email: error.message.includes("registered") ? "That email already has an account. Sign in instead." : error.message }); return; }
+    if (error && isWeakPassword(error)) { setErrors({ password: AUTH_WORDS.breached }); return; }
+    if (error) { setErrors({ email: error.message.includes("registered") ? AUTH_WORDS.emailTaken : error.message }); return; }
     if (!data.session) { setPendingEmail(email); setNotice(""); return; }
     await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ terms: true }) });
     router.refresh();
@@ -110,12 +106,12 @@ export function JoinWizard() {
   const [pendingEmail, setPendingEmail] = useState("");
   async function submitEmailCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const token = String(new FormData(e.currentTarget).get("emailcode") || "").replace(/\D/g, "");
-    if (token.length !== 6) { setErrors({ emailcode: "Enter all 6 digits." }); return; }
+    const token = codeDigits(new FormData(e.currentTarget).get("emailcode"));
+    if (token.length !== 6) { setErrors({ emailcode: AUTH_WORDS.sixDigits }); return; }
     setBusy(true);
     const { error } = await supabaseBrowser().auth.verifyOtp({ email: pendingEmail, token, type: "email" });
     setBusy(false);
-    if (error) { setErrors({ emailcode: "That code doesn't match or has expired. Check your email or send a new one." }); return; }
+    if (error) { setErrors({ emailcode: AUTH_WORDS.badCode }); return; }
     setErrors({});
     await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ terms: true }) });
     router.refresh();
@@ -123,7 +119,7 @@ export function JoinWizard() {
   }
   async function resendEmail() {
     await supabaseBrowser().auth.resend({ type: "signup", email: pendingEmail, options: { emailRedirectTo: `${location.origin}/auth/callback?next=/join` } });
-    setNotice("New code sent.");
+    setNotice(AUTH_WORDS.newCode);
   }
 
   // Step 2: details

@@ -1,0 +1,532 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Signing in, through one door (docs/rebuild-plan.md, phase 1): joining with a code by email, signing in, a forgotten
+/// password, staying signed in, signing out, a new password or email, and the admins' two-step sign-in, in the website's
+/// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now, Identity Platform in phase 4).
+/// A browser's session goes in cookies its pages can't read (tb_access with every request, tb_refresh only to
+/// /api/auth, and tb_in, holding nothing, to say someone's signed in); an app gets the tokens in the answer, and a
+/// browser never does.
+/// </summary>
+public static class AuthEndpoints
+{
+    public const string AccessCookie = "tb_access";
+    public const string RefreshCookie = "tb_refresh";
+    public const string SignedInCookie = "tb_in";
+    public const string VerifierCookie = "tb_pkce";
+    private const string AuthPath = "/api/auth";
+    private static readonly TimeSpan Kept = TimeSpan.FromDays(400);
+
+    public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var auth = app.MapGroup(AuthPath).RequireRateLimiting("member");
+        auth.MapPost("/signin", SignInAsync);
+        auth.MapPost("/join", JoinAsync);
+        auth.MapPost("/join/verify", JoinVerifyAsync);
+        auth.MapPost("/join/resend", ResendAsync);
+        auth.MapPost("/forgot", ForgotAsync);
+        auth.MapPost("/forgot/verify", ForgotVerifyAsync);
+        auth.MapPost("/callback", CallbackAsync);
+        auth.MapPost("/refresh", RefreshAsync);
+        auth.MapPost("/signout", SignOutAsync);
+        auth.MapPost("/password", PasswordAsync);
+        auth.MapPost("/email", EmailAsync);
+        auth.MapGet("/two-step", TwoStepStateAsync);
+        auth.MapPost("/two-step", TwoStepAsync);
+    }
+
+    /// <summary>
+    /// The website's cross-site check (its middleware, crossSite()), here: a request that changes something with a session
+    /// cookie, or any request to /api/auth from a browser, must come from our own site, so no other website can sign
+    /// someone in or out or act for them. SameSite keeps the cookies off another site's posts already; this is the
+    /// second lock, as on the website.
+    /// </summary>
+    public static IApplicationBuilder UseSameSiteGuard(this IApplicationBuilder app, string siteUrl) => app.Use(async (ctx, next) =>
+    {
+        var r = ctx.Request;
+        var writes = !HttpMethods.IsGet(r.Method) && !HttpMethods.IsHead(r.Method) && !HttpMethods.IsOptions(r.Method);
+        var cookieSigned = !r.Headers.ContainsKey("Authorization") && (r.Cookies.ContainsKey(AccessCookie) || r.Cookies.ContainsKey(RefreshCookie));
+        if (writes && (cookieSigned || r.Path.StartsWithSegments(AuthPath)) && CrossSite(r, siteUrl))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            ctx.Response.Headers.CacheControl = "private, no-store";
+            await ctx.Response.WriteAsJsonAsync(new { error = AuthWords.Word("crossSite") });
+            return;
+        }
+        await next();
+    });
+
+    /// <summary>
+    /// crossSite(): a browser's request from another website, by its Origin (or Sec-Fetch-Site when there's no Origin).
+    /// Ours is the site's own address (Site:SiteUrl) or the host the request came to.
+    /// </summary>
+    public static bool CrossSite(HttpRequest r, string siteUrl)
+    {
+        var origin = r.Headers.Origin.ToString();
+        if (origin.Length > 0)
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var o) || o.Scheme is not ("http" or "https")) return true;
+            var from = HostOf(o);
+            string[] ours = [Uri.TryCreate(siteUrl, UriKind.Absolute, out var s) ? HostOf(s) : "", r.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim(), r.Host.Value ?? ""];
+            return !ours.Any((h) => h.Length > 0 && string.Equals(h, from, StringComparison.OrdinalIgnoreCase));
+        }
+        var site = r.Headers["Sec-Fetch-Site"].ToString();
+        return site.Length > 0 && site is not ("same-origin" or "none");
+    }
+
+    private static string HostOf(Uri u) => u.IsDefaultPort ? u.IdnHost : $"{u.IdnHost}:{u.Port}";
+
+    /// <summary>A browser's request (browsers say where a request came from): its session goes in cookies, never in the answer.</summary>
+    public static bool FromBrowser(HttpRequest r) => r.Headers.ContainsKey("Origin") || r.Headers.ContainsKey("Sec-Fetch-Site");
+
+    /// <summary>The member's own token: an app's Authorization header, or the website's cookie.</summary>
+    private static string? TokenOf(HttpContext ctx)
+    {
+        var h = ctx.Request.Headers.Authorization.ToString();
+        if (h.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return h[7..].Trim();
+        return ctx.Request.Cookies[AccessCookie] is { Length: > 0 } c ? c : null;
+    }
+
+    private static SignInCall Call(HttpContext ctx, string? redirectTo = null, string? challenge = null) => new(Limits.ClientIp(ctx), redirectTo, challenge);
+
+    /// <summary>Where an emailed link leads: the website's callback page, then on to `next`.</summary>
+    private static string Back(IOptions<SiteOptions> site, string next) => $"{site.Value.SiteUrl.TrimEnd('/')}/auth/callback?next={next}";
+
+    /// <summary>
+    /// The PKCE challenge for an emailed link: a browser keeps its verifier (tb_pkce) to finish signing in from the link;
+    /// an app's is thrown away, so the link's code is no use to anyone (the app takes the 6-digit code instead).
+    /// </summary>
+    private static string Challenge(HttpContext ctx, IHostEnvironment env)
+    {
+        var verifier = SignInTokens.Verifier();
+        if (FromBrowser(ctx.Request))
+            ctx.Response.Cookies.Append(VerifierCookie, verifier, new CookieOptions
+            {
+                HttpOnly = true, Secure = env.IsProduction(), SameSite = SameSiteMode.Lax, Path = AuthPath, MaxAge = TimeSpan.FromHours(1), IsEssential = true,
+            });
+        return SignInTokens.Challenge(verifier);
+    }
+
+    /// <summary>The limits' keys: an address by its network (an IPv6 address's first half), an email by a hash of it.</summary>
+    private static string Ip(HttpContext ctx) => Traffic.IpKey(Limits.ClientIp(ctx));
+
+    private static string Key(string email) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Js.Lower(email))))[..20];
+
+    private static IResult Words(string key, int status = 400, string? code = null)
+    {
+        var o = new JsonObject { ["error"] = AuthWords.Word(key) };
+        if (code is not null) o["code"] = code;
+        return Edge.Json(o.ToJsonString(), status);
+    }
+
+    private static IResult Said(string key, IReadOnlyDictionary<string, string>? blanks = null) =>
+        Edge.Json(new JsonObject { ["ok"] = true, ["message"] = AuthWords.Fill(AuthWords.Word(key), blanks ?? new Dictionary<string, string>()) }.ToJsonString());
+
+    private static IResult Refused(HttpContext ctx, IHostEnvironment env, SignInRefusedException e)
+    {
+        var (status, code) = e.Reason switch
+        {
+            "tooMany" => (StatusCodes.Status429TooManyRequests, null),
+            "signInAgain" => (StatusCodes.Status401Unauthorized, "signed_out"),
+            "signInFresh" => (StatusCodes.Status401Unauthorized, "sign_in_fresh"),
+            "totpSignInAgain" => (StatusCodes.Status401Unauthorized, "two_step"),
+            "confirmFirst" => (StatusCodes.Status403Forbidden, "confirm_email"),
+            "linkElsewhere" => (StatusCodes.Status400BadRequest, "link_elsewhere"),
+            "down" => (StatusCodes.Status503ServiceUnavailable, null),
+            _ => (StatusCodes.Status400BadRequest, (string?)null),
+        };
+        if (code == "signed_out" && FromBrowser(ctx.Request)) Forget(ctx, env);
+        return Words(e.Reason, status, code);
+    }
+
+    private static void Keep(HttpContext ctx, IHostEnvironment env, SignedIn s)
+    {
+        var secure = env.IsProduction();
+        var c = ctx.Response.Cookies;
+        c.Append(AccessCookie, s.AccessToken, new CookieOptions
+        {
+            HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromSeconds(Math.Max(1, s.ExpiresIn)), IsEssential = true,
+        });
+        c.Append(RefreshCookie, s.RefreshToken, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Strict, Path = AuthPath, MaxAge = Kept, IsEssential = true });
+        c.Append(SignedInCookie, "1", new CookieOptions { HttpOnly = false, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = Kept, IsEssential = true });
+    }
+
+    private static void Forget(HttpContext ctx, IHostEnvironment env)
+    {
+        foreach (var (name, path) in new[] { (AccessCookie, "/"), (RefreshCookie, AuthPath), (SignedInCookie, "/"), (VerifierCookie, AuthPath) })
+            ctx.Response.Cookies.Delete(name, new CookieOptions { Path = path, Secure = env.IsProduction(), HttpOnly = name != SignedInCookie, IsEssential = true });
+    }
+
+    /// <summary>
+    /// Signed in: the website's cookies, or an app's tokens. twoStep: this account has two-step sign-in and this session
+    /// hasn't passed it yet, so the code comes next.
+    /// </summary>
+    private static IResult Session(HttpContext ctx, IHostEnvironment env, SignedIn s, JsonObject? more = null)
+    {
+        var o = new JsonObject
+        {
+            ["ok"] = true,
+            ["user"] = new JsonObject { ["id"] = s.UserId.ToString(), ["email"] = s.Email },
+            ["twoStep"] = s.TwoStepReady && s.Level != "aal2",
+        };
+        if (FromBrowser(ctx.Request)) Keep(ctx, env, s);
+        else o["session"] = new JsonObject
+        {
+            ["access_token"] = s.AccessToken, ["refresh_token"] = s.RefreshToken, ["expires_at"] = s.ExpiresAt, ["expires_in"] = s.ExpiresIn, ["token_type"] = "bearer",
+        };
+        foreach (var (k, v) in more ?? new JsonObject()) o[k] = v?.DeepClone();
+        return Edge.Json(o.ToJsonString());
+    }
+
+    /// <summary>
+    /// A new account, its email confirmed: the Terms they agreed to when they joined (the join form needs the box ticked)
+    /// recorded now, as the website records them, unless the account accepted a version before (a newer version is
+    /// accepted before bidding); and counted for the creator whose link they used first or whose code they typed.
+    /// </summary>
+    private static async Task JoinedAsync(HttpContext ctx, Db db, SignedLinks links, IHostEnvironment env, Guid userId)
+    {
+        try
+        {
+            await db.ScalarAsync(Caller.Service, """
+                with v as (select coalesce(nullif((select value->>'buyer_version' from settings where key = 'terms'), ''), 'unversioned') as version)
+                update profiles set terms_version = v.version, terms_accepted_at = now() from v where id = $1 and terms_version is null returning v.version
+                """, [userId]);
+        }
+        catch (Npgsql.NpgsqlException e)
+        {
+            // never stops them joining: the Terms are accepted again before bidding
+            ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Auth").LogError(e, "Terms not recorded as a member joined");
+        }
+        await AccountEndpoints.ClaimReferralAsync(ctx, db, links, env, userId);
+    }
+
+    private static string Password(Body b) => b["password"] is null ? "" : Js.String(b["password"]);
+
+    /// <summary>POST { email, password }: signed in, or why not ("confirm_email": the code we emailed comes first).</summary>
+    internal static async Task<IResult> SignInAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        var email = AuthWords.CleanEmail(b["email"]);
+        var password = Password(b);
+        if (email.Length == 0 || password.Length == 0) return Words("enterBoth");
+        if (!await limits.AllowAsync($"auth:signin:ip:{Ip(ctx)}", 60, 300) || !await limits.AllowAsync($"auth:signin:{Key(email)}", 10, 900)) return Words("tooMany", 429);
+        try
+        {
+            return Session(ctx, env, await signIn.PasswordAsync(email, password, Call(ctx), ctx.RequestAborted));
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>
+    /// POST { email, password, creator, terms: true }: a new account, and a code emailed to confirm it ({ confirm: true }),
+    /// or each field's problem ({ errors }), as the website's join form says them.
+    /// </summary>
+    internal static async Task<IResult> JoinAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env, Db db, SignedLinks links)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        var form = AuthWords.JoinForm.From(b["email"], b["password"], b["creator"], b["terms"]);
+        var problems = AuthWords.JoinProblems(form);
+        if (problems.Count > 0) return Edge.Json(new JsonObject { ["errors"] = problems }.ToJsonString(), 400);
+        if (!await limits.AllowAsync($"auth:join:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync($"auth:join:{Key(form.Email)}", 5, 3600)) return Words("tooMany", 429);
+        // a creator's code is kept with the sign-in and counted when the account is opened (creator agreement 6.2)
+        var data = new JsonObject();
+        if (form.Creator.Length > 0) data["creator_code"] = form.Creator;
+        try
+        {
+            var s = await signIn.JoinAsync(form.Email, form.Password, data, Call(ctx, Back(site, "/join"), Challenge(ctx, env)), ctx.RequestAborted);
+            if (s is null) return Edge.Json(new JsonObject { ["ok"] = true, ["confirm"] = true }.ToJsonString());
+            await JoinedAsync(ctx, db, links, env, s.UserId);
+            return Session(ctx, env, s);
+        }
+        catch (SignInRefusedException e) when (e.Reason is "emailTaken" or "badEmail" or "breached" or "shortPassword")
+        {
+            var field = e.Reason is "emailTaken" or "badEmail" ? "email" : "password";
+            return Edge.Json(new JsonObject { ["errors"] = new JsonObject { [field] = AuthWords.Word(e.Reason) } }.ToJsonString(), 400);
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>The 6-digit code we emailed, checked: (email, code), or the words that say what's wrong.</summary>
+    private static async Task<(string Email, string Code, IResult? Wrong)> CodeAsync(HttpContext ctx, Body b, Limits limits)
+    {
+        var email = AuthWords.CleanEmail(b["email"]);
+        var code = AuthWords.CodeDigits(b["code"]);
+        if (code.Length != 6) return (email, code, Words("sixDigits"));
+        if (!AuthWords.EmailOk(email)) return (email, code, Words("badEmail"));
+        if (!await limits.AllowAsync($"auth:code:ip:{Ip(ctx)}", 60, 900) || !await limits.AllowAsync($"auth:code:{Key(email)}", 10, 900)) return (email, code, Words("tooMany", 429));
+        return (email, code, null);
+    }
+
+    /// <summary>POST { email, code }: the join code; the account's opened and they're signed in.</summary>
+    internal static async Task<IResult> JoinVerifyAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env, Db db, SignedLinks links)
+    {
+        Edge.Private(ctx);
+        var (email, code, wrong) = await CodeAsync(ctx, await Body.ReadAsync(ctx), limits);
+        if (wrong is not null) return wrong;
+        try
+        {
+            var s = await signIn.VerifyCodeAsync(email, code, forgotten: false, Call(ctx), ctx.RequestAborted);
+            await JoinedAsync(ctx, db, links, env, s.UserId);
+            return Session(ctx, env, s);
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>POST { email }: a new join code (the answer never says whether the email has an account).</summary>
+    internal static async Task<IResult> ResendAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var email = AuthWords.CleanEmail((await Body.ReadAsync(ctx))["email"]);
+        if (!AuthWords.EmailOk(email)) return Words("badEmail");
+        if (!await limits.AllowAsync($"auth:resend:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync($"auth:resend:{Key(email)}", 5, 3600)) return Words("tooMany", 429);
+        try
+        {
+            await signIn.ResendAsync(email, Call(ctx, Back(site, "/join")), ctx.RequestAborted);
+        }
+        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down")
+        {
+            return Refused(ctx, env, e);
+        }
+        catch (SignInRefusedException)
+        {
+            // nothing waiting for that email: said the same way, so no one learns who has an account
+        }
+        return Said("newCode");
+    }
+
+    /// <summary>POST { email }: a code (and a link) to reset a forgotten password, said the same whether or not there's an account.</summary>
+    internal static async Task<IResult> ForgotAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var email = AuthWords.CleanEmail((await Body.ReadAsync(ctx))["email"]);
+        if (!AuthWords.EmailOk(email)) return Words("badEmail");
+        if (!await limits.AllowAsync($"auth:forgot:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync($"auth:forgot:{Key(email)}", 5, 3600)) return Words("tooMany", 429);
+        try
+        {
+            await signIn.ForgotAsync(email, Call(ctx, Back(site, "/reset"), Challenge(ctx, env)), ctx.RequestAborted);
+        }
+        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down")
+        {
+            return Refused(ctx, env, e);
+        }
+        catch (SignInRefusedException)
+        {
+            // said the same either way
+        }
+        return Said("resetSent", new Dictionary<string, string> { ["email"] = email });
+    }
+
+    /// <summary>POST { email, code }: the reset code; they're signed in to choose a new password (POST /api/auth/password).</summary>
+    internal static async Task<IResult> ForgotVerifyAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var (email, code, wrong) = await CodeAsync(ctx, await Body.ReadAsync(ctx), limits);
+        if (wrong is not null) return wrong;
+        try
+        {
+            return Session(ctx, env, await signIn.VerifyCodeAsync(email, code, forgotten: true, Call(ctx), ctx.RequestAborted), new JsonObject { ["reset"] = true });
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>
+    /// POST { code, next }: an emailed link's code (the website's /auth/callback page), finished in the browser that asked
+    /// for it (its tb_pkce). Joining (next "/join") opens the account as the code does.
+    /// </summary>
+    internal static async Task<IResult> CallbackAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env, Db db, SignedLinks links)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        var code = b.Text("code") ?? "";
+        if (code.Length == 0 || !FromBrowser(ctx.Request) || ctx.Request.Cookies[VerifierCookie] is not { Length: > 0 } verifier) return Words("linkElsewhere", 400, "link_elsewhere");
+        if (!await limits.AllowAsync($"auth:link:ip:{Ip(ctx)}", 30, 900)) return Words("tooMany", 429);
+        try
+        {
+            var s = await signIn.ExchangeAsync(code, verifier, Call(ctx), ctx.RequestAborted);
+            ctx.Response.Cookies.Delete(VerifierCookie, new CookieOptions { Path = AuthPath, Secure = env.IsProduction(), HttpOnly = true, IsEssential = true });
+            if (b.Text("next") == "/join") await JoinedAsync(ctx, db, links, env, s.UserId);
+            return Session(ctx, env, s);
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>POST: a fresh session (the website's tb_refresh cookie, or an app's { refresh_token }), or 401 "signed_out".</summary>
+    internal static async Task<IResult> RefreshAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var browser = FromBrowser(ctx.Request);
+        var token = browser ? ctx.Request.Cookies[RefreshCookie] : (await Body.ReadAsync(ctx)).Text("refresh_token");
+        if (string.IsNullOrEmpty(token))
+        {
+            if (browser) Forget(ctx, env);
+            return Words("signInAgain", 401, "signed_out");
+        }
+        if (!await limits.AllowAsync($"auth:refresh:ip:{Ip(ctx)}", 300, 300)) return Words("tooMany", 429);
+        try
+        {
+            return Session(ctx, env, await signIn.RefreshAsync(token, Call(ctx), ctx.RequestAborted));
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>POST: signed out here and at the provider (this session's refresh tokens stop working). Always ok.</summary>
+    internal static async Task<IResult> SignOutAsync(HttpContext ctx, ISignIn signIn, IHostEnvironment env, ILoggerFactory logs)
+    {
+        Edge.Private(ctx);
+        var browser = FromBrowser(ctx.Request);
+        var token = ctx.Member() is not null ? TokenOf(ctx) : null;
+        // an access token that's run out: a refresh gets one to sign out with, so the session ends there too
+        var refresh = browser ? ctx.Request.Cookies[RefreshCookie] : (await Body.ReadAsync(ctx)).Text("refresh_token");
+        try
+        {
+            if (token is null && !string.IsNullOrEmpty(refresh)) token = (await signIn.RefreshAsync(refresh, Call(ctx), ctx.RequestAborted)).AccessToken;
+            if (token is not null) await signIn.SignOutAsync(token, Call(ctx), ctx.RequestAborted);
+        }
+        catch (SignInRefusedException e)
+        {
+            logs.CreateLogger("Tyrebiter.Api.Auth").LogInformation("Signing out at the provider: {Reason}", e.Reason);
+        }
+        if (browser) Forget(ctx, env);
+        return Edge.Json("""{"ok":true}""");
+    }
+
+    /// <summary>POST { password }: a new password for the member signed in (after a reset code too).</summary>
+    internal static async Task<IResult> PasswordAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who || TokenOf(ctx) is not { } token) return Members.SignInFirst();
+        var password = Password(b);
+        if (password.Length < AuthWords.PasswordMin) return Words("shortPassword");
+        if (!await limits.AllowAsync($"auth:password:{who.UserId}", 10, 3600)) return Words("tooMany", 429);
+        try
+        {
+            await signIn.ChangePasswordAsync(token, password, Call(ctx), ctx.RequestAborted);
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+        return Said("passwordChanged");
+    }
+
+    /// <summary>POST { email }: a new email, confirmed by links sent to both addresses.</summary>
+    internal static async Task<IResult> EmailAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who || TokenOf(ctx) is not { } token) return Members.SignInFirst();
+        var email = AuthWords.CleanEmail(b["email"]);
+        if (!AuthWords.EmailOk(email)) return Words("badEmail");
+        if (!await limits.AllowAsync($"auth:email:{who.UserId}", 5, 3600)) return Words("tooMany", 429);
+        try
+        {
+            await signIn.ChangeEmailAsync(token, email, Call(ctx, Back(site, "/account"), Challenge(ctx, env)), ctx.RequestAborted);
+        }
+        catch (SignInRefusedException e) when (e.Reason == "emailTaken")
+        {
+            return Words("emailInUse");
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+        return Said("emailCheck", new Dictionary<string, string> { ["email"] = email, ["old"] = who.Email ?? "" });
+    }
+
+    /// <summary>GET: { level: "aal1" | "aal2", ready } (ready: two-step sign-in is set up for this account).</summary>
+    internal static async Task<IResult> TwoStepStateAsync(HttpContext ctx, ISignIn signIn, IHostEnvironment env)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who || TokenOf(ctx) is not { } token) return Members.SignInFirst();
+        try
+        {
+            var factors = await signIn.FactorsAsync(token, Call(ctx), ctx.RequestAborted);
+            return Edge.Json(new JsonObject { ["level"] = who.Aal, ["ready"] = factors.Any((f) => f.Verified) }.ToJsonString());
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+
+    /// <summary>
+    /// POST { op: "start" }: an admin sets up two-step sign-in (the QR code and key for their authenticator app; { ready }
+    /// when it's set up already). POST { op: "verify", code, factorId? }: the app's code, and the session passes two-step.
+    /// </summary>
+    internal static async Task<IResult> TwoStepAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env, Db db)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who || TokenOf(ctx) is not { } token) return Members.SignInFirst();
+        try
+        {
+            switch (b.Text("op"))
+            {
+                case "start":
+                {
+                    if (await db.ScalarAsync(who, "select admin_access()") is null or "no") return Words("totpAdmins", 403);
+                    if (!await limits.AllowAsync($"auth:two-step:start:{who.UserId}", 10, 3600)) return Words("tooMany", 429);
+                    var factors = await signIn.FactorsAsync(token, Call(ctx), ctx.RequestAborted);
+                    if (factors.Any((f) => f.Verified)) return Edge.Json("""{"ok":true,"ready":true}""");
+                    // a half-finished set-up from before is cleared, so the new code matches
+                    foreach (var f in factors) await signIn.RemoveFactorAsync(token, f.Id, Call(ctx), ctx.RequestAborted);
+                    var set = await signIn.SetUpTwoStepAsync(token, "Tyrebiter", $"Tyrebiter {DateTime.UtcNow:yyyy-MM-dd}", Call(ctx), ctx.RequestAborted);
+                    return Edge.Json(new JsonObject { ["ok"] = true, ["factorId"] = set.FactorId, ["qr"] = set.Qr, ["secret"] = set.Secret }.ToJsonString());
+                }
+                case "verify":
+                {
+                    var code = AuthWords.CodeDigits(b["code"]);
+                    if (code.Length != 6) return Words("totpEnter");
+                    if (!await limits.AllowAsync($"auth:two-step:{who.UserId}", 10, 900)) return Words("tooMany", 429);
+                    var factor = b.Text("factorId") is { Length: > 0 } id ? id : null;
+                    if (factor is null)
+                    {
+                        var factors = await signIn.FactorsAsync(token, Call(ctx), ctx.RequestAborted);
+                        factor = (factors.FirstOrDefault((f) => f.Verified) ?? (factors.Count == 1 ? factors[0] : null))?.Id;
+                    }
+                    if (factor is null) return Words("totpSignInAgain", 401, "two_step");
+                    return Session(ctx, env, await signIn.TwoStepAsync(token, factor, code, Call(ctx), ctx.RequestAborted));
+                }
+                default:
+                    return Members.Fail("Unknown request.");
+            }
+        }
+        catch (SignInRefusedException e) when (e.Reason == "badCode")
+        {
+            return Words("totpWrong");
+        }
+        catch (SignInRefusedException e)
+        {
+            return Refused(ctx, env, e);
+        }
+    }
+}
