@@ -4,13 +4,14 @@
 // a buyer to pay the seller. Each is written in C# (api/src/Tyrebiter.Api/Words/Words.cs); these cases keep it the
 // website's, word for word.
 import fs from 'node:fs';
-import { memberNameProblem, commentProblem, COMMENT_MAX } from '../../src/lib/feedback.ts';
+import { memberNameProblem, commentProblem, COMMENT_MAX, FEEDBACK_ASK } from '../../src/lib/feedback.ts';
 import { describe, parseQuery, suggest } from '../../src/lib/search.ts';
 import { CATEGORIES, MAKES, STATE_NAMES } from '../../src/lib/vehicles.ts';
 import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
+import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
 import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping, editState, editLocks, editProblem } from '../../src/lib/listItem.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
@@ -41,6 +42,10 @@ const commentEdges = ['call ' + ch(0x661, 0x662, 0x663, 0x664, 0x665, 0x666, 0x6
 const comments = [...commentEdges, '', 'ok', 'Great', 'Great buyer, paid fast', '  spaced   out   words  ', 'a'.repeat(COMMENT_MAX), 'a'.repeat(COMMENT_MAX + 1),
   'call me on 0412 345 678', 'email me at tia@example.com', 'see www.example.org', 'see example.com.au', 'https://x.y', 'number (04) 1234-5678 ok',
   '12345678', '1234567', 'Smooth sale.au', 'Top seller! Would buy again.'];
+// a watched listing's private note: spaces JavaScript trims, halves of characters, and the 500 cut through an emoji
+const notes = ['', '   ', '  Ask about the tow bar  ', ch(0xfeff) + 'note' + ch(0x3000), 'a'.repeat(WATCH_NOTE_MAX), 'a'.repeat(WATCH_NOTE_MAX + 1),
+  'a'.repeat(WATCH_NOTE_MAX - 1) + ch(0xd83d, 0xde97), 'a'.repeat(WATCH_NOTE_MAX - 2) + ch(0xd83d, 0xde97) + 'b', 'lone ' + ch(0xd83d) + ' half', ch(0xde97) + 'low first',
+  'a'.repeat(WATCH_NOTE_MAX - 1) + ' ' + 'b', ' '.repeat(WATCH_NOTE_MAX) + 'x', 'line\nbreak\tand tab'];
 const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: 'Toyota', model: 'HiLux' }, { cat: 'cars', make: 'Toyota', model: 'HiLux' },
   { cat: 'cheap' }, { cat: 'cars', type: 'ute' }, { cat: 'cars', type: 'mystery' }, { cat: 'boats', q: 'tinny' }, { ymin: '2015', ymax: '2015' },
   { ymin: '2010', ymax: '2018' }, { ymin: '2010' }, { ymax: '2005' }, { min: '5000', max: '30000' }, { max: '30000' }, { min: '1000' },
@@ -494,6 +499,8 @@ const receipts = [
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
+  ...Object.keys(FEEDBACK_ASK).map((input) => ({ fn: 'feedbackAsk', input, expect: FEEDBACK_ASK[input] })),
+  ...notes.map((input) => ({ fn: 'watchNote', input, expect: watchNote(input) })),
   ...filters.map((input) => ({ fn: 'describe', input, expect: describe(input) })),
   ...dates.map((input) => ({ fn: 'dateLong', input, expect: dateLong(input) })),
   ...won.map(([title, price, due]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due }, expect: buyerWonDirectLine(title, price, due) })),

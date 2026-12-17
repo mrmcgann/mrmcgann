@@ -107,7 +107,7 @@ export const PAY_SELLER_WARNING =
 /** The steps on the purchase page. */
 export const PAY_SELLER_STEPS = [
   "Pay the seller the full price by bank transfer (or PayID) into the account shown here, quoting the reference.",
-  "Tap \"I've paid\" so the seller knows to check their account.",
+  "Tap \"I've paid the seller\" so they know to check their account.",
   "The seller confirms the money has arrived. You then get the pickup address.",
   "Arrange a time with the seller and collect it (or they send it, if they offered shipping). Check it's what you bought before you take it away.",
 ];

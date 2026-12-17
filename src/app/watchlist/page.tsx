@@ -7,6 +7,7 @@ import type { Lot } from "@/lib/types";
 import { DeleteSearch, RemoveFavourite } from "@/components/WatchRowControls";
 import { summaryLine, type FeedbackSummary } from "@/lib/feedback";
 import { FAVOURITE_HINT } from "@/lib/reminders";
+import { SEARCHES_EMPTY, SELLERS_EMPTY } from "@/lib/buyWords";
 import { WatchBoard, type WatchItem } from "@/components/watchlist/WatchBoard";
 import { photoUrl } from "@/lib/photos";
 import { specLine } from "@/lib/vehicles";
@@ -87,7 +88,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
                   </div>
                 ))}
               </div>
-            ) : <div className="empty" style={{ padding: 36 }}><span className="muted">No saved searches yet. Search or filter the auctions, then tap <b>Save this search</b>.</span></div>}
+            ) : <div className="empty" style={{ padding: 36 }}><span className="muted">{SEARCHES_EMPTY}</span></div>}
           </div>
           {market && (
             <div id="sellers" style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 28 }} data-testid="fav-sellers">
@@ -109,7 +110,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
                     </div>
                   ))}
                 </div>
-              ) : <div className="empty" style={{ padding: 36 }}><span className="muted">No favourite sellers yet. On a listing, go to <b>About the seller</b> and tap <b>Add to favourite sellers</b>.</span></div>}
+              ) : <div className="empty" style={{ padding: 36 }}><span className="muted">{SELLERS_EMPTY}</span></div>}
             </div>
           )}
         </div>

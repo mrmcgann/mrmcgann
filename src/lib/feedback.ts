@@ -39,6 +39,12 @@ export const FEEDBACK_RULES: string[] = [
   "Nothing abusive, threatening, obscene or discriminatory.",
   "Never used to pressure someone (\"refund me or I'll leave a negative\").",
 ];
+/** What the feedback form asks for when something's missing. */
+export const FEEDBACK_ASK = {
+  rating: "Choose positive, neutral or negative.",
+  reply: "Write a short reply.",
+  report: "Tell us which rule it breaks, and why.",
+};
 export const FEEDBACK_NOT_REMOVED = "We don't take feedback down because it's negative. We take it down when it breaks these rules, or when a court or tribunal tells us to.";
 export const REPORT_PROMISE = "Our team looks at every report and decides within 7 days. We'll tell you what we decided.";
 

@@ -247,6 +247,7 @@ app.UseRateLimiter();
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
+app.MapBuyingEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();
 app.MapSellingEndpoints();

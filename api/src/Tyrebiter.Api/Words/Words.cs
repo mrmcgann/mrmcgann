@@ -13,6 +13,28 @@ namespace Tyrebiter.Api.Wording;
 public static partial class Words
 {
     public const int CommentMax = 280;
+
+    /// <summary>The longest private note on a watched listing (WATCH_NOTE_MAX).</summary>
+    public const int WatchNoteMax = 500;
+
+    /// <summary>
+    /// A watched listing's private note as it's kept (watchNote()): trimmed, half a character replaced, cut to 500 without
+    /// splitting one, trimmed again, and nothing at all for none.
+    /// </summary>
+    public static string? WatchNote(string raw)
+    {
+        var t = Js.Trim(Js.Cut(Js.WellFormed(Js.Trim(raw)), WatchNoteMax));
+        return t.Length == 0 ? null : t;
+    }
+
+    /// <summary>What the feedback form asks for when something's missing (FEEDBACK_ASK): "rating", "reply" or "report".</summary>
+    public static string FeedbackAsk(string key) => key switch
+    {
+        "rating" => "Choose positive, neutral or negative.",
+        "reply" => "Write a short reply.",
+        "report" => "Tell us which rule it breaks, and why.",
+        _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Not one of FEEDBACK_ASK's"),
+    };
     private static readonly CultureInfo Au = CultureInfo.GetCultureInfo("en-AU");
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static readonly Labels Named = Labels.Load();

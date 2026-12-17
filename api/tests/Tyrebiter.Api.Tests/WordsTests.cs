@@ -41,6 +41,8 @@ public sealed class WordsTests
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
                 "commentProblem" => Words.CommentProblem((string?)input),
+                "feedbackAsk" => Words.FeedbackAsk((string)input!),
+                "watchNote" => Words.WatchNote((string)input!),
                 "describe" => Words.Describe(input!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!)),
                 "dateLong" => Words.DateLong(input is null ? null : DateTimeOffset.Parse((string)input!, System.Globalization.CultureInfo.InvariantCulture)),
                 "buyerWonDirectLine" => Words.BuyerWonDirectLine((string)input!["title"]!, (double)input["price"]!,

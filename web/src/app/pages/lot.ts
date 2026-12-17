@@ -1,20 +1,27 @@
-import { ChangeDetectionStrategy, Component, RESPONSE_INIT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
-import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
-import { km, money } from '@/lib/format';
+import { km } from '@/lib/format';
 import { CAT, LICENCES, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
 import { closeLabel } from '@/lib/listingPlans';
 import { deliveryLines, isPartsCategory, paymentLines } from '@/lib/listItem';
 import { sinceLine, summaryLine } from '@/lib/feedback';
+import { MARKET_SAFE_LINE } from '@/lib/marketplace';
+import { QUESTION } from '@/lib/buyWords';
+import { textOn } from '@/lib/stores';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
-import { Countdown } from '../shared/countdown';
 import { LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
+import { BidPanel, type LotMe } from '../shared/bid-panel';
+import { QuestionBox } from '../shared/question-box';
+import { FavouriteSeller } from '../shared/favourite-seller';
+import { ReportButton } from '../shared/report-button';
+import { Session } from '../core/session';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -49,7 +56,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, Countdown, LotCard, Gallery],
+  imports: [RouterLink, LotCard, Gallery, BidPanel, QuestionBox, FavouriteSeller, ReportButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -127,40 +134,41 @@ function details(lot: Lot): [string, string][] {
             @if (b.seller; as s) {
               <div class="lotsec mlot-sec" id="seller" data-testid="lot-seller">
                 <h2 class="mlot-h">About the seller</h2>
-                <div class="stat-row" data-testid="seller-card" style="flex-wrap:wrap;justify-content:center">
-                  <span>Sold by @if (s.name) {<a class="blue" [routerLink]="['/members', s.name]" style="font-weight:800" data-testid="seller-name">{{ s.name }}</a> <span class="muted">({{ s.business ? 'business' : 'private seller' }})</span>} @else {<b>{{ s.business ? 'A business seller' : 'A private seller' }}</b>}</span>
-                  <span>{{ summary(s.summary) }}</span>
-                  @if (s.id_verified) { <span>ID verified</span> }
-                  <span class="muted">{{ since(s) }}</span>
-                </div>
+                @if (s.store; as st) {
+                  <a [routerLink]="['/stores', st.slug]" class="stat-row" data-testid="seller-store"
+                     style="border-radius:22px;padding:10px 16px;flex-wrap:wrap;justify-content:center;gap:12px" [style.background]="st.colour" [style.color]="textOn(st.colour)">
+                    @if (st.logo_path) { <img [src]="site.storeImage(st.logo_path)" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:#FFFFFF" /> }
+                    <span>Sold by <b>{{ st.name }}</b></span>
+                    <span>{{ summary(s.summary) }}</span>
+                    @if (st.licence) { <span>{{ st.licence }}</span> }
+                    <span style="font-weight:700">See their store ›</span>
+                  </a>
+                } @else {
+                  <div class="stat-row" data-testid="seller-card" style="flex-wrap:wrap;justify-content:center">
+                    <span>Sold by @if (s.name) {<a class="blue" [routerLink]="['/members', s.name]" style="font-weight:800" data-testid="seller-name">{{ s.name }}</a> <span class="muted">({{ s.business ? 'business' : 'private seller' }})</span>} @else {<b>{{ s.business ? 'A business seller' : 'A private seller' }}</b>}</span>
+                    <span>{{ summary(s.summary) }}</span>
+                    @if (s.id_verified) { <span>ID verified</span> }
+                    <span class="muted">{{ since(s) }}</span>
+                  </div>
+                }
+                @if (s.name) { <tb-favourite-seller [name]="s.name" [hint]="true" /> }
               </div>
             }
 
             <div id="questions" class="lotsec mlot-sec">
               <h2 class="mlot-h">Questions and answers</h2>
-              @if (!b.questions.length) { <p class="muted" style="margin:0">No questions yet. Ask the seller anything before you bid.</p> }
+              @if (!b.questions.length) { <p class="muted" style="margin:0">{{ noQuestions }}</p> }
               @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
+              <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
           </div>
 
           <aside class="bidcard" id="bid">
-            <div class="soft bidbox" data-testid="price-box">
-              @if (lot.status === 'live') {
-                <span class="muted">{{ lot.bid_count ? 'Current bid' : 'Starting price' }}</span>
-                <b class="big" style="font-size:clamp(34px,4vw,48px);letter-spacing:-0.03em">{{ price() }}</b>
-                <span class="muted">{{ lot.bid_count ? lot.bid_count + (lot.bid_count === 1 ? ' bid' : ' bids') : 'No bids yet' }} · {{ reserve() }}</span>
-                @if (buyNow()) { <span><b>Buy Now {{ buyNow() }}</b></span> }
-                <span class="muted">Closes in <b><tb-countdown [endsAt]="lot.ends_at" /></b></span>
-                <a class="btn btn-blue" [routerLink]="'/signin'" [queryParams]="{ next: '/lot/' + lot.id }">Sign in to bid</a>
-                <span class="hint" style="margin:0">No buyer fees: what you bid is what you pay the seller.</span>
-              } @else {
-                <span class="muted">{{ lot.status === 'sold' ? 'Sold for' : 'Closed' }}</span>
-                @if (lot.status === 'sold') { <b class="big" style="font-size:40px">{{ soldFor() }}</b> }
-              }
-            </div>
+            <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
             <div class="soft" style="gap:6px">
               <b style="font-size:17px">Buying safely.</b>
-              <span class="muted" style="font-size:14px">Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Never use bank details sent by email or text.</span>
+              <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
+              <tb-report-button [lotId]="lot.id" />
             </div>
           </aside>
         </div>
@@ -184,16 +192,29 @@ function details(lot: Lot): [string, string][] {
 })
 export class LotPage {
   private readonly api = inject(Api);
-  private readonly site = inject(Site);
+  readonly site = inject(Site);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   readonly missing = signal(false);
 
-  readonly bundle = toSignal<LotBundle | null>(inject(ActivatedRoute).paramMap.pipe(
+  readonly session = inject(Session);
+  readonly safeLine = MARKET_SAFE_LINE;
+  readonly noQuestions = QUESTION.none;
+  readonly textOn = textOn;
+  /** the member's own side of this listing (their bid, watch, questions), asked for in the browser */
+  readonly me = signal<LotMe | null>(null);
+  /** the listing read again after it changed state (closed, sold) */
+  private readonly fresh = signal<LotBundle | null>(null);
+  private readonly ready = signal(false);
+  private readonly viewed = new Set<number>();
+
+  private readonly loaded = toSignal<LotBundle | null>(inject(ActivatedRoute).paramMap.pipe(
     map((p) => Number(p.get('id'))),
     switchMap((id) => {
       this.missing.set(false);
+      this.fresh.set(null);
+      this.me.set(null);
       if (!Number.isSafeInteger(id) || id <= 0) { this.notFound(); return of(null); }
       return this.api.lot(id).pipe(catchError(() => { this.notFound(); return of(null); }));
     }),
@@ -206,6 +227,7 @@ export class LotPage {
     }),
   ), { initialValue: null });
 
+  readonly bundle = computed(() => this.fresh() ?? this.loaded());
   readonly lot = computed(() => this.bundle()?.lot as Lot);
   readonly category = computed(() => CAT[this.lot()?.category as CategoryKey] || null);
   readonly open = computed(() => ['live', 'scheduled', 'referred', 'offers'].includes(this.lot()?.status));
@@ -218,10 +240,6 @@ export class LotPage {
   readonly delivery = computed(() => (this.lot() ? deliveryLines(this.lot()) : []));
   readonly payment = computed(() => (this.lot() ? paymentLines(this.lot()) : []));
   readonly rights = computed(() => consumerRights('market', this.lot()?.seller_type));
-  readonly price = computed(() => money(Math.max(this.lot()?.current_bid || 0, this.lot()?.start_price || 0)));
-  readonly soldFor = computed(() => money(this.lot()?.sold_price));
-  readonly buyNow = computed(() => { const l = this.lot(); return l?.buy_now_price && (l.current_bid || 0) < l.buy_now_price ? money(l.buy_now_price) : null; });
-  readonly reserve = computed(() => { const l = this.lot(); return !l?.has_reserve ? 'No reserve' : l.reserve_met ? 'Reserve met' : 'Reserve not met'; });
   readonly summary = summaryLine;
   readonly since = (s: { since: string }) => sinceLine(s.since);
 
@@ -231,5 +249,46 @@ export class LotPage {
     this.title.setTitle('Listing not found · Tyrebiter');
   }
 
-  constructor() { void this.site; }
+  constructor() {
+    // in the browser, once the page is on screen: the view counted (once a page view) and the member's own side asked for
+    afterNextRender(() => this.ready.set(true));
+    effect(() => {
+      const id = this.lot()?.id;
+      if (!id || !this.ready()) return;
+      untracked(() => {
+        if (!this.viewed.has(id)) {
+          this.viewed.add(id);
+          void firstValueFrom(this.api.post(`/api/lots/${id}/view`)).catch(() => undefined);
+        }
+        void this.loadMe();
+      });
+    });
+  }
+
+  /** The member's own side of it: their maximum, watch, questions and purchase (signed in only). */
+  async loadMe() {
+    const id = this.lot()?.id;
+    if (!id || !this.session.hasCookie()) { this.me.set(null); return; }
+    try {
+      const d = await firstValueFrom(this.api.get<{ state: LotMe | null }>(`/api/lots/${id}/me`));
+      if (this.lot()?.id === id) this.me.set(d.state);
+    } catch { /* signed out, or offline: the page works without it */ }
+  }
+
+  /** They bid, watched or asked: their side read again, and the header's counts (the watchlist's heart). */
+  onChanged() {
+    void this.session.load(true).catch(() => undefined);
+    void this.loadMe();
+  }
+
+  /** It closed or changed state: the listing read again (the edge keeps it 15 seconds). */
+  async reload() {
+    const id = this.lot()?.id;
+    if (!id) return;
+    try {
+      const b = await firstValueFrom(this.api.lot(id));
+      if (this.lot()?.id === id) this.fresh.set(b);
+    } catch { /* keep what we have */ }
+    void this.loadMe();
+  }
 }

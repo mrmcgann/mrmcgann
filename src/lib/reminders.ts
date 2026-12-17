@@ -22,6 +22,15 @@ export function reminderTitle(hours: number, title: string): string {
 }
 
 /** Beside the choice, in the watchlist and the alert settings. */
+/** A reminder choice as the watchlist's picker says it: "Remind 12 hrs before", "No reminder". */
+export const remindOption = (hours: RemindHours | null, label: string) =>
+  hours ? `Remind ${label.replace(/hours?/, (w) => (w === "hour" ? "hr" : "hrs"))}` : label;
+/** The picker's "Always use this" (Trade Me's "Always use this option") and what it says after. */
+export const REMIND_WORDS = {
+  always: "Always use this",
+  alwaysSaved: "Saved for everything you watch from now on.",
+  failed: "Couldn't save that. Try again.",
+};
 export const REMIND_HINT = "We remind you this long before something on your watchlist closes, and again in its last hour. Anything you bid on is added to your watchlist.";
 
 /** A favourite seller's alert (notify_favourite_followers() in the database). */
@@ -37,4 +46,14 @@ export function favouriteError(message: string | null | undefined): string {
   if (/too_many_favourites/.test(m)) return "That's 500 favourite sellers: remove some first.";
   if (/not_signed_in/.test(m)) return "Sign in first.";
   return "That didn't work. Try again.";
+}
+
+/** The longest private note on a watched listing (only the member sees it). */
+export const WATCH_NOTE_MAX = 500;
+/** A note as it's kept (the API keeps it the same way): trimmed, a broken half of a character replaced, cut to 500
+ *  without splitting one, and nothing at all for none. */
+export function watchNote(raw: string): string | null {
+  const s = String(raw).trim().replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "\ufffd").slice(0, WATCH_NOTE_MAX);
+  const t = (/[\ud800-\udbff]$/.test(s) ? s.slice(0, -1) : s).trim();
+  return t || null;
 }

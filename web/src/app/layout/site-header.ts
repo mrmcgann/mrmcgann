@@ -117,7 +117,7 @@ export class SiteHeader {
   readonly menuOpen = signal(false);
   readonly acctOpen = signal(false);
   private readonly session = inject(Session);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   readonly profile = this.session.profile;
   readonly email = computed(() => this.session.me()?.user?.email || '');
   readonly first = computed(() => this.profile()?.first_name || 'Account');

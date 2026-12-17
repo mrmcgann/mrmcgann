@@ -347,9 +347,32 @@ page showed the agent model's "Balance due" while the buyer pays the seller; it 
 "Paid". The pickup line said to check it's "the vehicle you bought"; it says what you bought. Coming back from Stripe
 in the middle of joining didn't record the top-up (only Stripe's webhook would, later); it does now.
 
+- **Part 2, buying** (18 December 2026): a listing's bid box (the price and time left kept current, a bid reviewed
+  before it's placed and withdrawable until the close, Buy Now, offers once it closes below the reserve, the result when
+  it's closed, the bid history), watching it, asking the seller a question, a favourite seller (or their store), a
+  report to our team and the marketplace's "Buying safely". The watchlist the Trade Me way: what closes next in the big
+  card, outbids at the top, tabs and sorting kept in the address, a bid or a higher maximum without leaving the page,
+  each listing's reminder (and "Always use this") and private note, comparing, removing with an undo, saved searches and
+  favourite sellers. A purchase: the seller's account to pay into (with the scam warning), "I've paid the seller", the
+  seller's details, the pick-up address once it's paid, and feedback both ways (asking for a member name first). A
+  member's profile: their feedback, 20 at a time, and what they're selling now, kept out of search engines. Nothing is
+  written from the browser: the API gained `/api/watchlist`, `/api/purchases/{id}` and `/api/members/{name}`, and a
+  watched listing's note through `/api/watch` (cleaned the website's way, held to it by exported cases). The words are
+  both websites' (`src/lib/buyWords.ts`, and the feedback form's prompts in `src/lib/feedback.ts`), and the first
+  website and the app's purchase screen use them too. Tested end to end in Chrome against the real API and database: 65
+  checks across every path above, and part 1's 40 again.
+
+Found on the way: on the first website a marketplace listing's sold box said "You bought this vehicle" and "View
+invoice and collection", an ended one "similar vehicles", an offer was costed "all-in", closed questions said
+"vehicle", the watchlist showed an all-in price, "Lot" numbers and "View invoice" for a marketplace win, a report
+spoke of "the auction" and "vehicles", and a purchase said "Lot" with the listing's number; each now says what the
+marketplace does. The app's purchase screen told a buyer to transfer "a registered vehicle". A watched listing's note
+was written to the database from the browser; it goes through the server now, as every write does. Withdrawn
+listings showed "Closing" on the watchlist; they say "Withdrawn".
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, part 1 done): every other page in Angular (a purchase, the watchlist, List an item and
-   My listings, member and store pages, help and the legal pages, admin).
+2. **Website parity** (phase 2, parts 1 and 2 done): every other page in Angular (List an item and My listings, store
+   pages, help and the legal pages, admin).
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

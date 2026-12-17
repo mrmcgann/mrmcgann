@@ -293,11 +293,14 @@ public static partial class MemberEndpoints
         return [.. m];
     }
 
-    public sealed record WatchBody(long LotId, bool? On, bool? Remind, JsonElement? RemindHours, bool? Always);
+    public sealed record WatchBody(long LotId, bool? On, bool? Remind, JsonElement? RemindHours, bool? Always, JsonElement? Note);
+
+    /// <summary>The longest private note on a watched listing.</summary>
 
     /// <summary>
     /// Watch or stop watching a listing, and its reminder: 1, 12 or 24 hours before it closes, or none (null). "Always"
-    /// keeps the choice for the next listing they watch. A watch that doesn't say takes the member's own choice.
+    /// keeps the choice for the next listing they watch. A watch that doesn't say takes the member's own choice. A note
+    /// (only they see it; null or nothing clears it) goes with a watch, or on its own.
     /// </summary>
     internal static async Task<IResult> Watch(HttpContext ctx, Db db, WatchBody body)
     {
@@ -312,6 +315,15 @@ public static partial class MemberEndpoints
             if (body.RemindHours.Value.ValueKind != JsonValueKind.Number || !body.RemindHours.Value.TryGetInt32(out var h) || !RemindHours.Contains(h))
                 return Members.Fail("Choose 1, 12 or 24 hours, or no reminder.");
             hours = h;
+        }
+        // note: absent (no change), null or text (trimmed, at most 500 characters; nothing at all clears it)
+        var noteGiven = body.Note is { } ng && ng.ValueKind != JsonValueKind.Undefined;
+        string? note = null;
+        if (noteGiven)
+        {
+            if (body.Note!.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)) return Members.Fail("A note is words.");
+            // never cut through a character (a stray half of an emoji can't be saved)
+            note = body.Note.Value.ValueKind == JsonValueKind.String ? Words.WatchNote(body.Note.Value.GetString() ?? "") : null;
         }
         try
         {
@@ -342,7 +354,8 @@ public static partial class MemberEndpoints
             {
                 await db.ScalarAsync(who, "update watchlist set remind = $2 where user_id = auth.uid() and lot_id = $1", [body.LotId, remind]);
             }
-            else return Members.Fail("Nothing to change.");
+            else if (!noteGiven) return Members.Fail("Nothing to change.");
+            if (noteGiven) await db.ScalarAsync(who, "update watchlist set note = $2 where user_id = auth.uid() and lot_id = $1", [body.LotId, (object?)note ?? DBNull.Value]);
             if (body.Always == true && hoursGiven)
                 await db.ScalarAsync(who, "update profiles set remind_default = $1 where id = auth.uid()", [(object?)hours]);
             return Results.Json(new { ok = true });

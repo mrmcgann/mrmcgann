@@ -1,0 +1,94 @@
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Buying, for the new website (and the apps): a member's watchlist with everything they've bid on, one of their
+/// purchases with the seller's details and the feedback both ways, and a member's public profile. Each reads the
+/// database as the person asking, so a member only ever gets their own.
+/// </summary>
+public static class BuyingEndpoints
+{
+    public static void MapBuyingEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/watchlist", Watchlist);
+        app.MapGet("/api/purchases/{id:guid}", OnePurchase);
+        app.MapGet("/api/members/{name}", Member);
+    }
+
+    /// <summary>
+    /// GET: everything the member watches (500 at most) and everything they've bid on (300), each as a listing's card
+    /// with their side of it (watched, the reminder, their note, their maximum, when it was added, whether it's theirs,
+    /// and the purchase when they won it), their saved searches and their favourite sellers (migration 54).
+    /// </summary>
+    internal static async Task<IResult> Watchlist(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to see your watchlist.");
+        var json = await db.ScalarAsync(who, $"""
+            with w as (select lot_id, remind, remind_hours, note, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 500),
+                 b as (select lot_id, max_amount, updated_at from max_bids where bidder_id = auth.uid() order by updated_at desc limit 300),
+                 ids as (select lot_id from w union select lot_id from b)
+            select jsonb_build_object(
+              'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object(
+                  'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
+                  'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'is_seller', l.seller_id is not distinct from auth.uid(),
+                  'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end)
+                  order by coalesce(w.created_at, b.updated_at) desc)
+                from ids join lots l on l.id = ids.lot_id left join w on w.lot_id = l.id left join b on b.lot_id = l.id
+                where w.lot_id is not null or l.status <> 'draft'), '[]'::jsonb),
+              'searches', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'label', s.label, 'query', s.query, 'created_at', s.created_at) order by s.created_at desc)
+                from saved_searches s where s.user_id = auth.uid()), '[]'::jsonb),
+              'sellers', my_favourite_sellers())::text
+            """, [site.Value.PhotoBase], ctx.RequestAborted);
+        return Edge.Json(json ?? """{"items":[],"searches":[],"sellers":[]}""");
+    }
+
+    /// <summary>
+    /// GET: one of the member's purchases (the marketplace's: they pay the seller directly), its listing, the seller's
+    /// details and the account to pay (sale_contacts(): the pick-up address once it's paid), and the feedback both
+    /// ways (sale_feedback()). Someone else's is "not found".
+    /// </summary>
+    internal static async Task<IResult> OnePurchase(Guid id, HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var json = await db.ScalarAsync(who, """
+            select jsonb_build_object(
+              'purchase', jsonb_build_object('id', i.id, 'ref', i.ref, 'lot_id', i.lot_id, 'status', i.status, 'price', i.price, 'total', i.total,
+                'due_at', i.due_at, 'created_at', i.created_at, 'buyer_says_paid_at', i.buyer_says_paid_at, 'cancel_reason', i.cancel_reason,
+                'pay_method', i.pay_method),
+              'lot', jsonb_build_object('title', l.title, 'gst_status', l.gst_status, 'category', l.category, 'state', l.state, 'registration', l.registration),
+              'contacts', sale_contacts(i.id),
+              'feedback', sale_feedback(i.id))::text
+              from invoices i join lots l on l.id = i.lot_id
+             where i.id = $1 and i.buyer_id = auth.uid()
+            """, [id], ctx.RequestAborted);
+        return json is null ? Members.Fail("We couldn't find that purchase.", 404) : Edge.Json(json);
+    }
+
+    /// <summary>
+    /// GET (?page=): a member's public profile (member_profile(): their member name, since when, what's verified, their
+    /// feedback 20 at a time) and what they're selling now (48 at most, as cards). Kept a minute, here and at the edge;
+    /// search engines are told not to index it (member names can be people's own).
+    /// </summary>
+    internal static async Task<IResult> Member(string name, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var page = int.TryParse(ctx.Request.Query["page"], out var p) ? Math.Clamp(p, 1, 250) : 1;
+        var key = name.Trim().ToLowerInvariant();
+        if (key.Length is 0 or > 40) return Members.Fail("We couldn't find that member.", 404);
+        var json = await cache.GetAsync($"member:{key}:{page}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
+            select case when x.m is null then null else (x.m || jsonb_build_object('lots', coalesce((
+              select jsonb_agg({PublicEndpoints.Card("l")} order by l.ends_at)
+                from (select * from lots where status = 'live' and id in (select jsonb_array_elements_text(x.m->'listings')::bigint) order by ends_at limit 48) l), '[]'::jsonb)))::text end
+              from (select member_profile($2, 20, $3) m) x
+            """, [site.Value.PhotoBase, name, (page - 1) * 20]));
+        if (json is null) return Members.Fail("We couldn't find that member.", 404);
+        Edge.Public(ctx, 60, 300);
+        ctx.Response.Headers["X-Robots-Tag"] = "noindex";
+        return Edge.Json(json);
+    }
+}

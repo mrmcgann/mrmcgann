@@ -184,6 +184,108 @@ public sealed class TradeApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task TheWatchlistAPurchaseAndAMembersProfile()
+    {
+        var seller = await MemberAsync("wanda.wings@example.com");
+        var sellerClient = api.MemberClient(seller);
+        Assert.Equal(HttpStatusCode.OK, (await Send(sellerClient, HttpMethod.Post, "/api/member-name", new { name = "wanda_wings" })).StatusCode);
+        var watched = await ListingAsync("Test Auster J5", seller: seller);
+        var bidOn = await ListingAsync("Test Tiger Moth", seller: seller);
+        var bought = await ListingAsync("Test Gipsy Moth", 52000m, seller);
+        var ben = await MemberAsync("ben.watches@example.com");
+        var client = api.MemberClient(ben);
+
+        // a watch with a private note: trimmed, cut at 500 without splitting a character, nothing at all clears it
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched, on = true })).StatusCode);
+        Assert.Equal("A note is words.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched, note = 5 })));
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched, note = new string('a', 499) + "\U0001F697" })).StatusCode);
+        Assert.Equal(499, (int)(await api.Database.RunAsync("select length(note) from watchlist where user_id = $1 and lot_id = $2", ben, watched))!);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched, note = "   " })).StatusCode);
+        Assert.True((bool)(await api.Database.RunAsync("select note is null from watchlist where user_id = $1 and lot_id = $2", ben, watched))!);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched, note = "  Ask about the radio  " })).StatusCode);
+        Assert.Equal("Nothing to change.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/watch", new { lotId = watched })));
+        // a bid on another, no longer watched: it stays on the watchlist as something they've bid on
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/bid", new { lotId = bidOn, max = 500 })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = bidOn, on = false })).StatusCode);
+        // a third watched, then bought: its purchase goes with it
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/watch", new { lotId = bought, on = true })).StatusCode);
+        var invoice = (string)(await Json(await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = bought })))["invoiceId"]!;
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/saved-searches", new { query = new { cat = "aircraft" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/favourites", new { name = "wanda_wings", on = true })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/watchlist", UriKind.Relative))).StatusCode);
+        var res = await client.GetAsync(new Uri("/api/watchlist", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True(res.Headers.CacheControl!.Private);
+        var list = await Json(res);
+        JsonNode Item(long id) => list["items"]!.AsArray().Single((i) => (long)i!["id"]! == id)!;
+        Assert.Equal(3, list["items"]!.AsArray().Count);
+        Assert.True((bool)Item(watched)["watched"]!);
+        Assert.Equal("Ask about the radio", (string?)Item(watched)["note"]);
+        Assert.Null(Item(watched)["my_max"]);
+        Assert.False((bool)Item(watched)["is_seller"]!);
+        Assert.Equal("Test Auster J5", (string?)Item(watched)["title"]);
+        Assert.False((bool)Item(bidOn)["watched"]!);
+        Assert.Equal(500m, (decimal)Item(bidOn)["my_max"]!);
+        Assert.Equal(ben.ToString(), (string?)Item(bidOn)["leader_id"]);
+        Assert.Equal("sold", (string?)Item(bought)["status"]);
+        Assert.Equal(invoice, (string?)Item(bought)["invoice_id"]);
+        Assert.Null(Item(watched)["invoice_id"]);
+        Assert.Equal("Aircraft", (string?)Assert.Single(list["searches"]!.AsArray())!["label"]);
+        Assert.Equal("wanda_wings", (string?)Assert.Single(list["sellers"]!.AsArray())!["name"]);
+        // nobody else's
+        var other = await Json(await api.MemberClient(seller).GetAsync(new Uri("/api/watchlist", UriKind.Relative)));
+        Assert.Empty(other["items"]!.AsArray());
+        Assert.Empty(other["sellers"]!.AsArray());
+
+        // the purchase: the buyer's own, with the seller's details and the feedback both ways
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri($"/api/purchases/{invoice}", UriKind.Relative))).StatusCode);
+        res = await client.GetAsync(new Uri($"/api/purchases/{invoice}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True(res.Headers.CacheControl!.Private);
+        var purchase = await Json(res);
+        Assert.Equal("deposit_paid", (string?)purchase["purchase"]!["status"]);
+        Assert.Equal("direct", (string?)purchase["purchase"]!["pay_method"]);
+        Assert.Equal(52000m, (decimal)purchase["purchase"]!["price"]!);
+        Assert.Equal((string?)(await api.Database.RunAsync("select ref from invoices where id = $1::uuid", invoice)), (string?)purchase["purchase"]!["ref"]);
+        Assert.Equal("Test Gipsy Moth", (string?)purchase["lot"]!["title"]);
+        Assert.Equal("Tia Trader", (string?)purchase["contacts"]!["seller"]!["name"]);
+        Assert.Null(purchase["contacts"]!["pickup"]);
+        Assert.Equal("buyer", (string?)purchase["feedback"]!["role"]);
+        Assert.Null(purchase["feedback"]!["mine"]);
+        res = await sellerClient.GetAsync(new Uri($"/api/purchases/{invoice}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Equal("We couldn't find that purchase.", await ErrorOf(res));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(new Uri($"/api/purchases/{Guid.NewGuid()}", UriKind.Relative))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/member-name", new { name = "ben_buys" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "positive", comment = "Lovely old plane, easy trade" })).StatusCode);
+        purchase = await Json(await client.GetAsync(new Uri($"/api/purchases/{invoice}", UriKind.Relative)));
+        Assert.Equal("positive", (string?)purchase["feedback"]!["mine"]!["rating"]);
+
+        // the seller's profile, for anyone: their feedback and what they're selling now, kept out of search engines
+        res = await api.CreateClient().GetAsync(new Uri("/api/members/wanda_wings", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True(res.Headers.CacheControl!.Public);
+        Assert.Equal("noindex", res.Headers.GetValues("X-Robots-Tag").Single());
+        var member = await Json(res);
+        Assert.Equal("wanda_wings", (string?)member["name"]);
+        Assert.Equal(1, (int)member["summary"]!["positive"]!);
+        var said = Assert.Single(member["feedback"]!.AsArray())!;
+        Assert.Equal("Lovely old plane, easy trade", (string?)said["comment"]);
+        // the person who left it, half hidden (maskMemberName)
+        Assert.Equal("be***s", (string?)said["from_name"]);
+        var selling = member["lots"]!.AsArray().Select((l) => (long)l!["id"]!).ToList();
+        Assert.Contains(watched, selling);
+        Assert.Contains(bidOn, selling);
+        Assert.DoesNotContain(bought, selling);
+        Assert.Null(member["lots"]![0]!["reserve_price"]);
+        Assert.Empty((await Json(await api.CreateClient().GetAsync(new Uri("/api/members/wanda_wings?page=2", UriKind.Relative))))["feedback"]!.AsArray());
+        res = await api.CreateClient().GetAsync(new Uri("/api/members/nobody_at_all", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Equal("We couldn't find that member.", await ErrorOf(res));
+    }
+
+    [Fact]
     public async Task QuestionsGoToTheSeller()
     {
         var lot = await ListingAsync("Test Jabiru J230");

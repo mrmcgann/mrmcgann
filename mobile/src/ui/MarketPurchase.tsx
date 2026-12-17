@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from "@/lib/marketplace";
-import { dateLong, money } from "@/lib/format";
+import { money } from "@/lib/format";
+import { PURCHASE } from "@/lib/buyWords";
 import { api, errText } from "~/lib/api";
 import { supabase } from "~/lib/supabase";
 import { Button, LinkText, Loading, Notice, Screen, Soft, T } from "./kit";
@@ -48,15 +49,15 @@ export function MarketPurchase({ inv, reload }: { inv: MarketInvoice; reload: ()
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), reload()]); setRefreshing(false); }} testID="market-purchase">
       <T v="d2">{inv.lots.title}.</T>
       <Soft bg="#FFFFFF" style={{ borderWidth: 1, borderColor: C.line, gap: 6 }} testID="purchase-record">
-        <T v="strong" style={{ fontSize: 18 }}>{`Purchase ${inv.ref}`}</T>
-        <T v="body">You bought it from <Text style={{ fontFamily: F.bold }}>{who}</Text> for <Text style={{ fontFamily: F.bold }}>{money(inv.price)}</Text>. No buyer fees: that's the whole price, paid to the seller.</T>
-        <T v="small">{inv.lots.gst_status === "inc" ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."}</T>
+        <T v="strong" style={{ fontSize: 18 }}>{PURCHASE.record(inv.ref)}</T>
+        <T v="body">{PURCHASE.bought(who, inv.price)}</T>
+        <T v="small">{`${PURCHASE.gst(inv.lots.gst_status === "inc")} Listing #${inv.lot_id}.`}</T>
         <LinkText title="See the listing ›" onPress={() => router.push(`/lot/${inv.lot_id}`)} />
       </Soft>
 
       {awaiting && c?.pay ? (
         <Soft bg={C.sun} style={{ gap: 12 }} testID="pay-seller">
-          <T v="strong" style={{ fontSize: 20, lineHeight: 25 }}>{`Pay ${who} ${money(inv.price)}${inv.due_at ? ` by ${dateLong(inv.due_at)}` : ""}.`}</T>
+          <T v="strong" style={{ fontSize: 20, lineHeight: 25 }}>{PURCHASE.pay(who, inv.price, inv.due_at)}</T>
           <View style={{ gap: 6 }}>
             <CopyRow k="Account name" v={c.pay.account_name} copy={c.pay.account_name} />
             <CopyRow k="BSB" v={c.pay.bsb} copy={c.pay.bsb.replace(/\D/g, "")} />
@@ -67,16 +68,16 @@ export function MarketPurchase({ inv, reload }: { inv: MarketInvoice; reload: ()
           </View>
           <View style={s.warn}><T v="body" style={{ fontSize: 14, lineHeight: 20 }}><Text style={{ fontFamily: F.bold }}>Scam warning: </Text>{PAY_SELLER_WARNING}</T></View>
           {PAY_SELLER_STEPS.map((x, i) => <T key={x} v="body" style={{ fontSize: 15, lineHeight: 21 }}>{`${i + 1}. ${x}`}</T>)}
-          {inv.buyer_says_paid_at ? <Notice kind="ok">You told the seller you've paid. They confirm once it's in their account.</Notice>
-            : <Button testID="said-paid" kind="dark" title="I've paid the seller" busy={busy} onPress={saidPaid} />}
+          {inv.buyer_says_paid_at ? <Notice kind="ok">{PURCHASE.saidPaid}</Notice>
+            : <Button testID="said-paid" kind="dark" title={PURCHASE.iPaid} busy={busy} onPress={saidPaid} />}
           {err ? <Notice kind="bad">{err}</Notice> : null}
         </Soft>
       ) : null}
-      {awaiting && !c?.pay ? <Notice>The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.</Notice> : null}
+      {awaiting && !c?.pay ? <Notice>{PURCHASE.noAccount}</Notice> : null}
 
       {(awaiting || paid) && c?.seller ? (
         <Soft style={{ gap: 4 }} testID="seller-contact">
-          <T v="strong">The seller</T>
+          <T v="strong">{PURCHASE.seller}</T>
           <T v="body">{c.seller.company ? `${c.seller.company} (${c.seller.name})` : c.seller.name}</T>
           {c.seller.mobile ? <LinkText title={c.seller.mobile} onPress={() => Linking.openURL(`tel:${c.seller!.mobile}`)} /> : null}
           {c.seller.email ? <T v="body" selectable>{c.seller.email}</T> : null}
@@ -85,12 +86,12 @@ export function MarketPurchase({ inv, reload }: { inv: MarketInvoice; reload: ()
 
       {paid ? (
         <Soft bg={C.mint} style={{ gap: 6 }} testID="pickup">
-          <T v="strong" style={{ fontSize: 18 }}>Paid. It's yours.</T>
-          {c?.pickup?.address ? <T v="body">Pick it up from <Text style={{ fontFamily: F.bold }}>{c.pickup.address}</Text>{c.pickup.notes ? ` (${c.pickup.notes})` : ""}. Agree a time with the seller, and check it's what you bought before you take it away.</T> : null}
-          <T v="small">If it's a registered vehicle, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road.</T>
+          <T v="strong" style={{ fontSize: 18 }}>{PURCHASE.paid}</T>
+          {c?.pickup?.address ? <T v="body">{PURCHASE.pickup(c.pickup.address, c.pickup.notes)}</T> : null}
+          <T v="small">{PURCHASE.rego}</T>
         </Soft>
       ) : null}
-      {inv.status === "cancelled" ? <Notice kind="bad">{`This sale has been cancelled${inv.cancel_reason === "buyer_default" ? " because it wasn't paid for" : ""}. If you think that's wrong, contact us.`}</Notice> : null}
+      {inv.status === "cancelled" ? <Notice kind="bad">{PURCHASE.cancelled(inv.cancel_reason === "buyer_default")}</Notice> : null}
       {fb && (paid || inv.status === "cancelled") ? <FeedbackBox invoiceId={inv.id} view={fb} other="the seller" onChange={() => { void load(); }} /> : null}
     </Screen>
   );

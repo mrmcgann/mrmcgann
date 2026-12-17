@@ -22,6 +22,7 @@ import { consumerRights } from "@/lib/listing";
 import { ESTIMATE_NOTE, RESERVE_NOTE as AGENT_RESERVE_NOTE, allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { relistBackLine } from "@/lib/relist";
 import { deliveryLines, paymentLines } from "@/lib/listItem";
+import { CLOSED_WORDS, OFFER, SEE_PURCHASE, soldLine } from "@/lib/buyWords";
 
 type Live = Pick<Lot, "status" | "current_bid" | "bid_count" | "ends_at" | "reserve_met" | "reserve_near" | "leader_id" | "decision_by" | "winner_id" | "sold_price" | "sold_via" | "buy_now_price" | "live_state">;
 export type LotSale = { slug: string; title: string; mode?: string; starts_at?: string | null; live_status?: string; closes_at?: string | null; weekly?: boolean; auctioneer?: string | null } | null;
@@ -342,8 +343,8 @@ export function BidPanel(props: {
     const mine = !!userId && (live.winner_id === userId || !!props.invoiceId);
     body = (
       <div className="soft" style={{ background: mine ? "var(--mint)" : "var(--panel)" }}>
-        <b data-testid="sold-box">{mine ? "You bought this vehicle." : live.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(live.sold_price)}.` : `Sold for ${money(live.sold_price)}.`}</b>
-        {mine && props.invoiceId && <Link className="btn btn-dark" href={`/account/invoices/${props.invoiceId}`} style={{ height: 48, fontSize: 15, alignSelf: "flex-start" }}>View invoice and collection</Link>}
+        <b data-testid="sold-box">{isMarketLot(lot) ? soldLine(mine, live.sold_price) : mine ? "You bought this vehicle." : live.sold_via === "after_auction" ? `Passed in, then sold after the auction for ${money(live.sold_price)}.` : `Sold for ${money(live.sold_price)}.`}</b>
+        {mine && props.invoiceId && <Link className="btn btn-dark" href={`/account/invoices/${props.invoiceId}`} style={{ height: 48, fontSize: 15, alignSelf: "flex-start" }}>{isMarketLot(lot) ? SEE_PURCHASE : "View invoice and collection"}</Link>}
       </div>
     );
   } else if (live.status === "referred") {
@@ -376,7 +377,9 @@ export function BidPanel(props: {
     // taken down (by us, or at the seller's request) or cancelled: nothing was sold, and any bids are void (migration 58)
     body = <div className="soft" style={{ background: "var(--panel)" }} data-testid="withdrawn-box"><b>This listing has been withdrawn.</b><span className="muted">Nothing was sold. Save a search to hear about similar listings.</span></div>;
   } else {
-    body = <div className="soft" style={{ background: "var(--panel)" }}><b>This auction has ended.</b><span className="muted">Save a search to hear about similar vehicles.</span></div>;
+    body = isMarketLot(lot)
+      ? <div className="soft" style={{ background: "var(--panel)" }}><b>{CLOSED_WORDS.ended[0]}</b><span className="muted">{CLOSED_WORDS.ended[1]}</span></div>
+      : <div className="soft" style={{ background: "var(--panel)" }}><b>This auction has ended.</b><span className="muted">Save a search to hear about similar vehicles.</span></div>;
   }
 
   return (
@@ -462,13 +465,13 @@ function OfferForm({ lotId, current, decisionBy, lastOffer, onNeedSetup, fees, s
     e.preventDefault();
     if (onNeedSetup()) return;
     const n = Number(amount.replace(/[^0-9]/g, ""));
-    if (!confirm(`Offer ${money(n)} (${isMarketLot({ fees }) ? "no buyer fees" : `${money(priceBreakdown(n, fees).total, true)} all-in with the buyer's premium and fees`})? If the seller accepts, it's binding and you pay the same way as for a win.`)) return;
+    if (!confirm(isMarketLot({ fees }) ? OFFER.ask(n) : `Offer ${money(n)} (${money(priceBreakdown(n, fees).total, true)} all-in with the buyer's premium and fees)? If the seller accepts, it's binding and you pay the same way as for a win.`)) return;
     setBusy(true); setShort(null);
     const res = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, amount: n }) });
     const data = await res.json();
     setBusy(false);
     if (res.status === 402) { setShort({ need: data.need, have: data.have, amount: n }); return; }
-    setMsg(res.ok ? { kind: "ok", text: "Offer sent to the seller. If they accept, you pay the same way as for a win." } : { kind: "bad", text: data.error });
+    setMsg(res.ok ? { kind: "ok", text: isMarketLot({ fees }) ? OFFER.sent : "Offer sent to the seller. If they accept, you pay the same way as for a win." } : { kind: "bad", text: data.error });
     if (res.ok) router.refresh();
   }
   return (
@@ -478,7 +481,7 @@ function OfferForm({ lotId, current, decisionBy, lastOffer, onNeedSetup, fees, s
       {lastOffer && <span style={{ fontWeight: 600 }}>Your last offer: {money(lastOffer.amount)} ({lastOffer.status === "pending" ? "with the seller" : lastOffer.status})</span>}
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
         <span className="moneyin" style={{ background: "#FFFFFF" }}><span className="muted">$</span><input inputMode="numeric" aria-label="Offer amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></span>
-        {Number(amount.replace(/[^0-9]/g, "")) > 0 && <span className="hint">All-in if accepted: <b>{money(priceBreakdown(Number(amount.replace(/[^0-9]/g, "")), fees).total, true)}</b>, with the buyer&apos;s premium, GST and admin fee.</span>}
+        {Number(amount.replace(/[^0-9]/g, "")) > 0 && !isMarketLot({ fees }) && <span className="hint">All-in if accepted: <b>{money(priceBreakdown(Number(amount.replace(/[^0-9]/g, "")), fees).total, true)}</b>, with the buyer&apos;s premium, GST and admin fee.</span>}
         <span className="hint">{consumerRights(isMarketLot({ fees }) ? "market" : "outright", sellerType)}</span>
         {short && <DepositShort need={short.need} have={short.have} amount={short.amount} lotId={lotId} />}
         {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}

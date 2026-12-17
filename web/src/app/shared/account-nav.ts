@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Profile } from '@/lib/types';
 
-export type AccountPage = 'account' | 'balance' | 'notifications' | 'store';
+export type AccountPage = 'account' | 'balance' | 'notifications' | 'store' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -13,9 +13,11 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'store';
   template: `
     <nav class="side-nav" aria-label="My Tyrebiter">
       <span class="h">Buying</span>
-      <a routerLink="/watchlist">Watchlist</a>
+      <a routerLink="/watchlist" [class.on]="current() === 'watchlist'">Watchlist@if (count() != null) {<span>{{ count() }}</span>}</a>
       <a routerLink="/watchlist" [queryParams]="{ f: 'winning' }">Bidding</a>
       <a routerLink="/account" fragment="invoices">Won</a>
+      <a routerLink="/watchlist" fragment="searches">Saved searches</a>
+      <a routerLink="/watchlist" fragment="sellers">Favourite sellers</a>
       <span class="h">Selling</span>
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
@@ -33,4 +35,6 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'store';
 export class AccountNav {
   readonly current = input.required<AccountPage>();
   readonly profile = input<Profile | null>(null);
+  /** how many listings are on the watchlist, shown beside it there */
+  readonly count = input<number | null>(null);
 }

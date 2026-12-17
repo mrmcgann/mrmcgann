@@ -1,4 +1,5 @@
 "use client";
+import { QUESTION } from "@/lib/buyWords";
 import { rememberViewed } from "@/components/ForYou";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -62,7 +63,7 @@ export function QuestionBox({ lotId, signedIn, mine, open, market = false }: { l
           {msg && <div className={`notice ${msg.ok ? "ok" : "bad"}`}>{msg.text}</div>}
           <button className="btn btn-dark" style={{ alignSelf: "flex-start", height: 48 }} disabled={busy || text.trim().length < 8}>{busy ? "Sending…" : signedIn ? "Send question" : "Sign in to ask"}</button>
         </form>
-      ) : <span className="muted">Questions are closed for this vehicle.</span>}
+      ) : <span className="muted">{market ? QUESTION.closed : "Questions are closed for this vehicle."}</span>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, MEMBER_NAME_HINT, REPORT_PROMISE, RATING_KEYS, commentProblem, memberNameProblem, type FeedbackRow, type Rating } from "@/lib/feedback";
+import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, MEMBER_NAME_HINT, REPORT_PROMISE, RATING_KEYS, commentProblem, memberNameProblem, type FeedbackRow, type Rating } from "@/lib/feedback";
 import { dateLong } from "@/lib/format";
 import { api, errText } from "~/lib/api";
 import { SITE } from "~/lib/env";
@@ -78,7 +78,7 @@ export function FeedbackBox({ invoiceId, view, other, onChange }: { invoiceId: s
       <Text accessibilityRole="button" onPress={() => setRules(!rules)} style={s.link}>{rules ? "Hide the feedback rules" : "The feedback rules"}</Text>
       {rules ? FEEDBACK_RULES.map((r) => <T key={r} v="small">• {r}</T>) : null}
       <Button testID="feedback-send" title={busy ? "Sending…" : mine ? "Save my feedback" : "Leave feedback"} busy={busy}
-        onPress={() => go({ invoiceId, rating, comment }, !rating ? "Choose positive, neutral or negative." : commentProblem(comment))} />
+        onPress={() => go({ invoiceId, rating, comment }, !rating ? FEEDBACK_ASK.rating : commentProblem(comment))} />
     </View>
   );
 
@@ -103,14 +103,14 @@ export function FeedbackBox({ invoiceId, view, other, onChange }: { invoiceId: s
             {theirs.reply ? <T v="muted">{`Your reply: ${theirs.reply}`}</T> : (
               <View style={{ gap: 8 }}>
                 <Field label="Reply (once, and anyone can read it)" value={reply} onChangeText={setReply} maxLength={COMMENT_MAX} testID="feedback-reply" />
-                <Button small kind="soft" title="Reply" disabled={busy} onPress={() => go({ id: theirs.id, reply }, reply.trim() ? commentProblem(reply) : "Write a short reply.")} style={{ alignSelf: "flex-start" }} />
+                <Button small kind="soft" title="Reply" disabled={busy} onPress={() => go({ id: theirs.id, reply }, reply.trim() ? commentProblem(reply) : FEEDBACK_ASK.reply)} style={{ alignSelf: "flex-start" }} />
               </View>
             )}
             {theirs.reported_at ? <T v="small">{`You reported it on ${dateLong(theirs.reported_at)}. ${REPORT_PROMISE}`}</T> : reporting ? (
               <View style={{ gap: 8 }}>
                 <T v="small">{`${FEEDBACK_NOT_REMOVED} ${REPORT_PROMISE}`}</T>
                 <Field label="Which rule it breaks, and why" value={report} onChangeText={setReport} maxLength={1000} multiline testID="feedback-report" />
-                <Button small kind="soft" title="Send the report" disabled={busy} onPress={() => go({ id: theirs.id, report }, report.trim().length < 10 ? "Tell us which rule it breaks, and why." : null)} style={{ alignSelf: "flex-start" }} />
+                <Button small kind="soft" title="Send the report" disabled={busy} onPress={() => go({ id: theirs.id, report }, report.trim().length < 10 ? FEEDBACK_ASK.report : null)} style={{ alignSelf: "flex-start" }} />
               </View>
             ) : <Text accessibilityRole="button" onPress={() => setReporting(true)} style={s.link}>Report it to our team</Text>}
           </>}

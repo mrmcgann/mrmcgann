@@ -42,8 +42,10 @@ export interface LotBundle {
   watchers: number;
   similar: CardLot[];
   seller: SellerCard | null;
-  history: { amount: number; created_at: string; bidder_mask?: string; is_auto: boolean }[];
+  history: { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }[];
   fees: Fees;
+  /** the listing it was relisted as, once that one's live */
+  relist?: { id: number } | null;
 }
 
 /**
@@ -78,6 +80,7 @@ export class Api {
   /** A member's own request, from the browser (signed in by the cookie the API set). */
   get<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers }); }
   post<T>(path: string, body: unknown = {}) { return this.http.post<T>(this.url(path), body, { headers: this.headers }); }
+  request<T>(method: 'DELETE' | 'PUT' | 'PATCH', path: string, body: unknown = {}) { return this.http.request<T>(method, this.url(path), { body, headers: this.headers }); }
   search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
   lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
 }

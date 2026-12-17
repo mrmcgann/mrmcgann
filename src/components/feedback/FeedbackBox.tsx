@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, type FeedbackRow, type Rating } from "@/lib/feedback";
+import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, type FeedbackRow, type Rating } from "@/lib/feedback";
 import { dateLong } from "@/lib/format";
 import { MemberNameForm } from "./MemberNameForm";
 
@@ -44,7 +44,7 @@ export function FeedbackBox({ invoiceId, view, other }: { invoiceId: string; vie
   }
 
   const form = (
-    <form onSubmit={(e) => { e.preventDefault(); void go({ invoiceId, rating, comment }, !rating ? "Choose positive, neutral or negative." : commentProblem(comment)); }} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <form onSubmit={(e) => { e.preventDefault(); void go({ invoiceId, rating, comment }, !rating ? FEEDBACK_ASK.rating : commentProblem(comment)); }} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div className="chipset" role="radiogroup" aria-label="Your rating">
         {RATING_KEYS.map((k) => <button key={k} type="button" role="radio" aria-checked={rating === k} className={rating === k ? "on" : ""} onClick={() => setRating(k)} data-testid={`rate-${k}`}>{RATINGS[k].label}</button>)}
       </div>
@@ -77,7 +77,7 @@ export function FeedbackBox({ invoiceId, view, other }: { invoiceId: string; vie
           {theirs.removed_at ? <span className="muted">We took it down: {theirs.removed_reason}</span> : <>
             <span><Rated f={theirs} /> {theirs.comment}</span>
             {theirs.reply ? <span className="muted">Your reply: {theirs.reply}</span> : (
-              <form onSubmit={(e) => { e.preventDefault(); void go({ id: theirs.id, reply }, reply.trim() ? commentProblem(reply) : "Write a short reply."); }} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <form onSubmit={(e) => { e.preventDefault(); void go({ id: theirs.id, reply }, reply.trim() ? commentProblem(reply) : FEEDBACK_ASK.reply); }} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input className="input" style={{ flex: "1 1 240px", minWidth: 0 }} maxLength={COMMENT_MAX} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply (once, and anyone can read it)" data-testid="feedback-reply" />
                 <button className="btn btn-soft" disabled={busy}>Reply</button>
               </form>
@@ -88,7 +88,7 @@ export function FeedbackBox({ invoiceId, view, other }: { invoiceId: string; vie
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
                   <span className="hint" style={{ margin: 0 }}>{FEEDBACK_NOT_REMOVED} {REPORT_PROMISE}</span>
                   <textarea className="input" rows={3} maxLength={1000} value={report} onChange={(e) => setReport(e.target.value)} placeholder="Which rule it breaks, and why" data-testid="feedback-report" />
-                  <button type="button" className="btn btn-soft" disabled={busy} onClick={() => void go({ id: theirs.id, report }, report.trim().length < 10 ? "Tell us which rule it breaks, and why." : null)}>Send the report</button>
+                  <button type="button" className="btn btn-soft" disabled={busy} onClick={() => void go({ id: theirs.id, report }, report.trim().length < 10 ? FEEDBACK_ASK.report : null)}>Send the report</button>
                 </div>
               </details>
             )}

@@ -1,4 +1,5 @@
 "use client";
+import { REPORT } from "@/lib/buyWords";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/Modal";
@@ -52,7 +53,7 @@ function TeamQuote({ lotId, email }: { lotId: number; email: string | null }) {
   );
 }
 
-export function ReportButton({ lotId, signedIn }: { lotId: number; signedIn: boolean }) {
+export function ReportButton({ lotId, signedIn, market = false }: { lotId: number; signedIn: boolean; market?: boolean }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const router = useRouter();
@@ -62,14 +63,14 @@ export function ReportButton({ lotId, signedIn }: { lotId: number; signedIn: boo
     const res = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId, type: f.get("type"), details: f.get("details") }) });
     if (res.ok) { setSent(true); setOpen(false); }
   }
-  if (sent) return <span className="hint">Thanks. Our team will review your report.</span>;
+  if (sent) return <span className="hint">{REPORT.sent}</span>;
   return (
     <>
-      <button className="linkbtn" style={{ alignSelf: "flex-start", color: "var(--muted)", fontWeight: 600, marginTop: 6 }} onClick={() => (signedIn ? setOpen(true) : router.push(`/signin?next=/lot/${lotId}`))}>Report a concern about this auction ›</button>
+      <button className="linkbtn" style={{ alignSelf: "flex-start", color: "var(--muted)", fontWeight: 600, marginTop: 6 }} onClick={() => (signedIn ? setOpen(true) : router.push(`/signin?next=/lot/${lotId}`))}>{market ? REPORT.link : "Report a concern about this auction ›"}</button>
       {open && (
         <Modal title="Report a concern." onClose={() => setOpen(false)}>
           <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <p className="muted">We review every report. Sellers and their associates aren&apos;t allowed to bid on their own vehicles.</p>
+            <p className="muted">{market ? REPORT.line : "We review every report. Sellers and their associates aren't allowed to bid on their own vehicles."}</p>
             <label className="field"><span>What&apos;s the concern?</span><select className="input" name="type"><option>Suspicious bidding</option><option>Listing is inaccurate</option><option>Seller contacted me off the site</option><option>Something else</option></select></label>
             <label className="field"><span>Details</span><textarea className="input" name="details" /></label>
             <button className="btn btn-blue">Send report</button>

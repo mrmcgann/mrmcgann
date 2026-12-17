@@ -22,10 +22,10 @@ public static class PublicEndpoints
     private static readonly string[] TwilioVerify = ["Twilio:AccountSid", "Twilio:AuthToken", "Twilio:VerifyServiceSid"];
 
     /// <summary>A photo's address: a full URL or a site path as it is, otherwise in the public photo store ($1).</summary>
-    private static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
+    internal static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
 
     /// <summary>A listing for a card: the listing and its cover photo's address.</summary>
-    private static string Card(string alias) => $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}))";
+    internal static string Card(string alias) => $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}))";
 
     public static void MapPublicEndpoints(this IEndpointRouteBuilder app)
     {

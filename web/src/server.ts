@@ -99,6 +99,8 @@ app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index
 // Pages only for the person on them (signing in, joining, an emailed link, their account and listings): never kept at
 // the edge or in a browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
 export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|account|watchlist)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement)(?:\/|$)/;
+// Public, but kept out of search engines: a member's profile (member names can be people's own).
+export const NOINDEX_PAGES = /^\/members\//;
 
 app.use((req, res, next) => {
   angularApp.handle(req)
@@ -114,6 +116,7 @@ app.use((req, res, next) => {
         response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
         response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
       }
+      if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
       response.headers.set('X-Content-Type-Options', 'nosniff');
       response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       return writeResponseToNodeResponse(response, res);

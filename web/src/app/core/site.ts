@@ -35,6 +35,11 @@ export class Site {
     }
   }
 
+  /** A store's logo or banner (migration 49), in the public store-images folder. */
+  storeImage(path: string): string {
+    return /^https?:\/\//.test(path) || path.startsWith('/') ? path : `${this.config.photoBase}/store-images/${path}`;
+  }
+
   /** A listing photo's address: a full URL or a site path as it is, otherwise a path in the public photo store. */
   photo(path: string | null | undefined): string | null {
     if (!path) return null;

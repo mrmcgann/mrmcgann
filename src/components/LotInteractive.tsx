@@ -51,7 +51,7 @@ export function LotInteractive({ lot, fees, history, phone, sale = null, relist 
         {isMarketLot(lot)
           ? <span className="muted" style={{ fontSize: 14 }} data-testid="safe-market">{MARKET_SAFE_LINE}</span>
           : <span className="muted" style={{ fontSize: 14 }}>Pay Tyrebiter only, never the seller. Our bank details never change by email or SMS. If anything looks wrong, call {phone}.</span>}
-        <ReportButton lotId={lot.id} signedIn={!!userId} />
+        <ReportButton lotId={lot.id} signedIn={!!userId} market={isMarketLot(lot)} />
       </div>
     </>
   );

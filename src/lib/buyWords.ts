@@ -1,0 +1,196 @@
+// Buying on the marketplace (migrations 44 to 54), in words both websites share: the bid box and its states, confirming
+// a bid, Buy Now, offers once a listing closes below its reserve, questions to the seller, the watchlist, and a
+// purchase. The buyer pays the seller directly, with no buyer fees; a listing can be anything with tyres, so it's never
+// "vehicle". Pure: no Next or Node imports.
+import { dateLong, money } from "./format.ts";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** What's still needed before a member can bid, by joining's step, and the box that says so. */
+export const BID_GATE = {
+  title: "Get authenticated to bid.",
+  line: "Every member checks their mobile once and gets authenticated by topping up their Tyrebiter balance with $10 or more. It's how we know every bidder is real. The money stays yours to spend on listing fees, or take back.",
+  steps: { 2: "Your details", 3: "Verify mobile", 4: "Get authenticated: top up your balance with $10 or more" } as Record<number, string>,
+};
+
+/** The bid box's words. */
+export const BID_WORDS = {
+  own: "This is your listing, so you can't bid on it.",
+  suspended: "Your account can't bid at the moment. Call us if you think that's a mistake.",
+  withdrawAsk: "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close.",
+  withdrawn: "Your bid has been withdrawn. You won't buy it unless you bid again.",
+  extended: "The auction has been extended by 10 minutes.",
+  termsTitle: "We've updated our terms.",
+  termsLine: "Before you bid again, please read and accept the current Terms and Privacy policy.",
+  termsThanks: "Thanks. You can bid now.",
+  noFees: "No buyer fees.",
+  history: "Bidder names are hidden for privacy. Times are in your time zone.",
+  noBids: "No bids yet. Be the first.",
+} as const;
+
+export const bidHelp = (min: number) =>
+  `Minimum ${money(min)}. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.`;
+export const bidUntilClose = (hasReserve: boolean) =>
+  `You can withdraw your bid until the auction closes. At the close, the highest bid buys it${hasReserve ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : ""}.`;
+export const bidLeading = (bid: number, max: number, extended = false) =>
+  `You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended ? ` ${BID_WORDS.extended}` : ""}`;
+export const bidOutbid = (bid: number) => `Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum.`;
+export const bidMinimum = (min: number) => `Enter ${money(min)} or more.`;
+/** Under the price: what winning means, in the marketplace (the seller is paid directly). */
+export const winAt = (price: number) => `Win at ${money(price)} and you pay the seller`;
+export const payWays = (ways: string[], gstInc: boolean) =>
+  `${BID_WORDS.noFees} ${gstInc ? "The price includes GST. " : ""}Pay the seller directly: ${ways.join(", ").toLowerCase()}.`;
+
+/** Confirming a maximum bid (nothing is placed until it's confirmed). */
+export const CONFIRM_BID = {
+  title: (max: number) => `Confirm your maximum: ${money(max)}`,
+  lead: (title: string, max: number) => `${title}. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}.`,
+  binding: "It's binding unless you withdraw it before the auction closes.",
+  pay: "If you win at your full maximum, you pay the seller",
+  payNote: "No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.",
+  ack: ["I've read the listing and asked any questions I have. If I win, I'll pay the seller and arrange pick-up or shipping with them, under the ", "terms", "."] as const,
+  place: (max: number) => `Place bid of up to ${money(max)}`,
+};
+/** A maximum this far above the next bid needs a second tick (fat-finger guard). */
+export const isBigJump = (typed: number, minNext: number) => typed >= 50_000 || (typed > minNext * 2 && typed - minNext >= 2_000);
+export const bigJumpLine = (typed: number, minNext: number) =>
+  `That's ${typed >= minNext * 2 ? `${Math.floor(typed / Math.max(1, minNext))}×` : "well above"} the next bid of ${money(minNext)}. Tick to confirm ${money(typed)} is right.`;
+
+/** Buy Now: the auction ends straight away. */
+export const BUY_NOW = {
+  label: "Buy it now",
+  title: (price: number) => `Buy it now for ${money(price)}?`,
+  lead: (title: string) => `${title}. The auction ends straight away and it's yours.`,
+  pay: "You pay the seller",
+  note: (ways: string[]) => `No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.join(", ").toLowerCase()}. Their details are on your purchase page.`,
+  ack: ["I've read the listing and accept the ", "terms", "."] as const,
+};
+
+/** After the close: what the bid box says. */
+export const soldLine = (mine: boolean, price: number | null | undefined) => (mine ? "You bought it." : `Sold for ${money(price || 0)}.`);
+export const SEE_PURCHASE = "See your purchase";
+export const referredLine = (leading: boolean, bid: number, decisionBy: string | null | undefined) =>
+  leading
+    ? `Bidding ended below the reserve. Your bid of ${money(bid)} has gone to the seller, who has until ${dateLong(decisionBy)} to accept or decline. Your bid stays binding until then.`
+    : "Bidding ended below the reserve and the highest bid is with the seller. If they decline, offers will open here.";
+export const CLOSED_WORDS = {
+  referredMine: "Your bid is with the seller.",
+  referred: "Referred to the seller.",
+  passed: "Passed in.",
+  passedBids: "Bidding didn't reach the seller's reserve, so it wasn't sold and nobody owes anything.",
+  passedNone: "It wasn't sold.",
+  relisted: "The seller has listed it again.",
+  seeNew: "See the new listing",
+  working: ["Bidding has closed.", "Working out the result…"] as const,
+  withdrawn: ["This listing has been withdrawn.", "Nothing was sold. Save a search to hear about similar listings."] as const,
+  ended: ["This auction has ended.", "Save a search to hear about similar listings."] as const,
+};
+
+/** Offers, once a listing closes below its reserve and the seller declines the highest bid. */
+export const OFFER = {
+  title: "Reserve not met. Make an offer.",
+  line: (decisionBy: string | null | undefined) => `The auction closed below the seller's reserve. Offer an amount before ${dateLong(decisionBy)}. Offers are binding if accepted, and you can raise yours while the offer period is open.`,
+  last: (amount: number, status: string) => `Your last offer: ${money(amount)} (${status === "pending" ? "with the seller" : status})`,
+  ask: (amount: number) => `Offer ${money(amount)}? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win.`,
+  sent: "Offer sent to the seller. If they accept, you pay the seller directly, as for a win.",
+  send: "Make offer",
+};
+
+/** Questions to the seller (migration 51). */
+export const QUESTION = {
+  label: "Ask the seller a question",
+  hint: "The seller's answer shows here for everyone. Questions and answers can't include phone numbers, emails or websites.",
+  placeholder: "e.g. Has the timing belt been done? Is there a spare key?",
+  sent: "Sent to the seller. We'll tell you when they answer: the answer shows here for everyone.",
+  closed: "Questions are closed for this listing.",
+  waiting: "Waiting for the seller",
+  mine: "Your questions",
+  none: "No questions yet. Ask the seller anything before you bid.",
+  authenticate: "Get authenticated to ask questions.",
+};
+
+/** The watchlist: each listing's state for this member, and its result once it's closed. */
+export type WatchState = "winning" | "outbid" | "watch" | "won" | "lost" | "sold" | "referred" | "offers" | "passed" | "ended";
+export type WatchLot = {
+  status: string; ends_at: string | null; my_max: number | null; leader_id: string | null; winner_id: string | null;
+  current_bid: number; sold_price: number | null;
+};
+export function watchState(i: WatchLot, userId: string, now: number): { k: WatchState; t: string; tone: string } {
+  const bid = i.my_max != null;
+  if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You won", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
+  if (i.status === "referred") return i.leader_id === userId ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
+  if (i.status === "offers") return { k: "offers", t: "Offers open", tone: "var(--sun)" };
+  if (i.status === "passed" || i.status === "cancelled") return { k: bid ? "lost" : "passed", t: i.status === "cancelled" ? "Withdrawn" : "Passed in", tone: "var(--panel2)" };
+  const live = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
+  if (!live) return { k: "ended", t: "Closing", tone: "var(--panel2)" };
+  if (!bid) return { k: "watch", t: "Not bid yet", tone: "#FFFFFF" };
+  return i.leader_id === userId ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
+}
+export const watchResult = (i: WatchLot, k: WatchState) =>
+  k === "won" ? `You won it for ${money(i.sold_price || 0)}`
+    : i.status === "sold" ? `Sold for ${money(i.sold_price || 0)}`
+    : i.status === "referred" ? `Highest bid ${money(i.current_bid)}, with the seller`
+    : i.status === "offers" ? `Highest bid ${money(i.current_bid)}. Offers are open`
+    : i.status === "passed" ? `Passed in at ${money(i.current_bid)}`
+    : i.status === "cancelled" ? "Withdrawn: nothing was sold"
+    : `Closed at ${money(i.current_bid)}. Working out the result`;
+/** The reserve, as the watchlist's chip says it. */
+export const reserveTag = (i: { has_reserve: boolean; reserve_met: boolean }) =>
+  !i.has_reserve ? { t: "No reserve", tone: "var(--lilac)" } : i.reserve_met ? { t: "Reserve met", tone: "var(--mint)" } : { t: "Reserve not met", tone: "var(--sun)" };
+/** Bidding from the watchlist without leaving it. */
+export const quickBidHint = (floor: number, amount: number) =>
+  `Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees.`;
+export const quickBidResult = (title: string, leading: boolean, bid: number, max: number, extended = false) =>
+  leading
+    ? `You're winning ${title} at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended ? ` ${BID_WORDS.extended}` : ""}`
+    : `Another bidder's maximum is higher. The bid on ${title} is now ${money(bid)}.`;
+export const WATCH_TOAST = {
+  removed: (title: string) => `Removed ${title} from your watchlist.`,
+  back: "Back on your watchlist.",
+  failed: "Couldn't remove it. Try again.",
+};
+export const WATCH_TABS: [string, string][] = [["all", "All"], ["soon", "Ending today"], ["winning", "Winning"], ["outbid", "Outbid"], ["won", "Won"], ["lost", "Didn't win"]];
+export const WATCH_SORTS: [string, string][] = [["ending", "Ending soonest"], ["added", "Recently added"], ["low", "Lowest price"], ["high", "Highest price"]];
+export function watchSummary(c: { total: number; live: number; soon: number; winning: number; outbid: number }, noun = "listing"): string {
+  const s = [
+    c.total ? `${plural(c.total, noun)}, ${c.live} still live` : "",
+    c.soon ? `${c.soon} ending today` : "",
+    c.winning ? `you're winning ${c.winning}` : "",
+    c.outbid ? `outbid on ${c.outbid}` : "",
+  ].filter(Boolean).join(", ");
+  return s ? `${s[0].toUpperCase()}${s.slice(1)}.` : "Nothing yet.";
+}
+export const outbidOn = (n: number, noun = "listing") => `You've been outbid on ${plural(n, noun)}.`;
+export const WATCH_EMPTY = ["Your watchlist is empty.", "Tap the heart on any listing to follow it here. Its price and time left update as bids come in."] as const;
+export const SEARCHES_EMPTY = "No saved searches yet. Search or filter the listings, then tap Save this search.";
+export const SELLERS_EMPTY = "No favourite sellers yet. On a listing, go to About the seller and tap Add to favourite sellers.";
+export const NOTE_HINT = { idle: "Only you can see this.", saving: "Saving…", saved: "Saved. Only you can see this.", error: "Couldn't save the note." } as const;
+export const NOTE_ADD = "Add a private note";
+export const NOTE_PLACEHOLDER = "Only you can see this, e.g. ask about the tow bar";
+
+/** A purchase: the buyer pays the seller directly (it's a record, not our tax invoice). */
+export const PURCHASE = {
+  back: "Your purchases",
+  record: (ref: string) => `Purchase ${ref}`,
+  bought: (who: string, price: number) => `You bought it from ${who} for ${money(price)}. No buyer fees: that's the whole price, paid to the seller.`,
+  gst: (inc: boolean) => (inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."),
+  pay: (who: string, price: number, by: string | null | undefined) => `Pay ${who} ${money(price)}${by ? ` by ${dateLong(by)}` : ""}.`,
+  saidPaid: "You told the seller you've paid. They confirm once it's in their account.",
+  iPaid: "I've paid the seller",
+  noAccount: "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",
+  seller: "The seller",
+  paid: "Paid. It's yours.",
+  pickup: (address: string, notes: string | null | undefined) =>
+    `Pick it up from ${address}${notes ? ` (${notes})` : ""}. Agree a time with the seller, bring your licence, and check it's what you bought before you take it away.`,
+  rego: "If it's registered, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road.",
+  cancelled: (buyerDefault: boolean) => `This sale has been cancelled${buyerDefault ? " because it wasn't paid for" : ""}. If you think that's wrong, contact us.`,
+};
+
+/** Reporting a concern about a listing to our team (/api/reports). */
+export const REPORT = {
+  link: "Report a concern about this listing ›",
+  title: "Report a concern.",
+  line: "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
+  kinds: ["Suspicious bidding", "Listing is inaccurate", "Seller contacted me off the site", "Something else"],
+  sent: "Thanks. Our team will review your report.",
+};

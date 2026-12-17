@@ -17,6 +17,10 @@ import { DepositNeed, DepositShort } from "@/components/deposit/DepositNeed";
 import { RemindPicker, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
 import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
+import {
+  SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
+  type WatchState,
+} from "@/lib/buyWords";
 
 // The watchlist: every vehicle you're watching or have bid on. Prices, bids and times update live (Realtime
 // Broadcast on lot:<id>, the same as the vehicle page, with a slow edge-cached re-check), the vehicle closing next
@@ -37,10 +41,10 @@ export type WatchItem = {
   estimate_low?: number | null; estimate_high?: number | null;
 };
 type LiveKeys = "status" | "ends_at" | "current_bid" | "bid_count" | "reserve_met" | "leader_id" | "winner_id" | "sold_price" | "decision_by" | "buy_now_price";
-type Status = { k: "winning" | "outbid" | "watch" | "won" | "lost" | "sold" | "referred" | "offers" | "passed" | "ended"; t: string; tone: string };
+type Status = { k: WatchState; t: string; tone: string };
 
-const TABS: [string, string][] = [["all", "All"], ["soon", "Ending today"], ["winning", "Winning"], ["outbid", "Outbid"], ["won", "Won"], ["lost", "Didn't win"]];
-const SORTS: [string, string][] = [["ending", "Ending soonest"], ["added", "Recently added"], ["low", "Lowest price"], ["high", "Highest price"]];
+const TABS = WATCH_TABS;
+const SORTS = WATCH_SORTS;
 const LIVE_KEYS: LiveKeys[] = ["status", "ends_at", "current_bid", "bid_count", "reserve_met", "leader_id", "winner_id", "sold_price", "decision_by", "buy_now_price"];
 
 const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0);
@@ -49,19 +53,16 @@ export const nextBid = (i: Pick<WatchItem, "bid_count" | "start_price" | "curren
   i.bid_count === 0 ? Math.max(i.start_price, i.current_bid) : i.current_bid + bidIncrement(i.current_bid);
 
 export function statusOf(i: WatchItem, userId: string, now: number): Status {
-  const bid = i.my_max != null;
-  if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You won", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
-  if (i.status === "referred") return i.leader_id === userId ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
-  if (i.status === "offers") return { k: "offers", t: "Offers open", tone: "var(--sun)" };
-  if (i.status === "passed") return { k: bid ? "lost" : "passed", t: "Passed in", tone: "var(--panel2)" };
-  // a tender's amounts are sealed until it closes, so nobody is "winning" or "outbid" yet
-  if (i.method === "tender" && i.status === "live") return { k: "watch", t: bid ? `Your tender ${money(i.my_max || 0)} is in` : "Tender", tone: bid ? "var(--lilac)" : "#FFFFFF" };
-  if (!isLive(i, now) && i.live_state !== "waiting") return { k: "ended", t: "Closing", tone: "var(--panel2)" };
-  if (!bid) return { k: "watch", t: "Not bid yet", tone: "#FFFFFF" };
-  return i.leader_id === userId ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
+  // a tender's amounts are sealed until it closes, so nobody is "winning" or "outbid" yet (the agent model's)
+  if (i.method === "tender" && i.status === "live") {
+    const bid = i.my_max != null;
+    return { k: "watch", t: bid ? `Your tender ${money(i.my_max || 0)} is in` : "Tender", tone: bid ? "var(--lilac)" : "#FFFFFF" };
+  }
+  // a vehicle waiting for its live auction still takes early bids, whatever its estimated time (the agent model's)
+  return watchState(i.live_state === "waiting" && i.status === "live" ? { ...i, ends_at: null } : i, userId, now);
 }
 
-const reserveChip = (i: WatchItem) => !i.has_reserve ? { t: "No reserve", tone: "var(--lilac)" } : i.reserve_met ? { t: "Reserve met", tone: "var(--mint)" } : { t: "Reserve not met", tone: "var(--sun)" };
+const reserveChip = reserveTag;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function WatchBoard({ items, fees, userId, initialTab, initialSort, market = false }: { items: WatchItem[]; fees: Fees; userId: string; initialTab: string; initialSort: string; market?: boolean }) {
@@ -152,40 +153,32 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
   const canBid = (i: WatchItem) => !!v.user && v.missing.length === 0 && v.profile?.terms_current !== false && !i.is_seller;
   async function remove(i: WatchItem) {
     const res = await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, on: false }) });
-    if (!res.ok) { say("Couldn't remove it. Try again."); return; }
+    if (!res.ok) { say(WATCH_TOAST.failed); return; }
     setList((prev) => prev.map((x) => (x.id === i.id ? { ...x, watched: false } : x)));
     setCompare((c) => c.filter((x) => x !== i.id));
     v.setWatched(i.id, false);
-    say(`Removed ${i.title} from your watchlist.`, async () => {
-      await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, on: true, remindHours: i.remind ? i.remind_hours ?? 1 : null }) });
-      if (i.note) await supabaseBrowser().from("watchlist").update({ note: i.note }).eq("lot_id", i.id);
+    say(WATCH_TOAST.removed(i.title), async () => {
+      await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lotId: i.id, on: true, remindHours: i.remind ? i.remind_hours ?? 1 : null, ...(i.note ? { note: i.note } : {}) }) });
       setList((prev) => prev.map((x) => (x.id === i.id ? { ...x, watched: true } : x)));
       v.setWatched(i.id, true);
-      say("Back on your watchlist.");
+      say(WATCH_TOAST.back);
     });
   }
   const toggleCompare = (id: number) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 3 ? c : [...c, id]));
   const onBidPlaced = (i: WatchItem, max: number, data: { status: string; current_bid: number; ends_at: string; extended?: boolean }) => {
     setList((prev) => prev.map((x) => (x.id === i.id ? { ...x, my_max: max, current_bid: Number(data.current_bid), ends_at: data.ends_at || x.ends_at,
       bid_count: x.bid_count + 1, leader_id: data.status === "leading" ? userId : x.leader_id === userId ? null : x.leader_id } : x)));
-    say(data.status === "leading"
-      ? `You're winning ${i.title} at ${money(data.current_bid)}. We'll bid for you up to ${money(max)}.${data.extended ? " The auction was extended by 10 minutes." : ""}`
-      : `Another bidder's maximum is higher. The bid on ${i.title} is now ${money(data.current_bid)}.`);
+    say(quickBidResult(i.title, data.status === "leading", Number(data.current_bid), max, !!data.extended));
   };
 
-  const summary = [
-    visible.length ? `${plural(visible.length, noun)}, ${liveCount} still live` : "",
-    counts.soon ? `${counts.soon} ending today` : "",
-    counts.winning ? `you're winning ${counts.winning}` : "",
-    counts.outbid ? `outbid on ${counts.outbid}` : "",
-  ].filter(Boolean).join(", ");
+  const summary = watchSummary({ total: visible.length, live: liveCount, soon: counts.soon, winning: counts.winning, outbid: counts.outbid }, noun);
 
   return (
     <div className="wl" data-testid="watchboard">
       <div className="wl-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <h1 className="d2">Watchlist.</h1>
-          <p className="muted" style={{ margin: 0, fontSize: 17 }} data-testid="wl-summary">{summary ? `${summary[0].toUpperCase()}${summary.slice(1)}.` : "Nothing yet."}</p>
+          <p className="muted" style={{ margin: 0, fontSize: 17 }} data-testid="wl-summary">{summary}</p>
         </div>
         <label className="wl-sort"><span className="muted">Sort</span>
           <select className="input" value={sort} onChange={(e) => pickSort(e.target.value)} aria-label="Sort the watchlist">{SORTS.map(([k, l]) => <option key={k} value={k}>{word(l)}</option>)}</select>
@@ -194,7 +187,7 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
 
       {outbid.length > 0 && (
         <div className="wl-out" role="region" aria-label="Vehicles you've been outbid on" data-testid="wl-outbid">
-          <b style={{ fontSize: 17 }}>You&apos;ve been outbid on {plural(outbid.length, noun)}.</b>
+          <b style={{ fontSize: 17 }}>{outbidOn(outbid.length, noun)}</b>
           {outbid.slice(0, 3).map((i) => (
             <div className="wl-out-row" key={i.id}>
               <Link href={`/lot/${i.id}`} className="t">{i.title}</Link>
@@ -212,8 +205,8 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
 
       {shown.length === 0 && (
         <div className="empty">
-          <b style={{ fontSize: 22 }}>{tab === "all" ? "Your watchlist is empty." : "Nothing here right now."}</b>
-          <span className="muted">{tab === "all" ? "Tap the heart on any listing to follow it here. Its price and time left update as bids come in." : "Try another tab."}</span>
+          <b style={{ fontSize: 22 }}>{tab === "all" ? WATCH_EMPTY[0] : "Nothing here right now."}</b>
+          <span className="muted">{tab === "all" ? WATCH_EMPTY[1] : "Try another tab."}</span>
           {tab === "all" && <Link className="btn btn-blue" href="/auctions">Browse listings</Link>}
         </div>
       )}
@@ -285,6 +278,8 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
 // its all-in range, again in the same size).
 function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean }) {
   const sold = i.status === "sold";
+  // the marketplace has no buyer fees: the bid is what the buyer pays the seller, so there's no all-in beside it
+  const market = i.fees?.pay_mode === "direct";
   const base = sold ? Number(i.sold_price || 0) : Math.max(i.current_bid || 0, i.start_price || 0);
   const fl = lotFees(fees, i);
   const allIn = priceBreakdown(base, fl).total;
@@ -294,7 +289,7 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
       <span className="muted">{sold ? "Sold for" : i.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</span>
       <span className="wl-pair">
         <b data-testid={`wl-bid-${i.id}`}>{money(sold ? i.sold_price : i.bid_count ? i.current_bid : base)}</b>
-        {!sold && <b className="wl-allin" data-testid={`wl-allin-${i.id}`}>{allInMoney(allIn)} all-in</b>}
+        {!sold && !market && <b className="wl-allin" data-testid={`wl-allin-${i.id}`}>{allInMoney(allIn)} all-in</b>}
       </span>
       {!sold && hasEstimate(i) && <span className="wl-est" data-testid={`wl-est-${i.id}`}>Estimate {estimateText(i)} · {estimateAllInText(i, fl)} all-in</span>}
       <span className="muted" style={{ fontSize: 13 }}>{plural(i.bid_count, waiting ? "early bid" : "bid")}{i.my_max != null && !sold ? ` · your max ${money(i.my_max)}` : ""}</span>
@@ -334,7 +329,7 @@ function Row({ i, fees, status, now, can, onBid, onRemove, comparing, onCompare,
         {i.cover ? <img className="lotimg" src={i.cover} alt="" /> : <CarArt type={i.vehicle_type} />}
       </Link>
       <div className="wl-main">
-        <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Lot {i.id}{i.place ? `, ${i.place}` : ""}</span>
+        <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{i.fees?.pay_mode === "direct" ? `Listing #${i.id}` : `Lot ${i.id}`}{i.place ? `, ${i.place}` : ""}</span>
         <Link href={`/lot/${i.id}`} className="wl-title">{i.title}</Link>
         {i.spec && <span className="muted" style={{ fontSize: 14 }}>{i.spec}{i.grade ? ` · Visual grade ${i.grade}` : ""}</span>}
         <div className="wl-chips"><Chips i={i} status={status} /></div>
@@ -361,12 +356,7 @@ function Row({ i, fees, status, now, can, onBid, onRemove, comparing, onCompare,
 }
 
 function Finished({ i, status, onRemove }: { i: WatchItem; status: Status; onRemove: () => void }) {
-  const result = status.k === "won" ? `You won it for ${money(i.sold_price)}`
-    : i.status === "sold" ? `Sold for ${money(i.sold_price)}`
-    : i.status === "referred" ? `Highest bid ${money(i.current_bid)}, with the seller`
-    : i.status === "offers" ? `Highest bid ${money(i.current_bid)}. Offers are open`
-    : i.status === "passed" ? `Passed in at ${money(i.current_bid)}`
-    : `Closed at ${money(i.current_bid)}. Working out the result`;
+  const result = watchResult(i, status.k);
   return (
     <article className="wl-fin" data-testid={`wl-fin-${i.id}`}>
       <Link href={`/lot/${i.id}`} className={`stage bg-${i.backdrop}`} aria-label={i.title} tabIndex={-1}>
@@ -378,7 +368,7 @@ function Finished({ i, status, onRemove }: { i: WatchItem; status: Status; onRem
       </div>
       <span className="tag" style={{ background: status.tone }}>{status.t}</span>
       <span style={{ display: "flex", gap: 14, alignItems: "center", justifyContent: "flex-end" }}>
-        {status.k === "won" ? <Link className="btn btn-dark" style={{ height: 42, fontSize: 14 }} href="/account#invoices">View invoice</Link>
+        {status.k === "won" ? <Link className="btn btn-dark" style={{ height: 42, fontSize: 14 }} href="/account#invoices">{i.fees?.pay_mode === "direct" ? SEE_PURCHASE : "View invoice"}</Link>
           : status.k === "offers" ? <Link className="btn btn-blue" style={{ height: 42, fontSize: 14 }} href={`/lot/${i.id}`}>Make an offer</Link>
           : <Link className="btn btn-white" style={{ height: 42, fontSize: 14 }} href={`/lot/${i.id}`}>View</Link>}
         {i.watched && <button className="linkbtn" style={{ color: "var(--muted)", fontWeight: 600, fontSize: 14 }} onClick={onRemove} aria-label={`Remove ${i.title} from watchlist`}>Remove</button>}
@@ -424,7 +414,8 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
       <form onSubmit={(e) => { e.preventDefault(); if (typed < floor) { setErr(`Enter ${money(floor)} or more.`); return; } setErr(""); setStage("confirm"); }} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
         <label className="field"><span>Your maximum</span>
           <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} aria-describedby="qbhelp" data-testid="wl-bid-amount" /></span>
-          <span className="hint" id="qbhelp">Minimum {money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at {money(typed || min)} you pay {money(preview.total, true)} all-in.</span>
+          <span className="hint" id="qbhelp">{i.fees?.pay_mode === "direct" ? quickBidHint(floor, typed || min)
+            : `Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(typed || min)} you pay ${money(preview.total, true)} all-in.`}</span>
         </label>
         {short ? <DepositShort need={short.need} have={short.have} amount={typed} lotId={i.id} />
           : <DepositNeed fees={f} deposit={deposit} amount={typed} holdingHere={leading && i.my_max ? depositFor(i.my_max, f) : 0} lotId={i.id} signedIn />}
@@ -439,7 +430,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
 function Compare({ items, fees, userId, now, onClose }: { items: WatchItem[]; fees: Fees; userId: string; now: number; onClose: () => void }) {
   const rows: [string, (i: WatchItem) => React.ReactNode][] = [
     ["Current bid", (i) => money(i.status === "sold" ? i.sold_price : i.current_bid)],
-    ["All-in with fees", (i) => money(priceBreakdown(Math.max(i.current_bid || 0, i.start_price || 0), lotFees(fees, i)).total, true)],
+    ["All-in with fees", (i) => (i.fees?.pay_mode === "direct" ? "No buyer fees" : money(priceBreakdown(Math.max(i.current_bid || 0, i.start_price || 0), lotFees(fees, i)).total, true))],
     ["Ends", (i) => (isLive(i, now) ? <><Countdown endsAt={i.ends_at} /><br /><span className="muted">{dateTime(i.ends_at)}</span></> : "Ended")],
     ["Details", (i) => i.spec || "–"],
     ["Year", (i) => i.year || "–"],

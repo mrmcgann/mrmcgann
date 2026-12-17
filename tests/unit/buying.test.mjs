@@ -1,0 +1,107 @@
+// Buying on the marketplace: the words both websites share (src/lib/buyWords.ts, the feedback form's prompts, the watch
+// note), and the pages that use them instead of typing their own.
+import fs from 'fs';
+import * as buy from '../../src/lib/buyWords.ts';
+import {
+  BID_WORDS, BUY_NOW, CONFIRM_BID, PURCHASE, WATCH_TABS, WATCH_TOAST, bidHelp, bidLeading, bidOutbid, isBigJump, payWays, quickBidHint,
+  quickBidResult, reserveTag, watchResult, watchState, watchSummary, outbidOn,
+} from '../../src/lib/buyWords.ts';
+import { FEEDBACK_ASK } from '../../src/lib/feedback.ts';
+import { WATCH_NOTE_MAX, watchNote } from '../../src/lib/reminders.ts';
+import { nextBid } from '../../src/lib/live.ts';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
+const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+
+// every word: a listing can be anything with tyres, so never "vehicle" (CLAUDE.md), and never buyer fees or "all-in"
+const texts = [];
+const collect = (v) => {
+  if (typeof v === 'string') texts.push(v);
+  else if (typeof v === 'function') { try { const r = v(1000, 2000, '2026-12-20T09:00:00Z'); if (typeof r === 'string') texts.push(r); } catch { /* takes other shapes */ } }
+  else if (Array.isArray(v)) v.forEach(collect);
+  else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+};
+Object.values(buy).forEach(collect);
+ok('words: some of everything were read', texts.length > 80, texts.length);
+for (const t of texts) {
+  ok(`words: no "vehicle" in ${JSON.stringify(t).slice(0, 60)}`, !/vehicle/i.test(t));
+  ok(`words: no all-in in ${JSON.stringify(t).slice(0, 60)}`, !/all-in/i.test(t));
+}
+
+// the bid box
+ok('bid: the minimum and the 10 minutes', bidHelp(1100) === 'Minimum $1,100. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes.');
+ok('bid: leading, extended', bidLeading(1200, 2000, true) === `You're the highest bidder at $1,200. We'll bid for you up to $2,000. ${BID_WORDS.extended}`);
+ok('bid: outbid', bidOutbid(1500) === "Another bidder's maximum is higher. The current bid is now $1,500. Try a higher maximum.");
+ok('bid: paid to the seller, how the listing says', payWays(['Bank transfer', 'Cash'], true) === 'No buyer fees. The price includes GST. Pay the seller directly: bank transfer, cash.');
+ok('bid: a big jump needs a second tick', isBigJump(50_000, 49_000) && isBigJump(10_000, 2_000) && !isBigJump(3_000, 2_000) && !isBigJump(2_500, 1_000));
+ok('confirm: binding until the close, paid to the seller', CONFIRM_BID.binding.includes('withdraw') && CONFIRM_BID.payNote.startsWith('No buyer fees.'));
+ok('buy now: the auction ends straight away', BUY_NOW.lead('Test Cub') === "Test Cub. The auction ends straight away and it's yours.");
+ok('next bid: the opening price, then up an increment', nextBid({ current_bid: 0, bid_count: 0, start_price: 100 }) === 100 && nextBid({ current_bid: 1000, bid_count: 3, start_price: 100 }) > 1000);
+
+// the watchlist
+const me = 'me', now = Date.parse('2026-12-18T00:00:00Z');
+const at = (h) => new Date(now + h * 3_600_000).toISOString();
+const lot = (o) => ({ status: 'live', ends_at: at(5), my_max: null, leader_id: null, winner_id: null, current_bid: 500, sold_price: null, ...o });
+const k = (o) => watchState(lot(o), me, now).k;
+ok('state: watching, not bid', k({}) === 'watch');
+ok('state: winning', k({ my_max: 600, leader_id: me }) === 'winning');
+ok('state: outbid', k({ my_max: 600, leader_id: 'them' }) === 'outbid');
+ok('state: closed, the result being worked out', k({ ends_at: at(-1) }) === 'ended');
+ok('state: won', k({ status: 'sold', winner_id: me, sold_price: 900 }) === 'won');
+ok('state: bid and lost', k({ status: 'sold', winner_id: 'them', my_max: 600 }) === 'lost');
+ok('state: watched and sold to someone', k({ status: 'sold', winner_id: 'them' }) === 'sold');
+ok('state: with the seller', k({ status: 'referred', leader_id: me, my_max: 600 }) === 'referred' && k({ status: 'referred', leader_id: 'them', my_max: 600 }) === 'lost');
+ok('state: offers open', k({ status: 'offers' }) === 'offers');
+ok('state: passed in, and withdrawn', k({ status: 'passed' }) === 'passed' && watchState(lot({ status: 'cancelled' }), me, now).t === 'Withdrawn');
+ok('result: won', watchResult(lot({ status: 'sold', winner_id: me, sold_price: 900 }), 'won') === 'You won it for $900');
+ok('result: withdrawn', watchResult(lot({ status: 'cancelled' }), 'passed') === 'Withdrawn: nothing was sold');
+ok('result: closed', watchResult(lot({ ends_at: at(-1) }), 'ended') === 'Closed at $500. Working out the result');
+ok('summary: nothing', watchSummary({ total: 0, live: 0, soon: 0, winning: 0, outbid: 0 }) === 'Nothing yet.');
+ok('summary: everything', watchSummary({ total: 3, live: 2, soon: 1, winning: 1, outbid: 1 }) === "3 listings, 2 still live, 1 ending today, you're winning 1, outbid on 1.");
+ok('summary: one listing', watchSummary({ total: 1, live: 1, soon: 0, winning: 0, outbid: 0 }) === '1 listing, 1 still live.');
+ok('outbid: counted', outbidOn(2) === "You've been outbid on 2 listings." && outbidOn(1) === "You've been outbid on 1 listing.");
+ok('tabs: every state has one', JSON.stringify(WATCH_TABS.map((t) => t[0])) === '["all","soon","winning","outbid","won","lost"]');
+ok('reserve: none, met, not met', reserveTag({ has_reserve: false, reserve_met: false }).t === 'No reserve'
+  && reserveTag({ has_reserve: true, reserve_met: true }).t === 'Reserve met' && reserveTag({ has_reserve: true, reserve_met: false }).t === 'Reserve not met');
+ok('quick bid: no buyer fees', quickBidHint(1100, 1500) === 'Minimum $1,100. We bid for you, one increment at a time, only as far as needed. If you win at $1,500 you pay the seller $1,500: no buyer fees.');
+ok('quick bid: winning, extended', quickBidResult('Test Cub', true, 1200, 2000, true) === `You're winning Test Cub at $1,200. We'll bid for you up to $2,000. ${BID_WORDS.extended}`);
+ok('quick bid: outbid', quickBidResult('Test Cub', false, 1500, 1400) === "Another bidder's maximum is higher. The bid on Test Cub is now $1,500.");
+ok('toast: removed', WATCH_TOAST.removed('Test Cub') === 'Removed Test Cub from your watchlist.');
+
+// the note (the API keeps it the same way: words.cases.json)
+ok('note: trimmed', watchNote('  Ask about the tow bar  ') === 'Ask about the tow bar');
+ok('note: nothing at all clears it', watchNote('   ') === null && watchNote('') === null);
+ok('note: cut at 500', watchNote('a'.repeat(WATCH_NOTE_MAX + 20)).length === WATCH_NOTE_MAX);
+ok('note: never through a character', watchNote('a'.repeat(WATCH_NOTE_MAX - 1) + '\u{1F697}') === 'a'.repeat(WATCH_NOTE_MAX - 1));
+ok('note: half a character replaced', watchNote('x\ud83dy') === 'x\ufffdy');
+
+// a purchase
+ok('purchase: the whole price, paid to the seller', PURCHASE.bought('Wanda', 52000) === "You bought it from Wanda for $52,000. No buyer fees: that's the whole price, paid to the seller.");
+ok('purchase: pay by', PURCHASE.pay('Wanda', 52000, null) === 'Pay Wanda $52,000.' && PURCHASE.pay('Wanda', 52000, '2026-12-20T09:00:00Z').startsWith('Pay Wanda $52,000 by '));
+ok('purchase: cancelled', PURCHASE.cancelled(true) === "This sale has been cancelled because it wasn't paid for. If you think that's wrong, contact us.");
+ok('feedback: what the form asks for', FEEDBACK_ASK.rating === 'Choose positive, neutral or negative.' && FEEDBACK_ASK.reply === 'Write a short reply.' && FEEDBACK_ASK.report === 'Tell us which rule it breaks, and why.');
+
+// the pages: both websites (and the app's purchase screen) use the shared words, not their own
+const uses = [
+  ['src/components/watchlist/WatchBoard.tsx', ['watchState(', 'watchResult(', 'watchSummary(', 'quickBidHint(', 'quickBidResult(', 'WATCH_TOAST', 'WATCH_EMPTY']],
+  ['web/src/app/pages/member/watchlist.ts', ['watchState(', 'watchResult', 'watchSummary(', 'quickBidHint', 'quickBidResult(', 'WATCH_TOAST', 'WATCH_EMPTY', 'nextBid(']],
+  ['src/app/account/invoices/[id]/MarketPurchase.tsx', ['PURCHASE.bought(', 'PURCHASE.pay(', 'PURCHASE.pickup(', 'PURCHASE.rego']],
+  ['web/src/app/pages/member/purchase.ts', ['w.bought(', 'w.pay(', 'w.pickup(', 'w.rego', 'PAY_SELLER_WARNING']],
+  ['mobile/src/ui/MarketPurchase.tsx', ['PURCHASE.bought(', 'PURCHASE.pay(', 'PURCHASE.rego']],
+  ['src/components/feedback/FeedbackBox.tsx', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
+  ['web/src/app/shared/feedback-box.ts', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
+  ['src/app/api/feedback/route.ts', ['FEEDBACK_ASK.rating', 'FEEDBACK_ASK.reply', 'FEEDBACK_ASK.report']],
+  ['web/src/app/shared/bid-panel.ts', ['bidLeading(', 'bidOutbid(', 'BID_GATE', 'soldLine(', 'nextBid(']],
+  ['web/src/app/shared/bid-confirm.ts', ['CONFIRM_BID', 'bigJumpLine(', 'rightsLine(']],
+  ['web/src/app/pages/lot.ts', ['MARKET_SAFE_LINE', 'tb-bid-panel', 'tb-question-box', 'tb-favourite-seller', 'tb-report-button']],
+];
+for (const [p, names] of uses) for (const n of names) ok(`pages: ${p} uses ${n}`, read(p).includes(n));
+for (const p of ['src/app/account/invoices/[id]/MarketPurchase.tsx', 'mobile/src/ui/MarketPurchase.tsx', 'web/src/app/pages/member/purchase.ts'])
+  ok(`pages: ${p} doesn't type the purchase words itself`, !read(p).includes("that's the whole price") && !read(p).includes('Lot {inv.lot_id}') && !/registered vehicle/.test(read(p)));
+for (const p of ['src/components/watchlist/WatchBoard.tsx', 'web/src/app/pages/member/watchlist.ts'])
+  ok(`pages: ${p} doesn't type the watchlist words itself`, !read(p).includes('Your watchlist is empty.') && !read(p).includes('from your watchlist.`'));
+ok('pages: the new website\'s pages never write to the database themselves', !/supabase/i.test(read('web/src/app/pages/member/watchlist.ts') + read('web/src/app/pages/member/purchase.ts') + read('web/src/app/pages/member/member-profile.ts')));
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

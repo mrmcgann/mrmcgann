@@ -176,7 +176,7 @@ public static partial class TradeEndpoints
         {
             if (b.Truthy("invoiceId"))
             {
-                if (b.Text("rating") is not { } rating || !Ratings.Contains(rating)) return Members.Fail("Choose positive, neutral or negative.");
+                if (b.Text("rating") is not { } rating || !Ratings.Contains(rating)) return Members.Fail(Words.FeedbackAsk("rating"));
                 var comment = b.TextOrEmpty("comment");
                 if (Words.CommentProblem(comment) is { } problem) return Members.Fail(problem);
                 await db.ScalarAsync(who, "select leave_feedback($1::uuid, $2, $3)::text", [Js.String(b["invoiceId"]), rating, comment]);
@@ -184,12 +184,12 @@ public static partial class TradeEndpoints
             else if (b.Truthy("id") && b.Text("reply") is { } reply)
             {
                 if (Words.CommentProblem(reply) is { } problem && Js.Trim(reply).Length >= 1)
-                    return Members.Fail(problem.Replace("Say a few words about the trade.", "Write a short reply.", StringComparison.Ordinal));
+                    return Members.Fail(problem.Replace("Say a few words about the trade.", Words.FeedbackAsk("reply"), StringComparison.Ordinal));
                 await db.ScalarAsync(who, "select reply_feedback($1, $2)::text", [Js.Id(b.Number("id")), reply]);
             }
             else if (b.Truthy("id") && b.Text("report") is { } report)
             {
-                if (Js.Trim(report).Length < 10) return Members.Fail("Tell us which rule it breaks, and why.");
+                if (Js.Trim(report).Length < 10) return Members.Fail(Words.FeedbackAsk("report"));
                 await db.ScalarAsync(who, "select report_feedback($1, $2)::text", [Js.Id(b.Number("id")), report]);
             }
             else return Members.Fail("Nothing to do.");
