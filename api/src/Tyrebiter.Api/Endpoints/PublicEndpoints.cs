@@ -32,6 +32,7 @@ public static class PublicEndpoints
         app.MapGet("/api/home", Home);
         app.MapGet("/api/lots/search", SearchLots);
         app.MapGet("/api/lots/search/read", ReadSearch);
+        app.MapGet("/api/lots/search/suggest", SuggestSearch);
         app.MapGet("/api/lots/{id:long}", Lot);
         app.MapGet("/api/lots/{id:long}/live", Live);
         app.MapGet("/api/lots/{id:long}/history", History);
@@ -83,11 +84,16 @@ public static class PublicEndpoints
     /// ("parts"), and the words it didn't know ("rest"). The apps ask as people type; the same words always read the same,
     /// so Fastly keeps the answer.
     /// </summary>
-    internal static IResult ReadSearch(HttpContext ctx)
+    // what's been typed, at most 200 characters (never half of one)
+    private static string Typed(HttpContext ctx)
     {
         var text = ctx.Request.Query["text"].ToString();
-        if (text.Length > 200) text = text[..200];
-        var read = Reader.Parse(text);
+        return text.Length <= 200 ? text : char.IsHighSurrogate(text[199]) ? text[..199] : text[..200];
+    }
+
+    internal static IResult ReadSearch(HttpContext ctx)
+    {
+        var read = Reader.Parse(Typed(ctx));
         Edge.Public(ctx, 3600, 86400);
         return Edge.Json(new JsonObject
         {
@@ -186,6 +192,18 @@ public static class PublicEndpoints
             """, [id]));
         Edge.Public(ctx, 2, 4);
         return Edge.Json(json ?? "[]");
+    }
+
+    /// <summary>
+    /// The search bar's suggestions as someone types (suggest() in src/lib/search.ts), with the live counts beside them
+    /// (every live listing's, as the website's search bar shows them); kept at the edge as long as the counts are.
+    /// </summary>
+    internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache)
+    {
+        var counts = await FacetsAsync(db, cache, new SortedDictionary<string, string>(StringComparer.Ordinal));
+        var lines = Reader.Suggest(Typed(ctx), counts is null ? null : JsonNode.Parse(counts) as JsonObject);
+        Edge.Public(ctx, 30, 120);
+        return Edge.Json(new JsonArray([.. lines.Select((x) => (JsonNode?)x.ToJson())]).ToJsonString());
     }
 
     /// <summary>The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search.</summary>

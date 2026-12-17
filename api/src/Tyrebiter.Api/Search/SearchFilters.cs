@@ -24,6 +24,13 @@ public static partial class SearchFilters
 
     public static IReadOnlyList<string> Keys => Lists.FilterKeys;
 
+    /// <summary>searchHref(): the search page's address for these filters, in the order the website writes them.</summary>
+    public static string Href(IReadOnlyDictionary<string, string> f)
+    {
+        var query = Wording.WebUrl.FormSerialize(Lists.FilterKeys.Where((k) => f.TryGetValue(k, out var v) && v.Length > 0).Select((k) => (k, f[k])));
+        return query.Length > 0 ? $"/auctions?{query}" : "/auctions";
+    }
+
     [GeneratedRegex(@"^\d{1,9}$")] private static partial Regex Digits();
     [GeneratedRegex(@"^\d{1,2}(\.\d)?$")] private static partial Regex Length();
     [GeneratedRegex(@"^[a-z0-9-]{1,30}$")] private static partial Regex Type();

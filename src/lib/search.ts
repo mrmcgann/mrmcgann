@@ -3,6 +3,7 @@
 // Used in the browser (search bar, filters) and on the server (search API),
 // and mirrored by public.lots_matching() in the database.
 import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, type CategoryKey } from "./vehicles.ts";
+import { MARKET_CATEGORIES } from "./marketplace.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
   "fuel", "trans", "drive", "state", "seller", "rego", "runs", "inspected", "wo", "how", "nores", "buynow", "ending", "grade", "sale", "sort", "view"] as const;
@@ -111,6 +112,9 @@ export const READER_RX = {
   digits: /^\d+$/,
   shortName: /^[a-z]{1,2}$/i,
   symbols: /^[$<>+#-]+$/,
+  // the search bar's suggestions (suggest())
+  typedListing: /^#?\d{5,7}$/,
+  oneDigit: /^\d$/,
 };
 
 type Action = Partial<SearchFilters> & { _make?: string; _model?: string; _rank?: number; _keep?: boolean };
@@ -435,18 +439,28 @@ export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "t
 
 interface Candidate { label: string; sub: string; keys: string[]; f: SearchFilters; kind: Suggestion["kind"]; count?: number; weight: number }
 let CANDIDATES: Candidate[] | null = null;
+// only what the marketplace sells is suggested (Trade Me Motors' categories): utes and vans are kinds of car, as the
+// reader reads them, and a make with nothing for sale here isn't suggested at all
+const SOLD = new Set<string>(MARKET_CATEGORIES);
+const soldAs = (cat: string) => (cat === "utes" || cat === "vans" ? "cars" : cat);
 function candidates(): Candidate[] {
   if (CANDIDATES) return CANDIDATES;
   const out: Candidate[] = [];
   CATEGORIES.forEach((c) => {
+    if (!SOLD.has(c.key)) return;
     out.push({ label: c.label, sub: "Category", keys: [norm(c.label), norm(c.short), ...KIND_WORDS.filter((k) => k[1] === c.key && !k[2]).map((k) => norm(k[0]))], f: { cat: c.key }, kind: "category", weight: 40 });
     c.kinds.forEach(([k, label]) => out.push({ label, sub: c.short, keys: [norm(label), ...KIND_WORDS.filter((w) => w[1] === c.key && w[2] === k).map((w) => norm(w[0]))], f: { cat: c.key, type: k }, kind: "type", weight: 30 }));
   });
   Object.entries(MAKES).forEach(([make, cats], i) => {
-    const catKeys = Object.keys(cats);
+    const catKeys = [...new Set(Object.keys(cats).map(soldAs))].filter((k) => SOLD.has(k)) as CategoryKey[];
+    if (!catKeys.length) return;
     out.push({ label: make, sub: catKeys.length === 1 ? CAT[catKeys[0]].short : "All models", keys: [norm(make), compress(make)], f: { make }, kind: "make", weight: 35 - Math.min(i, 30) * 0.3 });
-    for (const [cat, models] of Object.entries(cats)) for (const model of models!) {
-      out.push({ label: `${make} ${model}`, sub: CAT[cat].short, keys: [norm(model), compress(model), spaced(model), norm(`${make} ${model}`), compress(make + model)], f: { make, model, cat }, kind: "model", weight: 25 - Math.min(i, 30) * 0.3 });
+    for (const [listed, models] of Object.entries(cats)) {
+      const cat = soldAs(listed) as CategoryKey;
+      if (!SOLD.has(cat)) continue;
+      for (const model of models!) {
+        out.push({ label: `${make} ${model}`, sub: CAT[cat].short, keys: [norm(model), compress(model), spaced(model), norm(`${make} ${model}`), compress(make + model)], f: { make, model, cat }, kind: "model", weight: 25 - Math.min(i, 30) * 0.3 });
+      }
     }
   });
   Object.entries(STATE_NAMES).forEach(([st, name]) => out.push({ label: name, sub: "Location", keys: [norm(name), st.toLowerCase()], f: { state: st }, kind: "state", weight: 20 }));
@@ -459,7 +473,7 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
   const text = norm(input || "");
   const out: Suggestion[] = [];
   if (!text) return out;
-  if (/^#?\d{5,7}$/.test(text)) out.push({ kind: "lot", label: `Go to lot ${text.replace("#", "")}`, sub: "Lot number", f: {}, href: `/lot/${text.replace("#", "")}` });
+  if (READER_RX.typedListing.test(text)) out.push({ kind: "lot", label: `Go to listing #${text.replace("#", "")}`, sub: "Listing number", f: {}, href: `/lot/${text.replace("#", "")}` });
   const parsed = parseQuery(input);
   const structured = Object.keys(parsed.f).some((k) => k !== "q");
   // the words before the one being typed
@@ -477,7 +491,7 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
   for (const c of candidates()) {
     let best = 0, bestFrag = "";
     for (const frag of frags) {
-      if (frag.length < 2 && !/^\d$/.test(frag)) continue;
+      if (frag.length < 2 && !READER_RX.oneDigit.test(frag)) continue;
       for (const k of c.keys) {
         let sc = 0;
         if (k === frag) sc = 100; else if (k.startsWith(frag)) sc = 70 - Math.min(k.length - frag.length, 20); else if (k.split(" ").some((w) => w.startsWith(frag) && frag.length >= 3)) sc = 45;
@@ -508,6 +522,6 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
     const lbl = parsed.parts.join(" · ");
     if (!out.some((o) => o.label === lbl)) out.unshift({ kind: "smart", label: lbl, sub: "Search", f: parsed.f, href: searchHref(parsed.f) });
   }
-  if (!structured || parsed.rest) out.push({ kind: "keyword", label: `Search all vehicles for “${input.trim()}”`, f: parsed.f, href: searchHref(parsed.f) });
+  if (!structured || parsed.rest) out.push({ kind: "keyword", label: `Search all listings for “${input.trim()}”`, f: parsed.f, href: searchHref(parsed.f) });
   return out.slice(0, limit + 1);
 }

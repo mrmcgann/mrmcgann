@@ -1156,6 +1156,14 @@
       "symbols": {
         "source": "^[$<>+#-]+$",
         "flags": ""
+      },
+      "typedListing": {
+        "source": "^#?\\d{5,7}$",
+        "flags": ""
+      },
+      "oneDigit": {
+        "source": "^\\d$",
+        "flags": ""
       }
     },
     "kindWords": [
@@ -4637,7 +4645,594 @@
       "nissan ud": "UD",
       "western star": "Western Star",
       "range rover": "Land Rover"
-    }
+    },
+    "categories": [
+      {
+        "key": "cars",
+        "label": "Cars",
+        "short": "Cars",
+        "kinds": [
+          [
+            "sedan",
+            "Sedan"
+          ],
+          [
+            "hatch",
+            "Hatchback"
+          ],
+          [
+            "wagon",
+            "Wagon"
+          ],
+          [
+            "suv",
+            "SUV"
+          ],
+          [
+            "coupe",
+            "Coupe"
+          ],
+          [
+            "convertible",
+            "Convertible"
+          ],
+          [
+            "people-mover",
+            "People mover"
+          ],
+          [
+            "ute",
+            "Ute"
+          ],
+          [
+            "van",
+            "Van"
+          ]
+        ]
+      },
+      {
+        "key": "utes",
+        "label": "Utes & 4x4",
+        "short": "Utes & 4x4",
+        "kinds": [
+          [
+            "dual-cab",
+            "Dual cab ute"
+          ],
+          [
+            "single-cab",
+            "Single cab ute"
+          ],
+          [
+            "extra-cab",
+            "Extra cab ute"
+          ],
+          [
+            "cab-chassis",
+            "Cab chassis"
+          ],
+          [
+            "4wd-wagon",
+            "4WD wagon"
+          ]
+        ]
+      },
+      {
+        "key": "vans",
+        "label": "Vans",
+        "short": "Vans",
+        "kinds": [
+          [
+            "van",
+            "Van"
+          ],
+          [
+            "crew-van",
+            "Crew van"
+          ],
+          [
+            "refrigerated-van",
+            "Refrigerated van"
+          ],
+          [
+            "high-roof",
+            "High-roof van"
+          ]
+        ]
+      },
+      {
+        "key": "trucks",
+        "label": "Trucks",
+        "short": "Trucks",
+        "kinds": [
+          [
+            "prime-mover",
+            "Prime mover"
+          ],
+          [
+            "tipper",
+            "Tipper"
+          ],
+          [
+            "curtainsider",
+            "Curtainsider"
+          ],
+          [
+            "tray",
+            "Tray / tabletop"
+          ],
+          [
+            "pantech",
+            "Pantech"
+          ],
+          [
+            "refrigerated",
+            "Refrigerated"
+          ],
+          [
+            "cab-chassis",
+            "Cab chassis"
+          ],
+          [
+            "tilt-tray",
+            "Tilt tray"
+          ],
+          [
+            "beavertail",
+            "Beavertail"
+          ],
+          [
+            "crane",
+            "Crane truck"
+          ],
+          [
+            "tanker",
+            "Tanker"
+          ],
+          [
+            "agitator",
+            "Concrete agitator"
+          ],
+          [
+            "hook-lift",
+            "Hook lift / skip"
+          ],
+          [
+            "waste",
+            "Waste / compactor"
+          ],
+          [
+            "vacuum",
+            "Vacuum / sucker"
+          ],
+          [
+            "service",
+            "Service body"
+          ],
+          [
+            "livestock",
+            "Livestock"
+          ],
+          [
+            "car-carrier",
+            "Car carrier"
+          ],
+          [
+            "light",
+            "Light truck"
+          ],
+          [
+            "rigid",
+            "Rigid truck"
+          ]
+        ]
+      },
+      {
+        "key": "trailers",
+        "label": "Trailers",
+        "short": "Trailers",
+        "kinds": [
+          [
+            "box",
+            "Box trailer"
+          ],
+          [
+            "car",
+            "Car trailer"
+          ],
+          [
+            "plant",
+            "Plant trailer"
+          ],
+          [
+            "tipping",
+            "Tipping trailer"
+          ],
+          [
+            "flat-top",
+            "Flat top"
+          ],
+          [
+            "semi",
+            "Semi-trailer"
+          ],
+          [
+            "horse",
+            "Horse float"
+          ],
+          [
+            "boat",
+            "Boat trailer"
+          ]
+        ]
+      },
+      {
+        "key": "buses",
+        "label": "Buses",
+        "short": "Buses",
+        "kinds": [
+          [
+            "minibus",
+            "Minibus"
+          ],
+          [
+            "bus",
+            "Bus"
+          ],
+          [
+            "coach",
+            "Coach"
+          ]
+        ]
+      },
+      {
+        "key": "motorbikes",
+        "label": "Motorbikes",
+        "short": "Motorbikes",
+        "kinds": [
+          [
+            "road",
+            "Road"
+          ],
+          [
+            "sport",
+            "Sport"
+          ],
+          [
+            "cruiser",
+            "Cruiser"
+          ],
+          [
+            "adventure",
+            "Adventure"
+          ],
+          [
+            "dirt",
+            "Dirt & off-road"
+          ],
+          [
+            "scooter",
+            "Scooter"
+          ],
+          [
+            "atv",
+            "Quad / ATV"
+          ],
+          [
+            "utv",
+            "Side-by-side"
+          ]
+        ]
+      },
+      {
+        "key": "caravans",
+        "label": "Caravans & motorhomes",
+        "short": "Caravans",
+        "kinds": [
+          [
+            "caravan",
+            "Caravan"
+          ],
+          [
+            "pop-top",
+            "Pop-top"
+          ],
+          [
+            "camper",
+            "Camper trailer"
+          ],
+          [
+            "motorhome",
+            "Motorhome"
+          ],
+          [
+            "campervan",
+            "Campervan"
+          ],
+          [
+            "fifth-wheeler",
+            "Fifth wheeler"
+          ]
+        ]
+      },
+      {
+        "key": "boats",
+        "label": "Boats & marine",
+        "short": "Boats",
+        "kinds": [
+          [
+            "runabout",
+            "Runabout"
+          ],
+          [
+            "tinny",
+            "Tinny"
+          ],
+          [
+            "fishing",
+            "Fishing boat"
+          ],
+          [
+            "cabin",
+            "Cabin cruiser"
+          ],
+          [
+            "jet-ski",
+            "Jet ski"
+          ],
+          [
+            "yacht",
+            "Yacht"
+          ],
+          [
+            "pontoon",
+            "Pontoon"
+          ]
+        ]
+      },
+      {
+        "key": "aircraft",
+        "label": "Aircraft",
+        "short": "Aircraft",
+        "kinds": [
+          [
+            "aeroplane",
+            "Aeroplanes"
+          ],
+          [
+            "helicopter",
+            "Helicopters"
+          ],
+          [
+            "glider",
+            "Gliders"
+          ],
+          [
+            "microlight",
+            "Microlights & gyrocopters"
+          ]
+        ]
+      },
+      {
+        "key": "car-parts",
+        "label": "Car parts & accessories",
+        "short": "Car parts",
+        "kinds": [
+          [
+            "wheels-tyres",
+            "Wheels & tyres"
+          ],
+          [
+            "engine",
+            "Engine & drivetrain"
+          ],
+          [
+            "exterior",
+            "Body & exterior"
+          ],
+          [
+            "lighting",
+            "Lights"
+          ],
+          [
+            "interior",
+            "Interior"
+          ],
+          [
+            "performance",
+            "Performance"
+          ],
+          [
+            "towing",
+            "Towing & racks"
+          ],
+          [
+            "accessories",
+            "Accessories"
+          ],
+          [
+            "tools",
+            "Tools & car care"
+          ],
+          [
+            "other",
+            "Other parts"
+          ]
+        ]
+      },
+      {
+        "key": "car-stereos",
+        "label": "Car stereos",
+        "short": "Car stereos",
+        "kinds": [
+          [
+            "head-unit",
+            "Head units"
+          ],
+          [
+            "speakers",
+            "Speakers"
+          ],
+          [
+            "amplifiers",
+            "Amplifiers"
+          ],
+          [
+            "subwoofers",
+            "Subwoofers"
+          ],
+          [
+            "navigation",
+            "GPS & navigation"
+          ],
+          [
+            "other",
+            "Other"
+          ]
+        ]
+      },
+      {
+        "key": "horse-floats",
+        "label": "Horse floats",
+        "short": "Horse floats",
+        "kinds": [
+          [
+            "one-horse",
+            "1 horse"
+          ],
+          [
+            "two-horse",
+            "2 horse"
+          ],
+          [
+            "three-plus",
+            "3 horse or more"
+          ],
+          [
+            "gooseneck",
+            "Gooseneck"
+          ],
+          [
+            "horse-truck",
+            "Horse truck"
+          ]
+        ]
+      },
+      {
+        "key": "specialist-cars",
+        "label": "Specialist cars",
+        "short": "Specialist cars",
+        "kinds": [
+          [
+            "classic",
+            "Classic"
+          ],
+          [
+            "muscle",
+            "Muscle & performance"
+          ],
+          [
+            "hot-rod",
+            "Hot rods & customs"
+          ],
+          [
+            "race",
+            "Race & rally"
+          ],
+          [
+            "kit",
+            "Kit & replica"
+          ],
+          [
+            "vintage",
+            "Vintage"
+          ]
+        ]
+      },
+      {
+        "key": "wrecked-cars",
+        "label": "Wrecked cars",
+        "short": "Wrecked cars",
+        "kinds": [
+          [
+            "repairable",
+            "Repairable"
+          ],
+          [
+            "parts",
+            "For parts"
+          ],
+          [
+            "statutory",
+            "Statutory write-off"
+          ]
+        ]
+      },
+      {
+        "key": "machinery",
+        "label": "Machinery & farm",
+        "short": "Machinery",
+        "kinds": [
+          [
+            "tractor",
+            "Tractor"
+          ],
+          [
+            "excavator",
+            "Excavator"
+          ],
+          [
+            "skid-steer",
+            "Skid steer"
+          ],
+          [
+            "loader",
+            "Loader"
+          ],
+          [
+            "backhoe",
+            "Backhoe"
+          ],
+          [
+            "forklift",
+            "Forklift"
+          ],
+          [
+            "telehandler",
+            "Telehandler"
+          ],
+          [
+            "mower",
+            "Ride-on mower"
+          ]
+        ]
+      }
+    ],
+    "stateNames": {
+      "QLD": "Queensland",
+      "NSW": "New South Wales",
+      "VIC": "Victoria",
+      "WA": "Western Australia",
+      "SA": "South Australia",
+      "TAS": "Tasmania",
+      "NT": "Northern Territory",
+      "ACT": "Australian Capital Territory"
+    },
+    "sold": [
+      "aircraft",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+    ]
   },
   "zones": {
     "QLD": {

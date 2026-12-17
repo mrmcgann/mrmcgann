@@ -21,7 +21,7 @@ public sealed class WordsTests
             var fn = (string)c!["fn"]!;
             var input = c["input"];
             var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -86,6 +86,8 @@ public sealed class WordsTests
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
                 "parseQuery" => Canon(ReadJson(Search.Reader.Parse((string?)input))),
+                "suggest" => Canon(new JsonArray([.. Search.Reader.Suggest((string?)input!["text"], (bool)input["counts"]! ? Exported["someCounts"]!.AsObject() : null, (int)input["limit"]!)
+                    .Select((x) => (JsonNode?)x.ToJson())])),
                 "weekTag" => NewsletterWords.WeekTag(DateTimeOffset.Parse((string)input!, System.Globalization.CultureInfo.InvariantCulture)),
                 "closeLabel" => Plans.CloseLabel(DateTimeOffset.Parse((string)input!["when"]!, System.Globalization.CultureInfo.InvariantCulture), (string?)input["state"]),
                 "newsletterTitle" => NewsletterWords.Title((int)input!),

@@ -99,9 +99,19 @@ s('toyota h', ['Toyota HiLux', 'Toyota HiAce']);
 s('moto', ['Motorbikes', 'Motorhome']);
 s('jet', ['Jet ski']);
 s('hilux under 30k', ['Toyota HiLux · Under $30,000']);
-s('10432', ['Go to lot 10432'], 2);
+s('10432', ['Go to listing #10432'], 2);
 s('queens', ['Queensland']);
 s('carav', ['Caravans & motorhomes']);
+// only what the marketplace sells: a HiLux is a car (as Trade Me lists it), the ute kinds are the car's, and the
+// categories and makes it doesn't sell aren't suggested
+const hx = suggest('hilux').find((x) => x.label === 'Toyota HiLux');
+if (hx && hx.sub === 'Cars' && hx.f.cat === 'cars' && hx.href === '/auctions?cat=cars&make=Toyota&model=HiLux') pass++; else { fail++; console.log('FAIL a HiLux is a car', JSON.stringify(hx)); }
+const dual = suggest('dual')[0];
+if (dual && dual.label === 'Ute' && dual.f.cat === 'cars' && dual.f.type === 'ute') pass++; else { fail++; console.log('FAIL dual cab is a ute', JSON.stringify(dual)); }
+const offered = ['utes', 'van', 'mach', 'excav', 'forkl', 'caterp', 'bobc', 'kubo'].flatMap((q) => suggest(q));
+if (!offered.some((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat) || ['Utes & 4x4', 'Vans', 'Machinery'].includes(x.sub) || x.label.startsWith('Caterpillar'))) pass++;
+else { fail++; console.log('FAIL suggests what the marketplace does not sell', JSON.stringify(offered.filter((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat)))); }
+if (suggest('hilu').at(-1)?.label === 'Search all listings for “hilu”') pass++; else { fail++; console.log('FAIL the keyword line', JSON.stringify(suggest('hilu').at(-1))); }
 const hl = suggest('hilux under 30k qu').find((x) => x.label === 'Queensland');
 if (hl && hl.f.make === 'Toyota' && hl.f.max === '30000' && hl.f.state === 'QLD') pass++; else { fail++; console.log('FAIL suggestion keeps earlier words', JSON.stringify(hl)); }
 

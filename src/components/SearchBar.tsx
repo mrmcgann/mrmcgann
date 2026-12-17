@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIES } from "@/lib/vehicles";
+import { useSellCategories } from "@/components/SiteSettings";
 import { describe, parseQuery, searchHref, suggest, type Facets, type Suggestion } from "@/lib/search";
 
 // One request per visit for the counts beside suggestions (edge-cached for 30 s).
@@ -26,6 +27,7 @@ export function SearchBar({ initial = "", variant = "page", autoFocus = false, o
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [facets, setFacets] = useState<Facets | null>(null);
+  const sold = useSellCategories();
   const [recent, setRecent] = useState<Recent[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -104,7 +106,7 @@ export function SearchBar({ initial = "", variant = "page", autoFocus = false, o
               ))}
               <div className="sb-h">Browse</div>
               <div className="sb-cats">
-                {CATEGORIES.map((c) => (
+                {CATEGORIES.filter((c) => sold.includes(c.key)).map((c) => (
                   <a key={c.key} href={`/auctions?cat=${c.key}`} className="sb-cat" onClick={(e) => { e.preventDefault(); go(`/auctions?cat=${c.key}`, c.label); }}>
                     <b>{c.short}</b><span>{facets?.cats ? `${(facets.cats[c.key] || 0).toLocaleString("en-AU")} live` : " "}</span>
                   </a>

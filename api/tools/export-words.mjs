@@ -5,7 +5,8 @@
 // website's, word for word.
 import fs from 'node:fs';
 import { memberNameProblem, commentProblem, COMMENT_MAX } from '../../src/lib/feedback.ts';
-import { describe, parseQuery } from '../../src/lib/search.ts';
+import { describe, parseQuery, suggest } from '../../src/lib/search.ts';
+import { CATEGORIES, MAKES, STATE_NAMES } from '../../src/lib/vehicles.ts';
 import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
@@ -410,6 +411,41 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
   'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
 
+// the search bar's suggestions as someone types (suggest() in src/lib/search.ts; Search/Suggest.cs): every few letters
+// of makes, models, kinds, categories and states, listing numbers, whole lines the reader understands, and odd typing,
+// without live counts and with counts of every size (none, one, the 31 where the bonus stops growing, and more)
+const typing = ['', ' ', 'h', 'hi', 'hil', 'hilu', 'hilux', 'HiLux', '  hilux  ', 'toyota', 'toyota h', 'toyota hi', 'toyota hilux', 'toyota hilux s',
+  'toy', 'to', 't', '7', '79', 'landc', 'land c', 'land cru', 'land cruiser 7', 'prad', 'lc', 'lc7', 'ford', 'ford r', 'ford ra', 'ford ranger w', 'rang',
+  'ranger', 'mazda', 'mazda 3', 'mazda3', 'cx', 'cx-', 'cx-5', 'cx5', 'bt', 'bt-', 'bt5', 'f1', 'f15', 'f-150', 'isu', 'isuzu', 'isuzu d', 'd-m', 'dmax',
+  'merc', 'mercedes', 'mercedes s', 'benz', 'harl', 'harley', 'harley d', 'yam', 'yamaha', 'yamaha t', 'kaw', 'ken', 'kenw', 'kenworth t', 'mack', 'mack t',
+  'hino', 'hino 3', 'fus', 'fuso c', 'ud', 'volvo', 'volvo f', 'scan', 'western', 'western s', 'intern', 'jay', 'jayco', 'jayco s', 'quin', 'cess', 'robin',
+  'ute', 'utes', 'dual', 'dual c', 'single cab', 'van', 'vans', 'hiace', 'sedan', 'hatch', 'wag', 'suv', 'people', 'truck', 'trucks', 'tipp', 'tipper',
+  'prime', 'prime m', 'curtain', 'tilt', 'tray', 'pantech', 'trail', 'trailer', 'box', 'box t', 'car t', 'horse', 'horse f', 'float', 'bus', 'buses',
+  'coach', 'mini', 'minib', 'motor', 'motorb', 'motorbike', 'dirt', 'quad', 'side', 'scoot', 'cara', 'caravan', 'pop', 'pop-', 'camper', 'motorh',
+  'fifth', '5th', 'boat', 'boats', 'tinn', 'jet', 'jet s', 'yacht', 'pont', 'air', 'aircr', 'plane', 'heli', 'parts', 'car p', 'car parts', 'stereo',
+  'car s', 'head', 'sub', 'speci', 'classic', 'muscle', 'hot r', 'vintage', 'wreck', 'wrecked', 'write', 'excav', 'digg', 'skid', 'fork', 'tractor', 'mach',
+  'q', 'ql', 'qld', 'queens', 'new', 'new s', 'new south', 'nsw', 'vic', 'vict', 'west', 'wa', 'sa', 'south', 'tas', 'nt', 'north', 'act', 'aust', 'capital',
+  'hilux qld', 'qld hil', 'nsw hilux', 'hilux under 30k', 'hilux under 30k q', 'hilux under 30k qld', 'under 30k', 'under 30k hil', 'diesel', 'diesel hil',
+  'diesel auto ute', 'red hilux', 'hilux red', 'toyota hilux sr5 dual cab', '2018 hil', 'hilux 2018', 'toyota hilux 2018 auto', 'low kms hil', 'lams',
+  'lams yam', 'kenworth t909 prime', 'caravan sleeps 4', 'jayco under 40k', 'ford ranger toyota', 'toyota ford r', 'mazda bt', 'mazda toyota', 'hilux ranger',
+  '10432', '#10432', '#104321', '1043', '12345678', '#12', '123456 hilux', 'lot 12345',
+  'zzz', 'qwerty', 'the', 'a', 'ab', 'abc', 'x', 'xyz truck', 'Ölaf', 'T' + ch(0xe9) + 'n' + ch(0xe9) + 'r' + ch(0xe9), 'hilux' + ch(0x2014), ch(0xa0) + 'hil' + ch(0x3000),
+  'emoji ' + ch(0xd83d, 0xde97), '$', '$ 3', '3', '30', '300', '86', 'toyota 86', '911', 'porsche 9', 'model', 'model 3', 'model y', 'tesla m'];
+const tally = [0, 1, 2, 3, 5, 7, 12, 30, 31, 32, 63, 200, 1284];
+const someCounts = {
+  total: 4821,
+  cats: Object.fromEntries(CATEGORIES.map((c, i) => [c.key, tally[(i * 5) % tally.length]])),
+  makes: Object.fromEntries(Object.keys(MAKES).filter((_, i) => i % 4 !== 3).map((make, i) => [make, tally[(i * 7) % tally.length]])),
+  models: Object.fromEntries(Object.entries(MAKES).flatMap(([make, cats]) => Object.values(cats).flat().map((model) => `${make}|${model}`))
+    .filter((_, i) => i % 3 !== 2).map((key, i) => [key, tally[(i * 3) % tally.length]])),
+  states: Object.fromEntries(Object.keys(STATE_NAMES).map((st, i) => [st, tally[(i * 2 + 1) % tally.length]])),
+};
+// (the counts are written once, as "someCounts", and a case says whether it has them)
+const suggestions = [
+  ...typing.flatMap((text) => [false, true].map((counts) => ({ text, counts, limit: 8 }))),
+  ...['hil', 'toyota', 'ute', 'qld', 'hilux under 30k qld', '10432', 'tr'].flatMap((text) => [1, 2, 4, 12].map((limit) => ({ text, counts: true, limit }))),
+];
+
 // monthly GST receipts (gstReceipt() in src/lib/paper.ts, words in src/lib/balance.ts; Invoices.GstReceipt): every kind
 // of fee, the year's turn, a month that's only a refund (an adjustment note), and a long listing title
 const gstWho = { id: 'a1b2c3d4-e5f6-4789-9abc-def012345678', first_name: 'Sam', last_name: 'Seller', email: 'sam@example.com', company_name: 'Seller & Sons Pty Ltd', abn: '51 824 753 556' };
@@ -490,6 +526,7 @@ const cases = [
   ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
   ...reads.map((input) => ({ fn: 'parseQuery', input, expect: parseQuery(input) })),
+  ...suggestions.map((input) => ({ fn: 'suggest', input, expect: suggest(input.text, input.counts ? someCounts : null, input.limit) })),
   ...weeks.map((input) => ({ fn: 'weekTag', input, expect: weekTag(new Date(input)) })),
   ...closings.flatMap((when) => closeStates.map((state) => ({ fn: 'closeLabel', input: { when, state }, expect: closeLabel(when, state) }))),
   ...[0, 1, 2, 8].map((input) => ({ fn: 'newsletterTitle', input, expect: newsletterTitle(input, true) })),
@@ -516,7 +553,7 @@ const cases = [
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);
-const text = JSON.stringify({ commentMax: COMMENT_MAX, cases }, null, 1) + '\n';
+const text = JSON.stringify({ commentMax: COMMENT_MAX, someCounts, cases }, null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) { console.error(`${file.pathname} is out of date: run node --experimental-strip-types api/tools/export-words.mjs`); process.exit(1); }
 } else {

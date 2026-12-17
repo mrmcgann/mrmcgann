@@ -10,9 +10,9 @@ namespace Tyrebiter.Api.Search;
 /// The plain-English search reader (parseQuery() in src/lib/search.ts): what someone types ("hilux under 30k in qld
 /// diesel") made into filters, with the words it doesn't know kept as keywords. Its patterns and word lists are the
 /// website's as written (Search/shared.json, "reader"), run with JavaScript's meaning, and exported cases hold every
-/// answer to the website's, so the apps get the same reading from GET /api/search/read as the search bar gives.
+/// answer to the website's, so the apps get the same reading from GET /api/lots/search/read as the search bar gives.
 /// </summary>
-public static class Reader
+public static partial class Reader
 {
     /// <summary>What a phrase does: filters it sets, or a make (and model) it names, ranked by how popular the make is.</summary>
     private sealed record Act(KeyValuePair<string, string>[] Sets, string? Make, string? Model, int? Rank, bool Keep)

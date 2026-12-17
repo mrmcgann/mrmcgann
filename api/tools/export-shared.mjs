@@ -105,6 +105,8 @@ const out = {
     rx: Object.fromEntries(Object.entries(READER_RX).map(([k, re]) => [k, rx(re)])),
     kindWords: KIND_WORDS, flagWords: FLAG_WORDS, stop: [...STOP], genericModels: [...GENERIC_MODELS], genericMakes: [...GENERIC_MAKES],
     nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES,
+    // what the search bar suggests as people type (suggest()): every category with its kinds, and every state's name
+    categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, short: c.short, kinds: c.kinds })), stateNames: STATE_NAMES, sold: MARKET_CATEGORIES,
   },
   // each state's clock and the name its time goes by ("Perth time"): TZ and ZONE in src/lib/listingPlans.ts
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),

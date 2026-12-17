@@ -42,6 +42,31 @@ public sealed class PublicApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task TheSearchBarSuggestsWhatTheWebsiteDoesWithTheLiveCounts()
+    {
+        var client = api.CreateClient();
+        var r = await client.GetAsync(new Uri("/api/lots/search/suggest?text=hilu", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("s-maxage=30", r.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        var lines = JsonNode.Parse(await r.Content.ReadAsStringAsync())!.AsArray();
+        var facets = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/lots/facets", UriKind.Relative)))!;
+        // a HiLux is a car, as Trade Me lists it, with the number live beside it; then a keyword search for what was typed
+        var hilux = lines[0]!;
+        Assert.Equal("model|Toyota HiLux|Cars|/auctions?cat=cars&make=Toyota&model=HiLux",
+            $"{hilux["kind"]}|{hilux["label"]}|{hilux["sub"]}|{hilux["href"]}");
+        Assert.Equal((double?)facets["models"]?["Toyota|HiLux"] ?? 0, (double)hilux["count"]!);
+        Assert.Equal("keyword|Search all listings for “hilu”|/auctions?q=hilu", $"{lines[^1]!["kind"]}|{lines[^1]!["label"]}|{lines[^1]!["href"]}");
+        // a listing number goes straight to it; nothing typed suggests nothing
+        var number = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/lots/search/suggest?text=%2310432", UriKind.Relative)))!.AsArray();
+        Assert.Equal("lot|Go to listing #10432|/lot/10432", $"{number[0]!["kind"]}|{number[0]!["label"]}|{number[0]!["href"]}");
+        Assert.Empty(JsonNode.Parse(await client.GetStringAsync(new Uri("/api/lots/search/suggest", UriKind.Relative)))!.AsArray());
+        // a very long line is read as its first 200 characters, never half of one
+        var car = char.ConvertFromUtf32(0x1F697);
+        var cut = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/lots/search/suggest?text=" + Uri.EscapeDataString(new string('x', 199) + car + "x"), UriKind.Relative)))!.AsArray();
+        Assert.Equal($"Search all listings for “{new string('x', 199)}”", (string?)cut[^1]!["label"]);
+    }
+
+    [Fact]
     public async Task HomeHasEveryRowAndTheCounts()
     {
         var home = await GetAsync("/api/home");

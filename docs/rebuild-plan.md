@@ -170,6 +170,12 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   287 cases (makes, models and nicknames, prices, years, distances, sizes, places, kinds, lot numbers, odd typing)
   hold every answer to the website's.
 
+- **The search bar's suggestions** (`GET /api/lots/search/suggest?text=`; 17 December 2026): the lines that drop down
+  as someone types (a category, a kind, a make or model with the number live beside it, a state, a listing number,
+  what the reader makes of the whole line, and a keyword search), from `suggest()` in `src/lib/search.ts` with its own
+  lists, kept at the edge as long as the counts are. 524 cases (every few letters of makes, models, kinds and places,
+  whole lines, odd typing, with and without counts, and shorter lists) hold every answer to the website's.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -181,10 +187,15 @@ us). The tax invoices called every item a vehicle and a listing a "Lot", and a l
 item and "Listing #", and a long title or name wraps in its column. The weekly newsletter still spoke the agent model:
 "new vehicles", all-in prices with a buyer's premium, and "every truck's listing is checked" by us. In the marketplace
 it now lists only the marketplace's own listings, with the starting price or current bid, Buy Now, and when each closes
-on its own state's clock ("Friday 18 December at 7pm Perth time"), and says there are no buyer fees.
+on its own state's clock ("Friday 18 December at 7pm Perth time"), and says there are no buyer fees. The search bar
+suggested what the marketplace doesn't sell: "Toyota HiLux" in "Utes & 4x4" (a search that finds nothing, since a
+HiLux is listed under Cars, as on Trade Me), the ute and van kinds, Machinery and its makes, and listed every old
+category under "Browse"; it now suggests only the marketplace's categories (a HiLux in Cars, "dual cab" as a Ute) and
+shows only what's sold under "Browse", and says "Go to listing #10432" and "Search all listings for …" (it said "lot"
+and "vehicles").
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the clock's last steps (above); admin (Site health's pages and checks among it); SEO; and the search bar's suggestions as people
-type (`suggest()` in `src/lib/search.ts`, with the counts beside them).
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the clock's last steps (above); admin (Site
+health's pages and checks among it); and SEO.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,
