@@ -11,6 +11,8 @@ import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
+import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
+import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
 import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping, editState, editLocks, editProblem } from '../../src/lib/listItem.ts';
@@ -496,7 +498,33 @@ const receipts = [
   { month: '2027-02', who: gstWho, lines: [{ at: '2027-02-01T00:00:00Z', kind: 'something_new', amount: 0 }, { at: '2027-02-02T00:00:00Z', kind: 'success_refund', amount: -1.01, lot_id: null, title: 'Mags' }] },
 ];
 
+// the legal documents (legalDoc() in src/content/marketplace.ts; Words/Legal.cs), filled from the public settings with
+// the marketplace's overlay, as the API serves them: the defaults, the live settings, prices with cents and numbers as
+// text, values in the wrong shape, the business's details with characters the markup escapes, and addresses odd and bad
+const blankSite = { legalName: '', abn: '', phone: '', email: '', siteUrl: '' };
+const liveSite = { legalName: 'Tyrebiter Pty Ltd', abn: '51 824 753 556', phone: '1300 897 324', email: 'help@tyrebiter.com.au', siteUrl: 'https://www.tyrebiter.com.au' };
+const legals = [
+  [{}, blankSite],
+  [{ selling: { model: 'platform', listing_fee: 49, private_limit: 3, free_relist_days: 90, store_price: 71.5, store_setup: 359.7, package_bands: [5000, 20000],
+      packages: { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] }, extras: { subtitle: 5, highlight: 9, feature: 29 },
+      parts: { success_rate: 0.099, success_cap: 409 } },
+    balance: { min_topup: 10, topup_fee_rate: 0.025, topup_fee_min: 1, withdrawal_fee: 4.1 }, auction: { extend_minutes: 10, referral_days: 2, offer_days: 2, payment_days: 3 } }, liveSite],
+  [{ selling: { model: 'platform', listing_fee: '', private_limit: '5', free_relist_days: '30', store_price: '99', store_setup: 0, package_bands: ['10000', 'abc'],
+      packages: { basic: ['19.50', 39, null], standard: [39.99, '', 89], premium: 'x' }, extras: { subtitle: '0.5', highlight: true, feature: null },
+      parts: { success_rate: '0.05', success_cap: '250.5' } },
+    balance: { min_topup: '20', topup_fee_rate: '0.0333', topup_fee_min: ' ', withdrawal_fee: '' }, auction: { extend_minutes: '15', referral_days: null, offer_days: 3.5, payment_days: true } },
+    { legalName: 'Bits & Bobs <Pty> "Ltd"', abn: '', phone: '', email: 'help@example.com', siteUrl: 'http://localhost:4000' }],
+  [{ selling: { model: 'platform', listing_fee: 0, private_limit: 0, free_relist_days: -1, store_price: -1, store_setup: '', parts: 'all', packages: [1, 2], extras: [3],
+      package_bands: [0, 1e6] }, balance: 'x', auction: [], fees: { pay_mode: 'deposit' } },
+    { legalName: 'Tyrebiter', abn: '', phone: '07 3000 0000', email: '', siteUrl: 'HTTPS://WWW.Tyrebiter.COM.AU:8443/x' }],
+  [{ selling: 'platform', fees: { pay_mode: 'transfer' }, auction: { format: 'live', extend_minutes: 5 }, balance: { withdrawal_fee: 2.555 } },
+    { legalName: 'Tyrebiter', abn: '1', phone: '', email: '', siteUrl: 'not a url' }],
+  [{ selling: { model: 'agent', unregistered_only: true, parts: { success_rate: 0.1234, success_cap: 1234.5 }, store_price: 1999.95 }, auction: { format: 'own' } },
+    { legalName: 'Tyrebiter', abn: '', phone: '', email: '', siteUrl: 'https://tyrebiter.com.au' }],
+];
+
 const cases = [
+  ...legals.flatMap(([settings, site]) => LEGAL_DOC_NAMES.map((doc) => ({ fn: 'legal', input: { doc, settings, site }, expect: legalDoc(doc, marketplaceSettings(settings), site) }))),
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
   ...Object.keys(FEEDBACK_ASK).map((input) => ({ fn: 'feedbackAsk', input, expect: FEEDBACK_ASK[input] })),

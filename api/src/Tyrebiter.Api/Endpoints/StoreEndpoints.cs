@@ -10,10 +10,11 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Stores (migration 49; src/app/api/stores): a business sets up its store page, uploads its logo and banner, pays for
-/// it by the month and cancels; and the ID check a store needs (src/app/api/identity: Stripe Identity, a live photo of
-/// the member's own driver licence or passport, the name and date of birth checked against their details). The store's
-/// monthly tax invoice comes with the other PDFs.
+/// Stores (migration 49; src/app/api/stores): every store on show and a store's own page (public), a business's own store
+/// to set up (its details, payments and what it still needs), its logo and banner, paying by the month and cancelling;
+/// and the ID check a store needs (src/app/api/identity: Stripe Identity, a live photo of the member's own driver
+/// licence or passport, the name and date of birth checked against their details). The store's monthly tax invoice
+/// comes with the other PDFs.
 /// </summary>
 public static partial class StoreEndpoints
 {
@@ -24,12 +25,93 @@ public static partial class StoreEndpoints
 
     public static void MapStoreEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/stores", List);
+        app.MapGet("/api/stores/{slug}", Page);
+        app.MapGet("/api/account/store", Mine);
         app.MapPost("/api/stores", Save).RequireRateLimiting("member");
         app.MapPost("/api/stores/image", Image).RequireRateLimiting("member");
         app.MapPost("/api/stores/subscribe", Subscribe).RequireRateLimiting("member");
         app.MapPost("/api/stores/cancel", Cancel).RequireRateLimiting("member");
         app.MapPost("/api/identity/start", IdentityStart).RequireRateLimiting("member");
         app.MapPost("/api/identity/refresh", IdentityRefresh).RequireRateLimiting("member");
+    }
+
+    /// <summary>A store's logo or banner: a full URL or a site path as it is, otherwise in the public store-images folder ($1).</summary>
+    private static string Picture(string col) =>
+        $"case when coalesce(({col}), '') = '' then null when ({col}) ~ '^(https?:|/)' then ({col}) else $1 || '/{ImageFolder}/' || ({col}) end";
+
+    /// <summary>
+    /// GET /api/stores: every store on show (paid for and not suspended: the table's own rule, read as the public), newest
+    /// first (the first website's getStoresCached()). A minute here and at the edge.
+    /// </summary>
+    internal static async Task<IResult> List(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var json = await cache.GetAsync("stores", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
+            select coalesce(jsonb_agg(jsonb_build_object('slug', s.slug, 'name', s.name, 'tagline', s.tagline, 'logo_path', s.logo_path,
+                'logo_url', {Picture("s.logo_path")}, 'colour', s.colour, 'suburb', s.suburb, 'state', s.state, 'licence', s.licence) order by s.created_at desc), '[]')::text
+              from (select * from stores order by created_at desc limit 500) s
+            """, [site.Value.PhotoBase]));
+        Edge.Public(ctx, 60, 300);
+        return Edge.Json(json ?? "[]");
+    }
+
+    /// <summary>
+    /// GET /api/stores/{slug}: a store's page (store_page(): its branding and words, its record) and what it has live as
+    /// cards, best placed first, with the fees for their prices. Not found unless it's on show. A minute here and at the edge.
+    /// </summary>
+    internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        var key = Stores.Lower(Js.Trim(slug));
+        var json = key.Length is < 3 or > 40 ? null : await cache.GetAsync($"store:{key}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
+            select case when x.p is null then null else (x.p || jsonb_build_object(
+                'store', (x.p->'store') || jsonb_build_object('logo_url', {Picture("x.p->'store'->>'logo_path'")}, 'banner_url', {Picture("x.p->'store'->>'banner_path'")}),
+                'lots', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by l.promo_rank desc, l.ends_at)
+                  from (select * from lots where status = 'live' and id in (select (jsonb_array_elements_text(x.p->'listings'))::bigint)
+                         order by promo_rank desc, ends_at limit 96) l), '[]')))::text end
+              from (select store_page($2) p) x
+            """, [site.Value.PhotoBase, key]));
+        if (json is null)
+        {
+            ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=30";
+            return Results.Json(new { error = "Not found" }, statusCode: 404);
+        }
+        var body = JsonNode.Parse(json)!.AsObject();
+        body["fees"] = JsonNode.Parse(await PublicEndpoints.FeesAsync(db, cache));
+        Edge.Public(ctx, 60, 300);
+        return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>
+    /// GET /api/account/store: the member's own store to set up (the first website's /account/store): the store (draft or
+    /// not), what only they see of it (the licence they gave, when it was checked, a cancellation, our note), the last 24
+    /// payments, what a store costs and whether the setup is still due, and what a store needs of them (a business's name
+    /// and ABN, their ID checked).
+    /// </summary>
+    internal static async Task<IResult> Mine(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var json = await db.ScalarAsync(who, $"""
+            select jsonb_build_object(
+              'store', (select to_jsonb(s) - 'owner_id' || jsonb_build_object('logo_url', {Picture("s.logo_path")}, 'banner_url', {Picture("s.banner_path")},
+                  'live', s.status = 'active' and s.paid_until > now()) from stores s where s.owner_id = (select auth.uid())),
+              'private', (select jsonb_build_object('dealer_licence', p.dealer_licence, 'dealer_licence_state', p.dealer_licence_state,
+                  'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note)
+                  from store_private p join stores s on s.id = p.store_id where s.owner_id = (select auth.uid())),
+              'payments', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'amount', x.amount, 'setup', x.setup, 'period_start', x.period_start,
+                  'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status) order by x.paid_at desc)
+                  from (select y.* from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid()) order by y.paid_at desc limit 24) x), '[]'),
+              'setup_due', not exists (select 1 from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid())),
+              'business', (select jsonb_build_object('company_name', company_name, 'abn', abn, 'id_status', id_status, 'first_name', first_name,
+                  'last_name', last_name, 'dob', dob, 'details_done', details_done) from profiles where id = (select auth.uid())),
+              'prices', (select jsonb_build_object('store_price', value->'store_price', 'store_setup', value->'store_setup') from settings where key = 'selling'))::text
+            """, [site.Value.PhotoBase]);
+        var body = JsonNode.Parse(json ?? "{}")!.AsObject();
+        var prices = body["prices"] as JsonObject;
+        body["price"] = Stores.StorePrice(prices);
+        body["setup"] = Stores.StoreSetup(prices);
+        body.Remove("prices");
+        return Edge.Json(body.ToJsonString());
     }
 
     private static bool IsText(JsonNode? v, out string text)
@@ -39,7 +121,14 @@ public static partial class StoreEndpoints
     }
 
     /// <summary>POST the store's details: checked here and again by store_save(), which decides who may have a store.</summary>
-    internal static async Task<IResult> Save(HttpContext ctx, Db db, Limits limits)
+    /// <summary>A store has changed (saved, or put live): this server shows it straight away (the others within a minute).</summary>
+    private static async Task ForgetAsync(Db db, PublicCache cache, Guid owner)
+    {
+        cache.Forget("stores");
+        if (await db.ScalarAsync(Caller.Service, "select slug from stores where owner_id = $1", [owner]) is { } slug) cache.Forget($"store:{slug}");
+    }
+
+    internal static async Task<IResult> Save(HttpContext ctx, Db db, Limits limits, PublicCache cache)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -65,6 +154,7 @@ public static partial class StoreEndpoints
         try
         {
             var id = await db.ScalarAsync(who, "select store_save(p => $1)::text", [Db.Json(clean.ToJsonString())]);
+            await ForgetAsync(db, cache, who.UserId!.Value);
             return Edge.Json($"{{\"ok\":true,\"id\":{id ?? "null"}}}");
         }
         catch (PostgresException e)
@@ -116,16 +206,23 @@ public static partial class StoreEndpoints
     }
 
     /// <summary>POST {} starts paying by the month (Stripe's page, or test mode); POST { sessionId } confirms it on the way back.</summary>
-    internal static async Task<IResult> Subscribe(HttpContext ctx, Limits limits, StoreBilling billing)
+    internal static async Task<IResult> Subscribe(HttpContext ctx, Db db, Limits limits, StoreBilling billing, PublicCache cache)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         if (!await limits.AllowAsync($"store-pay:{who.UserId}", 20, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
-        if (b.Truthy("sessionId")) return Results.Json(new { ok = await billing.ConfirmAsync(Js.String(b["sessionId"]), who.UserId!.Value) });
+        if (b.Truthy("sessionId"))
+        {
+            var ok = await billing.ConfirmAsync(Js.String(b["sessionId"]), who.UserId!.Value);
+            await ForgetAsync(db, cache, who.UserId!.Value);
+            return Results.Json(new { ok });
+        }
         var r = await billing.StartAsync(who.UserId!.Value, who.Email);
         if (r.Error is not null) return Members.Fail(r.Error);
-        return r.Url is not null ? Results.Json(new { url = r.Url }) : Results.Json(new { live = true });
+        if (r.Url is not null) return Results.Json(new { url = r.Url });
+        await ForgetAsync(db, cache, who.UserId!.Value);
+        return Results.Json(new { live = true });
     }
 
     /// <summary>The owner stops paying: it stays up until the end of the month paid for.</summary>

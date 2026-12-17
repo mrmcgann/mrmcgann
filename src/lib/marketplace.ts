@@ -70,6 +70,16 @@ export const MARKET_FOR_SALE_NOTE =
 export const MARKET_SOLD_NOTE = "What each sold for. Past prices don't predict what anything will sell for.";
 export const marketForSaleDescription = (label: string, where: string) =>
   `${label} for sale in ${where} on Tyrebiter: auctions and Buy Now from owners and stores. No buyer fees.`;
+/** A category's page (/for-sale/[cat], and by state): "Utes & 4x4 for sale in Queensland". */
+export const forSaleTitle = (label: string, stateName?: string | null) => `${label} for sale in ${stateName || "Australia"}`;
+/** The words around a category page's listings. */
+export const MARKET_FOR_SALE = {
+  eyebrow: (place: string) => `For sale · ${place}`,
+  searchAll: (many: string) => `Search all ${many} with filters`,
+  searchSave: "Search and save alerts",
+  sold: (where?: string | null) => `Recently sold${where ? ` in ${where}` : ""}.`,
+  byState: "By state.",
+};
 
 /** Word for word with relist_seller_text() in the marketplace. */
 export const MARKET_RELIST_LINE = "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.";

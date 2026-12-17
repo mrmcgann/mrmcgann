@@ -3,9 +3,10 @@ import Link from "next/link";
 import { getStoresCached } from "@/lib/cache";
 import { storeImageUrl } from "@/lib/photos";
 import { textOn } from "@/lib/stores";
+import { STORES_PAGE } from "@/lib/pageWords";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Stores", description: "Businesses selling on Tyrebiter, each with its own page and every listing it has live.", alternates: { canonical: "/stores" } };
+export const metadata: Metadata = { title: STORES_PAGE.title, description: STORES_PAGE.description, alternates: { canonical: "/stores" } };
 
 // Every store on show (migration 49), newest first.
 export default async function Stores() {
@@ -13,8 +14,8 @@ export default async function Stores() {
   return (
     <div className="wrap" style={{ padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 28 }}>
       <div className="center" style={{ gap: 10 }}>
-        <h1 className="d2">Stores.</h1>
-        <p className="lede">Businesses selling on Tyrebiter, each with its own page. <Link className="blue" href="/account/store">Open a store for your business ›</Link></p>
+        <h1 className="d2">{STORES_PAGE.heading}</h1>
+        <p className="lede">{STORES_PAGE.lede} <Link className="blue" href="/account/store">{STORES_PAGE.open}</Link></p>
       </div>
       <div className="grid">
         {stores.map((s) => (
@@ -25,7 +26,7 @@ export default async function Stores() {
             <span style={{ opacity: 0.8, fontSize: 14 }}>{[s.suburb, s.state].filter(Boolean).join(" ")}{s.licence ? ` · ${s.licence}` : ""}</span>
           </Link>
         ))}
-        {!stores.length && <div className="empty"><b>No stores yet.</b><Link className="btn btn-blue" href="/account/store">Open the first one</Link></div>}
+        {!stores.length && <div className="empty"><b>{STORES_PAGE.empty}</b><Link className="btn btn-blue" href="/account/store">{STORES_PAGE.openFirst}</Link></div>}
       </div>
     </div>
   );

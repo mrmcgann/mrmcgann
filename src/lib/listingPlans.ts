@@ -5,7 +5,7 @@
 //
 // Never a number of extra views: each package and extra says what it does, not how many more people will see it.
 
-import { money } from "./format.ts";
+import { money, moneyAuto } from "./format.ts";
 
 export type PackageKey = "basic" | "standard" | "premium";
 export type ExtraKey = "subtitle" | "highlight" | "feature";
@@ -227,14 +227,14 @@ export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subt
   return null;
 }
 
-/** The prices in words, for the terms and Help: "Basic $19, $39 or $49; Standard …; Premium …". */
+/** The prices in words, for the terms and Help: "Basic $19, $39 or $49; Standard …; Premium …" (a price with cents shows them). */
 export function pricesText(s?: SellingPrices): string {
-  const list = (k: PackageKey) => { const p = [0, 1, 2].map((b) => money(packagePrice(k, b, s))); return `${p[0]}, ${p[1]} or ${p[2]}`; };
+  const list = (k: PackageKey) => { const p = [0, 1, 2].map((b) => moneyAuto(packagePrice(k, b, s))); return `${p[0]}, ${p[1]} or ${p[2]}`; };
   const [lo, hi] = bands(s);
   return `Basic ${list("basic")}; Standard ${list("standard")}; Premium ${list("premium")} (for a vehicle under ${money(lo)}, from ${money(lo)} to ${money(hi - 1)}, and from ${money(hi)}, going by the reserve, or the Buy Now price if there's no reserve)`;
 }
 
 /** The extras in words: "a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29". */
 export function extrasText(s?: SellingPrices): string {
-  return `a subtitle on the search card ${money(extraPrice("subtitle", s))}, a highlighted card ${money(extraPrice("highlight", s))} and a spot on the home page ${money(extraPrice("feature", s))}`;
+  return `a subtitle on the search card ${moneyAuto(extraPrice("subtitle", s))}, a highlighted card ${moneyAuto(extraPrice("highlight", s))} and a spot on the home page ${moneyAuto(extraPrice("feature", s))}`;
 }

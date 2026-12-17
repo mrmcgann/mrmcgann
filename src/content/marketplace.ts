@@ -4,7 +4,7 @@
 // selling.model is 'platform'. Same shapes as legal.ts, filled by marketLegal() (fillLegal plus the marketplace's own
 // values). tests/unit/legal.test.mjs checks the numbering, the tokens and the protections that must stay.
 // Never write "no warranty" or "non-refundable"; consumer-rights lines on listings come from consumerRights().
-import { fillLegal } from "./legal.ts";
+import { fillLegal, type LegalSite } from "./legal.ts";
 import { listingFee, privateLimit, type SellingSettings } from "../lib/marketplace.ts";
 import { extrasText, freeRelistDays, packagePrice, pricesText } from "../lib/listingPlans.ts";
 import { storePrice, storeSetup } from "../lib/stores.ts";
@@ -16,6 +16,7 @@ export type Doc = [string, string, string[]][];
 export const MARKET_TERMS_VERSION = "2026-12-17";
 export const MARKET_TERMS_VERSION_LABEL = "Version 17 December 2026";
 export const MARKET_SELLER_TERMS_VERSION_LABEL = "Version 17 December 2026";
+export const MARKET_WEBSITE_TERMS_VERSION_LABEL = "Version 18 December 2026";
 
 /** Everyone who buys or sells on Tyrebiter: what we do, what we don’t, the balance, and how a sale between members works. */
 export const MARKET_TERMS: Doc = [
@@ -199,15 +200,67 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
   ]],
 ];
 
+/** Using the website and app, for the marketplace (the agent model's are WEBSITE_TERMS in legal.ts): the same protections
+ *  (register section 10), in what the marketplace does. Register section 27. */
+export const MARKET_WEBSITE_TERMS: Doc = [
+  ["w-about", "1. About these terms", [
+    "These terms cover using {{DOMAIN}} and the Tyrebiter app. They’re between you and {{LEGAL_NAME}} (ABN {{ABN}}) (“Tyrebiter”, “we”).",
+    "Buying and selling on Tyrebiter is covered by our <a class=\"blue\" href=\"/terms\">marketplace terms</a>, and listing by the <a class=\"blue\" href=\"/seller-agreement\">seller terms</a>. If these terms and those conflict about a sale, those apply.",
+    "Nothing in these terms excludes, restricts or changes any right you have under the Australian Consumer Law that can’t lawfully be excluded.",
+  ]],
+  ["w-account", "2. Your account", [
+    "You must be 18 or over to create an account. One account per person: you can add your business details to it, but don’t open a second account or let someone else use yours.",
+    "Give us true, current details and keep them up to date. Before you bid, buy, ask a question or list, you check your mobile and get authenticated by topping up your Tyrebiter balance (the marketplace terms, section 2). We check that top-ups come from you, and we may ask for more if something doesn’t match.",
+    "Keep your password and sign-in codes private. Tell us straight away on {{PHONE}} if you think someone else has used your account. You’re responsible for what happens on your account until you tell us, unless it happened because of a failure in our security.",
+  ]],
+  ["w-use", "3. Using the website and app fairly", [
+    "Don’t: copy or scrape listings, photos or prices with software, bots or scripts (personal use, like sharing a listing link, is fine); bid with automated tools or for anyone else; interfere with a listing, the website or other people’s accounts; give false information or pretend to be someone else; or upload anything unlawful, offensive or that isn’t yours to share.",
+    "Don’t use details you get through Tyrebiter (such as a member’s name, mobile or email after a sale, or the address for a pick-up) for anything other than the sale they were given for, and don’t pass them on. Don’t put phone numbers, emails or websites in listings, questions or answers, or use them to arrange a sale off Tyrebiter.",
+    "Questions, answers, reports and anything else you send must be honest and about the item or the sale. We may take down a question or answer that breaks these terms, or remove personal details from it.",
+  ]],
+  ["w-content", "4. Content and intellectual property", [
+    "The website and the app belong to Tyrebiter. A listing’s words, photos and videos belong to the seller who made them (or the people credited), who let us use them to show and promote the listing and its sale, and to show past results. You can view and share listings for personal use, but you can’t copy them to another website or listing.",
+    "If you send us anything else (a report, a document, a message), you keep ownership of it, and you let us use it to run Tyrebiter and deal with what it’s about.",
+  ]],
+  ["w-info", "5. Information on the website", [
+    "Sellers write their own listings and answer for them. We don’t check a listing before it goes live, and what a listing or a seller’s answer says is the seller’s, not ours (the marketplace terms, sections 4 and 11). If a listing looks wrong to you, report it from the listing.",
+    "Finance, insurance, inspection, transport and warranty providers shown on Tyrebiter are independent businesses. Their products have their own terms, and they’re responsible for them. We don’t recommend a provider or give financial advice, and we may receive a fee if you deal with one (shown on each page). Repayment calculators are a guide only.",
+    "Ads on Tyrebiter are marked “Advertisement”. They’re from other businesses, who are responsible for what their ads say and for what they sell you, and showing one isn’t a recommendation from us. We check each ad before it runs; if one looks wrong to you, tell us and we’ll look into it.",
+  ]],
+  ["w-availability", "6. Availability and changes to the service", [
+    "We work to keep Tyrebiter running, but we can’t promise it will always be available or free of errors. We may pause it for maintenance, preferably outside busy times.",
+    "Alerts by email and app notification are sent as quickly as we can, but they can be delayed or not arrive. Don’t rely on them alone for listings that matter to you.",
+  ]],
+  ["w-suspend", "7. Suspending or closing an account", [
+    "You can close your account at any time, in your account settings or the app, once nothing is in progress (such as a live bid or listing, or a sale not yet finished). What’s left on your balance is paid back to you (the marketplace terms, section 3).",
+    "We may suspend or close your account, or limit what you can do (for example stop you bidding or listing), only if: you seriously or repeatedly break these terms or the marketplace terms; you don’t pay for something you won or bought, or pull out of a sale without a lawful reason; you trade in vehicles without a dealer’s licence; we reasonably suspect fraud, identity misuse or shill bidding; it’s reasonably needed to protect other members or the security of Tyrebiter; or the law requires it.",
+    "If we close your account because you didn’t pay for something you won or bought, you can’t open another one. We’ll tell you why, unless the law or a police request stops us, and you can ask us to review the decision through our complaints process. Closing an account doesn’t cancel a sale already made, or anything you or we already owe.",
+  ]],
+  ["w-liability", "8. Liability", [
+    "We’re responsible for loss caused by our own negligence, fraud or breach of these terms. We aren’t responsible for indirect loss that wasn’t reasonably foreseeable, for loss caused by your own device, connection or security, or for events outside our reasonable control.",
+    "You’ll pay us back for loss we reasonably suffer because you broke section 3, except to the extent we caused it.",
+    "Where the law lets us limit our liability for a service, it’s limited to supplying the service again or paying the cost of having it supplied again.",
+  ]],
+  ["w-privacy", "9. Privacy and messages", [
+    "We handle your personal information under our <a class=\"blue\" href=\"/privacy\">privacy policy</a>. We send the account and sale messages you need, by email and app notification (never by text, apart from the code that checks your mobile), and marketing only if you opt in. Every marketing message has a one-click unsubscribe.",
+  ]],
+  ["w-general", "10. Changes, complaints and the law", [
+    "We may update these terms. We’ll give you at least 14 days’ notice of a change that’s not in your favour, by email or in the app, and you can close your account before it starts if you don’t accept it. A change never applies to a sale already made.",
+    "Complaints: contact us on {{PHONE}} or {{EMAIL}}. We acknowledge within 1 business day and aim to resolve within 10 business days, with a review by a manager if you ask. You can also contact your state’s fair trading or consumer affairs agency.",
+    "These terms are governed by the laws of Queensland, Australia, and nothing here stops you using a tribunal or court in your own state where the law allows. If part of them can’t be enforced, it’s read down or left out and the rest still applies.",
+    "This version: 18 December 2026.",
+  ]],
+];
+
 /** The privacy policy for the marketplace (the agent model's stays in legal.ts). */
 export const MARKET_PRIVACY: [string, string][] = [
   ["Who we are", "{{LEGAL_NAME}} (ABN {{ABN}}), trading as Tyrebiter. We handle personal information under the Privacy Act 1988 and the Australian Privacy Principles."],
-  ["What we collect", "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), and the questions you ask and answer. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. We don't see or keep your card number: card payments are taken by our payment provider."],
+  ["What we collect", "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), and the questions you ask and answer. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."],
   ["How you use the site", "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."],
   ["Why we collect it", "To authenticate members, run the auctions and your balance, connect a buyer and seller after a sale, prevent fraud, shill bidding and unlicensed trading, and meet our obligations under the law."],
-  ["Who sees what", "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After a sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. Our service providers (hosting, payments, email and text messages) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches and favourite sellers are yours alone: a seller isn't told who saved them."],
+  ["Who sees what", "Your member name, when you joined, whether you're authenticated, your feedback (with the other person's member name; a buyer's is shown only in part) and what you have for sale are on your profile, which anyone can see. A business's store shows what the business puts on it. A listing shows the suburb where an item is, never the seller's real name or street, and the seller's answers to questions (never who asked). We give the address only to the buyer, for a pick-up, once the seller confirms payment. After a sale, the buyer and the seller each get the other's name, mobile and email, and the buyer gets the seller's account for paying them. Our service providers (hosting, payments, ID checks, email and text messages) handle information for us under contract. We give information to regulators or police when the law requires it, or to stop a fraud. Your watchlist, saved searches and favourite sellers are yours alone: a seller isn't told who saved them."],
   ["Feedback reports", "If you report feedback, our team sees your report and the feedback, and tells you and the person who left it what we decided."],
-  ["If an account is closed", "When an account is closed for not paying for a vehicle, or for fraud, we keep a one-way code made from the name and date of birth, mobile and email, so the same person can't open a new account to do it again."],
+  ["If an account is closed", "When an account is closed for not paying for something its owner won or bought, or for fraud, we keep a one-way code made from the name and date of birth, mobile and email, so the same person can't open a new account to do it again."],
   ["How long we keep it", "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years)."],
   ["Access, correction and deletion", "See and update your details in your account, or ask us for a copy of what we hold. You can delete your account yourself once nothing is in progress."],
   ["Marketing", "We only send marketing if you opt in, and every marketing message has a one-click unsubscribe."],
@@ -217,7 +270,7 @@ export const MARKET_PRIVACY: [string, string][] = [
 /** fillLegal, plus the marketplace's own values: the listing fee and the private seller limit. */
 const money2 = (n: number) => `$${n.toLocaleString("en-AU", { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-export function marketLegal<T>(content: T, settings: Settings, opts: { text?: boolean } = {}): T {
+export function marketLegal<T>(content: T, settings: Settings, opts: { text?: boolean; site?: LegalSite } = {}): T {
   const filled = fillLegal(content, settings as Parameters<typeof fillLegal>[1], opts);
   const sel = settings.selling as SellingSettings;
   const prices = sel as Parameters<typeof pricesText>[0];
@@ -242,4 +295,24 @@ export function marketLegal<T>(content: T, settings: Settings, opts: { text?: bo
     SUCCESS_CAP: money2(successCap),
   };
   return JSON.parse(JSON.stringify(filled).replace(/\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}/g, (_m, k: string) => values[k]));
+}
+
+/** The legal documents as both websites show them and the API serves them (GET /api/legal/{doc}; the apps read them there
+ *  too and never hold legal wording). `html`: the copy carries a little markup (bold, links); otherwise it's plain text. */
+export const LEGAL_DOCS = {
+  terms: { content: MARKET_TERMS, version: MARKET_TERMS_VERSION_LABEL, html: true },
+  "seller-terms": { content: MARKET_SELLER_TERMS, version: MARKET_SELLER_TERMS_VERSION_LABEL, html: true },
+  "website-terms": { content: MARKET_WEBSITE_TERMS, version: MARKET_WEBSITE_TERMS_VERSION_LABEL, html: true },
+  privacy: { content: MARKET_PRIVACY, version: null, html: false },
+  help: { content: MARKET_HELP, version: null, html: false },
+} as const;
+export type LegalDocName = keyof typeof LEGAL_DOCS;
+export const LEGAL_DOC_NAMES = Object.keys(LEGAL_DOCS) as LegalDocName[];
+export interface LegalDoc<N extends LegalDocName = LegalDocName> { doc: N; version: string | null; html: boolean; sections: (typeof LEGAL_DOCS)[N]["content"] }
+
+/** A document filled with the live settings (the marketplace's) and the business's details (the API's Words/Legal.cs does
+ *  the same, held to this by exported cases). */
+export function legalDoc<N extends LegalDocName>(name: N, settings: Settings, site?: LegalSite): LegalDoc<N> {
+  const d = LEGAL_DOCS[name];
+  return { doc: name, version: d.version, html: d.html, sections: marketLegal(d.content, settings, { text: !d.html, site }) as LegalDoc<N>["sections"] };
 }

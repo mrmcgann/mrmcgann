@@ -110,6 +110,87 @@ public sealed class StoreApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task StoresOnShowAStoresPageAndYourStore()
+    {
+        using var testMode = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var anon = testMode.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(new Uri("/api/account/store", UriKind.Relative))).StatusCode);
+
+        // no store yet: what a store needs of them, and what it costs (the setup with the first month)
+        var plainId = await MemberAsync("store-mine-plain@example.com", business: false, verified: false);
+        var plain = await Json(await Signed(testMode.CreateClient(), plainId, "store-mine-plain@example.com").GetAsync(new Uri("/api/account/store", UriKind.Relative)));
+        Assert.Null(plain["store"]);
+        Assert.Null(plain["private"]);
+        Assert.Empty(plain["payments"]!.AsArray());
+        Assert.True((bool)plain["setup_due"]!);
+        Assert.Equal("none", (string?)plain["business"]!["id_status"]);
+        Assert.Null(plain["business"]!["abn"]);
+        Assert.Equal(71.5, (double)plain["price"]!);
+        Assert.Equal(359.7, (double)plain["setup"]!);
+
+        // a business sets one up: a draft, for them alone
+        var owner = await MemberAsync("store-mine@example.com");
+        var client = Signed(testMode.CreateClient(), owner, "store-mine@example.com");
+        var slug = Slug();
+        var logo = $"{owner}/logo-{Guid.NewGuid()}.png";
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", tagline = "Utes and vans, Penrith", colour = "#0B6E4F", state = "NSW", suburb = "Penrith", logo_path = logo,
+            dealer_licence = "MD12345", dealer_licence_state = "NSW",
+        })).StatusCode);
+        var mineRes = await client.GetAsync(new Uri("/api/account/store", UriKind.Relative));
+        Assert.Contains("no-store", mineRes.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        var mine = await Json(mineRes);
+        Assert.Equal(slug, (string?)mine["store"]!["slug"]);
+        Assert.False((bool)mine["store"]!["live"]!);
+        Assert.False(mine["store"]!.AsObject().ContainsKey("owner_id"));
+        Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)mine["store"]!["logo_url"]);
+        Assert.Null(mine["store"]!["banner_url"]);
+        Assert.Equal("MD12345|NSW", $"{mine["private"]!["dealer_licence"]}|{mine["private"]!["dealer_licence_state"]}");
+        Assert.Null(mine["private"]!["licence_checked_at"]);
+        Assert.False(mine["private"]!.AsObject().ContainsKey("stripe_customer"));
+        Assert.Equal("Tia Trades Pty Ltd|51824753556|verified", $"{mine["business"]!["company_name"]}|{mine["business"]!["abn"]}|{mine["business"]!["id_status"]}");
+
+        // not on show until it's paid for
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri($"/api/stores/{slug}", UriKind.Relative))).StatusCode);
+        Assert.DoesNotContain(slug, await anon.GetStringAsync(new Uri("/api/stores", UriKind.Relative)), StringComparison.Ordinal);
+
+        // paid for (test mode): on show straight away, with what it has live, best placed first
+        Assert.True((bool)(await Json(await Post(client, "/api/stores/subscribe", new { })))["live"]!);
+        var lots = new List<long>();
+        foreach (var (title, package) in new[] { ("Store Test Tinnie", "basic"), ("Store Test Ute", "premium") })
+            lots.Add((long)(await api.Database.RunAsync("""
+                insert into lots (status, title, category, state, suburb, start_price, starts_at, ends_at, seller_id, package)
+                values ('live', $1, 'boats', 'NSW', 'Penrith', 1000, now() - interval '1 hour', now() + interval '3 days', $2, $3) returning id
+                """, title, owner, package))!);
+        mine = await Json(await client.GetAsync(new Uri("/api/account/store", UriKind.Relative)));
+        Assert.True((bool)mine["store"]!["live"]!);
+        Assert.False((bool)mine["setup_due"]!);
+        Assert.Equal("431.20|359.70", $"{mine["payments"]![0]!["amount"]}|{mine["payments"]![0]!["setup"]}");
+
+        var list = (await anon.GetFromJsonAsync<JsonArray>(new Uri("/api/stores", UriKind.Relative)))!;
+        var card = list.Single((x) => (string?)x!["slug"] == slug)!;
+        Assert.Equal("Tia Trades|Utes and vans, Penrith|#0B6E4F|Penrith|NSW", $"{card["name"]}|{card["tagline"]}|{card["colour"]}|{card["suburb"]}|{card["state"]}");
+        Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)card["logo_url"]);
+        Assert.Null(card["licence"]);
+
+        using var fresh = api.WithWebHostBuilder((b) => b.UseSetting("Site:TestMode", "true"));
+        var res = await fresh.CreateClient().GetAsync(new Uri($"/api/stores/{slug.ToUpperInvariant()}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("s-maxage=60", res.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        var page = await Json(res);
+        Assert.Equal("Tia Trades|Penrith|NSW", $"{page["store"]!["name"]}|{page["store"]!["suburb"]}|{page["store"]!["state"]}");
+        Assert.True((bool)page["id_verified"]!);
+        Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)page["store"]!["logo_url"]);
+        Assert.Equal(new[] { lots[1], lots[0] }, page["lots"]!.AsArray().Select((l) => (long)l!["id"]!));
+        Assert.StartsWith("Store Test", (string?)page["lots"]![0]!["title"], StringComparison.Ordinal);
+        Assert.NotNull(page["fees"]);
+        Assert.False(page["store"]!.AsObject().ContainsKey("owner_id"));
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri("/api/stores/no-such-store-here", UriKind.Relative))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri("/api/stores/x", UriKind.Relative))).StatusCode);
+    }
+
+    [Fact]
     public async Task LogosAndBannersAreCheckedAndStripped()
     {
         var media = new FakeMedia();

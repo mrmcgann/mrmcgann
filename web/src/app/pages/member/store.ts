@@ -1,0 +1,344 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { ID_CHECK, STORE_COLOURS, STORE_PAY_LINE, STORE_PERKS, STORE_STATES, STORE_WORDS, storeProblem, textOn, type StoreForm } from '@/lib/stores';
+import { formatAbn } from '@/lib/abn';
+import { dateLong, money } from '@/lib/format';
+import { Api } from '../../core/api';
+import { Session, type Me } from '../../core/session';
+import { Site } from '../../core/site';
+import { privatePage } from '../../core/page';
+import { errorText } from '../../core/errors';
+import { AccountNav } from '../../shared/account-nav';
+
+/** The member's own store (GET /api/account/store). */
+interface Mine {
+  store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; paid_until: string | null; live: boolean }) | null;
+  private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null } | null;
+  payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string }[];
+  setup_due: boolean;
+  business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null; dob: string | null } | null;
+  price: number;
+  setup: number;
+}
+
+const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0] };
+const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path'];
+
+/**
+ * Your store (the first website's /account/store), for a business: its business details and ID first, then the store's
+ * page set up (its name and web address, branding, words, contact details and licence, with a preview), paid for by
+ * the month on Stripe's page (or straight away in test mode), stopped at the end of a month, and its payments with
+ * their tax invoices. Every write goes through the API.
+ */
+@Component({
+  selector: 'tb-your-store',
+  imports: [RouterLink, AccountNav],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap">
+      <div class="acctgrid">
+        <tb-account-nav current="store" [profile]="me()?.profile ?? null" />
+        <div class="ystore" data-testid="your-store">
+          <h1 class="d2">{{ w.title }}</h1>
+          <p class="lede" style="margin:0">{{ w.lede }}</p>
+          <ul class="ystore-perks">@for (x of perks; track x) { <li>{{ x }}</li> }</ul>
+          @if (m(); as m) {
+            <p class="muted" style="margin:0">{{ payLine() }}</p>
+            @if (msg(); as x) { <div class="notice" [class.ok]="x.ok" [class.bad]="!x.ok" role="status" data-testid="store-msg">{{ x.text }}</div> }
+            @if (!business()) {
+              <div class="notice" data-testid="store-needs-business">{{ w.needsBusiness }} <a class="blue" routerLink="/account" fragment="business" style="font-weight:700">{{ w.businessLink }}</a></div>
+            } @else if (!idChecked()) {
+              <div class="soft ystore-id" data-testid="store-id-check">
+                <b style="font-size:22px">{{ id.title }}</b>
+                <span>{{ id.sub }}</span>
+                <span>{{ id.how }}</span>
+                <span style="font-size:14px">{{ id.checking(fullName(), m.business?.dob) }} <a class="blue" routerLink="/account">{{ id.wrong }}</a></span>
+                @if (idStatus() === 'pending') { <div class="notice">{{ id.pending }} <button type="button" class="linkbtn" (click)="checkId()" data-testid="store-id-again">{{ id.again }}</button></div> }
+                @if (idStatus() === 'failed') { <div class="notice bad">{{ id.failed }}</div> }
+                <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="startId()" data-testid="store-id-start">{{ busy() ? id.opening : id.start(!me()?.config?.stripe) }}</button>
+                <span class="hint" style="margin:0">{{ id.hint }}</span>
+              </div>
+            } @else {
+              @if (m.store?.status === 'suspended') { <div class="notice bad">{{ w.suspended(m.private?.note) }}</div> }
+              @if (m.store?.live) {
+                <div class="notice ok" data-testid="store-live">{{ w.live }}&nbsp;<a class="blue" [routerLink]="['/stores', m.store!.slug]" style="font-weight:700">tyrebiter.com.au/stores/{{ m.store!.slug }}</a>. {{ liveLine() }}</div>
+              }
+              <span class="muted">{{ w.forBusiness(m.business?.company_name || '', abn()) }}@if (licenceLine()) {<span> {{ licenceLine() }}</span>}</span>
+
+              <form class="ystore-form" (submit)="save($event)" novalidate data-testid="store-editor">
+                @let f = form();
+                <div class="ystore-preview" [attr.aria-label]="w.preview">
+                  <div class="ystore-banner" [style.background]="banner()"></div>
+                  <div class="ystore-head" [style.background]="f.colour || '#1D1D1F'" [style.color]="ink()">
+                    @if (f.logo_path) { <img [src]="site.storeImage(f.logo_path)" alt="" width="56" height="56" /> } @else { <span class="ystore-nologo"></span> }
+                    <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span style="opacity:.85">{{ f.tagline || w.previewTagline }}</span></span>
+                  </div>
+                </div>
+                <div class="grid2">
+                  <label class="field"><span>{{ w.name }}</span><input class="input" [value]="f.name" maxlength="60" (input)="set('name', $event)" data-testid="store-name" /></label>
+                  <label class="field"><span>{{ w.slug }}</span><input class="input" [value]="f.slug" maxlength="40" [disabled]="fixed()" (input)="setSlug($event)" data-testid="store-slug" />
+                    <span class="hint">{{ w.slugHint(f.slug, fixed()) }}</span></label>
+                </div>
+                <label class="field"><span>{{ w.tagline }}</span><input class="input" [value]="f.tagline || ''" maxlength="90" [placeholder]="w.taglinePlaceholder" (input)="set('tagline', $event)" data-testid="store-tagline" /></label>
+                <label class="field"><span>{{ w.about }}</span><textarea class="input" rows="5" [value]="f.about || ''" maxlength="2000" (input)="set('about', $event)"></textarea></label>
+                <div class="field"><span>{{ w.colour }}</span>
+                  <div class="pill-row" role="radiogroup" [attr.aria-label]="w.colour">
+                    @for (c of colours; track c[0]) {
+                      <button type="button" role="radio" class="ystore-swatch" [attr.aria-checked]="f.colour === c[0]" [attr.aria-label]="c[1]" [title]="c[1]" [style.background]="c[0]"
+                        [class.on]="f.colour === c[0]" (click)="patch({ colour: c[0] })" [attr.data-testid]="'store-colour-' + c[1].toLowerCase()"></button>
+                    }
+                  </div>
+                </div>
+                <div class="grid2">
+                  <label class="drop"><b>{{ uploading() === 'logo' ? w.uploading : w.logo(!!f.logo_path) }}</b><span class="hint">{{ w.logoHint }}</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="upload('logo', $event)" data-testid="store-logo" /></label>
+                  <label class="drop"><b>{{ uploading() === 'banner' ? w.uploading : w.banner(!!f.banner_path) }}</b><span class="hint">{{ w.bannerHint }}</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="upload('banner', $event)" data-testid="store-banner" /></label>
+                </div>
+                <div class="grid2">
+                  <label class="field"><span>{{ w.phone }}</span><input class="input" inputmode="tel" [value]="f.phone || ''" (input)="set('phone', $event)" data-testid="store-phone" /></label>
+                  <label class="field"><span>{{ w.website }}</span><input class="input" inputmode="url" placeholder="https://" [value]="f.website || ''" (input)="set('website', $event)" data-testid="store-website" /></label>
+                </div>
+                <div class="grid2">
+                  <label class="field"><span>{{ w.suburb }}</span><input class="input" [value]="f.suburb || ''" maxlength="60" (input)="set('suburb', $event)" data-testid="store-suburb" /></label>
+                  <label class="field"><span>{{ w.state }}</span>
+                    <select class="input" [value]="f.state || ''" (change)="set('state', $event)" data-testid="store-state"><option value="">{{ w.choose }}</option>@for (s of states; track s) { <option [value]="s" [selected]="f.state === s">{{ s }}</option> }</select></label>
+                </div>
+                <div class="grid2">
+                  <label class="field"><span>{{ w.licence }}</span><input class="input" [value]="f.dealer_licence || ''" maxlength="40" (input)="set('dealer_licence', $event)" /></label>
+                  <label class="field"><span>{{ w.licenceState }}</span>
+                    <select class="input" [value]="f.dealer_licence_state || ''" (change)="set('dealer_licence_state', $event)"><option value="">{{ w.choose }}</option>@for (s of states; track s) { <option [value]="s" [selected]="f.dealer_licence_state === s">{{ s }}</option> }</select>
+                    <span class="hint">{{ w.licenceHint }}</span></label>
+                </div>
+                <button class="btn btn-blue" [disabled]="busy()" data-testid="store-save">{{ busy() ? w.saving : w.save }}</button>
+              </form>
+
+              @if (m.store && m.store.status !== 'suspended') {
+                <div class="ystore-pay">
+                  @if (!m.store.live || cancelled()) {
+                    <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(m.price) : w.start(m.price, m.setup_due ? m.setup : 0) }}</button>
+                  }
+                  @if (m.store.live && !cancelled()) {
+                    @if (stopping()) {
+                      <span class="pill-row"><button type="button" class="btn btn-soft" [disabled]="busy()" (click)="cancel()" data-testid="store-cancel-yes">{{ w.stopYes }}</button><button type="button" class="linkbtn" (click)="stopping.set(false)">{{ w.stopNo }}</button></span>
+                    } @else {
+                      <button type="button" class="linkbtn" style="align-self:flex-start" (click)="stopping.set(true)" data-testid="store-cancel">{{ w.stop }}</button>
+                    }
+                  }
+                </div>
+              }
+              @if (m.payments.length) {
+                <div class="soft" style="gap:8px" data-testid="store-payments">
+                  <b>{{ w.payments }}</b>
+                  <div class="rows">
+                    @for (x of m.payments; track x.id) {
+                      <div><span class="muted">{{ day(x.paid_at) }}@if (x.period_end) {<span>{{ w.paymentTo(day(x.period_end)) }}</span>}</span><b>{{ cents(x.amount) }}</b><a class="blue" [href]="'/api/stores/invoice/' + x.id" target="_blank" rel="noreferrer">{{ w.invoice }}</a></div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          } @else {
+            <p class="muted" data-testid="store-loading">Loading…</p>
+          }
+        </div>
+      </div>
+    </div>
+  `,
+  styles: `
+    .ystore{display:flex;flex-direction:column;gap:24px;min-width:0;max-width:860px}
+    .ystore-perks{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+    .ystore-id{gap:12px}
+    .ystore-form{display:flex;flex-direction:column;gap:16px}
+    .ystore-preview{border-radius:24px;overflow:hidden;border:1px solid var(--line)}
+    .ystore-banner{height:120px}
+    .ystore-head{display:flex;gap:14px;align-items:center;padding:16px}
+    .ystore-head img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:#FFFFFF}
+    .ystore-nologo{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.2);flex:none}
+    .ystore-swatch{width:36px;height:36px;border-radius:18px;border:2px solid var(--line);padding:0}
+    .ystore-swatch.on{border:3px solid var(--blue)}
+    .ystore-pay{display:flex;flex-direction:column;gap:10px}
+  `,
+})
+export class YourStorePage {
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly session = inject(Session);
+  readonly site = inject(Site);
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly w = STORE_WORDS;
+  readonly id = ID_CHECK;
+  readonly perks = STORE_PERKS;
+  readonly colours = STORE_COLOURS;
+  readonly states = STORE_STATES;
+  readonly cents = (n: number) => money(n, true);
+  readonly day = (iso: string) => dateLong(iso);
+
+  readonly me = signal<Me | null>(null);
+  readonly m = signal<Mine | null>(null);
+  readonly form = signal<StoreForm>(BLANK);
+  readonly busy = signal(false);
+  readonly paying = signal(false);
+  readonly uploading = signal<'logo' | 'banner' | null>(null);
+  readonly stopping = signal(false);
+  readonly msg = signal<{ ok: boolean; text: string } | null>(null);
+  /** what the ID check said just now (the account says the rest) */
+  private readonly idNow = signal<string | null>(null);
+
+  readonly business = computed(() => !!this.m()?.business?.company_name && !!this.m()?.business?.abn);
+  readonly idStatus = computed(() => this.idNow() ?? this.m()?.business?.id_status ?? 'none');
+  readonly idChecked = computed(() => this.idStatus() === 'verified');
+  readonly fullName = computed(() => [this.m()?.business?.first_name, this.m()?.business?.last_name].filter(Boolean).join(' '));
+  readonly abn = computed(() => formatAbn(this.m()?.business?.abn));
+  readonly payLine = computed(() => STORE_PAY_LINE(this.m()?.price ?? 0, this.m()?.setup ?? 0));
+  readonly cancelled = computed(() => !!this.m()?.private?.cancel_at);
+  /** the web address stays once the store has been paid for */
+  readonly fixed = computed(() => !!this.m()?.store?.paid_until);
+  readonly liveLine = computed(() => {
+    const m = this.m();
+    if (!m?.store?.paid_until) return '';
+    return m.private?.cancel_at ? this.w.stopping(dateLong(m.private.cancel_at)) : this.w.paidTo(dateLong(new Date(new Date(m.store.paid_until).getTime() - 3 * 86_400_000).toISOString()));
+  });
+  readonly licenceLine = computed(() => {
+    const p = this.m()?.private;
+    return p?.dealer_licence ? (p.licence_checked_at ? this.w.licenceShown : this.w.licenceChecking) : '';
+  });
+  readonly ink = computed(() => textOn(this.form().colour));
+  readonly banner = computed(() => { const f = this.form(); return f.banner_path ? `center/cover url("${this.site.storeImage(f.banner_path)}")` : f.colour || '#1D1D1F'; });
+
+  constructor() {
+    privatePage('Your store');
+    afterNextRender(() => void this.start());
+  }
+
+  private async start() {
+    const me = await this.session.member(this.router.url);
+    if (!me) return;
+    this.me.set(me);
+    // back from Stripe's page (a store's first month), or from the ID check
+    const sid = this.query.get('session');
+    const identity = this.query.get('identity') === 'return';
+    if (sid && /^cs_[A-Za-z0-9_]+$/.test(sid)) await firstValueFrom(this.api.post('/api/stores/subscribe', { sessionId: sid })).catch(() => null);
+    if (identity) await this.refreshId();
+    if (sid || identity) await this.router.navigateByUrl('/account/store', { replaceUrl: true });
+    await this.reload(true);
+  }
+
+  private async reload(fill = false) {
+    const m = await firstValueFrom(this.api.get<Mine>('/api/account/store'));
+    this.m.set(m);
+    if (fill || !this.form().slug) {
+      const s = m.store;
+      this.form.set(s ? { ...Object.fromEntries(FIELDS.map((k) => [k, (s as unknown as Record<string, unknown>)[k] ?? ''])) as unknown as StoreForm,
+        colour: s.colour || BLANK.colour, dealer_licence: m.private?.dealer_licence || '', dealer_licence_state: m.private?.dealer_licence_state || '' } : { ...BLANK });
+    }
+  }
+
+  patch(p: Partial<StoreForm>) {
+    this.form.update((f) => ({ ...f, ...p }));
+  }
+
+  set(k: keyof StoreForm, e: Event) {
+    this.patch({ [k]: (e.target as HTMLInputElement).value });
+  }
+
+  setSlug(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const v = input.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (input.value !== v) input.value = v;
+    this.patch({ slug: v });
+  }
+
+  async upload(kind: 'logo' | 'banner', e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploading.set(kind);
+    this.msg.set(null);
+    const body = new FormData();
+    body.set('kind', kind);
+    body.set('file', file);
+    try {
+      const d = await firstValueFrom(this.api.post<{ path: string }>('/api/stores/image', body));
+      this.patch(kind === 'logo' ? { logo_path: d.path } : { banner_path: d.path });
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x, this.w.imageFailed) });
+    } finally {
+      this.uploading.set(null);
+    }
+  }
+
+  async save(e: Event) {
+    e.preventDefault();
+    const f = this.form();
+    const problem = storeProblem(f);
+    if (problem) { this.msg.set({ ok: false, text: problem }); return; }
+    this.busy.set(true);
+    this.msg.set(null);
+    try {
+      await firstValueFrom(this.api.post('/api/stores', Object.fromEntries(FIELDS.map((k) => [k, f[k] ?? '']))));
+      const wasLive = !!this.m()?.store?.paid_until;
+      await this.reload();
+      this.msg.set({ ok: true, text: this.w.saved(wasLive) });
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x, this.w.saveFailed) });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async subscribe() {
+    this.busy.set(true);
+    this.paying.set(true);
+    this.msg.set(null);
+    try {
+      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean }>('/api/stores/subscribe', {}));
+      if (d.url) { location.href = d.url; return; }
+      await this.reload();
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x, this.w.failed) });
+    }
+    this.busy.set(false);
+    this.paying.set(false);
+  }
+
+  async cancel() {
+    this.busy.set(true);
+    this.msg.set(null);
+    try {
+      await firstValueFrom(this.api.post('/api/stores/cancel', {}));
+      this.stopping.set(false);
+      await this.reload();
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x, this.w.failed) });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async refreshId() {
+    const d = await firstValueFrom(this.api.post<{ status: string | null }>('/api/identity/refresh', {})).catch(() => null);
+    if (d?.status) this.idNow.set(d.status);
+  }
+
+  async checkId() {
+    await this.refreshId();
+    await this.reload();
+  }
+
+  async startId() {
+    this.busy.set(true);
+    this.msg.set(null);
+    try {
+      const d = await firstValueFrom(this.api.post<{ url?: string; test?: boolean }>('/api/identity/start', { returnTo: '/account/store?identity=return' }));
+      if (d.url) { location.href = d.url; return; }
+      this.idNow.set(null);
+      await this.reload();
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x) });
+    }
+    this.busy.set(false);
+  }
+}

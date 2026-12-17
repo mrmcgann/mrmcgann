@@ -28,7 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const allIn = price ? priceBreakdown(price, lotFees(fees, l)).total : null;
   const img = l.cover_path ? photoUrl(l.cover_path) : undefined;
   const title = lotSeoTitle(l);
-  const desc = lotSeoDescription(l, allIn);
+  // the marketplace: the price the buyer pays the seller, for sale (not "for auction"), and no check we don't make
+  const desc = lotSeoDescription(l, allIn, isMarketLot(l));
   const url = `${env.siteUrl}/lot/${l.id}`;
   return {
     title, description: desc,
@@ -51,7 +52,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   const l = bundle.lot;
   const ld = [
     lotJsonLd(l, { url: `${env.siteUrl}/lot/${l.id}`, images: bundle.photos.map((p) => absolute(photoUrl(p.path))), siteUrl: env.siteUrl,
-      buyNowAllIn: l.buy_now_price ? priceBreakdown(Number(l.buy_now_price), lotFees(fees, l)).total : null }),
+      buyNowAllIn: l.buy_now_price ? priceBreakdown(Number(l.buy_now_price), lotFees(fees, l)).total : null, market: isMarketLot(l) }),
     breadcrumbJsonLd([...lotCrumbs(l), [l.title, `/lot/${l.id}`]], env.siteUrl),
   ];
   return (

@@ -9,7 +9,11 @@ using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
 
-/// <summary>The contact form, reporting a listing, and what similar ones sold for (src/app/api/contact, reports, estimate).</summary>
+/// <summary>
+/// The contact form, reporting a listing, what similar ones sold for (src/app/api/contact, reports, estimate), and the
+/// legal documents as the website shows them (the new website and the apps read them here: the apps never hold legal
+/// wording).
+/// </summary>
 public static class SiteEndpoints
 {
     private static readonly Regex EmailShape = JsRegex.Create(@"^\S+@\S+\.\S+$");
@@ -19,6 +23,26 @@ public static class SiteEndpoints
         app.MapPost("/api/contact", Contact).RequireRateLimiting("member");
         app.MapPost("/api/reports", Report).RequireRateLimiting("member");
         app.MapGet("/api/estimate", Estimate);
+        app.MapGet("/api/legal/{doc}", LegalDoc);
+    }
+
+    /// <summary>
+    /// GET /api/legal/{doc} (terms, seller-terms, website-terms, privacy, help): the document filled with the live
+    /// settings and the business's details, the way the website fills it (Legal.Doc; legalDoc() in
+    /// src/content/marketplace.ts). The same for everyone: kept here and at the edge for five minutes.
+    /// </summary>
+    internal static async Task<IResult> LegalDoc(string doc, HttpContext ctx, Settings settings, PublicCache cache, IOptions<SiteOptions> site)
+    {
+        if (!Legal.Names.Contains(doc))
+        {
+            ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=300";
+            return Results.Json(new { error = "Not found" }, statusCode: 404);
+        }
+        var s = site.Value;
+        var json = await cache.GetAsync($"legal:{doc}", TimeSpan.FromSeconds(60), async () =>
+            Legal.Doc(doc, AppConfig.Overlay(await settings.AllAsync()), new Legal.Site(s.LegalName, s.Abn, s.Phone, s.SupportEmail, s.SiteUrl))!.ToJsonString());
+        Edge.Public(ctx, 300, 3600);
+        return Edge.Json(json);
     }
 
     private static string Cut(string s, int n) => s.Length > n ? s[..n] : s;

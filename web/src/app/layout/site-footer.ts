@@ -38,8 +38,8 @@ export class SiteFooter {
   readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly cols: Col[] = [
     { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Stores', '/stores'], ['Watchlist', '/watchlist']] },
-    { title: 'Sell', links: [['List an item', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard']] },
+    { title: 'Sell', links: [['List an item', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard']] },
     { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Join free', '/join']] },
-    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy']] },
+    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms']] },
   ];
 }

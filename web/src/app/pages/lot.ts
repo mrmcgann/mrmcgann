@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
+import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { km } from '@/lib/format';
@@ -10,11 +10,14 @@ import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
 import { closeLabel } from '@/lib/listingPlans';
 import { deliveryLines, isPartsCategory, paymentLines } from '@/lib/listItem';
 import { sinceLine, summaryLine } from '@/lib/feedback';
-import { MARKET_SAFE_LINE } from '@/lib/marketplace';
+import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
+import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
+import { lotFees, priceBreakdown } from '@/lib/fees';
 import { QUESTION } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
+import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
@@ -194,8 +197,8 @@ export class LotPage {
   private readonly api = inject(Api);
   readonly site = inject(Site);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
-  private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly setMeta = pageMeta();
   readonly missing = signal(false);
 
   readonly session = inject(Session);
@@ -220,9 +223,21 @@ export class LotPage {
     }),
     tap((b) => {
       if (!b) return;
-      this.title.setTitle(`${b.lot.title} · Tyrebiter`);
-      this.meta.updateTag({ name: 'description', content: (b.lot.take || b.lot.title).slice(0, 160) });
-      this.meta.updateTag({ property: 'og:title', content: b.lot.title });
+      // what search engines and link previews show: the first website's words and structured data, the marketplace's way
+      const l = b.lot;
+      const market = isMarketLot(l);
+      const price = Math.max(l.current_bid || 0, l.start_price || 0);
+      const total = (n: number) => priceBreakdown(n, lotFees(b.fees, l)).total;
+      const origin = this.site.config.publicOrigin;
+      this.setMeta({
+        title: lotSeoTitle(l), description: lotSeoDescription(l, price ? total(price) : null, market), path: `/lot/${l.id}`,
+        // cancelled listings drop out of search; sold ones stay as a record of the result
+        noindex: !['live', 'referred', 'offers', 'sold', 'passed', 'scheduled'].includes(l.status),
+        data: [
+          lotJsonLd(l, { url: `${origin}/lot/${l.id}`, images: b.photos.map((p) => p.url), siteUrl: origin, buyNowAllIn: l.buy_now_price ? total(Number(l.buy_now_price)) : null, market }),
+          breadcrumbJsonLd([...lotCrumbs(l), [l.title, `/lot/${l.id}`]], origin),
+        ],
+      });
       if (b.photos[0]) this.meta.updateTag({ property: 'og:image', content: b.photos[0].url });
     }),
   ), { initialValue: null });
@@ -246,7 +261,7 @@ export class LotPage {
   private notFound() {
     this.missing.set(true);
     if (this.response) this.response.status = 404;
-    this.title.setTitle('Listing not found · Tyrebiter');
+    this.setMeta({ title: 'Listing not found', noindex: true });
   }
 
   constructor() {

@@ -17,7 +17,7 @@ const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)
 export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-");
 
 type SeoLot = Pick<Lot, "id" | "title" | "status" | "year" | "make" | "model" | "variant" | "odometer" | "hours" | "transmission" | "fuel" | "suburb" | "state" | "current_bid" | "start_price" | "ends_at" | "sold_price" | "category" | "bid_count"> &
-  Partial<Pick<Lot, "body" | "colour" | "drive" | "engine" | "seats" | "registration" | "runs" | "take" | "subtitle" | "verified" | "ppsr_checked_at" | "buy_now_price">>;
+  Partial<Pick<Lot, "body" | "colour" | "drive" | "engine" | "seats" | "registration" | "runs" | "take" | "subtitle" | "verified" | "ppsr_checked_at" | "buy_now_price" | "condition">>;
 
 /** What we can truthfully say this listing was checked for (only what's recorded on it). */
 export function checkedClaim(l: Pick<SeoLot, "verified" | "ppsr_checked_at">): string {
@@ -38,21 +38,28 @@ export function lotSeoTitle(l: SeoLot): string {
 }
 
 /** Meta description: price (always with its all-in amount) and end date first, so they're never cut off; then what
- *  it is, where, and what we checked. Pieces are added only while they fit in 160 characters. */
-export function lotSeoDescription(l: SeoLot, allIn: number | null): string {
+ *  it is, where, and what we checked. Pieces are added only while they fit in 160 characters. In the marketplace
+ *  (`market`): the price is what the buyer pays the seller (no all-in amount, a Buy Now beside it), it's for sale, not
+ *  "for auction", and nothing claims a check we don't make. */
+export function lotSeoDescription(l: SeoLot, allIn: number | null, market = false): string {
   const name = [l.year, l.make, l.model, l.variant].filter(Boolean).join(" ") || l.title;
   const facts = [l.odometer != null ? km(l.odometer) : null, l.transmission?.toLowerCase(), l.fuel?.toLowerCase()].filter(Boolean).join(", ");
   const where = [l.suburb, l.state].filter(Boolean).join(" ");
   const price = Math.max(l.current_bid || 0, l.start_price || 0);
   const ends = l.status === "live" && l.ends_at ? `, ends ${new Date(l.ends_at).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short" })}` : "";
   let money = "";
-  if (l.status === "sold" && l.sold_price) money = `Sold at auction for ${aud(l.sold_price)}.`;
+  if (market) {
+    const buyNow = l.status === "live" && Number(l.buy_now_price) > 0 ? `, Buy Now ${aud(Number(l.buy_now_price))}` : "";
+    if (l.status === "sold" && l.sold_price) money = `Sold for ${aud(l.sold_price)}.`;
+    else if (l.status === "live" && price) money = `${l.bid_count ? "Current bid" : "Bids from"} ${aud(price)}${buyNow}${ends}.`;
+    else if (l.status === "live") money = ends ? `Online auction${ends}.` : "";
+  } else if (l.status === "sold" && l.sold_price) money = `Sold at auction for ${aud(l.sold_price)}.`;
   else if (l.status === "live" && price && allIn) money = `${l.bid_count ? "Current bid" : "Bids from"} ${aud(price)} (${aud(allIn)} all-in)${ends}.`;
   else if (l.status === "live") money = ends ? `Online auction${ends}.` : "";
   // the name gives way (shortened) before the price ever does
-  const lead = l.status === "sold" ? `${name}.` : `${name} for auction.`;
+  const lead = l.status === "sold" ? `${name}.` : `${name} ${market ? "for sale" : "for auction"}.`;
   let out = money ? `${clip(lead, 160 - money.length - 1)} ${money}` : clip(lead, 160);
-  for (const p of [facts ? `${facts[0].toUpperCase()}${facts.slice(1)}.` : "", where ? `Located in ${where}.` : "", checkedClaim(l)]) {
+  for (const p of [facts ? `${facts[0].toUpperCase()}${facts.slice(1)}.` : "", where ? `Located in ${where}.` : "", market ? "" : checkedClaim(l)]) {
     if (p && `${out} ${p}`.length <= 160) out = `${out} ${p}`;
   }
   return out;
@@ -64,8 +71,9 @@ const schemaType = (cat: string | null | undefined) => (["cars", "utes", "vans",
 
 /** schema.org Vehicle/Car. An Offer only where there's a fixed price someone can actually pay: Buy Now, at its
  *  all-in amount. Auctions (the price changes with every bid) and sold vehicles get no offer, so search engines
- *  never show a price as if it could be bought for that. */
-export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyNowAllIn: number | null; siteUrl: string }) {
+ *  never show a price as if it could be bought for that. In the marketplace (`market`) the member sells, never
+ *  Tyrebiter, so the offer names no seller, and a part listed as new is new. */
+export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyNowAllIn: number | null; siteUrl: string; market?: boolean }) {
   const name = [l.year, l.make, l.model, l.variant].filter(Boolean).join(" ") || l.title;
   const doc: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -84,7 +92,7 @@ export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyN
     ...(l.body ? { bodyType: l.body } : {}),
     ...(l.drive ? { driveWheelConfiguration: l.drive } : {}),
     ...(l.seats ? { seatingCapacity: l.seats } : {}),
-    itemCondition: "https://schema.org/UsedCondition",
+    itemCondition: opts.market && l.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
   };
   if (l.status === "live" && l.buy_now_price && opts.buyNowAllIn) {
     doc.offers = {
@@ -94,8 +102,8 @@ export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyN
       price: Math.round(opts.buyNowAllIn),
       availability: "https://schema.org/InStock",
       ...(l.ends_at ? { priceValidUntil: l.ends_at.slice(0, 10), availabilityEnds: l.ends_at } : {}),
-      itemCondition: "https://schema.org/UsedCondition",
-      seller: { "@type": "Organization", name: SITE_NAME, url: opts.siteUrl },
+      itemCondition: opts.market && l.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+      ...(opts.market ? {} : { seller: { "@type": "Organization", name: SITE_NAME, url: opts.siteUrl } }),
       ...(l.state ? { areaServed: { "@type": "State", name: STATE_NAMES[l.state] || l.state } } : {}),
     };
   }

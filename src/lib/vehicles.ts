@@ -152,8 +152,11 @@ export function sellNoun(cats: CategoryKey[]): string {
 }
 
 /** Where the vehicles we sell are kept, in words: "Queensland", or "Queensland, New South Wales and Western
- *  Australia". Never "Australia-wide" while we sell in some states only. */
+ *  Australia", and "Australia" once it's every state and territory (the marketplace). Never "Australia-wide" while we
+ *  sell in some states only. */
 export function sellPlace(states: string[]): string {
+  // every state and territory (the marketplace): Australia, never all eight named one by one
+  if (Object.keys(STATE_NAMES).every((s) => states.includes(s))) return "Australia";
   const names = (states.length ? states : ["QLD"]).map((s) => STATE_NAMES[s] || s);
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }

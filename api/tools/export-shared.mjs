@@ -12,7 +12,7 @@ import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
-import { MARKET_TERMS_VERSION } from '../../src/content/marketplace.ts';
+import { MARKET_TERMS_VERSION, LEGAL_DOCS } from '../../src/content/marketplace.ts';
 import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
@@ -160,6 +160,9 @@ const out = {
         features: { insurance: INSURANCE_FEATURES, warranty: WARRANTY_FEATURES } },
       correctable: CORRECTABLE },
   },
+  // the legal documents as the website writes them, {{TOKENS}} and [[tags]] and all (LEGAL_DOCS in
+  // src/content/marketplace.ts): the API fills them the website's way (Words/Legal.cs) and serves them at /api/legal/{doc}
+  legal: Object.fromEntries(Object.entries(LEGAL_DOCS).map(([k, d]) => [k, { version: d.version, html: d.html, content: d.content }])),
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

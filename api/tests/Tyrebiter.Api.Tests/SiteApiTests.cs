@@ -462,4 +462,35 @@ public sealed class SiteApiTests(ApiFactory api)
         Assert.Equal(3, (int)JsonNode.Parse((await Estimate($"make={make}&model=Pro&year=abc")).Body)!["count"]!);
         Assert.Equal(3, (int)JsonNode.Parse((await Estimate($"make={make}&model=Pro&year=1850")).Body)!["count"]!);
     }
+
+    [Fact]
+    public async Task TheLegalDocumentsAsTheWebsiteFillsThem()
+    {
+        var client = api.CreateClient();
+        var res = await client.GetAsync(new Uri("/api/legal/terms", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("s-maxage=300", res.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        var terms = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
+        Assert.Equal("terms|Version 17 December 2026|true|16", $"{terms["doc"]}|{terms["version"]}|{terms["html"]}|{terms["sections"]!.AsArray().Count}");
+        Assert.Equal("m-about", (string?)terms["sections"]![0]![0]);
+        var text = terms.ToJsonString();
+        Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
+        Assert.Contains("[Company name Pty Ltd]", text, StringComparison.Ordinal);
+        Assert.Contains("at least $10 (section 3)", JsonNode.Parse(text)!["sections"]![1]![2]![0]!.GetValue<string>(), StringComparison.Ordinal);
+
+        // the website terms are the marketplace's, and Help and the privacy policy are plain text
+        var site = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/website-terms", UriKind.Relative)))!;
+        Assert.Equal("Version 18 December 2026", (string?)site["version"]);
+        Assert.StartsWith("These terms cover using tyrebiter.com.au and the Tyrebiter app.", (string?)site["sections"]![0]![2]![0], StringComparison.Ordinal);
+        Assert.DoesNotContain("We check the facts in each listing", site.ToJsonString(), StringComparison.Ordinal);
+        var help = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/help", UriKind.Relative)))!;
+        Assert.False((bool)help["html"]!);
+        Assert.Null(help["version"]);
+        var selling = help["sections"]!.AsArray().Single((x) => (string?)x![0] == "h-selling")!;
+        Assert.StartsWith("Vehicles, boats and aircraft from $19 including GST", (string?)selling[2]![0]![1], StringComparison.Ordinal);
+        var privacy = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/privacy", UriKind.Relative)))!;
+        Assert.Equal("Who we are", (string?)privacy["sections"]![0]![0]);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(new Uri("/api/legal/seller-terms", UriKind.Relative))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(new Uri("/api/legal/agreement", UriKind.Relative))).StatusCode);
+    }
 }

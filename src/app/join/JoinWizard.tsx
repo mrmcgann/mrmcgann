@@ -1,4 +1,5 @@
 "use client";
+import { ID_CHECK } from "@/lib/stores";
 import { isWeakPassword } from "@/lib/passwords";
 import { AUTH_WORDS, codeDigits, joinForm, joinProblems } from "@/lib/authWords";
 import { useCallback, useEffect, useState } from "react";
@@ -357,16 +358,16 @@ export function JoinWizard() {
   } else if (step === 5) {
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 15, width: "min(500px,100%)" }}>
-        <H t="Verify your ID." sub="Required once, before your first bid. Your name and date of birth must match your document." />
+        {market ? <H t={ID_CHECK.title} sub={ID_CHECK.sub} /> : <H t="Verify your ID." sub="Required once, before your first bid. Your name and date of birth must match your document." />}
         <div className="soft">
-          <span>You&apos;ll take a photo of your <b>driver licence or passport</b>. It takes about a minute. Queensland law has the auctioneer see ID before anyone bids.</span>
+          {market ? <span>{ID_CHECK.how}</span> : <span>You&apos;ll take a photo of your <b>driver licence or passport</b>. It takes about a minute. Queensland law has the auctioneer see ID before anyone bids.</span>}
           <span style={{ fontSize: 14 }}>Checking <b>{p?.first_name} {p?.last_name}</b>, born <b>{p?.dob}</b>. <button className="linkbtn" onClick={() => setStep(2)}>Wrong? Edit</button></span>
         </div>
-        {(idState ?? p?.id_status) === "pending" && <div className="notice">We&apos;re still checking your ID. This usually takes a minute or two. <button className="linkbtn" onClick={checkId}>Check again</button></div>}
-        {(idState === "failed" || p?.id_status === "failed") && <div className="notice bad">We couldn&apos;t verify your ID, or the name and date of birth didn&apos;t match your details. Check your details and try again.</div>}
+        {(idState ?? p?.id_status) === "pending" && <div className="notice">{market ? ID_CHECK.pending : "We're still checking your ID. This usually takes a minute or two."} <button className="linkbtn" onClick={checkId}>{ID_CHECK.again}</button></div>}
+        {(idState === "failed" || p?.id_status === "failed") && <div className="notice bad">{market ? ID_CHECK.failed : "We couldn't verify your ID, or the name and date of birth didn't match your details. Check your details and try again."}</div>}
         {errors.id && <div className="notice bad">{errors.id}</div>}
-        <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} onClick={startId} disabled={busy}>{busy ? "Opening…" : me.config.stripe ? "Verify my ID" : "Verify ID (test mode)"}</button>
-        <span className="hint">ID checks are handled securely by Stripe Identity. Tyrebiter keeps the result, not a copy of your document.</span>
+        <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} onClick={startId} disabled={busy}>{busy ? ID_CHECK.opening : market ? ID_CHECK.start(!me.config.stripe) : me.config.stripe ? "Verify my ID" : "Verify ID (test mode)"}</button>
+        <span className="hint">{ID_CHECK.hint}</span>
         <button className="linkbtn" style={{ alignSelf: "center", color: "var(--muted)" }} onClick={finish}>Verify later</button>
       </div>
     );

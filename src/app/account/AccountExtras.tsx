@@ -45,7 +45,7 @@ export function AccountExtras({ company, abn, email }: { company: string; abn: s
       <h2 className="d3" style={{ fontSize: 36, marginBottom: 0 }}>Account settings.</h2>
       {msg && <div className={`notice ${msg.ok ? "ok" : "bad"}`}>{msg.text}</div>}
       <form className="soft" onSubmit={saveBusiness}>
-        <b>Buying for a business?</b>
+        <b>Buying or selling as a business?</b>
         <div className="row2"><input className="input" name="company" placeholder="Company name" defaultValue={company} style={{ background: "#FFFFFF" }} /><input className="input" name="abn" placeholder="ABN" inputMode="numeric" defaultValue={abn} style={{ background: "#FFFFFF" }} /></div>
         <button className="btn btn-dark" style={{ alignSelf: "flex-start", height: 44 }}>Save business details</button>
       </form>

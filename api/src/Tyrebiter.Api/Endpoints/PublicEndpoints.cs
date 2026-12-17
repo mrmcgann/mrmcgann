@@ -64,7 +64,7 @@ public static class PublicEndpoints
         return Edge.Json(json ?? """{"listings":[],"stores":[]}""");
     }
 
-    private static async Task<string> FeesAsync(Db db, PublicCache cache) =>
+    internal static async Task<string> FeesAsync(Db db, PublicCache cache) =>
         await cache.GetAsync("fees", TimeSpan.FromMinutes(5), () => db.ScalarAsync(Caller.Service, "select platform_fees()::text")) ?? "{}";
 
     /// <summary>The home page: closing soonest, the featured listing, just listed, the paid home page spots, and how many are live in each category.</summary>

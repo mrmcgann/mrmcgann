@@ -532,7 +532,17 @@ export const WEBSITE_TERMS: [string, string, string[]][] = [
 type Settings = Record<string, Record<string, unknown> | undefined>;
 const aud = (n: unknown) => `$${Number(n || 0).toLocaleString("en-AU", { maximumFractionDigits: 2 })}`;
 
-export function legalValues(s: Settings): Record<string, string> {
+/** The business's own details for the copy: given by the caller (the API's configuration, through legalDoc()), or the
+ *  first website's NEXT_PUBLIC_* environment when not. Blank ones fall back to the placeholders the copy shows until
+ *  they're set. */
+export interface LegalSite { legalName?: string | null; abn?: string | null; phone?: string | null; email?: string | null; siteUrl?: string | null }
+function envSite(): LegalSite {
+  const e = (typeof process === "undefined" ? {} : process.env) as Record<string, string | undefined>;
+  return { legalName: e.NEXT_PUBLIC_LEGAL_NAME, abn: e.NEXT_PUBLIC_ABN, phone: e.NEXT_PUBLIC_SUPPORT_PHONE, email: e.NEXT_PUBLIC_SUPPORT_EMAIL, siteUrl: e.NEXT_PUBLIC_SITE_URL };
+}
+
+export function legalValues(s: Settings, given?: LegalSite): Record<string, string> {
+  const site = given || envSite();
   // the defaults are the fees and settings migration 40 sets (src/lib/types.ts DEFAULT_FEES): Truck Dealers Australia's
   const f = { premium_rate: 0.135, premium_rate_high: 0.099, premium_tier: 40000, premium_min: 0, admin_fee: 300, admin_gst: true,
     card_limit: 5000, nrd_low: 500, nrd_high: 1000, nrd_split: 20000, cancel_fee: 250, cancel_above: 1000,
@@ -567,7 +577,7 @@ export function legalValues(s: Settings): Record<string, string> {
     GST_ON: admin > 0 && adminGst ? "both" : "the premium",
     ADMIN_FEE_LINE: admin > 0 ? ` Admin fee: ${aud(admin)} per ${noun}${adminGst ? ", plus GST." : " (includes GST)."}` : " There’s no admin or documentation fee.",
     SELLER_FEE_ALSO: rate === 0 && min === 0 ? "" : ", and our seller fee on it",
-    SELL_STATES: stateNames(s), DOMAIN: siteDomain(),
+    SELL_STATES: stateNames(s), DOMAIN: siteDomain(site.siteUrl),
     NRD_LOW: aud(f.nrd_low), NRD_HIGH: aud(f.nrd_high), NRD_SPLIT: aud(f.nrd_split), CANCEL_FEE: aud(f.cancel_fee), CANCEL_ABOVE: aud(f.cancel_above),
     STORAGE: aud(f.storage_per_day), SELLER_FEE: sellerFee, WITHDRAWAL_FEE: aud(f.withdrawal_fee),
     EXTEND: String(a.extend_minutes), REFERRAL_DAYS: String(a.referral_days), OFFER_DAYS: String(a.offer_days), PAY_DAYS: String(a.payment_days),
@@ -589,8 +599,8 @@ export function legalValues(s: Settings): Record<string, string> {
     REFUND_CARD: hold ? " Anything we took from your card is refunded to your card." : "",
     CARD_COLLECT: hold ? " the brand, last four digits and expiry of the card you save to bid (the card itself is held by Stripe, not by us)," : "",
     PAY_PROVIDERS: hold ? "our bank, Stripe for your card and the holds on it, and our PayID provider when you use a single-use PayID" : "our bank, and our PayID provider when you use a single-use PayID",
-    LEGAL_NAME: process.env.NEXT_PUBLIC_LEGAL_NAME || "[Company name Pty Ltd]", ABN: process.env.NEXT_PUBLIC_ABN || "[ABN]",
-    PHONE: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "[1300 XXX XXX]", EMAIL: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "help@tyrebiter.com.au",
+    LEGAL_NAME: site.legalName || "[Company name Pty Ltd]", ABN: site.abn || "[ABN]",
+    PHONE: site.phone || "[1300 XXX XXX]", EMAIL: site.email || "help@tyrebiter.com.au",
     LICENCES: licenceText(s),
     PRE_INSPECTION_FEE: aud((s.selling as { pre_inspection_fee?: number } | undefined)?.pre_inspection_fee ?? 220),
     MECHANIC_FEE: aud(Math.round(Number((s.selling as { mechanic_fee?: number } | undefined)?.mechanic_fee ?? 495))),
@@ -630,8 +640,8 @@ function stateNames(s: Settings) {
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list[0];
 }
 /** The website's address without the https://, for the copy that tells people where our emails and links come from. */
-function siteDomain() {
-  try { return new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://tyrebiter.com.au").host.replace(/^www\./, ""); } catch { return "tyrebiter.com.au"; }
+function siteDomain(siteUrl: string | null | undefined) {
+  try { return new URL(siteUrl || "https://tyrebiter.com.au").host.replace(/^www\./, ""); } catch { return "tyrebiter.com.au"; }
 }
 
 function licenceText(s: Settings) {
@@ -661,8 +671,8 @@ function forSettings(doc: unknown, ctx: string[]): unknown {
 }
 
 /** `text: true` for copy shown as plain text (Help, Privacy): values go in as they are, and React escapes them. */
-export function fillLegal<T>(content: T, settings: Settings, opts: { text?: boolean } = {}): T {
-  const v = legalValues(settings);
+export function fillLegal<T>(content: T, settings: Settings, opts: { text?: boolean; site?: LegalSite } = {}): T {
+  const v = legalValues(settings, opts.site);
   const ctx = [payModeOf(settings), auctionFormat(settings.auction as Parameters<typeof auctionFormat>[0]),
     unregisteredOnly(settings.selling as { unregistered_only?: unknown } | undefined) ? "unreg" : "rego"];
   const picked = Array.isArray(content) ? forSettings(content, ctx)

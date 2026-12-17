@@ -21,12 +21,12 @@ export const SELL_PAGE = {
   extrasLine: (list: string) => `Extras one by one: ${list}.`,
   parts: "Car parts and stereos",
   partsFree: "Free to list.",
-  partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells, at most ${money(cap)}, taken from your balance.`,
+  partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells, at most ${moneyAuto(cap)}, taken from your balance.`,
   partsPromote: (standard: string, premium: string, extrasFrom: string) => `Promote it if you like: ${standard}, ${premium}; extras from ${extrasFrom}.`,
   balance: "Your balance",
   balanceLine: (min: number, rate: number, feeMin: number) =>
-    `Top up ${money(min)} or more to get authenticated and pay fees. A top-up fee of ${Math.round(rate * 1000) / 10}% (at least ${money(feeMin)}) is added, the same however you pay.`,
-  balanceBack: (fee: number) => `Take what's left back to your bank any time, less ${money(fee)}.`,
+    `Top up ${moneyAuto(min)} or more to get authenticated and pay fees. A top-up fee of ${Math.round(rate * 1000) / 10}% (at least ${moneyAuto(feeMin)}) is added, the same however you pay.`,
+  balanceBack: (fee: number) => `Take what's left back to your bank any time, less ${moneyAuto(fee)}.`,
   store: "A store, for businesses",
   storeLine: (monthEx: string, month: string, setupEx: string, setup: string) =>
     `${monthEx} + GST a month (${month}), and ${setupEx} + GST (${setup}) once to set it up. Your own page with your branding, every listing in one place, and your name on each listing.`,

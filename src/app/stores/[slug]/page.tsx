@@ -6,6 +6,7 @@ import { supabasePublic } from "@/lib/supabase/anon";
 import { LotCard } from "@/components/LotCard";
 import { storeImageUrl } from "@/lib/photos";
 import { textOn } from "@/lib/stores";
+import { STORE_PAGE } from "@/lib/pageWords";
 import { sinceLine, summaryLine } from "@/lib/feedback";
 import { formatAbn } from "@/lib/abn";
 import type { Lot } from "@/lib/types";
@@ -43,22 +44,22 @@ export default async function Store({ params }: { params: Promise<{ slug: string
         </div>
         <div className="grid2">
           <div className="soft" style={{ gap: 8 }}>
-            <b>About</b>
-            <p style={{ margin: 0, whiteSpace: "pre-line" }}>{s.about || `${s.name} sells on Tyrebiter.`}</p>
+            <b>{STORE_PAGE.about}</b>
+            <p style={{ margin: 0, whiteSpace: "pre-line" }}>{s.about || STORE_PAGE.aboutDefault(s.name)}</p>
           </div>
           <div className="soft" style={{ gap: 8 }} data-testid="store-contact">
-            <b>Contact</b>
-            {s.phone && <span>Phone <b style={{ userSelect: "all" }}>{s.phone}</b></span>}
+            <b>{STORE_PAGE.contact}</b>
+            {s.phone && <span>{STORE_PAGE.phone} <b style={{ userSelect: "all" }}>{s.phone}</b></span>}
             {s.website && <a className="blue" href={s.website} target="_blank" rel="noopener noreferrer nofollow">{s.website.replace(/^https:\/\//, "")}</a>}
-            <span>{summaryLine(p.summary)}{p.member ? <> · <Link className="blue" href={`/members/${encodeURIComponent(p.member)}`}>Read their feedback</Link></> : null}</span>
-            <span className="muted">{[p.id_verified ? "ID verified" : null, sinceLine(p.since)].filter(Boolean).join(" · ")}</span>
-            <span className="hint" style={{ margin: 0 }}>This page is the business&apos;s own. Buy as you would anywhere on Tyrebiter: bid or Buy Now on the listing, then pay the business directly.</span>
+            <span>{summaryLine(p.summary)}{p.member ? <> · <Link className="blue" href={`/members/${encodeURIComponent(p.member)}`}>{STORE_PAGE.feedback}</Link></> : null}</span>
+            <span className="muted">{[p.id_verified ? STORE_PAGE.idVerified : null, sinceLine(p.since)].filter(Boolean).join(" · ")}</span>
+            <span className="hint" style={{ margin: 0 }}>{STORE_PAGE.own}</span>
           </div>
         </div>
-        <h2 className="d3">Selling now{(lots || []).length ? ` (${(lots || []).length})` : ""}.</h2>
+        <h2 className="d3">{STORE_PAGE.selling((lots || []).length)}</h2>
         <div className="grid">
           {((lots || []) as Lot[]).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}
-          {!(lots || []).length && <div className="empty"><b>Nothing live right now.</b><span className="muted">Check back soon.</span></div>}
+          {!(lots || []).length && <div className="empty"><b>{STORE_PAGE.nothing}</b><span className="muted">{STORE_PAGE.later}</span></div>}
         </div>
       </div>
     </div>

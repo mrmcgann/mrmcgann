@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getSettingsCached } from "@/lib/cache";
 import { AccountNav } from "@/app/account/AccountNav";
-import { STORE_PAY_LINE, STORE_PERKS, storePrice, storeSetup, type StoreForm } from "@/lib/stores";
+import { ID_CHECK, STORE_PAY_LINE, STORE_PERKS, STORE_WORDS as W, storePrice, storeSetup, type StoreForm } from "@/lib/stores";
 import { formatAbn } from "@/lib/abn";
 import { dateLong, money } from "@/lib/format";
 import { StoreEditor } from "./StoreEditor";
@@ -34,22 +34,22 @@ export default async function YourStore({ searchParams }: { searchParams: Promis
     <div className="wrap"><div className="acctgrid">
       <AccountNav current="store" profile={profile} />
       <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0, maxWidth: 860 }}>
-        <h1 className="d2">Your store.</h1>
-        <p className="lede" style={{ margin: 0 }}>A branded page for your business on Tyrebiter, with every listing you have live in one place.</p>
+        <h1 className="d2">{W.title}</h1>
+        <p className="lede" style={{ margin: 0 }}>{W.lede}</p>
         <ul style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>{STORE_PERKS.map((x) => <li key={x}>{x}</li>)}</ul>
         <p className="muted" style={{ margin: 0 }}>{STORE_PAY_LINE(price, setup)}</p>
         {!business ? (
-          <div className="notice" data-testid="store-needs-business">A store is for a business. {profile.id_status !== "verified" ? <>First <Link className="blue" href="/join?step=5&next=/account/store">verify your ID</Link>, then add</> : "Add"} your business name and ABN under Account settings on <Link className="blue" href="/account">your account page</Link>, then come back here.</div>
+          <div className="notice" data-testid="store-needs-business">{!p.company_name || !p.abn ? <>{W.needsBusiness} <Link className="blue" href="/account">{W.businessLink}</Link></> : <>{ID_CHECK.sub} <Link className="blue" href="/join?step=5&next=/account/store">{ID_CHECK.start(false)}</Link></>}</div>
         ) : <>
-          {st?.status === "suspended" && <div className="notice bad">Your store is suspended{pv?.note ? `: ${pv.note}` : "."} Call us to sort it out.</div>}
-          {live && <div className="notice ok" data-testid="store-live">Live at <Link className="blue" href={`/stores/${st!.slug}`}>tyrebiter.com.au/stores/{st!.slug}</Link>{pv?.cancel_at ? `. You've stopped paying, so it comes down after ${dateLong(pv.cancel_at)}.` : `, paid to ${dateLong(new Date(new Date(st!.paid_until).getTime() - 3 * 86400000).toISOString())}.`}</div>}
-          <span className="muted">For {p.company_name}, ABN {formatAbn(p.abn)}.{pv?.dealer_licence ? (pv.licence_checked_at ? " Your dealer licence is checked and shown." : " We'll check your dealer licence on the state's register, then show it.") : ""}</span>
+          {st?.status === "suspended" && <div className="notice bad">{W.suspended(pv?.note)}</div>}
+          {live && <div className="notice ok" data-testid="store-live">{W.live} <Link className="blue" href={`/stores/${st!.slug}`}>tyrebiter.com.au/stores/{st!.slug}</Link>. {pv?.cancel_at ? W.stopping(dateLong(pv.cancel_at)) : W.paidTo(dateLong(new Date(new Date(st!.paid_until).getTime() - 3 * 86400000).toISOString()))}</div>}
+          <span className="muted">{W.forBusiness(p.company_name || "", formatAbn(p.abn))}{pv?.dealer_licence ? ` ${pv.licence_checked_at ? W.licenceShown : W.licenceChecking}` : ""}</span>
           <StoreEditor initial={initial} live={!!st?.paid_until} session={session} />
-          {st && st.status !== "suspended" && <StorePay live={live} cancelled={!!pv?.cancel_at} price={price} />}
+          {st && st.status !== "suspended" && <StorePay live={live} cancelled={!!pv?.cancel_at} price={price} setup={(pays || []).length ? 0 : setup} />}
           {(pays || []).length > 0 && (
             <div className="soft" style={{ gap: 8 }}>
-              <b>Payments</b>
-              <div className="rows">{(pays || []).map((x) => <div key={x.id}><span className="muted">{dateLong(x.paid_at)}{x.period_end ? ` · to ${dateLong(x.period_end)}` : ""}</span><b>{money(x.amount, true)}</b><a className="blue" href={`/api/stores/invoice/${x.id}`} target="_blank" rel="noreferrer">Tax invoice ›</a></div>)}</div>
+              <b>{W.payments}</b>
+              <div className="rows">{(pays || []).map((x) => <div key={x.id}><span className="muted">{dateLong(x.paid_at)}{x.period_end ? W.paymentTo(dateLong(x.period_end)) : ""}</span><b>{money(x.amount, true)}</b><a className="blue" href={`/api/stores/invoice/${x.id}`} target="_blank" rel="noreferrer">{W.invoice}</a></div>)}</div>
             </div>
           )}
         </>}

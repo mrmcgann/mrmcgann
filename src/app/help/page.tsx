@@ -3,28 +3,37 @@ import type { Metadata } from "next";
 import { HELP as RAW, fillLegal } from "@/content/legal";
 import { getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
-import { MARKET_HELP, marketLegal } from "@/content/marketplace";
+import { legalDoc } from "@/content/marketplace";
+import { HELP_PAGE, HELP_TILES } from "@/lib/pageWords";
 import { GRADES } from "@/lib/grades";
 import { env } from "@/lib/env";
 import { HelpSearch } from "./HelpSearch";
 
-export const metadata: Metadata = { title: "Help centre", description: "How bidding, paying, transferring ownership and collecting work at Tyrebiter, with answers to common questions from buyers and sellers.", alternates: { canonical: "/help" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>));
+  return isMarketplace(settings.selling as SellingSettings)
+    ? { title: HELP_PAGE.title, description: HELP_PAGE.description, alternates: { canonical: "/help" } }
+    : { title: "Help centre", description: "How bidding, paying, transferring ownership and collecting work at Tyrebiter, with answers to common questions from buyers and sellers.", alternates: { canonical: "/help" } };
+}
 
 export default async function Help() {
   const settings = await getSettingsCached();
-  const HELP = isMarketplace(settings.selling as SellingSettings) ? marketLegal(MARKET_HELP, settings, { text: true }) : fillLegal(RAW, settings, { text: true });
+  // the marketplace's Help, as the API serves it
+  const market = isMarketplace(settings.selling as SellingSettings);
+  const HELP = market ? legalDoc("help", settings).sections : fillLegal(RAW, settings, { text: true });
   return (
     <div className="wrap">
       <div className="center hero" style={{ paddingBottom: 0 }}>
-        <span className="eyebrow" style={{ color: "var(--blue)" }}>Help centre</span>
-        <h1 className="d2">How can we help?</h1>
-        <p className="lede">Everything about buying and selling on Tyrebiter, in plain English.</p>
-        <HelpSearch items={HELP.flatMap(([id, title, qs]) => qs.map(([q, a]) => ({ section: title, id, q, a })))} />
+        <span className="eyebrow" style={{ color: "var(--blue)" }}>{HELP_PAGE.eyebrow}</span>
+        <h1 className="d2">{HELP_PAGE.heading}</h1>
+        <p className="lede">{HELP_PAGE.lede}</p>
+        <HelpSearch market={market} items={HELP.flatMap(([id, title, qs]) => qs.map(([q, a]) => ({ section: title, id, q, a })))} />
       </div>
       <div className="four" style={{ marginTop: 40 }}>
         {HELP.map(([id, title, qs], i) => (
-          <a key={id} className={`tile bg-${["sun", "sky", "lime", "berry", "mint", "lilac", "coral"][i % 7]}`} href={`#${id}`} style={{ padding: 24 }}>
-            <h3>{title}</h3><span style={{ fontWeight: 600 }}>{qs.length} answers ›</span>
+          // the tile's colour set on it: .tile's own white comes after the bg- colours in the style sheet
+          <a key={id} className="tile" href={`#${id}`} style={{ padding: 24, background: `var(--${HELP_TILES[i % HELP_TILES.length]})` }}>
+            <h3>{title}</h3><span style={{ fontWeight: 600 }}>{HELP_PAGE.answers(qs.length)}</span>
           </a>
         ))}
       </div>
@@ -48,8 +57,8 @@ export default async function Help() {
       ))}
       <section>
         <div className="panel" style={{ display: "flex", justifyContent: "space-between", gap: 32, flexWrap: "wrap", alignItems: "center" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}><h2 className="d3">Still need help?</h2><p className="muted" style={{ fontSize: 18 }}>Call {env.phone}, Monday to Friday, 8:30 am to 5 pm AEST, or email {env.supportEmail}.</p></div>
-          <Link className="btn btn-dark" href="/terms">Read the terms of sale</Link>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}><h2 className="d3">{HELP_PAGE.stillTitle}</h2><p className="muted" style={{ fontSize: 18 }}>{HELP_PAGE.still(env.phone, env.supportEmail)}</p></div>
+          <Link className="btn btn-dark" href="/terms">{market ? HELP_PAGE.terms : "Read the terms of sale"}</Link>
         </div>
       </section>
     </div>

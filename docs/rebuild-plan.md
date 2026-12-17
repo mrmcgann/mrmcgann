@@ -391,9 +391,37 @@ page" when the balance pays too, and a draft the seller deleted came back under 
 the marketplace does (and a deleted draft is gone). The new website's first download had grown past its budget: a page
 sharing one small rule with the header pulled all of that page's rules into it; every page now loads on first use.
 
+- **Part 4, the public pages** (18 December 2026): the legal documents (the marketplace terms, the seller terms, the
+  website terms and the privacy policy) and the help centre (every answer by section, and a search as you type), served
+  by the API filled with the live fees and the business's details exactly as the first website fills them (the apps will
+  read them there too, and never hold legal wording); the category pages for search engines (what's for sale and what
+  sold lately, by make and by state, kept out of search engines while there's nothing on them); the stores and a store's
+  page; and Your store for a business (its business details and the ID check, the page set up with a logo, banner,
+  colours and a preview, paid by the month with the setup on the first payment, stopped at the end of a month, its
+  payments and tax invoices). Every public page tells search engines its address and, where it helps, its structured
+  data; a listing does too now, in the marketplace's words. The sell page shows Help's selling questions. The API gained
+  `/api/legal/{doc}` (the copy filled by `Words/Legal.cs`, held to the website's `legalDoc()` by exported cases),
+  `/api/stores`, `/api/stores/{slug}` and `/api/account/store`. The words are both websites' (`src/lib/pageWords.ts`,
+  the store's in `stores.ts`), and the first website uses them too. Tested end to end in Chrome against the real API and
+  database: 75 checks across those paths, and parts 1 to 3 again (40, 65 and 46).
+
+Found on the way: the first website showed the agent model's website terms in the marketplace, saying we check each
+listing against the seller's photos and the records before it goes live (we don't: the marketplace terms say listings
+go live unchecked), that IDs are verified before anyone bids and that alerts come by SMS, and pointing to the "Terms of
+sale" and the "Seller agency agreement"; the marketplace has its own website terms now (18 December 2026, register
+section 27). The privacy policy didn't say a store's owner has their ID checked; it does. A category page in the
+marketplace named all eight states and territories one by one; every state is "Australia". The new sell page rounded a
+store to "$72" and "$360", the cash-out fee to "$4" and the parts promotions to "$1", "$3" and "$0"; every fee shows its
+cents. A listing told search engines its price "all-in", that it was "for auction", and named Tyrebiter as the seller of
+a Buy Now; it says what the marketplace does. The seller terms' page said "list a vehicle", the store's tagline example
+was about trucks, the store's ID check told business owners the auctioneer must see ID before they bid, the help
+centre's tiles had lost their colours to the tile's own white, and a store's suspension note had no full stop. Each is
+fixed, on both websites.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 to 3 done): every other page in Angular (stores, help and the legal pages,
-   admin, and the rest of the public pages).
+2. **Website parity** (phase 2, parts 1 to 4 done): admin, and the rest of the public pages (contact, advertise,
+   deleting an account, finance and insurance, makes and models, compare, the creator link and page, unsubscribing,
+   the security policy).
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

@@ -90,8 +90,8 @@ const H2 = 'font-size:36px;margin-bottom:8px';
             <div style="display:flex;flex-direction:column;gap:20px" data-testid="account-settings">
               <h2 class="d3" style="font-size:36px;margin-bottom:0">Account settings.</h2>
               @if (msg(); as x) { <div class="notice" [class.ok]="x.ok" [class.bad]="!x.ok" role="status" data-testid="settings-msg">{{ x.text }}</div> }
-              <form class="soft" (submit)="saveBusiness($event)" novalidate>
-                <b>Buying for a business?</b>
+              <form class="soft" id="business" (submit)="saveBusiness($event)" novalidate>
+                <b>Buying or selling as a business?</b>
                 <div class="row2">
                   <input class="input" name="company" placeholder="Company name" [value]="p.company_name || ''" style="background:#FFFFFF" aria-label="Company name" />
                   <input class="input" name="abn" placeholder="ABN" inputmode="numeric" [value]="p.abn || ''" style="background:#FFFFFF" aria-label="ABN" />

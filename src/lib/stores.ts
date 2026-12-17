@@ -33,6 +33,76 @@ export const STORE_PERKS: string[] = [
 export const STORE_PAY_LINE = (price: number, setup = 0) =>
   `${aud(exGst(price))} + GST a month (${aud(price)})${setup > 0 ? `, and ${aud(exGst(setup))} + GST (${aud(setup)}) once to set it up` : ""}, by card. Cancel any time: your store stays up until the end of the month you've paid for. Each listing still pays its own listing fee.`;
 
+/** Your store (/account/store), both websites' words. */
+export const STORE_WORDS = {
+  title: "Your store.",
+  lede: "A branded page for your business on Tyrebiter, with every listing you have live in one place.",
+  needsBusiness: "A store is for a business. Add your business name and ABN on your account page, then come back here.",
+  businessLink: "Add your business details",
+  suspended: (note: string | null | undefined) => `Your store is suspended${note && note.trim() ? `: ${note.trim().replace(/[.!?]+$/, "")}.` : "."} Call us to sort it out.`,
+  live: "Live at",
+  stopping: (until: string) => `You've stopped paying, so it comes down after ${until}.`,
+  paidTo: (until: string) => `Paid to ${until}.`,
+  forBusiness: (company: string, abn: string) => `For ${company}, ABN ${abn}.`,
+  licenceShown: "Your dealer licence is checked and shown.",
+  licenceChecking: "We'll check your dealer licence on the state's register, then show it.",
+  preview: "Preview",
+  previewName: "Your business",
+  previewTagline: "A line about what you sell",
+  name: "Store name",
+  slug: "Web address",
+  slugHint: (slug: string, fixed: boolean) => `tyrebiter.com.au/stores/${slug || "your-name"}${fixed ? " (fixed once it's live)" : ""}`,
+  tagline: "Tagline",
+  taglinePlaceholder: "Used cars and utes, serviced and ready to go",
+  about: "About your business",
+  colour: "Colour",
+  logo: (has: boolean) => (has ? "Change the logo" : "Add your logo"),
+  logoHint: "Square, at least 120 × 120, up to 1 MB.",
+  banner: (has: boolean) => (has ? "Change the banner" : "Add a banner"),
+  bannerHint: "Wide (at least 960 across, twice as wide as tall), up to 1 MB.",
+  uploading: "Uploading…",
+  phone: "Phone (shown on your store)",
+  website: "Website",
+  suburb: "Suburb",
+  state: "State",
+  choose: "Choose…",
+  licence: "Motor dealer licence number (if you hold one)",
+  licenceState: "Licensed in",
+  licenceHint: "We show it once we've checked it on your state's register.",
+  save: "Save my store",
+  saving: "Saving…",
+  saved: (live: boolean) => (live ? "Saved. Your store page shows the changes in a minute." : "Saved. Pay for your first month to put it live."),
+  imageFailed: "That image didn't upload.",
+  saveFailed: "That didn't save.",
+  /** paying by the month: the first payment carries the setup */
+  start: (price: number, setup: number) => (setup > 0 ? `Put my store live: ${aud(price + setup)} now, then ${aud(price)} a month` : `Put my store live: ${aud(price)} a month`),
+  keep: (price: number) => `Keep my store: ${aud(price)} a month`,
+  opening: "Opening the payment page…",
+  stop: "Stop paying for my store",
+  stopYes: "Yes, stop at the end of this month",
+  stopNo: "Keep it",
+  failed: "That didn't work. Try again.",
+  payments: "Payments",
+  paymentTo: (until: string) => ` · to ${until}`,
+  invoice: "Tax invoice ›",
+};
+
+/** The check of a store owner's ID (Stripe Identity), both websites' words: a business's store needs a real person behind it. */
+export const ID_CHECK = {
+  title: "Check your ID.",
+  sub: "A store is for a business, so we check the ID of the person who opens it, once. Your name and date of birth must match your document.",
+  how: "You'll take a photo of your driver licence or passport. It takes about a minute.",
+  checking: (name: string, dob: string | null | undefined) => `Checking ${name}${dob ? `, born ${dob}` : ""}.`,
+  wrong: "Wrong? Change your details",
+  pending: "We're still checking your ID. This usually takes a minute or two.",
+  again: "Check again",
+  failed: "We couldn't check your ID, or the name and date of birth didn't match your details. Check your details and try again.",
+  start: (test: boolean) => (test ? "Check my ID (test mode)" : "Check my ID"),
+  opening: "Opening…",
+  done: "Your ID is checked.",
+  hint: "ID checks are handled securely by Stripe Identity. Tyrebiter keeps the result, not a copy of your document.",
+};
+
 /** White or dark text on a brand colour (WCAG relative luminance). */
 export function textOn(hex: string | null | undefined): "#FFFFFF" | "#1D1D1F" {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));

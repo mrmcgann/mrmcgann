@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { catchError, of } from 'rxjs';
-import { money } from '@/lib/format';
+import { moneyAuto as money } from '@/lib/format';
 import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, extraPrice, freeRelistDays, packagePrice } from '@/lib/listingPlans';
 import { storePrice, storeSetup } from '@/lib/stores';
 import { SELL_PAGE, SELL_SAFE, SELL_STEPS } from '@/lib/sellWords';
@@ -99,7 +99,10 @@ interface SellConfig {
 
       <section class="center" aria-labelledby="faq-h">
         <h2 class="d2" id="faq-h" style="margin-bottom:20px">{{ w.questions }}</h2>
-        <a class="more" routerLink="/help" fragment="h-selling" data-testid="sell-help">{{ w.helpLink }}</a>
+        @if (faq().length) {
+          <div class="faq" data-testid="sell-faq">@for (x of faq(); track x[0]) { <details><summary>{{ x[0] }}</summary><p>{{ x[1] }}</p></details> }</div>
+        }
+        <a class="more" routerLink="/help" fragment="h-selling" data-testid="sell-help" style="margin-top:20px">{{ w.helpLink }}</a>
       </section>
     </div>
   `,
@@ -110,7 +113,11 @@ export class SellPage {
   readonly safe = SELL_SAFE;
   readonly packages = PACKAGES;
   readonly packageKeys = PACKAGE_KEYS;
-  private readonly config = toSignal(inject(Api).get<SellConfig>('/api/app/config').pipe(catchError(() => of(null))), { initialValue: null });
+  private readonly api = inject(Api);
+  private readonly config = toSignal(this.api.get<SellConfig>('/api/app/config').pipe(catchError(() => of(null))), { initialValue: null });
+  /** Help's selling questions, filled with the live fees (GET /api/legal/help) */
+  private readonly help = toSignal(this.api.get<{ sections: [string, string, [string, string][]][] }>('/api/legal/help').pipe(catchError(() => of(null))), { initialValue: null });
+  readonly faq = computed(() => this.help()?.sections.find((s) => s[0] === 'h-selling')?.[2] ?? []);
 
   /** every fee, worked out from the public settings the way the first website's sell page works them out */
   readonly fees = computed(() => {
