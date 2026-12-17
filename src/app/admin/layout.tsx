@@ -4,17 +4,15 @@ import { requireAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFeesCached, getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { STAFF_NAV, STAFF_SHELL } from "@/lib/staffWords";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const NAV = [["/admin", "Dashboard"], ["/admin/balances", "Balances"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"], ["/admin/health", "Site health"], ["/admin/lots", "Vehicles"], ["/admin/import", "Bulk upload"], ["/admin/sale-events", "Sales & live auctions"], ["/admin/audits", "Listing audits"], ["/admin/check", "Rego & VIN check"], ["/admin/sales", "Referrals & offers"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/invoices", "Invoices"], ["/admin/deposits", "Deposits"], ["/admin/viewings", "Viewings & inspections"], ["/admin/transfers", "Transfers"], ["/admin/collections", "Collections"], ["/admin/transport", "Pickups (depot)"], ["/admin/depots", "Depots"], ["/admin/claims", "Claims"], ["/admin/payouts", "Seller payouts"], ["/admin/questions", "Questions"], ["/admin/videos", "Videos"], ["/admin/leads", "Leads"], ["/admin/partners", "Partners"], ["/admin/consultants", "Consultants"], ["/admin/appraisals", "Appraisals"], ["/admin/quotes", "Transport quotes"], ["/admin/messages", "Contact messages"], ["/admin/users", "Members"], ["/admin/dealers", "Dealers"], ["/admin/feedback", "Feedback"], ["/admin/stores", "Stores"], ["/admin/creators", "Creators"], ["/admin/ads", "Ads"],["/admin/reports", "Reports"], ["/admin/newsletter", "Newsletter"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"]];
 
-// The marketplace's staff pages (the agent model's stay reachable by address, and come back with it)
-const MARKET_NAV = [["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
-  ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
-  ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
-  ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"]];
+// The marketplace's staff pages, both websites' (STAFF_NAV; the agent model's stay reachable by address, and come back with it)
+const MARKET_NAV = STAFF_NAV;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
@@ -28,8 +26,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="wrap admin-shell">
       <nav className="side-nav" aria-label="Admin" style={{ display: "flex" }}>
-        <span className="h">Tyrebiter admin</span>
-        {nav.map(([href, label]) => <Link key={href} href={href}>{label}{href === "/admin/health" && !!broken && <span className="navdot" aria-label={`${broken} broken`} title={`${broken} broken`} />}</Link>)}
+        <span className="h">{STAFF_SHELL.menu}</span>
+        {nav.map(([href, label]) => <Link key={href} href={href}>{label}{href === "/admin/health" && !!broken && <span className="navdot" aria-label={STAFF_SHELL.broken(broken)} title={STAFF_SHELL.broken(broken)} />}</Link>)}
       </nav>
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 28 }}>{children}</div>
     </div>

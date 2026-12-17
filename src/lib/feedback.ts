@@ -34,7 +34,7 @@ export function summaryLine(s: FeedbackSummary | null | undefined): string {
 
 /** The feedback rules, as members are told them (Terms, Help); staff take down feedback only for these. */
 export const FEEDBACK_RULES: string[] = [
-  "It's about this trade: how the vehicle matched its listing, payment, pickup and how you were treated.",
+  "It's about this trade: how the item matched its listing, the payment, the pick-up or shipping, and how you were treated.",
   "No phone numbers, emails, addresses, websites or other personal details.",
   "Nothing abusive, threatening, obscene or discriminatory.",
   "Never used to pressure someone (\"refund me or I'll leave a negative\").",

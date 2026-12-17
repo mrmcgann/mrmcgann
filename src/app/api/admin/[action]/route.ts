@@ -23,6 +23,8 @@ import { ACTION_WORDS, adjustAmount, adjustProblem, banNote, banNotice, bannerIn
   withdrawalProblem, withdrawnNote } from "@/lib/adminActions";
 import { cutText } from "@/lib/askWords";
 import { ADMIN_WORDS, auditTarget, cleanSetting } from "@/lib/adminWords";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { QUESTIONS_PAGE } from "@/lib/staffWords";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
 const catOf = (k: string) => (CAT[k] ? k : k === "truck" ? "trucks" : "cars");
 // Business days the same way the database counts them (Brisbane time, weekends and public holidays skipped).
@@ -520,6 +522,9 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
 
     // ---- Questions, contact, reports ----
     case "answer-question": {
+      // in the marketplace the seller answers on the listing (migration 51): staff only hide a question
+      const { data: sellingRow } = await db.from("settings").select("value").eq("key", "selling").maybeSingle();
+      if (isMarketplace(sellingRow?.value as SellingSettings)) return fail(QUESTIONS_PAGE.sellerAnswers);
       const answer = String(b.answer || "").trim();
       if (!answer) return fail("Write an answer.");
       const { data: q } = await db.from("lot_questions").update({ answer: answer.slice(0, 2000), public: !!b.public, status: "answered", answered_at: new Date().toISOString() }).eq("id", b.questionId).select("user_id, lot_id, question").single();

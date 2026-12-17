@@ -5,38 +5,35 @@ import { money, dateTime } from "@/lib/format";
 import { getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { saleState } from "@/lib/adminActions";
+import { TODAY_PAGE, TODAY_TILES, type TodayKey } from "@/lib/staffWords";
 
-type Today = Record<"live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "licences" | "messages" | "leads", number>
+type Today = Record<TodayKey, number>
   & { sales: { id: string; ref: string; price: number; status: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null; lot_id: number; title: string }[] };
 
-/** The marketplace's admin home (admin_today, migration 58; the API's GET /api/admin/home answers the same). */
+/** The marketplace's admin home (admin_today, migration 58; the API's GET /api/admin/home answers the same), in both websites' words. */
 function MarketToday({ t }: { t: Today }) {
-  const tiles: [string, number, string, string][] = [
-    ["Live listings", t.live, "/admin/listings?status=live", "sky"], ["Closing in 24 hours", t.closing, "/admin/listings?status=live", "tangerine"], ["Listed in 24 hours", t.listed, "/admin/listings", "lime"],
-    ["Joined in 24 hours", t.joined, "/admin/users", "panel"], ["Top-ups to match", t.topups, "/admin/balances", "lilac"], ["Withdrawals to pay", t.withdrawals, "/admin/balances", "lilac"],
-    ["Sales that fell through", t.sales_problems, "/admin/sales-problems", "berry"], ["Open reports", t.reports, "/admin/reports", "coral"], ["Feedback reports", t.feedback, "/admin/feedback", "coral"],
-    ["Store licences to check", t.licences, "/admin/stores", "sun"], ["Contact messages", t.messages, "/admin/messages", "panel"], ["New finance & insurance leads", t.leads, "/admin/leads", "mint"],
-  ];
+  const w = TODAY_PAGE;
   return (
     <>
-      <h1 className="d2">Today.</h1>
+      <h1 className="d2">{w.heading}</h1>
       <div className="four">
-        {tiles.map(([label, n, href, bg]) => (
-          <Link key={label} href={href} className={`tile ${bg === "panel" ? "" : `bg-${bg}`}`} style={{ padding: 22, background: bg === "panel" ? "var(--panel)" : undefined }}>
-            <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{n}</span><b>{label}</b>
+        {TODAY_TILES.map(([label, key, href, bg]) => (
+          // each tile's colour on the element itself: the tile's own white comes later in the stylesheet than the bg- classes
+          <Link key={label} href={href} className="tile" style={{ padding: 22, background: `var(--${bg})` }}>
+            <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{t[key]}</span><b>{label}</b>
           </Link>
         ))}
       </div>
       <div className="admin-card" style={{ overflowX: "auto" }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>Latest sales</h2>
-        {t.sales.length === 0 ? <p className="muted" style={{ margin: 0 }}>No sales yet.</p> : (
-          <table className="table"><thead><tr><th>Sale</th><th>Listing</th><th>Price</th><th>Where it is</th><th>When</th></tr></thead>
+        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>{w.sales}</h2>
+        {t.sales.length === 0 ? <p className="muted" style={{ margin: 0 }}>{w.noSales}</p> : (
+          <table className="table"><thead><tr>{w.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>{t.sales.map((r) => (
               <tr key={r.id}><td>{r.ref}</td><td><Link className="blue" href={`/admin/listings/${r.lot_id}`}>#{r.lot_id}</Link> {r.title}</td><td>{money(r.price)}</td><td>{saleState(r)}</td><td>{dateTime(r.created_at)}</td></tr>
             ))}</tbody></table>
         )}
       </div>
-      <p className="hint">Buyers pay sellers directly: nothing of the price passes through us. The clock runs every minute: it closes listings and sends alerts.</p>
+      <p className="hint">{w.note}</p>
     </>
   );
 }
@@ -88,7 +85,7 @@ export default async function AdminHome() {
       </div>
       <div className="four">
         {tiles.map(([label, n, href, bg]) => (
-          <Link key={label} href={href} className={`tile ${bg === "panel" ? "" : `bg-${bg}`}`} style={{ padding: 22, background: bg === "panel" ? "var(--panel)" : undefined }}>
+          <Link key={label} href={href} className="tile" style={{ padding: 22, background: `var(--${bg})` }}>
             <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{n}</span><b>{label}</b>
           </Link>
         ))}

@@ -129,7 +129,9 @@ ok("first website: no agent words left in the marketplace's contact scam check o
 ok('new website: the routes, the footer and the creator link through to the API', ['contact', 'advertise', 'delete-account', 'security-policy', 'finance', 'insurance', 'compare', 'makes', 'makes/:make', 'makes/:make/:model', 'u/:token']
   .every((r) => read('web/src/app/app.routes.ts').includes(`path: '${r}'`)) && read('web/src/server.ts').includes("'/go', '/c'") && read('infra/fastly.tf').includes('^/(api|go|c)/')
   && ['/finance', '/insurance', '/advertise', '/contact', '/security-policy', '/makes'].every((p) => read('web/src/app/layout/site-footer.ts').includes(`'${p}'`)));
-ok('new website: an alert link is never kept anywhere', /\|u\)\(\?:\\\/\|\$\)/.test(read('web/src/server.ts')) || read('web/src/server.ts').includes('watchlist|u)'));
+// the server's own list of private pages, read from it
+const PRIVATE = new RegExp(read('web/src/server.ts').match(/PRIVATE_PAGES = \/(.*)\/;/)[1]);
+ok('new website: an alert link is never kept anywhere', PRIVATE.test('/u/abc.def') && !PRIVATE.test('/users'));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

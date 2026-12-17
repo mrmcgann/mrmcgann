@@ -5,6 +5,7 @@ import { AuthSide } from "@/components/AuthSide";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { safePath } from "@/lib/safePath";
 import { AUTH_WORDS, codeDigits, twoStepQr } from "@/lib/authWords";
+import { TWO_STEP_PAGE as w } from "@/lib/staffWords";
 
 type Mode = { k: "loading" } | { k: "enrol"; factorId: string; qr: string; secret: string } | { k: "verify"; factorId: string } | { k: "error"; text: string };
 
@@ -50,44 +51,44 @@ export function TwoStep() {
 
   const codeBox = (
     <>
-      <label className="field"><span>6-digit code</span>
+      <label className="field"><span>{w.code}</span>
         <input className={`input${err ? " err" : ""}`} id="totp" name="totp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" autoFocus
           value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-invalid={!!err} data-testid="totp-code"
           style={{ fontSize: 28, fontWeight: 800, letterSpacing: ".4em", textAlign: "center", height: 68 }} />
         {err && <span className="errmsg" role="alert">{err}</span>}
       </label>
-      <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy} data-testid="totp-go">{busy ? "Checking…" : "Continue"}</button>
+      <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy} data-testid="totp-go">{busy ? w.checkingCode : w.go}</button>
     </>
   );
 
   return (
     <div className="wrap"><div className="join">
-      <AuthSide heading={<>One more <span className="serif" style={{ color: "var(--sun)" }}>lock.</span></>}
-        perks={["A code from your phone as well as your password", "A new code every 30 seconds", "Works without signal or data", "Needed every time you sign in to Admin"]}
-        note="Lost your phone? Whoever looks after the Supabase account can remove your two-step (Authentication → Users), then you set it up again." />
+      <AuthSide heading={<>{w.side[0]} <span className="serif" style={{ color: "var(--sun)" }}>{w.side[1]}</span></>}
+        perks={w.perks}
+        note={w.note} />
       <div className="formwrap">
         <form onSubmit={submit} noValidate style={{ display: "flex", flexDirection: "column", gap: 16 }} data-testid="two-step">
-          <h1 style={{ fontSize: "clamp(34px,4vw,46px)", fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>Two-step sign-in.</h1>
-          {mode.k === "loading" && <span className="muted">Checking your account…</span>}
+          <h1 style={{ fontSize: "clamp(34px,4vw,46px)", fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>{w.heading}</h1>
+          {mode.k === "loading" && <span className="muted">{w.loading}</span>}
           {mode.k === "error" && <div className="notice bad">{mode.text}</div>}
           {mode.k === "verify" && (
             <>
-              <span className="muted" style={{ fontSize: 16 }}>Open your authenticator app and enter the code for Tyrebiter. Admin needs it every time you sign in.</span>
+              <span className="muted" style={{ fontSize: 16 }}>{w.verify}</span>
               {codeBox}
             </>
           )}
           {mode.k === "enrol" && (
             <>
-              <span className="muted" style={{ fontSize: 16 }}>Admin accounts can see members&apos; details and move money, so they need a code from your phone as well as your password. It takes a minute, once.</span>
+              <span className="muted" style={{ fontSize: 16 }}>{w.enrol}</span>
               <ol className="ts-steps">
-                <li><b>Get an authenticator app</b><span>Google Authenticator, Microsoft Authenticator or 1Password all work.</span></li>
-                <li><b>Scan this code</b><span>In the app, add an account and point your camera at it.</span>
+                <li><b>{w.steps[0][0]}</b><span>{w.steps[0][1]}</span></li>
+                <li><b>{w.steps[1][0]}</b><span>{w.steps[1][1]}</span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={mode.qr} alt="QR code to add Tyrebiter to your authenticator app" width={184} height={184} className="ts-qr" data-testid="totp-qr" />
-                  <span className="ts-key">Can&apos;t scan? Type this key: <code data-testid="totp-secret">{mode.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
-                    <button type="button" className="copybtn" onClick={() => { navigator.clipboard?.writeText(mode.secret).then(() => setCopied(true)).catch(() => undefined); }}>{copied ? "Copied" : "Copy"}</button></span>
+                  <img src={mode.qr} alt={w.qrAlt} width={184} height={184} className="ts-qr" data-testid="totp-qr" />
+                  <span className="ts-key">{w.cantScan} <code data-testid="totp-secret">{mode.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
+                    <button type="button" className="copybtn" onClick={() => { navigator.clipboard?.writeText(mode.secret).then(() => setCopied(true)).catch(() => undefined); }}>{copied ? w.copied : w.copy}</button></span>
                 </li>
-                <li><b>Enter the code it shows</b><span>Then you&apos;re in. Next time it&apos;s just the code.</span></li>
+                <li><b>{w.steps[2][0]}</b><span>{w.steps[2][1]}</span></li>
               </ol>
               {codeBox}
             </>

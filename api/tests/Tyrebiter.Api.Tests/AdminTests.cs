@@ -68,10 +68,11 @@ public sealed class AdminTests(ApiFactory api)
     {
         var member = await MemberAsync("admin.door.member");
         var admin = await MemberAsync("admin.door.admin", admin: true);
+        // not signed in: sign in first (a website whose pass ran out refreshes it and asks again)
         using var anon = api.CreateClient();
         var r = await anon.GetAsync("/api/admin/health");
-        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
-        Assert.Equal("Admins only.", (string?)(await Json(r))["error"]);
+        Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
+        Assert.Equal("Sign in first.", (string?)(await Json(r))["error"]);
         Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
 
         using var plain = Client(api, member);
@@ -93,6 +94,28 @@ public sealed class AdminTests(ApiFactory api)
         r = await full.GetAsync("/api/admin/seo");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
+
+        // the new website's staff menu asks who may come in: never refused, and never kept anywhere
+        r = await anon.GetAsync("/api/admin/access");
+        Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
+        Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
+        foreach (var (client, want) in new[] { (plain, "no"), (half, "mfa") })
+        {
+            r = await client.GetAsync("/api/admin/access");
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.True(r.Headers.CacheControl is { Private: true, NoStore: true });
+            Assert.Equal($$"""{"access":"{{want}}"}""", await r.Content.ReadAsStringAsync());
+        }
+        await api.Database.RunAsync("""
+            insert into health_checks (key, area, status, title, detail, fix) values ('test.access', 'test', 'fail', 'A test check', 'Broken on purpose', 'Nothing')
+            on conflict (key) do update set status = 'fail'
+            """);
+        r = await full.GetAsync("/api/admin/access");
+        var o = await Json(r);
+        Assert.Equal("ok", (string?)o["access"]);
+        Assert.Equal(int.Parse((await Row("select count(*) from health_checks where status = 'fail'"))!, CultureInfo.InvariantCulture), (int?)o["broken"]);
+        Assert.True((int?)o["broken"] >= 1);
+        await api.Database.RunAsync("delete from health_checks where key = 'test.access'");
     }
 
     [Fact]

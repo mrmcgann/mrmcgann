@@ -456,10 +456,41 @@ isn't valid now. Terraform gave the business's details (legal name, ABN, address
 not to the new website, whose footer and contact page would have shown no ABN or phone; both get them, with a new
 optional `security_email`. Each is fixed, on both websites.
 
+- **Part 6, the staff pages, the everyday ones** (18 December 2026): two-step sign-in (set up once with the QR code and
+  key, then the authenticator's code every time) and the door in front of every staff page (signed out: sign in first;
+  an admin without the code this session: two-step first; anyone else: home; the API refuses each page's data on its
+  own too), the marketplace's staff menu with Site health's red dot (one row that scrolls sideways on a phone), the
+  dashboard (what's waiting on the team today), listings (found by number, title, member name or email, or status) and
+  a listing's staff page (take it down, correct it on the seller's word, refund its fees to the seller's balance, remove
+  a bidder's bids, mark a report reviewed, hide a question), balances (match a bank top-up by its reference, pay a
+  cash-out, correct a balance), sales that fell through (cancel, with or without a ban, or reject), reports, questions,
+  feedback (keep or take down a reported one), members (suspend, ban, admin access), stores (check a dealer licence,
+  suspend, reinstate), contact messages, leads (status, fee, note, the spreadsheet) and partners (the editor). The other
+  eight (Ads, Creators, Newsletter, Insights, SEO, Site health, Fees & settings, Security) are part 7; until then they
+  say they're on the current website. The API gained `GET /api/admin/access`. The words are both websites'
+  (`src/lib/staffWords.ts`, held to the API's lists and `admin_today()` by `tests/unit/staff.test.mjs`). Tested end to
+  end in Chrome against the real API and database with real authenticator codes (the sign-in stand-in does two-step
+  sign-in now): 87 checks across those pages, and parts 1 to 5 again (41, 65, 46, 75 and 100).
+
+Found on the way: in the marketplace staff could still answer a question for the seller (the first website's Questions
+page offered "Answer + publish", and told the member "We've answered your question" with words the seller never gave);
+staff now only hide a question, and the first website refuses a staff answer in the marketplace (register section 27).
+The first website's Members page showed the agent model's bidding deposits, BID references and an in-person ID check;
+it shows the member name, authentication and the balance. The feedback rules members read (on both websites and in the
+app) said "how the vehicle matched its listing"; they say what the terms say: the item, the payment, the pick-up or
+shipping. A part listed free showed as a "Free relist", and a sale that fell through showed its reason as a code
+("pulled_out"); both are in words now. Leads offered mobile inspections, Partners offered every kind of partner for a
+new one (inspectors, carriers, warranties), and reports, feedback and sales that fell through linked to "lot" numbers
+and the agent model's staff pages; each speaks the marketplace now. The dashboard's tiles had lost their colours to the
+tile's own white, and on a phone the staff menu filled the first screen; both are fixed, on both websites. The API
+answered "Admins only." to someone whose hour-long pass had run out, so a website couldn't refresh it; it asks them to
+sign in (401), and the website refreshes and asks again.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 to 5 done): the staff pages (admin). Then the creator's page, once Rory decides
-   what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace has none, so
-   nothing accrues yet: CLAUDE.md, "Not done yet").
+2. **Website parity** (phase 2, parts 1 to 6 done): the rest of the staff pages (part 7: Ads, Creators, Newsletter,
+   Insights, SEO, Site health with Ask Claude and Claude Code's fixes, Fees & settings, Security). Then the creator's
+   page, once Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the
+   marketplace has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

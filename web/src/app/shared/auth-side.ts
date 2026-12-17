@@ -31,9 +31,9 @@ import { Tick } from './tick';
         </ol>
       } @else {
         <tb-car-art />
-        <div class="perks">@for (p of perks; track p) { <div>{{ p }}</div> }</div>
+        <div class="perks">@for (p of perkList() ?? perks; track p) { <div>{{ p }}</div> }</div>
       }
-      <p style="position:relative;font-size:14px;opacity:.9">{{ note }}</p>
+      <p style="position:relative;font-size:14px;opacity:.9">{{ noteText() ?? note }}</p>
     </div>
   `,
 })
@@ -45,4 +45,7 @@ export class AuthSide {
   readonly steps = input<[number, string, string][]>(joinStepList());
   readonly perks = JOIN_PERKS;
   readonly note = JOIN_NOTE;
+  /** another page's own list and note (two-step sign-in), in place of what a free account gives */
+  readonly perkList = input<readonly string[] | null>(null);
+  readonly noteText = input<string | null>(null);
 }

@@ -49,6 +49,12 @@ export const routes: Routes = [
   { path: 'makes/:make/:model', loadComponent: () => import('./pages/makes').then((m) => m.MakePage) },
   { path: 'u/:token', loadComponent: () => import('./pages/member/alerts-link').then((m) => m.AlertsLinkPage) },
   building('account/creator', 'Your creator link'),
-  building('admin', 'The staff pages'),
+  // the staff pages (phase 2, part 6): two-step sign-in first, then the shell around every page
+  { path: 'security/two-step', loadComponent: () => import('./pages/security/two-step').then((m) => m.TwoStepPage) },
+  {
+    path: 'admin',
+    loadComponent: () => import('./pages/admin/shell').then((m) => m.AdminShell),
+    loadChildren: () => import('./pages/admin/routes').then((m) => m.STAFF_ROUTES),
+  },
   { path: '**', component: NotFoundPage },
 ];

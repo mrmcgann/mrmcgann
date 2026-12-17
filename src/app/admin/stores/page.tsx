@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AdminAction } from "@/components/AdminAction";
 import { formatAbn } from "@/lib/abn";
 import { dateLong } from "@/lib/format";
+import { STORES_ADMIN as w } from "@/lib/staffWords";
 
 export const dynamic = "force-dynamic";
 
@@ -20,30 +21,30 @@ export default async function StoresAdmin() {
   const row = (s: S) => (
     <div key={s.id} className="vw-row" data-testid={`store-${s.id}`}>
       <span>
-        <b>{s.name}</b> · <a className="blue" href={`/stores/${s.slug}`}>/stores/{s.slug}</a> · ABN {formatAbn(s.abn)}
-        <br /><span className="muted">{live(s) ? `Live, paid to ${dateLong(s.paid_until)}` : s.status === "suspended" ? "Suspended" : s.paid_until ? "Lapsed" : "Not paid for yet"}{s.store_private?.cancel_at ? ` · stopped paying, ends ${dateLong(s.store_private.cancel_at)}` : ""}</span>
-        {s.store_private?.dealer_licence && <><br /><span>Licence {s.store_private.dealer_licence_state} {s.store_private.dealer_licence} {s.licence ? "(checked, shown)" : <>(not checked yet: look it up on the {s.store_private.dealer_licence_state} government&apos;s public licence register)</>}</span></>}
+        <b>{s.name}</b> · <a className="blue" href={`/stores/${s.slug}`}>/stores/{s.slug}</a> · {w.abn(formatAbn(s.abn))}
+        <br /><span className="muted">{live(s) ? w.live(dateLong(s.paid_until)) : s.status === "suspended" ? w.suspended : s.paid_until ? w.lapsed : w.unpaid}{s.store_private?.cancel_at ? w.stopping(dateLong(s.store_private.cancel_at)) : ""}</span>
+        {s.store_private?.dealer_licence && <><br /><span>{w.licence(s.store_private.dealer_licence_state || "", s.store_private.dealer_licence)} {s.licence ? w.shown : w.notChecked(s.store_private.dealer_licence_state || "")}</span></>}
         {s.store_private?.note && <><br /><span className="muted">{s.store_private.note}</span></>}
       </span>
       <span className="pill-row">
-        {s.store_private?.dealer_licence && !s.licence && <AdminAction action="store" payload={{ id: s.id, decision: "licence_ok" }} label="Licence checked" tone="blue" confirmText="Is it current on the state's register, in this business's name?" />}
-        {s.licence && <AdminAction action="store" payload={{ id: s.id, decision: "licence_clear" }} label="Stop showing the licence" />}
-        {s.status !== "suspended" ? <AdminAction action="store" payload={{ id: s.id, decision: "suspend" }} label="Suspend" tone="bad" input={{ name: "note", placeholder: "Why (they see this)" }} />
-          : <AdminAction action="store" payload={{ id: s.id, decision: "reinstate" }} label="Reinstate" />}
+        {s.store_private?.dealer_licence && !s.licence && <AdminAction action="store" payload={{ id: s.id, decision: "licence_ok" }} label={w.licenceOk} tone="blue" confirmText={w.licenceOkConfirm} />}
+        {s.licence && <AdminAction action="store" payload={{ id: s.id, decision: "licence_clear" }} label={w.licenceClear} />}
+        {s.status !== "suspended" ? <AdminAction action="store" payload={{ id: s.id, decision: "suspend" }} label={w.suspend} tone="bad" input={{ name: "note", placeholder: w.suspendWhy }} />
+          : <AdminAction action="store" payload={{ id: s.id, decision: "reinstate" }} label={w.reinstate} />}
       </span>
     </div>
   );
   return (
     <>
-      <h1 className="d2">Stores.</h1>
-      <p className="lede" style={{ margin: 0, fontSize: 18 }}>Business store pages, paid by the month. Show a dealer&apos;s licence only once you&apos;ve found it current on the state&apos;s public register, in the business&apos;s name.</p>
+      <h1 className="d2">{w.heading}</h1>
+      <p className="lede" style={{ margin: 0, fontSize: 18 }}>{w.lede}</p>
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800 }}>Licences to check ({toCheck.length})</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 800 }}>{w.toCheck(toCheck.length)}</h2>
         {toCheck.map(row)}
-        {!toCheck.length && <span className="muted">None waiting.</span>}
+        {!toCheck.length && <span className="muted">{w.noneWaiting}</span>}
       </div>
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800 }}>Every store ({rows.length})</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 800 }}>{w.every(rows.length)}</h2>
         {rows.map(row)}
       </div>
     </>

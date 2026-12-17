@@ -21,6 +21,7 @@ public static partial class AdminEndpoints
 
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/admin/access", Access);
         app.MapGet("/api/admin/health", HealthPage);
         app.MapGet("/api/admin/health/errors/{id}", ErrorPage);
         app.MapPost("/api/admin/health", HealthAction).RequireRateLimiting("member");
@@ -31,11 +32,15 @@ public static partial class AdminEndpoints
         MapEveryday(app);
     }
 
-    /// <summary>adminApi(): the database decides (admin_access()): 'ok' goes ahead, 'mfa' is sent to two-step sign-in, anyone else is refused.</summary>
+    /// <summary>
+    /// adminApi(): the database decides (admin_access()): 'ok' goes ahead, 'mfa' is sent to two-step sign-in, anyone else
+    /// is refused. Someone not signed in is asked to sign in (401), so a website whose hour-long pass has run out gets a
+    /// fresh one and asks again, as it does for members' own requests.
+    /// </summary>
     internal static async Task<(Caller? Who, IResult? Refused)> GateAsync(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return (null, Members.Fail(AdminWords.Word("adminsOnly"), 403));
+        if (ctx.Member() is not { } who) return (null, Members.SignInFirst());
         string? access;
         try
         {
@@ -46,6 +51,32 @@ public static partial class AdminEndpoints
             access = null;
         }
         return access == "ok" ? (who, null) : (who, Members.Fail(AdminWords.Word(access == "mfa" ? "twoStepFirst" : "adminsOnly"), 403));
+    }
+
+    /// <summary>
+    /// GET /api/admin/access: whether this member may use the staff pages, for the new website's staff menu (the first
+    /// website's requireAdmin()): "no" (not an admin: nothing here), "mfa" (an admin who hasn't passed two-step sign-in
+    /// this session) or "ok", with how many of Site health's checks are failing (the menu's red dot); someone not signed in
+    /// is asked to sign in (401). The database decides (admin_access()); each page's data is gated again on its own.
+    /// </summary>
+    internal static async Task<IResult> Access(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        string? access;
+        try
+        {
+            access = await db.ScalarAsync(who, "select admin_access()", ct: ctx.RequestAborted);
+        }
+        catch (NpgsqlException)
+        {
+            // not "no": an admin isn't sent away because the database didn't answer
+            return Members.Fail(AdminWords.Word("didntWork"), 503);
+        }
+        var o = new JsonObject { ["access"] = access is "ok" or "mfa" ? access : "no" };
+        if (access == "ok")
+            o["broken"] = int.Parse(await db.ScalarAsync(Caller.Service, "select count(*)::text from health_checks where status = 'fail'", [], ctx.RequestAborted) ?? "0", CultureInfo.InvariantCulture);
+        return Answer(o);
     }
 
     /// <summary>audit(): one line in the admin log (Admin → Security); never in the action's way.</summary>

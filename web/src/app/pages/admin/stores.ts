@@ -1,0 +1,87 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { dateLong } from '@/lib/format';
+import { formatAbn } from '@/lib/abn';
+import { STORES_ADMIN } from '@/lib/staffWords';
+import { Api } from '../../core/api';
+import { privatePage } from '../../core/page';
+import { saidNote, staffData } from '../../core/staff';
+import { StaffAction } from '../../shared/staff-action';
+import { StaffState } from '../../shared/staff-state';
+
+export interface StaffStore {
+  id: number; slug: string; name: string; status: string; paid_until: string | null; abn: string | null; licence: string | null; owner_id: string; created_at: string;
+  store_private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null } | null;
+}
+
+/**
+ * Business stores (/admin/stores = GET /api/admin/stores; migration 49): the dealer licences waiting to be checked on
+ * the state's public register, then shown; suspending and reinstating a store.
+ */
+@Component({
+  selector: 'tb-admin-stores',
+  imports: [NgTemplateOutlet, RouterLink, StaffAction, StaffState],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1 class="d2">{{ w.heading }}</h1>
+    <p class="lede" style="margin:0;font-size:18px">{{ w.lede }}</p>
+    @if (notice(); as n) { <div class="notice ok" role="status" data-testid="stores-notice">{{ n }}</div> }
+    <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
+    @if (page.data(); as rows) {
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-licences">
+        <h2 style="font-size:22px;font-weight:800">{{ w.toCheck(toCheck().length) }}</h2>
+        @for (s of toCheck(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
+        @if (!toCheck().length) { <span class="muted">{{ w.noneWaiting }}</span> }
+      </div>
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-every">
+        <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
+        @for (s of rows; track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
+      </div>
+    }
+    <ng-template #row let-s>
+      <div class="vw-row" [attr.data-testid]="'store-' + s.id">
+        <span>
+          <b>{{ s.name }}</b> · <a class="blue" [routerLink]="['/stores', s.slug]">/stores/{{ s.slug }}</a> · {{ w.abn(abn(s.abn)) }}
+          <br /><span class="muted">{{ state(s) }}{{ s.store_private?.cancel_at ? w.stopping(long(s.store_private.cancel_at)) : '' }}</span>
+          @if (s.store_private?.dealer_licence) { <br /><span>{{ w.licence(s.store_private.dealer_licence_state || '', s.store_private.dealer_licence) }} {{ s.licence ? w.shown : w.notChecked(s.store_private.dealer_licence_state || '') }}</span> }
+          @if (s.store_private?.note) { <br /><span class="muted">{{ s.store_private.note }}</span> }
+        </span>
+        <span class="pill-row">
+          @if (s.store_private?.dealer_licence && !s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_ok' }" [label]="w.licenceOk" tone="blue" [confirmText]="w.licenceOkConfirm" testid="store-licence-ok" (done)="after($event)" /> }
+          @if (s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_clear' }" [label]="w.licenceClear" testid="store-licence-clear" (done)="after($event)" /> }
+          @if (s.status !== 'suspended') {
+            <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'suspend' }" [label]="w.suspend" tone="bad" [field]="{ name: 'note', placeholder: w.suspendWhy }" testid="store-suspend" (done)="after($event)" />
+          } @else {
+            <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'reinstate' }" [label]="w.reinstate" testid="store-reinstate" (done)="after($event)" />
+          }
+        </span>
+      </div>
+    </ng-template>
+  `,
+})
+export class AdminStoresPage {
+  private readonly api = inject(Api);
+  readonly w = STORES_ADMIN;
+  readonly page = staffData(async () => (await firstValueFrom(this.api.get<{ rows: StaffStore[] }>('/api/admin/stores'))).rows ?? []);
+  readonly toCheck = computed(() => (this.page.data() ?? []).filter((s) => s.store_private?.dealer_licence && !s.store_private.licence_checked_at));
+  readonly notice = signal<string | null>(null);
+  readonly abn = formatAbn;
+  readonly long = dateLong;
+
+  constructor() {
+    privatePage(`${STORES_ADMIN.title} · Admin`);
+    void this.page.load();
+  }
+
+  state(s: StaffStore): string {
+    const live = s.status === 'active' && !!s.paid_until && new Date(s.paid_until).getTime() > Date.now();
+    return live ? this.w.live(dateLong(s.paid_until)) : s.status === 'suspended' ? this.w.suspended : s.paid_until ? this.w.lapsed : this.w.unpaid;
+  }
+
+  after(answer: unknown): void {
+    this.notice.set(saidNote(answer));
+    void this.page.load();
+  }
+}

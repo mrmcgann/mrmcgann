@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Staff, saidNote, staffData } from './staff';
+
+function staff() {
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  const router = TestBed.inject(Router);
+  const went: string[] = [];
+  router.navigate = ((commands: unknown[], extras?: { queryParams?: Record<string, string> }) => {
+    went.push(`${(commands as string[]).join('/')}${extras?.queryParams ? `?next=${extras.queryParams['next']}` : ''}`);
+    return Promise.resolve(true);
+  }) as Router['navigate'];
+  router.navigateByUrl = ((url: string) => { went.push(String(url)); return Promise.resolve(true); }) as Router['navigateByUrl'];
+  return { s: TestBed.inject(Staff), http: TestBed.inject(HttpTestingController), went };
+}
+
+describe('Staff.door', () => {
+  it('lets an admin in, with how many checks are failing', async () => {
+    const { s, http, went } = staff();
+    const door = s.door('/admin/listings');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'ok', broken: 2 });
+    expect(await door).toBe('ok');
+    expect(s.broken()).toBe(2);
+    expect(went).toEqual([]);
+  });
+
+  it('sends an admin without their code this session to two-step sign-in, then back', async () => {
+    const { s, http, went } = staff();
+    const door = s.door('/admin/balances');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'mfa' });
+    expect(await door).toBe('away');
+    expect(went).toEqual(['/security/two-step?next=/admin/balances']);
+  });
+
+  it('sends anyone signed out to sign in, and anyone else home', async () => {
+    const out = staff();
+    const door = out.s.door('/admin');
+    out.http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ error: 'Sign in first.' }, { status: 401, statusText: 'Unauthorized' });
+    expect(await door).toBe('away');
+    expect(out.went).toEqual(['/signin?next=/admin']);
+    TestBed.resetTestingModule();
+    const member = staff();
+    const door2 = member.s.door('/admin');
+    member.http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'no' });
+    expect(await door2).toBe('away');
+    expect(member.went).toEqual(['/']);
+  });
+
+  it('offers to try again when the API doesn\'t answer', async () => {
+    const { s, http } = staff();
+    const door = s.door('/admin');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ error: "That didn't work." }, { status: 503, statusText: 'Unavailable' });
+    expect(await door).toBe('failed');
+  });
+});
+
+describe('staffData and saidNote', () => {
+  it('keeps only the latest answer, and says when it failed', async () => {
+    let n = 0;
+    const answers: ((v: number) => void)[] = [];
+    const d = staffData(() => new Promise<number>((resolve) => { n += 1; answers.push(resolve); }));
+    const first = d.load();
+    const second = d.load();
+    answers[1](2);
+    answers[0](1);
+    await Promise.all([first, second]);
+    expect(n).toBe(2);
+    expect(d.data()).toBe(2);
+    const bad = staffData(() => Promise.reject(new Error('no')));
+    await bad.load();
+    expect(bad.failed()).toBe(true);
+  });
+
+  it('reads what an action said: its note, or its message', () => {
+    expect(saidNote({ ok: true, note: 'Corrected.' })).toBe('Corrected.');
+    expect(saidNote({ ok: true, message: 'Saved.' })).toBe('Saved.');
+    expect(saidNote({ ok: true })).toBeNull();
+    expect(saidNote(null)).toBeNull();
+  });
+});

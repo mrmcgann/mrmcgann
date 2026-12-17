@@ -8,6 +8,8 @@ import { photoUrl } from "@/lib/photos";
 import { whenLabel } from "@/lib/viewings";
 import { formFromRow } from "@/lib/listItem";
 import { listingStatus, saleState } from "@/lib/adminActions";
+import { FAILED_SALE_REASONS } from "@/lib/marketplace";
+import { LISTING_PAGE as w } from "@/lib/staffWords";
 import { ListingCorrect } from "./ListingCorrect";
 
 type Person = { first_name: string | null; last_name: string | null };
@@ -51,99 +53,99 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
         <div style={card}>
-          <span className="muted"><Link className="blue" href="/admin/listings">Listings</Link> · #{l.id}</span>
+          <span className="muted"><Link className="blue" href="/admin/listings">{w.back}</Link> · #{l.id}</span>
           <h1 className="d2" style={{ fontSize: 40 }}>{l.title}</h1>
           <span className="pill-row"><span className="status-pill" data-testid="admin-listing-status">{listingStatus(l.status, l.withdrawn_at)}</span>
-            <span className="muted">{CAT[l.category]?.label || l.category} · {String(l.suburb || "")} {l.state || ""} · {d.watchers} watching · {String(l.views ?? 0)} views</span></span>
+            <span className="muted">{CAT[l.category]?.label || l.category} · {String(l.suburb || "")} {l.state || ""} · {w.watching(d.watchers)} · {w.views(Number(l.views ?? 0))}</span></span>
         </div>
-        <Link className="btn btn-soft" href={`/lot/${l.id}`}>View the listing</Link>
+        <Link className="btn btn-soft" href={`/lot/${l.id}`}>{w.view}</Link>
       </div>
 
       {l.withdrawn_at && (
-        <div className="notice bad" data-testid="admin-listing-withdrawn">Taken down by {nameOf(d.private.withdrawn_by)} on {dateTime(l.withdrawn_at)}. Why (the seller was told): {d.private.withdrawn_reason}</div>
+        <div className="notice bad" data-testid="admin-listing-withdrawn">{w.takenDown(nameOf(d.private.withdrawn_by), dateTime(l.withdrawn_at), d.private.withdrawn_reason || "")}</div>
       )}
 
       <div className="admin-card" style={card}>
-        <h2 style={h2}>The listing</h2>
+        <h2 style={h2}>{w.listing}</h2>
         <div className="rows">
-          <div><span>Starting price</span><b>{money(n("start_price"))}</b></div>
-          <div><span>Reserve (private)</span><b>{d.private.reserve_price != null ? money(d.private.reserve_price) : "None"}</b></div>
-          {n("buy_now_price") ? <div><span>Buy Now</span><b>{money(n("buy_now_price"))}</b></div> : null}
-          <div><span>{l.status === "sold" ? "Sold for" : "Current bid"}</span><b>{money(l.status === "sold" ? n("sold_price") : n("current_bid"))} ({String(l.bid_count ?? 0)} bids)</b></div>
-          <div><span>{open ? "Closes" : "Closed"}</span><b>{l.ends_at ? whenLabel(String(l.ends_at), l.state) : "Not set"}</b></div>
-          <div><span>Package</span><b>{String(l.package || "basic")}{Array.isArray(l.extras) && l.extras.length ? ` + ${(l.extras as string[]).join(", ")}` : ""}</b></div>
-          <div><span>Listed</span><b>{l.published_at ? dateTime(String(l.published_at)) : "Not yet"}</b></div>
+          <div><span>{w.start}</span><b>{money(n("start_price"))}</b></div>
+          <div><span>{w.reserve}</span><b>{d.private.reserve_price != null ? money(d.private.reserve_price) : w.none}</b></div>
+          {n("buy_now_price") ? <div><span>{w.buyNow}</span><b>{money(n("buy_now_price"))}</b></div> : null}
+          <div><span>{l.status === "sold" ? w.soldFor : w.currentBid}</span><b>{money(l.status === "sold" ? n("sold_price") : n("current_bid"))} {w.bids(Number(l.bid_count ?? 0))}</b></div>
+          <div><span>{open ? w.closes : w.closed}</span><b>{l.ends_at ? whenLabel(String(l.ends_at), l.state) : w.notSet}</b></div>
+          <div><span>{w.package}</span><b>{String(l.package || "basic")}{Array.isArray(l.extras) && l.extras.length ? ` + ${(l.extras as string[]).join(", ")}` : ""}</b></div>
+          <div><span>{w.listed}</span><b>{l.published_at ? dateTime(String(l.published_at)) : w.notYet}</b></div>
         </div>
         {d.photos.length > 0 && <div className="pill-row">{d.photos.slice(0, 12).map((p) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={p.id} src={photoUrl(p.path)} alt="" style={{ width: 96, height: 72, objectFit: "cover", borderRadius: 8 }} />))}</div>}
-        <details><summary style={{ cursor: "pointer", fontWeight: 700 }}>Its description</summary><p style={{ whiteSpace: "pre-wrap" }}>{String(l.take || "")}</p></details>
+        <details><summary style={{ cursor: "pointer", fontWeight: 700 }}>{w.description}</summary><p style={{ whiteSpace: "pre-wrap" }}>{String(l.take || "")}</p></details>
       </div>
 
       <div className="admin-card" style={card} data-testid="admin-listing-tools">
-        <h2 style={h2}>What staff can do</h2>
+        <h2 style={h2}>{w.tools}</h2>
         <span className="pill-row">
-          {!["sold", "cancelled"].includes(l.status) && <AdminAction action="listing-withdraw" payload={{ lotId: l.id }} label="Take it down" tone="bad"
-            input={{ name: "reason", placeholder: "Why (the seller is told)" }} confirmText="The seller is told why, and its bidders that nothing was sold." />}
+          {!["sold", "cancelled"].includes(l.status) && <AdminAction action="listing-withdraw" payload={{ lotId: l.id }} label={w.takeDown} tone="bad"
+            input={{ name: "reason", placeholder: w.takeDownWhy }} confirmText={w.takeDownConfirm} />}
           {open && market && <ListingCorrect lotId={l.id} category={l.category} form={formFromRow(l, d.private.reserve_price)} />}
-          {["draft", "scheduled", "cancelled"].includes(l.status) && paidFees.length > 0 && <AdminAction action="listing-fee-refund" payload={{ lotId: l.id }} label="Refund its fees to the seller's balance" tone="soft"
-            input={{ name: "reason", placeholder: "Why (the seller is told)" }} confirmText={`${money(paidFees.reduce((a, f) => a + Number(f.amount), 0), true)} goes back on their balance.`} />}
+          {["draft", "scheduled", "cancelled"].includes(l.status) && paidFees.length > 0 && <AdminAction action="listing-fee-refund" payload={{ lotId: l.id }} label={w.refund} tone="soft"
+            input={{ name: "reason", placeholder: w.refundWhy }} confirmText={w.refundConfirm(money(paidFees.reduce((a, f) => a + Number(f.amount), 0), true))} />}
         </span>
-        <span className="hint" style={{ margin: 0 }}>We take down a listing that breaks the terms, or when its seller tells us it was sold elsewhere or damaged. Once there&apos;s a bid, its details change only when the seller asks us to correct them. A listing that went live keeps its fee unless we took it down.</span>
+        <span className="hint" style={{ margin: 0 }}>{w.toolsNote}</span>
       </div>
 
       {d.seller && (
         <div className="admin-card" style={card}>
-          <h2 style={h2}>The seller</h2>
-          <span><b>{nameOf(d.seller)}</b>{d.seller.member_name ? <> · <Link className="blue" href={`/members/${encodeURIComponent(d.seller.member_name)}`}>{d.seller.member_name}</Link></> : " · no member name"}{d.seller.suspended ? <b style={{ color: "var(--urgent)" }}> · suspended</b> : null}</span>
-          <span className="muted">{d.seller.email} · {d.seller.mobile || "no mobile"} · {d.seller.authenticated_at ? "authenticated" : "not authenticated"} · balance {money(d.seller.balance, true)} · {d.seller.listed_year} listed in 12 months
-            {d.seller.store ? <> · store <Link className="blue" href={`/stores/${d.seller.store.slug}`}>{d.seller.store.name}</Link> ({d.seller.store.status})</> : null}</span>
+          <h2 style={h2}>{w.seller}</h2>
+          <span><b>{nameOf(d.seller)}</b>{d.seller.member_name ? <> · <Link className="blue" href={`/members/${encodeURIComponent(d.seller.member_name)}`}>{d.seller.member_name}</Link></> : ` · ${w.noMemberName}`}{d.seller.suspended ? <b style={{ color: "var(--urgent)" }}> · {w.suspended}</b> : null}</span>
+          <span className="muted">{d.seller.email} · {d.seller.mobile || w.noMobile} · {d.seller.authenticated_at ? w.authenticated : w.notAuthenticated} · {w.balance(money(d.seller.balance, true))} · {w.listedYear(d.seller.listed_year)}
+            {d.seller.store ? <> · {w.store} <Link className="blue" href={`/stores/${d.seller.store.slug}`}>{d.seller.store.name}</Link> ({d.seller.store.status})</> : null}</span>
         </div>
       )}
 
       {(d.bidders.length > 0 || d.removed.length > 0) && (
         <div className="admin-card" style={card} data-testid="admin-listing-bidders">
-          <h2 style={h2}>Bidders</h2>
-          <p className="hint" style={{ margin: 0 }}>Remove a bidder&apos;s bids only for a good reason, such as bidding for the seller. The price is worked out again from the other bids, and the bidder is told why.</p>
+          <h2 style={h2}>{w.bidders}</h2>
+          <p className="hint" style={{ margin: 0 }}>{w.biddersNote}</p>
           {d.bidders.map((m) => (
             <div key={m.user_id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-              <span><b>{nameOf(m)}</b> {m.member_name ? `(${m.member_name}) ` : ""}<span className="muted">{m.mobile || m.email} · max {money(m.max)}{m.leading ? " · leading" : ""}</span></span>
-              {l.status === "live" && <AdminAction action="remove-bidder" payload={{ lotId: l.id, userId: m.user_id }} label="Remove their bids" input={{ name: "reason", placeholder: "Reason (sent to the bidder)" }} tone="bad" />}
+              <span><b>{nameOf(m)}</b> {m.member_name ? `(${m.member_name}) ` : ""}<span className="muted">{m.mobile || m.email} · {w.max(money(m.max))}{m.leading ? ` · ${w.leading}` : ""}</span></span>
+              {l.status === "live" && <AdminAction action="remove-bidder" payload={{ lotId: l.id, userId: m.user_id }} label={w.removeBids} input={{ name: "reason", placeholder: w.removeWhy }} tone="bad" />}
             </div>
           ))}
-          {d.removed.map((r, i) => <span key={i} className="muted" style={{ fontSize: 14 }}>Removed: {nameOf(r)} (max {money(r.max)}) on {dateTime(r.created_at)}: {r.reason}</span>)}
+          {d.removed.map((r, i) => <span key={i} className="muted" style={{ fontSize: 14 }}>{w.removed(nameOf(r), money(r.max), dateTime(r.created_at), r.reason)}</span>)}
         </div>
       )}
 
       <div className="admin-card" style={{ ...card, overflowX: "auto" }}>
-        <h2 style={h2}>Fees</h2>
-        {d.fees.length === 0 && d.balance.length === 0 ? <span className="muted">No fees: it hasn&apos;t been paid for.</span> : (
-          <table className="table"><thead><tr><th>What</th><th>Amount</th><th>Paid by</th><th>When</th><th>Status</th></tr></thead>
+        <h2 style={h2}>{w.fees}</h2>
+        {d.fees.length === 0 && d.balance.length === 0 ? <span className="muted">{w.noFees}</span> : (
+          <table className="table"><thead><tr>{w.feeColumns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
             <tbody>
-              {d.fees.map((f) => <tr key={`f${f.id}`}><td>{f.kind === "credit" ? "Free relist" : f.plan?.raised ? "Higher price band" : "Listing fee or upgrade"}{f.plan?.package ? ` (${f.plan.package})` : ""}</td>
-                <td>{money(f.amount, true)} <span className="muted">GST {money(f.gst, true)}</span></td><td>{f.paid_by === "balance" ? "Balance" : f.paid_by === "card" ? "Card" : ""}</td><td>{dateTime(f.paid_at)}</td>
-                <td>{f.status === "refunded" ? `Refunded ${dateTime(f.refunded_at)}: ${f.reason || ""}` : "Paid"}</td></tr>)}
-              {d.balance.filter((e) => e.kind !== "listing_fee").map((e) => <tr key={`b${e.id}`}><td>{e.note || e.kind}</td><td>{money(e.amount, true)}</td><td>Balance</td><td>{dateTime(e.created_at)}</td><td /></tr>)}
+              {d.fees.map((f) => <tr key={`f${f.id}`}><td>{f.kind === "credit" ? (/^Free relist/.test(f.reason ?? "") ? w.freeRelist : w.freeListing) : f.plan?.raised ? w.higherBand : w.feeOrUpgrade}{f.plan?.package ? ` (${f.plan.package})` : ""}</td>
+                <td>{money(f.amount, true)} <span className="muted">{w.gst(money(f.gst, true))}</span></td><td>{f.paid_by === "balance" ? w.byBalance : f.paid_by === "card" ? w.byCard : ""}</td><td>{dateTime(f.paid_at)}</td>
+                <td>{f.status === "refunded" ? w.refunded(dateTime(f.refunded_at), f.reason || "") : w.paid}</td></tr>)}
+              {d.balance.filter((e) => e.kind !== "listing_fee").map((e) => <tr key={`b${e.id}`}><td>{e.note || e.kind}</td><td>{money(e.amount, true)}</td><td>{w.byBalance}</td><td>{dateTime(e.created_at)}</td><td /></tr>)}
             </tbody></table>
         )}
       </div>
 
       {d.sale && (
         <div className="admin-card" style={card} data-testid="admin-listing-sale">
-          <h2 style={h2}>The sale</h2>
-          <span><b>{d.sale.ref}</b>: {money(d.sale.price)} ({d.sale.sold_via === "buy_now" ? "Buy Now" : d.sale.sold_via === "offer" ? "an offer" : "the auction"}) on {dateTime(d.sale.created_at)}. <b>{saleState(d.sale)}</b>.</span>
-          {d.sale.buyer && <span className="muted">Buyer: {nameOf(d.sale.buyer)}{d.sale.buyer.member_name ? ` (${d.sale.buyer.member_name})` : ""} · {d.sale.buyer.email} · {d.sale.buyer.mobile || "no mobile"}</span>}
-          {d.problems.map((p) => <span key={p.id} className="notice">Reported as fallen through ({p.reason}) on {dateTime(p.created_at)}: {p.status}{p.decision_note ? `, ${p.decision_note}` : ""}. <Link className="blue" href="/admin/sales-problems">Sales that fell through</Link></span>)}
+          <h2 style={h2}>{w.sale}</h2>
+          <span><b>{w.saleLine(d.sale.ref, money(d.sale.price), w.via[d.sale.sold_via] ?? w.via.auction, dateTime(d.sale.created_at))}</b> {saleState(d.sale)}.</span>
+          {d.sale.buyer && <span className="muted">{w.buyer} {nameOf(d.sale.buyer)}{d.sale.buyer.member_name ? ` (${d.sale.buyer.member_name})` : ""} · {d.sale.buyer.email} · {d.sale.buyer.mobile || w.noMobile}</span>}
+          {d.problems.map((p) => <span key={p.id} className="notice">{w.fellThrough(FAILED_SALE_REASONS.find(([k]) => k === p.reason)?.[1] ?? p.reason, dateTime(p.created_at), p.status)}{p.decision_note ? `, ${p.decision_note}` : ""}. <Link className="blue" href="/admin/sales-problems">{w.problems}</Link></span>)}
         </div>
       )}
 
       {d.reports.length > 0 && (
         <div className="admin-card" style={card} data-testid="admin-listing-reports">
-          <h2 style={h2}>Reports</h2>
+          <h2 style={h2}>{w.reportsHeading}</h2>
           {d.reports.map((r) => (
             <span key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <span><b>{r.type}</b> from {r.email || "a member"} on {dateTime(r.created_at)}{r.details ? `: ${r.details}` : ""} <span className="muted">({r.status})</span></span>
-              {r.status === "open" && <AdminAction action="report" payload={{ reportId: r.id }} label="Mark reviewed" tone="soft" />}
+              <span>{w.reportFrom(r.type, r.email || w.aMember, dateTime(r.created_at))}{r.details ? `: ${r.details}` : ""} <span className="muted">({r.status})</span></span>
+              {r.status === "open" && <AdminAction action="report" payload={{ reportId: r.id }} label={w.reviewed} tone="soft" />}
             </span>
           ))}
         </div>
@@ -151,11 +153,11 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
 
       {d.questions.length > 0 && (
         <div className="admin-card" style={card}>
-          <h2 style={h2}>Questions</h2>
+          <h2 style={h2}>{w.questions}</h2>
           {d.questions.map((q) => (
             <span key={q.id} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <span><b>{q.question}</b> <span className="muted">({q.asker || "a member"}, {dateTime(q.created_at)}{q.status === "hidden" ? ", hidden" : ""})</span>{q.answer ? <><br />{q.answer}</> : null}</span>
-              {q.status !== "hidden" && <AdminAction action="hide-question" payload={{ questionId: q.id }} label="Hide" tone="soft" confirmText="Hide this question and its answer?" />}
+              <span><b>{q.question}</b> <span className="muted">({q.asker || w.aMember}, {dateTime(q.created_at)}{q.status === "hidden" ? `, ${w.hidden}` : ""})</span>{q.answer ? <><br />{q.answer}</> : null}</span>
+              {q.status !== "hidden" && <AdminAction action="hide-question" payload={{ questionId: q.id }} label={w.hide} tone="soft" confirmText={w.hideConfirm} />}
             </span>
           ))}
         </div>
@@ -163,7 +165,7 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
 
       {d.corrections.length > 0 && (
         <div className="admin-card" style={card}>
-          <h2 style={h2}>Changes shown on the listing</h2>
+          <h2 style={h2}>{w.changes}</h2>
           {d.corrections.map((c, i) => <span key={i} style={{ fontSize: 14 }}><b>{c.label}</b>: {c.before} → {c.after} <span className="muted">{dateTime(c.created_at)}</span></span>)}
         </div>
       )}
