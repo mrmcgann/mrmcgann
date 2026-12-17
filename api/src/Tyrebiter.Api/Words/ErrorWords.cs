@@ -79,6 +79,10 @@ public static partial class ErrorWords
                 return Truthy(last) ? $"Offer more than your last offer of {Money(last)}." : "Offer more than your last offer.";
             case "not_ready":
                 return m.Contains("not_ready:", StringComparison.Ordinal) ? $"Not ready to publish: {FirstLine(After(m, "not_ready:"))}." : null;
+            case "edit_fee":
+                // a live listing's reserve or Buy Now price raised into a higher price band (migration 57)
+                var fee = EditFee().Match(m);
+                return fee.Success ? $"That puts it in a higher price band, so it costs {Cents(JsNumber(fee.Groups[1].Value))} more to list. It comes off your balance." : null;
             default:
                 return null;
         }
@@ -199,6 +203,8 @@ public static partial class ErrorWords
     [GeneratedRegex(@"topup_min:([\d.]+)")] private static partial Regex TopupMin();
     [GeneratedRegex(@"topup_max:([\d.]+)")] private static partial Regex TopupMax();
     [GeneratedRegex(@"balance_short:([\d.]+):(-?[\d.]+)")] private static partial Regex BalanceShort();
+    // JavaScript's /\bedit_fee:([\d.]+)/: its \b and \d are ASCII only
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])edit_fee:([0-9.]+)")] internal static partial Regex EditFee();
     [GeneratedRegex(@"withdrawal_min:([\d.]+)")] private static partial Regex WithdrawalMin();
     [GeneratedRegex(@"withdrawal_over:(-?[\d.]+)")] private static partial Regex WithdrawalOver();
     [GeneratedRegex(@"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")] private static partial Regex JsNumeric();

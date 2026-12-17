@@ -3112,7 +3112,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (11 December 2026, the Trade Me way), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-11' && TERMS_REAL.seller_version === '2026-12-11', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (17 December 2026: sellers edit their own listing until the first bid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-17' && TERMS_REAL.seller_version === '2026-12-17', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -3606,6 +3606,83 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await live(KL); ok('listing: goes live once it has what it needs', !r.error, r.error);
   r = await as('anon', `select pickup, shipping, pay_methods, condition from lots where id = ${KL}`);
   ok('listing: pick-up, shipping, payment and condition are public', r.rows?.[0]?.pickup === 'none' && r.rows[0].shipping?.[0]?.cost === 19.95 && r.rows[0].condition === 'new', JSON.stringify(r.rows || r.error));
+
+  // ---------- editing a live listing, the Trade Me way (migration 57): until the first bid ----------
+  const KE = await mkt(U.T1, { title: '2012 Toyota Corolla Ascent', cat: 'cars', kind: 'hatch', vt: 'car', start: 3000, reserve: 4500, rego: 'unregistered', year: 2012 });
+  await c.query(`update lots set model = 'Corolla', run_days = 7, end_hour = 19, odometer = 150000, take = 'A tidy Corolla, one owner, serviced every year.' where id = ${KE}`);
+  r = await as('T1', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1e')`);
+  r = await as('T1', `select pay_listing_from_balance(${KE}, '{"package":"basic"}') q`);
+  ok('editing: a $4,500 reserve is listed in the lowest band ($19 on Basic)', !r.error && Number(r.rows?.[0]?.q?.paid) === 19, JSON.stringify(r.rows || r.error));
+  r = await live(KE); ok('editing: the listing is live', r.rows?.[0]?.status === 'live', r.error);
+  await c.query(`insert into watchlist (user_id, lot_id) values ('${U.T2}', ${KE})`);
+  const CUR = { category: 'cars', kind: 'hatch', title: '2012 Toyota Corolla Ascent', take: 'A tidy Corolla, one owner, serviced every year.', make: 'Toyota', model: 'Corolla',
+    year: 2012, odometer: 150000, registration: 'unregistered', state: 'NSW', suburb: 'Penrith', postcode: '2750', start_price: 3000, buy_now_price: null, run_days: 7, end_hour: 19,
+    pickup: 'allowed', shipping: [], ship_arrange: false, pay_methods: ['bank'], pay_note: null };
+  const edit = (o = {}, reserve = 4500, pay = null, seller = U.T1) =>
+    as('service', `select seller_edit_listing(${KE}, '${seller}', '${JSON.stringify({ ...CUR, ...o })}'::jsonb, ${reserve ?? 'null'}, ${pay ?? 'null'}) x`);
+  r = await as('T1', `select seller_edit_listing(${KE}, '${U.T1}', '{}'::jsonb, 4500)`); ok('editing: only the server calls it, for the signed-in seller', r.error?.includes('permission denied'), r.error);
+  r = await as('anon', `select seller_edit_listing(${KE}, '${U.T1}', '{}'::jsonb, 4500)`); ok('editing: never anyone signed out', r.error?.includes('permission denied'), r.error);
+  r = await edit({}, 4500, null, U.T2); ok("editing: never someone else's listing", r.error?.includes('edit_not_yours'), r.error);
+  r = await edit({ title: '2012 Toyota Corolla Ascent, one owner', odometer: 152000 });
+  ok('editing: until the first bid, the seller changes their live listing (closing more than a day away, the close stays)', r.rows?.[0]?.x?.ok === true && r.rows[0].x.extended === false && Number(r.rows[0].x.paid) === 0, JSON.stringify(r.rows || r.error));
+  Object.assign(CUR, { title: '2012 Toyota Corolla Ascent, one owner', odometer: 152000 });
+  r = await as('anon', `select field, before, after from lot_corrections where lot_id = ${KE} order by id`);
+  ok('editing: each change to a key fact is shown on the listing', JSON.stringify((r.rows || []).map((x) => [x.field, x.before, x.after])) === JSON.stringify([['title', '2012 Toyota Corolla Ascent', '2012 Toyota Corolla Ascent, one owner'], ['odometer', '150,000 km', '152,000 km']]), JSON.stringify(r.rows || r.error));
+  r = await as('service', `select title, body, kind from notifications where user_id = '${U.T2}' and link = '/lot/${KE}#changes' order by created_at desc limit 1`);
+  const EN = r.rows?.[0] || {};
+  ok("editing: watchers are told in the marketplace's words, with when it closes on the listing's own clock",
+    EN.kind === 'ending' && EN.title === "A listing you're watching has changed: 2012 Toyota Corolla Ascent, one owner"
+      && /^This listing has changed: Title: 2012 Toyota Corolla Ascent → 2012 Toyota Corolla Ascent, one owner; Odometer: 150,000 km → 152,000 km\. It closes \w+ \d+ \w+, \d+:\d\d [ap]m \(Sydney time\)\.$/.test(EN.body || ''), JSON.stringify(EN));
+  r = await edit({ status: 'sold', seller_id: U.T2, current_bid: 99999, package: 'premium', fees: {} });
+  r = await as('service', `select status, seller_id, current_bid::numeric, package, fees->>'pay_mode' pm from lots where id = ${KE}`);
+  ok("editing: only the seller's own details are taken from the form", r.rows?.[0]?.status === 'live' && r.rows[0].seller_id === U.T1 && Number(r.rows[0].current_bid) === 0 && r.rows[0].package === 'basic' && r.rows[0].pm === 'direct', JSON.stringify(r.rows || r.error));
+  r = await edit({ category: 'trucks' }); ok('editing: the category stays', r.error?.includes('edit_category'), r.error);
+  r = await edit({ state: 'QLD' }); ok('editing: the state stays (it closes on that clock)', r.error?.includes('edit_state'), r.error);
+  r = await edit({ run_days: 10 }); ok('editing: how long it runs stays', r.error?.includes('edit_close'), r.error);
+  r = await edit({ end_hour: 20 }); ok('editing: and when it closes', r.error?.includes('edit_close'), r.error);
+  r = await edit({ buy_now_price: 9000 }); ok("editing: a Buy Now price can't be added once it's live", r.error?.includes('edit_buy_now'), r.error);
+  r = await edit({ start_price: 5000 }); ok('editing: the reserve stays at least the starting price', r.error?.includes('invalid_amount'), r.error);
+  // a higher price band costs the difference, from the balance, once the seller has seen it (Trade Me: a higher price may cost more)
+  r = await edit({}, 8000); ok('editing: a reserve in a higher band asks the seller to agree the difference first ($39 on Basic, less the $19 paid)', r.error?.includes('edit_fee:20'), r.error);
+  r = await edit({}, 8000, 10); ok('editing: agreeing to less than that is no agreement', r.error?.includes('edit_fee:20'), r.error);
+  r = await edit({}, 8000, 20); ok("editing: agreed, but the balance hasn't got it", r.error?.includes('balance_short:20:2'), r.error);
+  r = await as('T1', `select topup_start(30, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1f')`);
+  r = await edit({}, 8000, 20); ok('editing: agreed and paid from the balance', Number(r.rows?.[0]?.x?.paid) === 20, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select balance_of('${U.T1}')::numeric b, listing_lot_band(${KE}) band, (select reserve_price from lot_private where lot_id = ${KE})::numeric res, (select has_reserve from lots where id = ${KE}) hr,
+    (select jsonb_agg(jsonb_build_object('amount', amount, 'gst', gst, 'raised', plan->'raised', 'band', plan->'band', 'package', plan->'package') order by id) from listing_fees where lot_id = ${KE}) f`);
+  const EB = r.rows?.[0] || {};
+  ok('editing: $12 left; the $20 is its own fee (GST $1.82) in the higher band; the reserve is $8,000',
+    Number(EB.b) === 12 && EB.band === 1 && Number(EB.res) === 8000 && EB.hr === true && EB.f?.length === 2 && Number(EB.f[1].amount) === 20 && Number(EB.f[1].gst) === 1.82 && EB.f[1].raised === true && EB.f[1].band === 1 && EB.f[1].package === 'basic', JSON.stringify(EB));
+  r = await as('T1', `select listing_quote(${KE}, '{"package":"standard"}') q`); q = r.rows?.[0]?.q || {};
+  ok('editing: an upgrade is priced in the higher band from now on (Standard $69, less the $39 paid)', q.band === 1 && Number(q.price) === 69 && Number(q.due) === 30, JSON.stringify(q));
+  r = await edit({}, 4500); ok('editing: lowering it costs nothing (and refunds nothing)', Number(r.rows?.[0]?.x?.paid) === 0, JSON.stringify(r.rows || r.error));
+  r = await edit({}, 8000); ok('editing: back up into a band already paid for, nothing more', Number(r.rows?.[0]?.x?.paid) === 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from lot_corrections where lot_id = ${KE}`); ok("editing: the reserve stays private (it isn't a correction)", r.rows?.[0]?.n === 2, JSON.stringify(r.rows));
+  // closing within a day: a change keeps it open 24 hours after it
+  await c.query(`update lots set ends_at = now() + interval '2 hours' where id = ${KE}`);
+  r = await edit({ odometer: 152500 }, 8000); const EX = r.rows?.[0]?.x || {};
+  ok('editing: with less than a day to go, a change to a key fact keeps it open 24 hours after it', EX.extended === true && new Date(EX.ends_at).getTime() > Date.now() + 23.9 * 3600e3, JSON.stringify(r.rows || r.error));
+  Object.assign(CUR, { odometer: 152500 });
+  // after 7 days live, a vehicle's make, model, year and kind stay (Trade Me's rule for a car)
+  await c.query(`update lots set published_at = now() - interval '8 days' where id = ${KE}`);
+  r = await edit({ make: 'Mazda', model: '3' }, 8000); ok("editing: after 7 days live, a vehicle's make and model stay", r.error?.includes('edit_vehicle'), r.error);
+  r = await edit({ year: 2013 }, 8000); ok('editing: and its year', r.error?.includes('edit_vehicle'), r.error);
+  r = await edit({ kind: 'sedan' }, 8000); ok('editing: and its kind', r.error?.includes('edit_vehicle'), r.error);
+  r = await edit({ take: 'A tidy Corolla, one owner, serviced every year. New tyres.' }, 8000); ok('editing: its other details still change', r.rows?.[0]?.x?.ok === true, JSON.stringify(r.rows || r.error));
+  Object.assign(CUR, { take: 'A tidy Corolla, one owner, serviced every year. New tyres.' });
+  // once there's a bid, the details stay as bidders saw them
+  r = await as('T2', `select place_bid(${KE}, 3000)`); ok('editing: a member bids', !r.error, r.error);
+  r = await edit({ odometer: 153000 }, 8000); ok('editing: once there is a bid, the details stay as bidders saw them', r.error?.includes('edit_bids'), r.error);
+  r = await edit({}, 9000); ok('editing: and the reserve only comes down, the existing way', r.error?.includes('edit_bids'), r.error);
+  await as('service', `update lots set odometer = 153000 where id = ${KE}`);
+  r = await as('service', `select title, body, kind from notifications where user_id = '${U.T2}' and link = '/lot/${KE}#changes' order by created_at desc limit 1`);
+  const EC = r.rows?.[0] || {};
+  ok('corrections: a bidder is told the listing changed, and that they can withdraw their bid until it closes',
+    EC.kind === 'account' && EC.title === 'A listing you bid on has changed: 2012 Toyota Corolla Ascent, one owner'
+      && /Odometer: 152,500 km → 153,000 km\. It closes .* \(Sydney time\)\. If this changes your mind, you can withdraw your bid on the listing until it closes\.$/.test(EC.body || ''), JSON.stringify(EC));
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${KE}`);
+  r = await edit({}, 8000); ok('editing: not once it has closed', r.error?.includes('edit_closed'), r.error);
+  await c.query(`delete from watchlist where lot_id = ${KE}`); await c.query(`update lots set status = 'cancelled' where id = ${KE}`);
 
   // ---------- watchlist reminders: 1, 12 or 24 hours before it closes, and the member's own choice (migration 54) ----------
   const KW = await mkt(U.T1, { title: 'Alloy bull bar, new', start: 500 }); await as('T1', `select pay_listing_from_balance(${KW}, '{"package":"basic"}')`); await live(KW);

@@ -54,8 +54,11 @@ public static class Invoices
         Top(p, reference, Str(f["paid_at"]),
             [Str(who?["company_name"]), FullName(who), Str(who?["abn"]) is { } abn ? $"ABN {abn}" : null, Str(who?["email"])],
             ["Listing on Tyrebiter", Str(lot?["title"]), $"Listing #{Js.String(f["lot_id"])}{(place.Length > 0 ? $", {place}" : "")}"]);
-        // what it bought (migration 47): the package and extras; a later payment is an upgrade
-        p.Row(Js.Truthy(f["plan"]) ? $"{(earlier != 0 ? "Listing upgrade to" : "Listing:")} {Plans.Name(f["plan"])}" : "Listing fee: one listing (one auction, with Buy Now and offers)",
+        // what it bought (migration 47): the package and extras; a later payment is an upgrade, or (migration 57) the same
+        // package in a higher price band, after the seller raised the reserve or the Buy Now price
+        p.Row(!Js.Truthy(f["plan"]) ? "Listing fee: one listing (one auction, with Buy Now and offers)"
+            : f["plan"] is JsonObject plan && plan["raised"] is JsonValue raised && raised.GetValueKind() == System.Text.Json.JsonValueKind.True ? $"Listing: {Plans.Name(f["plan"])}, in a higher price band"
+            : $"{(earlier != 0 ? "Listing upgrade to" : "Listing:")} {Plans.Name(f["plan"])}",
             Paper.Aud(Js.Number(f["amount"])));
         p.Rule();
         p.Row("Total (AUD, includes GST)", Paper.Aud(Js.Number(f["amount"])), bold: true);

@@ -67,7 +67,13 @@ public static partial class ListingsEndpoints
         return row is not null && (string?)row["seller_id"] == userId.ToString() ? row : null;
     }
 
-    /// <summary>GET ?id=: a draft of theirs, its photos and what they've confirmed.</summary>
+    /// <summary>isMarketLot(): a marketplace listing, known by its locked fees.</summary>
+    private static bool IsMarketLot(JsonObject lot) =>
+        lot["fees"] is JsonObject fees && fees["pay_mode"] is JsonValue mode && mode.GetValueKind() == JsonValueKind.String && mode.GetValue<string>() == "direct";
+
+    private static double NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    /// <summary>GET ?id=: a listing of theirs, its photos and what they've confirmed; a live one says whether it can be edited.</summary>
     internal static async Task<IResult> Draft(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
@@ -82,16 +88,23 @@ public static partial class ListingsEndpoints
             """, [id]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
         double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
+        // a live listing of theirs on the marketplace: whether they can change it now, what stays, and when it closes
+        var now = NowMs();
+        var state = (string?)lot["status"] == "live" && IsMarketLot(lot) ? ListItem.EditState(lot, now) : null;
         return Edge.Json(new JsonObject
         {
             ["id"] = id, ["status"] = lot["status"]?.DeepClone(), ["form"] = ListItem.FormFromRow(lot, reserve), ["photos"] = extra["photos"]!.DeepClone(),
             ["confirmed"] = Js.Truthy(extra["agreed"]),
             ["address"] = Js.Truthy(priv?["seller_address"]) ? priv!["seller_address"]!.DeepClone() : "",
             ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
+            ["edit"] = state is null ? null : new JsonObject
+            {
+                ["state"] = state, ["locks"] = new JsonArray([.. ListItem.EditLocks(lot, now).Select((x) => (JsonNode?)x)]), ["closes"] = lot["ends_at"]?.DeepClone(),
+            },
         }.ToJsonString());
     }
 
-    /// <summary>POST { op: "save" | "confirm" | "delete", … }.</summary>
+    /// <summary>POST { op: "save" | "confirm" | "edit" | "delete", … }.</summary>
     internal static async Task<IResult> Change(HttpContext ctx, Db db, Limits limits, IMediaStore media)
     {
         Edge.Private(ctx);
@@ -115,6 +128,7 @@ public static partial class ListingsEndpoints
             {
                 "save" => await SaveAsync(ctx, db, b, who.UserId!.Value),
                 "confirm" => await ConfirmAsync(ctx, db, b, who, me!),
+                "edit" => await EditAsync(ctx, db, b, who.UserId!.Value),
                 "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
                 _ => Members.Fail("Unknown request."),
             };
@@ -138,11 +152,7 @@ public static partial class ListingsEndpoints
         foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
             if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
         var row = ListItem.ListingRow(form);
-        // the reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none)
-        double? reserve = null;
-        if (Js.Truthy(form["reserve"]) && Js.Trim(Js.String(form["reserve"])).Length > 0
-            && Js.Round(Js.StringToNumber(NotNumber().Replace(Js.String(form["reserve"]), ""))) is var rv && double.IsFinite(rv))
-            reserve = rv;
+        var reserve = ReserveOf(form);
         var cols = Columns(row);
         var idNum = b.Number("id");
         if (!double.IsNaN(idNum) && idNum != 0)
@@ -163,6 +173,44 @@ public static partial class ListingsEndpoints
             [Db.Json(row.ToJsonString()), userId]))!, CultureInfo.InvariantCulture);
         await SaveReserveAsync(ctx, db, made, reserve);
         return Results.Json(new { ok = true, id = made });
+    }
+
+    /// <summary>The reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none).</summary>
+    private static double? ReserveOf(ListItem.Form form) =>
+        Js.Truthy(form["reserve"]) && Js.Trim(Js.String(form["reserve"])).Length > 0
+        && Js.Round(Js.StringToNumber(NotNumber().Replace(Js.String(form["reserve"]), ""))) is var rv && double.IsFinite(rv) ? rv : null;
+
+    /// <summary>
+    /// { op: "edit", id, form, pay? }: a change to their live listing until the first bid (migration 57), checked as a draft
+    /// is at every step, then against what stays once it's live; the database decides the rest. A higher price band answers
+    /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay`.
+    /// </summary>
+    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Guid userId)
+    {
+        var id = Js.Id(b.Number("id"));
+        if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
+        if ((string?)lot["status"] != "live" || !IsMarketLot(lot)) return Members.Fail(ListItem.EditWords("edit_closed"));
+        var now = NowMs();
+        var state = ListItem.EditState(lot, now);
+        if (state != "open") return Members.Fail(ListItem.EditWords(state == "bids" ? "edit_bids" : "edit_closed"));
+        var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
+        foreach (var each in Order)
+            if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
+        var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
+        var was = new ListItem.Form(ListItem.FormFromRow(lot, before is null ? null : Js.StringToNumber(before)));
+        if (ListItem.EditProblem(was, form, ListItem.EditLocks(lot, now)) is { } locked) return Members.Fail(locked);
+        var pay = b.Number("pay");
+        try
+        {
+            return Edge.Json(await db.ScalarAsync(Caller.Service, "select seller_edit_listing($1, $2, $3, $4::float8::numeric, $5::float8::numeric)::text",
+                [id, userId, Db.Json(ListItem.ListingRow(form).ToJsonString()), ReserveOf(form), double.IsFinite(pay) && pay > 0 ? pay : null]) ?? "{}");
+        }
+        catch (PostgresException e) when (ErrorWords.EditFee().Match(e.MessageText) is { Success: true } fee)
+        {
+            // a higher price band: the amount, for the seller to agree to before it comes off their balance
+            return Results.Json(new JsonObject { ["error"] = Members.Friendly(e, Log(ctx)), ["code"] = "edit_fee", ["due"] = Js.StringToNumber(fee.Groups[1].Value) },
+                statusCode: 402);
+        }
     }
 
     private static Task SaveReserveAsync(HttpContext ctx, Db db, long id, double? reserve) => UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """

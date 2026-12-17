@@ -4,16 +4,18 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { json, fail, friendly } from "@/lib/api";
 import { allow, clientIp, userAgent } from "@/lib/ratelimit";
-import { BLANK_LISTING, LIST_STEPS, formFromRow, listingRow, stepProblem, type ListingForm } from "@/lib/listItem";
-import { MARKET_SELLER_ACKS } from "@/lib/marketplace";
+import { BLANK_LISTING, EDIT_WORDS, LIST_STEPS, editLocks, editProblem, editState, formFromRow, listingProblem, listingRow, stepProblem, type ListingForm } from "@/lib/listItem";
+import { MARKET_SELLER_ACKS, isMarketLot } from "@/lib/marketplace";
 import { MARKET_TERMS_VERSION } from "@/content/marketplace";
 import { isAbn, cleanAbn } from "@/lib/abn";
 import { feedbackError, memberNameProblem } from "@/lib/feedback";
 
 // List an item (migration 52; register section 27): the seller's own drafts, written by the server for them.
-// GET ?id=: a draft of theirs, its photos and what they've confirmed.
+// GET ?id=: a listing of theirs, its photos and what they've confirmed; a live one says whether it can be edited.
 // POST { op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.
 // POST { op: "confirm", id, ... }: the seller terms and declarations, where it is, and how the buyer pays them.
+// POST { op: "edit", id, form, pay? }: a change to their live listing until the first bid (migration 57); a higher
+// price band answers 402 with code "edit_fee" and the amount `due`, and is taken from the balance once sent back as `pay`.
 // Paying to list and going live are /api/listing-fee (from the balance or by card).
 type Step = (typeof LIST_STEPS)[number][0];
 const ORDER = LIST_STEPS.map(([k]) => k);
@@ -38,9 +40,15 @@ export async function GET(req: Request) {
     admin.from("lot_photos").select("id, path, sort").eq("lot_id", id).order("sort"),
     admin.from("seller_agreements").select("id").eq("lot_id", id).eq("status", "signed").limit(1).maybeSingle(),
   ]);
+  // a live listing of theirs on the marketplace: whether they can change it now, what stays, and when it closes
+  const state = lot.status === "live" && isMarketLot(lot) ? editState(lot) : null;
   return json({ id, status: lot.status, form: formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)), photos: photos || [],
-    confirmed: !!agreed, address: priv?.seller_address || "", addressNotes: priv?.pickup_notes || "" });
+    confirmed: !!agreed, address: priv?.seller_address || "", addressNotes: priv?.pickup_notes || "",
+    edit: state ? { state, locks: editLocks(lot), closes: lot.ends_at ?? null } : null });
 }
+
+/** The reserve as the form has it: its digits and dots, rounded; nothing (or nothing that's a number) is no reserve. */
+const reserveOf = (form: ListingForm) => (String(form.reserve || "").trim() ? Math.round(Number(String(form.reserve).replace(/[^0-9.]/g, ""))) : null);
 
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
@@ -61,7 +69,7 @@ export async function POST(req: Request) {
       if (p) return fail(p);
     }
     const row = listingRow(form);
-    const reserve = String(form.reserve || "").trim() ? Math.round(Number(String(form.reserve).replace(/[^0-9.]/g, ""))) : null;
+    const reserve = reserveOf(form);
     const id = Number(b.id) || null;
     if (id) {
       const lot = await mine(id, user.id);
@@ -130,6 +138,34 @@ export async function POST(req: Request) {
         confirmed_at: null, updated_at: new Date().toISOString() }) : Promise.resolve(null),
     ]);
     return json({ ok: true });
+  }
+
+  if (b.op === "edit") {
+    const id = Number(b.id);
+    const lot = await mine(id, user.id);
+    if (!lot) return fail("We couldn't find that listing in your account.", 404);
+    if (lot.status !== "live" || !isMarketLot(lot)) return fail(EDIT_WORDS.edit_closed);
+    const state = editState(lot);
+    if (state !== "open") return fail(EDIT_WORDS[state === "bids" ? "edit_bids" : "edit_closed"]);
+    // checked as a draft is at every step, then against what stays once it's live
+    const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
+    const problem = listingProblem(form);
+    if (problem) return fail(problem.problem);
+    const { data: priv } = await admin.from("lot_private").select("reserve_price").eq("lot_id", id).maybeSingle();
+    const locked = editProblem(formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)), form, editLocks(lot));
+    if (locked) return fail(locked);
+    const pay = Number(b.pay);
+    const { data, error } = await admin.rpc("seller_edit_listing", {
+      p_lot: id, p_seller: user.id, p_row: listingRow(form), p_reserve: reserveOf(form), p_pay: Number.isFinite(pay) && pay > 0 ? pay : null,
+    });
+    if (error) {
+      // a higher price band: the amount, for the seller to agree to before it comes off their balance
+      const due = /\bedit_fee:([\d.]+)/.exec(error.message)?.[1];
+      return due ? json({ error: friendly(error.message), code: "edit_fee", due: Number(due) }, 402) : fail(friendly(error.message));
+    }
+    revalidateTag(`lot-${id}`);
+    revalidateTag("lots");
+    return json(data);
   }
 
   if (b.op === "delete") {

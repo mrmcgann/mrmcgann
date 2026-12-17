@@ -258,6 +258,62 @@ public static partial class ListItem
         return f;
     }
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // Editing a live listing (migration 57; src/lib/listItem.ts): until the first bid, and never what it was listed under
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>EDIT_LOCK_DAYS: how long after going live a vehicle's make, model, year and kind can still change.</summary>
+    public const int EditLockDays = 7;
+
+    private static readonly string[] VehicleLocks = ["kind", "make", "model", "year"];
+
+    /// <summary>EDIT_WORDS: a refusal's words, the same as the database's code says through friendly().</summary>
+    public static string EditWords(string code) => ErrorWords.Friendly(code).Text;
+
+    private static bool IsText(JsonNode? n, string text) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == text;
+
+    /// <summary>new Date(x).getTime() for a listing's time: its text, or a number of milliseconds.</summary>
+    private static double TimeOf(JsonNode? n) => n switch
+    {
+        JsonValue v when v.GetValueKind() == JsonValueKind.String => Js.DateMs(v.GetValue<string>()),
+        JsonValue v when v.GetValueKind() == JsonValueKind.Number => Js.Number(v),
+        _ => double.NaN,
+    };
+
+    /// <summary>editState(): "open" while it's live with no bid, else why not ("bids", or "closed").</summary>
+    public static string EditState(JsonObject l, double now)
+    {
+        if (!IsText(l["status"], "live") || Js.Truthy(l["live_state"]) || !Js.Truthy(l["ends_at"]) || !(TimeOf(l["ends_at"]) > now)) return "closed";
+        return Js.Number(l["bid_count"]) > 0 ? "bids" : "open";
+    }
+
+    /// <summary>editLocks(): what a live listing's seller can't change.</summary>
+    public static List<string> EditLocks(JsonObject l, double now)
+    {
+        var locks = new List<string> { "category", "state", "run_days", "end_hour" };
+        if (l["buy_now_price"] is null || IsText(l["buy_now_price"], "")) locks.Add("buy_now");
+        // new Date(String(l.published_at || l.starts_at || "")).getTime()
+        var since = Js.Truthy(l["published_at"]) ? Js.DateMs(Js.String(l["published_at"]))
+            : Js.Truthy(l["starts_at"]) ? Js.DateMs(Js.String(l["starts_at"])) : double.NaN;
+        var category = Js.Truthy(l["category"]) ? Js.String(l["category"]) : "";
+        if (!IsParts(category) && double.IsFinite(since) && now - since >= EditLockDays * 86_400_000.0) locks.AddRange(VehicleLocks);
+        return locks;
+    }
+
+    /// <summary>editProblem(): why the changed form can't be saved (null when it can): something it can't change has.</summary>
+    public static string? EditProblem(Form before, Form after, IReadOnlyCollection<string> locks)
+    {
+        var a = ListingRow(before);
+        var b = ListingRow(after);
+        bool Changed(string k) => (a[k]?.ToJsonString() ?? "null") != (b[k]?.ToJsonString() ?? "null");
+        if (locks.Contains("category") && Changed("category")) return EditWords("edit_category");
+        if (locks.Contains("state") && Changed("state")) return EditWords("edit_state");
+        if ((locks.Contains("run_days") && Changed("run_days")) || (locks.Contains("end_hour") && Changed("end_hour"))) return EditWords("edit_close");
+        if (locks.Contains("buy_now") && a["buy_now_price"] is null && b["buy_now_price"] is not null) return EditWords("edit_buy_now");
+        if (VehicleLocks.Any((k) => locks.Contains(k) && Changed(k))) return EditWords("edit_vehicle");
+        return null;
+    }
+
     /// <summary>cleanAbn(): the ABN without its spaces and dashes.</summary>
     public static string CleanAbn(string v) => AbnMarks().Replace(v, "");
 

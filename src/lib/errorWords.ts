@@ -7,6 +7,7 @@ import { liveError } from "./live.ts";
 import { creatorError } from "./creators.ts";
 import { adError } from "./ads.ts";
 import { balanceError } from "./balance.ts";
+import { editError } from "./listItem.ts";
 import { money } from "./format.ts";
 
 /** The words for a database refusal ("auction_closed", "too_low:500"), and whether it was unexpected (a database change
@@ -29,6 +30,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (ad) return say(ad);
   const balance = balanceError(m);
   if (balance) return say(balance);
+  const edit = editError(m);
+  if (edit) return say(edit);
   if (m.includes("own_listing")) return say("That's your own listing.");
   if (m.includes("question_short")) return say("Please write a little more.");
   if (m.includes("question_busy")) return say("You've asked a lot of questions in the last hour. Try again later.");

@@ -117,7 +117,7 @@ const fullName = (who: BilledTo) => `${who?.first_name || ""} ${who?.last_name |
 
 /** A listing fee (listing_fees, kind 'fee'), with its listing's title and place. */
 export type ListingFeeRow = {
-  id: number; lot_id: number; amount: number | string; gst: number | string; plan?: { package?: unknown; extras?: unknown } | null;
+  id: number; lot_id: number; amount: number | string; gst: number | string; plan?: { package?: unknown; extras?: unknown; raised?: unknown } | null;
   status: string; paid_at: string | null; refunded_at?: string | null; lots?: { title?: string | null; suburb?: string | null; state?: string | null } | null;
 };
 
@@ -131,8 +131,10 @@ export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: numb
   const place = [lot.suburb, lot.state].filter(Boolean).join(", ");
   invoiceTop(p, ref, f.paid_at, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email],
     ["Listing on Tyrebiter", lot.title, `Listing #${f.lot_id}${place ? `, ${place}` : ""}`]);
-  // what it bought (migration 47): the package and extras; a later payment is an upgrade
-  p.row(f.plan ? `${earlier ? "Listing upgrade to" : "Listing:"} ${planName(f.plan)}` : "Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
+  // what it bought (migration 47): the package and extras; a later payment is an upgrade, or (migration 57) the same
+  // package in a higher price band, after the seller raised the reserve or the Buy Now price
+  p.row(!f.plan ? "Listing fee: one listing (one auction, with Buy Now and offers)"
+    : f.plan.raised === true ? `Listing: ${planName(f.plan)}, in a higher price band` : `${earlier ? "Listing upgrade to" : "Listing:"} ${planName(f.plan)}`, aud(fee));
   p.rule();
   p.row("Total (AUD, includes GST)", aud(fee), { bold: true });
   p.row("GST included", aud(gst));

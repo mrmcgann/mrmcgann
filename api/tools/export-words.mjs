@@ -12,7 +12,7 @@ import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
-import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping } from '../../src/lib/listItem.ts';
+import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping, editState, editLocks, editProblem } from '../../src/lib/listItem.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
@@ -122,6 +122,27 @@ const forms = [car, part, boat, bike, registered,
   { ...car, shipping: Array.from({ length: 7 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 10 })) }, { ...car, shipping: 'x' },
   { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] }];
 const steps = LIST_STEPS.map(([k]) => k);
+// editing a live listing (migration 57): which state it's in, what stays, and what a change trips
+const EDIT_NOW = Date.parse('2026-12-17T06:00:00Z'), H = 3_600_000;
+const at = (h) => new Date(EDIT_NOW + h * H).toISOString();
+const liveCar = { status: 'live', category: 'cars', bid_count: 0, ends_at: at(72), live_state: null, published_at: at(-48), starts_at: at(-48), buy_now_price: null };
+const liveLots = [liveCar, { ...liveCar, bid_count: 1 }, { ...liveCar, bid_count: '2' }, { ...liveCar, ends_at: at(-0.001) }, { ...liveCar, ends_at: at(0) }, { ...liveCar, ends_at: null },
+  { ...liveCar, ends_at: 'not a date' }, { ...liveCar, ends_at: '2026-12-24T08:00:00+00:00' }, { ...liveCar, ends_at: '2026-12-24' }, { ...liveCar, status: 'draft' },
+  { ...liveCar, status: 'sold' }, { ...liveCar, live_state: 'waiting' }, { ...liveCar, buy_now_price: 25000 }, { ...liveCar, buy_now_price: '' }, { ...liveCar, buy_now_price: 0 },
+  { ...liveCar, published_at: at(-7 * 24) }, { ...liveCar, published_at: at(-7 * 24 + 0.001) }, { ...liveCar, published_at: null, starts_at: at(-8 * 24) },
+  { ...liveCar, published_at: '', starts_at: null }, { ...liveCar, published_at: 'soon' }, { ...liveCar, category: 'car-parts', published_at: at(-30 * 24) },
+  { ...liveCar, category: 'car-stereos', published_at: at(-30 * 24) }, { ...liveCar, category: null, published_at: at(-30 * 24) }, { ...liveCar, category: 'trucks', published_at: at(-9 * 24) },
+  { ...liveCar, published_at: '2026-12-01T00:00:00.123456+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00.001+00:00' }];
+const allLocks = ['category', 'state', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'];
+const someLocks = ['category', 'state', 'run_days', 'end_hour'];
+const edits = [{}, { odometer: '125000', title: '2018 Toyota Camry Ascent, one owner' }, { category: 'trucks' }, { category: 'cars' }, { state: 'QLD' }, { run_days: '10' },
+  { run_days: ' 7 ' }, { end_hour: '20' }, { end_hour: '19.2' }, { buy_now: '12000' }, { buy_now: '' }, { buy_now: 'none' }, { kind: 'wagon' }, { make: 'Mazda' }, { make: ' Toyota ' },
+  { model: 'Corolla' }, { year: '2019' }, { year: '2018.4' }, { reserve: '20000' }, { description: 'One owner, full service history, new tyres last year. Towbar.' },
+  { variant: 'SX' }, { shipping: [{ label: 'Sydney metro', cost: 50 }] }];
+const editPairs = [
+  ...edits.flatMap((o) => [[car, { ...car, ...o }, allLocks], [car, { ...car, ...o }, someLocks], [{ ...car, buy_now: '15000' }, { ...car, buy_now: '15000', ...o }, someLocks]]),
+  [part, { ...part, make: 'Ford', model: 'Ranger' }, someLocks], [part, { ...part, condition: 'new' }, allLocks], [boat, { ...boat, hours: '460', make: 'Stacer' }, allLocks],
+  [registered, { ...registered, state: 'VIC' }, someLocks], [car, { ...car, state: 'QLD', category: 'trucks' }, allLocks], [car, { ...car, make: 'Mazda', run_days: '9' }, allLocks]];
 const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
   'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }]];
 const rows = [
@@ -353,6 +374,9 @@ const fees = [
   { id: 123456, lot_id: 9, amount: 12.95, gst: 1.18, plan: { package: 'standard', extras: ['highlight', 'subtitle'] }, status: 'paid', paid_at: '2026-12-31T14:30:00Z', lots: { title: 'Quintrex 420 Hornet tinny ' + ch(0x2013) + ' ' + ch(0x201c) + 'Hornet' + ch(0x201d) + ' ' + ch(0xd83d, 0xde97), suburb: null, state: 'NSW' } },
   { id: 7, lot_id: 10, amount: 49, gst: 4.45, plan: null, status: 'refunded', paid_at: '2026-12-08T01:00:00Z', refunded_at: '2026-12-09T23:30:00Z', lots: { title: '2018 Toyota HiLux SR5 double cab with a canopy, a long range tank, a bull bar and a winch, one owner', suburb: 'Mount Isa', state: 'QLD' } },
   { id: 8, lot_id: 11, amount: '3.24', gst: '0.29', plan: { package: 'premium', extras: ['feature', 'highlight', 'subtitle', 'bogus'] }, status: 'paid', paid_at: '2026-12-10T05:00:00Z', lots: null },
+  // a higher price band (migration 57): the same package, the reserve raised
+  { id: 31, lot_id: 345, amount: 20, gst: 1.82, plan: { package: 'basic', extras: [], band: 1, raised: true }, status: 'paid', paid_at: '2026-12-17T03:00:00Z', lots: { title: '2012 Toyota Corolla Ascent', suburb: 'Penrith', state: 'NSW' } },
+  { id: 32, lot_id: 345, amount: 30, gst: 2.73, plan: { package: 'standard', extras: ['highlight'], band: 2, raised: 'true' }, status: 'paid', paid_at: '2026-12-17T04:00:00Z', lots: null },
 ];
 const pays = [
   { id: 1, amount: 431.2, gst: 39.2, setup: 359.7, status: 'paid', paid_at: '2026-12-11T02:00:00Z', period_start: '2026-12-11T02:00:00Z', period_end: '2027-01-11T02:00:00Z', stores: { name: 'Seller & Sons', slug: 'seller-and-sons', abn: '51 824 753 556' } },
@@ -480,6 +504,9 @@ const cases = [
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
   ...forms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
+  ...liveLots.flatMap((lot) => [EDIT_NOW, EDIT_NOW + 30 * 24 * H].map((now) => ({ fn: 'editState', input: { lot, now }, expect: editState(lot, now) }))),
+  ...liveLots.map((lot) => ({ fn: 'editLocks', input: { lot, now: EDIT_NOW }, expect: editLocks(lot, EDIT_NOW) })),
+  ...editPairs.map(([before, after, locks]) => ({ fn: 'editProblem', input: { before, after, locks }, expect: editProblem(before, after, locks) })),
   ...shippings.map((input) => ({ fn: 'cleanShipping', input, expect: cleanShipping(input) })),
   ...rows.flatMap((row) => [null, 12000, 12000.5].map((reserve) => ({ fn: 'formFromRow', input: { row, reserve }, expect: formFromRow(row, reserve) }))),
   ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),

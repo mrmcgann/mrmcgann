@@ -7,9 +7,10 @@ import { CAT, CATEGORIES, makesFor, modelsFor } from "@/lib/vehicles";
 import { FUELS, TRANSMISSIONS } from "@/lib/sellForm";
 import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import {
-  BLANK_LISTING, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, isPartsCategory, stepProblem, suggestTitle,
-  type ListingForm, type PayMethod, type ShipOption,
+  BLANK_LISTING, EDIT_NOTE, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem, stepProblem,
+  suggestTitle, type ListingForm, type PayMethod, type ShipOption,
 } from "@/lib/listItem";
+import { moneyAuto } from "@/lib/format";
 import { RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
 import { cleanPhoto } from "@/lib/photoPrep";
 import { photoUrl } from "@/lib/photos";
@@ -21,7 +22,13 @@ export interface ListItemProps {
   address: string; addressNotes: string; memberName: string | null; fullName: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null;
   mediaMax: number;
+  /** A live listing being changed (migration 57): what stays as it is, and when it closes. */
+  edit?: { locks: string[]; closes: string | null } | null;
 }
+
+type SetField = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void;
+type Locks = readonly (keyof ListingForm)[];
+const EDIT_STEPS: Step[] = ["details", "photos", "price", "delivery"];
 
 const carsLike = (c: string) => ["cars", "specialist-cars", "wrecked-cars"].includes(c);
 const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor("cars"), ...makesFor("utes"), ...makesFor("vans")])].sort() : isPartsCategory(c) ? makesFor("cars") : makesFor(c));
@@ -55,6 +62,68 @@ export function ListItem(p: ListItemProps) {
   }
   const back = () => { const prev = LIST_STEPS[Math.max(at - 1, 0)][0]; setErr(""); setStep(prev); if (id) router.replace(`/sell/new?id=${id}&step=${prev}`, { scroll: false }); };
   const nextOf = (s: Step) => LIST_STEPS[LIST_STEPS.findIndex(([k]) => k === s) + 1]?.[0] || "confirm";
+
+  // a live listing (migration 57): every part in one place, saved together; what stays is shown as it is
+  const locks = (p.edit?.locks || []) as Locks;
+  const [fee, setFee] = useState<{ due: number; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ closes: string | null; extended: boolean; paid: number } | null>(null);
+  const show = (k: Step) => { setErr(""); setStep(k); if (id) router.replace(`/sell/new?id=${id}&step=${k}`, { scroll: false }); };
+  async function saveEdit(pay?: number) {
+    const whole = listingProblem(f);
+    const problem = whole?.problem || (p.form ? editProblem(p.form, f, locks) : null);
+    if (problem) {
+      if (whole && whole.step !== step) show(whole.step === "category" ? "details" : whole.step);
+      setErr(problem); setFee(null); return;
+    }
+    setBusy(true); setErr(""); setSaved(null);
+    const res = await fetch("/api/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "edit", id, form: f, ...(pay ? { pay } : {}) }) });
+    const d = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (res.status === 402 && d.code === "edit_fee") { setFee({ due: Number(d.due), text: String(d.error || "") }); return; }
+    setFee(null);
+    if (!res.ok) { setErr(d.error || "That didn't save. Try again."); return; }
+    setSaved({ closes: d.ends_at ?? null, extended: !!d.extended, paid: Number(d.paid) || 0 });
+    router.refresh();
+  }
+
+  if (p.edit && id) {
+    return (
+      <div className="li" data-testid="list-item-edit">
+        <p className="muted" style={{ margin: 0 }}>{EDIT_NOTE}</p>
+        <nav className="seg" aria-label="Your listing" style={{ alignSelf: "flex-start" }}>
+          {EDIT_STEPS.map((k) => (
+            <button key={k} type="button" className={k === step ? "on" : ""} aria-current={k === step ? "step" : undefined} onClick={() => show(k)} data-testid={`li-tab-${k}`}>
+              {LIST_STEPS.find(([x]) => x === k)?.[1]}
+            </button>
+          ))}
+        </nav>
+        {step === "details" && <Details f={f} set={set} locks={locks} editing />}
+        {step === "photos" && <Photos lotId={id} initial={p.photos} max={p.mediaMax} category={f.category} />}
+        {step === "price" && <Price f={f} set={set} locks={locks} closes={p.edit.closes} />}
+        {step === "delivery" && <Delivery f={f} set={set} />}
+        {err && <div className="notice bad" role="alert" data-testid="li-error">{err}</div>}
+        {fee && (
+          <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} role="alert" data-testid="li-fee">
+            <span>{fee.text}</span>
+            <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-blue" style={{ height: 44 }} onClick={() => saveEdit(fee.due)} disabled={busy} data-testid="li-fee-pay">{busy ? "Saving…" : `Pay ${moneyAuto(fee.due)} and save`}</button>
+              <button type="button" className="btn btn-soft" style={{ height: 44 }} onClick={() => setFee(null)} disabled={busy}>Keep the old price</button>
+            </span>
+          </div>
+        )}
+        {saved && (
+          <div className="notice ok" role="status" data-testid="li-saved">
+            Saved: your listing shows the changes now.{saved.paid ? ` ${moneyAuto(saved.paid)} came off your balance; the tax invoice is in My listings.` : ""}
+            {saved.extended && saved.closes ? ` It now closes ${closeLabel(saved.closes, f.state || null)}.` : ""} <Link className="blue" href={`/lot/${id}`} style={{ fontWeight: 700 }}>See it ›</Link>
+          </div>
+        )}
+        <div className="li-nav">
+          <Link className="btn btn-soft" href="/sell/dashboard?tab=active">My listings</Link>
+          <button type="button" className="btn btn-blue" onClick={() => saveEdit()} disabled={busy} data-testid="li-save">{busy ? "Saving…" : "Save changes"}</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="li" data-testid="list-item">
@@ -119,7 +188,7 @@ function Field({ label, hint, children }: { label: string; hint?: React.ReactNod
   return <label className="field"><span>{label}</span>{children}{hint && <span className="hint">{hint}</span>}</label>;
 }
 
-function Details({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void }) {
+function Details({ f, set, locks = [], editing = false }: { f: ListingForm; set: SetField; locks?: Locks; editing?: boolean }) {
   const fields = detailFields(f.category);
   const parts = isPartsCategory(f.category);
   const c = CAT[f.category];
@@ -127,13 +196,22 @@ function Details({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm
   const makes = useMemo(() => makesOf(f.category), [f.category]);
   const models = useMemo(() => (f.make ? modelsOf(f.make, f.category) : []), [f.make, f.category]);
   const has = (k: keyof ListingForm) => fields.includes(k);
+  const locked = (k: keyof ListingForm) => locks.includes(k);
   const input = (k: keyof ListingForm, label: string, o: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string } = {}) => {
     const { hint, ...rest } = o;
-    return <Field label={label} hint={hint}><input className="input" value={String(f[k] ?? "")} onChange={(e) => set(k, e.target.value as never)} {...rest} data-testid={`li-${k}`} /></Field>;
+    return <Field label={label} hint={locked(k) ? editLockHint(k) : hint}><input className="input" value={String(f[k] ?? "")} onChange={(e) => set(k, e.target.value as never)} {...rest} disabled={locked(k)} data-testid={`li-${k}`} /></Field>;
   };
   return (
     <div className="li-sec">
       <h2 className="d3">Tell buyers about it.</h2>
+      {editing && c && (
+        <div className="field"><span>{c.label}: what kind of {c.one}?</span>
+          <div className="chips" role="group" aria-label="Kind">
+            {c.kinds.map(([k, label]) => <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => set("kind", k)} disabled={locked("kind") && f.kind !== k} data-testid={`li-kind-${k}`}>{label}</button>)}
+          </div>
+          <span className="hint">{locked("kind") ? editLockHint("kind") : "The category can't change once it's live."}</span>
+        </div>
+      )}
       {parts && (
         <div className="field"><span>Condition</span>
           <div className="chips" role="group" aria-label="Condition">
@@ -192,7 +270,7 @@ function Details({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm
 
       <div className="li-grid">
         {input("suburb", "Suburb where it is", { autoComplete: "address-level2" })}
-        <Field label="State"><select className="input" value={f.state} onChange={(e) => set("state", e.target.value)} data-testid="li-state"><option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="State" hint={locked("state") ? editLockHint("state") : undefined}><select className="input" value={f.state} onChange={(e) => set("state", e.target.value)} disabled={locked("state")} data-testid="li-state"><option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
         {input("postcode", "Postcode", { inputMode: "numeric", maxLength: 4 })}
       </div>
       <span className="hint" style={{ marginTop: -6 }}>Buyers see the suburb only. The street address goes to your buyer once you&apos;ve confirmed their payment.</span>
@@ -266,14 +344,27 @@ function Photos({ lotId, initial, max, category }: { lotId: number; initial: Pho
   );
 }
 
-function Price({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void }) {
+function Price({ f, set, locks = [], closes: live = null }: { f: ListingForm; set: SetField; locks?: Locks; closes?: string | null }) {
   const closes = closeAt(new Date(), Number(f.run_days), Number(f.end_hour), f.state);
   const moneyIn = (k: "start_price" | "reserve" | "buy_now", label: string, hint: string, id: string) => (
     <label className="field"><span>{label}</span>
-      <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value.replace(/[^0-9]/g, ""))} data-testid={id} /></span>
-      <span className="hint">{hint}</span>
+      <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value.replace(/[^0-9]/g, ""))} disabled={locks.includes(k)} data-testid={id} /></span>
+      <span className="hint">{locks.includes(k) ? editLockHint(k) : hint}</span>
     </label>
   );
+  if (live) {
+    return (
+      <div className="li-sec">
+        <h2 className="d3">Your price.</h2>
+        <div className="li-grid">
+          {moneyIn("start_price", "Starting price", "Bidding starts here. A low start gets more people bidding.", "li-start")}
+          {moneyIn("reserve", "Reserve (optional)", "The lowest you'll sell for. Kept secret: buyers see only whether it's met. A reserve in a higher price band costs the difference to list.", "li-reserve")}
+          {moneyIn("buy_now", "Buy Now price (optional)", "Change it, or clear it to take Buy Now off.", "li-buynow")}
+        </div>
+        <span className="hint" style={{ marginTop: -6 }} data-testid="li-closes">It closes {closeLabel(live, f.state || null)}. How long it runs and when it closes can&apos;t change once it&apos;s live.</span>
+      </div>
+    );
+  }
   return (
     <div className="li-sec">
       <h2 className="d3">Set your price.</h2>
@@ -295,7 +386,7 @@ function Price({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm>(
   );
 }
 
-function Delivery({ f, set }: { f: ListingForm; set: <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void }) {
+function Delivery({ f, set }: { f: ListingForm; set: SetField }) {
   const ship = f.shipping || [];
   const setShip = (i: number, o: Partial<ShipOption>) => set("shipping", ship.map((x, j) => (j === i ? { ...x, ...o } : x)));
   const toggle = (m: PayMethod) => set("pay_methods", f.pay_methods.includes(m) ? f.pay_methods.filter((x) => x !== m) : [...f.pay_methods, m]);

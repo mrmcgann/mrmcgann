@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from "@/lib/marketplace";
+import { EDIT_WORDS, editState } from "@/lib/listItem";
 import { countdown, dateLong, dateTime, money } from "@/lib/format";
 import { CAT } from "@/lib/vehicles";
 import { api, errText } from "~/lib/api";
@@ -122,6 +123,8 @@ export default function MyListing() {
 
       {lot.status === "live" ? (
         <View style={{ gap: 10 }}>
+          {editState(lot) === "open" ? <Button kind="dark" testID="edit-listing" title="Edit listing" onPress={() => router.push(`/list?id=${lot.id}`)} />
+            : editState(lot) === "bids" ? <T v="muted" testID="edit-locked">{EDIT_WORDS.edit_bids}</T> : null}
           {promote ? <PlanPicker lotId={lot.id} onDone={(r) => { setPromote(false); setMsg({ ok: true, text: r.message }); void load(); }} />
             : <Button kind="soft" testID="promote" title="Promote it or change the subtitle" onPress={() => setPromote(true)} />}
           {lot.has_reserve ? <ReserveBox lotId={lot.id} currentBid={Number(lot.current_bid) || 0} bidCount={lot.bid_count} onDone={load} /> : null}

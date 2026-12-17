@@ -232,7 +232,7 @@ public sealed class ListingApiTests(ApiFactory api)
         });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.True((bool)(await Json(ok))["ok"]!);
-        Assert.Equal("signed|market-2026-12-11|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
+        Assert.Equal("signed|market-2026-12-17|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
             select concat_ws('|', status, version, signed_name, fees->>'listing_fee', disclosures->>'business', gst_registered, abn, owner_type, acknowledgements, ip is not null)
             from seller_agreements where lot_id = $1
             """, id));
@@ -339,6 +339,84 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Contains($"{ListingsEndpoints.PhotoFolder}/{id}/filler-9.jpg", media.Removed);
         Assert.Empty(media.Stored);
         Assert.Equal("Only a listing that isn't live yet can be deleted.", await ErrorOf(await Post(client, new { op = "delete", id })));
+    }
+
+    /// <summary>The form a GET gives back, with some fields changed (the way the edit page sends it).</summary>
+    private static JsonObject Changed(JsonObject form, params (string Key, JsonNode? Value)[] changes)
+    {
+        var f = (JsonObject)form.DeepClone();
+        foreach (var (k, v) in changes) f[k] = v;
+        return f;
+    }
+
+    private static string Words(string code) => Wording.ErrorWords.Friendly(code).Text;
+
+    [Fact]
+    public async Task ASellerEditsTheirLiveListingUntilTheFirstBid()
+    {
+        var seller = await MemberAsync("edits@example.com");
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, $2)", seller, Letters("edit"));
+        const string topUp = """
+            with t as (insert into balance_topups (user_id, amount, fee, total, method, reference) values ($1, $2, 1, $2 + 1, 'bank', 'TU' || lpad((floor(random() * 9999999))::text, 7, '0')) returning id)
+            select record_topup((select id from t), 'pi_test_' || gen_random_uuid(), null)
+            """;
+        await api.Database.RunAsync(topUp, seller, 40m);
+        var client = api.MemberClient(seller, "edits@example.com");
+        // a ute with an $18,000 reserve: Basic is $39 in its price band, from the balance; live for 7 days
+        var id = await SaveAsync(client);
+        await api.Database.RunAsync("insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Seller', '{}', '{}')", id, seller);
+        await api.Database.RunAsync("update lot_private set seller_address = 'Sample address, Penrith NSW 2750' where lot_id = $1", id);
+        var listed = await client.PostAsJsonAsync(new Uri("/api/listing-fee", UriKind.Relative), new { lotId = id, plan = new { package = "basic" }, method = "balance", options = new { run_days = 7, end_hour = 19 } });
+        Assert.True((bool)(await Json(listed))["live"]!);
+
+        // what the edit page gets: it can be changed, what stays, and when it closes
+        var got = await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative)));
+        Assert.Equal("live", (string?)got["status"]);
+        Assert.Equal("open|category,state,run_days,end_hour", $"{got["edit"]!["state"]}|{string.Join(',', got["edit"]!["locks"]!.AsArray().Select((x) => (string?)x))}");
+        Assert.Equal((string?)await api.Database.RunAsync("select to_jsonb(ends_at) #>> '{}' from lots where id = $1", id), (string?)got["edit"]!["closes"]);
+        var form = got["form"]!.AsObject();
+        Assert.Equal("7|19|18000", $"{form["run_days"]}|{form["end_hour"]}|{form["reserve"]}");
+
+        // a change to its details: saved, shown on the listing
+        var res = await Post(client, new { op = "edit", id, form = Changed(form, ("odometer", "99000"), ("title", "Toyota HiLux SR5 dual cab, one owner")) });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var saved = await Json(res);
+        Assert.Equal("true|0|false", $"{saved["ok"]}|{saved["paid"]}|{saved["extended"]}");
+        Assert.Equal("title,odometer", (string?)await api.Database.RunAsync("select string_agg(field, ',' order by id) from lot_corrections where lot_id = $1", id));
+        form = (await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative))))["form"]!.AsObject();
+
+        // what stays, in the words the database uses; the form's own checks first
+        Assert.Equal(Words("edit_state"), await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("state", "QLD")) })));
+        Assert.Equal(Words("edit_close"), await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("run_days", "10")) })));
+        Assert.Equal(Words("edit_category"), await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("category", "trucks"), ("kind", "tipper")) })));
+        Assert.Equal("The reserve can't be below the starting price.", await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("reserve", "100")) })));
+
+        // a reserve in the next band ($49): the $10 difference is asked for first, then taken from the balance
+        res = await Post(client, new { op = "edit", id, form = Changed(form, ("reserve", "22000")) });
+        Assert.Equal(HttpStatusCode.PaymentRequired, res.StatusCode);
+        var fee = await Json(res);
+        Assert.Equal($"edit_fee|10|{Words("edit_fee:10")}", $"{fee["code"]}|{fee["due"]}|{fee["error"]}");
+        Assert.Equal("That puts it in a higher price band, so it costs $10 more to list. It comes off your balance.", (string?)fee["error"]);
+        Assert.Equal("This needs $10 and your balance has $1. Top up first.", await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("reserve", "22000")), pay = 10 })));
+        await api.Database.RunAsync(topUp, seller, 20m);
+        res = await Post(client, new { op = "edit", id, form = Changed(form, ("reserve", "22000")), pay = "10" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(10m, (decimal)(await Json(res))["paid"]!);
+        Assert.Equal("22000|2|11", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', (select reserve_price::int from lot_private where lot_id = $1), listing_lot_band($1), (select sum(amount)::int from balance_entries where user_id = $2))", id, seller));
+
+        // once there's a bid, the details stay as bidders saw them
+        var bidder = await MemberAsync("edit.bidder@example.com");
+        Assert.Equal(HttpStatusCode.OK, (await api.MemberClient(bidder, "edit.bidder@example.com").PostAsJsonAsync(new Uri("/api/bid", UriKind.Relative), new { lotId = id, max = 15000 })).StatusCode);
+        Assert.Equal("bids", (string?)(await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative))))["edit"]!["state"]);
+        Assert.Equal(Words("edit_bids"), await ErrorOf(await Post(client, new { op = "edit", id, form = Changed(form, ("odometer", "100000")) })));
+
+        // never someone else's; a draft isn't edited here (it's saved step by step)
+        var other = api.MemberClient(await MemberAsync("not.mine@example.com"), "not.mine@example.com");
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(other, new { op = "edit", id, form })).StatusCode);
+        var draft = await SaveAsync(client, "details");
+        Assert.Null((await Json(await client.GetAsync(new Uri($"/api/listings?id={draft}", UriKind.Relative))))["edit"]);
+        Assert.Equal(Words("edit_closed"), await ErrorOf(await Post(client, new { op = "edit", id = draft, form })));
     }
 
     [Fact]

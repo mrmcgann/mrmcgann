@@ -1,7 +1,9 @@
 // List an item (migration 52): the steps, the checks and the words, held together with the database.
 import fs from 'fs';
-import { BLANK_LISTING, LIST_STEPS, cleanShipping, deliveryLines, detailFields, formFromRow, listingProblem, listingRow, paymentLines, stepProblem, suggestTitle, PAY_METHODS } from '../../src/lib/listItem.ts';
+import { BLANK_LISTING, LIST_STEPS, cleanShipping, deliveryLines, detailFields, formFromRow, listingProblem, listingRow, paymentLines, stepProblem, suggestTitle, PAY_METHODS,
+  EDIT_LOCK_DAYS, EDIT_WORDS, editError, editLocks, editProblem, editState } from '../../src/lib/listItem.ts';
 import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
@@ -48,6 +50,31 @@ ok('database: pick-up choices and six shipping options', /pickup in \('allowed',
 ok('database: going live needs a title, where it is, a start price, a way to the buyer and (for parts) new or used', /title \(at least 5 characters\)/.test(m52)
   && /suburb, state and postcode/.test(m52) && /starting price of at least \$1/.test(m52) && /offer shipping/.test(m52) && /new or used/.test(m52));
 ok('every category has details to ask', MARKET_CATEGORIES.every((c) => detailFields(c).length >= 2), MARKET_CATEGORIES.filter((c) => detailFields(c).length < 2).join());
+
+// editing a live listing (migration 57): until the first bid, and not what it was listed under
+const m57 = fs.readFileSync(new URL('../../supabase/migrations/20261217000057_edit_live_listing.sql', import.meta.url), 'utf8');
+const NOW = Date.parse('2026-12-17T06:00:00Z'), DAY = 86_400_000;
+const liveUte = { status: 'live', category: 'cars', bid_count: 0, ends_at: new Date(NOW + 3 * DAY).toISOString(), live_state: null, published_at: new Date(NOW - 2 * DAY).toISOString(), buy_now_price: 34000 };
+ok('editing: open while it is live with no bid; "bids" with one; "closed" once it closes, before it is live, or in a live room',
+  editState(liveUte, NOW) === 'open' && editState({ ...liveUte, bid_count: 1 }, NOW) === 'bids' && editState({ ...liveUte, ends_at: new Date(NOW - 1).toISOString() }, NOW) === 'closed'
+  && editState({ ...liveUte, status: 'draft' }, NOW) === 'closed' && editState({ ...liveUte, live_state: 'waiting' }, NOW) === 'closed' && editState({ ...liveUte, ends_at: null }, NOW) === 'closed');
+ok("editing: the category, state and close never change; a Buy Now can't be added; after 7 days a vehicle's make, model, year and kind stay",
+  editLocks(liveUte, NOW).join() === 'category,state,run_days,end_hour' && editLocks({ ...liveUte, buy_now_price: null }, NOW).join() === 'category,state,run_days,end_hour,buy_now'
+  && editLocks({ ...liveUte, published_at: new Date(NOW - EDIT_LOCK_DAYS * DAY).toISOString() }, NOW).join() === 'category,state,run_days,end_hour,kind,make,model,year'
+  && editLocks({ ...liveUte, published_at: null, starts_at: new Date(NOW - 8 * DAY).toISOString() }, NOW).includes('make')
+  && !editLocks({ ...liveUte, category: 'car-parts', published_at: new Date(NOW - 30 * DAY).toISOString() }, NOW).includes('make')
+  && /interval '7 days'/.test(m57) && EDIT_LOCK_DAYS === 7);
+const late = editLocks({ ...liveUte, buy_now_price: null, published_at: new Date(NOW - 9 * DAY).toISOString() }, NOW);
+ok('editing: what changed and can\'t, in the words the database uses',
+  editProblem(ute, { ...ute, odometer: '150,000', title: '2018 Toyota HiLux SR5, one owner', reserve: '30000', buy_now: '' }, late) === null
+  && editProblem(ute, { ...ute, category: 'trucks' }, late) === EDIT_WORDS.edit_category && editProblem(ute, { ...ute, state: 'NSW' }, late) === EDIT_WORDS.edit_state
+  && editProblem(ute, { ...ute, run_days: '10' }, late) === EDIT_WORDS.edit_close && editProblem(ute, { ...ute, end_hour: '20' }, late) === EDIT_WORDS.edit_close
+  && editProblem({ ...ute, buy_now: '' }, { ...ute, buy_now: '40000' }, late) === EDIT_WORDS.edit_buy_now && editProblem(ute, { ...ute, model: 'HiAce' }, late) === EDIT_WORDS.edit_vehicle
+  && editProblem(ute, { ...ute, year: ' 2018 ' }, late) === null && editProblem(ute, { ...ute, model: 'HiAce' }, editLocks(liveUte, NOW)) === null);
+ok('editing: the refusals say what to do, and a higher price band says what it costs',
+  Object.keys(EDIT_WORDS).every((k) => m57.includes(`'${k}'`) && errorWords(k).text === EDIT_WORDS[k]) && editError('edit_closed') === EDIT_WORDS.edit_closed && editError('edit_close') === EDIT_WORDS.edit_close
+  && errorWords('edit_fee:20').text === 'That puts it in a higher price band, so it costs $20 more to list. It comes off your balance.' && /edit_fee:20\.50 /.test('edit_fee:20.50 ') && editError('edit_fee:20.5')?.includes('$20.50')
+  && editError('something_else') === null && /edit_fee:%/.test(m57));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

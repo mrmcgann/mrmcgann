@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getSettingsCached } from "@/lib/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { formFromRow, LIST_STEPS } from "@/lib/listItem";
+import { EDIT_WORDS, editLocks, editState, formFromRow, LIST_STEPS } from "@/lib/listItem";
+import { isMarketLot } from "@/lib/marketplace";
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
 import { ListItem } from "./ListItem";
@@ -14,7 +15,8 @@ export const dynamic = "force-dynamic";
 
 type Step = (typeof LIST_STEPS)[number][0];
 
-// List an item (migration 52): the seller's own listing, step by step, then how it's shown and paying to list.
+// List an item (migration 52): the seller's own listing, step by step, then how it's shown and paying to list; and
+// (migration 57) a change to their live listing until the first bid.
 export default async function ListAnItem({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, user, profile } = await getSession();
@@ -24,11 +26,26 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
   const id = Number(sp.id) || null;
   const admin = supabaseAdmin();
   let lot: Record<string, unknown> | null = null;
+  let editing: "open" | "bids" | "closed" | null = null;
   if (id) {
     const { data } = await admin.from("lots").select("*").eq("id", id).maybeSingle();
     if (!data || data.seller_id !== user.id) redirect("/sell/new");
-    if (data.status !== "draft") redirect(`/lot/${id}`);
+    // a live listing of theirs: changed here until the first bid
+    if (data.status === "live" && isMarketLot(data)) editing = editState(data);
+    else if (data.status !== "draft") redirect(`/lot/${id}`);
     lot = data as Record<string, unknown>;
+  }
+  if (lot && editing && editing !== "open") {
+    return (
+      <div className="wrap" style={{ maxWidth: 980, padding: "clamp(32px,5vw,64px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
+        <h1 className="d2">Your listing.</h1>
+        <div className="notice" data-testid="li-edit-locked">{EDIT_WORDS[editing === "bids" ? "edit_bids" : "edit_closed"]}</div>
+        <span style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <Link className="more" href={`/lot/${id}`}>See your listing ›</Link>
+          <Link className="more" href="/sell/dashboard">My listings ›</Link>
+        </span>
+      </div>
+    );
   }
   const [priv, photos, agreed, handle, bank, settings] = await Promise.all([
     id ? admin.from("lot_private").select("reserve_price, seller_address, pickup_notes").eq("lot_id", id).maybeSingle().then((r) => r.data) : null,
@@ -39,7 +56,8 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
     getSettingsCached(),
   ]);
   const asked = LIST_STEPS.some(([k]) => k === sp.step) ? (sp.step as Step) : "category";
-  const step: Step = !id ? "category" : asked;
+  // a live listing opens on its details (its category stays, and it's listed already)
+  const step: Step = !id ? "category" : editing && (asked === "category" || asked === "confirm") ? "details" : asked;
   const form = lot ? formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)) : null;
   const picker = id && agreed && step === "confirm" ? await planPickerProps(id, settings.selling, profile) : null;
   const { data: media } = id ? await admin.rpc("lot_media_max", { p_lot: id }) : { data: 10 };
@@ -47,7 +65,7 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
   return (
     <div className="wrap" style={{ maxWidth: 980, padding: "clamp(32px,5vw,64px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
-        <h1 className="d2">{lot ? "Your listing." : "List an item."}</h1>
+        <h1 className="d2">{editing ? "Edit your listing." : lot ? "Your listing." : "List an item."}</h1>
         <Link className="more" href="/sell/dashboard">My listings ›</Link>
       </div>
       {!profile.authenticated && (
@@ -67,7 +85,8 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
           address={String(priv?.seller_address || "")} addressNotes={String(priv?.pickup_notes || "")} memberName={handle}
           fullName={[profile.first_name, profile.last_name].filter(Boolean).join(" ")}
           bank={bank ? { name: String(bank.account_name || ""), bsb: String(bank.bsb || ""), account: String(bank.account_number || ""), payid: String(bank.payid || "") } : null}
-          mediaMax={Number(media) || 10} />
+          mediaMax={Number(media) || 10}
+          edit={editing && lot ? { locks: editLocks(lot), closes: (lot.ends_at as string | null) ?? null } : null} />
       )}
     </div>
   );

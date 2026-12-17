@@ -4,6 +4,7 @@
 import { CAT, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITLE_MAX } from "./listingPlans.ts";
+import { moneyAuto } from "./format.ts";
 
 export type Pickup = "allowed" | "must" | "none";
 export type PayMethod = "bank" | "payid" | "cash" | "other";
@@ -181,7 +182,7 @@ export function listingRow(f: ListingForm) {
   };
 }
 
-/** A lots row (and its reserve) back into the form, for editing a draft. */
+/** A lots row (and its reserve) back into the form, for editing a draft or a live listing. */
 export function formFromRow(l: Record<string, unknown>, reserve?: number | null): ListingForm {
   const s = (v: unknown) => (v == null ? "" : String(v));
   return {
@@ -216,4 +217,80 @@ export function deliveryLines(l: { pickup?: string | null; shipping?: unknown; s
 export function paymentLines(l: { pay_methods?: string[] | null; pay_note?: string | null }): string[] {
   const m = (l.pay_methods?.length ? l.pay_methods : ["bank"]) as PayMethod[];
   return m.map((k) => (k === "other" && l.pay_note ? l.pay_note : PAY_LABEL[k] || k));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Editing a live listing, the Trade Me way (migration 57; register section 27)
+// ---------------------------------------------------------------------------------------------------------------------
+// Until the first bid the seller changes their own live listing. What it was listed under stays (its category, its
+// state, how long it runs and when it closes), a Buy Now price can be changed or taken off but not added, and after 7
+// days live a vehicle's make, model, year and kind stay too. seller_edit_listing() in the database refuses the same,
+// with the codes below; Words/ListItem.cs and Words/ErrorWords.cs say the same in the API.
+
+/** How long after going live a vehicle's make, model, year and kind can still change (Trade Me's rule for a car). */
+export const EDIT_LOCK_DAYS = 7;
+
+/** What the seller is told at the top of the form when they edit a live listing. */
+export const EDIT_NOTE = "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.";
+
+/** The words for each refusal (the database's codes), the same from the form's own checks. */
+export const EDIT_WORDS: Record<string, string> = {
+  edit_not_yours: "We couldn't find that listing in your account.",
+  edit_closed: "It isn't live now, so it can't be changed.",
+  edit_bids: "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and answer questions. If something else has changed, tell us.",
+  edit_category: "The category can't change once it's live. If it's in the wrong one, tell us.",
+  edit_state: "The state can't change once it's live: it closes on that state's clock.",
+  edit_close: "How long it runs and when it closes can't change once it's live.",
+  edit_buy_now: "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
+  edit_vehicle: `It's been live for ${EDIT_LOCK_DAYS} days, so its make, model, year and kind can't change.`,
+};
+
+/** The words for a refusal of an edit, or null when it isn't one. "edit_fee:<amount>" is a higher price band's cost. */
+export function editError(message: string | null | undefined): string | null {
+  const m = String(message || "");
+  const fee = /\bedit_fee:([\d.]+)/.exec(m);
+  if (fee) return `That puts it in a higher price band, so it costs ${moneyAuto(Number(fee[1]))} more to list. It comes off your balance.`;
+  const code = /\bedit_[a-z_]+/.exec(m)?.[0];
+  return code && Object.hasOwn(EDIT_WORDS, code) ? EDIT_WORDS[code] : null;
+}
+
+/** What the seller's dashboard knows of a listing. */
+export interface LiveListing {
+  status?: string | null; category?: string | null; bid_count?: number | string | null; ends_at?: string | null; live_state?: string | null;
+  published_at?: string | null; starts_at?: string | null; buy_now_price?: number | string | null;
+}
+
+/** Whether the seller can change their listing now: "open", or why not ("bids", "closed"). Drafts aren't edited here. */
+export function editState(l: LiveListing, now = Date.now()): "open" | "bids" | "closed" {
+  if (l.status !== "live" || l.live_state || !l.ends_at || !(new Date(l.ends_at).getTime() > now)) return "closed";
+  return Number(l.bid_count) > 0 ? "bids" : "open";
+}
+
+/** The fields a live listing's seller can't change (the form shows them as they are). */
+export function editLocks(l: LiveListing, now = Date.now()): (keyof ListingForm)[] {
+  const out: (keyof ListingForm)[] = ["category", "state", "run_days", "end_hour"];
+  if (l.buy_now_price == null || l.buy_now_price === "") out.push("buy_now");
+  const since = new Date(String(l.published_at || l.starts_at || "")).getTime();
+  if (!isPartsCategory(String(l.category || "")) && Number.isFinite(since) && now - since >= EDIT_LOCK_DAYS * 86_400_000) out.push("kind", "make", "model", "year");
+  return out;
+}
+
+/** A locked field's hint in the form. */
+export function editLockHint(k: keyof ListingForm): string {
+  if (k === "state") return "It can't change once it's live: it closes on this state's clock.";
+  if (k === "buy_now") return "A Buy Now price can't be added once it's live.";
+  if (k === "kind" || k === "make" || k === "model" || k === "year") return `It can't change after ${EDIT_LOCK_DAYS} days live.`;
+  return "It can't change once it's live.";
+}
+
+/** Why the changed form can't be saved (null when it can): something it can't change has changed. */
+export function editProblem(before: ListingForm, after: ListingForm, locks: readonly (keyof ListingForm)[]): string | null {
+  const a: Record<string, unknown> = listingRow(before), b: Record<string, unknown> = listingRow(after);
+  const changed = (k: string) => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null);
+  if (locks.includes("category") && changed("category")) return EDIT_WORDS.edit_category;
+  if (locks.includes("state") && changed("state")) return EDIT_WORDS.edit_state;
+  if ((locks.includes("run_days") && changed("run_days")) || (locks.includes("end_hour") && changed("end_hour"))) return EDIT_WORDS.edit_close;
+  if (locks.includes("buy_now") && a.buy_now_price == null && b.buy_now_price != null) return EDIT_WORDS.edit_buy_now;
+  if ((["kind", "make", "model", "year"] as const).some((k) => locks.includes(k) && changed(k))) return EDIT_WORDS.edit_vehicle;
+  return null;
 }

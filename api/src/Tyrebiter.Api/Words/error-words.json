@@ -43,6 +43,14 @@
    "creator_reason_needed": "Give a reason. It's kept on record.",
    "creator_ref_needed": "Enter the payment's reference from your bank.",
    "creator_unknown": "We couldn't find a creator with that code.",
+   "edit_bids": "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and answer questions. If something else has changed, tell us.",
+   "edit_buy_now": "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
+   "edit_category": "The category can't change once it's live. If it's in the wrong one, tell us.",
+   "edit_close": "How long it runs and when it closes can't change once it's live.",
+   "edit_closed": "It isn't live now, so it can't be changed.",
+   "edit_not_yours": "We couldn't find that listing in your account.",
+   "edit_state": "The state can't change once it's live: it closes on that state's clock.",
+   "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
    "forbidden": "You don't have permission to do that.",
    "inspection_ack": "Tick the box to agree to how the inspection works first.",
    "inspection_action": "That isn't a step a booking can take.",
@@ -485,7 +493,8 @@
    "withdrawal_min",
    "withdrawal_over",
    "balance_short",
-   "not_authenticated"
+   "not_authenticated",
+   "edit_fee"
   ]
  },
  "marketplace": {

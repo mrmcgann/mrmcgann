@@ -21,7 +21,7 @@ public sealed class WordsTests
             var fn = (string)c!["fn"]!;
             var input = c["input"];
             var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -86,6 +86,10 @@ public sealed class WordsTests
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
                 "parseQuery" => Canon(ReadJson(Search.Reader.Parse((string?)input))),
+                "editState" => ListItem.EditState(input!["lot"]!.AsObject(), (double)input["now"]!),
+                "editLocks" => Canon(new JsonArray([.. ListItem.EditLocks(input!["lot"]!.AsObject(), (double)input["now"]!).Select((x) => (JsonNode?)x)])),
+                "editProblem" => ListItem.EditProblem(ListItem.Form.From(input!["before"]), ListItem.Form.From(input["after"]),
+                    [.. input["locks"]!.AsArray().Select((x) => (string)x!)]),
                 "suggest" => Canon(new JsonArray([.. Search.Reader.Suggest((string?)input!["text"], (bool)input["counts"]! ? Exported["someCounts"]!.AsObject() : null, (int)input["limit"]!)
                     .Select((x) => (JsonNode?)x.ToJson())])),
                 "weekTag" => NewsletterWords.WeekTag(DateTimeOffset.Parse((string)input!, System.Globalization.CultureInfo.InvariantCulture)),

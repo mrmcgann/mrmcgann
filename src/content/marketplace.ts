@@ -13,9 +13,9 @@ import { balanceRules, type BalanceSettings } from "../lib/balance.ts";
 type Settings = Record<string, Record<string, unknown> | undefined>;
 export type Doc = [string, string, string[]][];
 
-export const MARKET_TERMS_VERSION = "2026-12-11";
-export const MARKET_TERMS_VERSION_LABEL = "Version 11 December 2026";
-export const MARKET_SELLER_TERMS_VERSION_LABEL = "Version 11 December 2026";
+export const MARKET_TERMS_VERSION = "2026-12-17";
+export const MARKET_TERMS_VERSION_LABEL = "Version 17 December 2026";
+export const MARKET_SELLER_TERMS_VERSION_LABEL = "Version 17 December 2026";
 
 /** Everyone who buys or sells on Tyrebiter: what we do, what we don’t, the balance, and how a sale between members works. */
 export const MARKET_TERMS: Doc = [
@@ -38,7 +38,7 @@ export const MARKET_TERMS: Doc = [
   ["m-listings", "4. Listings", [
     "The seller writes the listing and answers for it: the description, the photos and video, the faults they know about, whether it’s registered, and whether money is owing on it. A seller who misleads a buyer is responsible to the buyer for it.",
     "Listings go live as soon as the seller lists them: we don’t check them first. Anyone can report a listing, and we take down one that breaks these terms, telling the seller why. Before you bid, ask the seller anything through the listing’s questions: the seller’s answers show on the listing for everyone, and form part of what the seller tells you about it.",
-    "If a key fact in a live listing changes (the kilometres, a fault, the registration, where it is), the listing is corrected, the correction is shown on it, everyone who has bid or is watching is told, and bidding stays open at least 24 hours after it.",
+    "Until the first bid, the seller can change their own listing, except its category, its state and when it closes. Once there’s a bid, its details stay as bidders saw them: the seller can lower the reserve, change the photos and answer questions, and we correct anything else. Either way, if a key fact changes (the kilometres, a fault, the registration, where it is), the change is shown on the listing, everyone who has bid or is watching is told, and bidding stays open at least 24 hours after it.",
     "Sellers can pay for how a listing is shown. In our default order, “Featured first”, listings on Premium come first and those on Standard next, and every Premium listing is marked “Featured”. That’s paid placement, not our recommendation: choose “Closing soonest”, or any other order, to see every listing alike.",
   ]],
   ["m-sale", "5. How an item sells", [
@@ -108,12 +108,12 @@ export const MARKET_SELLER_TERMS: Doc = [
   ]],
   ["s-listing", "3. Your listing", [
     "What you tell buyers is true and complete: the faults you know about, any accident or write-off, whether money is owing on it, its registration, and anything a buyer would want to know. The photos and video are of this item. Your listing goes live as soon as you list it, without our checking it first, so get it right: we take down a listing that breaks these terms, telling you why. No phone numbers, emails or websites in your listing, subtitle or answers.",
-    "If anything changes before it sells, tell us straight away: we correct the listing, tell the bidders and keep bidding open at least 24 hours after it.",
+    "Until the first bid, you can change your listing yourself, except its category, its state and when it closes (and once it’s been live 7 days, a vehicle’s make, model, year and kind). Once there’s a bid, its details stay as bidders saw them: you can lower the reserve, change the photos and answer questions, and if anything else changes before it sells, tell us straight away and we correct the listing. Either way, a change to a key fact is shown on the listing, everyone watching or bidding is told, and bidding stays open at least 24 hours after it.",
   ]],
   ["s-fees", "4. Fees", [
     "Vehicles, boats and aircraft: you choose a package, and any extras, before your listing goes live, and pay from your Tyrebiter balance or by card; the prices include GST, and your tax invoice is in your dashboard. The packages are {{LISTING_PRICES}}. Basic is shown in search results with up to 10 photos and videos; Standard comes above Basic in our default order, with up to 20 and a subtitle; Premium comes first, marked “Featured”, with up to 20, a subtitle, a highlighted card and a spot on the home page. The extras are {{LISTING_EXTRAS}}.",
     "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance; if the sale is cancelled, we refund it.",
-    "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package.",
+    "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price) of a live listing into a higher price band costs the difference too, from your balance, once you’ve agreed to it; lowering it refunds nothing.",
     "We take nothing from a vehicle’s price when it sells. If it doesn’t sell, you list it again free within {{FREE_RELIST_DAYS}} days of when it first went live (after that, you pay again), and if a sale falls through for a reason we accept, you list it again free.",
   ]],
   ["s-sale", "5. Selling it", [
@@ -171,6 +171,7 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
     ["What do the packages do?", "They change where and how your listing is shown: Standard comes above Basic in our default order with up to 20 photos and a subtitle; Premium comes first, marked Featured, with a highlighted card and a spot on the home page too. They don't change what buyers pay, and we don't promise a number of views or bids. You can promote a live listing later and pay only the difference."],
     ["How long does my auction run?", "You choose: 2 to 30 days after it goes live, closing at the hour you pick."],
     ["When does it go live?", "As soon as you list it. We don't check listings first, so describe it honestly, including its faults."],
+    ["Can I change my listing once it's live?", "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and answer questions: tell us if anything else needs correcting."],
     ["What if it doesn't sell?", "List it again free within {{FREE_RELIST_DAYS}} days of when it first went live, from My listings. You can lower the reserve if you like."],
     ["How do I get paid?", "Your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."],
     ["How many vehicles can I sell?", "A private seller can list {{PRIVATE_LIMIT}} in any 12 months: every state treats more as dealing, which needs a licence. A business can list what belongs to its own business. Parts and stereos don't count."],

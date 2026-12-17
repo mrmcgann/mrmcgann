@@ -92,7 +92,7 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-11' && /"buyer_version": "2026-12-11"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261211000053_terms_trade_me.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-17' && /"buyer_version": "2026-12-17", "seller_version": "2026-12-17"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261217000057_edit_live_listing.sql', import.meta.url), 'utf8')));
 ok('rights: a private owner gives title, possession and no hidden debts; a business the consumer guarantees', /clear title, undisturbed possession and no undisclosed securities/.test(consumerRights('market', 'private'))
   && /consumer guarantees under the Australian Consumer Law, including acceptable quality, apply/.test(consumerRights('market', 'business')) && !/auction sales/.test(consumerRights('market', 'business'))
   && rightsLine('market', 'business') === 'Business seller · the consumer guarantees apply');

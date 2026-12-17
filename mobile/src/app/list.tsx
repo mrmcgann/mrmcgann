@@ -7,17 +7,18 @@ import { CAT, type CategoryKey } from "@/lib/vehicles";
 import { FUELS, TRANSMISSIONS } from "@/lib/sellForm";
 import { MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import {
-  BLANK_LISTING, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, isPartsCategory, stepProblem, suggestTitle,
-  type ListingForm, type PayMethod,
+  BLANK_LISTING, EDIT_NOTE, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem, stepProblem,
+  suggestTitle, type ListingForm, type PayMethod,
 } from "@/lib/listItem";
 import { RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
+import { moneyAuto } from "@/lib/format";
 import { MEMBER_NAME_HINT } from "@/lib/feedback";
-import { api, errText } from "~/lib/api";
+import { ApiError, api, errText } from "~/lib/api";
 import { SITE, photoUrl } from "~/lib/env";
 import { pickPhotos, uploadListingPhoto } from "~/lib/files";
 import { supabase } from "~/lib/supabase";
 import { useSession } from "~/lib/session";
-import { Button, Check, Choice, Empty, Field, Loading, MoneyField, Notice, Screen, Soft, T } from "~/ui/kit";
+import { Button, Check, Choice, Empty, Field, Loading, MoneyField, Notice, Screen, Segmented, Soft, T } from "~/ui/kit";
 import { CarArt, Icon } from "~/ui/art";
 import { DISCOVER_ORDER } from "~/ui/MarketDiscover";
 import { PlanPicker } from "~/ui/PlanPicker";
@@ -25,13 +26,17 @@ import { C, F, backdrop, darkBackdrop } from "~/ui/theme";
 
 type Step = (typeof LIST_STEPS)[number][0];
 type Photo = { id: string; path: string; sort: number };
+type Locks = readonly (keyof ListingForm)[];
+type SetField = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void;
 const ORDER = LIST_STEPS.map(([k]) => k);
+// a live listing (migration 57): its parts, each a tab, saved together
+const EDIT_TABS: [Step, string][] = [["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Pick-up"]];
 const DAYS = [3, 5, 7, 10, 14, 21, 30].filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
 const HOURS = [9, 12, 17, 18, 19, 20, 21];
 
-function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
+function Chip({ label, on, onPress, testID, disabled = false }: { label: string; on: boolean; onPress: () => void; testID?: string; disabled?: boolean }) {
   return (
-    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
+    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} onPress={disabled ? undefined : onPress} style={[s.chip, on && s.chipOn, disabled && !on && { opacity: 0.45 }]}>
       <Text style={[s.chipText, on && { color: "#FFFFFF" }]}>{label}</Text>
     </Pressable>
   );
@@ -56,6 +61,10 @@ export default function ListAnItem() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ live: boolean; message: string } | null>(null);
+  // a live listing being changed until its first bid (migration 57): what stays, when it closes, and the form as it was
+  const [edit, setEdit] = useState<{ locks: Locks; closes: string | null; initial: ListingForm } | null>(null);
+  const [fee, setFee] = useState<{ due: number; text: string } | null>(null);
+  const [saved, setSaved] = useState("");
   const uid = me?.user?.id;
 
   const loadExtras = useCallback(async () => {
@@ -75,12 +84,17 @@ export default function ListAnItem() {
     if (!params.id) return;
     (async () => {
       try {
-        const d = await api<{ id: number; status: string; form: ListingForm; photos: Photo[]; confirmed: boolean; address: string; addressNotes: string }>(`/api/listings?id=${Number(params.id)}`);
-        if (d.status !== "draft") { router.replace(`/mylisting/${d.id}`); return; }
-        setId(d.id); setF({ ...BLANK_LISTING, ...d.form }); setPhotos(d.photos || []); setConfirmed(d.confirmed);
+        const d = await api<{ id: number; status: string; form: ListingForm; photos: Photo[]; confirmed: boolean; address: string; addressNotes: string;
+          edit: { state: string; locks: (keyof ListingForm)[]; closes: string | null } | null }>(`/api/listings?id=${Number(params.id)}`);
+        if (d.status !== "draft" && d.edit?.state !== "open") { router.replace(`/mylisting/${d.id}`); return; }
+        const form = { ...BLANK_LISTING, ...d.form };
+        setId(d.id); setF(form); setPhotos(d.photos || []); setConfirmed(d.confirmed);
         setExtra((x) => ({ ...x, address: d.address || "", addressNotes: d.addressNotes || "" }));
         const asked = ORDER.includes(params.step as Step) ? (params.step as Step) : null;
-        setStep(asked || (d.confirmed ? "confirm" : "details"));
+        if (d.edit) {
+          setEdit({ locks: d.edit.locks, closes: d.edit.closes, initial: form });
+          setStep(asked && EDIT_TABS.some(([k]) => k === asked) ? asked : "details");
+        } else setStep(asked || (d.confirmed ? "confirm" : "details"));
       } catch (e) { setErr(errText(e)); }
       setReady(true);
     })();
@@ -101,6 +115,29 @@ export default function ListAnItem() {
       setBusy(false);
       return true;
     } catch (e) { setErr(errText(e)); setBusy(false); return false; }
+  }
+
+  async function saveEdit(pay?: number) {
+    if (!edit) return;
+    const whole = listingProblem(f);
+    const problem = whole?.problem || editProblem(edit.initial, f, edit.locks);
+    if (problem) {
+      if (whole && whole.step !== step) go(whole.step === "category" ? "details" : whole.step);
+      setErr(problem); setFee(null); return;
+    }
+    setBusy(true); setErr(""); setSaved("");
+    try {
+      const r = await api<{ ok: boolean; paid: number; ends_at: string | null; extended: boolean }>("/api/listings", { body: { op: "edit", id, form: f, ...(pay ? { pay } : {}) } });
+      setFee(null);
+      setSaved(`Saved: your listing shows the changes now.${Number(r.paid) ? ` ${moneyAuto(Number(r.paid))} came off your balance.` : ""}${r.extended && r.ends_at ? ` It now closes ${closeLabel(r.ends_at, f.state || null)}.` : ""}`);
+      if (r.ends_at) setEdit((x) => (x ? { ...x, closes: r.ends_at } : x));
+      if (Number(r.paid)) void refresh();
+    } catch (e) {
+      // a higher price band: the amount to agree to, before it comes off the balance
+      if (e instanceof ApiError && e.status === 402 && e.data.code === "edit_fee") setFee({ due: Number(e.data.due), text: errText(e) });
+      else { setFee(null); setErr(errText(e)); }
+    }
+    setBusy(false);
   }
 
   if (!signedIn) {
@@ -133,6 +170,49 @@ export default function ListAnItem() {
         {done.live && id ? <Button testID="list-see" title="See your listing" onPress={() => router.replace(`/lot/${id}`)} /> : null}
         <Button kind="soft" title="My listings" onPress={() => router.replace("/sell")} />
         <Button kind="soft" title="List another" onPress={() => { setId(null); setF(BLANK_LISTING); setPhotos([]); setConfirmed(false); setDone(null); setStep("category"); }} />
+      </Screen>
+    );
+  }
+
+  if (edit && id) {
+    const editNav = (
+      <View style={{ gap: 10 }}>
+        {err ? <Notice kind="bad" testID="list-error">{err}</Notice> : null}
+        {fee ? (
+          <Notice testID="li-fee">
+            <View style={{ gap: 10 }}>
+              <T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{fee.text}</T>
+              <Button testID="li-fee-pay" title={busy ? "Saving…" : `Pay ${moneyAuto(fee.due)} and save`} busy={busy} onPress={() => { void saveEdit(fee.due); }} />
+              <Button kind="soft" title="Keep the old price" disabled={busy} onPress={() => setFee(null)} />
+            </View>
+          </Notice>
+        ) : null}
+        {saved ? <Notice kind="ok" testID="li-saved">{saved}</Notice> : null}
+        <Button testID="li-save" title={busy ? "Saving…" : "Save changes"} busy={busy} onPress={() => { void saveEdit(); }} />
+        <Text accessibilityRole="button" onPress={() => router.replace(`/mylisting/${id}`)} style={s.link}>‹ Back to your listing</Text>
+      </View>
+    );
+    const buyNowLocked = edit.locks.includes("buy_now");
+    const editBody = step === "photos" ? <Photos lotId={id} photos={photos} setPhotos={setPhotos} nav={editNav} />
+      : step === "price" ? (
+        <>
+          <T v="d3">Your price.</T>
+          <MoneyField testID="li-start" label="Starting price" value={f.start_price} onChange={(v) => set("start_price", v)} hint="Bidding starts here. Low starting prices draw more bidders." />
+          <MoneyField testID="li-reserve" label="Reserve (optional)" value={f.reserve} onChange={(v) => set("reserve", v)} hint="The least you'll take. Buyers don't see it, only whether it's met. A reserve in a higher price band costs the difference to list." />
+          <MoneyField testID="li-buynow" label="Buy Now price (optional)" value={f.buy_now} onChange={(v) => set("buy_now", v)} editable={!buyNowLocked}
+            hint={buyNowLocked ? editLockHint("buy_now") : "Change it, or clear it to take Buy Now off."} />
+          {edit.closes ? <T v="small" testID="li-closes">{`It closes ${closeLabel(edit.closes, f.state || null)}. How long it runs and when it closes can't change once it's live.`}</T> : null}
+          {editNav}
+        </>
+      )
+      : step === "delivery" ? <Delivery f={f} set={set} nav={editNav} />
+      : <Details f={f} set={set} nav={editNav} locks={edit.locks} editing />;
+    return (
+      <Screen keyboard testID={`list-edit-${step}`}>
+        <T v="d2">Edit your listing.</T>
+        <T v="muted">{EDIT_NOTE}</T>
+        <Segmented options={EDIT_TABS} value={step} onChange={(k) => go(k)} testID="li-tab" />
+        {editBody}
       </Screen>
     );
   }
@@ -239,19 +319,27 @@ export default function ListAnItem() {
   );
 }
 
-function Details({ f, set, nav }: { f: ListingForm; set: <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void; nav: React.ReactNode }) {
+function Details({ f, set, nav, locks = [], editing = false }: { f: ListingForm; set: SetField; nav: React.ReactNode; locks?: Locks; editing?: boolean }) {
   const fields = detailFields(f.category);
   const parts = isPartsCategory(f.category);
   const c = CAT[f.category];
   const has = (k: keyof ListingForm) => fields.includes(k);
+  const locked = (k: keyof ListingForm) => locks.includes(k);
   const suggestion = suggestTitle(f);
   const input = (k: keyof ListingForm, label: string, o: { numeric?: boolean; decimal?: boolean; hint?: string; placeholder?: string; maxLength?: number } = {}) => (
-    <Field key={k} testID={`li-${k}`} label={label} value={String(f[k] ?? "")} onChangeText={(v) => set(k, v as never)} hint={o.hint} placeholder={o.placeholder} maxLength={o.maxLength}
-      keyboardType={o.decimal ? "decimal-pad" : o.numeric ? "number-pad" : "default"} autoCorrect={false} />
+    <Field key={k} testID={`li-${k}`} label={label} value={String(f[k] ?? "")} onChangeText={(v) => set(k, v as never)} hint={locked(k) ? editLockHint(k) : o.hint} placeholder={o.placeholder} maxLength={o.maxLength}
+      keyboardType={o.decimal ? "decimal-pad" : o.numeric ? "number-pad" : "default"} autoCorrect={false} editable={!locked(k)} style={locked(k) ? { opacity: 0.6 } : undefined} />
   );
   return (
     <>
       <T v="d3">Tell buyers about it.</T>
+      {editing && c ? (
+        <View style={{ gap: 8 }} testID="li-kinds">
+          <T v="label">{`${c.short}: what kind of ${c.one}?`}</T>
+          <Chips>{c.kinds.map(([k, l]) => <Chip key={k} label={l} on={f.kind === k} onPress={() => set("kind", k)} disabled={locked("kind")} testID={`li-kind-${k}`} />)}</Chips>
+          <T v="small">{locked("kind") ? editLockHint("kind") : "The category can't change once it's live."}</T>
+        </View>
+      ) : null}
       {parts ? (
         <View style={{ gap: 8 }}>
           <T v="label">Condition</T>
@@ -307,7 +395,8 @@ function Details({ f, set, nav }: { f: ListingForm; set: <K extends keyof Listin
       <Field testID="li-suburb" label="Suburb where it is" value={f.suburb} onChangeText={(v) => set("suburb", v)} autoComplete="postal-address-locality" />
       <View style={{ gap: 8 }}>
         <T v="label">State</T>
-        <Chips>{STATES.map((st) => <Chip key={st} label={st} on={f.state === st} onPress={() => set("state", st)} testID={`li-state-${st}`} />)}</Chips>
+        <Chips>{STATES.map((st) => <Chip key={st} label={st} on={f.state === st} onPress={() => set("state", st)} disabled={locked("state")} testID={`li-state-${st}`} />)}</Chips>
+        {locked("state") ? <T v="small">{editLockHint("state")}</T> : null}
       </View>
       <Field testID="li-postcode" label="Postcode" value={f.postcode} onChangeText={(v) => set("postcode", v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" maxLength={4} />
       <T v="small">Buyers see the suburb only. The street address goes to your buyer once you've confirmed their payment.</T>
@@ -369,7 +458,7 @@ function Photos({ lotId, photos, setPhotos, nav }: { lotId: number; photos: Phot
   );
 }
 
-function Delivery({ f, set, nav }: { f: ListingForm; set: <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void; nav: React.ReactNode }) {
+function Delivery({ f, set, nav }: { f: ListingForm; set: SetField; nav: React.ReactNode }) {
   const ship = f.shipping || [];
   const setShip = (i: number, patch: Partial<{ label: string; cost: number }>) => set("shipping", ship.map((o, j) => (j === i ? { ...o, ...patch } : o)));
   const togglePay = (k: PayMethod) => set("pay_methods", f.pay_methods.includes(k) ? f.pay_methods.filter((x) => x !== k) : [...f.pay_methods, k]);

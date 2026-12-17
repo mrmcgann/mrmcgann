@@ -27,6 +27,7 @@ import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/Feedba
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { planName, runLine } from "@/lib/listingPlans";
 import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
+import { EDIT_WORDS, editState } from "@/lib/listItem";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -72,9 +73,10 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   const tab = TABS.find(([k]) => k === asked)?.[0] || (count(["referred", "offers"]) ? "referred" : count(["live"]) ? "active" : count(["sold"]) ? "sold" : count(["draft", "scheduled"]) ? "pending" : "active");
   const lots = all.filter((l) => TABS.find(([k]) => k === tab)![2].includes(l.status));
   // the marketplace: the seller's listing fees (their tax invoices)
-  const { data: feeRows } = market ? await supabase.from("listing_fees").select("id, lot_id, kind, status").eq("seller_id", user.id) : { data: [] };
-  // one tax invoice per payment (a listing promoted later has two)
-  const feesOf = (id: number) => ((feeRows || []) as { id: number; lot_id: number; kind: string; status: string }[]).filter((f) => Number(f.lot_id) === id && f.kind === "fee");
+  const { data: feeRows } = market ? await supabase.from("listing_fees").select("id, lot_id, kind, status, plan").eq("seller_id", user.id) : { data: [] };
+  // one tax invoice per payment (a listing promoted later, or moved to a higher price band, has two)
+  const feesOf = (id: number) => ((feeRows || []) as { id: number; lot_id: number; kind: string; status: string; plan: { raised?: unknown } | null }[])
+    .filter((f) => Number(f.lot_id) === id && f.kind === "fee");
   const { data: payouts } = await supabase.from("seller_payouts").select("id, lot_id, status, net_amount, hold_reason, paid_at, kind").eq("seller_id", user.id);
   const { data: vids } = lots.length ? await supabase.from("lot_videos").select("id, lot_id, title, status, review_note, created_at").in("lot_id", lots.map((l) => l.id)).neq("status", "removed").order("created_at") : { data: [] };
   const extra = await Promise.all(lots.map(async (l) => {
@@ -145,7 +147,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
               <div className="fact"><span className="k">{l.status === "live" ? (l.live_state === "waiting" ? "Offered about" : l.live_state === "open" ? "Selling" : "Ends") : "Reserve"}</span><span className="v">{l.status === "live" ? (l.live_state === "open" ? "Now" : dateTime(l.ends_at)) : l.has_reserve ? (l.reserve_met ? "Met" : "Not met") : "None"}</span></div>
             </div>
-            {market && feesOf(l.id).map((f, k) => <a key={f.id} className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${f.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}${k ? `-${k}` : ""}`}>{k ? "Upgrade tax invoice" : "Listing tax invoice"}{f.status === "refunded" ? " (refunded)" : ""} ›</a>)}
+            {market && feesOf(l.id).map((f, k) => <a key={f.id} className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${f.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}${k ? `-${k}` : ""}`}>{f.plan?.raised === true ? "Higher price band tax invoice" : k ? "Upgrade tax invoice" : "Listing tax invoice"}{f.status === "refunded" ? " (refunded)" : ""} ›</a>)}
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
             {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} market={market} />}
             {market && l.status === "passed" && (() => {
@@ -191,6 +193,9 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
                     <ListingPlanPicker {...mk.plan} session={feeSession} />
                   </div>
             )}
+            {market && l.status === "live" && (editState(l) === "open"
+              ? <Link className="btn btn-soft" style={{ alignSelf: "flex-start", height: 44 }} href={`/sell/new?id=${l.id}&step=details`} data-testid={`edit-${l.id}`}>Edit listing</Link>
+              : editState(l) === "bids" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS.edit_bids}</span> : null)}
             {market && l.status === "live" && mk.plan && (
               <details data-testid="promote">
                 <summary style={{ cursor: "pointer" }}><span className="muted">{planName(mk.plan.current)}.</span> <span className="blue" style={{ fontWeight: 700 }}>Promote it or change the subtitle ›</span></summary>

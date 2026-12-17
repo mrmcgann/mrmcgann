@@ -81,14 +81,14 @@ export function Field({ label, error, hint, style, inputStyle, ...rest }: TextIn
   );
 }
 export const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, "")) || 0;
-export function MoneyField({ value, onChange, label, hint, error, testID }: { value: string; onChange: (v: string) => void; label: string; hint?: string; error?: string; testID?: string }) {
+export function MoneyField({ value, onChange, label, hint, error, testID, editable = true }: { value: string; onChange: (v: string) => void; label: string; hint?: string; error?: string; testID?: string; editable?: boolean }) {
   const n = digits(value);
   return (
     <View style={{ gap: 7 }}>
       <T v="label">{label}</T>
-      <View style={[s.money, error ? { borderColor: C.berry } : null]}>
+      <View style={[s.money, error ? { borderColor: C.berry } : null, !editable && { opacity: 0.55 }]}>
         <Text style={s.moneySign}>$</Text>
-        <TextInput testID={testID} accessibilityLabel={label} keyboardType="number-pad" inputMode="numeric" value={n ? n.toLocaleString("en-AU") : ""} onChangeText={(t) => onChange(String(digits(t) || ""))} style={[s.moneyInput, Platform.OS === "web" && ({ outlineStyle: "none" } as object)]} placeholder="0" placeholderTextColor={C.muted} />
+        <TextInput testID={testID} accessibilityLabel={label} keyboardType="number-pad" inputMode="numeric" editable={editable} value={n ? n.toLocaleString("en-AU") : ""} onChangeText={(t) => onChange(String(digits(t) || ""))} style={[s.moneyInput, Platform.OS === "web" && ({ outlineStyle: "none" } as object)]} placeholder="0" placeholderTextColor={C.muted} />
       </View>
       {error ? <T v="small" style={{ color: C.badInk, fontFamily: F.semibold }}>{error}</T> : hint ? <T v="small">{hint}</T> : null}
     </View>

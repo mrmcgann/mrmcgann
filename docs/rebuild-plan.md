@@ -176,6 +176,11 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   lists, kept at the edge as long as the counts are. 524 cases (every few letters of makes, models, kinds and places,
   whole lines, odd typing, with and without counts, and shorter lists) hold every answer to the website's.
 
+- **Editing a live listing** (`POST /api/listings` op `edit`, and `edit` on the GET; 17 December 2026): new on both,
+  the last piece of the Trade Me spec. Until the first bid the seller changes their own live listing; what it was listed
+  under stays, a higher price band costs the difference from the balance once agreed, and the database decides it all
+  (migration 57). The rules and words are the website's (`src/lib/listItem.ts`), held to the API's by exported cases.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -192,7 +197,9 @@ suggested what the marketplace doesn't sell: "Toyota HiLux" in "Utes & 4x4" (a s
 HiLux is listed under Cars, as on Trade Me), the ute and van kinds, Machinery and its makes, and listed every old
 category under "Browse"; it now suggests only the marketplace's categories (a HiLux in Cars, "dual cab" as a Ute) and
 shows only what's sold under "Browse", and says "Go to listing #10432" and "Search all listings for …" (it said "lot"
-and "vehicles").
+and "vehicles"). A change to a marketplace listing told watchers "We've corrected this listing" as if we had, called
+it a vehicle, offered "the consultant on the listing" and gave Brisbane time; it now says the listing has changed, on
+the listing's own clock, and tells a bidder they can withdraw their bid until it closes.
 
 Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the clock's last steps (above); admin (Site
 health's pages and checks among it); and SEO.

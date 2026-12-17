@@ -21,11 +21,11 @@ The legal positions are in `docs/legal-basis.md` section 27.
 | My Trade Me: watchlist, won, lost, selling, sold, unsold, balance, favourites | My Tyrebiter: the same, from the account menu | `AccountNav`, `/sell/dashboard`, `/account` |
 | App: Discover, Notifications, Watchlists, My Trade Me | Discover, Notifications, Watchlists, My Tyrebiter; List an item, the balance, purchases and my listings in the app | `mobile/src/app/(tabs)`, `/list`, `/balance`, `/sell` |
 | Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Same (migration 54): each watched listing reminds 1, 12 or 24 hours before it closes, or not at all, and again in its last hour; "Always use this" keeps the choice; favourite sellers, an alert when they list (once a day per seller); push, email and SMS per kind | `queue_ending_reminders`, `favourite_seller`, `notifications_push`, `push_wanted`, `src/lib/push.ts`, `src/lib/reminders.ts` |
+| Edit a live listing until the first bid (photos any time, the reserve only down once there are bids); category and duration stay; after 7 days a car's make, model, body and year stay; a higher asking price may cost more | Same (migration 57): the category, state and close stay; a Buy Now can be changed or taken off but not added; a higher price band costs the difference from the balance, once agreed; key-fact changes logged on the listing and sent to watchers | `seller_edit_listing`, `editLocks` (`src/lib/listItem.ts`), `/api/listings` op `edit`, `/sell/new?id=` (Edit listing on My listings), the app's `/list?id=` |
 
 ## Still to build
 
-1. Editing a live listing before its first bid (Trade Me allows it; we allow drafts only today).
-2. A seller's own confirmation of viewings (today the buyer arranges it through questions).
+1. A seller's own confirmation of viewings (today the buyer arranges it through questions).
 
 ## Keeping up with the traffic
 

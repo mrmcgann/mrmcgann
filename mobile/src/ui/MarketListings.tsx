@@ -16,13 +16,13 @@ import { C, backdrop } from "./theme";
 export type MyLot = {
   id: number; title: string; status: string; category: string; backdrop: string; cover_path: string | null; vehicle_type: string | null;
   current_bid: number; start_price: number | null; sold_price: number | null; bid_count: number; ends_at: string | null; views: number | null;
-  has_reserve: boolean; reserve_met: boolean; buy_now_price: number | null; relisted_from: number | null; created_at: string; decision_by: string | null;
+  has_reserve: boolean; reserve_met: boolean; buy_now_price: number | null; relisted_from: number | null; created_at: string; decision_by: string | null; live_state: string | null;
 };
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
 type Tab = "selling" | "sold" | "unsold" | "drafts" | "questions";
 
 const GROUP: Record<Exclude<Tab, "questions">, string[]> = { selling: ["live", "scheduled", "referred", "offers"], sold: ["sold"], unsold: ["passed"], drafts: ["draft"] };
-export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by";
+export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by, live_state";
 
 /** Where a listing is, in a word and a colour. */
 export function statusTag(l: Pick<MyLot, "status" | "has_reserve" | "reserve_met" | "bid_count">): [string, string] {
