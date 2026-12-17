@@ -18,12 +18,15 @@ jobs:
   shared:
     name: Shared lists and drawings are up to date
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # the paperwork's font measurements come from pdf-lib itself (src/lib/paper.ts)
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       # the API's filter lists, both apps' categories, clocks and words (from src/lib)
       - run: node --experimental-strip-types --no-warnings api/tools/export-shared.mjs --check
       # both apps' silhouettes and icons (from the website's drawings)
