@@ -22,6 +22,9 @@ import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice } from '../../src/lib/paper.ts';
+import { closeLabel } from '../../src/lib/listingPlans.ts';
+import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
+import { DEFAULT_FEES } from '../../src/lib/types.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -356,6 +359,21 @@ const pays = [
   { id: 4567, amount: 71.5, gst: 6.5, setup: null, status: 'paid', paid_at: '2027-02-11T02:00:00Z', stores: null },
 ];
 
+// the weekly newsletter (src/lib/newsletterWords.ts; NewsletterWords.cs, the marketplace's): the week it belongs to, when
+// a listing closes on its own clock, and the email from sample listings
+const weeks = ['2026-12-14T00:30:00Z', '2026-12-13T13:59:59Z', '2026-12-13T14:00:00Z', '2026-12-20T13:59:00Z', '2027-01-03T14:00:00Z', '2026-12-31T20:00:00Z', '2028-02-27T14:00:00Z'];
+const closings = ['2026-12-18T09:00:00Z', '2026-12-18T09:30:00.123+00:00', '2027-04-04T08:30:00Z', '2027-04-03T13:00:00Z', '2026-12-31T14:00:00Z', '2027-10-03T16:00:00Z', '2026-12-18T01:05:00Z'];
+const closeStates = ['QLD', 'NSW', 'ACT', 'VIC', 'TAS', 'SA', 'NT', 'WA', 'qld', null, '', 'XX'];
+const mailLots = [
+  { id: 101, title: '2018 Toyota HiLux SR5', suburb: 'Mount Isa', state: 'QLD', current_bid: 0, start_price: 25000, bid_count: 0, buy_now_price: 38000, ends_at: '2026-12-18T09:00:00Z' },
+  { id: 102, title: 'Quintrex 420 Hornet tinny', suburb: null, state: 'WA', current_bid: 3150, start_price: 2000, bid_count: 4, buy_now_price: null, ends_at: '2026-12-19T11:30:00Z' },
+  { id: 103, title: 'Steel bull bar ' + ch(0x2013) + ' fits 2019 HiLux', suburb: 'Penrith', state: 'NSW', current_bid: 450.5, start_price: 1, bid_count: 2, buy_now_price: 650, ends_at: '2027-04-04T08:30:00Z' },
+  { id: 104, title: 'Kenworth T909', suburb: 'Darwin', state: 'NT', current_bid: 0, start_price: 0, bid_count: 0, buy_now_price: 0, ends_at: null },
+  { id: 105, title: 'Jayco Starcraft caravan', suburb: '', state: null, current_bid: 18999.99, start_price: 15000, bid_count: 1, buy_now_price: 1234567, ends_at: '2026-12-31T14:00:00Z' },
+];
+const mailSites = ['https://tyrebiter.com.au', 'http://localhost:3000'];
+const mails = [[mailLots, []], [[], mailLots.slice(1, 3)], [mailLots.slice(0, 1), mailLots.slice(3)], [[], []]];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -417,6 +435,11 @@ const cases = [
     ({ fn: 'fingerprint', input: { source, name, message: m, route }, expect: fingerprint(source, name, m, route) }))),
   ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
+  ...weeks.map((input) => ({ fn: 'weekTag', input, expect: weekTag(new Date(input)) })),
+  ...closings.flatMap((when) => closeStates.map((state) => ({ fn: 'closeLabel', input: { when, state }, expect: closeLabel(when, state) }))),
+  ...[0, 1, 2, 8].map((input) => ({ fn: 'newsletterTitle', input, expect: newsletterTitle(input, true) })),
+  ...mails.flatMap(([fresh, ending]) => mailSites.map((siteUrl) => ({ fn: 'newsletterBody', input: { fresh, ending, siteUrl },
+    expect: newsletterBody(fresh, ending, { fees: DEFAULT_FEES, siteUrl, market: true }) }))),
   ...paperTexts.flatMap((text) => [[10, false], [22, true], [9, false], [8.5, true]].map(([size, bold]) => ({ fn: 'paperWidth', input: { text, size, bold }, expect: String(widthOf(text, size, bold)) }))),
   ...paperUnsafe.map((input) => ({ fn: 'paperSafe', input: input === undefined ? null : input, expect: safe(input === undefined ? null : input) })),
   ...paperDays.map((input) => ({ fn: 'paperDay', input, expect: paperDay(input) })),

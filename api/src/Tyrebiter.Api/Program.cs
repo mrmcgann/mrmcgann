@@ -96,6 +96,7 @@ builder.Services.Configure<CronOptions>((o) =>
 builder.Services.AddHttpClient("google", (c) => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IGoogleKeys>((sp) => new GoogleKeys(sp.GetRequiredService<IHttpClientFactory>().CreateClient("google")));
 builder.Services.AddSingleton<CronAuth>();
+builder.Services.AddSingleton<Newsletter>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)

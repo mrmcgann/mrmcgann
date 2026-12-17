@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -31,6 +32,26 @@ public static class Plans
     }
 
     public static int PartsBand => Shared.PartsBand;
+
+    // each state's clock and the name its time goes by (TZ and ZONE in src/lib/listingPlans.ts; shared.json "zones")
+    private static readonly Dictionary<string, (TimeZoneInfo Clock, string Name)> Zones = LoadZones();
+
+    private static Dictionary<string, (TimeZoneInfo, string)> LoadZones()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        var z = JsonNode.Parse(stream)!["zones"] as JsonObject ?? throw new InvalidOperationException("shared.json has no zones: run api/tools/export-shared.mjs");
+        return z.ToDictionary((kv) => kv.Key, (kv) => (TimeZoneInfo.FindSystemTimeZoneById((string)kv.Value!["tz"]!), (string)kv.Value!["name"]!), StringComparer.Ordinal);
+    }
+
+    /// <summary>closeLabel(): when a listing closes, on its own state's clock ("Friday 18 December at 7pm Perth time"; Brisbane's when the state isn't known).</summary>
+    public static string CloseLabel(DateTimeOffset when, string? state)
+    {
+        var (clock, name) = Zones.TryGetValue((state ?? "").ToUpperInvariant(), out var z) ? z : Zones["QLD"];
+        var t = TimeZoneInfo.ConvertTime(when, clock);
+        var hour = t.Hour % 12 == 0 ? 12 : t.Hour % 12;
+        var time = (t.Minute == 0 ? $"{hour}" : $"{hour}:{t.Minute:D2}") + (t.Hour < 12 ? "am" : "pm");
+        return $"{t.ToString("dddd d MMMM", CultureInfo.InvariantCulture)} at {time} {name} time";
+    }
 
     /// <summary>cleanPlan(): a known package (else Basic) and the known extras it doesn't already include, once each, in order.</summary>
     public static Plan Clean(JsonNode? p)

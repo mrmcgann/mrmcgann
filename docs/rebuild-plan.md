@@ -148,9 +148,9 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
 - **The clock** (`/api/cron/process`, `/api/cron/send`; 13 December 2026): the website's every-minute steps in its
   order (closing listings, finishing sales, alerts, reminders, saved searches, the numbers, tidying, sending), each
   guarded and recorded, run by Cloud Scheduler with its Google-signed token (checked by the API) or the cron secret.
-  Every step is safe to run twice at once, so it can run beside the website's clock while the last steps move: card
-  holds (the agent model's), video clean-up (with the videos), the newsletter (it needs marketplace words first: it
-  still adds buyer's fees and says what the agent model checked), SEO, insights and the health checks.
+  Every step is safe to run twice at once, so it can run beside the website's clock while the last steps move: SEO,
+  insights and the health checks (card holds and video clean-up are the agent model's, and stay with it). The weekly
+  newsletter moved on 17 December 2026, in the marketplace's own words (below).
 
 - **The tax invoices** (`/api/listing-fee/{id}`, `/api/stores/invoice/{id}`; 17 December 2026): a seller's listing fee
   (or upgrade) and a month of a store, as PDFs, each member's own only. Both sides draw the same pages from
@@ -166,7 +166,10 @@ name page does, and so does the API. A page path or a banner spot named like one
 A marketplace win's email attached our agent-model tax invoice ("sold as agent for the seller"), and a marketplace
 buyer would have had the agent model's "pay us" balance reminders; both are gone (nothing of the price passes through
 us). The tax invoices called every item a vehicle and a listing a "Lot", and a long title ran off the page; they say
-item and "Listing #", and a long title or name wraps in its column.
+item and "Listing #", and a long title or name wraps in its column. The weekly newsletter still spoke the agent model:
+"new vehicles", all-in prices with a buyer's premium, and "every truck's listing is checked" by us. In the marketplace
+it now lists only the marketplace's own listings, with the starting price or current bid, Buy Now, and when each closes
+on its own state's clock ("Friday 18 December at 7pm Perth time"), and says there are no buyer fees.
 
 Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); monthly GST receipts for the fees charged to a
 member's balance (Trade Me's "GST receipts": top-up and cash-out fees, parts success fees and promotions); the clock's

@@ -21,10 +21,10 @@ public sealed class DatabaseErrorException : Exception
 /// safe to run twice at once (rows are locked and skipped), so a slow minute never double-closes an auction or
 /// double-sends an alert, and the website's clock can run beside it while the rest moves. Each step is guarded: one
 /// that fails is recorded (Admin → Site health) and the rest still run. Still on the website's clock: card holds (the
-/// agent model's), cleaning up video uploads (with the videos), the weekly newsletter (it needs its marketplace words),
-/// search engines and insights, and the health checks themselves.
+/// agent model's), cleaning up video uploads (with the videos), search engines and insights, and the health checks
+/// themselves.
 /// </summary>
-public sealed class Clock(Db db, Sales sales, Sender sender, ErrorReports reports)
+public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -167,6 +167,14 @@ public sealed class Clock(Db db, Sales sales, Sender sender, ErrorReports report
         // 8. lookups and favourite-seller marks no longer needed
         if (minute == 7) await Guard("lookup clean-up", async () => s["lookupsPruned"] = await CountAsync("prune_rego_lookups"));
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
+
+        // 9. the weekly newsletter (only when it's switched on, at its day and hour, once a week; the marketplace's)
+        if (minute < 5)
+            await Guard("newsletter", async () =>
+            {
+                var (queued, _) = await newsletter.SendAsync(now);
+                if (queued > 0) s["newsletter"] = queued;
+            });
 
         // 10. the numbers (Brisbane time): daily jobs run once at or after their hour, and record the day they ran
         var b = TimeZoneInfo.ConvertTime(now, Brisbane);

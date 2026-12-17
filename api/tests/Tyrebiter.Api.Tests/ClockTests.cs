@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -150,6 +151,55 @@ public sealed class ClockTests(ApiFactory api) : IDisposable
         var attempts = await Row("select charge_attempts::text from invoices where id = $1::uuid", invoice);
         await RunAsync(client, "/api/cron/process", Secret);
         Assert.Equal($"pending_charge|{attempts}", await Row("select status::text || '|' || charge_attempts from invoices where id = $1::uuid", invoice));
+    }
+
+    [Fact]
+    public async Task TheWeeklyNewsletterGoesOnceAWeekToMembersWhoAskedForIt()
+    {
+        var fan = await MemberAsync($"news.fan.{Guid.NewGuid():N}@example.com");
+        var quiet = await MemberAsync($"news.quiet.{Guid.NewGuid():N}@example.com");
+        var seller = await MemberAsync($"news.seller.{Guid.NewGuid():N}@example.com");
+        await api.Database.RunAsync("update profiles set notify = coalesce(notify, '{}'::jsonb) || '{\"marketing\":{\"email\":true}}'::jsonb where id = $1", fan);
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, suburb, start_price, buy_now_price, starts_at, ends_at, published_at, seller_id)
+            values ('live', 'Newsletter Test Tinnie', 'boats', 'WA', 'Fremantle', 1000, 3000, now() - interval '1 hour', now() + interval '3 days', now(), $1) returning id
+            """, seller))!;
+        Assert.Equal("direct", await Row("select fees->>'pay_mode' from lots where id = $1", lot));
+        var at = DateTimeOffset.UtcNow;
+        var b = TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane"));
+        async Task Set(bool enabled, int hour) => await api.Database.RunAsync("""
+            insert into settings (key, value) values ('newsletter', jsonb_build_object('enabled', $1, 'weekday', $2, 'hour', $3))
+            on conflict (key) do update set value = excluded.value
+            """, enabled, (int)b.DayOfWeek, hour);
+        var newsletter = api.Services.GetRequiredService<Newsletter>();
+        try
+        {
+            await Set(false, b.Hour);
+            Assert.Equal("The weekly newsletter is switched off.", (await newsletter.SendAsync(at)).Reason);
+            await Set(true, (b.Hour + 1) % 24);
+            Assert.Equal("Not due yet.", (await newsletter.SendAsync(at)).Reason);
+
+            await Set(true, b.Hour);
+            var (queued, reason) = await newsletter.SendAsync(at);
+            Assert.True(queued >= 1, reason);
+            // only to members who asked for it
+            Assert.Equal("0", await Row("select count(*)::text from outbox where user_id = $1 and kind = 'marketing'", quiet));
+            var body = await Row("select body from outbox where user_id = $1 and kind = 'marketing' and channel = 'email'", fan);
+            Assert.Contains("Newsletter Test Tinnie · Fremantle, WA · starting price $1,000 · Buy Now $3,000 · closes ", body, StringComparison.Ordinal);
+            Assert.Contains($"Perth time\nhttps://tyrebiter.com.au/lot/{lot}", body, StringComparison.Ordinal);
+            Assert.EndsWith("No buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item.", body, StringComparison.Ordinal);
+            Assert.StartsWith("This week at Tyrebiter: ", await Row("select title from outbox where user_id = $1 and kind = 'marketing'", fan), StringComparison.Ordinal);
+            Assert.Equal(NewsletterWords.WeekTag(at), await Row("select value->>'last_tag' from settings where key = 'newsletter'"));
+
+            // once a week; a send from Admin goes again, under its own tag
+            Assert.Equal((0, "Already sent this week."), await newsletter.SendAsync(at));
+            Assert.True((await newsletter.SendAsync(at, force: true)).Queued >= 1);
+            Assert.Equal("2", await Row("select count(*)::text from outbox where user_id = $1 and kind = 'marketing'", fan));
+        }
+        finally
+        {
+            await Set(false, 17);
+        }
     }
 
     [Fact]

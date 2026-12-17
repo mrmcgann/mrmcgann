@@ -34511,6 +34511,1033 @@
    "expect": null
   },
   {
+   "fn": "weekTag",
+   "input": "2026-12-14T00:30:00Z",
+   "expect": "2026-12-14"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2026-12-13T13:59:59Z",
+   "expect": "2026-12-07"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2026-12-13T14:00:00Z",
+   "expect": "2026-12-14"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2026-12-20T13:59:00Z",
+   "expect": "2026-12-14"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2027-01-03T14:00:00Z",
+   "expect": "2027-01-04"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2026-12-31T20:00:00Z",
+   "expect": "2026-12-28"
+  },
+  {
+   "fn": "weekTag",
+   "input": "2028-02-27T14:00:00Z",
+   "expect": "2028-02-28"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "QLD"
+   },
+   "expect": "Friday 18 December at 7pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "NSW"
+   },
+   "expect": "Friday 18 December at 8pm Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "ACT"
+   },
+   "expect": "Friday 18 December at 8pm Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "VIC"
+   },
+   "expect": "Friday 18 December at 8pm Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "TAS"
+   },
+   "expect": "Friday 18 December at 8pm Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "SA"
+   },
+   "expect": "Friday 18 December at 7:30pm Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "NT"
+   },
+   "expect": "Friday 18 December at 6:30pm Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "WA"
+   },
+   "expect": "Friday 18 December at 5pm Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "qld"
+   },
+   "expect": "Friday 18 December at 7pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": null
+   },
+   "expect": "Friday 18 December at 7pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": ""
+   },
+   "expect": "Friday 18 December at 7pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:00:00Z",
+    "state": "XX"
+   },
+   "expect": "Friday 18 December at 7pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "QLD"
+   },
+   "expect": "Friday 18 December at 7:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "NSW"
+   },
+   "expect": "Friday 18 December at 8:30pm Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "ACT"
+   },
+   "expect": "Friday 18 December at 8:30pm Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "VIC"
+   },
+   "expect": "Friday 18 December at 8:30pm Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "TAS"
+   },
+   "expect": "Friday 18 December at 8:30pm Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "SA"
+   },
+   "expect": "Friday 18 December at 8pm Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "NT"
+   },
+   "expect": "Friday 18 December at 7pm Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "WA"
+   },
+   "expect": "Friday 18 December at 5:30pm Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "qld"
+   },
+   "expect": "Friday 18 December at 7:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": null
+   },
+   "expect": "Friday 18 December at 7:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": ""
+   },
+   "expect": "Friday 18 December at 7:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T09:30:00.123+00:00",
+    "state": "XX"
+   },
+   "expect": "Friday 18 December at 7:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "QLD"
+   },
+   "expect": "Sunday 4 April at 6:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "NSW"
+   },
+   "expect": "Sunday 4 April at 6:30pm Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "ACT"
+   },
+   "expect": "Sunday 4 April at 6:30pm Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "VIC"
+   },
+   "expect": "Sunday 4 April at 6:30pm Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "TAS"
+   },
+   "expect": "Sunday 4 April at 6:30pm Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "SA"
+   },
+   "expect": "Sunday 4 April at 6pm Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "NT"
+   },
+   "expect": "Sunday 4 April at 6pm Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "WA"
+   },
+   "expect": "Sunday 4 April at 4:30pm Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "qld"
+   },
+   "expect": "Sunday 4 April at 6:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": null
+   },
+   "expect": "Sunday 4 April at 6:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": ""
+   },
+   "expect": "Sunday 4 April at 6:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-04T08:30:00Z",
+    "state": "XX"
+   },
+   "expect": "Sunday 4 April at 6:30pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "QLD"
+   },
+   "expect": "Saturday 3 April at 11pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "NSW"
+   },
+   "expect": "Sunday 4 April at 12am Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "ACT"
+   },
+   "expect": "Sunday 4 April at 12am Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "VIC"
+   },
+   "expect": "Sunday 4 April at 12am Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "TAS"
+   },
+   "expect": "Sunday 4 April at 12am Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "SA"
+   },
+   "expect": "Saturday 3 April at 11:30pm Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "NT"
+   },
+   "expect": "Saturday 3 April at 10:30pm Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "WA"
+   },
+   "expect": "Saturday 3 April at 9pm Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "qld"
+   },
+   "expect": "Saturday 3 April at 11pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": null
+   },
+   "expect": "Saturday 3 April at 11pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": ""
+   },
+   "expect": "Saturday 3 April at 11pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-04-03T13:00:00Z",
+    "state": "XX"
+   },
+   "expect": "Saturday 3 April at 11pm Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "QLD"
+   },
+   "expect": "Friday 1 January at 12am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "NSW"
+   },
+   "expect": "Friday 1 January at 1am Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "ACT"
+   },
+   "expect": "Friday 1 January at 1am Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "VIC"
+   },
+   "expect": "Friday 1 January at 1am Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "TAS"
+   },
+   "expect": "Friday 1 January at 1am Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "SA"
+   },
+   "expect": "Friday 1 January at 12:30am Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "NT"
+   },
+   "expect": "Thursday 31 December at 11:30pm Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "WA"
+   },
+   "expect": "Thursday 31 December at 10pm Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "qld"
+   },
+   "expect": "Friday 1 January at 12am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": null
+   },
+   "expect": "Friday 1 January at 12am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": ""
+   },
+   "expect": "Friday 1 January at 12am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-31T14:00:00Z",
+    "state": "XX"
+   },
+   "expect": "Friday 1 January at 12am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "QLD"
+   },
+   "expect": "Monday 4 October at 2am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "NSW"
+   },
+   "expect": "Monday 4 October at 3am Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "ACT"
+   },
+   "expect": "Monday 4 October at 3am Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "VIC"
+   },
+   "expect": "Monday 4 October at 3am Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "TAS"
+   },
+   "expect": "Monday 4 October at 3am Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "SA"
+   },
+   "expect": "Monday 4 October at 2:30am Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "NT"
+   },
+   "expect": "Monday 4 October at 1:30am Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "WA"
+   },
+   "expect": "Monday 4 October at 12am Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "qld"
+   },
+   "expect": "Monday 4 October at 2am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": null
+   },
+   "expect": "Monday 4 October at 2am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": ""
+   },
+   "expect": "Monday 4 October at 2am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2027-10-03T16:00:00Z",
+    "state": "XX"
+   },
+   "expect": "Monday 4 October at 2am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "QLD"
+   },
+   "expect": "Friday 18 December at 11:05am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "NSW"
+   },
+   "expect": "Friday 18 December at 12:05pm Sydney time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "ACT"
+   },
+   "expect": "Friday 18 December at 12:05pm Canberra time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "VIC"
+   },
+   "expect": "Friday 18 December at 12:05pm Melbourne time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "TAS"
+   },
+   "expect": "Friday 18 December at 12:05pm Hobart time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "SA"
+   },
+   "expect": "Friday 18 December at 11:35am Adelaide time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "NT"
+   },
+   "expect": "Friday 18 December at 10:35am Darwin time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "WA"
+   },
+   "expect": "Friday 18 December at 9:05am Perth time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "qld"
+   },
+   "expect": "Friday 18 December at 11:05am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": null
+   },
+   "expect": "Friday 18 December at 11:05am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": ""
+   },
+   "expect": "Friday 18 December at 11:05am Brisbane time"
+  },
+  {
+   "fn": "closeLabel",
+   "input": {
+    "when": "2026-12-18T01:05:00Z",
+    "state": "XX"
+   },
+   "expect": "Friday 18 December at 11:05am Brisbane time"
+  },
+  {
+   "fn": "newsletterTitle",
+   "input": 0,
+   "expect": "Closing soon at Tyrebiter"
+  },
+  {
+   "fn": "newsletterTitle",
+   "input": 1,
+   "expect": "This week at Tyrebiter: 1 new listing"
+  },
+  {
+   "fn": "newsletterTitle",
+   "input": 2,
+   "expect": "This week at Tyrebiter: 2 new listings"
+  },
+  {
+   "fn": "newsletterTitle",
+   "input": 8,
+   "expect": "This week at Tyrebiter: 8 new listings"
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [
+     {
+      "id": 101,
+      "title": "2018 Toyota HiLux SR5",
+      "suburb": "Mount Isa",
+      "state": "QLD",
+      "current_bid": 0,
+      "start_price": 25000,
+      "bid_count": 0,
+      "buy_now_price": 38000,
+      "ends_at": "2026-12-18T09:00:00Z"
+     },
+     {
+      "id": 102,
+      "title": "Quintrex 420 Hornet tinny",
+      "suburb": null,
+      "state": "WA",
+      "current_bid": 3150,
+      "start_price": 2000,
+      "bid_count": 4,
+      "buy_now_price": null,
+      "ends_at": "2026-12-19T11:30:00Z"
+     },
+     {
+      "id": 103,
+      "title": "Steel bull bar – fits 2019 HiLux",
+      "suburb": "Penrith",
+      "state": "NSW",
+      "current_bid": 450.5,
+      "start_price": 1,
+      "bid_count": 2,
+      "buy_now_price": 650,
+      "ends_at": "2027-04-04T08:30:00Z"
+     },
+     {
+      "id": 104,
+      "title": "Kenworth T909",
+      "suburb": "Darwin",
+      "state": "NT",
+      "current_bid": 0,
+      "start_price": 0,
+      "bid_count": 0,
+      "buy_now_price": 0,
+      "ends_at": null
+     },
+     {
+      "id": 105,
+      "title": "Jayco Starcraft caravan",
+      "suburb": "",
+      "state": null,
+      "current_bid": 18999.99,
+      "start_price": 15000,
+      "bid_count": 1,
+      "buy_now_price": 1234567,
+      "ends_at": "2026-12-31T14:00:00Z"
+     }
+    ],
+    "ending": [],
+    "siteUrl": "https://tyrebiter.com.au"
+   },
+   "expect": "New this week\n\n2018 Toyota HiLux SR5 · Mount Isa, QLD · starting price $25,000 · Buy Now $38,000 · closes Friday 18 December at 7pm Brisbane time\nhttps://tyrebiter.com.au/lot/101\n\nQuintrex 420 Hornet tinny · WA · current bid $3,150 · closes Saturday 19 December at 7:30pm Perth time\nhttps://tyrebiter.com.au/lot/102\n\nSteel bull bar – fits 2019 HiLux · Penrith, NSW · current bid $451 · Buy Now $650 · closes Sunday 4 April at 6:30pm Sydney time\nhttps://tyrebiter.com.au/lot/103\n\nKenworth T909 · Darwin, NT · starting price $0\nhttps://tyrebiter.com.au/lot/104\n\nJayco Starcraft caravan · current bid $19,000 · Buy Now $1,234,567 · closes Friday 1 January at 12am Brisbane time\nhttps://tyrebiter.com.au/lot/105\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [
+     {
+      "id": 101,
+      "title": "2018 Toyota HiLux SR5",
+      "suburb": "Mount Isa",
+      "state": "QLD",
+      "current_bid": 0,
+      "start_price": 25000,
+      "bid_count": 0,
+      "buy_now_price": 38000,
+      "ends_at": "2026-12-18T09:00:00Z"
+     },
+     {
+      "id": 102,
+      "title": "Quintrex 420 Hornet tinny",
+      "suburb": null,
+      "state": "WA",
+      "current_bid": 3150,
+      "start_price": 2000,
+      "bid_count": 4,
+      "buy_now_price": null,
+      "ends_at": "2026-12-19T11:30:00Z"
+     },
+     {
+      "id": 103,
+      "title": "Steel bull bar – fits 2019 HiLux",
+      "suburb": "Penrith",
+      "state": "NSW",
+      "current_bid": 450.5,
+      "start_price": 1,
+      "bid_count": 2,
+      "buy_now_price": 650,
+      "ends_at": "2027-04-04T08:30:00Z"
+     },
+     {
+      "id": 104,
+      "title": "Kenworth T909",
+      "suburb": "Darwin",
+      "state": "NT",
+      "current_bid": 0,
+      "start_price": 0,
+      "bid_count": 0,
+      "buy_now_price": 0,
+      "ends_at": null
+     },
+     {
+      "id": 105,
+      "title": "Jayco Starcraft caravan",
+      "suburb": "",
+      "state": null,
+      "current_bid": 18999.99,
+      "start_price": 15000,
+      "bid_count": 1,
+      "buy_now_price": 1234567,
+      "ends_at": "2026-12-31T14:00:00Z"
+     }
+    ],
+    "ending": [],
+    "siteUrl": "http://localhost:3000"
+   },
+   "expect": "New this week\n\n2018 Toyota HiLux SR5 · Mount Isa, QLD · starting price $25,000 · Buy Now $38,000 · closes Friday 18 December at 7pm Brisbane time\nhttp://localhost:3000/lot/101\n\nQuintrex 420 Hornet tinny · WA · current bid $3,150 · closes Saturday 19 December at 7:30pm Perth time\nhttp://localhost:3000/lot/102\n\nSteel bull bar – fits 2019 HiLux · Penrith, NSW · current bid $451 · Buy Now $650 · closes Sunday 4 April at 6:30pm Sydney time\nhttp://localhost:3000/lot/103\n\nKenworth T909 · Darwin, NT · starting price $0\nhttp://localhost:3000/lot/104\n\nJayco Starcraft caravan · current bid $19,000 · Buy Now $1,234,567 · closes Friday 1 January at 12am Brisbane time\nhttp://localhost:3000/lot/105\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [],
+    "ending": [
+     {
+      "id": 102,
+      "title": "Quintrex 420 Hornet tinny",
+      "suburb": null,
+      "state": "WA",
+      "current_bid": 3150,
+      "start_price": 2000,
+      "bid_count": 4,
+      "buy_now_price": null,
+      "ends_at": "2026-12-19T11:30:00Z"
+     },
+     {
+      "id": 103,
+      "title": "Steel bull bar – fits 2019 HiLux",
+      "suburb": "Penrith",
+      "state": "NSW",
+      "current_bid": 450.5,
+      "start_price": 1,
+      "bid_count": 2,
+      "buy_now_price": 650,
+      "ends_at": "2027-04-04T08:30:00Z"
+     }
+    ],
+    "siteUrl": "https://tyrebiter.com.au"
+   },
+   "expect": "Closing soon\n\nQuintrex 420 Hornet tinny · WA · current bid $3,150 · closes Saturday 19 December at 7:30pm Perth time\nhttps://tyrebiter.com.au/lot/102\n\nSteel bull bar – fits 2019 HiLux · Penrith, NSW · current bid $451 · Buy Now $650 · closes Sunday 4 April at 6:30pm Sydney time\nhttps://tyrebiter.com.au/lot/103\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [],
+    "ending": [
+     {
+      "id": 102,
+      "title": "Quintrex 420 Hornet tinny",
+      "suburb": null,
+      "state": "WA",
+      "current_bid": 3150,
+      "start_price": 2000,
+      "bid_count": 4,
+      "buy_now_price": null,
+      "ends_at": "2026-12-19T11:30:00Z"
+     },
+     {
+      "id": 103,
+      "title": "Steel bull bar – fits 2019 HiLux",
+      "suburb": "Penrith",
+      "state": "NSW",
+      "current_bid": 450.5,
+      "start_price": 1,
+      "bid_count": 2,
+      "buy_now_price": 650,
+      "ends_at": "2027-04-04T08:30:00Z"
+     }
+    ],
+    "siteUrl": "http://localhost:3000"
+   },
+   "expect": "Closing soon\n\nQuintrex 420 Hornet tinny · WA · current bid $3,150 · closes Saturday 19 December at 7:30pm Perth time\nhttp://localhost:3000/lot/102\n\nSteel bull bar – fits 2019 HiLux · Penrith, NSW · current bid $451 · Buy Now $650 · closes Sunday 4 April at 6:30pm Sydney time\nhttp://localhost:3000/lot/103\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [
+     {
+      "id": 101,
+      "title": "2018 Toyota HiLux SR5",
+      "suburb": "Mount Isa",
+      "state": "QLD",
+      "current_bid": 0,
+      "start_price": 25000,
+      "bid_count": 0,
+      "buy_now_price": 38000,
+      "ends_at": "2026-12-18T09:00:00Z"
+     }
+    ],
+    "ending": [
+     {
+      "id": 104,
+      "title": "Kenworth T909",
+      "suburb": "Darwin",
+      "state": "NT",
+      "current_bid": 0,
+      "start_price": 0,
+      "bid_count": 0,
+      "buy_now_price": 0,
+      "ends_at": null
+     },
+     {
+      "id": 105,
+      "title": "Jayco Starcraft caravan",
+      "suburb": "",
+      "state": null,
+      "current_bid": 18999.99,
+      "start_price": 15000,
+      "bid_count": 1,
+      "buy_now_price": 1234567,
+      "ends_at": "2026-12-31T14:00:00Z"
+     }
+    ],
+    "siteUrl": "https://tyrebiter.com.au"
+   },
+   "expect": "New this week\n\n2018 Toyota HiLux SR5 · Mount Isa, QLD · starting price $25,000 · Buy Now $38,000 · closes Friday 18 December at 7pm Brisbane time\nhttps://tyrebiter.com.au/lot/101\n\nClosing soon\n\nKenworth T909 · Darwin, NT · starting price $0\nhttps://tyrebiter.com.au/lot/104\n\nJayco Starcraft caravan · current bid $19,000 · Buy Now $1,234,567 · closes Friday 1 January at 12am Brisbane time\nhttps://tyrebiter.com.au/lot/105\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [
+     {
+      "id": 101,
+      "title": "2018 Toyota HiLux SR5",
+      "suburb": "Mount Isa",
+      "state": "QLD",
+      "current_bid": 0,
+      "start_price": 25000,
+      "bid_count": 0,
+      "buy_now_price": 38000,
+      "ends_at": "2026-12-18T09:00:00Z"
+     }
+    ],
+    "ending": [
+     {
+      "id": 104,
+      "title": "Kenworth T909",
+      "suburb": "Darwin",
+      "state": "NT",
+      "current_bid": 0,
+      "start_price": 0,
+      "bid_count": 0,
+      "buy_now_price": 0,
+      "ends_at": null
+     },
+     {
+      "id": 105,
+      "title": "Jayco Starcraft caravan",
+      "suburb": "",
+      "state": null,
+      "current_bid": 18999.99,
+      "start_price": 15000,
+      "bid_count": 1,
+      "buy_now_price": 1234567,
+      "ends_at": "2026-12-31T14:00:00Z"
+     }
+    ],
+    "siteUrl": "http://localhost:3000"
+   },
+   "expect": "New this week\n\n2018 Toyota HiLux SR5 · Mount Isa, QLD · starting price $25,000 · Buy Now $38,000 · closes Friday 18 December at 7pm Brisbane time\nhttp://localhost:3000/lot/101\n\nClosing soon\n\nKenworth T909 · Darwin, NT · starting price $0\nhttp://localhost:3000/lot/104\n\nJayco Starcraft caravan · current bid $19,000 · Buy Now $1,234,567 · closes Friday 1 January at 12am Brisbane time\nhttp://localhost:3000/lot/105\n\nNo buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [],
+    "ending": [],
+    "siteUrl": "https://tyrebiter.com.au"
+   },
+   "expect": "No buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
+   "fn": "newsletterBody",
+   "input": {
+    "fresh": [],
+    "ending": [],
+    "siteUrl": "http://localhost:3000"
+   },
+   "expect": "No buyer fees: the price is what you pay. You pay the seller directly, and Tyrebiter never asks you to pay us for someone's item."
+  },
+  {
    "fn": "paperWidth",
    "input": {
     "text": "",

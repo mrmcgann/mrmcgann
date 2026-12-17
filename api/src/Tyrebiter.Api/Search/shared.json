@@ -1023,6 +1023,40 @@
     ],
     "mechanicFeeDefault": 495
   },
+  "zones": {
+    "QLD": {
+      "tz": "Australia/Brisbane",
+      "name": "Brisbane"
+    },
+    "NSW": {
+      "tz": "Australia/Sydney",
+      "name": "Sydney"
+    },
+    "ACT": {
+      "tz": "Australia/Sydney",
+      "name": "Canberra"
+    },
+    "VIC": {
+      "tz": "Australia/Melbourne",
+      "name": "Melbourne"
+    },
+    "TAS": {
+      "tz": "Australia/Hobart",
+      "name": "Hobart"
+    },
+    "SA": {
+      "tz": "Australia/Adelaide",
+      "name": "Adelaide"
+    },
+    "NT": {
+      "tz": "Australia/Darwin",
+      "name": "Darwin"
+    },
+    "WA": {
+      "tz": "Australia/Perth",
+      "name": "Perth"
+    }
+  },
   "paper": {
     "chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ–—",
     "codes": [
