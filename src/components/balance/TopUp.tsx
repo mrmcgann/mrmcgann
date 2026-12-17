@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { PayBox, type Bank } from "@/components/deposit/PayBox";
-import { balanceRules, topUpFee, topUpFeeLine, type BalanceSettings } from "@/lib/balance";
+import { TOPUP_ARRIVES, TOPUP_CARD_HINT, TOPUP_CHECK, balanceRules, topUpFee, topUpFeeLine, type BalanceSettings } from "@/lib/balance";
 import { money } from "@/lib/format";
 
 const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
-const TOPUP_WARNING = <><b>Always check before you pay.</b> These are Tyrebiter&apos;s own details, for your balance only. We never change them by email, text or phone. Unsure? Call us first.</>;
+const TOPUP_WARNING = <><b>{TOPUP_CHECK[0]}</b>{TOPUP_CHECK[1]}</>;
 type Method = "card" | "payid" | "bank";
 export interface StartedTopup { id: number; amount: number; fee: number; total: number; method: Method; reference: string }
 
@@ -47,7 +47,7 @@ export function TopUp({ settings, bank, back, suggested, onDone, compact = false
       <div className="topup" data-testid="topup-waiting">
         <b>Send {cents(waiting.total)} with the reference {waiting.reference}.</b>
         <PayBox amount={waiting.total} reference={waiting.reference} bank={bank} payIdOn={false} warn={TOPUP_WARNING}
-          note={<>It&apos;s on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We&apos;ll text you.</>} />
+          note={<>{TOPUP_ARRIVES}</>} />
         <button type="button" className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={() => setWaiting(null)}>Top up a different way</button>
       </div>
     );
@@ -76,7 +76,7 @@ export function TopUp({ settings, bank, back, suggested, onDone, compact = false
       </div>
       {err && <div className="notice bad" role="alert">{err}</div>}
       <button className="btn btn-blue" disabled={busy || !ok} data-testid="topup-go">{busy ? "One moment…" : ok ? `Top up ${cents(n)}` : "Top up"}</button>
-      {method === "card" && <span className="hint" style={{ margin: 0 }}>Paid on Stripe&apos;s secure page. Tyrebiter never sees or stores your card number.</span>}
+      {method === "card" && <span className="hint" style={{ margin: 0 }}>{TOPUP_CARD_HINT}</span>}
     </form>
   );
 }

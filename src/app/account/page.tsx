@@ -10,6 +10,7 @@ import { MemberNameForm } from "@/components/feedback/MemberNameForm";
 import { AccountNav } from "./AccountNav";
 import { maskMobile, money, dateLong } from "@/lib/format";
 import { limitLine } from "@/lib/deposits";
+import { ACCOUNT_ROWS, PURCHASES_EMPTY, PURCHASES_TITLE, SELLING_LINE, accountStatus, purchaseTag, suspendedLine } from "@/lib/memberWords";
 
 export const metadata: Metadata = { title: "Your account" };
 export const dynamic = "force-dynamic";
@@ -50,10 +51,9 @@ export default async function Account() {
           <h1 className="d2">Hi{profile.first_name ? `, ${profile.first_name}` : ""}.</h1>
           {market ? (
           <div className="soft" style={{ padding: 28, background: miss.length ? "var(--sun)" : "var(--mint)" }} data-testid="acct-market-status">
-            <b style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{miss.length ? (profile.details_done && profile.mobile_verified ? "Get authenticated to bid and sell." : `Finish ${miss.length} more step${miss.length === 1 ? "" : "s"} to bid and sell.`) : "You're authenticated."}</b>
-            <span>{miss.length ? `You can browse and build a watchlist now. Bidding, buying, asking questions and listing need your details, a checked mobile and a top-up of $10 or more to your balance.`
-              : `Bid, buy, ask sellers questions and list anything. Your balance: ${money(Number(profile.balance) || 0, Math.round((Number(profile.balance) || 0) * 100) % 100 !== 0)}.`}</span>
-            {profile.suspended && <span className="notice bad" data-testid="acct-suspended">Your account can&apos;t bid{profile.suspended_reason ? ` (${profile.suspended_reason})` : ""}. Call us if you think that&apos;s a mistake.</span>}
+            <b style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{accountStatus(profile, miss.length).title}</b>
+            <span>{accountStatus(profile, miss.length).body}</span>
+            {profile.suspended && <span className="notice bad" data-testid="acct-suspended">{suspendedLine(profile.suspended_reason)}</span>}
           </div>
           ) : (
           <div className="soft" style={{ padding: 28, background: miss.length ? "var(--sun)" : "var(--mint)" }}>
@@ -70,12 +70,12 @@ export default async function Account() {
           <div>
             <h2 className="d3" style={{ fontSize: 36, marginBottom: 8 }}>{market ? "Your account." : "Verification."}</h2>
             {row(1, "Account", true, user.email || "")}
-            {row(2, "Your details", profile.details_done, profile.details_done ? `${profile.first_name} ${profile.last_name} · ${profile.suburb} ${profile.state} ${profile.postcode}` : "Legal name, date of birth and address")}
-            {row(3, "Mobile", profile.mobile_verified, profile.mobile_verified ? `${maskMobile(profile.mobile)} verified` : "Verify with a 6-digit SMS code")}
+            {row(2, ACCOUNT_ROWS.details.label, profile.details_done, profile.details_done ? `${profile.first_name} ${profile.last_name} · ${profile.suburb} ${profile.state} ${profile.postcode}` : market ? ACCOUNT_ROWS.details.todo : "Legal name, date of birth and address")}
+            {row(3, ACCOUNT_ROWS.mobile.label, profile.mobile_verified, profile.mobile_verified ? ACCOUNT_ROWS.mobile.done.replace("{mobile}", maskMobile(profile.mobile)) : ACCOUNT_ROWS.mobile.todo)}
             {market ? (
               <div className="check" style={{ padding: "18px 0" }} key={4} data-testid="acct-authenticated">
                 <span className="tick" style={{ background: profile.authenticated ? "var(--mint)" : "var(--panel2)" }}>{profile.authenticated ? <Tick /> : <b style={{ fontSize: 13 }}>4</b>}</span>
-                <span style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}><b>Authenticated</b><span className="muted" style={{ fontSize: 14 }}>{profile.authenticated ? "By your top-up. It's how other members know you're real." : "Top up your balance with $10 or more"}</span></span>
+                <span style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}><b>{ACCOUNT_ROWS.authenticated.label}</b><span className="muted" style={{ fontSize: 14 }}>{profile.authenticated ? ACCOUNT_ROWS.authenticated.done : ACCOUNT_ROWS.authenticated.todo.replace("{min}", money(10))}</span></span>
                 <Link className={`btn ${profile.authenticated ? "btn-soft" : "btn-blue"}`} href="/account/balance" style={{ height: 42, fontSize: 14, padding: "0 18px" }}>{profile.authenticated ? "Balance" : "Top up"}</Link>
               </div>
             ) : profile.pay_mode === "transfer" ? null : profile.pay_mode === "hold"
@@ -96,18 +96,22 @@ export default async function Account() {
           </div>
 
           <div id="invoices">
-            <h2 className="d3" style={{ fontSize: 36, marginBottom: 16 }}>{market ? "What you've won and bought." : "Invoices."}</h2>
+            <h2 className="d3" style={{ fontSize: 36, marginBottom: 16 }}>{market ? PURCHASES_TITLE : "Invoices."}</h2>
             {invoices?.length ? (
               <div className="ss" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))" }}>
-                {invoices.map((inv: { id: string; ref: string; status: string; total: number; created_at: string; lots: { title: string } | null }) => (
-                  <Link key={inv.id} href={`/account/invoices/${inv.id}`} className="soft" style={{ background: "#FFFFFF", border: `2px solid ${INV_TAG[inv.status][0]}` }}>
-                    <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b>{inv.ref}</b><span className="tag" style={{ background: INV_TAG[inv.status][0] }}>{INV_TAG[inv.status][1]}</span></span>
+                {invoices.map((inv: { id: string; ref: string; status: string; total: number; created_at: string; pay_method?: string | null; buyer_says_paid_at?: string | null; lots: { title: string } | null }) => {
+                  // a marketplace purchase is paid to the seller directly: its own words (src/lib/memberWords.ts)
+                  const [colour, tag] = inv.pay_method === "direct" ? purchaseTag(inv) : INV_TAG[inv.status] || ["var(--panel2)", inv.status];
+                  return (
+                  <Link key={inv.id} href={`/account/invoices/${inv.id}`} className="soft" style={{ background: "#FFFFFF", border: `2px solid ${colour}` }}>
+                    <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b>{inv.ref}</b><span className="tag" style={{ background: colour }}>{tag}</span></span>
                     <span style={{ fontWeight: 700 }}>{inv.lots?.title}</span>
                     <span className="muted">{money(inv.total, true)} · {dateLong(inv.created_at)}</span>
                   </Link>
-                ))}
+                  );
+                })}
               </div>
-            ) : <p className="muted">{market ? "Nothing yet. When you win or buy something, it appears here with the seller's details and how to pay them." : "No invoices yet. When you win or buy a vehicle, the invoice appears here."}</p>}
+            ) : <p className="muted">{market ? PURCHASES_EMPTY : "No invoices yet. When you win or buy a vehicle, the invoice appears here."}</p>}
           </div>
 
           <NotifySettings initial={profile.notify} liveOnly={liveOnly} weekly={settings.auction?.format !== "live"} market={market} remindDefault={profile.remind_default ?? null} />
@@ -134,7 +138,7 @@ export default async function Account() {
                 </div>
               );
             }) : market
-              ? <div className="soft"><span>Your listings, questions from buyers and what you&apos;ve sold are in My listings.</span><span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-blue" href="/sell/new" style={{ height: 46, fontSize: 15 }}>List an item</Link><Link className="btn btn-soft" href="/sell/dashboard" style={{ height: 46, fontSize: 15, background: "#FFFFFF" }}>My listings</Link></span></div>
+              ? <div className="soft"><span>{SELLING_LINE}</span><span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><Link className="btn btn-blue" href="/sell/new" style={{ height: 46, fontSize: 15 }}>List an item</Link><Link className="btn btn-soft" href="/sell/dashboard" style={{ height: 46, fontSize: 15, background: "#FFFFFF" }}>My listings</Link></span></div>
               : <div className="soft"><span>You&apos;re not selling anything yet.</span><Link className="btn btn-dark" href="/sell" style={{ alignSelf: "flex-start", height: 46, fontSize: 15 }}>Get a free appraisal</Link></div>}
           </div>
         </div>

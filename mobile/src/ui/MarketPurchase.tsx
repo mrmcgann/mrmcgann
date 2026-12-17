@@ -72,7 +72,7 @@ export function MarketPurchase({ inv, reload }: { inv: MarketInvoice; reload: ()
           {err ? <Notice kind="bad">{err}</Notice> : null}
         </Soft>
       ) : null}
-      {awaiting && !c?.pay ? <Notice>The seller's account details aren't ready yet. We'll text you when they are. Don't pay anyone in the meantime.</Notice> : null}
+      {awaiting && !c?.pay ? <Notice>The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.</Notice> : null}
 
       {(awaiting || paid) && c?.seller ? (
         <Soft style={{ gap: 4 }} testID="seller-contact">

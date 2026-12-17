@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { AuthSide } from "@/components/AuthSide";
+import { SIDE_HEADINGS } from "@/lib/memberWords";
 
 export default function Reset() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function Reset() {
   }
   return (
     <div className="wrap"><div className="join">
-      <AuthSide heading={<>Fresh <span className="serif" style={{ color: "var(--sun)" }}>start.</span></>} />
+      <AuthSide heading={<>{SIDE_HEADINGS.reset[0]} <span className="serif" style={{ color: "var(--sun)" }}>{SIDE_HEADINGS.reset[1]}</span></>} />
       <div className="formwrap">
         <form onSubmit={submit}>
           <h1 style={{ fontSize: "clamp(34px,4vw,46px)", fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>Choose a new password.</h1>

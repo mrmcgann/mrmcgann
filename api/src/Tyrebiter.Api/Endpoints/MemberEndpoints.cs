@@ -22,6 +22,8 @@ public static partial class MemberEndpoints
     public static void MapMemberEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/me", Me);
+        app.MapGet("/api/purchases", Purchases);
+        app.MapGet("/api/notifications", Notifications);
         app.MapPost("/api/watch", Watch).RequireRateLimiting("member");
         app.MapGet("/api/favourites", Favourites);
         app.MapPost("/api/favourites", Favourite).RequireRateLimiting("member");
@@ -187,25 +189,91 @@ public static partial class MemberEndpoints
 
     [GeneratedRegex(@"^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]\z")] private static partial Regex PushToken();
 
-    /// <summary>The member, their profile (me()), the joining steps still to do, and (with ?watched=1) what they watch.</summary>
-    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    private static readonly string[] TwilioVerify = ["Twilio:AccountSid", "Twilio:AuthToken", "Twilio:VerifyServiceSid"];
+    private static readonly string[] HoldKeys = ["hold_amount", "hold_high", "hold_high_from"];
+
+    /// <summary>
+    /// What joining and topping up need to know, signed in or not (the website's /api/me config): whether card payments
+    /// and SMS checks are set up, test mode, how winners pay, the hold on a winner's card (the agent model's), and our
+    /// own bank account for a top-up by bank transfer or PayID. Single-use PayIDs are the agent model's: never here.
+    /// </summary>
+    private static async Task<JsonObject> MeConfigAsync(SiteOptions s, Settings settings, IPayments payments, IConfiguration config)
+    {
+        var fees = AppConfig.Fees(await settings.AllAsync());
+        var hold = new JsonObject();
+        foreach (var k in HoldKeys) hold[k] = fees[k]?.DeepClone();
+        return new JsonObject
+        {
+            ["stripe"] = payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
+            ["testMode"] = s.TestMode,
+            ["sms"] = TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
+            ["payId"] = false,
+            ["payMode"] = AppConfig.PayMode(fees),
+            ["hold"] = hold,
+            ["bank"] = new JsonObject
+            {
+                ["name"] = s.BankName.Length > 0 ? s.BankName : s.LegalName, ["bsb"] = s.BankBsb, ["account"] = s.BankAccount,
+                ["payId"] = s.BankPayId.Length > 0 ? s.BankPayId : null,
+            },
+        };
+    }
+
+    /// <summary>The member, their profile (me()), the joining steps still to do, (with ?watched=1) what they watch, and the config joining needs.</summary>
+    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site, Settings settings, IPayments payments, IConfiguration config)
     {
         Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Results.Json(new { user = (object?)null, profile = (object?)null, missing = AllSteps, watched = Array.Empty<long>() });
+        var meConfig = await MeConfigAsync(site.Value, settings, payments, config);
+        if (ctx.Member() is not { } who)
+            return Edge.Json(new JsonObject
+            {
+                ["user"] = null, ["profile"] = null, ["memberName"] = null, ["missing"] = new JsonArray([.. AllSteps.Select((n) => (JsonNode)n)]), ["watched"] = new JsonArray(), ["config"] = meConfig,
+            }.ToJsonString());
         var profileJson = await db.ScalarAsync(who, "select me()::text");
         var profile = profileJson is null ? null : JsonNode.Parse(profileJson)!.AsObject();
         var watched = ctx.Request.Query["watched"] == "1"
             ? await db.ScalarAsync(who, "select coalesce(jsonb_agg(lot_id order by created_at desc), '[]')::text from (select lot_id, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 1000) w")
             : "[]";
+        // their member name (migration 48), shown on their listings, profile and feedback
+        var memberName = await db.ScalarAsync(who, "select name from member_names where user_id = auth.uid()");
         var body = new JsonObject
         {
             ["user"] = new JsonObject { ["id"] = who.UserId.ToString(), ["email"] = who.Email },
             ["profile"] = profile?.DeepClone(),
+            ["memberName"] = memberName,
             ["missing"] = new JsonArray(MissingSteps(profile).Select((n) => (JsonNode)n).ToArray()),
             ["watched"] = JsonNode.Parse(watched ?? "[]"),
-            ["config"] = new JsonObject { ["testMode"] = site.Value.TestMode, ["payMode"] = profile?["pay_mode"]?.DeepClone() },
+            ["config"] = meConfig,
         };
         return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>
+    /// GET: what the member has won or bought, newest first (at most 200): each sale and its listing's title and picture,
+    /// as the account page and the app's Won screen read them. Read as the member, so it's only ever their own.
+    /// </summary>
+    internal static async Task<IResult> Purchases(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        return Edge.Json(await db.ScalarAsync(who, """
+            select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id), '[]')::text from (
+              select i.id, i.ref, i.status, i.price, i.total, i.created_at, i.due_at, i.buyer_says_paid_at, i.pay_method, i.lot_id,
+                     jsonb_build_object('title', l.title, 'backdrop', l.backdrop, 'cover_path', l.cover_path, 'category', l.category, 'vehicle_type', l.vehicle_type) lots
+                from invoices i join lots l on l.id = i.lot_id
+               where i.buyer_id = auth.uid() order by i.created_at desc, i.id limit 200) x
+            """, ct: ctx.RequestAborted) ?? "[]");
+    }
+
+    /// <summary>GET: everything we've sent the member (the latest 60), newest first, as the notifications page shows it.</summary>
+    internal static async Task<IResult> Notifications(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        return Edge.Json(await db.ScalarAsync(who, """
+            select coalesce(jsonb_agg(to_jsonb(n) order by n.created_at desc, n.id desc), '[]')::text from (
+              select id, kind, title, body, link, read_at, created_at, channels from notifications
+               where user_id = auth.uid() order by created_at desc, id desc limit 60) n
+            """, ct: ctx.RequestAborted) ?? "[]");
     }
 
     /// <summary>The joining steps not done yet (missingSteps() in src/lib/auth.ts): details, mobile, then the top-up.</summary>

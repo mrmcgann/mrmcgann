@@ -91,6 +91,12 @@ export function gstReceiptLine(l: GstReceiptLine): string {
 
 export const METHOD_LABEL: Record<string, string> = { card: "Card", payid: "PayID", bank: "Bank transfer" };
 
+/** Beside our bank details for a top-up (they're ours, for the balance only), and what happens next. The marketplace
+ *  never texts a member (migration 55): they hear by email and in the app. */
+export const TOPUP_CHECK = ["Always check before you pay.", " These are Tyrebiter's own details, for your balance only. We never change them by email, text or phone. Unsure? Call us first."] as const;
+export const TOPUP_ARRIVES = "It's on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We'll let you know.";
+export const TOPUP_CARD_HINT = "Paid on Stripe's secure page. Tyrebiter never sees or stores your card number.";
+
 /** The database's refusals, in words (null when it isn't one of these). */
 export function balanceError(message: string | null | undefined, s?: BalanceSettings | null): string | null {
   const m = String(message || "");

@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#FFFFFF">
   <meta name="description" content="Cars, trucks, motorbikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- signed in? (the tb_in cookie holds nothing else) Marked before the page paints, so the header shows the right links at once -->
+  <script>if(/(?:^|;\s*)tb_in=/.test(document.cookie))document.documentElement.classList.add('tb-in')</script>
 </head>
 <body>
   <tb-root></tb-root>

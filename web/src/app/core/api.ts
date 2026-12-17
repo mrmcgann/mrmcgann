@@ -74,6 +74,10 @@ export class Api {
   }
 
   home() { return this.http.get<HomeData>(this.url('/api/home'), { headers: this.headers }); }
+
+  /** A member's own request, from the browser (signed in by the cookie the API set). */
+  get<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers }); }
+  post<T>(path: string, body: unknown = {}) { return this.http.post<T>(this.url(path), body, { headers: this.headers }); }
   search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
   lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
 }

@@ -135,6 +135,30 @@ variable "support_email" {
   default     = "help@tyrebiter.com.au"
 }
 
+variable "bank_name" {
+  description = "The name on our bank account, for top-ups by bank transfer (empty: the business's legal name)."
+  type        = string
+  default     = ""
+}
+
+variable "bank_bsb" {
+  description = "Our account's BSB, for top-ups by bank transfer. Empty (with bank_account) means top-ups are by card only."
+  type        = string
+  default     = ""
+}
+
+variable "bank_account" {
+  description = "Our account number, for top-ups by bank transfer."
+  type        = string
+  default     = ""
+}
+
+variable "bank_payid" {
+  description = "Our PayID (an email address or ABN), shown beside the account for top-ups. Empty shows none."
+  type        = string
+  default     = ""
+}
+
 variable "health_alert_email" {
   description = "Who Site health emails straight away when the database isn't answering. Empty sends none."
   type        = string

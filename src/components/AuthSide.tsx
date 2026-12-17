@@ -1,4 +1,7 @@
+"use client";
 import { CarArt, Tick } from "@/components/CarArt";
+import { useAuctionFormat } from "@/components/SiteSettings";
+import { JOIN_NOTE, JOIN_PERKS, joinStepList } from "@/lib/memberWords";
 
 // [step number, title, detail] in the order they're done: the ID check comes before the bidding deposit (when deposits are on).
 export const JSTEPS: [number, string, string][] = [
@@ -10,12 +13,17 @@ const PERKS = ["Watchlist with ending-soon and outbid alerts", "Saved searches t
 
 // Step 4 in the card-hold mode (migration 40): a credit or debit card on file, held on only when you win.
 const CARD_STEP: [number, string, string] = [4, "Add a card", "Credit or debit, held on only if you win"];
-// Step 4 on the marketplace (migration 50): authenticated by topping up the Tyrebiter balance.
-const TOPUP_STEP: [number, string, string] = [4, "Get authenticated", "Top up your balance with $10 or more"];
-export const MARKET_PERKS = ["A watchlist that reminds you before things close", "Saved searches that tell you when something new is listed",
-  "Bid on anything with tyres, from a bull bar to a B-double", "Sell your own: buyers pay you directly"];
+// Step 4 on the marketplace (migration 50): authenticated by topping up the Tyrebiter balance (src/lib/memberWords.ts,
+// the new website's words too).
+const TOPUP_STEP = joinStepList()[3];
+export const MARKET_PERKS = JOIN_PERKS;
+const AGENT_NOTE = "Joining is free. Registering, watching and bidding cost nothing. Fees only apply to a vehicle you win.";
 
-export function AuthSide({ heading, step, done, steps, perks = PERKS, note = "Joining is free. Registering, watching and bidding cost nothing. Fees only apply to a vehicle you win.", cardStep = false, topupStep = false }: { heading: React.ReactNode; topupStep?: boolean; step?: number; done?: number[]; steps?: number[]; perks?: string[]; note?: string; cardStep?: boolean }) {
+export function AuthSide({ heading, step, done, steps, perks, note, cardStep = false, topupStep = false }: { heading: React.ReactNode; topupStep?: boolean; step?: number; done?: number[]; steps?: number[]; perks?: string[]; note?: string; cardStep?: boolean }) {
+  // the marketplace (its own format: migration 47) says what a free account gives there; the agent model kept its own
+  const market = useAuctionFormat() === "own";
+  perks ??= market ? JOIN_PERKS : PERKS;
+  note ??= market ? JOIN_NOTE : AGENT_NOTE;
   return (
     <div className="side stage">
       <h2 className="d2" style={{ color: "#FFFFFF", fontSize: "clamp(40px,4.6vw,64px)", position: "relative" }}>{heading}</h2>

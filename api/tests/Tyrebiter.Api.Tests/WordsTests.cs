@@ -10,6 +10,18 @@ public sealed class WordsTests
     private static readonly JsonObject Exported = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "words.cases.json")))!.AsObject();
 
     [Fact]
+    public void TheApiRunsWithAustralianFormats()
+    {
+        // the API's own runtime settings (these tests run under their own): never invariant, or en-AU isn't there and
+        // every word with a date or an amount in it fails, a 500 for the member (the image has ICU: Dockerfile)
+        var config = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Tyrebiter.Api.runtimeconfig.json")))!;
+        var props = config["runtimeOptions"]?["configProperties"] as JsonObject ?? [];
+        Assert.NotEqual(true, (bool?)props["System.Globalization.Invariant"]);
+        Assert.NotEqual(true, (bool?)props["System.Globalization.PredefinedCulturesOnly"]);
+        Assert.Equal("en-AU", System.Globalization.CultureInfo.GetCultureInfo("en-AU").Name);
+    }
+
+    [Fact]
     public void EveryCaseMatchesTheWebsite()
     {
         Assert.Equal(Words.CommentMax, (int)Exported["commentMax"]!);

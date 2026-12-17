@@ -1,14 +1,16 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions } from '@angular/platform-browser';
 import { routes } from './app.routes';
+import { refreshExpired } from './core/refresh';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })),
-    provideHttpClient(withFetch()),
+    // a member's pass is refreshed when it runs out, and the request tried again (core/refresh.ts)
+    provideHttpClient(withFetch(), withInterceptors([refreshExpired])),
     // what the server fetched is handed to the browser with the page, so nothing is fetched twice
     provideClientHydration(withEventReplay(), withHttpTransferCacheOptions({ includePostRequests: false })),
   ],

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { balanceRules, topUpFee, topUpFeeLine, withdrawalPayout, minWithdrawal, type BalanceSettings } from "@/lib/balance";
+import { TOPUP_ARRIVES, balanceRules, topUpFee, topUpFeeLine, withdrawalPayout, minWithdrawal, type BalanceSettings } from "@/lib/balance";
 import { money } from "@/lib/format";
 import type { PayBank } from "@/lib/types";
 import { api, errText } from "~/lib/api";
@@ -94,7 +94,7 @@ export function TopUp({ settings, bank, suggested, onDone }: {
       <View style={{ gap: 12 }} testID="topup-waiting">
         <T v="strong" style={{ fontSize: 18 }}>{`Send ${cents(waiting.total)} with the reference ${waiting.reference}.`}</T>
         <PayRows amount={waiting.total} reference={waiting.reference} bank={bank} warn={TOPUP_WARN}
-          note="It's on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We'll text you." />
+          note={TOPUP_ARRIVES} />
         <Text accessibilityRole="button" onPress={() => setWaiting(null)} style={s.link}>Top up a different way</Text>
       </View>
     );

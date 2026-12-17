@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Tyrebiter.Api.Tests;
@@ -26,6 +27,16 @@ public sealed class MemberApiTests(ApiFactory api)
         var me = await Json(await api.CreateClient().GetAsync(new Uri("/api/me", UriKind.Relative)));
         Assert.Null(me["user"]);
         Assert.Equal(5, me["missing"]!.AsArray().Count);
+        // what joining needs before anyone signs in: the marketplace's pay mode, and our bank account for a top-up
+        var config = me["config"]!;
+        Assert.Equal("direct", (string?)config["payMode"]);
+        Assert.False((bool)config["payId"]!);
+        Assert.Contains(config["testMode"]!.GetValueKind(), new[] { JsonValueKind.True, JsonValueKind.False });
+        Assert.NotNull(config["hold"]);
+        var bank = config["bank"]!;
+        Assert.Equal("", (string?)bank["bsb"]);
+        Assert.Null(bank["payId"]);
+        Assert.False(string.IsNullOrEmpty((string?)bank["name"]));
     }
 
     [Fact]
@@ -40,6 +51,12 @@ public sealed class MemberApiTests(ApiFactory api)
         var missing = me["missing"]!.AsArray().Select((n) => (int)n!).ToArray();
         Assert.Contains(2, missing);
         Assert.Contains(3, missing);
+        Assert.Contains(4, missing);
+        Assert.Equal("direct", (string?)me["config"]!["payMode"]);
+        Assert.Null(me["memberName"]);
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, 'tia_trades_me')", id);
+        me = await Json(await api.MemberClient(id, "tia@example.com").GetAsync(new Uri("/api/me", UriKind.Relative)));
+        Assert.Equal("tia_trades_me", (string?)me["memberName"]);
     }
 
     [Fact]

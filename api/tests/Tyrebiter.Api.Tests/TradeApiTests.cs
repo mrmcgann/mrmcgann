@@ -146,6 +146,23 @@ public sealed class TradeApiTests(ApiFactory api)
         res = await Send(client, HttpMethod.Post, "/api/purchase", new { invoiceId = "" });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
 
+        // what the buyer has bought, and what we've told them: their own only
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/purchases", UriKind.Relative))).StatusCode);
+        res = await client.GetAsync(new Uri("/api/purchases", UriKind.Relative));
+        Assert.True(res.Headers.CacheControl!.Private);
+        var bought = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsArray();
+        var mine = Assert.Single(bought)!;
+        Assert.Equal(invoice, (string?)mine["id"]);
+        Assert.Equal("Test Piper Cub", (string?)mine["lots"]!["title"]);
+        Assert.Equal("direct", (string?)mine["pay_method"]);
+        Assert.NotNull(mine["buyer_says_paid_at"]);
+        Assert.Empty(JsonNode.Parse(await (await api.MemberClient(seller).GetAsync(new Uri("/api/purchases", UriKind.Relative))).Content.ReadAsStringAsync())!.AsArray());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/notifications", UriKind.Relative))).StatusCode);
+        var notes = JsonNode.Parse(await (await client.GetAsync(new Uri("/api/notifications", UriKind.Relative))).Content.ReadAsStringAsync())!.AsArray();
+        Assert.Contains(notes, (n) => (string?)n!["title"] == "You won the Test Piper Cub" && (string?)n["kind"] == "won");
+        Assert.DoesNotContain(JsonNode.Parse(await (await api.MemberClient(seller).GetAsync(new Uri("/api/notifications", UriKind.Relative))).Content.ReadAsStringAsync())!.AsArray(),
+            (n) => (string?)n!["title"] == "You won the Test Piper Cub");
+
         // feedback: the checks first, then the database's
         Assert.Equal("Nothing to do.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/feedback", new { })));
         Assert.Equal("Choose positive, neutral or negative.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/feedback", new { invoiceId = invoice, rating = "great", comment = "Smooth trade" })));

@@ -22,7 +22,7 @@ what's done, and the rules for working on it.
 ## What stays
 
 - **The database is the rulebook.** Every money and bidding rule, the listing checks, row-level security and the
-  alerts stay in PostgreSQL (`supabase/migrations`, 54 of them, and the database tests). AlloyDB is PostgreSQL, so
+  alerts stay in PostgreSQL (`supabase/migrations`, 59 of them, and the database tests). AlloyDB is PostgreSQL, so
   they move unchanged. New rules are still new migrations.
 - **The API's contract.** The same `/api/...` paths and the same JSON, so the old and new services can run side by
   side behind Fastly, route by route, and the apps can't tell which answered. The C# API runs each request as the
@@ -316,9 +316,40 @@ Phase 1 is done: every route the marketplace uses, its clock and its staff tools
 words and rules. What the new website's admin pages still read from the first website's server (the settings page's
 values, the newsletter's preview) comes with those pages in phase 2.
 
+## Phase 2: the website, page by page
+
+- **Part 1, members** (18 December 2026): signing in, joining and My Tyrebiter on the new website. Joining's four steps
+  the Trade Me way (the account and the code we email, the member's details, the mobile by SMS code, then authenticated
+  by a top-up of $10 or more, which can wait), signing in (an account still to be confirmed enters its code right
+  there), a forgotten password by code, the emailed links (a new account, a reset, a new email) finished in the browser
+  that asked, and the account pages: what's left to do, the steps, what they've won and bought, the alerts they get and
+  the reminder for things they watch, their member name, business details, a new password or email, deleting the
+  account (asked in the page), the balance (top-ups by card, PayID or bank transfer, what's on it, taking it back, the
+  GST receipts) and notifications. The header shows the member's links straight away: the page is the same for
+  everyone and cached, and a cookie that holds nothing but "someone's signed in" marks it before it paints; their name,
+  balance and counts arrive once the browser has asked the API who they are. A pass that runs out (an hour) is
+  refreshed and the request tried again, once. Members' pages are never kept at the edge. The words are both websites'
+  (`src/lib/memberWords.ts`, the alerts' rows, the top-up's), and the API gained what the pages need: `/api/me` says
+  how to top up (our bank account, from `Site__Bank*`), the member's name, `/api/purchases` and `/api/notifications`.
+  Tested end to end in Chrome against the real API and database (with a stand-in for the sign-in service): 40 checks
+  across every path above.
+
+Found on the way: the API would have answered with an error (500) wherever its words hold a date or an amount (a
+refusal from the database, a member name, a lead), because it ran without the Australian formats its image carries
+(`InvariantGlobalization` was on); the tests run under their own settings, so they never saw it. It's off, and a test
+reads the API's own settings now. A new member got their watchlist reminders by text and not by email (the first
+default), and the marketplace never texts, so without the app there was no reminder at all; new members get them by
+email (migration 59). The first website's marketplace join form had them agree that "vehicles are sold as is, where
+is" under the agent model's "Terms of sale", its heading said "Your next vehicle", its page told search engines it was
+for bidding on trucks, and its sign-in pages promised "Fees only apply to a vehicle you win"; it now says what the app
+says. The top-up and a purchase still said "We'll text you"; they say "We'll let you know". A purchase on the account
+page showed the agent model's "Balance due" while the buyer pays the seller; it says "Pay the seller", "You've paid" or
+"Paid". The pickup line said to check it's "the vehicle you bought"; it says what you bought. Coming back from Stripe
+in the middle of joining didn't record the top-up (only Stripe's webhook would, later); it does now.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,
-   member and store pages, help and the legal pages, admin).
+2. **Website parity** (phase 2, part 1 done): every other page in Angular (a purchase, the watchlist, List an item and
+   My listings, member and store pages, help and the legal pages, admin).
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

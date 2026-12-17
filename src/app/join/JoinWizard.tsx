@@ -20,7 +20,9 @@ import { sellNoun } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 import { TopUp } from "@/components/balance/TopUp";
 import { AUTH_UNLOCKS, AUTH_FREE } from "@/lib/balance";
-import { MARKET_PERKS } from "@/components/AuthSide";
+import { INTENTS, JOIN_AGREE, JOIN_WORDS, SIDE_HEADINGS, joinDone } from "@/lib/memberWords";
+import { fillAuth } from "@/lib/authWords";
+import { money } from "@/lib/format";
 
 type Me = { user: { id: string; email: string } | null; profile: Profile | null; missing: number[];
   config: { stripe: boolean; testMode: boolean; sms: boolean; payId?: boolean; bank?: Bank; payMode?: "transfer" | "deposit" | "card" | "hold" | "direct";
@@ -36,6 +38,8 @@ function Field({ id, label, error, ...rest }: { id: string; label: string; error
     </label>
   );
 }
+
+const INTENT_COLOURS = ["var(--sun)", "var(--berry)", "var(--lime)"];
 
 const H = ({ t, sub }: { t: string; sub?: React.ReactNode }) => (
   <>
@@ -69,10 +73,19 @@ export function JoinWizard() {
     return r;
   }, [params]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // back from Stripe's page after a top-up (step 4): record it now (the webhook records it too; it counts once)
+    const session = params.get("session");
+    if (session && /^cs_[A-Za-z0-9_]+$/.test(session)) {
+      fetch("/api/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "confirm", sessionId: session }) })
+        .catch(() => undefined).finally(() => { void load(); });
+      return;
+    }
+    load();
+  }, [load, params]);
 
   function finish() {
-    router.push(next || (me?.profile?.intent === "sell" ? "/sell" : "/account"));
+    router.push(joinDone(next, me?.profile?.intent));
     router.refresh();
   }
   async function advance() {
@@ -195,6 +208,8 @@ export function JoinWizard() {
   }
 
   const p = me?.profile;
+  // the marketplace (pay mode 'direct'): its own words, the new website's too (src/lib/memberWords.ts)
+  const market = (p?.pay_mode ?? me?.config.payMode) === "direct";
   const done = [me?.user ? 1 : 0, p?.details_done ? 2 : 0, p?.mobile_verified ? 3 : 0, (p?.payment_ok ?? p?.payment_method_id) ? 4 : 0, p?.id_status === "verified" ? 5 : 0].filter(Boolean);
   let form: React.ReactNode = null;
 
@@ -202,7 +217,7 @@ export function JoinWizard() {
   else if (step === 1) {
     form = pendingEmail ? (
       <form onSubmit={submitEmailCode} noValidate>
-        <H t="Check your email." sub={<>We sent a 6-digit code to <b style={{ color: "var(--ink)" }}>{pendingEmail}</b>. You can also tap the link in the email.</>} />
+        <H t={JOIN_WORDS.emailTitle} sub={<>{JOIN_WORDS.emailSub.split("{email}")[0]}<b style={{ color: "var(--ink)" }}>{pendingEmail}</b>{JOIN_WORDS.emailSub.split("{email}")[1]}</>} />
         <Field id="emailcode" label="Email code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" error={errors.emailcode} style={{ fontSize: 28, fontWeight: 800, letterSpacing: ".4em", textAlign: "center", height: 68 }} />
         {notice && <span className="hint">{notice}</span>}
         <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>{busy ? "Checking…" : "Verify email"}</button>
@@ -211,14 +226,16 @@ export function JoinWizard() {
       </form>
     ) : (
       <form onSubmit={submitAccount} noValidate>
-        <H t="Create your account." sub={<>Free to join. Already a member? <Link className="blue" href={`/signin${next ? `?next=${next}` : ""}`} style={{ fontWeight: 700 }}>Sign in ›</Link></>} />
+        <H t={JOIN_WORDS.accountTitle} sub={<>Free to join. Already a member? <Link className="blue" href={`/signin${next ? `?next=${next}` : ""}`} style={{ fontWeight: 700 }}>Sign in ›</Link></>} />
         <Field id="email" label="Email" type="email" autoComplete="email" error={errors.email} />
         <Field id="password" label="Password" type="password" autoComplete="new-password" error={errors.password} />
         {!errors.password && <span className="hint" style={{ marginTop: -8 }}>At least 10 characters.</span>}
         <Field id="creator" label="Creator code (optional)" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={30} placeholder="If a creator gave you one" error={errors.creator} />
         <label style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14, color: "var(--ink2)" }}>
           <input type="checkbox" name="terms" style={{ width: 20, height: 20, margin: "1px 0 0", flexShrink: 0, accentColor: "#2F5BFF" }} />
-          <span>I&apos;m 18 or over and agree to the <Link className="blue" href="/terms" target="_blank" style={{ fontWeight: 700 }}>Terms of sale</Link> and <Link className="blue" href="/website-terms" target="_blank" style={{ fontWeight: 700 }}>Website terms</Link>, including that vehicles are sold as is, where is. My rights under the Australian Consumer Law aren&apos;t affected.</span>
+          {market
+            ? <span>{JOIN_AGREE.before}<Link className="blue" href="/terms" target="_blank" style={{ fontWeight: 700 }}>{JOIN_AGREE.terms}</Link>{JOIN_AGREE.between}<Link className="blue" href="/privacy" target="_blank" style={{ fontWeight: 700 }}>{JOIN_AGREE.privacy}</Link>{JOIN_AGREE.after}</span>
+            : <span>I&apos;m 18 or over and agree to the <Link className="blue" href="/terms" target="_blank" style={{ fontWeight: 700 }}>Terms of sale</Link> and <Link className="blue" href="/website-terms" target="_blank" style={{ fontWeight: 700 }}>Website terms</Link>, including that vehicles are sold as is, where is. My rights under the Australian Consumer Law aren&apos;t affected.</span>}
         </label>
         {errors.terms && <span className="errmsg">{errors.terms}</span>}
         <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>{busy ? "Creating…" : "Continue"}</button>
@@ -227,7 +244,7 @@ export function JoinWizard() {
   } else if (step === 2) {
     form = (
       <form onSubmit={submitDetails} noValidate>
-        <H t="Your details." sub={p?.pay_mode === "direct" ? "Use your real name. When you buy or sell, the other member gets your name and mobile so you can arrange payment and pickup." : "Use your legal name and date of birth. They must match your ID."} />
+        <H t={JOIN_WORDS.detailsTitle} sub={market ? JOIN_WORDS.detailsSub : "Use your legal name and date of birth. They must match your ID."} />
         <div className="row2"><Field id="first_name" label="First name" autoComplete="given-name" defaultValue={p?.first_name || ""} error={errors.first_name} /><Field id="last_name" label="Last name" autoComplete="family-name" defaultValue={p?.last_name || ""} error={errors.last_name} /></div>
         <div className="row2"><Field id="dob" label="Date of birth" type="date" autoComplete="bday" defaultValue={p?.dob || ""} error={errors.dob} /><Field id="mobile" label="Mobile" type="tel" autoComplete="tel" placeholder="04xx xxx xxx" defaultValue={p?.mobile || ""} error={errors.mobile} /></div>
         <Field id="street" label="Street address" autoComplete="street-address" defaultValue={p?.street || ""} error={errors.street} />
@@ -237,8 +254,8 @@ export function JoinWizard() {
           <Field id="postcode" label="Postcode" inputMode="numeric" maxLength={4} defaultValue={p?.postcode || ""} error={errors.postcode} />
         </div>
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-          <legend style={{ fontSize: 14, fontWeight: 700, padding: 0, marginBottom: 8 }}>I&apos;m here to</legend>
-          <div className="chips">{[["buy", "Buy", "var(--sun)"], ["sell", "Sell", "var(--berry)"], ["both", "Both", "var(--lime)"]].map(([k, l, c]) => <button type="button" key={k} aria-pressed={intent === k} onClick={() => setIntent(k)} style={{ background: intent === k ? c : "var(--panel)" }}>{l}</button>)}</div>
+          <legend style={{ fontSize: 14, fontWeight: 700, padding: 0, marginBottom: 8 }}>{JOIN_WORDS.intent}</legend>
+          <div className="chips">{INTENTS.map(([k, l], i) => <button type="button" key={k} aria-pressed={intent === k} onClick={() => setIntent(k)} style={{ background: intent === k ? INTENT_COLOURS[i] : "var(--panel)" }}>{l}</button>)}</div>
         </fieldset>
         <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>{busy ? "Saving…" : "Send my verification code"}</button>
       </form>
@@ -246,9 +263,9 @@ export function JoinWizard() {
   } else if (step === 3) {
     form = (
       <form onSubmit={submitCode} noValidate>
-        <H t="Check your phone." sub={<>We sent a 6-digit code to <b style={{ color: "var(--ink)" }}>{maskMobile(p?.mobile)}</b>. <button type="button" className="linkbtn" onClick={() => setStep(2)}>Change number</button></>} />
+        <H t={JOIN_WORDS.mobileTitle} sub={<>{JOIN_WORDS.mobileSub.split("{mobile}")[0]}<b style={{ color: "var(--ink)" }}>{maskMobile(p?.mobile)}</b>{JOIN_WORDS.mobileSub.split("{mobile}")[1]} <button type="button" className="linkbtn" onClick={() => setStep(2)}>Change number</button></>} />
         <Field id="code" label="Verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" error={errors.code} style={{ fontSize: 28, fontWeight: 800, letterSpacing: ".4em", textAlign: "center", height: 68 }} />
-        {me.config.testMode && !me.config.sms && <div className="notice">Test mode: no SMS is sent. Use code <b>123456</b>.</div>}
+        {me.config.testMode && !me.config.sms && <div className="notice">{JOIN_WORDS.testCode}</div>}
         {notice && <span className="hint">{notice}</span>}
         <button className="btn btn-blue" style={{ height: 60, fontSize: 18 }} disabled={busy}>Verify mobile</button>
         <button type="button" className="linkbtn" style={{ alignSelf: "center" }} onClick={() => sendCode()}>{sent ? "Resend code" : "Send code"}</button>
@@ -258,7 +275,7 @@ export function JoinWizard() {
     // the marketplace (migration 50): authenticated by a top-up of at least $10, the way Trade Me authenticates
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "min(560px,100%)" }} data-testid="join-topup">
-        <H t="Get authenticated." sub="Top up your Tyrebiter balance with $10 or more. It's how we know every bidder and seller is real, and the money stays yours to spend on listing fees, or take back." />
+        <H t={JOIN_WORDS.topupTitle} sub={fillAuth(JOIN_WORDS.topupSub, { min: money(10) })} />
         <ul className="authlist">{AUTH_UNLOCKS.map((u) => <li key={u}>{u}</li>)}</ul>
         <TopUp bank={me.config.bank ?? null} back={`/join?step=4${next ? `&next=${encodeURIComponent(next)}` : ""}`} compact
           onDone={(r) => { if (r.paid) void advance(); }} />
@@ -356,7 +373,7 @@ export function JoinWizard() {
   } else {
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <H t="You're ready to bid." sub={p?.pay_mode === "direct" ? "Your mobile is checked and you're authenticated. Bid, buy, ask questions and list anything with tyres." : p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode === "hold" ? "Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 3 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
+        <H t={JOIN_WORDS.readyTitle} sub={p?.pay_mode === "direct" ? JOIN_WORDS.readySub : p?.pay_mode === "card" ? "Mobile, card and ID are all verified." : p?.pay_mode === "hold" ? "Mobile and ID verified, and your card is on file. Bid on anything you like: if you win, we hold an amount on your card and you pay by PayID or bank transfer within 3 business days." : p?.pay_mode !== "deposit" ? "Mobile and ID verified. Bid on anything you like: if you win, pay by PayID or bank transfer within 3 business days." : `Mobile and ID verified, and your deposit is in. ${p?.deposit?.unlimited ? "You can bid any amount." : p?.deposit?.limit ? `You can bid up to $${Number(p.deposit.limit).toLocaleString("en-AU")}.` : ""}`} />
         <button className="btn btn-blue" onClick={finish}>Continue</button>
       </div>
     );
@@ -365,9 +382,9 @@ export function JoinWizard() {
   return (
     <div className="wrap">
       <div className="join">
-        <AuthSide heading={<>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)}
+        <AuthSide heading={market ? <>{SIDE_HEADINGS.join[0]} <span className="serif" style={{ color: "var(--sun)" }}>{SIDE_HEADINGS.join[1]}</span></> : <>Your next {noun} is <span className="serif" style={{ color: "var(--sun)" }}>already here.</span></>} step={step >= 1 && step <= 5 ? step : 5} done={done} steps={joinSteps(p?.pay_mode ?? me?.config.payMode)}
           cardStep={(p?.pay_mode ?? me?.config.payMode) === "hold"} topupStep={(p?.pay_mode ?? me?.config.payMode) === "direct"}
-          {...((p?.pay_mode ?? me?.config.payMode) === "direct" ? { perks: MARKET_PERKS, note: "Joining is free. Browsing, your watchlist and saved searches cost nothing." } : {})} />
+          />
         <div className="formwrap">{form}</div>
       </div>
     </div>

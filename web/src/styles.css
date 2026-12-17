@@ -65,10 +65,14 @@ p{margin:0}
 .avatar{width:28px;height:28px;border-radius:14px;background:var(--sky);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .menu-btn{display:none}
 .acct{position:relative}
+/* signed in or not: index.html marks the page from the tb_in cookie before it paints, and the session keeps it right */
+.when-in{display:none}
+.when-out,.tb-in .when-in{display:contents}
+.tb-in .when-out{display:none}
 .acct-menu{position:absolute;right:0;top:48px;width:230px;background:#FFFFFF;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,.05),0 20px 50px rgba(0,0,0,.14);padding:8px;display:flex;flex-direction:column}
 .acct-menu a,.acct-menu button{text-align:left;border:0;background:transparent;padding:12px 14px;border-radius:12px;font-weight:600;font-size:15px}
 .acct-menu a:hover,.acct-menu button:hover{background:var(--panel)}
-.acct-menu .who{padding:10px 14px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:6px}
+.acct-menu .who{padding:10px 14px 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:6px;overflow-wrap:anywhere}
 .sheet{border-top:1px solid var(--line);padding-block:8px 16px;display:flex;flex-direction:column}
 .sheet a{padding:14px 0;font-size:20px;font-weight:700;border-bottom:1px solid var(--line)}
 .sheet-group{display:flex;flex-direction:column}

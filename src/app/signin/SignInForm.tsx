@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { safePath } from "@/lib/safePath";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { AuthSide } from "@/components/AuthSide";
+import { SIDE_HEADINGS } from "@/lib/memberWords";
 import { AUTH_WORDS, cleanEmail } from "@/lib/authWords";
 
 export function SignInForm() {
@@ -26,7 +27,7 @@ export function SignInForm() {
   }
   return (
     <div className="wrap"><div className="join">
-      <AuthSide heading={<>Welcome <span className="serif" style={{ color: "var(--sun)" }}>back.</span></>} />
+      <AuthSide heading={<>{SIDE_HEADINGS.signin[0]} <span className="serif" style={{ color: "var(--sun)" }}>{SIDE_HEADINGS.signin[1]}</span></>} />
       <div className="formwrap">
         <form onSubmit={submit} noValidate>
           <h1 style={{ fontSize: "clamp(34px,4vw,46px)", fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>Sign in.</h1>

@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <RootNamespace>Tyrebiter.Api</RootNamespace>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- never invariant: the words are Australian (en-AU dates, money and numbers, held to the website's by exported
+         cases), from ICU in the "-extra" image (Dockerfile) -->
     <UserSecretsId>tyrebiter-api</UserSecretsId>
   </PropertyGroup>
 

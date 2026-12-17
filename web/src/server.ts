@@ -96,6 +96,10 @@ if (proxyTo) {
 // Built files have hashed names: cached for a year everywhere.
 app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index: false, redirect: false }));
 
+// Pages only for the person on them (signing in, joining, an emailed link, their account and listings): never kept at
+// the edge or in a browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
+export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|account|watchlist)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement)(?:\/|$)/;
+
 app.use((req, res, next) => {
   angularApp.handle(req)
     .then((response) => {
@@ -103,8 +107,13 @@ app.use((req, res, next) => {
       // Pages are the same for everyone (members' own parts load in the browser): Fastly keeps them for 15 seconds and
       // serves the old copy for a minute while it fetches a new one; browsers always ask again.
       const ok = response.status === 200;
-      response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
+      if (PRIVATE_PAGES.test(req.path)) {
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.delete('Surrogate-Control');
+      } else {
+        response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+        response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
+      }
       response.headers.set('X-Content-Type-Options', 'nosniff');
       response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       return writeResponseToNodeResponse(response, res);

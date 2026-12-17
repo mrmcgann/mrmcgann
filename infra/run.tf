@@ -221,6 +221,23 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Site__SupportEmail"
         value = var.support_email
       }
+      # our own bank account, shown to a member topping up by bank transfer (without a BSB and account, by card only)
+      env {
+        name  = "Site__BankName"
+        value = var.bank_name
+      }
+      env {
+        name  = "Site__BankBsb"
+        value = var.bank_bsb
+      }
+      env {
+        name  = "Site__BankAccount"
+        value = var.bank_account
+      }
+      env {
+        name  = "Site__BankPayId"
+        value = var.bank_payid
+      }
       # Site health: who's emailed straight away when the database itself isn't answering (nothing can be queued then)
       env {
         name  = "Health__AlertEmail"

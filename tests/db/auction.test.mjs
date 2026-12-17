@@ -3759,6 +3759,13 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`insert into outbox (channel, to_addr, kind, title, dedupe_key) values ('sms', '+61400000098', 'health', 'Site health: the clock has stopped', 'sms-check-health') returning id`);
   ok('alerts: an urgent Site health alert still texts the admins', r.rows.length === 1, JSON.stringify(r.rows));
   r = await as('anon', `select member_sms_off('ending')`); ok('alerts: the rule is the server\'s', !!r.error, r.error);
+  {
+    // a new member's watchlist reminders come by email (migration 59): never a text, so without the app there'd be none
+    const fresh = '00000000-0000-4000-8000-0000000000e5';
+    await c.query(`insert into auth.users (id, email) values ($1, 'fresh.reminders@x.au') on conflict do nothing`, [fresh]);
+    const n = (await c.query(`select notify from profiles where id = $1`, [fresh])).rows[0]?.notify;
+    ok('alerts: a new member gets watchlist reminders by email', n?.ending?.email === true && n?.outbid?.email === true, JSON.stringify(n));
+  }
 
   // ---------- the staff's listing tools (migration 58): find, take down, correct on the seller's word, refund a fee to the balance ----------
   {

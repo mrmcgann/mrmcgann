@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TopUp } from "@/components/balance/TopUp";
 import { PayBox, type Bank } from "@/components/deposit/PayBox";
-import { AUTH_UNLOCKS, AUTH_FREE, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, authenticateLine, balanceRules, gstMonthName, minWithdrawal, withdrawLine, withdrawalPayout, type BalanceSettings } from "@/lib/balance";
+import { AUTH_UNLOCKS, AUTH_FREE, BALANCE_PAYS, TOPUP_CHECK, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, authenticateLine, balanceRules, gstMonthName, minWithdrawal, withdrawLine, withdrawalPayout, type BalanceSettings } from "@/lib/balance";
 import { money } from "@/lib/format";
 
 const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
@@ -101,7 +101,7 @@ export function BalanceHome({ b, receipts = [], bank, back, session, name, fullN
             <div key={p.id} className="soft" style={{ gap: 10 }} data-testid={`pending-${p.id}`}>
               <b>{cents(p.total)} by {METHOD_LABEL[p.method] || p.method}, started {day(p.at)}</b>
               <PayBox amount={Number(p.total)} reference={p.reference} bank={bank} payIdOn={false}
-                warn={<><b>Always check before you pay.</b> These are Tyrebiter&apos;s own details, for your balance only. We never change them by email, text or phone.</>} />
+                warn={<><b>{TOPUP_CHECK[0]}</b>{TOPUP_CHECK[1]}</>} />
               <button type="button" className="linkbtn" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => post({ op: "cancel-topup", id: p.id })}>Cancel this top-up</button>
             </div>
           ))}

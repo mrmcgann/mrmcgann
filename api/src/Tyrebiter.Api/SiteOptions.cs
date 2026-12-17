@@ -16,6 +16,14 @@ public sealed class SiteOptions
     public string LegalName { get; set; } = "[Company name Pty Ltd]";
     public string Abn { get; set; } = "[ABN]";
     public string Address { get; set; } = "[Business address]";
+    /// <summary>
+    /// Our own bank account, for a member's top-up by bank transfer or PayID (the website's NEXT_PUBLIC_BANK_* and
+    /// NEXT_PUBLIC_PAYID). Without a BSB and account number, top-ups are by card only.
+    /// </summary>
+    public string BankName { get; set; } = "";
+    public string BankBsb { get; set; } = "";
+    public string BankAccount { get; set; } = "";
+    public string BankPayId { get; set; } = "";
     /// <summary>The apps' store pages, once they're listed.</summary>
     public string IosStoreUrl { get; set; } = "";
     public string AndroidStoreUrl { get; set; } = "";

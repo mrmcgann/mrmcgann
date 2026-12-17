@@ -24,3 +24,14 @@ export function alertOn(prefs: AlertPrefs | null | undefined, kind: string, ch: 
   const v = prefs?.[kind]?.[ch];
   return typeof v === "boolean" ? v : alertDefault(kind, ch);
 }
+
+/** The alerts a marketplace member can choose, in the order the settings list them: [kind, what it's for]. */
+export const MARKET_ALERT_ROWS: [string, string][] = [
+  ["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
+  ["question", "Questions: a new one on your listing, or an answer to yours"], ["searches", "New match for a saved search"],
+  ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"], ["marketing", "News and featured listings"],
+];
+
+/** Under the marketplace's alert settings: what always goes out, and how. */
+export const MARKET_ALERT_NOTE =
+  "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want.";

@@ -77,6 +77,18 @@ public static partial class AppConfig
     /// <summary>A number as JSON.stringify writes it (Infinity and NaN as null).</summary>
     private static JsonValue? Number(double d) => double.IsFinite(d) ? (d == Math.Floor(d) && Math.Abs(d) < 1e15 ? JsonValue.Create((long)d) : JsonValue.Create(d)) : null;
 
+    /// <summary>The fees as the website reads them ({ ...DEFAULT_FEES, ...settings.fees }, with the marketplace's overlay).</summary>
+    public static JsonObject Fees(JsonObject raw)
+    {
+        var fees = (JsonObject)Shared.DefaultFees.DeepClone();
+        foreach (var (k, v) in ObjectOrEmpty(Overlay(raw)["fees"])) fees[k] = v?.DeepClone();
+        return fees;
+    }
+
+    /// <summary>payMode(): how winners pay, from the fees ("direct" in the marketplace; an unknown one is "transfer").</summary>
+    public static string PayMode(JsonObject fees) =>
+        fees["pay_mode"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() is "card" or "deposit" or "hold" or "direct" ? v.GetValue<string>() : "transfer";
+
     public static JsonObject Build(JsonObject raw, AppEnv env)
     {
         var settings = Overlay(raw);

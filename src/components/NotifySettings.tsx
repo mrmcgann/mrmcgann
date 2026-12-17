@@ -1,16 +1,15 @@
 "use client";
 import { useState } from "react";
-import { ALERT_KINDS, alertOn, type AlertPrefs } from "@/lib/alerts";
+import { ALERT_KINDS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn, type AlertPrefs } from "@/lib/alerts";
 import { isRemindHours, REMIND_CHOICES, REMIND_HINT } from "@/lib/reminders";
 
 const ROWS: [string, string][] = [["outbid", "You've been outbid"], ["ending", "Watched vehicle ending in 1 hour"], ["won", "You've won, or payment is due"], ["searches", "New match for a saved search"], ["price_drop", "Price drop on a watched Buy Now vehicle"], ["marketing", "News and featured vehicles"]];
 // With every vehicle in a live auction, "ending" is the hour-before reminder and there are no Buy Now prices to drop.
 const LIVE_ROWS: [string, string][] = ROWS.filter(([k]) => k !== "price_drop").map(([k, l]) => [k, k === "ending" ? "Watched vehicle due in the live auction within the hour" : l]);
 
-// The marketplace (migrations 44 to 52): listings of every kind, questions to and from sellers (migration 51).
-const MARKET_ROWS: [string, string][] = [["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
-  ["question", "Questions: a new one on your listing, or an answer to yours"], ["searches", "New match for a saved search"],
-  ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"], ["marketing", "News and featured listings"]];
+// The marketplace (migrations 44 to 52): listings of every kind, questions to and from sellers (migration 51), in the
+// words both websites share (src/lib/alerts.ts).
+const MARKET_ROWS = MARKET_ALERT_ROWS;
 
 // The weekly auction (migration 40): no Buy Now prices to drop, and "ending" is a watched truck's close.
 const WEEKLY_ROWS: [string, string][] = ROWS.filter(([k]) => k !== "price_drop");
@@ -57,7 +56,7 @@ export function NotifySettings({ initial, token, liveOnly, weekly, market = fals
         </label>
       )}
       <p className="hint" style={{ marginTop: 12 }}>{saved ? "Saved. " : ""}{market
-        ? "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want."
+        ? MARKET_ALERT_NOTE
         : "Payment and account messages always go out by SMS and email. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on auctions you care about."}</p>
     </div>
   );
