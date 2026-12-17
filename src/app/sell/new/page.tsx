@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LIST_PAGE } from "@/lib/sellWords";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -38,11 +39,11 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
   if (lot && editing && editing !== "open") {
     return (
       <div className="wrap" style={{ maxWidth: 980, padding: "clamp(32px,5vw,64px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
-        <h1 className="d2">Your listing.</h1>
+        <h1 className="d2">{LIST_PAGE.yours}</h1>
         <div className="notice" data-testid="li-edit-locked">{EDIT_WORDS[editing === "bids" ? "edit_bids" : "edit_closed"]}</div>
         <span style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <Link className="more" href={`/lot/${id}`}>See your listing ›</Link>
-          <Link className="more" href="/sell/dashboard">My listings ›</Link>
+          <Link className="more" href={`/lot/${id}`}>{LIST_PAGE.seeListing}</Link>
+          <Link className="more" href="/sell/dashboard">{LIST_PAGE.mine}</Link>
         </span>
       </div>
     );
@@ -65,19 +66,19 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
   return (
     <div className="wrap" style={{ maxWidth: 980, padding: "clamp(32px,5vw,64px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
-        <h1 className="d2">{editing ? "Edit your listing." : lot ? "Your listing." : "List an item."}</h1>
-        <Link className="more" href="/sell/dashboard">My listings ›</Link>
+        <h1 className="d2">{editing ? LIST_PAGE.edit : lot ? LIST_PAGE.yours : LIST_PAGE.new}</h1>
+        <Link className="more" href="/sell/dashboard">{LIST_PAGE.mine}</Link>
       </div>
       {!profile.authenticated && (
         <div className="notice" data-testid="li-auth-note">
-          You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more. <Link className="blue" href={`/account/balance?back=${encodeURIComponent(here)}`} style={{ fontWeight: 700 }}>Top up</Link>
+          {LIST_PAGE.authNote} <Link className="blue" href={`/account/balance?back=${encodeURIComponent(here)}`} style={{ fontWeight: 700 }}>{LIST_PAGE.topUp}</Link>
         </div>
       )}
       {picker ? (
         <div className="li-sec" data-testid="li-plan">
           <ol className="li-steps" aria-label="Steps">{LIST_STEPS.map(([k, label], i) => <li key={k} className={i === LIST_STEPS.length - 1 ? "on" : "li-done"}><span className="n">{i + 1}</span><span className="l">{label}</span></li>)}</ol>
-          <h2 className="d3">How it&apos;s shown, and listing it.</h2>
-          <p className="muted" style={{ margin: 0 }}>Choose a package and any extras, then pay from your balance or by card. It goes live straight away. <Link className="blue" href={`/sell/new?id=${id}&step=details`}>Change the details</Link></p>
+          <h2 className="d3">{LIST_PAGE.planTitle}</h2>
+          <p className="muted" style={{ margin: 0 }}>{LIST_PAGE.planLine} <Link className="blue" href={`/sell/new?id=${id}&step=details`}>{LIST_PAGE.changeDetails}</Link></p>
           <ListingPlanPicker {...picker} hideRun session={sp.session && /^cs_[A-Za-z0-9_]+$/.test(sp.session) ? sp.session : null} />
         </div>
       ) : (

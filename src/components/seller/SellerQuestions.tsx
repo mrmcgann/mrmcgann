@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SELLER_Q } from "@/lib/sellWords";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -13,12 +14,12 @@ export function SellerQuestions({ questions }: { questions: SellerQuestion[] }) 
   const done = questions.filter((q) => q.status === "answered");
   return (
     <div className="soft" id="questions" style={{ gap: 14 }} data-testid="seller-questions">
-      <b style={{ fontSize: 18 }}>Questions from buyers{open.length ? ` (${open.length} to answer)` : ""}</b>
-      {questions.length === 0 && <span className="muted">No questions yet. When a buyer asks one, we&apos;ll tell you, and you answer it here.</span>}
+      <b style={{ fontSize: 18 }}>{SELLER_Q.title(open.length)}</b>
+      {questions.length === 0 && <span className="muted">{SELLER_Q.none}</span>}
       {open.map((q) => <Answer key={q.id} q={q} />)}
       {done.length > 0 && (
         <details>
-          <summary className="muted" style={{ cursor: "pointer" }}>Answered in the last 30 days ({done.length})</summary>
+          <summary className="muted" style={{ cursor: "pointer" }}>{SELLER_Q.answered(done.length)}</summary>
           {done.map((q) => (
             <div key={q.id} className="qa"><span><Link className="blue" href={`/lot/${q.lot_id}#questions`}>{q.title}</Link>: {q.question}</span><span className="muted">{q.answer}</span></div>
           ))}
@@ -44,11 +45,11 @@ function Answer({ q }: { q: SellerQuestion }) {
   }
   return (
     <form onSubmit={send} className="qanswer" data-testid={`question-${q.id}`}>
-      <span className="muted" style={{ fontSize: 13 }}><Link className="blue" href={`/lot/${q.lot_id}`}>{q.title}</Link> · asked {day(q.at)}</span>
+      <span className="muted" style={{ fontSize: 13 }}><Link className="blue" href={`/lot/${q.lot_id}`}>{q.title}</Link> · {SELLER_Q.asked(day(q.at))}</span>
       <b>{q.question}</b>
-      <textarea className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Your answer. Everyone sees it on the listing." style={{ minHeight: 70 }} />
+      <textarea className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={SELLER_Q.placeholder} style={{ minHeight: 70 }} />
       {err && <span className="errmsg">{err}</span>}
-      <button className="btn btn-dark" style={{ alignSelf: "flex-start", height: 44 }} disabled={busy || text.trim().length < 2}>{busy ? "Sending…" : "Answer"}</button>
+      <button className="btn btn-dark" style={{ alignSelf: "flex-start", height: 44 }} disabled={busy || text.trim().length < 2}>{busy ? SELLER_Q.sending : SELLER_Q.answer}</button>
     </form>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { LIST_WORDS, PLAN_WORDS as P } from "@/lib/sellWords";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { moneyAuto as money } from "@/lib/format";
@@ -57,7 +58,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
     const options = live ? (subChanged ? { subtitle: sub } : null) : { run_days: Number(days), end_hour: Number(hour), subtitle: showSub ? sub : null };
     const problem = options ? optionsProblem(options) : null;
     if (problem) { setErr(problem); return; }
-    if (live && !more && !subChanged) { setErr("Choose a package or an extra your listing doesn't have yet."); return; }
+    if (live && !more && !subChanged) { setErr(P.nothingNew); return; }
     setBusy(true); setErr("");
     if (live && !more) {
       // only the subtitle changed: no payment
@@ -74,7 +75,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
     if (!res.ok) { setBusy(false); setErr(data.error || "That didn't work. Try again."); return; }
     if (data.url) { window.location.href = data.url; return; }
     setBusy(false);
-    if (data.liveError) setErr(`Paid. It isn't live yet: ${data.liveError}`);
+    if (data.liveError) setErr(P.notLive(data.liveError));
     router.refresh();
   }
 
@@ -82,25 +83,25 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }} data-testid={`plan-${lotId}`}>
       {!live && !hideRun && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <b>How long it runs</b>
+          <b>{P.runs}</b>
           <div className="runpick">
-            <label className="field"><span>Days</span>
+            <label className="field"><span>{P.days}</span>
               <select className="input" value={days} onChange={(e) => setDays(e.target.value)} data-testid="run-days">
-                {Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN).map((d) => <option key={d} value={d}>{d} days{d === DEFAULT_RUN_DAYS ? " (most choose this)" : ""}</option>)}
+                {Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN).map((d) => <option key={d} value={d}>{LIST_WORDS.days(d, DEFAULT_RUN_DAYS)}</option>)}
               </select>
             </label>
-            <label className="field"><span>It closes at</span>
+            <label className="field"><span>{P.closesAt}</span>
               <select className="input" value={hour} onChange={(e) => setHour(e.target.value)} data-testid="end-hour">
                 {Array.from({ length: 24 }, (_, h) => h).map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
               </select>
             </label>
           </div>
-          <span className="hint">It goes live as soon as you list it. Listed now, it closes {closeLabel(closes, state)}. A bid in the last minutes pushes the close back, so nobody is sniped.</span>
+          <span className="hint">{P.closesLine(closeLabel(closes, state))}</span>
         </div>
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <b>How it&apos;s shown <span className="muted" style={{ fontWeight: 500 }}>(priced for {bandText})</span></b>
+        <b>{P.shown} <span className="muted" style={{ fontWeight: 500 }}>{P.pricedFor(bandText)}</span></b>
         <div className="plans" role="radiogroup" aria-label="Package">
           {PACKAGE_KEYS.map((k) => {
             const off = locked && rank(k) < rank(current.package);
@@ -109,7 +110,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
                 onClick={() => { if (!off) setPkg(k); }} data-testid={`package-${k}`}>
                 <span className="plan-h"><b>{PACKAGES[k].name}</b><span className="plan-price">{money(packagePrice(k, band, prices))}</span></span>
                 <ul>{PACKAGES[k].does.map((d) => <li key={d}>{d}</li>)}</ul>
-                {current.package === k && hasPaid && <span className="tag" style={{ alignSelf: "flex-start" }}>Yours now</span>}
+                {current.package === k && hasPaid && <span className="tag" style={{ alignSelf: "flex-start" }}>{P.yours}</span>}
               </button>
             );
           })}
@@ -117,7 +118,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
       </div>
 
       <div className="choice" aria-label="Extras">
-        <b>Extras</b>
+        <b>{P.extras}</b>
         {EXTRA_KEYS.map((e) => {
           const included = INCLUDED[plan.package].includes(e);
           const had = locked && planHas(current, e);
@@ -125,46 +126,46 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
           return (
             <label key={e} className={on ? "on" : ""}>
               <input type="checkbox" checked={on} disabled={included || had} onChange={() => toggle(e)} data-testid={`extra-${e}`} />
-              <span><b>{EXTRAS[e].name}: {included ? `included in ${PACKAGES[plan.package].name}` : had ? "yours now" : money(extraPrice(e, prices, band))}</b><span className="muted">{EXTRAS[e].does}</span></span>
+              <span><b>{EXTRAS[e].name}: {included ? P.included(PACKAGES[plan.package].name) : had ? P.had : money(extraPrice(e, prices, band))}</b><span className="muted">{EXTRAS[e].does}</span></span>
             </label>
           );
         })}
       </div>
 
       {showSub && (
-        <label className="field"><span>Subtitle (on the search card)</span>
-          <input className="input" maxLength={SUBTITLE_MAX} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="One owner, full service history" data-testid="subtitle" />
-          <span className="hint">Up to {SUBTITLE_MAX} characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter.</span>
+        <label className="field"><span>{P.subtitle}</span>
+          <input className="input" maxLength={SUBTITLE_MAX} value={sub} onChange={(e) => setSub(e.target.value)} placeholder={P.subtitleExample} data-testid="subtitle" />
+          <span className="hint">{P.subtitleHint(SUBTITLE_MAX)}</span>
         </label>
       )}
 
       <div className="plan-sum" data-testid="plan-sum">
         <div className="row"><span>{PACKAGES[plan.package].name}</span><span>{money(packagePrice(plan.package, band, prices))}</span></div>
         {plan.extras.map((e) => <div key={e} className="row"><span>{EXTRAS[e].name}</span><span>{money(extraPrice(e, prices, band))}</span></div>)}
-        {paid > 0 && <div className="row"><span>Already paid</span><span>−{money(Math.min(paid, price))}</span></div>}
-        <div className="row total"><span>{due > 0 ? "To pay now" : "Nothing to pay"}</span><span data-testid="plan-due">{money(due)}</span></div>
-        <span className="muted" style={{ fontSize: 13 }}>Including GST. Your tax invoice will be in your seller dashboard. {!live && freeRelistLine(freeRelistDays(prices))}</span>
+        {paid > 0 && <div className="row"><span>{P.paid}</span><span>−{money(Math.min(paid, price))}</span></div>}
+        <div className="row total"><span>{P.due(due)}</span><span data-testid="plan-due">{money(due)}</span></div>
+        <span className="muted" style={{ fontSize: 13 }}>{P.gst} {!live && freeRelistLine(freeRelistDays(prices))}</span>
       </div>
 
       {!authenticated && !live && (
         <div className="notice" data-testid="plan-authenticate">
-          Before it can go live, get authenticated: top up your Tyrebiter balance with at least $10. <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`} style={{ fontWeight: 700 }}>Top up</Link>
+          {P.authenticate} <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`} style={{ fontWeight: 700 }}>{P.topUp}</Link>
         </div>
       )}
       {due > 0 && (
         <div className="chips" role="group" aria-label="How to pay" data-testid="plan-how">
           <button type="button" aria-pressed={how === "balance"} disabled={balance < due} onClick={() => setHow("balance")}>
-            From my balance ({money(balance)})
+            {P.fromBalance(money(balance))}
           </button>
-          <button type="button" aria-pressed={how === "card" || balance < due} onClick={() => setHow("card")}>By card</button>
+          <button type="button" aria-pressed={how === "card" || balance < due} onClick={() => setHow("card")}>{P.byCard}</button>
         </div>
       )}
-      {due > 0 && balance < due && <span className="hint" style={{ margin: 0 }}>Your balance has {money(Math.max(balance, 0))}. <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`}>Top it up</Link>, or pay this by card.</span>}
+      {due > 0 && balance < due && <span className="hint" style={{ margin: 0 }}>{P.balanceShort(money(Math.max(balance, 0)))} <Link className="blue" href={`/account/balance?back=${encodeURIComponent("/sell/dashboard")}`}>{P.topItUp}</Link>{P.orCard}</span>}
 
-      <p className="muted" style={{ fontSize: 13, margin: 0 }}>Packages and extras change where and how your listing is shown. They don&apos;t change what buyers pay, and we can&apos;t promise how many people will see it.</p>
+      <p className="muted" style={{ fontSize: 13, margin: 0 }}>{P.noPromise}</p>
 
       <button type="button" className="btn btn-blue" onClick={go} disabled={busy || (live && !more && !subChanged)} data-testid={`pay-listing-${lotId}`}>
-        {busy ? "One moment…" : due > 0 ? `Pay ${money(due)}${fromBalance ? " from my balance" : " by card"}${live ? " to promote it" : " and list it"}` : live ? "Save the subtitle" : "List it now"}
+        {busy ? P.busy : P.go(due, fromBalance, live)}
       </button>
       {err && <div className="notice bad" role="alert">{err}</div>}
     </div>

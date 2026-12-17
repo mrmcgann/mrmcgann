@@ -1,0 +1,213 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
+import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q } from '@/lib/sellWords';
+import { Api } from '../core/api';
+import { errorText } from '../core/errors';
+
+/** seller_questions(): a question a buyer asked on one of the seller's listings (migration 51). */
+export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
+/** seller_lot_sale(): the seller's side of a sale (migration 44). */
+export type SaleView = {
+  invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
+  buyer: { name: string; company: string | null; mobile: string | null; email: string | null } | null;
+  problem: { id: number; reason: string; status: string; at: string } | null;
+};
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Brisbane' });
+
+/** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. */
+@Component({
+  selector: 'tb-seller-questions',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    <div class="soft" id="questions" style="gap:14px" data-testid="seller-questions">
+      <b style="font-size:18px">{{ w.title(open().length) }}</b>
+      @if (!questions().length) { <span class="muted">{{ w.none }}</span> }
+      @for (q of open(); track q.id) {
+        <form (submit)="send($event, q)" class="qanswer" [attr.data-testid]="'question-' + q.id">
+          <span class="muted" style="font-size:13px"><a class="blue" [routerLink]="['/lot', q.lot_id]">{{ q.title }}</a> · {{ w.asked(day(q.at)) }}</span>
+          <b>{{ q.question }}</b>
+          <textarea class="input" [value]="text()[q.id] || ''" (input)="type(q.id, $any($event.target).value)" maxlength="2000" [placeholder]="w.placeholder" style="min-height:70px" [attr.data-testid]="'answer-' + q.id"></textarea>
+          @if (err()[q.id]; as e) { <span class="errmsg">{{ e }}</span> }
+          <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy() === q.id || (text()[q.id] || '').trim().length < 2" [attr.data-testid]="'answer-send-' + q.id">{{ busy() === q.id ? w.sending : w.answer }}</button>
+        </form>
+      }
+      @if (done().length) {
+        <details>
+          <summary class="muted" style="cursor:pointer">{{ w.answered(done().length) }}</summary>
+          @for (q of done(); track q.id) {
+            <div class="qa"><span><a class="blue" [routerLink]="['/lot', q.lot_id]" fragment="questions">{{ q.title }}</a>: {{ q.question }}</span><span class="muted">{{ q.answer }}</span></div>
+          }
+        </details>
+      }
+    </div>
+  `,
+})
+export class SellerQuestions {
+  private readonly api = inject(Api);
+  readonly questions = input<SellerQuestion[]>([]);
+  readonly answered = output<void>();
+  readonly w = SELLER_Q;
+  readonly day = day;
+  readonly open = computed(() => this.questions().filter((q) => q.status === 'open'));
+  readonly done = computed(() => this.questions().filter((q) => q.status === 'answered'));
+  readonly text = signal<Record<string, string>>({});
+  readonly err = signal<Record<string, string>>({});
+  readonly busy = signal<string | null>(null);
+
+  type(id: string, v: string) { this.text.update((t) => ({ ...t, [id]: v })); }
+
+  async send(e: Event, q: SellerQuestion) {
+    e.preventDefault();
+    this.busy.set(q.id);
+    this.err.update((x) => ({ ...x, [q.id]: '' }));
+    try {
+      await firstValueFrom(this.api.post('/api/seller/questions', { id: q.id, answer: this.text()[q.id] || '' }));
+      this.answered.emit();
+    } catch (x) {
+      this.err.update((m) => ({ ...m, [q.id]: errorText(x) }));
+    } finally {
+      this.busy.set(null);
+    }
+  }
+}
+
+/** The reserve while it's live: lowered, met by selling at the current bid, or removed, until it closes. Never raised. */
+@Component({
+  selector: 'tb-seller-reserve',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @if (reserve(); as r) {
+      <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="seller-reserve">
+        <b>{{ w.title(r, currentBid() >= r) }}</b>
+        <span>{{ w.line }}</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <span class="moneyin" style="height:46px;font-size:18px;background:#FFFFFF;max-width:200px"><span class="muted">$</span><input inputmode="numeric" aria-label="New reserve" [value]="amount()" (input)="amount.set($any($event.target).value)" [placeholder]="w.placeholder" style="font-size:18px" data-testid="reserve-amount" /></span>
+          <button class="btn btn-dark" style="height:46px;font-size:15px" [disabled]="busy() || !(typed() > 0 && typed() < r)" (click)="ask.set({ to: typed(), text: w.lowerAsk(typed()) })" data-testid="reserve-lower">{{ w.lower }}</button>
+          @if (bidCount() > 0 && currentBid() > 0 && currentBid() < r) {
+            <button class="btn btn-blue" style="height:46px;font-size:15px" [disabled]="busy()" (click)="ask.set({ to: currentBid(), text: w.sellAsk(currentBid()) })" data-testid="sell-at-bid">{{ w.sellAt(currentBid()) }}</button>
+          }
+          <button class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" [disabled]="busy()" (click)="ask.set({ to: null, text: w.removeAsk })" data-testid="reserve-remove">{{ w.remove }}</button>
+        </div>
+        @if (ask(); as a) {
+          <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:#FFFFFF" data-testid="reserve-ask">
+            <span>{{ a.text }}</span>
+            <span style="display:flex;gap:10px"><button class="btn btn-dark" style="height:42px;font-size:14px" [disabled]="busy()" (click)="change(a.to)" data-testid="reserve-yes">{{ yes }}</button><button class="btn btn-soft" style="height:42px;font-size:14px" (click)="ask.set(null)">{{ no }}</button></span>
+          </div>
+        }
+        @if (msg(); as m) { <span class="notice" [class.ok]="m.ok" [class.bad]="!m.ok" role="status" data-testid="reserve-msg">{{ m.text }}</span> }
+      </div>
+    }
+  `,
+})
+export class SellerReserve {
+  private readonly api = inject(Api);
+  readonly lotId = input.required<number>();
+  readonly currentBid = input(0);
+  readonly bidCount = input(0);
+  readonly changed = output<void>();
+  readonly w = RESERVE_WORDS;
+  readonly yes = DECIDE.yes;
+  readonly no = DECIDE.no;
+  readonly reserve = signal<number | null>(null);
+  readonly amount = signal('');
+  readonly busy = signal(false);
+  readonly ask = signal<{ to: number | null; text: string } | null>(null);
+  readonly msg = signal<{ ok: boolean; text: string } | null>(null);
+  readonly typed = computed(() => Math.round(Number(this.amount().replace(/[^0-9]/g, ''))) || 0);
+
+  constructor() {
+    afterNextRender(async () => {
+      const d = await firstValueFrom(this.api.get<{ reserve?: number | null }>('/api/seller/reserve', { lot: String(this.lotId()) })).catch(() => null);
+      this.reserve.set(d?.reserve == null ? null : Number(d.reserve));
+    });
+  }
+
+  async change(to: number | null) {
+    this.busy.set(true);
+    this.msg.set(null);
+    try {
+      const d = await firstValueFrom(this.api.post<{ reserve_met?: boolean }>('/api/seller/reserve', { lotId: this.lotId(), reserve: to }));
+      this.ask.set(null);
+      this.amount.set('');
+      // removed: there's no reserve to show, so the box goes and the listing says "No reserve"
+      this.msg.set({ ok: true, text: to == null ? this.w.removed : this.w.lowered(to, !!d.reserve_met) });
+      this.reserve.set(to);
+      this.changed.emit();
+    } catch (x) {
+      this.msg.set({ ok: false, text: errorText(x, this.w.failed) });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
+
+/** The seller's side of a sale on the marketplace: who bought it, confirming the money's in, or a sale that fell through. */
+@Component({
+  selector: 'tb-market-sale',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @let s = sale();
+    <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="market-sale">
+      <b>{{ paid() ? w.paid : w.sold(s.price, s.due_at) }}</b>
+      @if (s.buyer; as b) {
+        <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
+      }
+      @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ w.saysPaid }}</span> }
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (x of steps; track x) { <li>{{ x }}</li> }</ol>
+      @if (problemOpen()) { <span class="muted">{{ w.problemOpen }}</span> }
+      @if (!paid() && !problemOpen()) {
+        <div class="pill-row">
+          <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="act({ action: 'confirm_paid', invoiceId: s.invoice })" data-testid="confirm-paid">{{ w.confirmPaid }}</button>
+          <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="reporting.set(!reporting())" data-testid="report-problem">{{ w.fellThrough }}</button>
+        </div>
+      }
+      @if (reporting() && !problemOpen()) {
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label class="field"><span>{{ w.what }}</span>
+            <select class="input" (change)="reason.set($any($event.target).value)" data-testid="report-reason">@for (r of reasons; track r[0]) { <option [value]="r[0]" [selected]="reason() === r[0]">{{ r[1] }}</option> }</select>
+          </label>
+          <label class="field"><span>{{ w.note }}</span><textarea class="input" [value]="note()" (input)="note.set($any($event.target).value)" maxlength="1000"></textarea></label>
+          <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="act({ action: 'report', invoiceId: s.invoice, reason: reason(), note: note() })" data-testid="report-send">{{ w.tell }}</button>
+          <span class="hint">{{ w.tellHint }}</span>
+        </div>
+      }
+      @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
+    </div>
+  `,
+})
+export class MarketSale {
+  private readonly api = inject(Api);
+  readonly sale = input.required<SaleView>();
+  readonly changed = output<void>();
+  readonly w = SALE_WORDS;
+  readonly steps = SELLER_PAID_STEPS;
+  readonly reasons = FAILED_SALE_REASONS;
+  readonly paid = computed(() => this.sale().status === 'paid');
+  readonly problemOpen = computed(() => this.sale().problem?.status === 'open');
+  readonly busy = signal(false);
+  readonly err = signal('');
+  readonly reporting = signal(false);
+  readonly reason = signal<string>('no_pay');
+  readonly note = signal('');
+
+  async act(body: Record<string, unknown>) {
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      await firstValueFrom(this.api.post('/api/seller/sale', body));
+      this.reporting.set(false);
+      this.changed.emit();
+    } catch (x) {
+      this.err.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

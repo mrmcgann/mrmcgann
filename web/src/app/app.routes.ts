@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { HomePage } from './pages/home';
 import { BuildingPage } from './pages/building';
 import { NotFoundPage } from './pages/not-found';
 
@@ -8,7 +7,7 @@ import { NotFoundPage } from './pages/not-found';
 const building = (path: string, name: string) => ({ path, component: BuildingPage, data: { name } });
 
 export const routes: Routes = [
-  { path: '', component: HomePage },
+  { path: '', loadComponent: () => import('./pages/home').then((m) => m.HomePage) },
   { path: 'auctions', loadComponent: () => import('./pages/search').then((m) => m.SearchPage) },
   { path: 'lot/:id', loadComponent: () => import('./pages/lot').then((m) => m.LotPage) },
   // members: signing in, joining and My Tyrebiter (phase 2, part 1)
@@ -23,10 +22,10 @@ export const routes: Routes = [
   { path: 'watchlist', loadComponent: () => import('./pages/member/watchlist').then((m) => m.WatchlistPage) },
   { path: 'account/invoices/:id', loadComponent: () => import('./pages/member/purchase').then((m) => m.PurchasePage) },
   { path: 'members/:name', loadComponent: () => import('./pages/member/member-profile').then((m) => m.MemberPage) },
+  { path: 'sell', loadComponent: () => import('./pages/sell/sell').then((m) => m.SellPage) },
+  { path: 'sell/new', loadComponent: () => import('./pages/sell/list-item').then((m) => m.ListItemPage) },
+  { path: 'sell/dashboard', loadComponent: () => import('./pages/sell/my-listings').then((m) => m.MyListingsPage) },
   building('account/creator', 'Your creator link'),
-  building('sell', 'Selling'),
-  building('sell/new', 'Listing an item'),
-  building('sell/dashboard', 'My listings'),
   building('account/store', 'Your store'),
   building('stores', 'Stores'),
   building('for-sale/:cat', 'Category pages'),

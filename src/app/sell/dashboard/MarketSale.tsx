@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
+import { MY_WORDS, SALE_WORDS } from "@/lib/sellWords";
 import { useRouter } from "next/navigation";
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from "@/lib/marketplace";
-import { money, dateLong } from "@/lib/format";
 
 export type SaleView = {
   invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
@@ -35,23 +35,23 @@ export function MarketSale({ sale }: { sale: SaleView }) {
   }
   return (
     <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="market-sale">
-      <b>{paid ? "Paid. Arrange the pickup with your buyer." : `Sold for ${money(sale.price)}. Your buyer pays you directly${sale.due_at ? ` by ${dateLong(sale.due_at)}` : ""}.`}</b>
-      {sale.buyer && <span>Your buyer: <b>{sale.buyer.company || sale.buyer.name}</b>{sale.buyer.company ? ` (${sale.buyer.name})` : ""}{sale.buyer.mobile ? <> · <a className="blue" href={`tel:${sale.buyer.mobile}`}>{sale.buyer.mobile}</a></> : null}{sale.buyer.email ? <> · {sale.buyer.email}</> : null}</span>}
-      {!paid && sale.buyer_says_paid_at && <span className="notice ok" style={{ margin: 0 }}>Your buyer says they&apos;ve paid. Check your bank account before you confirm.</span>}
+      <b>{paid ? SALE_WORDS.paid : SALE_WORDS.sold(sale.price, sale.due_at)}</b>
+      {sale.buyer && <span>{SALE_WORDS.buyer} <b>{sale.buyer.company || sale.buyer.name}</b>{sale.buyer.company ? ` (${sale.buyer.name})` : ""}{sale.buyer.mobile ? <> · <a className="blue" href={`tel:${sale.buyer.mobile}`}>{sale.buyer.mobile}</a></> : null}{sale.buyer.email ? <> · {sale.buyer.email}</> : null}</span>}
+      {!paid && sale.buyer_says_paid_at && <span className="notice ok" style={{ margin: 0 }}>{SALE_WORDS.saysPaid}</span>}
       <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 4 }}>{SELLER_PAID_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
-      {open && <span className="muted">You&apos;ve told us the sale has fallen through. We&apos;ve asked the buyer for their side and will let you know what happens next.</span>}
+      {open && <span className="muted">{SALE_WORDS.problemOpen}</span>}
       {!paid && !open && (
         <div className="pill-row">
-          <button type="button" className="btn btn-blue" disabled={busy} onClick={() => act({ action: "confirm_paid", invoiceId: sale.invoice })} data-testid="confirm-paid">The money&apos;s in my account</button>
-          <button type="button" className="btn btn-soft" disabled={busy} onClick={() => setReporting(!reporting)} data-testid="report-problem">The sale has fallen through</button>
+          <button type="button" className="btn btn-blue" disabled={busy} onClick={() => act({ action: "confirm_paid", invoiceId: sale.invoice })} data-testid="confirm-paid">{SALE_WORDS.confirmPaid}</button>
+          <button type="button" className="btn btn-soft" disabled={busy} onClick={() => setReporting(!reporting)} data-testid="report-problem">{SALE_WORDS.fellThrough}</button>
         </div>
       )}
       {reporting && !open && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <label className="field"><span>What happened?</span><select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>{FAILED_SALE_REASONS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label className="field"><span>Anything we should know (optional)</span><textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} /></label>
-          <button type="button" className="btn btn-dark" disabled={busy} onClick={() => act({ action: "report", invoiceId: sale.invoice, reason, note })}>Tell Tyrebiter</button>
-          <span className="hint">We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free.</span>
+          <label className="field"><span>{SALE_WORDS.what}</span><select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>{FAILED_SALE_REASONS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          <label className="field"><span>{SALE_WORDS.note}</span><textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} /></label>
+          <button type="button" className="btn btn-dark" disabled={busy} onClick={() => act({ action: "report", invoiceId: sale.invoice, reason, note })}>{SALE_WORDS.tell}</button>
+          <span className="hint">{SALE_WORDS.tellHint}</span>
         </div>
       )}
       {err && <div className="notice bad" role="alert">{err}</div>}
@@ -59,7 +59,7 @@ export function MarketSale({ sale }: { sale: SaleView }) {
   );
 }
 
-/** List a vehicle again after it didn't sell (a new listing fee). */
+/** List it again after it didn't sell (free within the relist window, else a new listing fee). */
 export function MarketRelist({ lotId }: { lotId: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,7 @@ export function MarketRelist({ lotId }: { lotId: number }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <button type="button" className="btn btn-blue" style={{ alignSelf: "flex-start" }} disabled={busy} data-testid={`list-again-${lotId}`}
         onClick={async () => { setBusy(true); setErr(""); const e = await post("/api/seller/sale", { action: "relist", lotId }); setBusy(false); if (e) setErr(e); else router.push("/sell/dashboard?tab=pending"); }}>
-        List it again
+        {MY_WORDS.listAgain}
       </button>
       {err && <div className="notice bad" role="alert">{err}</div>}
     </div>

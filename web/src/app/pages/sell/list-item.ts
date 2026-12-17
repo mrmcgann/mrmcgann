@@ -1,0 +1,597 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Location, NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CAT, CATEGORIES, makesFor, modelsFor } from '@/lib/vehicles';
+import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
+import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from '@/lib/marketplace';
+import {
+  BLANK_LISTING, EDIT_NOTE, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem,
+  stepProblem, suggestTitle, type ListingForm, type PayMethod, type ShipOption,
+} from '@/lib/listItem';
+import { moneyAuto } from '@/lib/format';
+import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
+import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
+import { Api } from '../../core/api';
+import { Session, type Me } from '../../core/session';
+import { privatePage } from '../../core/page';
+import { errorCode, errorText } from '../../core/errors';
+import { CarArt } from '../../shared/car-art';
+import { ListPhotos, type ListPhoto } from '../../shared/list-photos';
+import { PlanPicker } from '../../shared/plan-picker';
+
+type Step = (typeof LIST_STEPS)[number][0];
+type Key = keyof ListingForm;
+/** GET /api/listings?id=: a draft of theirs, or their live listing to change. */
+interface Draft {
+  id: number; status: string; form: ListingForm; photos: ListPhoto[]; confirmed: boolean; address: string; addressNotes: string;
+  bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
+  edit: { state: 'open' | 'bids' | 'closed'; locks: Key[]; closes: string | null } | null;
+}
+
+/** The last step's own answers: their member name, where it is, the account their buyer pays into, a business. */
+type ConfirmForm = { memberName: string; address: string; addressNotes: string; bankName: string; bsb: string; account: string; payid: string; business: boolean; gst: boolean; abn: string };
+
+const EDIT_STEPS: Step[] = ['details', 'photos', 'price', 'delivery'];
+const carsLike = (c: string) => ['cars', 'specialist-cars', 'wrecked-cars'].includes(c);
+const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor('cars'), ...makesFor('utes'), ...makesFor('vans')])].sort()
+  : isPartsCategory(c) ? makesFor('cars') : makesFor(c as Parameters<typeof makesFor>[0]));
+const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
+  ? [...new Set([...modelsFor(make, 'cars'), ...modelsFor(make, 'utes'), ...modelsFor(make, 'vans')])] : modelsFor(make, c as Parameters<typeof modelsFor>[1]));
+
+/**
+ * List an item, the Trade Me way (migration 52; the first website's /sell/new): a category, the details, photos, the
+ * price and how long it runs, pick-up and payment, the seller terms, then how it's shown and paying to list. And (migration
+ * 57) a change to their live listing until the first bid: every part in one place, saved together. Every save goes
+ * through the API, which keeps the rules (listItem.ts, word for word in C#).
+ */
+@Component({
+  selector: 'tb-list-item-page',
+  imports: [RouterLink, NgTemplateOutlet, CarArt, ListPhotos, PlanPicker],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap" style="max-width:980px;padding:clamp(32px,5vw,64px) 16px;display:flex;flex-direction:column;gap:24px">
+      @if (locked(); as l) {
+        <h1 class="d2">{{ page.yours }}</h1>
+        <div class="notice" data-testid="li-edit-locked">{{ l }}</div>
+        <span style="display:flex;gap:16px;flex-wrap:wrap">
+          <a class="more" [routerLink]="['/lot', id()]">{{ page.seeListing }}</a>
+          <a class="more" routerLink="/sell/dashboard">{{ page.mine }}</a>
+        </span>
+      } @else if (ready()) {
+        <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline">
+          <h1 class="d2">{{ editing() ? page.edit : id() ? page.yours : page.new }}</h1>
+          <a class="more" routerLink="/sell/dashboard">{{ page.mine }}</a>
+        </div>
+        @if (!me()?.profile?.authenticated) {
+          <div class="notice" data-testid="li-auth-note">{{ page.authNote }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: here() }" style="font-weight:700">{{ page.topUp }}</a></div>
+        }
+
+        @if (planStep()) {
+          <div class="li-sec" data-testid="li-plan">
+            <ol class="li-steps" aria-label="Steps">@for (s of steps; track s[0]; let i = $index; let last = $last) { <li [class.on]="last" [class.li-done]="!last"><span class="n">{{ i + 1 }}</span><span class="l">{{ s[1] }}</span></li> }</ol>
+            <h2 class="d3">{{ page.planTitle }}</h2>
+            <p class="muted" style="margin:0">{{ page.planLine }} <a class="blue" routerLink="/sell/new" [queryParams]="{ id: id(), step: 'details' }" (click)="show('details')">{{ page.changeDetails }}</a></p>
+            <tb-plan-picker [lotId]="id()!" [hideRun]="true" [back]="here()" (done)="listed($event)" />
+          </div>
+        } @else if (editing()) {
+          <div class="li" data-testid="list-item-edit">
+            <p class="muted" style="margin:0">{{ editNote }}</p>
+            <nav class="seg" aria-label="Your listing" style="align-self:flex-start">
+              @for (k of editSteps; track k) {
+                <button type="button" [class.on]="k === step()" [attr.aria-current]="k === step() ? 'step' : null" (click)="show(k)" [attr.data-testid]="'li-tab-' + k">{{ label(k) }}</button>
+              }
+            </nav>
+            <ng-container *ngTemplateOutlet="stepBody" />
+            @if (err()) { <div class="notice bad" role="alert" data-testid="li-error">{{ err() }}</div> }
+            @if (fee(); as fe) {
+              <div class="notice" style="display:flex;flex-direction:column;gap:10px" role="alert" data-testid="li-fee">
+                <span>{{ fe.text }}</span>
+                <span style="display:flex;gap:10px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-blue" style="height:44px" (click)="saveEdit(fe.due)" [disabled]="busy()" data-testid="li-fee-pay">{{ busy() ? w.saving : w.payAndSave(fe.due) }}</button>
+                  <button type="button" class="btn btn-soft" style="height:44px" (click)="fee.set(null)" [disabled]="busy()">{{ w.keepPrice }}</button>
+                </span>
+              </div>
+            }
+            @if (saved(); as sv) {
+              <div class="notice ok" role="status" data-testid="li-saved">{{ sv }} <a class="blue" [routerLink]="['/lot', id()]" style="font-weight:700">{{ w.seeIt }}</a></div>
+            }
+            <div class="li-nav">
+              <a class="btn btn-soft" routerLink="/sell/dashboard" [queryParams]="{ tab: 'active' }">{{ mineLabel }}</a>
+              <button type="button" class="btn btn-blue" (click)="saveEdit()" [disabled]="busy()" data-testid="li-save">{{ busy() ? w.saving : w.save }}</button>
+            </div>
+          </div>
+        } @else {
+          <div class="li" data-testid="list-item">
+            <ol class="li-steps" aria-label="Steps">
+              @for (s of steps; track s[0]; let i = $index) {
+                <li [class.on]="i === at()" [class.li-done]="i < at()" [attr.aria-current]="i === at() ? 'step' : null"><span class="n">{{ i + 1 }}</span><span class="l">{{ s[1] }}</span></li>
+              }
+            </ol>
+            <ng-container *ngTemplateOutlet="stepBody" />
+            @if (err()) { <div class="notice bad" role="alert" data-testid="li-error">{{ err() }}</div> }
+            @if (step() !== 'confirm') {
+              <div class="li-nav">
+                @if (at() > 0) { <button type="button" class="btn btn-soft" (click)="back()" [disabled]="busy()">{{ w.back }}</button> }
+                <button type="button" class="btn btn-blue" (click)="save()" [disabled]="busy() || (step() === 'category' && (!f().category || !f().kind))" data-testid="li-next">
+                  {{ busy() ? w.saving : step() === 'delivery' ? w.review : w.next }}
+                </button>
+              </div>
+            } @else {
+              <div class="li-nav"><button type="button" class="btn btn-soft" (click)="back()">{{ w.back }}</button></div>
+            }
+          </div>
+        }
+      } @else {
+        <div class="card" style="min-height:420px;background:var(--panel);border-radius:32px" aria-busy="true"></div>
+      }
+    </div>
+
+    <ng-template #stepBody>
+      @switch (step()) {
+        @case ('category') {
+          <div class="li-sec">
+            <h2 class="d3">{{ w.category }}</h2>
+            <div class="sf-types li-cats" role="group" aria-label="Category">
+              @for (c of categories; track c.key) {
+                <button type="button" [attr.aria-pressed]="f().category === c.key" class="sf-type" [class.on]="f().category === c.key" (click)="pickCategory(c.key)" [attr.data-testid]="'li-cat-' + c.key">
+                  <span [class]="'stage bg-' + c.backdrop"><tb-car-art [type]="c.silhouette" /></span>
+                  <span class="sf-type-l">{{ c.label }}</span>
+                </button>
+              }
+            </div>
+            @if (cat(); as c) {
+              <div class="field"><span>{{ w.kind(c.one) }}</span>
+                <div class="chips" role="group" aria-label="Kind">
+                  @for (k of c.kinds; track k[0]) { <button type="button" [attr.aria-pressed]="f().kind === k[0]" (click)="set('kind', k[0])" [attr.data-testid]="'li-kind-' + k[0]">{{ k[1] }}</button> }
+                </div>
+              </div>
+            }
+          </div>
+        }
+        @case ('details') {
+          <div class="li-sec">
+            <h2 class="d3">{{ w.details }}</h2>
+            @if (editing() && cat(); as c) {
+              <div class="field"><span>{{ w.kindLive(c.label, c.one) }}</span>
+                <div class="chips" role="group" aria-label="Kind">
+                  @for (k of c.kinds; track k[0]) { <button type="button" [attr.aria-pressed]="f().kind === k[0]" (click)="set('kind', k[0])" [disabled]="isLocked('kind') && f().kind !== k[0]" [attr.data-testid]="'li-kind-' + k[0]">{{ k[1] }}</button> }
+                </div>
+                <span class="hint">{{ isLocked('kind') ? lockHint('kind') : w.categoryStays }}</span>
+              </div>
+            }
+            @if (parts()) {
+              <div class="field"><span>{{ w.condition }}</span>
+                <div class="chips" role="group" aria-label="Condition">
+                  @for (k of w.conditions; track k[0]) { <button type="button" [attr.aria-pressed]="f().condition === k[0]" (click)="set('condition', $any(k[0]))" [attr.data-testid]="'li-cond-' + k[0]">{{ k[1] }}</button> }
+                </div>
+              </div>
+              <div class="li-grid">
+                <ng-container *ngTemplateOutlet="text; context: { k: 'make', label: w.suitsMake, list: 'li-makes', ph: 'Toyota' }" />
+                <ng-container *ngTemplateOutlet="text; context: { k: 'model', label: w.suitsModel, list: 'li-models', ph: 'HiLux' }" />
+              </div>
+            } @else {
+              <div class="li-grid">
+                @if (has('year')) { <ng-container *ngTemplateOutlet="text; context: { k: 'year', label: w.year, mode: 'numeric', max: 4, ph: '2018' }" /> }
+                <ng-container *ngTemplateOutlet="text; context: { k: 'make', label: w.make, list: 'li-makes', ph: w.makeExample(f().category) }" />
+                <ng-container *ngTemplateOutlet="text; context: { k: 'model', label: w.model, list: 'li-models' }" />
+                @if (has('variant')) { <ng-container *ngTemplateOutlet="text; context: { k: 'variant', label: w.variant }" /> }
+                @if (has('odometer')) { <ng-container *ngTemplateOutlet="text; context: { k: 'odometer', label: w.odometer, mode: 'numeric', ph: '84000' }" /> }
+                @if (has('hours')) { <ng-container *ngTemplateOutlet="text; context: { k: 'hours', label: w.hours(f().category, cat()?.usage), mode: 'numeric' }" /> }
+                @if (has('transmission')) {
+                  <label class="field"><span>{{ w.transmission }}</span>
+                    <select class="input" (change)="set('transmission', $any($event.target).value)" data-testid="li-transmission">
+                      <option value="">{{ w.choose }}</option>
+                      @for (t of transmissions; track t[0]) { <option [value]="t[0]" [selected]="f().transmission === t[0]">{{ t[1] }}</option> }
+                    </select>
+                  </label>
+                }
+                @if (has('fuel')) {
+                  <label class="field"><span>{{ w.fuel }}</span>
+                    <select class="input" (change)="set('fuel', $any($event.target).value)" data-testid="li-fuel">
+                      <option value="">{{ w.choose }}</option>
+                      @for (x of fuels; track x) { <option [value]="x" [selected]="f().fuel === x">{{ x }}</option> }
+                    </select>
+                  </label>
+                }
+                @if (has('engine_cc')) { <ng-container *ngTemplateOutlet="text; context: { k: 'engine_cc', label: w.engine, mode: 'numeric' }" /> }
+                @if (has('gvm_kg')) { <ng-container *ngTemplateOutlet="text; context: { k: 'gvm_kg', label: w.gvm, mode: 'numeric', hint: w.gvmHint }" /> }
+                @if (has('berths')) { <ng-container *ngTemplateOutlet="text; context: { k: 'berths', label: w.berths, mode: 'numeric' }" /> }
+                @if (has('length_m')) { <ng-container *ngTemplateOutlet="text; context: { k: 'length_m', label: w.length, mode: 'decimal' }" /> }
+                @if (has('colour')) { <ng-container *ngTemplateOutlet="text; context: { k: 'colour', label: w.colour }" /> }
+                @if (has('lams')) {
+                  <label class="field"><span>{{ w.lams }}</span>
+                    <select class="input" (change)="set('lams', $any($event.target).value)">
+                      <option value="">{{ w.choose }}</option><option value="yes" [selected]="f().lams === 'yes'">Yes</option><option value="no" [selected]="f().lams === 'no'">No</option>
+                    </select>
+                  </label>
+                }
+              </div>
+            }
+            <datalist id="li-makes">@for (x of makes(); track x) { <option [value]="x"></option> }</datalist>
+            <datalist id="li-models">@for (x of models(); track x) { <option [value]="x"></option> }</datalist>
+
+            @if (has('registration')) {
+              <div class="field"><span>{{ w.registration }}</span>
+                <div class="chips" role="group" aria-label="Registration">
+                  <button type="button" [attr.aria-pressed]="f().registration === 'registered'" (click)="set('registration', 'registered')" data-testid="li-rego-registered">{{ w.registered }}</button>
+                  <button type="button" [attr.aria-pressed]="f().registration === 'unregistered'" (click)="set('registration', 'unregistered')" data-testid="li-rego-unregistered">{{ w.unregistered }}</button>
+                </div>
+                @if (f().registration === 'registered') {
+                  <div class="li-grid" style="margin-top:10px">
+                    <ng-container *ngTemplateOutlet="text; context: { k: 'rego_plate', label: w.plate, max: 10 }" />
+                    <label class="field"><span>{{ w.regoExpiry }}</span><input class="input" type="date" [value]="f().rego_expiry" (input)="set('rego_expiry', $any($event.target).value)" /></label>
+                  </div>
+                }
+              </div>
+            }
+
+            <label class="field"><span>{{ w.title }}</span>
+              <input class="input" [value]="f().title" maxlength="80" (input)="set('title', $any($event.target).value)" [placeholder]="w.titleExample(parts(), suggestion())" data-testid="li-title" />
+              <span class="hint">{{ w.titleHint }}@if (suggestion() && suggestion() !== f().title) { <button type="button" class="linkbtn" (click)="set('title', suggestion())" data-testid="li-title-use">{{ w.takeTitle(suggestion()) }}</button>}</span>
+            </label>
+            <label class="field"><span>{{ w.description }}</span>
+              <textarea class="input" [value]="f().description" maxlength="6000" (input)="set('description', $any($event.target).value)" style="min-height:180px" data-testid="li-description"></textarea>
+              <span class="hint">{{ w.descriptionHint }}</span>
+            </label>
+            <div class="li-grid">
+              <ng-container *ngTemplateOutlet="text; context: { k: 'suburb', label: w.suburb, auto: 'address-level2' }" />
+              <label class="field"><span>{{ w.state }}</span>
+                <select class="input" (change)="set('state', $any($event.target).value)" [disabled]="isLocked('state')" data-testid="li-state">
+                  <option value="">{{ w.choose }}</option>
+                  @for (s of states; track s) { <option [value]="s" [selected]="f().state === s">{{ s }}</option> }
+                </select>
+                @if (isLocked('state')) { <span class="hint">{{ lockHint('state') }}</span> }
+              </label>
+              <ng-container *ngTemplateOutlet="text; context: { k: 'postcode', label: w.postcode, mode: 'numeric', max: 4 }" />
+            </div>
+            <span class="hint" style="margin-top:-6px">{{ w.where }}</span>
+          </div>
+        }
+        @case ('photos') {
+          @if (id(); as lotId) {
+            <tb-list-photos [lotId]="lotId" [initial]="photos()" [max]="mediaMax()" [category]="f().category" />
+          } @else {
+            <p class="muted">{{ w.photosFirst }}</p>
+          }
+        }
+        @case ('price') {
+          <div class="li-sec">
+            <h2 class="d3">{{ editing() ? w.priceLive : w.price }}</h2>
+            <div class="li-grid">
+              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'start_price', label: w.start, hint: w.startHint, id: 'li-start' }" />
+              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'reserve', label: w.reserve, hint: editing() ? w.reserveHintLive : w.reserveHint, id: 'li-reserve' }" />
+              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'buy_now', label: w.buyNow, hint: editing() ? w.buyNowHintLive : w.buyNowHint, id: 'li-buynow' }" />
+            </div>
+            @if (editing()) {
+              <span class="hint" style="margin-top:-6px" data-testid="li-closes">{{ w.closesLive(liveCloses()) }}</span>
+            } @else {
+              <div class="li-grid">
+                <label class="field"><span>{{ w.runs }}</span>
+                  <select class="input" (change)="set('run_days', $any($event.target).value)" data-testid="li-days">
+                    @for (d of dayList; track d) { <option [value]="d" [selected]="+f().run_days === d">{{ w.days(d, usualDays) }}</option> }
+                  </select>
+                </label>
+                <label class="field"><span>{{ w.closesAt }}</span>
+                  <select class="input" (change)="set('end_hour', $any($event.target).value)" data-testid="li-hour">
+                    @for (h of hours; track h) { <option [value]="h" [selected]="+f().end_hour === h">{{ hourLabel(h) }}</option> }
+                  </select>
+                </label>
+              </div>
+              <span class="hint" style="margin-top:-6px">{{ w.closesLine(closes()) }}</span>
+            }
+          </div>
+        }
+        @case ('delivery') {
+          <div class="li-sec">
+            <h2 class="d3">{{ w.delivery }}</h2>
+            <div class="field"><span>{{ w.pickup }}</span>
+              <div class="chips" role="group" aria-label="Pick-up">
+                @for (p of pickups; track p[0]) { <button type="button" [attr.aria-pressed]="f().pickup === p[0]" (click)="set('pickup', p[0])" [attr.data-testid]="'li-pickup-' + p[0]">{{ p[1] }}</button> }
+              </div>
+            </div>
+            <div class="field"><span>{{ w.shipping }}</span>
+              @for (o of f().shipping; track $index; let i = $index) {
+                <div class="li-ship">
+                  <input class="input" [value]="o.label" maxlength="40" (input)="setShip(i, { label: $any($event.target).value })" [placeholder]="w.shipWhere" aria-label="Where to" [attr.data-testid]="'li-ship-label-' + i" />
+                  <span class="moneyin" style="height:52px;font-size:18px"><span class="muted">$</span><input inputmode="decimal" [value]="shipCost(o)" (input)="setShip(i, { cost: shipNumber($any($event.target).value) })" aria-label="Price" style="font-size:18px" [attr.data-testid]="'li-ship-cost-' + i" /></span>
+                  <button type="button" class="linkbtn" (click)="removeShip(i)">{{ w.remove }}</button>
+                </div>
+              }
+              @if (f().shipping.length < 6) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="li-add-ship">{{ w.addShip }}</button> }
+              <label style="display:flex;gap:10px;align-items:center;margin-top:6px"><input type="checkbox" [checked]="f().ship_arrange" (change)="set('ship_arrange', $any($event.target).checked)" style="width:20px;height:20px" /><span>{{ w.shipArrange }}</span></label>
+              <span class="hint">{{ w.shipHint }}</span>
+            </div>
+            <div class="field"><span>{{ w.payHow }}</span>
+              <div class="chips" role="group" aria-label="Payment">
+                @for (p of payMethods; track p[0]) { <button type="button" [attr.aria-pressed]="f().pay_methods.includes(p[0])" (click)="togglePay(p[0])" [attr.data-testid]="'li-pay-' + p[0]">{{ p[1] }}</button> }
+              </div>
+              @if (f().pay_methods.includes('other')) { <input class="input" [value]="f().pay_note" maxlength="200" (input)="set('pay_note', $any($event.target).value)" [placeholder]="w.payElse" style="margin-top:8px" /> }
+              <span class="hint">{{ w.payHint }}</span>
+            </div>
+          </div>
+        }
+        @case ('confirm') {
+          @if (id()) {
+            <form class="li-sec" (submit)="confirmListing($event)" novalidate data-testid="li-confirm">
+              <h2 class="d3">{{ w.confirm }}</h2>
+              @if (!me()?.memberName) {
+                <label class="field"><span>{{ w.memberName }}</span>
+                  <input class="input" [value]="c().memberName" maxlength="20" (input)="setC('memberName', $any($event.target).value)" autocomplete="off" data-testid="li-member" />
+                  <span class="hint">{{ w.memberNameHint }}</span>
+                </label>
+              }
+              <label class="field"><span>{{ w.address }}</span>
+                <input class="input" [value]="c().address" (input)="setC('address', $any($event.target).value)" autocomplete="street-address" data-testid="li-address" />
+                <span class="hint">{{ w.addressHint }}</span>
+              </label>
+              <label class="field"><span>{{ w.directions }}</span><input class="input" [value]="c().addressNotes" maxlength="300" (input)="setC('addressNotes', $any($event.target).value)" [placeholder]="w.directionsExample" /></label>
+              @if (needsBank()) {
+                <div class="soft" style="gap:12px">
+                  <b>{{ w.account }}</b>
+                  <div class="li-grid">
+                    <label class="field"><span>{{ w.accountName }}</span><input class="input" [value]="c().bankName" (input)="setC('bankName', $any($event.target).value)" data-testid="li-bank-name" /></label>
+                    <label class="field"><span>{{ w.bsb }}</span><input class="input" inputmode="numeric" maxlength="7" [value]="c().bsb" (input)="setC('bsb', $any($event.target).value)" placeholder="000-000" data-testid="li-bsb" /></label>
+                    <label class="field"><span>{{ w.accountNumber }}</span><input class="input" inputmode="numeric" maxlength="10" [value]="c().account" (input)="setC('account', $any($event.target).value)" data-testid="li-account" /></label>
+                    @if (f().pay_methods.includes('payid')) { <label class="field"><span>{{ w.payid }}</span><input class="input" [value]="c().payid" (input)="setC('payid', $any($event.target).value)" [placeholder]="w.payidExample" /></label> }
+                  </div>
+                  <span class="hint" style="margin:0">{{ w.accountHint }}</span>
+                </div>
+              }
+              <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" [checked]="c().business" (change)="setC('business', $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" /><span>{{ w.business }}</span></label>
+              @if (c().business) {
+                <div class="li-grid">
+                  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" [checked]="c().gst" (change)="setC('gst', $any($event.target).checked)" style="width:20px;height:20px" /><span>{{ w.gst }}</span></label>
+                  @if (c().gst) { <label class="field"><span>{{ w.abn }}</span><input class="input" inputmode="numeric" [value]="c().abn" (input)="setC('abn', $any($event.target).value)" /></label> }
+                </div>
+              }
+              <div class="soft" style="gap:10px">
+                <b>{{ w.promises }}</b>
+                @for (a of acksList; track a[0]) {
+                  <label style="display:flex;gap:10px;align-items:flex-start">
+                    <input type="checkbox" [checked]="acks().includes(a[0])" (change)="ack(a[0], $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" [attr.data-testid]="'li-ack-' + a[0]" />
+                    <span style="font-size:15px">{{ a[1] }}</span>
+                  </label>
+                }
+                <label style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:10px">
+                  <input type="checkbox" [checked]="agree()" (change)="agree.set($any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="li-agree" />
+                  <span style="font-size:15px">{{ w.terms[0] }}<a class="blue" routerLink="/seller-agreement" target="_blank" style="font-weight:700">{{ w.terms[1] }}</a>{{ w.terms[2] }}</span>
+                </label>
+              </div>
+              <button class="btn btn-blue" [disabled]="busy()" data-testid="li-confirm-go">{{ busy() ? w.saving : w.confirmGo }}</button>
+            </form>
+          }
+        }
+      }
+    </ng-template>
+
+    <ng-template #text let-k="k" let-label="label" let-mode="mode" let-max="max" let-ph="ph" let-list="list" let-hint="hint" let-auto="auto">
+      <label class="field"><span>{{ label }}</span>
+        <input class="input" [value]="val(k)" (input)="set(k, $any($event.target).value)" [attr.inputmode]="mode || null" [attr.maxlength]="max || null"
+               [placeholder]="ph || ''" [attr.list]="list || null" [attr.autocomplete]="auto || 'off'" [disabled]="isLocked(k)" [attr.data-testid]="'li-' + k" />
+        @if (isLocked(k)) { <span class="hint">{{ lockHint(k) }}</span> } @else if (hint) { <span class="hint">{{ hint }}</span> }
+      </label>
+    </ng-template>
+
+    <ng-template #moneyIn let-k="k" let-label="label" let-hint="hint" let-id="id">
+      <label class="field"><span>{{ label }}</span>
+        <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="val(k)" (input)="set(k, digits($any($event.target).value))" [disabled]="isLocked(k)" [attr.data-testid]="id" /></span>
+        <span class="hint">{{ isLocked(k) ? lockHint(k) : hint }}</span>
+      </label>
+    </ng-template>
+  `,
+})
+export class ListItemPage {
+  private readonly api = inject(Api);
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+
+  readonly w = LIST_WORDS;
+  readonly page = LIST_PAGE;
+  readonly editNote = EDIT_NOTE;
+  readonly mineLabel = LIST_PAGE.mine.replace(' ›', '');
+  readonly steps = LIST_STEPS;
+  readonly editSteps = EDIT_STEPS;
+  readonly categories = CATEGORIES.filter((c) => MARKET_CATEGORIES.includes(c.key));
+  readonly transmissions = TRANSMISSIONS;
+  readonly fuels = FUELS;
+  readonly states = STATES;
+  readonly pickups = PICKUP;
+  readonly payMethods = PAY_METHODS;
+  readonly acksList = MARKET_SELLER_ACKS;
+  readonly dayList = Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN);
+  readonly hours = Array.from({ length: 24 }, (_, h) => h);
+  readonly usualDays = DEFAULT_RUN_DAYS;
+  readonly hourLabel = hourLabel;
+
+  readonly me = signal<Me | null>(null);
+  readonly ready = signal(false);
+  readonly id = signal<number | null>(null);
+  readonly f = signal<ListingForm>({ ...BLANK_LISTING });
+  /** the form as it was saved last (a live listing's edit is checked against it) */
+  private readonly before = signal<ListingForm | null>(null);
+  readonly step = signal<Step>('category');
+  readonly photos = signal<ListPhoto[]>([]);
+  readonly mediaMax = signal(10);
+  readonly confirmed = signal(false);
+  readonly edit = signal<Draft['edit']>(null);
+  readonly busy = signal(false);
+  readonly err = signal('');
+  readonly fee = signal<{ due: number; text: string } | null>(null);
+  readonly saved = signal<string | null>(null);
+  readonly c = signal<ConfirmForm>({ memberName: '', address: '', addressNotes: '', bankName: '', bsb: '', account: '', payid: '', business: false, gst: false, abn: '' });
+  readonly acks = signal<string[]>([]);
+  readonly agree = signal(false);
+
+  readonly at = computed(() => LIST_STEPS.findIndex(([k]) => k === this.step()));
+  readonly editing = computed(() => this.edit()?.state === 'open');
+  readonly locked = computed(() => { const e = this.edit(); return e && e.state !== 'open' ? EDIT_WORDS[e.state === 'bids' ? 'edit_bids' : 'edit_closed'] : null; });
+  readonly planStep = computed(() => !!this.id() && this.confirmed() && this.step() === 'confirm' && !this.editing());
+  readonly cat = computed(() => CAT[this.f().category as keyof typeof CAT] || null);
+  readonly parts = computed(() => isPartsCategory(this.f().category));
+  readonly fields = computed(() => detailFields(this.f().category));
+  readonly suggestion = computed(() => suggestTitle(this.f()));
+  readonly makes = computed(() => (this.f().category ? makesOf(this.f().category) : []));
+  readonly models = computed(() => (this.f().make ? modelsOf(this.f().make, this.f().category) : []));
+  readonly closes = computed(() => closeLabel(closeAt(new Date(), Number(this.f().run_days), Number(this.f().end_hour), this.f().state), this.f().state || null));
+  readonly liveCloses = computed(() => { const c = this.edit()?.closes; return c ? closeLabel(c, this.f().state || null) : ''; });
+  readonly needsBank = computed(() => this.f().pay_methods.some((m) => m === 'bank' || m === 'payid'));
+  readonly here = computed(() => `/sell/new${this.id() ? `?id=${this.id()}&step=confirm` : ''}`);
+
+  constructor() {
+    privatePage('List an item');
+    afterNextRender(() => void this.start());
+  }
+
+  private async start() {
+    const asked = Number(this.query.get('id')) || null;
+    const back = `/sell/new${asked ? `?id=${asked}` : ''}`;
+    const me = await this.session.member(back);
+    if (!me) return;
+    // details and a checked mobile first, as joining asks
+    if (me.missing.includes(2) || me.missing.includes(3)) { await this.router.navigate(['/join'], { queryParams: { next: back }, replaceUrl: true }); return; }
+    this.me.set(me);
+    const want = this.query.get('step');
+    const step = LIST_STEPS.some(([k]) => k === want) ? (want as Step) : 'category';
+    if (asked) {
+      const ok = await this.load(asked);
+      if (!ok) { this.location.replaceState('/sell/new'); this.ready.set(true); return; }
+      // a live listing opens on its details (its category stays, and it's listed already)
+      this.step.set(this.editing() && (step === 'category' || step === 'confirm') ? 'details' : step);
+    }
+    const p = me.profile;
+    this.c.update((v) => ({ ...v, bankName: v.bankName || [p?.first_name, p?.last_name].filter(Boolean).join(' ') }));
+    this.ready.set(true);
+  }
+
+  /** Their draft or live listing, from the API: false when it isn't theirs (or is gone). */
+  private async load(id: number): Promise<boolean> {
+    try {
+      const d = await firstValueFrom(this.api.get<Draft>('/api/listings', { id: String(id) }));
+      if (d.status !== 'draft' && !d.edit) { await this.router.navigate(['/lot', id], { replaceUrl: true }); return true; }
+      this.id.set(d.id);
+      this.f.set({ ...BLANK_LISTING, ...d.form });
+      this.before.set({ ...BLANK_LISTING, ...d.form });
+      this.photos.set(d.photos || []);
+      this.mediaMax.set(Number(d.mediaMax) || 10);
+      this.confirmed.set(!!d.confirmed);
+      this.edit.set(d.edit);
+      this.c.update((v) => ({
+        ...v, address: d.address || v.address, addressNotes: d.addressNotes || v.addressNotes,
+        bankName: d.bank?.name || v.bankName, bsb: d.bank?.bsb || v.bsb, account: d.bank?.account || v.account, payid: d.bank?.payid || v.payid,
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ---- the form
+  set<K extends Key>(k: K, v: ListingForm[K]) { this.f.update((x) => ({ ...x, [k]: v })); }
+  val(k: Key): string { const v = this.f()[k]; return v == null ? '' : String(v); }
+  has(k: Key) { return this.fields().includes(k); }
+  isLocked(k: Key) { return (this.edit()?.locks || []).includes(k); }
+  lockHint(k: Key) { return editLockHint(k); }
+  digits(s: string) { return s.replace(/[^0-9]/g, ''); }
+  label(k: Step) { return LIST_STEPS.find(([x]) => x === k)?.[1] || ''; }
+  pickCategory(key: string) { this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '' })); }
+  shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
+  shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
+  setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
+  addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
+  removeShip(i: number) { this.set('shipping', this.f().shipping.filter((_, j) => j !== i)); }
+  togglePay(m: PayMethod) { const p = this.f().pay_methods; this.set('pay_methods', p.includes(m) ? p.filter((x) => x !== m) : [...p, m]); }
+  setC<K extends keyof ConfirmForm>(k: K, v: ConfirmForm[K]) { this.c.update((x) => ({ ...x, [k]: v })); }
+  ack(k: string, on: boolean) { this.acks.update((a) => (on ? [...new Set([...a, k])] : a.filter((x) => x !== k))); }
+
+  private go(step: Step) {
+    this.err.set('');
+    this.step.set(step);
+    if (this.id()) this.location.replaceState('/sell/new', `id=${this.id()}&step=${step}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  show(step: Step) { this.go(step); }
+  back() { this.go(LIST_STEPS[Math.max(this.at() - 1, 0)][0]); }
+
+  /** Save this step and move on (the API keeps the draft: the server writes the seller's own drafts). */
+  async save() {
+    const step = this.step();
+    const problem = stepProblem(step, this.f());
+    if (problem) { this.err.set(problem); return; }
+    const next = LIST_STEPS[LIST_STEPS.findIndex(([k]) => k === step) + 1]?.[0] || 'confirm';
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f() }));
+      this.id.set(d.id);
+      // the last step: their address and account as kept, and whether it's confirmed already
+      if (next === 'confirm') await this.load(d.id);
+      this.go(next);
+    } catch (x) {
+      this.err.set(errorText(x, this.w.saveFailed));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** The seller terms, their promises, the address and the account: then how it's shown and paying to list. */
+  async confirmListing(e: Event) {
+    e.preventDefault();
+    const v = this.c();
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      await firstValueFrom(this.api.post('/api/listings', {
+        op: 'confirm', id: this.id(), agree: this.agree(), acknowledgements: this.acks(), memberName: v.memberName, address: v.address, addressNotes: v.addressNotes,
+        bank: { name: v.bankName, bsb: v.bsb, account: v.account, payid: v.payid }, business: v.business, gst: v.gst, abn: v.abn,
+      }));
+      await this.load(this.id()!);
+      // a member name chosen here: the header and the next page know it
+      if (v.memberName) void this.session.load(true).then((m) => this.me.set(m)).catch(() => undefined);
+    } catch (x) {
+      this.err.set(errorText(x, this.w.saveFailed));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Listed (or paid and waiting on something): to My listings, where it shows. */
+  async listed(r: { live: boolean }) {
+    if (r.live) await this.router.navigate(['/sell/dashboard'], { queryParams: { tab: 'active' } });
+  }
+
+  /** A live listing's change, every part together (migration 57): a higher price band asks to pay the difference. */
+  async saveEdit(pay?: number) {
+    const whole = listingProblem(this.f());
+    const before = this.before();
+    const problem = whole?.problem || (before ? editProblem(before, this.f(), this.edit()?.locks || []) : null);
+    if (problem) {
+      if (whole && whole.step !== this.step()) this.show(whole.step === 'category' ? 'details' : whole.step);
+      this.err.set(problem);
+      this.fee.set(null);
+      return;
+    }
+    this.busy.set(true);
+    this.err.set('');
+    this.saved.set(null);
+    try {
+      const d = await firstValueFrom(this.api.post<{ ends_at?: string | null; extended?: boolean; paid?: number }>('/api/listings', { op: 'edit', id: this.id(), form: this.f(), ...(pay ? { pay } : {}) }));
+      this.fee.set(null);
+      this.before.set({ ...this.f() });
+      if (d.ends_at) this.edit.update((x) => (x ? { ...x, closes: d.ends_at ?? x.closes } : x));
+      this.saved.set(this.w.saved(d.paid ? moneyAuto(Number(d.paid)) : null, d.extended && d.ends_at ? closeLabel(d.ends_at, this.f().state || null) : null));
+    } catch (x) {
+      if (errorCode(x) === 'edit_fee') {
+        const body = (x as { error?: { due?: unknown; error?: unknown } }).error;
+        this.fee.set({ due: Number(body?.due), text: String(body?.error || '') });
+      } else {
+        this.fee.set(null);
+        this.err.set(errorText(x, this.w.saveFailed));
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

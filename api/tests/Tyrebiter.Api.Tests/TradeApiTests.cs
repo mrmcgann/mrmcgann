@@ -398,7 +398,9 @@ public sealed class TradeApiTests(ApiFactory api)
         res = await Send(anon, HttpMethod.Post, $"/api/notify-settings?t={AlertsToken(id)}", new { remindDefault = 12 });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Equal(12, Convert.ToInt32(await api.Database.RunAsync("select remind_default from profiles where id = $1", id), CultureInfo.InvariantCulture));
-        res = await Send(anon, HttpMethod.Post, $"/api/notify-settings?t={AlertsToken(id)[..^1]}x", new { remindDefault = (int?)null });
+        // a link with its last character changed (to one it isn't already: a token ending in x stayed valid 1 run in 64)
+        var token = AlertsToken(id);
+        res = await Send(anon, HttpMethod.Post, $"/api/notify-settings?t={token[..^1]}{(token[^1] == 'x' ? 'y' : 'x')}", new { remindDefault = (int?)null });
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
         await Send(client, HttpMethod.Post, "/api/notify-settings", new { remindDefault = (int?)null });
         Assert.Equal(DBNull.Value, await api.Database.RunAsync("select remind_default from profiles where id = $1", id));

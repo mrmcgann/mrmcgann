@@ -3,8 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
 import { specLine, kindLabel } from '@/lib/vehicles';
-import { cardLook, FEATURED_LABEL } from '@/lib/listingPlans';
-import { isPartsCategory } from '@/lib/listItem';
+import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
@@ -69,7 +68,8 @@ export class LotCard {
   });
   readonly spec = computed(() => {
     const l = this.lot();
-    if (isPartsCategory(l.category)) return [l.condition === 'new' ? 'New' : l.condition === 'used' ? 'Used' : null, kindLabel(l.category, l.kind)].filter(Boolean).join(' · ');
+    // car parts and stereos (isParts, not List an item's rules, so the cards don't carry them into every page)
+    if (isParts(l.category)) return [l.condition === 'new' ? 'New' : l.condition === 'used' ? 'Used' : null, kindLabel(l.category, l.kind)].filter(Boolean).join(' · ');
     return [specLine(l) || [l.year, l.make].filter(Boolean).join(' '), l.registration === 'unregistered' ? 'Unregistered' : null].filter(Boolean).join(' · ');
   });
   readonly priceLabel = computed(() => {

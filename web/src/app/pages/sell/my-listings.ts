@@ -1,0 +1,313 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Location, NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { dateTime, money } from '@/lib/format';
+import { MARKET_RELIST_LINE } from '@/lib/marketplace';
+import { EDIT_WORDS, editState } from '@/lib/listItem';
+import { planName, runLine } from '@/lib/listingPlans';
+import { DECIDE, MY_STATUS, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
+import { Api, type CardLot } from '../../core/api';
+import { Session } from '../../core/session';
+import { Site } from '../../core/site';
+import { privatePage } from '../../core/page';
+import { errorText } from '../../core/errors';
+import { PlanPicker } from '../../shared/plan-picker';
+import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
+import { MarketSale, SellerQuestions, SellerReserve, type SaleView, type SellerQuestion } from '../../shared/seller-parts';
+
+/** GET /api/seller/listings: one of the seller's listings with their side of it. */
+export type MyListing = CardLot & {
+  watchers: number; bids: { amount: number; created_at: string; bidder_mask: string; is_auto: boolean }[] | null;
+  offers: { id: string; amount: number; status: string; created_at: string }[] | null; sale: SaleView | null; fee_paid: boolean;
+  fees: { id: number; status: string; raised: boolean }[]; feedback: { invoice: string; view: SaleFeedbackView } | null;
+  relist: { id: number; status: string } | null;
+};
+type Ask = { lot: number; action: string; offerId?: string; text: string };
+
+/**
+ * My listings, the Trade Me way (the first website's seller dashboard, marketplace branch): questions to answer, then the
+ * seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each with what it needs next:
+ * finishing or paying to list, editing until the first bid, promoting, the reserve, the bids, a decision below the
+ * reserve, the sale and the buyer's details, feedback, listing it again. Read and changed through the API.
+ */
+@Component({
+  selector: 'tb-my-listings-page',
+  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
+      <span class="eyebrow" style="color:var(--grape)">{{ w.eyebrow }}</span>
+      <h1 class="d2">{{ w.title }}</h1>
+      @if (listings(); as all) {
+        @if (questions().length || hasLive()) {
+          <tb-seller-questions [questions]="questions()" (answered)="loadQuestions()" />
+        }
+        @if (all.length) {
+          <nav class="seg" aria-label="Your listings" style="align-self:flex-start" data-testid="my-tabs">
+            @for (t of tabs; track t[0]) {
+              <button type="button" [class.on]="t[0] === tab()" [attr.aria-current]="t[0] === tab() ? 'page' : null" (click)="pickTab(t[0])" [attr.data-testid]="'tab-' + t[0]">{{ t[1] }} ({{ counts()[t[0]] }})</button>
+            }
+          </nav>
+          @if (!shown().length) { <div class="empty"><b>{{ w.noneInTab(tabLabel()) }}</b></div> }
+        } @else {
+          <div class="empty" data-testid="my-empty"><b style="font-size:22px">{{ w.empty }}</b><span class="muted">{{ w.emptyLine }}</span><a class="btn btn-blue" routerLink="/sell/new">{{ w.emptyGo }}</a></div>
+        }
+        @if (paidNote()) { <div class="notice ok" role="status" data-testid="fee-paid-note">{{ paidNote() }}</div> }
+
+        @for (l of shown(); track l.id) {
+          @let st = status(l);
+          <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);gap:14px" [attr.data-testid]="'mine-' + l.id">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+              <a [routerLink]="['/lot', l.id]" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">{{ l.title }}</a>
+              <span class="tag" [style.background]="st[1]" [attr.data-testid]="'mine-status-' + l.id">{{ st[0] }}</span>
+            </div>
+            <div class="facts">
+              <div class="fact"><span class="k">{{ l.status === 'sold' ? w.soldFor : l.bid_count ? w.currentBid : w.startingPrice }}</span><span class="v">{{ money(l.status === 'sold' ? l.sold_price : l.bid_count ? l.current_bid : l.start_price) }}</span></div>
+              <div class="fact"><span class="k">{{ w.bids }}</span><span class="v">{{ l.bid_count }}</span></div>
+              <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
+              <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
+              <div class="fact"><span class="k">{{ l.status === 'live' ? w.ends : w.reserve }}</span><span class="v">{{ l.status === 'live' ? dateTime(l.ends_at) : w.reserveMet(l.has_reserve ? !!l.reserve_met : null) }}</span></div>
+            </div>
+            @for (f of l.fees; track f.id; let k = $index) {
+              <a class="blue" style="font-size:14px;font-weight:700" [href]="'/api/listing-fee/' + f.id" target="_blank" rel="noreferrer" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ w.feeInvoice(f.raised, k > 0, f.status === 'refunded') }}</a>
+            }
+            @if ((l.status === 'live' || l.status === 'scheduled') && l.has_reserve) {
+              <tb-seller-reserve [lotId]="l.id" [currentBid]="+l.current_bid || 0" [bidCount]="l.bid_count" (changed)="load()" />
+            }
+
+            @switch (l.status) {
+              @case ('draft') {
+                <div class="soft" style="gap:10px" data-testid="draft-finish">
+                  <b>{{ l.fee_paid ? w.draftPaid : w.draftNew }}</b>
+                  <span class="muted">{{ l.fee_paid ? w.draftPaidLine : w.draftNewLine }}</span>
+                  <span style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                    <a class="btn btn-blue" style="height:44px" routerLink="/sell/new" [queryParams]="{ id: l.id, step: l.fee_paid ? 'confirm' : 'details' }" [attr.data-testid]="'finish-' + l.id">{{ l.fee_paid ? w.checkAndList : w.finish }}</a>
+                    @if (!l.fee_paid) {
+                      @if (deleting() === l.id) {
+                        <span class="muted">{{ w.deleteAsk }}</span>
+                        <button type="button" class="btn btn-dark" style="height:44px" [disabled]="busy()" (click)="deleteDraft(l)" [attr.data-testid]="'delete-yes-' + l.id">{{ busy() ? w.deleting : w.deleteYes }}</button>
+                        <button type="button" class="linkbtn" (click)="deleting.set(null)">{{ w.keep }}</button>
+                      } @else {
+                        <button type="button" class="btn btn-soft" style="height:44px" (click)="deleting.set(l.id)" [attr.data-testid]="'delete-' + l.id">{{ w.deleteDraft }}</button>
+                      }
+                    }
+                  </span>
+                </div>
+              }
+              @case ('scheduled') {
+                @if (l.fee_paid) {
+                  <div data-testid="fee-paid">
+                    <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)"><span class="muted">{{ w.paidFor(plan(l), run(l)) }}&nbsp;</span><span class="blue" style="font-weight:700">{{ w.change }}</span></button>
+                    @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" (done)="load()" /></div> }
+                  </div>
+                } @else {
+                  <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="fee-due">
+                    <b>{{ l.relisted_from ? w.relisting : w.oneStep }}</b>
+                    <span>{{ w.oneStepLine }}</span>
+                    <tb-plan-picker [lotId]="l.id" (done)="load()" />
+                  </div>
+                }
+              }
+              @case ('live') {
+                @let es = edit(l);
+                @if (es === 'open') {
+                  <a class="btn btn-soft" style="align-self:flex-start;height:44px" routerLink="/sell/new" [queryParams]="{ id: l.id, step: 'details' }" [attr.data-testid]="'edit-' + l.id">{{ w.edit }}</a>
+                } @else if (es === 'bids') {
+                  <span class="muted" [attr.data-testid]="'edit-locked-' + l.id">{{ editBids }}</span>
+                }
+                <div data-testid="promote">
+                  <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
+                  @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" (done)="load()" /></div> }
+                </div>
+              }
+              @case ('referred') {
+                <div class="notice" style="display:flex;flex-direction:column;gap:10px">
+                  <b>{{ w.referred(+l.current_bid, l.decision_by) }}</b>
+                  <span>{{ w.referredLine }}</span>
+                  <ng-container *ngTemplateOutlet="decide; context: { $implicit: l, kind: 'referral', amount: +l.current_bid }" />
+                </div>
+              }
+              @case ('offers') {
+                <div class="notice" style="display:flex;flex-direction:column;gap:10px">
+                  <b>{{ w.offers(l.decision_by) }}</b>
+                  @if (!pending(l).length) { <span class="muted">{{ w.noOffers }}</span> }
+                  @for (o of pending(l); track o.id) {
+                    <ng-container *ngTemplateOutlet="decide; context: { $implicit: l, kind: 'offer', amount: +o.amount, offer: o }" />
+                  }
+                </div>
+              }
+              @case ('passed') {
+                <div style="display:flex;flex-direction:column;gap:8px" data-testid="passed-next">
+                  <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span>
+                  @if (l.relist; as again) {
+                    <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
+                  } @else {
+                    <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="relist(l)" [attr.data-testid]="'list-again-' + l.id">{{ w.listAgain }}</button>
+                  }
+                </div>
+              }
+              @case ('sold') {
+                @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
+              }
+            }
+
+            @if (l.bids?.length) {
+              <details [open]="l.status === 'live'">
+                <summary style="cursor:pointer;font-weight:700">{{ w.bidsTitle(l.bids!.length) }}</summary>
+                <div class="bidlist" style="margin-top:8px">
+                  @for (b of l.bids!; track $index) {
+                    <div><span><span class="blurname" aria-hidden="true">{{ b.bidder_mask }}</span><span class="sr-only">Bidder (name hidden)</span>@if (b.is_auto) {<span class="muted" style="font-size:13px"> · auto</span>}</span><b>{{ money(b.amount) }}</b><span class="muted" style="text-align:right;font-size:14px">{{ dateTime(b.created_at) }}</span></div>
+                  }
+                </div>
+                <span class="hint">{{ w.bidsHint }}</span>
+              </details>
+            }
+            @if (l.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> }
+            @if (err()[l.id]; as e) { <div class="notice bad" role="alert">{{ e }}</div> }
+          </div>
+        }
+
+        @if (all.length) { <p class="hint"><a class="blue" href="/api/seller/report" data-testid="seller-report">{{ w.report }}</a></p> }
+        <p class="hint">@if (phone) { <span>{{ w.help(phone) }} </span> }<a class="blue" routerLink="/seller-agreement">{{ w.terms }}</a></p>
+      } @else {
+        <div class="card" style="min-height:320px;background:var(--panel);border-radius:32px" aria-busy="true"></div>
+      }
+    </div>
+
+    <ng-template #decide let-l let-kind="kind" let-amount="amount" let-offer="offer">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        @if (kind === 'offer') { <span><b>{{ decideWords.offerAt(amount, offer?.created_at) }}</b></span> }
+        <button class="btn btn-blue" style="height:42px;font-size:14px" [disabled]="busy()" (click)="ask.set({ lot: l.id, action: 'accept_' + kind, offerId: offer?.id, text: decideWords.acceptAsk(amount) })" [attr.data-testid]="'accept-' + l.id">{{ decideWords.accept(amount, kind === 'referral') }}</button>
+        <button class="btn btn-soft" style="height:42px;font-size:14px" [disabled]="busy()" (click)="ask.set({ lot: l.id, action: 'decline_' + kind, offerId: offer?.id, text: decideWords.declineAsk(amount) })" [attr.data-testid]="'decline-' + l.id">{{ decideWords.decline }}</button>
+      </div>
+      @if (ask(); as a) {
+        @if (a.lot === l.id && (a.offerId ?? null) === (offer?.id ?? null)) {
+          <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:#FFFFFF" data-testid="decide-ask">
+            <span>{{ a.text }}</span>
+            <span style="display:flex;gap:10px"><button class="btn btn-dark" style="height:42px;font-size:14px" [disabled]="busy()" (click)="decideNow(a)" data-testid="decide-yes">{{ decideWords.yes }}</button><button class="btn btn-soft" style="height:42px;font-size:14px" (click)="ask.set(null)">{{ decideWords.no }}</button></span>
+          </div>
+        }
+      }
+    </ng-template>
+  `,
+})
+export class MyListingsPage {
+  private readonly api = inject(Api);
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly phone = inject(Site).config.phone;
+
+  readonly w = MY_WORDS;
+  readonly decideWords = DECIDE;
+  readonly tabs = MY_TABS;
+  readonly relistLine = MARKET_RELIST_LINE;
+  readonly editBids = EDIT_WORDS['edit_bids'];
+  readonly money = money;
+  readonly dateTime = dateTime;
+
+  readonly listings = signal<MyListing[] | null>(null);
+  readonly questions = signal<SellerQuestion[]>([]);
+  readonly asked = signal(this.query.get('tab'));
+  readonly busy = signal(false);
+  readonly err = signal<Record<number, string>>({});
+  readonly deleting = signal<number | null>(null);
+  readonly ask = signal<Ask | null>(null);
+  readonly open = signal<number[]>([]);
+  readonly paidNote = signal('');
+
+  readonly counts = computed(() => {
+    const all = this.listings() || [];
+    return Object.fromEntries(MY_TABS.map(([k, , st]) => [k, all.filter((l) => st.includes(l.status)).length])) as Record<string, number>;
+  });
+  readonly tab = computed(() => myListingsTab(this.asked(), this.counts()));
+  readonly tabLabel = computed(() => MY_TABS.find(([k]) => k === this.tab())?.[1] || '');
+  readonly shown = computed(() => {
+    const st = MY_TABS.find(([k]) => k === this.tab())?.[2] || [];
+    return (this.listings() || []).filter((l) => st.includes(l.status));
+  });
+  readonly hasLive = computed(() => (this.listings() || []).some((l) => l.status === 'live'));
+
+  constructor() {
+    privatePage('My listings');
+    afterNextRender(() => void this.start());
+  }
+
+  private async start() {
+    const me = await this.session.member('/sell/dashboard');
+    if (!me) return;
+    // back from paying to list on Stripe's page: confirmed here too (the webhook records it as well; it counts once)
+    const session = this.query.get('session'), fee = Number(this.query.get('fee')) || null;
+    if (session && fee && /^cs_[A-Za-z0-9_]+$/.test(session)) {
+      await firstValueFrom(this.api.post('/api/listing-fee', { sessionId: session, lotId: fee })).catch(() => undefined);
+      this.location.replaceState('/sell/dashboard', 'tab=active');
+      this.asked.set('active');
+      this.paidNote.set(this.w.paidNote);
+    }
+    await Promise.all([this.load(), this.loadQuestions()]);
+  }
+
+  async load() {
+    try {
+      const d = await firstValueFrom(this.api.get<{ listings: MyListing[] }>('/api/seller/listings'));
+      this.listings.set(d.listings);
+    } catch (x) {
+      this.listings.set(this.listings() ?? []);
+      this.err.update((e) => ({ ...e, 0: errorText(x) }));
+    }
+  }
+
+  async loadQuestions() {
+    const d = await firstValueFrom(this.api.get<{ questions: SellerQuestion[] }>('/api/seller/questions')).catch(() => null);
+    this.questions.set(d?.questions || []);
+  }
+
+  pickTab(k: string) {
+    this.asked.set(k);
+    this.location.replaceState('/sell/dashboard', `tab=${k}`);
+  }
+
+  status(l: MyListing) { return MY_STATUS[l.status] || [l.status, 'var(--panel)']; }
+  views(l: MyListing) { return Number((l as { views?: number }).views || 0).toLocaleString('en-AU'); }
+  edit(l: MyListing) { return editState(l as Parameters<typeof editState>[0]); }
+  plan(l: MyListing) { const x = l as { package?: unknown; extras?: unknown }; return planName({ package: x.package, extras: x.extras }); }
+  run(l: MyListing) { const x = l as { run_days?: number | null; end_hour?: number | null }; return runLine(x.run_days, x.end_hour); }
+  pending(l: MyListing) { return (l.offers || []).filter((o) => o.status === 'pending'); }
+  flip(id: number) { this.open.update((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id])); }
+
+  private async act(id: number, work: () => Promise<unknown>) {
+    this.busy.set(true);
+    this.err.update((e) => ({ ...e, [id]: '' }));
+    try {
+      await work();
+      await this.load();
+    } catch (x) {
+      this.err.update((e) => ({ ...e, [id]: errorText(x) }));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  deleteDraft(l: MyListing) {
+    return this.act(l.id, async () => {
+      await firstValueFrom(this.api.post('/api/listings', { op: 'delete', id: l.id }));
+      this.deleting.set(null);
+    });
+  }
+
+  relist(l: MyListing) {
+    return this.act(l.id, async () => {
+      await firstValueFrom(this.api.post('/api/seller/sale', { action: 'relist', lotId: l.id }));
+      this.pickTab('pending');
+    });
+  }
+
+  decideNow(a: Ask) {
+    return this.act(a.lot, async () => {
+      await firstValueFrom(this.api.post('/api/seller/decide', { lotId: a.lot, action: a.action, offerId: a.offerId }));
+      this.ask.set(null);
+    });
+  }
+}

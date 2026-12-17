@@ -1771,7 +1771,9 @@
       "success_rate": 0.099
      },
      "free_relist_days": 90,
-     "private_limit": 3
+     "private_limit": 3,
+     "store_price": 71.5,
+     "store_setup": 359.7
     }
    }
   },
@@ -2024,7 +2026,9 @@
       "success_rate": 0.099
      },
      "free_relist_days": null,
-     "private_limit": 3
+     "private_limit": 3,
+     "store_price": 71.5,
+     "store_setup": 359.7
     }
    }
   },

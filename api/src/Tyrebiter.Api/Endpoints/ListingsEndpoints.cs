@@ -84,8 +84,11 @@ public static partial class ListingsEndpoints
             select jsonb_build_object(
               'priv', (select jsonb_build_object('reserve_price', reserve_price, 'seller_address', seller_address, 'pickup_notes', pickup_notes) from lot_private where lot_id = $1),
               'photos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'path', path, 'sort', sort) order by sort) from lot_photos where lot_id = $1), '[]'::jsonb),
-              'agreed', exists (select 1 from seller_agreements where lot_id = $1 and status = 'signed'))::text
-            """, [id]) ?? "{}")!;
+              'agreed', exists (select 1 from seller_agreements where lot_id = $1 and status = 'signed'),
+              'bank', (select jsonb_build_object('name', account_name, 'bsb', bsb, 'account', account_number, 'payid', coalesce(payid, ''))
+                         from seller_bank where seller_id = $2),
+              'media_max', lot_media_max($1))::text
+            """, [id, who.UserId!.Value]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
         double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
         // a live listing of theirs on the marketplace: whether they can change it now, what stays, and when it closes
@@ -97,6 +100,9 @@ public static partial class ListingsEndpoints
             ["confirmed"] = Js.Truthy(extra["agreed"]),
             ["address"] = Js.Truthy(priv?["seller_address"]) ? priv!["seller_address"]!.DeepClone() : "",
             ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
+            // the account their buyers pay into, from their last listing (they check it on the last step), and how many
+            // photos this one can have (lot_media_max: 10, or 20 on Standard and Premium)
+            ["bank"] = extra["bank"]?.DeepClone(), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
             ["edit"] = state is null ? null : new JsonObject
             {
                 ["state"] = state, ["locks"] = new JsonArray([.. ListItem.EditLocks(lot, now).Select((x) => (JsonNode?)x)]), ["closes"] = lot["ends_at"]?.DeepClone(),

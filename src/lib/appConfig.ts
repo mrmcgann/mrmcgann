@@ -55,9 +55,10 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // minimum and fees) authenticates them
     marketplace: isMarketplace(settings.selling as Parameters<typeof isMarketplace>[0]),
     balance: balanceRules(settings.balance as Parameters<typeof balanceRules>[0]),
-    // what listing costs (packages by price band, extras, parts), for the app's List an item: the same public settings
-    // the website's sell page reads (listingPlans.ts works the prices out from them)
-    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit }) => ({ packages, package_bands, extras, parts, free_relist_days, private_limit }))(
+    // what listing costs (packages by price band, extras, parts) and a store, for the app's List an item and the new
+    // website's sell page: the same public settings the first website's sell page reads (listingPlans.ts and stores.ts
+    // work the prices out from them)
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup }) => ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup }))(
       (settings.selling || {}) as Record<string, unknown>),
   };
 }

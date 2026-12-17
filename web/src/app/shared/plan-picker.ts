@@ -1,0 +1,235 @@
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { moneyAuto as money } from '@/lib/format';
+import {
+  DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, cleanPlan, closeAt,
+  closeLabel, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice,
+  type ExtraKey, type ListingPlan, type PackageKey,
+} from '@/lib/listingPlans';
+import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
+import { Api } from '../core/api';
+import { errorText } from '../core/errors';
+
+type Prices = Parameters<typeof packagePrice>[2];
+/** GET /api/listing-fee?lotId=: what the picker needs for one listing (its band, what's paid, what it has, how it runs). */
+export interface PlanView {
+  lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number;
+  hasPaid: boolean; runDays: number | null; endHour: number | null; subtitle: string | null; balance: number; authenticated: boolean;
+}
+
+/**
+ * The seller chooses how long their listing runs, when it closes and how it's shown, then pays what's due (migration 47)
+ * from their Tyrebiter balance or by card (migration 50), and it goes live straight away (the first website's
+ * ListingPlanPicker). Before it's live: everything. Once it's live: a better package or more extras, paying only the
+ * difference. A card payment goes to Stripe and comes back to My listings, which confirms it.
+ */
+@Component({
+  selector: 'tb-plan-picker',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @if (view(); as v) {
+      <div style="display:flex;flex-direction:column;gap:18px" [attr.data-testid]="'plan-' + v.lotId">
+        @if (!live() && !hideRun()) {
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <b>{{ w.runs }}</b>
+            <div class="runpick">
+              <label class="field"><span>{{ w.days }}</span>
+                <select class="input" (change)="days.set($any($event.target).value)" data-testid="run-days">
+                  @for (d of dayList; track d) { <option [value]="d" [selected]="+days() === d">{{ dayLabel(d) }}</option> }
+                </select>
+              </label>
+              <label class="field"><span>{{ w.closesAt }}</span>
+                <select class="input" (change)="hour.set($any($event.target).value)" data-testid="end-hour">
+                  @for (h of hours; track h) { <option [value]="h" [selected]="+hour() === h">{{ hourLabel(h) }}</option> }
+                </select>
+              </label>
+            </div>
+            <span class="hint">{{ w.closesLine(closes()) }}</span>
+          </div>
+        }
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <b>{{ w.shown }} <span class="muted" style="font-weight:500">{{ w.pricedFor(v.bandText) }}</span></b>
+          <div class="plans" role="radiogroup" aria-label="Package">
+            @for (k of packageKeys; track k) {
+              <button type="button" role="radio" [attr.aria-checked]="plan().package === k" [attr.aria-disabled]="below(k)" class="plan" [class.on]="plan().package === k"
+                      (click)="pickPackage(k)" [attr.data-testid]="'package-' + k">
+                <span class="plan-h"><b>{{ packages[k].name }}</b><span class="plan-price">{{ money(packagePrice(k, v.band, v.prices)) }}</span></span>
+                <ul>@for (d of packages[k].does; track d) { <li>{{ d }}</li> }</ul>
+                @if (v.current.package === k && v.hasPaid) { <span class="tag" style="align-self:flex-start">{{ w.yours }}</span> }
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="choice" aria-label="Extras">
+          <b>{{ w.extras }}</b>
+          @for (e of extraKeys; track e) {
+            @let inc = included(e);
+            @let had = hadExtra(e);
+            @let on = inc || had || extras().includes(e);
+            <label [class.on]="on">
+              <input type="checkbox" [checked]="on" [disabled]="inc || had" (change)="toggle(e)" [attr.data-testid]="'extra-' + e" />
+              <span><b>{{ extrasInfo[e].name }}: {{ inc ? w.included(packages[plan().package].name) : had ? w.had : money(extraPrice(e, v.prices, v.band)) }}</b><span class="muted">{{ extrasInfo[e].does }}</span></span>
+            </label>
+          }
+        </div>
+
+        @if (showSub()) {
+          <label class="field"><span>{{ w.subtitle }}</span>
+            <input class="input" [attr.maxlength]="subMax" [value]="sub()" (input)="sub.set($any($event.target).value)" [placeholder]="w.subtitleExample" data-testid="subtitle" />
+            <span class="hint">{{ w.subtitleHint(subMax) }}</span>
+          </label>
+        }
+
+        <div class="plan-sum" data-testid="plan-sum">
+          <div class="row"><span>{{ packages[plan().package].name }}</span><span>{{ money(packagePrice(plan().package, v.band, v.prices)) }}</span></div>
+          @for (e of plan().extras; track e) { <div class="row"><span>{{ extrasInfo[e].name }}</span><span>{{ money(extraPrice(e, v.prices, v.band)) }}</span></div> }
+          @if (v.paid > 0) { <div class="row"><span>{{ w.paid }}</span><span>−{{ money(min(v.paid, price())) }}</span></div> }
+          <div class="row total"><span>{{ w.due(due()) }}</span><span data-testid="plan-due">{{ money(due()) }}</span></div>
+          <span class="muted" style="font-size:13px">{{ w.gst }}@if (!live()) { {{ relistLine() }}}</span>
+        </div>
+
+        @if (!v.authenticated && !live()) {
+          <div class="notice" data-testid="plan-authenticate">{{ w.authenticate }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }" style="font-weight:700">{{ w.topUp }}</a></div>
+        }
+        @if (due() > 0) {
+          <div class="chips" role="group" aria-label="How to pay" data-testid="plan-how">
+            <button type="button" [attr.aria-pressed]="how() === 'balance' && v.balance >= due()" [disabled]="v.balance < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
+            <button type="button" [attr.aria-pressed]="how() === 'card' || v.balance < due()" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
+          </div>
+          @if (v.balance < due()) {
+            <span class="hint" style="margin:0">{{ w.balanceShort(money(max(v.balance, 0))) }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }">{{ w.topItUp }}</a>{{ w.orCard }}</span>
+          }
+        }
+
+        <p class="muted" style="font-size:13px;margin:0">{{ w.noPromise }}</p>
+
+        <button type="button" class="btn btn-blue" (click)="go()" [disabled]="busy() || (live() && !more() && !subChanged())" [attr.data-testid]="'pay-listing-' + v.lotId">
+          {{ busy() ? w.busy : w.go(due(), fromBalance(), live()) }}
+        </button>
+        @if (err()) { <div class="notice bad" role="alert" data-testid="plan-error">{{ err() }}</div> }
+      </div>
+    } @else if (loadErr()) {
+      <div class="notice bad" role="alert">{{ loadErr() }}</div>
+    } @else {
+      <span class="muted" aria-busy="true">{{ w.busy }}</span>
+    }
+  `,
+})
+export class PlanPicker {
+  private readonly api = inject(Api);
+  readonly lotId = input.required<number>();
+  /** how long it runs was chosen already (List an item's price step) */
+  readonly hideRun = input(false);
+  /** where a top-up comes back to */
+  readonly back = input('/sell/dashboard');
+  /** paid for, listed or changed: the page reads the listing again */
+  readonly done = output<{ live: boolean }>();
+
+  readonly w = PLAN_WORDS;
+  readonly money = money;
+  readonly packages = PACKAGES;
+  readonly packageKeys = PACKAGE_KEYS;
+  readonly extrasInfo = EXTRAS;
+  readonly extraKeys = EXTRA_KEYS;
+  readonly packagePrice = packagePrice;
+  readonly extraPrice = extraPrice;
+  readonly hourLabel = hourLabel;
+  readonly subMax = SUBTITLE_MAX;
+  readonly dayList = Array.from({ length: RUN_DAYS_MAX - RUN_DAYS_MIN + 1 }, (_, i) => i + RUN_DAYS_MIN);
+  readonly hours = Array.from({ length: 24 }, (_, h) => h);
+  readonly min = Math.min;
+  readonly max = Math.max;
+  dayLabel(d: number) { return LIST_WORDS.days(d, DEFAULT_RUN_DAYS); }
+
+  readonly view = signal<PlanView | null>(null);
+  readonly loadErr = signal('');
+  readonly pkg = signal<PackageKey>('basic');
+  readonly extras = signal<ExtraKey[]>([]);
+  readonly days = signal(String(DEFAULT_RUN_DAYS));
+  readonly hour = signal(String(DEFAULT_END_HOUR));
+  readonly sub = signal('');
+  readonly how = signal<'balance' | 'card'>('balance');
+  readonly busy = signal(false);
+  readonly err = signal('');
+
+  readonly live = computed(() => this.view()?.status === 'live');
+  /** a paid-for or live listing is never moved down: what's chosen, plus what it already has */
+  private readonly locked = computed(() => this.live() || !!this.view()?.hasPaid);
+  readonly plan = computed<ListingPlan>(() => {
+    const v = this.view();
+    const chosen = { package: this.pkg(), extras: this.extras() };
+    return v && this.locked() ? mergePlan(v.current, chosen) : cleanPlan(chosen);
+  });
+  readonly price = computed(() => { const v = this.view(); return v ? planPrice(this.plan(), v.band, v.prices) : 0; });
+  readonly due = computed(() => Math.max(this.price() - (this.view()?.paid || 0), 0));
+  readonly more = computed(() => { const v = this.view(); return v ? planMore(v.current, this.plan()) : false; });
+  readonly closes = computed(() => closeLabel(closeAt(new Date(), Number(this.days()), Number(this.hour()), this.view()?.state ?? null), this.view()?.state ?? null));
+  readonly showSub = computed(() => planHas(this.plan(), 'subtitle'));
+  readonly subChanged = computed(() => this.showSub() && this.sub().trim() !== (this.view()?.subtitle || '').trim());
+  readonly fromBalance = computed(() => this.how() === 'balance' && (this.view()?.balance || 0) >= this.due());
+  readonly relistLine = computed(() => freeRelistLine(freeRelistDays(this.view()?.prices)));
+
+  constructor() {
+    afterNextRender(() => void this.load());
+  }
+
+  async load() {
+    try {
+      const v = await firstValueFrom(this.api.get<PlanView>('/api/listing-fee', { lotId: String(this.lotId()) }));
+      this.view.set(v);
+      this.pkg.set(v.current.package);
+      this.extras.set(v.current.extras);
+      this.days.set(String(v.runDays ?? DEFAULT_RUN_DAYS));
+      this.hour.set(String(v.endHour ?? DEFAULT_END_HOUR));
+      this.sub.set(v.subtitle || '');
+    } catch (x) {
+      this.loadErr.set(errorText(x));
+    }
+  }
+
+  below(k: PackageKey) {
+    const v = this.view();
+    return !!v && this.locked() && PACKAGE_KEYS.indexOf(k) < PACKAGE_KEYS.indexOf(v.current.package);
+  }
+  pickPackage(k: PackageKey) { if (!this.below(k)) this.pkg.set(k); }
+  included(e: ExtraKey) { return INCLUDED[this.plan().package].includes(e); }
+  hadExtra(e: ExtraKey) { const v = this.view(); return !!v && this.locked() && planHas(v.current, e); }
+  toggle(e: ExtraKey) { this.extras.update((x) => (x.includes(e) ? x.filter((y) => y !== e) : [...x, e])); }
+
+  async go() {
+    const v = this.view();
+    if (!v) return;
+    const live = this.live();
+    const options = live ? (this.subChanged() ? { subtitle: this.sub() } : null)
+      : { run_days: Number(this.days()), end_hour: Number(this.hour()), subtitle: this.showSub() ? this.sub() : null };
+    const problem = options ? optionsProblem(options) : null;
+    if (problem) { this.err.set(problem); return; }
+    if (live && !this.more() && !this.subChanged()) { this.err.set(this.w.nothingNew); return; }
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      if (live && !this.more()) {
+        // only the subtitle changed: nothing to pay
+        await firstValueFrom(this.api.post('/api/listing-fee/options', { lotId: v.lotId, subtitle: this.sub() }));
+        this.done.emit({ live: true });
+        await this.load();
+        return;
+      }
+      const method = this.due() <= 0 || this.fromBalance() ? 'balance' : 'card';
+      const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string }>('/api/listing-fee', { lotId: v.lotId, plan: this.plan(), options, method }));
+      if (d.url) { location.href = d.url; return; }
+      if (d.liveError) this.err.set(this.w.notLive(d.liveError));
+      this.done.emit({ live: !!d.live });
+      await this.load();
+    } catch (x) {
+      this.err.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

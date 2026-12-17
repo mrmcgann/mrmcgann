@@ -510,6 +510,71 @@ public sealed class ListingApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task MyListingsShowsWhatTheDashboardDoes()
+    {
+        var seller = await MemberAsync("dash@example.com");
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, $2)", seller, Letters("dash"));
+        await api.Database.RunAsync("""
+            with t as (insert into balance_topups (user_id, amount, fee, total, method, reference) values ($1, 80, 1, 81, 'bank', 'TU' || lpad((floor(random() * 9999999))::text, 7, '0')) returning id)
+            select record_topup((select id from t), 'pi_test_' || gen_random_uuid(), null)
+            """, seller);
+        var client = api.MemberClient(seller, "dash@example.com");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/seller/listings", UriKind.Relative))).StatusCode);
+        // one left as a draft, one listed (Basic from the balance) and bid on, one bought outright
+        var draft = await SaveAsync(client, "details");
+        async Task<long> ListAsync()
+        {
+            var id = await SaveAsync(client);
+            await api.Database.RunAsync("insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Seller', '{}', '{}')", id, seller);
+            await api.Database.RunAsync("update lot_private set seller_address = 'Sample address, Penrith NSW 2750' where lot_id = $1", id);
+            var listed = await client.PostAsJsonAsync(new Uri("/api/listing-fee", UriKind.Relative), new { lotId = id, plan = new { package = "basic" }, method = "balance", options = new { run_days = 7, end_hour = 19 } });
+            Assert.True((bool)(await Json(listed))["live"]!);
+            return id;
+        }
+        var live = await ListAsync();
+        var bought = await ListAsync();
+        var buyer = await MemberAsync("dash.buyer@example.com");
+        var buyerClient = api.MemberClient(buyer, "dash.buyer@example.com");
+        Assert.Equal(HttpStatusCode.OK, (await buyerClient.PostAsJsonAsync(new Uri("/api/bid", UriKind.Relative), new { lotId = live, max = 16000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await buyerClient.PostAsJsonAsync(new Uri("/api/buy-now", UriKind.Relative), new { lotId = bought })).StatusCode);
+
+        var res = await client.GetAsync(new Uri("/api/seller/listings", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.True(res.Headers.CacheControl!.Private);
+        var listings = (await Json(res))["listings"]!.AsArray();
+        JsonNode One(long id) => listings.Single((l) => (long)l!["id"]! == id)!;
+        Assert.Equal(3, listings.Count);
+        Assert.Equal("draft", (string?)One(draft)["status"]);
+        Assert.False((bool)One(draft)["fee_paid"]!);
+        Assert.Empty(One(draft)["fees"]!.AsArray());
+        Assert.Null(One(draft)["bids"]);
+        Assert.Equal("live", (string?)One(live)["status"]);
+        Assert.True((bool)One(live)["fee_paid"]!);
+        Assert.True((int)One(live)["watchers"]! >= 1);
+        var bid = Assert.Single(One(live)["bids"]!.AsArray())!;
+        Assert.Equal(15000m, (decimal)bid["amount"]!);
+        Assert.False(string.IsNullOrEmpty((string?)bid["bidder_mask"]));
+        Assert.DoesNotContain("Sal", bid.ToJsonString(), StringComparison.Ordinal);
+        var fee = Assert.Single(One(live)["fees"]!.AsArray())!;
+        Assert.False((bool)fee["raised"]!);
+        Assert.Equal("sold", (string?)One(bought)["status"]);
+        Assert.Equal("Sal Seller", (string?)One(bought)["sale"]!["buyer"]!["name"]);
+        Assert.Equal(25000m, (decimal)One(bought)["sale"]!["price"]!);
+        Assert.Null(One(bought)["relist"]);
+        Assert.True(One(live).AsObject().ContainsKey("cover_url"));
+        // nobody else's
+        Assert.Empty((await Json(await buyerClient.GetAsync(new Uri("/api/seller/listings", UriKind.Relative))))["listings"]!.AsArray());
+
+        // a draft: how many photos it can have, and the account their buyers pay into once they've given it
+        var got = await Json(await client.GetAsync(new Uri($"/api/listings?id={draft}", UriKind.Relative)));
+        Assert.Equal(10, (int)got["mediaMax"]!);
+        Assert.Null(got["bank"]);
+        await api.Database.RunAsync("insert into seller_bank (seller_id, account_name, bsb, account_number, payid) values ($1, 'S Seller', '123-456', '12345678', null)", seller);
+        got = await Json(await client.GetAsync(new Uri($"/api/listings?id={draft}", UriKind.Relative)));
+        Assert.Equal("S Seller|123-456|12345678|", $"{got["bank"]!["name"]}|{got["bank"]!["bsb"]}|{got["bank"]!["account"]}|{got["bank"]!["payid"]}");
+    }
+
+    [Fact]
     public async Task APaidDraftIsKept()
     {
         var seller = await MemberAsync("paid@example.com");

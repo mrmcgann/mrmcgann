@@ -370,9 +370,30 @@ marketplace does. The app's purchase screen told a buyer to transfer "a register
 was written to the database from the browser; it goes through the server now, as every write does. Withdrawn
 listings showed "Closing" on the watchlist; they say "Withdrawn".
 
+- **Part 3, selling** (18 December 2026): the sell page (how it works and every fee, worked out from the public
+  settings), List an item step by step (a category, the details, photos redrawn in the browser and uploaded, the price
+  and how long it runs, pick-up and payment, the seller terms and their promises, then how it's shown and paying to list
+  from the balance or by card), changing a live listing until the first bid, and My listings: questions to answer, the
+  listings by where they're at, a draft finished or deleted, paying to list or promoting, the reserve lowered or removed,
+  the bids, a decision below the reserve, a sale (the buyer's details, the money confirmed, a sale that fell through),
+  feedback for the buyer, listing it again, the tax invoices and the report. The API gained My listings' data
+  (`/api/seller/listings`), a draft's saved account and photo limit, and the store's prices in the public settings.
+  The words are both websites' (`src/lib/sellWords.ts`), and the first website uses them too. Tested end to end in
+  Chrome against the real API and database: 46 checks across those paths (a buyer asking and buying through the API, as
+  the apps do), and parts 1 and 2 again (40 and 65). The sell page's questions link to the help centre until the help
+  pages move.
+
+Found on the way: on the first website's marketplace My listings, the bids said every bidder had "verified their ID"
+(they're authenticated by a top-up), offers promised "We'll text you" (the marketplace never texts), accepting a bid or
+an offer asked about "the vehicle", lowering the reserve called it "your instruction to us" and said it "sells under the
+hammer", an empty list offered "a free appraisal" and "Sell a vehicle", paying to list said "by card on Stripe's secure
+page" when the balance pays too, and a draft the seller deleted came back under Unsold as "Withdrawn"; each now says what
+the marketplace does (and a deleted draft is gone). The new website's first download had grown past its budget: a page
+sharing one small rule with the header pulled all of that page's rules into it; every page now loads on first use.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 and 2 done): every other page in Angular (List an item and My listings, store
-   pages, help and the legal pages, admin).
+2. **Website parity** (phase 2, parts 1 to 3 done): every other page in Angular (stores, help and the legal pages,
+   admin, and the rest of the public pages).
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

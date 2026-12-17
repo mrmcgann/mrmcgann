@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -29,6 +30,7 @@ public static class SellingEndpoints
         app.MapPost("/api/seller/sale", Sale).RequireRateLimiting("member");
         app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
         app.MapGet("/api/seller/report", Report);
+        app.MapGet("/api/seller/listings", Listings);
     }
 
     /// <summary>
@@ -46,6 +48,40 @@ public static class SellingEndpoints
 
     /// <summary>A positive whole number, as Number.isInteger(n) and n > 0.</summary>
     private static long? Positive(double n) => Js.Id(n) is > 0 and var id ? id : null;
+
+    /// <summary>
+    /// GET: My listings, everything the seller's dashboard shows (their latest 50, as the first website's does), each as a
+    /// listing's card with their side of it: how many watch it, its bids (names hidden), offers below the reserve, the sale
+    /// (who bought it and whether they've paid), whether the listing fee is paid, its tax invoices, the feedback both ways
+    /// and the listing it was relisted as. A relist they said no to, and a draft they deleted, aren't theirs to show. Read
+    /// as the seller, so a member only ever gets their own.
+    /// </summary>
+    internal static async Task<IResult> Listings(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to see your listings.");
+        var json = await db.ScalarAsync(who, $"""
+            with mine as (
+              select l.* from lots l
+               where l.seller_id = auth.uid() and not (l.status = 'cancelled' and (l.relisted_from is not null or l.starts_at is null))
+               order by l.created_at desc limit 50)
+            select jsonb_build_object('listings', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object(
+                'watchers', lot_watchers(l.id),
+                'bids', case when l.bid_count > 0 and l.status in ('live', 'referred', 'offers', 'sold', 'passed')
+                  then (select coalesce(jsonb_agg(to_jsonb(b)), '[]'::jsonb) from (select * from seller_lot_bids(l.id) limit 50) b) end,
+                'offers', case when l.status in ('referred', 'offers')
+                  then (select coalesce(jsonb_agg(to_jsonb(o) order by o.created_at), '[]'::jsonb) from seller_lot_offers(l.id) o) end,
+                'sale', case when l.status = 'sold' then seller_lot_sale(l.id) end,
+                'fee_paid', case when l.status in ('draft', 'scheduled') then listing_fee_ok(l.id) else true end,
+                'fees', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'status', f.status, 'raised', coalesce(f.plan->'raised' = 'true'::jsonb, false)) order by f.id), '[]'::jsonb)
+                           from listing_fees f where f.lot_id = l.id and f.seller_id = auth.uid() and f.kind = 'fee'),
+                'feedback', case when l.status in ('sold', 'passed') then seller_lot_feedback(l.id) end,
+                'relist', (select jsonb_build_object('id', x.id, 'status', x.status) from lots x
+                             where x.relisted_from = l.id and x.status <> 'cancelled' order by x.id desc limit 1))
+                order by l.created_at desc) from mine l), '[]'::jsonb))::text
+            """, [site.Value.PhotoBase], ctx.RequestAborted);
+        return Edge.Json(json ?? """{"listings":[]}""");
+    }
 
     /// <summary>
     /// GET ?lotId=: the seller's own listing as the plan picker needs it (planPickerProps()): its band and the band's

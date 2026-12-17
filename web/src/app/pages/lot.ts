@@ -145,7 +145,7 @@ function details(lot: Lot): [string, string][] {
                   </a>
                 } @else {
                   <div class="stat-row" data-testid="seller-card" style="flex-wrap:wrap;justify-content:center">
-                    <span>Sold by @if (s.name) {<a class="blue" [routerLink]="['/members', s.name]" style="font-weight:800" data-testid="seller-name">{{ s.name }}</a> <span class="muted">({{ s.business ? 'business' : 'private seller' }})</span>} @else {<b>{{ s.business ? 'A business seller' : 'A private seller' }}</b>}</span>
+                    <span>Sold by @if (s.name) {<a class="blue" [routerLink]="['/members', s.name]" style="font-weight:800" data-testid="seller-name">{{ s.name }}</a><span class="muted">&nbsp;({{ s.business ? 'business' : 'private seller' }})</span>} @else {<b>{{ s.business ? 'A business seller' : 'A private seller' }}</b>}</span>
                     <span>{{ summary(s.summary) }}</span>
                     @if (s.id_verified) { <span>ID verified</span> }
                     <span class="muted">{{ since(s) }}</span>
