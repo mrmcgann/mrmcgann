@@ -39,7 +39,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ b?
   return (
     <>
       <h1 className="d2">Ads.</h1>
-      <p className="lede" style={{ margin: 0, fontSize: 18 }}>Banners we place ourselves, in the spots Trade Me uses: the home page, between and beside search results, truck pages and watchlists. A spot shows a paid ad first, then one of our own promotions, then (if you tick it) an &ldquo;Ad space&rdquo; card that sends businesses to <Link className="blue" href="/advertise">Advertise with us</Link>. No ad networks and no cookies: every ad is ours to check.</p>
+      <p className="lede" style={{ margin: 0, fontSize: 18 }}>Banners we place ourselves, in the spots Trade Me uses: the home page, between and beside search results, listing pages and watchlists. A spot shows a paid ad first, then one of our own promotions, then (if you tick it) an &ldquo;Ad space&rdquo; card that sends businesses to <Link className="blue" href="/advertise">Advertise with us</Link>. No ad networks and no cookies: every ad is ours to check.</p>
 
       <SpotsForm value={settings} running={Object.fromEntries((Object.keys(AD_SPOTS) as AdSpot[]).map((s) => [s, runningIn(s)])) as Record<AdSpot, number>} />
 
@@ -77,7 +77,7 @@ export default async function Ads({ searchParams }: { searchParams: Promise<{ b?
               })}</tbody>
             </table>
           </div>
-        ) : <span className="muted">No banners yet. Add one below: a paid ad, or one of our own (for example &ldquo;Sell your truck with us&rdquo;).</span>}
+        ) : <span className="muted">No banners yet. Add one below: a paid ad, or one of our own (for example &ldquo;List your boat with us&rdquo;).</span>}
       </div>
 
       {!editing && <BannerForm banner={null} />}

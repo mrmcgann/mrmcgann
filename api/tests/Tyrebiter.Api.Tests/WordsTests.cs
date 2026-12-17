@@ -22,7 +22,8 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
+                or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -86,6 +87,30 @@ public sealed class WordsTests
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
                 "auditDetail" => Canon(AdminWords.AuditDetail(input)),
                 "auditTarget" => AdminWords.AuditTarget(input),
+                "topupReceived" => Js.NumberToString(AdminActions.TopupReceived(input)),
+                "adjustAmount" => Js.NumberToString(AdminActions.AdjustAmount(input)),
+                "topupProblem" => AdminActions.TopupProblem((string)input!),
+                "withdrawalProblem" => AdminActions.WithdrawalProblem((string)input!),
+                "adjustProblem" => AdminActions.AdjustProblem((string)input!),
+                "topupNote" => AdminActions.TopupNote(input),
+                "memberEmail" => AdminActions.MemberEmail(input),
+                "likeExact" => AdminActions.LikeExact((string)input!),
+                "banNote" => AdminActions.BanNote(input),
+                "banNotice" => AdminActions.BanNotice((string)input!) is var (bt, bb) ? Canon(new JsonObject { ["title"] = bt, ["body"] = bb }) : null,
+                "memberChange" => AdminActions.MemberChange(input) is var (unban, suspend, role, idStatus)
+                    ? Canon(new JsonObject { ["unban"] = unban, ["suspend"] = suspend, ["role"] = role, ["idStatus"] = idStatus }) : null,
+                "creatorInput" => AdminActions.CreatorInput(input) is var (cv, ce) ? Canon(ce is not null ? new JsonObject { ["error"] = ce } : new JsonObject { ["value"] = cv }) : null,
+                "creatorMember" => AdminActions.CreatorMember(input) is var (mm, me, merr)
+                    ? Canon(mm is not null ? new JsonObject { ["member"] = mm } : me is not null ? new JsonObject { ["email"] = me } : new JsonObject { ["error"] = merr }) : null,
+                "creatorPaidNotice" => AdminActions.CreatorPaidNotice(input) is var (pt, pb, pd) ? Canon(new JsonObject { ["title"] = pt, ["body"] = pb, ["dedupe"] = pd }) : null,
+                "banner" => AdminActions.BannerInput(input) is var bi
+                    ? Canon(new JsonObject { ["input"] = bi.ToJson(), ["problem"] = AdminActions.BannerProblem(bi), ["save"] = AdminActions.BannerSave(input, bi) }) : null,
+                "adImageProblem" => AdminActions.AdImageProblem((string?)input!["size"], input["bytes"] is null ? null : (long)input["bytes"]!,
+                    input["info"] is JsonObject pic ? new Stores.Picture((string)pic["kind"]!, (long)pic["width"]!, (long)pic["height"]!) : null,
+                    read: input["info"] is not JsonValue unread || (string?)unread != "unread"),
+                "leadPatch" => AdminActions.LeadPatch(input) is var (lv, le) ? Canon(le is not null ? new JsonObject { ["error"] = le } : new JsonObject { ["value"] = lv }) : null,
+                "reportNotice" => AdminActions.ReportNotice(input!["lot"], (string)input["url"]!) is var (rt, rb) ? Canon(new JsonObject { ["title"] = rt, ["body"] = rb }) : null,
+                "stripGif" => AdminActions.StripGif(Convert.FromBase64String((string)input!)) is { } gif ? Convert.ToBase64String(gif) : null,
                 "cleanSetting" => Canon(AdminWords.CleanSetting(input!["key"], input["value"]) is var (value, error) && error is not null
                     ? new JsonObject { ["error"] = error } : new JsonObject { ["value"] = value?.DeepClone() }),
                 "runMessage" => AdminWords.RunMessage((double)input!["bad"]!, (double)input["watch"]!),

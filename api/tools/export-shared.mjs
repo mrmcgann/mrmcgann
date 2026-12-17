@@ -21,7 +21,8 @@ import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_STATES } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL } from '../../src/lib/ads.ts';
+import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
+import { ACTION_WORDS, ID_STATUSES, LEAD_STATUSES } from '../../src/lib/adminActions.ts';
 import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
 import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
@@ -86,7 +87,12 @@ const out = {
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
   },
   // the ad spots a banner view can be counted in (src/lib/ads.ts)
-  ads: { spots: AD_SPOT_KEYS, link: rx(AD_LINK), defaults: AD_DEFAULTS, contact: rx(AD_EMAIL) },
+  ads: {
+    spots: AD_SPOT_KEYS, link: rx(AD_LINK), defaults: AD_DEFAULTS, contact: rx(AD_EMAIL),
+    // a banner's checks before it's saved (bannerProblem()) and its images (/api/admin/ad-image)
+    sizes: Object.fromEntries(Object.entries(AD_SIZES).map(([k, v]) => [k, { w: v.w, h: v.h }])), spotSizes: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, AD_SPOTS[k].boxes.map(([size]) => size)])),
+    checks: AD_CHECK_KEYS, errors: Object.fromEntries(AD_ERRORS), imageNeeded: AD_IMAGE_NEEDED, imagePath: rx(AD_IMAGE_PATH), imageMax: AD_IMAGE_MAX,
+  },
   // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
   partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },
   // the alerts people can turn off: their messages carry the opt-out link (src/lib/outboxWords.ts; OutboxWords.cs)
@@ -143,6 +149,8 @@ const out = {
     },
     insights: { series: INSIGHT_SERIES, periods: INSIGHT_PERIODS },
     auditTargets: AUDIT_TARGETS,
+    // the staff's everyday actions (src/lib/adminActions.ts; AdminActions.cs)
+    actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES },
   },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {

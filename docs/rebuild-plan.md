@@ -222,6 +222,19 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   366 exported cases (every setting's checks, the admin log, Ask Claude's prompt on both hosts, the issue and its facts). The rest of the admin actions (balances, stores, feedback, members, ads, creators, sales that
   fell through) are part 2.
 
+- **The staff tools, part 2** (`/api/admin`; 18 December 2026): the staff's everyday work in the marketplace. Balances
+  (match a PayID or bank top-up by its reference, pay or cancel a withdrawal with the bank's reference, correct a
+  balance with a reason the member sees), sales that fell through (cancel with a free relist and a ban, or reject the
+  report), stores (a dealer licence checked on the state's register, suspend, reinstate), feedback reports, members
+  (ban, suspend, lift a ban, admin access, the ID check, search), ads (each banner image checked for its size, weight and
+  shape and cleaned of everything but the picture; banners saved only with every check made), creators (add and edit,
+  count a member for one or stop, adjust a statement, end, reinstate, mark paid), reports, contact messages, questions
+  hidden, and partner leads (their status, the fee, the inspection report, which the member hears about). Each runs as
+  the website runs it: as the admin where the website used the admin's own session (so the database checks them as an
+  admin too), and logged. The data for every one of these pages, and for the admin log, comes from the API. The words
+  and rules are the website's (`src/lib/adminActions.ts`, and the banner checks in `src/lib/ads.ts`), held to the API by
+  192 more exported cases (amounts as staff type them, every banner check, GIF cleaning byte for byte).
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -258,11 +271,19 @@ online vehicle auction that charges winners, and its explanation of an error cou
 it describes the marketplace, and nothing is cut through a character. Claude Code's review flagged only the old
 website's sensitive files: a change to the API's sign-in, payments or clock, to the infrastructure or to a Dockerfile
 wasn't marked for a closer look, and Ask Claude couldn't read the new code at all (the API, the Angular site, the apps,
-Terraform); both cover the new code now.
+Terraform); both cover the new code now. Correcting a member's balance found them with a
+loose match, so an underscore in the email typed could pick a different member (and two matches failed); it's an
+exact match now, as counting a member for a creator was. Changing a member with an ID check state that isn't one
+saved nothing at all, not even the suspension or admin access asked for, while saying it was done; only a real state
+is saved now, with the rest, and a member's id that isn't one is refused. The ad spots and the Advertise page still
+spoke of trucks ("where trucks are bought", "Truck pages", "between the trucks"); they speak of listings, cars, boats,
+caravans and more. The note to a member that their inspection report is ready named "lot 10432"; it says "listing
+#10432". A banner's name, a creator's details and a lead's note could be cut through an emoji; nothing is.
 
-Still to do in phase 1: the staff tools, part 2 (the rest of the admin actions: balances, stores, feedback, members,
-ads, creators and sales that fell through); and the website's SEO pages (the sitemap, robots.txt and the key file,
-which the Angular site serves at switch-over).
+Still to do in phase 1: the staff tools' last pieces (the partners editor and the staff's listing tools, which wrote
+straight to the database from the browser on the old site, as the new stack never does; the admin home's numbers;
+the CSV downloads); and the website's SEO pages (the sitemap, robots.txt and the key file, which the Angular site
+serves at switch-over).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

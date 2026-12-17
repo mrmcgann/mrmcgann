@@ -19,11 +19,11 @@ const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
  *  the biggest size that fits the space it's in (container queries, `.ad-*` in globals.css), so a phone gets the
  *  300x250 and a wide screen the billboard. The database's ad_spot_sizes() lists the same sizes. */
 export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][] }> = {
-  home: { label: "Home page billboard", where: "On the home page, under the search and the truck types: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
-  search: { label: "Between search results", where: "Between the trucks in search results and on auction and category pages: after the 6th truck (the 3rd on a phone), and again after the 18th.", boxes: [["300x250", 0], ["728x90", 728]] },
-  rail: { label: "Beside search results", where: "Beside the search results on wide screens, at the top of the column, while people compare trucks.", boxes: [["300x600", 0]] },
-  lot: { label: "Truck pages", where: "On every truck's page, under its questions and well away from the bid box.", boxes: [["300x250", 0], ["728x90", 728]] },
-  watch: { label: "Watchlist", where: "On members' watchlists, under the trucks they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
+  home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
+  search: { label: "Between search results", where: "Between the listings in search results and on category pages: after the 6th listing (the 3rd on a phone), and again after the 18th.", boxes: [["300x250", 0], ["728x90", 728]] },
+  rail: { label: "Beside search results", where: "Beside the search results on wide screens, at the top of the column, while people compare listings.", boxes: [["300x600", 0]] },
+  lot: { label: "Listing pages", where: "On every listing's page, under its questions and well away from the bid box.", boxes: [["300x250", 0], ["728x90", 728]] },
+  watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
 export const isSpot = (x: unknown): x is AdSpot => typeof x === "string" && Object.hasOwn(AD_SPOTS, x);
@@ -66,7 +66,7 @@ export const AD_CHECK_KEYS = AD_CHECKS.map(([k]) => k);
 export const NEVER_RUN: string[] = [
   "Tobacco, e-cigarettes and vapes",
   "Gambling and betting",
-  "Other auction houses and truck marketplaces",
+  "Other marketplaces, classifieds and auction sites",
   "Weapons",
   "Adult content and dating",
   "Get-rich-quick schemes, crypto and high-risk investments",
@@ -173,24 +173,30 @@ export type BannerInput = {
   kind: string; name: string; advertiser: string; link: string; alt: string; spots: string[];
   images: Record<string, string>; starts: string; ends: string; active: boolean; checks: string[];
 };
-const PATH = /^banners\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
+/** Where a banner's uploaded image is kept (/api/admin/ad-image names it). */
+export const AD_IMAGE_PATH = /^banners\/[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
 
 /** What's wrong with a banner before it's saved (the database checks the same in admin_ad_save). */
 export function bannerProblem(b: BannerInput): string | null {
-  if (b.kind !== "paid" && b.kind !== "ours") return "Choose whether it's a paid ad or one of ours.";
-  if (b.name.trim().length < 2) return "Give the banner a name (only staff see it).";
-  if (b.kind === "paid" && b.advertiser.trim().length < 2) return "Enter the advertiser's name.";
-  if (!adLinkOk(b.link.trim())) return "The link must be one of our pages (starting with /) or a secure page starting with https://";
-  if (b.alt.trim().length < 3 || b.alt.trim().length > 140) return "Write what the banner says, in up to 140 characters, for people using screen readers.";
+  const w = (code: string) => AD_ERRORS.find(([k]) => k === code)?.[1] || code;
+  if (b.kind !== "paid" && b.kind !== "ours") return w("ad_kind");
+  if (b.name.trim().length < 2) return w("ad_name");
+  if (b.kind === "paid" && b.advertiser.trim().length < 2) return w("ad_advertiser");
+  if (!adLinkOk(b.link.trim())) return w("ad_link");
+  if (b.alt.trim().length < 3 || b.alt.trim().length > 140) return w("ad_alt");
   const spots = b.spots.filter(isSpot);
-  if (!spots.length || spots.length !== b.spots.length) return "Choose at least one spot.";
-  for (const size of sizesFor(spots)) if (!PATH.test(b.images[size] || "")) return `Add the ${sizeText(size)} image.`;
-  if (b.ends && b.starts && b.ends < b.starts) return "The end date is before the start date.";
-  if (b.active && !AD_CHECK_KEYS.every((k) => b.checks.includes(k))) return "Make every check before it runs (or save it switched off).";
+  if (!spots.length || spots.length !== b.spots.length) return w("ad_spots");
+  for (const size of sizesFor(spots)) if (!AD_IMAGE_PATH.test(b.images[size] || "")) return AD_IMAGE_NEEDED.replace("{size}", sizeText(size));
+  if (b.ends && b.starts && b.ends < b.starts) return w("ad_dates");
+  if (b.active && !AD_CHECK_KEYS.every((k) => b.checks.includes(k))) return w("ad_checks");
   return null;
 }
 
-const ERRORS: [string, string][] = [
+/** A spot's size without its image yet. */
+export const AD_IMAGE_NEEDED = "Add the {size} image.";
+
+/** The database's refusals (admin_ad_save) in words; bannerProblem() says the same before it's sent. */
+export const AD_ERRORS: [string, string][] = [
   ["ad_kind", "Choose whether it's a paid ad or one of ours."],
   ["ad_name", "Give the banner a name (only staff see it)."],
   ["ad_advertiser", "Enter the advertiser's name."],
@@ -203,7 +209,7 @@ const ERRORS: [string, string][] = [
   ["ad_not_found", "We couldn't find that banner."],
 ];
 export function adError(m: string): string | null {
-  for (const [code, words] of ERRORS) if (m.includes(code)) return words;
+  for (const [code, words] of AD_ERRORS) if (m.includes(code)) return words;
   return null;
 }
 

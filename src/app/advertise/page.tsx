@@ -6,7 +6,7 @@ import { CarArt } from "@/components/CarArt";
 
 export const metadata: Metadata = {
   title: "Advertise with us",
-  description: "Banner spots on Tyrebiter, booked direct with us: the home page, between and beside search results, truck pages and watchlists.",
+  description: "Banner spots on Tyrebiter, booked direct with us: the home page, between and beside search results, listing pages and watchlists.",
   alternates: { canonical: "/advertise" },
 };
 export const revalidate = 300;
@@ -42,8 +42,8 @@ export default async function Advertise() {
     <div className="wrap adv">
       <div className="center hero" style={{ gap: 18 }}>
         <span className="eyebrow" style={{ color: "var(--urgent)" }}>Advertise with Tyrebiter</span>
-        <h1 className="d2" style={{ maxWidth: 900 }}>Your brand, <span className="serif" style={{ color: "var(--blue)" }}>where trucks are bought.</span></h1>
-        <p className="lede">Banner spots on our truck auctions, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on trucks.</p>
+        <h1 className="d2" style={{ maxWidth: 900 }}>Your brand, <span className="serif" style={{ color: "var(--blue)" }}>where people buy and sell.</span></h1>
+        <p className="lede">Banner spots on Tyrebiter, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.</p>
       </div>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 28 }}>
@@ -99,7 +99,7 @@ export default async function Advertise() {
               <span>or call {env.phone}</span>
             </span>
           </div>
-          <span className="adv-book-art" aria-hidden="true"><CarArt type="truck" /></span>
+          <span className="adv-book-art" aria-hidden="true"><CarArt type="ute" /></span>
         </div>
       </section>
     </div>

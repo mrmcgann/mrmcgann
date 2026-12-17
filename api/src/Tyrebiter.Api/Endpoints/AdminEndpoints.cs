@@ -15,7 +15,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// and every refused one is written to the append-only admin log, as the website does. The words are the website's
 /// (src/lib/adminWords.ts, askWords.ts and claudeBrief.ts); the pages' numbers are the database's own.
 /// </summary>
-public static class AdminEndpoints
+public static partial class AdminEndpoints
 {
     private static readonly string[] ErrorTabs = ["open", "fixed", "ignored"];
 
@@ -28,6 +28,7 @@ public static class AdminEndpoints
         app.MapGet("/api/admin/insights", InsightsPage);
         app.MapGet("/api/admin/seo", SeoPage);
         app.MapPost("/api/admin/{action}", Act).RequireRateLimiting("member");
+        MapEveryday(app);
     }
 
     /// <summary>adminApi(): the database decides (admin_access()): 'ok' goes ahead, 'mfa' is sent to two-step sign-in, anyone else is refused.</summary>
@@ -379,7 +380,7 @@ public static class AdminEndpoints
     /// route until they move.
     /// </summary>
     internal static async Task<IResult> Act(HttpContext ctx, Db db, string action, Insights insights, SeoEngine seo, ISearchConsole console, Newsletter newsletter,
-        Settings settings, Outbox outbox)
+        Settings settings, Outbox outbox, Notices notices, ILoggerFactory loggers)
     {
         var (who, refused) = await GateAsync(ctx, db);
         if (refused is not null)
@@ -389,7 +390,9 @@ public static class AdminEndpoints
         }
         var b = await Body.ReadAsync(ctx);
         var body = (JsonObject)b.Root.DeepClone();
-        var (status, answer) = await RunAsync(ctx, db, action, b, insights, seo, console, newsletter, settings);
+        var (status, answer) = await RunAsync(ctx, db, action, b, insights, seo, console, newsletter, settings)
+            is var run && run.Status == 404 && Js.String(run.Answer["error"]) == AdminWords.Word("unknownAction")
+            ? await EverydayAsync(ctx, db, who!.Value, action, b, notices, loggers.CreateLogger("Tyrebiter.Api.Endpoints.AdminEndpoints")) : run;
         await AuditAsync(ctx, db, who!.Value.UserId, action, AdminWords.AuditTarget(body), body, status == 200 ? "ok" : status.ToString(CultureInfo.InvariantCulture));
         if (status == 200)
         {

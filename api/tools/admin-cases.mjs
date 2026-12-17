@@ -5,6 +5,9 @@ import { auditDetail } from '../../src/lib/redact.ts';
 import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
+import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, creatorInput, creatorMember, creatorPaidNotice, leadPatch, likeExact,
+  memberChange, memberEmail, reportNotice, topupNote, topupProblem, topupReceived, withdrawalProblem } from '../../src/lib/adminActions.ts';
+import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
 
 const ch = (...codes) => String.fromCharCode(...codes);
 const car = ch(0xd83d, 0xde97);
@@ -73,6 +76,51 @@ const paths = ['src/lib/fees.ts', 'src/lib/format.ts', '.github/workflows/ci.yml
   'src/lib/../../etc/passwd', 'src/lib/x.pem', 'ios/TyrebiterKit/Sources/Api.swift', 'android/app/src/main/java/A.kt', 'web/src/app/app.ts', 'scripts/a b.mjs', 'src/app/[id]/page.tsx',
   'api/tools/export-words.mjs', 'mobile/src/app/index.tsx', 'tests/unit/admin.test.mjs', 'supabase/seed.sql'];
 
+// GIFs to clean (stripGif): built from their parts, so every kind of block is covered
+const bytes = (...xs) => xs.flatMap((x) => (typeof x === 'string' ? [...x].map((c) => c.charCodeAt(0)) : Array.isArray(x) ? x : [x]));
+const screen = (packed = 0x80) => bytes(6, 0, 4, 0, packed, 0, 0); // 6 × 4, and its global colours (2 when packed is 0x80)
+const colours = (n) => Array.from({ length: 3 * n }, (_, i) => i % 256);
+const frame = (local = false) => bytes(0x2c, 0, 0, 0, 0, 6, 0, 4, 0, local ? 0x80 : 0, ...(local ? colours(2) : []), 2, 3, 0x84, 0x51, 0x00, 0); // descriptor, LZW size, one data block, end
+const control = bytes(0x21, 0xf9, 4, 0, 10, 0, 0, 0);
+const loop = (name = 'NETSCAPE2.0') => bytes(0x21, 0xff, 11, name, 3, 1, 0, 0, 0);
+const comment = bytes(0x21, 0xfe, 5, 'hello', 0);
+const xmp = bytes(0x21, 0xff, 11, 'XMP DataXMP', 4, '<x/>', 0);
+const text = bytes(0x21, 0x01, 12, ...Array(12).fill(0), 3, 'abc', 0);
+const gifs = [
+  bytes('GIF89a', screen(), colours(2), control, frame(), 0x3b),
+  bytes('GIF89a', screen(), colours(2), comment, loop(), control, frame(), xmp, control, frame(true), 0x3b),
+  bytes('GIF87a', screen(0), frame(), 0x3b),
+  bytes('GIF89a', screen(), colours(2), loop('ANIMEXTS1.0'), text, frame(), 0x3b),
+  bytes('GIF89a', screen(), colours(2), loop('NETSCAPE2.1'), frame(), 0x3b),
+  bytes('GIF89a', screen(), colours(2), frame()),
+  bytes('GIF89a', screen(), colours(2), 0x21),
+  bytes('GIF89a', screen(), colours(2), 0x2c, 0, 0),
+  bytes('GIF89a', screen(), colours(2), 0x99, 0x3b),
+  bytes('GIF89a', screen(0x87)),
+  bytes('GIF89a', 1, 0),
+  bytes('PNG...'),
+  bytes('GIF89a', screen(), colours(2), comment.slice(0, 4)),
+];
+const b64 = (u) => Buffer.from(u).toString('base64');
+
+const banners = [
+  {}, { kind: 'paid' }, { kind: 'ours', name: 'x' }, { kind: 'paid', name: 'Sale', advertiser: ' ' },
+  { kind: 'ours', name: 'Sell with us', link: 'http://example.com', alt: 'Sell with us' },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'no' },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'x'.repeat(141) },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: [] },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: ['home', 'moon'] },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: ['home'], images: { '300x250': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png' } },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: ['rail'], images: { '300x600': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif' }, starts: '2026-12-20', ends: '2026-12-19' },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: ['rail'], images: { '300x600': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif' }, checks: ['plain'] },
+  { kind: 'ours', name: 'Sell with us', link: '/sell', alt: 'List your boat with us', spots: ['rail'], images: { '300x600': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif' }, active: false, bannerId: '12', deal: '$400 a week', note: ' ' },
+  { kind: 'paid', name: ' Boat loans ', advertiser: 'Acme Finance', link: ' https://acme.example/boats?x=1 ', alt: ' Boat loans from 7.99% p.a. (comparison 8.4% p.a.) ', spots: ['lot', 'watch'],
+    images: { '300x250': 'banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.webp', '728x90': 'banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg', extra: 7 }, starts: '2026-12-20', ends: '2027-01-31',
+    checks: ['plain', 'true', 'allowed', 'rights', 'link', 'licensed'], bannerId: 7.5, deal: 'x'.repeat(600), note: car.repeat(600) },
+  { kind: 'ours', name: car.repeat(70), link: '/', alt: 'abc', spots: 'home', images: [1], starts: 20261220, checks: 'plain', active: 0, bannerId: 9007199254740993 },
+  { kind: 'ours', name: 'Promo', link: '/stores', alt: 'Stores', spots: [null, 7], images: null, bannerId: -3 },
+];
+
 export function adminCases() {
   return [
     ...audits.map((input) => ({ fn: 'auditDetail', input, expect: auditDetail(input) })),
@@ -103,6 +151,38 @@ export function adminCases() {
     ...[['The tests failed ({names}).', { names: 'test, {names}' }], ['{a}{b}{a}', { a: '$&', b: '1' }], ['{constructor} {toString}', {}], ['{ x } {x-y} {x}', { x: 'y' }]]
       .map(([text, values]) => ({ fn: 'fillWords', input: { text, values }, expect: fillWords(text, values) })),
     { fn: 'sensitiveFiles', input: paths, expect: sensitiveFiles(paths) },
+    // the staff's everyday actions (src/lib/adminActions.ts)
+    ...['51.25', '$51.25', ' 1,000.5 ', 51.256, 51.255, '0', '', null, '.', '1.2.3', 'abc', true, [1, 2], { a: 1 }, '-5', '1e3', 1e21, '0.005', '0.015'].map((raw) =>
+      ({ fn: 'topupReceived', input: raw, expect: String(topupReceived(raw)) })),
+    ...['-10', '25', '$-10.50', '--10', '10-', '', null, 'abc', -0.005, ' - 7 ', [-3], '2.675', '-2.675'].map((raw) => ({ fn: 'adjustAmount', input: raw, expect: String(adjustAmount(raw)) })),
+    ...['topup_not_found', 'P0001: topup_closed', 'bank_ref_needed', 'reason_needed', 'other', ''].flatMap((m) => [
+      { fn: 'topupProblem', input: m, expect: topupProblem(m) }, { fn: 'withdrawalProblem', input: m, expect: withdrawalProblem(m) }, { fn: 'adjustProblem', input: m, expect: adjustProblem(m) }]),
+    ...[{ credited: 51.25 }, { credited: 1000, authenticated: true }, { already: true, credited: 5 }, {}, null, 'x', { credited: '10.5' }, { credited: 'x', authenticated: 1 }, { credited: -4.1 }, { credited: 1234567.891 }]
+      .map((r) => ({ fn: 'topupNote', input: r, expect: topupNote(r) })),
+    ...['Ida@Example.com', ' ida@example.com ', 'ida@example', 'a b@c.d', '', null, 7, 'x_y%z\\@a.co'].map((raw) => ({ fn: 'memberEmail', input: raw, expect: memberEmail(raw) })),
+    ...['plain@x.co', 'a_b@x.co', '100%@x.co', 'back\\slash@x.co', '%_\\'].map((t) => ({ fn: 'likeExact', input: t, expect: likeExact(t) })),
+    ...[0, 1, 2, null, '3', 'x', 1.5, -1].map((n) => ({ fn: 'banNote', input: n, expect: banNote(n) })),
+    ...['Didn\'t pay for three wins', car, '{reason}'].map((r) => ({ fn: 'banNotice', input: r, expect: banNotice(r) })),
+    ...[{}, null, { suspended: false }, { suspended: true }, { suspended: 'true' }, { suspended: 0 }, { role: 'admin' }, { role: 'buyer' }, { role: 'owner' }, { idStatus: 'verified' }, { idStatus: 'yes' },
+      { idStatus: true }, { suspended: false, role: 'admin', idStatus: 'failed' }].map((b) => ({ fn: 'memberChange', input: b, expect: memberChange(b) })),
+    ...[{}, null, { abn: '51 824 753 556' }, { abn: '51-824-753-557' }, { abn: 51824753556 }, { abn: { a: 1 } }, { rate: '0.5' }, { rate: 0 }, { rate: 1.01 }, { rate: true }, { rate: [] }, { rate: '' }, { rate: null },
+      { rate: 'abc' }, { creatorId: '' }, { creatorId: 'not-a-uuid' }, { creatorId: 7 }, { creatorId: '0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11', code: 'bigrigdave', name: ' Dave ', handle: ' @bigrigdave ',
+        email: ' Dave@Example.com ', business: '', gst: true, noAbnStatement: 'true', signedOn: '2026-12-02', version: '2 December 2026', note: car.repeat(600) },
+      { name: car.repeat(70), handle: 'x'.repeat(200), signedOn: '2026-12-2', version: ' ', note: null, code: 0, gst: 1 }].map((b) => ({ fn: 'creatorInput', input: b, expect: creatorInput(b) })),
+    ...[{ member: '0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11' }, { member: '-'.repeat(36) }, { member: 'x', email: 'Ida@Example.com' }, { email: 'nope' }, {}, null, { member: 7, email: ' a@b.co ' }]
+      .map((b) => ({ fn: 'creatorMember', input: b, expect: creatorMember(b) })),
+    ...[{ number: 'CP-00012', paid: 1234.5, withheld: 0 }, { number: 'CP-00013', paid: 100, withheld: 47.01 }, {}, null, { number: 7, paid: '12.3', withheld: '-1' }]
+      .map((p) => ({ fn: 'creatorPaidNotice', input: p, expect: creatorPaidNotice(p) })),
+    ...banners.map((b) => { const input = bannerInput(b); return { fn: 'banner', input: b, expect: { input, problem: bannerProblem(input), save: bannerSave(b, input) } }; }),
+    ...[['300x250', 1000, { kind: 'png', width: 300, height: 250 }], ['300x250', 1000, { kind: 'png', width: 600, height: 500 }], ['300x250', 1000, { kind: 'png', width: 601, height: 500 }],
+      ['970x250', 307200, { kind: 'jpeg', width: 970, height: 250 }], ['970x250', 307201, { kind: 'jpeg', width: 970, height: 250 }], ['728x90', 5000, null], ['moon', 5, null], ['300x600', null, null],
+      ['300x600', 2048, undefined], ['728x90', 999999, undefined], ['constructor', 10, undefined], ['728x90', 0, { kind: 'gif', width: 0, height: 0 }]]
+      .map(([size, n, info]) => ({ fn: 'adImageProblem', input: { size, bytes: n, info: info === undefined ? 'unread' : info }, expect: adImageProblem(size, n, info) })),
+    ...[{}, null, { status: 'converted' }, { status: 'gone' }, { status: 7 }, { revenue: '$1,250.50' }, { revenue: '' }, { revenue: null }, { revenue: -1 }, { revenue: 'abc' }, { revenue: true },
+      { revenue: ' 12 ' }, { revenue: 0 }, { note: 'Called them', report: 'https://x.example/r.pdf' }, { note: 7 }, { note: car.repeat(300) }, { report: 'http://x.example' }, { report: '' }, { report: 9 },
+      { status: 'lost', revenue: '1e3', note: '', report: 'https://' }].map((b) => ({ fn: 'leadPatch', input: b, expect: leadPatch(b) })),
+    ...[[10432, 'https://x.example/r.pdf'], [null, 'u'], ['7', '{lot}']].map(([lot, url]) => ({ fn: 'reportNotice', input: { lot, url }, expect: reportNotice(lot, url) })),
+    ...gifs.map((g) => ({ fn: 'stripGif', input: b64(g), expect: (() => { const r = stripGif(new Uint8Array(g)); return r ? b64(r) : null; })() })),
     ...paths.map((input) => ({ fn: 'readablePath', input, expect: readablePath(input) ? 'true' : 'false' })),
   ];
 }

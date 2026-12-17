@@ -185143,6 +185143,2322 @@
    ]
   },
   {
+   "fn": "topupReceived",
+   "input": "51.25",
+   "expect": "51.25"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "$51.25",
+   "expect": "51.25"
+  },
+  {
+   "fn": "topupReceived",
+   "input": " 1,000.5 ",
+   "expect": "1000.5"
+  },
+  {
+   "fn": "topupReceived",
+   "input": 51.256,
+   "expect": "51.26"
+  },
+  {
+   "fn": "topupReceived",
+   "input": 51.255,
+   "expect": "51.26"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "0",
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "",
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": null,
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": ".",
+   "expect": "NaN"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "1.2.3",
+   "expect": "NaN"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "abc",
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": true,
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": [
+    1,
+    2
+   ],
+   "expect": "12"
+  },
+  {
+   "fn": "topupReceived",
+   "input": {
+    "a": 1
+   },
+   "expect": "0"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "-5",
+   "expect": "5"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "1e3",
+   "expect": "13"
+  },
+  {
+   "fn": "topupReceived",
+   "input": 1e+21,
+   "expect": "121"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "0.005",
+   "expect": "0.01"
+  },
+  {
+   "fn": "topupReceived",
+   "input": "0.015",
+   "expect": "0.02"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "-10",
+   "expect": "-10"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "25",
+   "expect": "25"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "$-10.50",
+   "expect": "-10.5"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "--10",
+   "expect": "NaN"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "10-",
+   "expect": "NaN"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "",
+   "expect": "0"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": null,
+   "expect": "0"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "abc",
+   "expect": "0"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": -0.005,
+   "expect": "0"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": " - 7 ",
+   "expect": "-7"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": [
+    -3
+   ],
+   "expect": "-3"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "2.675",
+   "expect": "2.68"
+  },
+  {
+   "fn": "adjustAmount",
+   "input": "-2.675",
+   "expect": "-2.67"
+  },
+  {
+   "fn": "topupProblem",
+   "input": "topup_not_found",
+   "expect": "No PayID or bank top-up has that reference."
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "topup_not_found",
+   "expect": null
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "topup_not_found",
+   "expect": null
+  },
+  {
+   "fn": "topupProblem",
+   "input": "P0001: topup_closed",
+   "expect": "That top-up was cancelled. Ask the member to start a new one, or correct their balance."
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "P0001: topup_closed",
+   "expect": null
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "P0001: topup_closed",
+   "expect": null
+  },
+  {
+   "fn": "topupProblem",
+   "input": "bank_ref_needed",
+   "expect": "Add the bank's reference from the statement."
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "bank_ref_needed",
+   "expect": "Add the bank's reference for the payment."
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "bank_ref_needed",
+   "expect": null
+  },
+  {
+   "fn": "topupProblem",
+   "input": "reason_needed",
+   "expect": null
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "reason_needed",
+   "expect": "Say why, in a few words: the member is told."
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "reason_needed",
+   "expect": "Give a reason (the member sees it)."
+  },
+  {
+   "fn": "topupProblem",
+   "input": "other",
+   "expect": null
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "other",
+   "expect": null
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "other",
+   "expect": null
+  },
+  {
+   "fn": "topupProblem",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "withdrawalProblem",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "adjustProblem",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": 51.25
+   },
+   "expect": "Recorded $51.25 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": 1000,
+    "authenticated": true
+   },
+   "expect": "Recorded $1,000.00 on their balance, and they're now authenticated. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "already": true,
+    "credited": 5
+   },
+   "expect": "That one was already recorded."
+  },
+  {
+   "fn": "topupNote",
+   "input": {},
+   "expect": "Recorded $0.00 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": null,
+   "expect": "Recorded $0.00 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": "x",
+   "expect": "Recorded $0.00 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": "10.5"
+   },
+   "expect": "Recorded $10.50 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": "x",
+    "authenticated": 1
+   },
+   "expect": "Recorded $0.00 on their balance, and they're now authenticated. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": -4.1
+   },
+   "expect": "Recorded $-4.10 on their balance. They've been told."
+  },
+  {
+   "fn": "topupNote",
+   "input": {
+    "credited": 1234567.891
+   },
+   "expect": "Recorded $1,234,567.89 on their balance. They've been told."
+  },
+  {
+   "fn": "memberEmail",
+   "input": "Ida@Example.com",
+   "expect": "ida@example.com"
+  },
+  {
+   "fn": "memberEmail",
+   "input": " ida@example.com ",
+   "expect": "ida@example.com"
+  },
+  {
+   "fn": "memberEmail",
+   "input": "ida@example",
+   "expect": null
+  },
+  {
+   "fn": "memberEmail",
+   "input": "a b@c.d",
+   "expect": null
+  },
+  {
+   "fn": "memberEmail",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "memberEmail",
+   "input": null,
+   "expect": null
+  },
+  {
+   "fn": "memberEmail",
+   "input": 7,
+   "expect": null
+  },
+  {
+   "fn": "memberEmail",
+   "input": "x_y%z\\@a.co",
+   "expect": "x_y%z\\@a.co"
+  },
+  {
+   "fn": "likeExact",
+   "input": "plain@x.co",
+   "expect": "plain@x.co"
+  },
+  {
+   "fn": "likeExact",
+   "input": "a_b@x.co",
+   "expect": "a\\_b@x.co"
+  },
+  {
+   "fn": "likeExact",
+   "input": "100%@x.co",
+   "expect": "100\\%@x.co"
+  },
+  {
+   "fn": "likeExact",
+   "input": "back\\slash@x.co",
+   "expect": "back\\\\slash@x.co"
+  },
+  {
+   "fn": "likeExact",
+   "input": "%_\\",
+   "expect": "\\%\\_\\\\"
+  },
+  {
+   "fn": "banNote",
+   "input": 0,
+   "expect": "Banned."
+  },
+  {
+   "fn": "banNote",
+   "input": 1,
+   "expect": "Banned. Their bids came off 1 live auction."
+  },
+  {
+   "fn": "banNote",
+   "input": 2,
+   "expect": "Banned. Their bids came off 2 live auctions."
+  },
+  {
+   "fn": "banNote",
+   "input": null,
+   "expect": "Banned."
+  },
+  {
+   "fn": "banNote",
+   "input": "3",
+   "expect": "Banned. Their bids came off 3 live auctions."
+  },
+  {
+   "fn": "banNote",
+   "input": "x",
+   "expect": "Banned."
+  },
+  {
+   "fn": "banNote",
+   "input": 1.5,
+   "expect": "Banned. Their bids came off 1.5 live auctions."
+  },
+  {
+   "fn": "banNote",
+   "input": -1,
+   "expect": "Banned. Their bids came off -1 live auctions."
+  },
+  {
+   "fn": "banNotice",
+   "input": "Didn't pay for three wins",
+   "expect": {
+    "title": "Your account has been closed for bidding",
+    "body": "Reason: Didn't pay for three wins. Call us if you think this is a mistake."
+   }
+  },
+  {
+   "fn": "banNotice",
+   "input": "🚗",
+   "expect": {
+    "title": "Your account has been closed for bidding",
+    "body": "Reason: 🚗. Call us if you think this is a mistake."
+   }
+  },
+  {
+   "fn": "banNotice",
+   "input": "{reason}",
+   "expect": {
+    "title": "Your account has been closed for bidding",
+    "body": "Reason: {reason}. Call us if you think this is a mistake."
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {},
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": null,
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "suspended": false
+   },
+   "expect": {
+    "unban": true,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "suspended": true
+   },
+   "expect": {
+    "unban": false,
+    "suspend": true,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "suspended": "true"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "suspended": 0
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "role": "admin"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": "admin",
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "role": "buyer"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": "buyer",
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "role": "owner"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "idStatus": "verified"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": "verified"
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "idStatus": "yes"
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "idStatus": true
+   },
+   "expect": {
+    "unban": false,
+    "suspend": false,
+    "role": null,
+    "idStatus": null
+   }
+  },
+  {
+   "fn": "memberChange",
+   "input": {
+    "suspended": false,
+    "role": "admin",
+    "idStatus": "failed"
+   },
+   "expect": {
+    "unban": true,
+    "suspend": false,
+    "role": "admin",
+    "idStatus": "failed"
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {},
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": null,
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "abn": "51 824 753 556"
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": "51824753556",
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "abn": "51-824-753-557"
+   },
+   "expect": {
+    "error": "That ABN doesn't check out. Look it up on ABN Lookup."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "abn": 51824753556
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": "51824753556",
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "abn": {
+     "a": 1
+    }
+   },
+   "expect": {
+    "error": "That ABN doesn't check out. Look it up on ABN Lookup."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": "0.5"
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": 0.5,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": 0
+   },
+   "expect": {
+    "error": "The commission rate is a share between 0 and 1 (0.5 is 50%)."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": 1.01
+   },
+   "expect": {
+    "error": "The commission rate is a share between 0 and 1 (0.5 is 50%)."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": true
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": 1,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": []
+   },
+   "expect": {
+    "error": "The commission rate is a share between 0 and 1 (0.5 is 50%)."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": ""
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": null
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "rate": "abc"
+   },
+   "expect": {
+    "error": "The commission rate is a share between 0 and 1 (0.5 is 50%)."
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "creatorId": ""
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "creatorId": "not-a-uuid"
+   },
+   "expect": {
+    "value": {
+     "id": "not-a-uuid",
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "creatorId": 7
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "",
+     "handle": null,
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "creatorId": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11",
+    "code": "bigrigdave",
+    "name": " Dave ",
+    "handle": " @bigrigdave ",
+    "email": " Dave@Example.com ",
+    "business": "",
+    "gst": true,
+    "noAbnStatement": "true",
+    "signedOn": "2026-12-02",
+    "version": "2 December 2026",
+    "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+   },
+   "expect": {
+    "value": {
+     "id": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11",
+     "code": "bigrigdave",
+     "name": " Dave ",
+     "handle": "@bigrigdave",
+     "email": "Dave@Example.com",
+     "abn": null,
+     "business": null,
+     "gst": true,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": "2026-12-02",
+     "version": "2 December 2026",
+     "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+    }
+   }
+  },
+  {
+   "fn": "creatorInput",
+   "input": {
+    "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+    "handle": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "signedOn": "2026-12-2",
+    "version": " ",
+    "note": null,
+    "code": 0,
+    "gst": 1
+   },
+   "expect": {
+    "value": {
+     "id": null,
+     "code": "",
+     "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "handle": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "email": null,
+     "abn": null,
+     "business": null,
+     "gst": false,
+     "noAbnStatement": false,
+     "rate": null,
+     "signedOn": null,
+     "version": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {
+    "member": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11"
+   },
+   "expect": {
+    "member": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11"
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {
+    "member": "------------------------------------"
+   },
+   "expect": {
+    "member": "------------------------------------"
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {
+    "member": "x",
+    "email": "Ida@Example.com"
+   },
+   "expect": {
+    "email": "ida@example.com"
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {
+    "email": "nope"
+   },
+   "expect": {
+    "error": "Enter the member's email address."
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {},
+   "expect": {
+    "error": "Enter the member's email address."
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": null,
+   "expect": {
+    "error": "Enter the member's email address."
+   }
+  },
+  {
+   "fn": "creatorMember",
+   "input": {
+    "member": 7,
+    "email": " a@b.co "
+   },
+   "expect": {
+    "email": "a@b.co"
+   }
+  },
+  {
+   "fn": "creatorPaidNotice",
+   "input": {
+    "number": "CP-00012",
+    "paid": 1234.5,
+    "withheld": 0
+   },
+   "expect": {
+    "title": "We've paid you $1,234.50",
+    "body": "Your creator commission (CP-00012) is on its way to your account. Your statements are on your creator page.",
+    "dedupe": "creator-paid:CP-00012"
+   }
+  },
+  {
+   "fn": "creatorPaidNotice",
+   "input": {
+    "number": "CP-00013",
+    "paid": 100,
+    "withheld": 47.01
+   },
+   "expect": {
+    "title": "We've paid you $100.00",
+    "body": "Your creator commission (CP-00013) is on its way to your account. We withheld $47.01 for the ATO because we don't have your ABN. Your statements are on your creator page.",
+    "dedupe": "creator-paid:CP-00013"
+   }
+  },
+  {
+   "fn": "creatorPaidNotice",
+   "input": {},
+   "expect": {
+    "title": "We've paid you $0.00",
+    "body": "Your creator commission () is on its way to your account. Your statements are on your creator page.",
+    "dedupe": "creator-paid:"
+   }
+  },
+  {
+   "fn": "creatorPaidNotice",
+   "input": null,
+   "expect": {
+    "title": "We've paid you $0.00",
+    "body": "Your creator commission () is on its way to your account. Your statements are on your creator page.",
+    "dedupe": "creator-paid:"
+   }
+  },
+  {
+   "fn": "creatorPaidNotice",
+   "input": {
+    "number": 7,
+    "paid": "12.3",
+    "withheld": "-1"
+   },
+   "expect": {
+    "title": "We've paid you $12.30",
+    "body": "Your creator commission (7) is on its way to your account. Your statements are on your creator page.",
+    "dedupe": "creator-paid:7"
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {},
+   "expect": {
+    "input": {
+     "kind": "",
+     "name": "",
+     "advertiser": "",
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Choose whether it's a paid ad or one of ours.",
+    "save": {
+     "id": null,
+     "kind": "",
+     "name": "",
+     "advertiser": null,
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid"
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "",
+     "advertiser": "",
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Give the banner a name (only staff see it).",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "",
+     "advertiser": null,
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "x"
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "x",
+     "advertiser": "",
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Give the banner a name (only staff see it).",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "x",
+     "advertiser": null,
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": "Sale",
+    "advertiser": " "
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": "Sale",
+     "advertiser": " ",
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Enter the advertiser's name.",
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": "Sale",
+     "advertiser": " ",
+     "link": "",
+     "alt": "",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "http://example.com",
+    "alt": "Sell with us"
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "http://example.com",
+     "alt": "Sell with us",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "The link must be one of our pages (starting with /) or a secure page starting with https://",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "http://example.com",
+     "alt": "Sell with us",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "no"
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "no",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Write what the banner says, in up to 140 characters, for people using screen readers.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "no",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Write what the banner says, in up to 140 characters, for people using screen readers.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": []
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Choose at least one spot.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "home",
+     "moon"
+    ]
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "home",
+      "moon"
+     ],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Choose at least one spot.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "home",
+      "moon"
+     ],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "home"
+    ],
+    "images": {
+     "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+    }
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "home"
+     ],
+     "images": {
+      "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Add the 970 × 250 image.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "home"
+     ],
+     "images": {
+      "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.png"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "rail"
+    ],
+    "images": {
+     "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+    },
+    "starts": "2026-12-20",
+    "ends": "2026-12-19"
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": "2026-12-20",
+     "ends": "2026-12-19",
+     "active": true,
+     "checks": []
+    },
+    "problem": "The end date is before the start date.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": "2026-12-20T00:00:00+10:00",
+     "ends": "2026-12-19T23:59:59+10:00",
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "rail"
+    ],
+    "images": {
+     "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+    },
+    "checks": [
+     "plain"
+    ]
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": [
+      "plain"
+     ]
+    },
+    "problem": "Make every check before it runs (or save it switched off).",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [
+      "plain"
+     ],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Sell with us",
+    "link": "/sell",
+    "alt": "List your boat with us",
+    "spots": [
+     "rail"
+    ],
+    "images": {
+     "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+    },
+    "active": false,
+    "bannerId": "12",
+    "deal": "$400 a week",
+    "note": " "
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": "",
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": "",
+     "ends": "",
+     "active": false,
+     "checks": []
+    },
+    "problem": null,
+    "save": {
+     "id": 12,
+     "kind": "ours",
+     "name": "Sell with us",
+     "advertiser": null,
+     "link": "/sell",
+     "alt": "List your boat with us",
+     "spots": [
+      "rail"
+     ],
+     "images": {
+      "300x600": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.gif"
+     },
+     "starts": null,
+     "ends": null,
+     "active": false,
+     "checks": [],
+     "deal": "$400 a week",
+     "note": " "
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "paid",
+    "name": " Boat loans ",
+    "advertiser": "Acme Finance",
+    "link": " https://acme.example/boats?x=1 ",
+    "alt": " Boat loans from 7.99% p.a. (comparison 8.4% p.a.) ",
+    "spots": [
+     "lot",
+     "watch"
+    ],
+    "images": {
+     "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.webp",
+     "728x90": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+     "extra": 7
+    },
+    "starts": "2026-12-20",
+    "ends": "2027-01-31",
+    "checks": [
+     "plain",
+     "true",
+     "allowed",
+     "rights",
+     "link",
+     "licensed"
+    ],
+    "bannerId": 7.5,
+    "deal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+   },
+   "expect": {
+    "input": {
+     "kind": "paid",
+     "name": " Boat loans ",
+     "advertiser": "Acme Finance",
+     "link": "https://acme.example/boats?x=1",
+     "alt": " Boat loans from 7.99% p.a. (comparison 8.4% p.a.) ",
+     "spots": [
+      "lot",
+      "watch"
+     ],
+     "images": {
+      "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.webp",
+      "728x90": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "extra": "7"
+     },
+     "starts": "2026-12-20",
+     "ends": "2027-01-31",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed"
+     ]
+    },
+    "problem": null,
+    "save": {
+     "id": null,
+     "kind": "paid",
+     "name": " Boat loans ",
+     "advertiser": "Acme Finance",
+     "link": "https://acme.example/boats?x=1",
+     "alt": "Boat loans from 7.99% p.a. (comparison 8.4% p.a.)",
+     "spots": [
+      "lot",
+      "watch"
+     ],
+     "images": {
+      "300x250": "banners/0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.webp",
+      "728x90": "banners/1b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11.jpg",
+      "extra": "7"
+     },
+     "starts": "2026-12-20T00:00:00+10:00",
+     "ends": "2027-01-31T23:59:59+10:00",
+     "active": true,
+     "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed"
+     ],
+     "deal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+    "link": "/",
+    "alt": "abc",
+    "spots": "home",
+    "images": [
+     1
+    ],
+    "starts": 20261220,
+    "checks": "plain",
+    "active": 0,
+    "bannerId": 9007199254740992
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "advertiser": "",
+     "link": "/",
+     "alt": "abc",
+     "spots": [],
+     "images": {},
+     "starts": "20261220",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Choose at least one spot.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "advertiser": null,
+     "link": "/",
+     "alt": "abc",
+     "spots": [],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "banner",
+   "input": {
+    "kind": "ours",
+    "name": "Promo",
+    "link": "/stores",
+    "alt": "Stores",
+    "spots": [
+     null,
+     7
+    ],
+    "images": null,
+    "bannerId": -3
+   },
+   "expect": {
+    "input": {
+     "kind": "ours",
+     "name": "Promo",
+     "advertiser": "",
+     "link": "/stores",
+     "alt": "Stores",
+     "spots": [
+      "null",
+      "7"
+     ],
+     "images": {},
+     "starts": "",
+     "ends": "",
+     "active": true,
+     "checks": []
+    },
+    "problem": "Choose at least one spot.",
+    "save": {
+     "id": null,
+     "kind": "ours",
+     "name": "Promo",
+     "advertiser": null,
+     "link": "/stores",
+     "alt": "Stores",
+     "spots": [
+      "null",
+      "7"
+     ],
+     "images": {},
+     "starts": null,
+     "ends": null,
+     "active": true,
+     "checks": [],
+     "deal": null,
+     "note": null
+    }
+   }
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "300x250",
+    "bytes": 1000,
+    "info": {
+     "kind": "png",
+     "width": 300,
+     "height": 250
+    }
+   },
+   "expect": null
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "300x250",
+    "bytes": 1000,
+    "info": {
+     "kind": "png",
+     "width": 600,
+     "height": 500
+    }
+   },
+   "expect": null
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "300x250",
+    "bytes": 1000,
+    "info": {
+     "kind": "png",
+     "width": 601,
+     "height": 500
+    }
+   },
+   "expect": "That image is 601 × 500. This one needs exactly 300 × 250 (or 600 × 500 for sharper screens)."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "970x250",
+    "bytes": 307200,
+    "info": {
+     "kind": "jpeg",
+     "width": 970,
+     "height": 250
+    }
+   },
+   "expect": null
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "970x250",
+    "bytes": 307201,
+    "info": {
+     "kind": "jpeg",
+     "width": 970,
+     "height": 250
+    }
+   },
+   "expect": "The image must be 300 KB or less (this one is 301 KB). Save it smaller, or as a JPEG or WebP."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "728x90",
+    "bytes": 5000,
+    "info": null
+   },
+   "expect": "Use a JPEG, PNG, WebP or GIF image."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "moon",
+    "bytes": 5,
+    "info": null
+   },
+   "expect": "Choose an image."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "300x600",
+    "bytes": null,
+    "info": null
+   },
+   "expect": "Choose an image."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "300x600",
+    "bytes": 2048,
+    "info": "unread"
+   },
+   "expect": null
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "728x90",
+    "bytes": 999999,
+    "info": "unread"
+   },
+   "expect": "The image must be 300 KB or less (this one is 977 KB). Save it smaller, or as a JPEG or WebP."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "constructor",
+    "bytes": 10,
+    "info": "unread"
+   },
+   "expect": "Choose an image."
+  },
+  {
+   "fn": "adImageProblem",
+   "input": {
+    "size": "728x90",
+    "bytes": 0,
+    "info": {
+     "kind": "gif",
+     "width": 0,
+     "height": 0
+    }
+   },
+   "expect": "That image is 0 × 0. This one needs exactly 728 × 90 (or 1456 × 180 for sharper screens)."
+  },
+  {
+   "fn": "leadPatch",
+   "input": {},
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": null,
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "status": "converted"
+   },
+   "expect": {
+    "value": {
+     "status": "converted"
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "status": "gone"
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "status": 7
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": "$1,250.50"
+   },
+   "expect": {
+    "value": {
+     "revenue": 1250.5
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": ""
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": null
+   },
+   "expect": {
+    "error": "Enter the fee as a number."
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": -1
+   },
+   "expect": {
+    "error": "Enter the fee as a number."
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": "abc"
+   },
+   "expect": {
+    "error": "Enter the fee as a number."
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": true
+   },
+   "expect": {
+    "error": "Enter the fee as a number."
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": " 12 "
+   },
+   "expect": {
+    "value": {
+     "revenue": 12
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "revenue": 0
+   },
+   "expect": {
+    "value": {
+     "revenue": 0
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "note": "Called them",
+    "report": "https://x.example/r.pdf"
+   },
+   "expect": {
+    "value": {
+     "admin_note": "Called them",
+     "report_url": "https://x.example/r.pdf"
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "note": 7
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+   },
+   "expect": {
+    "value": {
+     "admin_note": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+    }
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "report": "http://x.example"
+   },
+   "expect": {
+    "error": "The report link must start with https://"
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "report": ""
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "report": 9
+   },
+   "expect": {
+    "value": {}
+   }
+  },
+  {
+   "fn": "leadPatch",
+   "input": {
+    "status": "lost",
+    "revenue": "1e3",
+    "note": "",
+    "report": "https://"
+   },
+   "expect": {
+    "value": {
+     "status": "lost",
+     "revenue": 1000,
+     "admin_note": "",
+     "report_url": "https://"
+    }
+   }
+  },
+  {
+   "fn": "reportNotice",
+   "input": {
+    "lot": 10432,
+    "url": "https://x.example/r.pdf"
+   },
+   "expect": {
+    "title": "Your inspection report is ready",
+    "body": "The mobile inspection report for listing #10432 is ready: https://x.example/r.pdf"
+   }
+  },
+  {
+   "fn": "reportNotice",
+   "input": {
+    "lot": null,
+    "url": "u"
+   },
+   "expect": {
+    "title": "Your inspection report is ready",
+    "body": "The mobile inspection report for listing # is ready: u"
+   }
+  },
+  {
+   "fn": "reportNotice",
+   "input": {
+    "lot": "7",
+    "url": "{lot}"
+   },
+   "expect": {
+    "title": "Your inspection report is ready",
+    "body": "The mobile inspection report for listing #7 is ready: {lot}"
+   }
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSH5BAAKAAAALAAAAAAGAAQAAAIDhFEAADs=",
+   "expect": "R0lGODlhBgAEAIAAAAABAgMEBSH5BAAKAAAALAAAAAAGAAQAAAIDhFEAADs="
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSH+BWhlbGxvACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAABgAEAAACA4RRAAAh/wtYTVAgRGF0YVhNUAQ8eC8+ACH5BAAKAAAALAAAAAAGAAQAgAABAgMEBQIDhFEAADs=",
+   "expect": "R0lGODlhBgAEAIAAAAABAgMEBSH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAABgAEAAACA4RRAAAh+QQACgAAACwAAAAABgAEAIAAAQIDBAUCA4RRAAA7"
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODdhBgAEAAAAACwAAAAABgAEAAACA4RRAAA7",
+   "expect": "R0lGODdhBgAEAAAAACwAAAAABgAEAAACA4RRAAA7"
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSH/C0FOSU1FWFRTMS4wAwEAAAAhAQwAAAAAAAAAAAAAAAADYWJjACwAAAAABgAEAAACA4RRAAA7",
+   "expect": "R0lGODlhBgAEAIAAAAABAgMEBSH/C0FOSU1FWFRTMS4wAwEAAAAhAQwAAAAAAAAAAAAAAAADYWJjACwAAAAABgAEAAACA4RRAAA7"
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSH/C05FVFNDQVBFMi4xAwEAAAAsAAAAAAYABAAAAgOEUQAAOw==",
+   "expect": "R0lGODlhBgAEAIAAAAABAgMEBSwAAAAABgAEAAACA4RRAAA7"
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSwAAAAABgAEAAACA4RRAAA=",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSE=",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSwAAA==",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBZk7",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIcAAA==",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhAQA=",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "UE5HLi4u",
+   "expect": null
+  },
+  {
+   "fn": "stripGif",
+   "input": "R0lGODlhBgAEAIAAAAABAgMEBSH+BWg=",
+   "expect": null
+  },
+  {
    "fn": "readablePath",
    "input": "src/lib/fees.ts",
    "expect": "true"

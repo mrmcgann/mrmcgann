@@ -17,8 +17,10 @@ import { liveError } from "@/lib/live";
 import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
-import { cleanAbn, isAbn } from "@/lib/abn";
-import { bannerProblem, brisbaneEnd, brisbaneStart } from "@/lib/ads";
+import { bannerProblem } from "@/lib/ads";
+import { ACTION_WORDS, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, creatorInput, creatorMember, creatorPaidNotice, leadPatch, likeExact,
+  memberChange, memberEmail, reportNotice, topupNote, topupProblem, topupReceived, withdrawalProblem } from "@/lib/adminActions";
+import { cutText } from "@/lib/askWords";
 import { ADMIN_WORDS, auditTarget, cleanSetting } from "@/lib/adminWords";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
 const catOf = (k: string) => (CAT[k] ? k : k === "truck" ? "trucks" : "cars");
@@ -58,35 +60,26 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     }
     // ---- The Tyrebiter balance (migration 50): match a PayID or bank top-up, pay or cancel a withdrawal, correct one ----
     case "topup-record": {
-      const received = Math.round(Number(String(b.received ?? "").replace(/[^0-9.]/g, "")) * 100) / 100;
-      if (!(received > 0)) return fail("Enter the amount that arrived.");
+      const received = topupReceived(b.received);
+      if (!(received > 0)) return fail(ACTION_WORDS.topupAmount);
       const { data, error } = await supabase.rpc("admin_record_topup", { p_reference: String(b.reference || ""), p_received: received, p_bank_ref: String(b.bankRef || "") });
-      if (error) {
-        if (/topup_not_found/.test(error.message)) return fail("No PayID or bank top-up has that reference.");
-        if (/topup_closed/.test(error.message)) return fail("That top-up was cancelled. Ask the member to start a new one, or correct their balance.");
-        if (/bank_ref_needed/.test(error.message)) return fail("Add the bank's reference from the statement.");
-        return fail(friendly(error.message));
-      }
-      const r = data as { credited?: number; already?: boolean; authenticated?: boolean };
-      return done({ note: r.already ? "That one was already recorded." : `Recorded ${money(Number(r.credited) || 0, true)} on their balance${r.authenticated ? ", and they're now authenticated" : ""}. They've been told.` });
+      if (error) return fail(topupProblem(error.message) || friendly(error.message));
+      return done({ note: topupNote(data) });
     }
     case "balance-withdrawal": {
       const { error } = await supabase.rpc("admin_withdrawal", { p_id: Number(b.id), p_action: b.decision === "cancel" ? "cancel" : "paid", p_note: String(b.note || "") });
-      if (error) {
-        if (/bank_ref_needed/.test(error.message)) return fail("Add the bank's reference for the payment.");
-        if (/reason_needed/.test(error.message)) return fail("Say why, in a few words: the member is told.");
-        return fail(friendly(error.message));
-      }
+      if (error) return fail(withdrawalProblem(error.message) || friendly(error.message));
       return done();
     }
     case "balance-adjust": {
-      const amount = Math.round(Number(String(b.amount ?? "").replace(/[^0-9.-]/g, "")) * 100) / 100;
-      if (!amount) return fail("Enter the correction, for example -10 or 25.");
-      const who = String(b.member || "").trim();
-      const { data: m } = who.includes("@") ? await db.from("profiles").select("id").ilike("email", who).maybeSingle() : { data: null };
-      if (!m) return fail("No member has that email.");
+      const amount = adjustAmount(b.amount);
+      if (!amount) return fail(ACTION_WORDS.adjustAmount);
+      // the member by the email they use, exactly (an underscore or % in it is just that character)
+      const email = memberEmail(b.member);
+      const { data: m } = email ? await db.from("profiles").select("id").ilike("email", likeExact(email)).limit(1).maybeSingle() : { data: null };
+      if (!m) return fail(ACTION_WORDS.noMember);
       const { error } = await supabase.rpc("admin_balance_adjust", { p_user: m.id, p_amount: amount, p_reason: String(b.reason || "") });
-      if (error) return fail(/reason_needed/.test(error.message) ? "Give a reason (the member sees it)." : friendly(error.message));
+      if (error) return fail(adjustProblem(error.message) || friendly(error.message));
       return done();
     }
     // ---- Stores (migration 49): check a dealer's licence on the state register, suspend or reinstate ----
@@ -150,19 +143,13 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     // ---- Creators (migration 42): their links, the members counted for them, corrections and monthly payments ----
     // ---- Our ad spots (Admin → Ads, migration 43) ----
     case "ad-save": {
-      const input = {
-        kind: String(b.kind || ""), name: String(b.name || "").slice(0, 120), advertiser: String(b.advertiser || "").slice(0, 120), link: String(b.link || "").trim(),
-        alt: String(b.alt || "").slice(0, 200), spots: Array.isArray(b.spots) ? b.spots.map(String) : [],
-        images: b.images && typeof b.images === "object" && !Array.isArray(b.images) ? Object.fromEntries(Object.entries(b.images as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {},
-        starts: String(b.starts || ""), ends: String(b.ends || ""), active: b.active !== false, checks: Array.isArray(b.checks) ? b.checks.map(String) : [],
-      };
+      const input = bannerInput(b);
       const problem = bannerProblem(input);
       if (problem) return fail(problem);
+      const v = bannerSave(b, input);
       const { data, error } = await supabase.rpc("admin_ad_save", {
-        p_id: Number.isSafeInteger(Number(b.bannerId)) && Number(b.bannerId) > 0 ? Number(b.bannerId) : null, p_kind: input.kind, p_name: input.name,
-        p_advertiser: input.advertiser || null, p_link: input.link, p_alt: input.alt.trim(), p_spots: input.spots, p_images: input.images,
-        p_starts: brisbaneStart(input.starts), p_ends: brisbaneEnd(input.ends), p_active: input.active, p_checks: input.checks,
-        p_deal: String(b.deal || "").slice(0, 500) || null, p_note: String(b.note || "").slice(0, 1000) || null });
+        p_id: v.id, p_kind: v.kind, p_name: v.name, p_advertiser: v.advertiser, p_link: v.link, p_alt: v.alt, p_spots: v.spots, p_images: v.images,
+        p_starts: v.starts, p_ends: v.ends, p_active: v.active, p_checks: v.checks, p_deal: v.deal, p_note: v.note });
       if (error) return fail(friendly(error.message));
       revalidateTag("ads");
       return done({ id: data });
@@ -174,16 +161,12 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       return done();
     }
     case "creator-save": {
-      const abn = cleanAbn(b.abn);
-      if (abn && !isAbn(abn)) return fail("That ABN doesn't check out. Look it up on ABN Lookup.");
-      const rate = b.rate === undefined || b.rate === null || b.rate === "" ? null : Number(b.rate);
-      if (rate !== null && !(rate > 0 && rate <= 1)) return fail("The commission rate is a share between 0 and 1 (0.5 is 50%).");
-      const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max) || null;
+      const c = creatorInput(b);
+      if ("error" in c) return fail(c.error);
+      const v = c.value;
       const { data, error } = await supabase.rpc("admin_creator_save", {
-        p_id: typeof b.creatorId === "string" && b.creatorId ? b.creatorId : null, p_code: String(b.code || ""), p_name: String(b.name || "").slice(0, 120),
-        p_handle: str(b.handle, 120), p_email: str(b.email, 200), p_abn: abn || null, p_business: str(b.business, 160), p_gst: b.gst === true,
-        p_no_abn_statement: b.noAbnStatement === true, p_rate: rate, p_signed_on: /^\d{4}-\d{2}-\d{2}$/.test(String(b.signedOn || "")) ? String(b.signedOn) : null,
-        p_version: str(b.version, 60), p_note: str(b.note, 1000) });
+        p_id: v.id, p_code: v.code, p_name: v.name, p_handle: v.handle, p_email: v.email, p_abn: v.abn, p_business: v.business, p_gst: v.gst,
+        p_no_abn_statement: v.noAbnStatement, p_rate: v.rate, p_signed_on: v.signedOn, p_version: v.version, p_note: v.note });
       if (error) return fail(friendly(error.message));
       revalidateTag("creators");
       return done({ id: data });
@@ -203,12 +186,12 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     case "creator-attach":
     case "creator-detach": {
       // the member by their account email, as they or the creator told us (or by id, from a list)
-      let member = typeof b.member === "string" && /^[0-9a-f-]{36}$/i.test(b.member) ? b.member : null;
+      const who = creatorMember(b);
+      if ("error" in who) return fail(who.error);
+      let member = "member" in who ? who.member : null;
       if (!member) {
-        const email = String(b.email || "").trim().toLowerCase();
-        if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Enter the member's email address.");
-        const { data: m } = await db.from("profiles").select("id").ilike("email", email.replace(/[\\%_]/g, (x) => `\\${x}`)).limit(1).maybeSingle();
-        if (!m) return fail("We couldn't find a member with that email.");
+        const { data: m } = await db.from("profiles").select("id").ilike("email", likeExact("email" in who ? who.email : "")).limit(1).maybeSingle();
+        if (!m) return fail(ACTION_WORDS.memberNotFound);
         member = m.id as string;
       }
       const { error } = action === "creator-attach"
@@ -225,12 +208,10 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     case "creator-pay": {
       const { data, error } = await supabase.rpc("admin_creator_pay", { p_creator: String(b.creatorId), p_ref: String(b.ref || "").slice(0, 80) });
       if (error) return fail(friendly(error.message));
-      const paid = data as { number: string; paid: number; withheld: number };
       const { data: cr } = await db.from("creators").select("user_id").eq("id", String(b.creatorId)).maybeSingle();
       if (cr?.user_id) {
-        await notify(cr.user_id, "creator", `We've paid you ${money(paid.paid, true)}`,
-          `Your creator commission (${paid.number}) is on its way to your account.${Number(paid.withheld) > 0 ? ` We withheld ${money(paid.withheld, true)} for the ATO because we don't have your ABN.` : ""} Your statements are on your creator page.`,
-          "/account/creator", { dedupe: `creator-paid:${paid.number}` });
+        const n = creatorPaidNotice(data);
+        await notify(cr.user_id, "creator", n.title, n.body, "/account/creator", { dedupe: n.dedupe });
       }
       return done({ payment: data });
     }
@@ -582,15 +563,14 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
 
     // ---- Partner leads (finance, insurance, mobile inspections) ----
     case "lead-update": {
-      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-      if (["new", "sent", "contacted", "booked", "completed", "converted", "lost", "withdrawn"].includes(b.status)) patch.status = b.status;
-      if (b.revenue !== undefined && b.revenue !== "") { const r = Number(String(b.revenue).replace(/[$,]/g, "")); if (!Number.isFinite(r) || r < 0) return fail("Enter the fee as a number."); patch.revenue = r; }
-      if (typeof b.note === "string") patch.admin_note = b.note.slice(0, 500);
-      if (typeof b.report === "string" && b.report) { if (!/^https:\/\//.test(b.report)) return fail("The report link must start with https://"); patch.report_url = b.report; }
-      const { data: lead } = await db.from("partner_leads").update(patch).eq("id", b.leadId).select("kind, user_id, email, lot_id, report_url, status, ref").maybeSingle();
-      if (!lead) return fail("Not found", 404);
-      if (lead.kind === "inspection" && b.report && lead.user_id) {
-        await notify(lead.user_id, "account", "Your inspection report is ready", `The mobile inspection report for lot ${lead.lot_id} is ready: ${lead.report_url}`, `/lot/${lead.lot_id}`, { dedupe: `insp-report:${b.leadId}` });
+      const c = leadPatch(b);
+      if ("error" in c) return fail(c.error);
+      const { data: lead } = await db.from("partner_leads").update({ ...c.value, updated_at: new Date().toISOString() }).eq("id", b.leadId)
+        .select("kind, user_id, email, lot_id, report_url, status, ref").maybeSingle();
+      if (!lead) return fail(ACTION_WORDS.notFound, 404);
+      if (lead.kind === "inspection" && c.value.report_url && lead.user_id) {
+        const n = reportNotice(lead.lot_id, lead.report_url);
+        await notify(lead.user_id, "account", n.title, n.body, `/lot/${lead.lot_id}`, { dedupe: `insp-report:${b.leadId}` });
       }
       return done();
     }
@@ -598,21 +578,23 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     // ---- Members ----
     case "ban": {
       const reason = String(b.reason || "").trim();
-      if (reason.length < 3) return fail("Say why (they see it).");
-      const { data: removed, error } = await db.rpc("ban_member", { p_user: String(b.userId), p_reason: reason.slice(0, 300) });
+      if (reason.length < 3) return fail(ACTION_WORDS.banWhy);
+      const { data: removed, error } = await db.rpc("ban_member", { p_user: String(b.userId), p_reason: cutText(reason, 300) });
       if (error) return fail(friendly(error.message));
-      await notify(String(b.userId), "account", "Your account has been closed for bidding", `Reason: ${reason}. Call us if you think this is a mistake.`, "/account");
-      return done({ note: removed ? `Banned. Their bids came off ${removed} live auction${removed === 1 ? "" : "s"}.` : "Banned." });
+      const n = banNotice(reason);
+      await notify(String(b.userId), "account", n.title, n.body, "/account");
+      return done({ note: banNote(removed) });
     }
     case "member": {
+      const change = memberChange(b);
       const patch: Record<string, unknown> = {};
-      if (b.suspended === false) {
+      if (change.unban) {
         // lifting a suspension also lifts a ban (and forgets the identity codes kept for it)
         const { error } = await db.rpc("unban_member", { p_user: String(b.userId) });
         if (error) return fail(friendly(error.message));
-      } else if (b.suspended === true) { patch.suspended = true; patch.suspended_at = new Date().toISOString(); patch.suspended_reason = "Suspended by our team"; }
-      if (b.role === "admin" || b.role === "buyer") patch.role = b.role;
-      if (b.idStatus) patch.id_status = b.idStatus;
+      } else if (change.suspend) { patch.suspended = true; patch.suspended_at = new Date().toISOString(); patch.suspended_reason = ACTION_WORDS.suspendedByUs; }
+      if (change.role) patch.role = change.role;
+      if (change.idStatus) patch.id_status = change.idStatus;
       if (Object.keys(patch).length) await db.from("profiles").update(patch).eq("id", b.userId);
       return done();
     }

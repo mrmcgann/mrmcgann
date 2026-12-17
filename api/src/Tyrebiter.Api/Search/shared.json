@@ -566,7 +566,73 @@
     "contact": {
       "source": "^[^\\s@<>\"]+@[^\\s@<>\"]+\\.[a-z]{2,}$",
       "flags": "i"
-    }
+    },
+    "sizes": {
+      "970x250": {
+        "w": 970,
+        "h": 250
+      },
+      "728x90": {
+        "w": 728,
+        "h": 90
+      },
+      "300x250": {
+        "w": 300,
+        "h": 250
+      },
+      "300x600": {
+        "w": 300,
+        "h": 600
+      }
+    },
+    "spotSizes": {
+      "home": [
+        "300x250",
+        "728x90",
+        "970x250"
+      ],
+      "search": [
+        "300x250",
+        "728x90"
+      ],
+      "rail": [
+        "300x600"
+      ],
+      "lot": [
+        "300x250",
+        "728x90"
+      ],
+      "watch": [
+        "300x250",
+        "728x90"
+      ]
+    },
+    "checks": [
+      "plain",
+      "true",
+      "allowed",
+      "rights",
+      "link",
+      "licensed"
+    ],
+    "errors": {
+      "ad_kind": "Choose whether it's a paid ad or one of ours.",
+      "ad_name": "Give the banner a name (only staff see it).",
+      "ad_advertiser": "Enter the advertiser's name.",
+      "ad_link": "The link must be one of our pages (starting with /) or a secure page starting with https://",
+      "ad_alt": "Write what the banner says, in up to 140 characters, for people using screen readers.",
+      "ad_spots": "Choose at least one spot.",
+      "ad_image": "Add an image for every size its spots need.",
+      "ad_dates": "The end date is before the start date.",
+      "ad_checks": "Make every check before it runs (or save it switched off).",
+      "ad_not_found": "We couldn't find that banner."
+    },
+    "imageNeeded": "Add the {size} image.",
+    "imagePath": {
+      "source": "^banners\\/[0-9a-f-]{36}\\.(png|jpg|webp|gif)$",
+      "flags": ""
+    },
+    "imageMax": 307200
   },
   "partners": {
     "kinds": [
@@ -9072,7 +9138,63 @@
       "jobId",
       "creatorId",
       "bannerId"
-    ]
+    ],
+    "actions": {
+      "words": {
+        "topupAmount": "Enter the amount that arrived.",
+        "topupNotFound": "No PayID or bank top-up has that reference.",
+        "topupClosed": "That top-up was cancelled. Ask the member to start a new one, or correct their balance.",
+        "topupBankRef": "Add the bank's reference from the statement.",
+        "topupAlready": "That one was already recorded.",
+        "topupRecorded": "Recorded {amount} on their balance{authenticated}. They've been told.",
+        "topupAuthenticated": ", and they're now authenticated",
+        "withdrawalBankRef": "Add the bank's reference for the payment.",
+        "withdrawalReason": "Say why, in a few words: the member is told.",
+        "adjustAmount": "Enter the correction, for example -10 or 25.",
+        "noMember": "No member has that email.",
+        "adjustReason": "Give a reason (the member sees it).",
+        "banWhy": "Say why (they see it).",
+        "banned": "Banned.",
+        "bannedBids": "Banned. Their bids came off {count}.",
+        "banTitle": "Your account has been closed for bidding",
+        "banBody": "Reason: {reason}. Call us if you think this is a mistake.",
+        "suspendedByUs": "Suspended by our team",
+        "abnBad": "That ABN doesn't check out. Look it up on ABN Lookup.",
+        "rateBad": "The commission rate is a share between 0 and 1 (0.5 is 50%).",
+        "memberEmail": "Enter the member's email address.",
+        "memberNotFound": "We couldn't find a member with that email.",
+        "creatorPaidTitle": "We've paid you {amount}",
+        "creatorPaidBody": "Your creator commission ({number}) is on its way to your account.{withheld} Your statements are on your creator page.",
+        "creatorWithheld": " We withheld {amount} for the ATO because we don't have your ABN.",
+        "notFound": "Not found",
+        "leadFee": "Enter the fee as a number.",
+        "leadReport": "The report link must start with https://",
+        "reportTitle": "Your inspection report is ready",
+        "reportBody": "The mobile inspection report for listing #{lot} is ready: {url}",
+        "imageChoose": "Choose an image.",
+        "imageTooBig": "The image must be 300 KB or less (this one is {kb} KB). Save it smaller, or as a JPEG or WebP.",
+        "imageKind": "Use a JPEG, PNG, WebP or GIF image.",
+        "imageSize": "That image is {width} × {height}. This one needs exactly {size} (or {double} for sharper screens).",
+        "imageUnreadable": "We couldn't read that image. Save it again as a JPEG, PNG, WebP or GIF and try again.",
+        "imageNotStored": "Couldn't store the image. Please try again."
+      },
+      "leadStatuses": [
+        "new",
+        "sent",
+        "contacted",
+        "booked",
+        "completed",
+        "converted",
+        "lost",
+        "withdrawn"
+      ],
+      "idStatuses": [
+        "none",
+        "pending",
+        "verified",
+        "failed"
+      ]
+    }
   },
   "labels": {
     "categories": {

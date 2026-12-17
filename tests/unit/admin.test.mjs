@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { ADMIN_WORDS, SETTING_KEYS, auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES } from '../../src/lib/metrics.ts';
+import { ACTION_WORDS, adImageProblem, adjustAmount, banNote, bannerInput, bannerSave, creatorInput, creatorMember, leadPatch, likeExact, memberChange, memberEmail, topupNote, topupReceived } from '../../src/lib/adminActions.ts';
 import { ASK_WORDS, askMessages, askSystem, askTools, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { FIX_WORDS, errorFacts, fillWords, issueBody, readablePath, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
 import { HOST_WORDS, QUICK_FIXES } from '../../src/lib/healthChecks.ts';
@@ -86,6 +87,24 @@ ok('sensitive: the API\'s money, sign-in and infrastructure too', sensitiveFiles
   .join() === 'api/src/Tyrebiter.Api/Services/SignIn.cs,infra/run.tf,api/Dockerfile,web/src/server.ts,api/src/Tyrebiter.Api/Data/Db.cs');
 ok('readable: code and docs on both stacks, never secrets', readablePath('api/src/Tyrebiter.Api/Program.cs') && readablePath('web/src/server.ts') && readablePath('infra/run.tf') && readablePath('docs/rebuild-plan.md')
   && !readablePath('infra/terraform.tfvars') && !readablePath('.env') && !readablePath('api/src/../x.cs') && !readablePath('src/lib/x.pem'));
+
+// the staff's everyday actions, shared with the API (src/lib/adminActions.ts)
+ok('balances: amounts as typed', topupReceived('$51.25') === 51.25 && topupReceived('1,000.5') === 1000.5 && Number.isNaN(topupReceived('.')) && adjustAmount('-$10.50') === -10.5 && adjustAmount('') === 0);
+ok('balances: what staff are told', topupNote({ credited: 51.25, authenticated: true }) === "Recorded $51.25 on their balance, and they're now authenticated. They've been told."
+  && topupNote({ already: true }) === ACTION_WORDS.topupAlready && topupNote(null) === "Recorded $0.00 on their balance. They've been told.");
+ok('members: found by their exact email', memberEmail(' Ida@Example.COM ') === 'ida@example.com' && memberEmail('ida@example') === null && likeExact('a_b%c\\@x.co') === 'a\\_b\\%c\\\\@x.co');
+ok('members: a ban says how many listings their bids came off', banNote(0) === 'Banned.' && banNote(1) === 'Banned. Their bids came off 1 live auction.' && banNote(3).endsWith('3 live auctions.'));
+ok('members: only real changes', JSON.stringify(memberChange({ suspended: 'false', role: 'owner', idStatus: 'yes' })) === JSON.stringify({ unban: false, suspend: false, role: null, idStatus: null })
+  && memberChange({ suspended: false, idStatus: 'verified' }).unban && memberChange({ idStatus: 'verified' }).idStatus === 'verified');
+ok('creators: the ABN and the share are checked', 'error' in creatorInput({ abn: '51 824 753 557' }) && !('error' in creatorInput({ abn: '51 824 753 556' })) && 'error' in creatorInput({ rate: 1.5 })
+  && creatorInput({ rate: '' }).value.rate === null && creatorMember({ email: 'nope' }).error === ACTION_WORDS.memberEmail);
+ok('ads: a banner tidied the website\'s way', bannerSave({ bannerId: '7', deal: ' ' }, bannerInput({ kind: 'ours', starts: '2026-12-20', alt: ' Hi ' })).starts === '2026-12-20T00:00:00+10:00'
+  && bannerSave({ bannerId: 7.5 }, bannerInput({})).id === null && bannerSave({ bannerId: '7' }, bannerInput({ alt: ' Hi ' })).alt === 'Hi');
+ok('ads: an image is checked for its size and weight before it\'s read', adImageProblem('300x250', 400 * 1024) !== null && adImageProblem('300x250', 2048) === null && adImageProblem('moon', 1) === ACTION_WORDS.imageChoose
+  && /600 × 500/.test(adImageProblem('300x250', 10, { kind: 'png', width: 1, height: 1 })));
+ok('leads: a fee as a number, a report link that is secure', 'error' in leadPatch({ revenue: 'abc' }) && leadPatch({ revenue: '$1,250' }).value.revenue === 1250 && 'error' in leadPatch({ report: 'http://x' })
+  && JSON.stringify(leadPatch({ status: 'gone', note: 'x' }).value) === JSON.stringify({ admin_note: 'x' }));
+ok('the website\'s route uses the shared words', route.includes('fail(ACTION_WORDS.topupAmount)') && !route.includes("That ABN doesn't check out") && route.includes('topupNote(data)') && route.includes('likeExact('));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

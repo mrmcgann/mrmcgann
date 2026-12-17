@@ -1,0 +1,474 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// The staff tools, part 2: the staff's everyday actions in the marketplace (src/app/api/admin/[action]): balances,
+/// sales that fell through, stores, feedback, members, ads (with their images), creators, reports, contact messages,
+/// questions and partner leads, and the data for their pages and the admin log. Each runs as the website runs it: as the
+/// admin where the website used the admin's own session (so the database's is_admin() checks them too), otherwise as
+/// the server; every word and rule is the website's (src/lib/adminActions.ts, ads.ts).
+/// </summary>
+public static partial class AdminEndpoints
+{
+    /// <summary>Where banner images are kept (the website's public ad-banners bucket).</summary>
+    public const string AdImageFolder = "ad-banners";
+
+    private const int YearSeconds = 31536000;
+    private static readonly string[] LeadKinds = ["all", "finance", "insurance", "inspection"];
+    private static readonly string[] OpenLeads = ["new", "sent", "contacted", "booked"];
+    private static readonly string[] ConvertedLeads = ["converted", "completed"];
+    private static readonly string[] LostLeads = ["lost", "withdrawn"];
+    private static readonly string[] BalanceLists = ["withdrawals_open", "topups_waiting"];
+
+    private static void MapEveryday(IEndpointRouteBuilder app)
+    {
+        app.MapPost("/api/admin/ad-image", AdImage).RequireRateLimiting("member");
+        app.MapGet("/api/admin/balances", BalancesPage);
+        app.MapGet("/api/admin/sales-problems", SalesProblemsPage);
+        app.MapGet("/api/admin/stores", StoresPage);
+        app.MapGet("/api/admin/feedback", FeedbackPage);
+        app.MapGet("/api/admin/members", MembersPage);
+        app.MapGet("/api/admin/ads", AdsPage);
+        app.MapGet("/api/admin/creators", CreatorsPage);
+        app.MapGet("/api/admin/reports", ReportsPage);
+        app.MapGet("/api/admin/messages", MessagesPage);
+        app.MapGet("/api/admin/questions", QuestionsPage);
+        app.MapGet("/api/admin/leads", LeadsPage);
+        app.MapGet("/api/admin/security", SecurityPage);
+    }
+
+    private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
+
+    /// <summary>String(v || "").</summary>
+    private static string Or(Body b, string key) => b.Truthy(key) ? Js.String(b[key]) : "";
+
+    /// <summary>String(v): what the website sent the database for an id (undefined reads "undefined", which no uuid is).</summary>
+    private static string IdText(Body b, string key) => b.Has(key) ? Js.String(b[key]) : "undefined";
+
+    /// <summary>Number(v) as a JSON argument: a number that isn't finite goes as null, as JSON.stringify sends it.</summary>
+    private static double? Num(double n) => double.IsFinite(n) ? n : null;
+
+    /// <summary>A member's id by the email they use, matched exactly (their wildcards read as themselves).</summary>
+    private static async Task<string?> MemberByEmailAsync(Db db, string email, CancellationToken cancel) =>
+        await db.ScalarAsync(Caller.Service, "select id::text from profiles where email ilike $1 limit 1", [AdminActions.LikeExact(email)], cancel);
+
+    /// <summary>The everyday actions: (status, answer), or "Unknown action" (404) for one that hasn't moved.</summary>
+    private static async Task<(int Status, JsonObject Answer)> EverydayAsync(HttpContext ctx, Db db, Caller who, string action, Body b, Notices notices, ILogger log)
+    {
+        var cancel = ctx.RequestAborted;
+        string Friendly(PostgresException e) => Members.Friendly(e, log);
+        try
+        {
+            switch (action)
+            {
+                // ---- A marketplace sale that fell through (migration 44): cancel it (a free relist, a ban) or reject the report ----
+                case "failed-sale":
+                    await db.ScalarAsync(who, "select admin_failed_sale($1::bigint, $2, $3, $4::text)::text",
+                        [Js.Id(b.Number("id")), IsTrue(b["approve"]), IsTrue(b["ban"]), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    return Done();
+
+                // ---- Balances (migration 50): a PayID or bank top-up matched, a withdrawal paid or cancelled, a correction ----
+                case "topup-record":
+                {
+                    var received = AdminActions.TopupReceived(b["received"]);
+                    if (!(received > 0)) return Refuse(AdminActions.Word("topupAmount"));
+                    string? r;
+                    try
+                    {
+                        r = await db.ScalarAsync(who, "select admin_record_topup($1::text, $2::numeric, $3::text)::text", [Or(b, "reference"), received, Or(b, "bankRef")], cancel);
+                    }
+                    catch (PostgresException e)
+                    {
+                        return Refuse(AdminActions.TopupProblem(e.MessageText) ?? Friendly(e));
+                    }
+                    return Done(new JsonObject { ["note"] = AdminActions.TopupNote(JsonNode.Parse(r ?? "null")) });
+                }
+                case "balance-withdrawal":
+                    try
+                    {
+                        await db.ScalarAsync(who, "select admin_withdrawal($1::bigint, $2::text, $3::text)::text",
+                            [Js.Id(b.Number("id")), b.Text("decision") == "cancel" ? "cancel" : "paid", Or(b, "note")], cancel);
+                    }
+                    catch (PostgresException e)
+                    {
+                        return Refuse(AdminActions.WithdrawalProblem(e.MessageText) ?? Friendly(e));
+                    }
+                    return Done();
+                case "balance-adjust":
+                {
+                    var amount = AdminActions.AdjustAmount(b["amount"]);
+                    if (amount == 0 || double.IsNaN(amount)) return Refuse(AdminActions.Word("adjustAmount"));
+                    var member = AdminActions.MemberEmail(b["member"]) is { } email ? await MemberByEmailAsync(db, email, cancel) : null;
+                    if (member is null) return Refuse(AdminActions.Word("noMember"));
+                    try
+                    {
+                        await db.ScalarAsync(who, "select admin_balance_adjust($1::uuid, $2::numeric, $3::text)::text", [member, Num(amount), Or(b, "reason")], cancel);
+                    }
+                    catch (PostgresException e)
+                    {
+                        return Refuse(AdminActions.AdjustProblem(e.MessageText) ?? Friendly(e));
+                    }
+                    return Done();
+                }
+
+                // ---- Stores (migration 49) and feedback (migration 48) ----
+                case "store":
+                    await db.ScalarAsync(who, "select admin_store($1::bigint, $2::text, $3::text)::text",
+                        [Js.Id(b.Number("id")), Or(b, "decision"), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    return Done();
+                case "feedback":
+                    await db.ScalarAsync(who, "select admin_feedback($1::bigint, $2::text, $3::text)::text",
+                        [Js.Id(b.Number("id")), Or(b, "decision"), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    return Done();
+
+                // ---- Members ----
+                case "ban":
+                {
+                    var reason = Js.Trim(Or(b, "reason"));
+                    if (reason.Length < 3) return Refuse(AdminActions.Word("banWhy"));
+                    var r = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('removed', ban_member($1::uuid, $2::text), 'user', $1::uuid)::text",
+                        [IdText(b, "userId"), AskWords.CutText(reason, 300)], cancel) ?? "{}")!;
+                    var (title, body) = AdminActions.BanNotice(reason);
+                    await notices.QueueAsync(Guid.Parse(Js.String(r["user"])), "account", title, body, "/account");
+                    return Done(new JsonObject { ["note"] = AdminActions.BanNote(r["removed"]?.DeepClone()) });
+                }
+                case "member":
+                {
+                    var (unban, suspend, role, idStatus) = AdminActions.MemberChange(b.Root);
+                    var user = IdText(b, "userId");
+                    // lifting a suspension also lifts a ban (and forgets the identity codes kept for it)
+                    if (unban) await db.ScalarAsync(Caller.Service, "select unban_member($1::uuid)::text", [user], cancel);
+                    var suspending = suspend && !unban;
+                    if (suspending || role is not null || idStatus is not null)
+                        await db.ScalarAsync(Caller.Service, """
+                            update profiles set
+                              suspended = case when $2 then true else suspended end,
+                              suspended_at = case when $2 then now() else suspended_at end,
+                              suspended_reason = case when $2 then $3 else suspended_reason end,
+                              role = coalesce($4, role), id_status = coalesce($5, id_status)
+                             where id = $1::uuid
+                            """, [user, suspending, AdminActions.Word("suspendedByUs"), role, idStatus], cancel);
+                    return Done();
+                }
+
+                // ---- Our ad spots (migration 43) ----
+                case "ad-save":
+                {
+                    var input = AdminActions.BannerInput(b.Root);
+                    if (AdminActions.BannerProblem(input) is { } problem) return Refuse(problem);
+                    var v = AdminActions.BannerSave(b.Root, input);
+                    static string[] List(JsonNode? a) => [.. (a as JsonArray ?? []).Select((x) => (string)x!)];
+                    var id = await db.ScalarAsync(who, """
+                        select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text)::text
+                        """, [v["id"] is null ? null : (long)v["id"]!, (string)v["kind"]!, (string)v["name"]!, (string?)v["advertiser"], (string)v["link"]!, (string)v["alt"]!, List(v["spots"]),
+                        Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"]], cancel);
+                    return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, CultureInfo.InvariantCulture) });
+                }
+                case "ad-stop":
+                    await db.ScalarAsync(who, "select admin_ad_stop($1::bigint)::text", [Js.Id(b.Number("bannerId"))], cancel);
+                    return Done();
+
+                // ---- Creators (migration 42): their details, the members counted for them, corrections and payments ----
+                case "creator-save":
+                {
+                    var (v, error) = AdminActions.CreatorInput(b.Root);
+                    if (error is not null) return Refuse(error);
+                    var id = await db.ScalarAsync(who, """
+                        select admin_creator_save($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8, $9, $10::numeric, $11::date, $12::text, $13::text)::text
+                        """, [(string?)v!["id"], (string)v["code"]!, (string)v["name"]!, (string?)v["handle"], (string?)v["email"], (string?)v["abn"], (string?)v["business"], (bool)v["gst"]!,
+                        (bool)v["noAbnStatement"]!, (double?)v["rate"], (string?)v["signedOn"], (string?)v["version"], (string?)v["note"]], cancel);
+                    return Done(new JsonObject { ["id"] = id });
+                }
+                case "creator-end":
+                    await db.ScalarAsync(who, "select admin_creator_end($1::uuid, $2::text)::text", [IdText(b, "creatorId"), AskWords.CutText(Or(b, "reason"), 500)], cancel);
+                    return Done();
+                case "creator-reinstate":
+                    await db.ScalarAsync(who, "select admin_creator_reinstate($1::uuid)::text", [IdText(b, "creatorId")], cancel);
+                    return Done();
+                case "creator-attach":
+                case "creator-detach":
+                {
+                    // the member by their account email, as they or the creator told us (or by id, from a list)
+                    var (member, email, error) = AdminActions.CreatorMember(b.Root);
+                    if (error is not null) return Refuse(error);
+                    member ??= await MemberByEmailAsync(db, email!, cancel);
+                    if (member is null) return Refuse(AdminActions.Word("memberNotFound"));
+                    var reason = AskWords.CutText(Or(b, "reason"), 500);
+                    if (action == "creator-attach") await db.ScalarAsync(who, "select admin_creator_attach($1::uuid, $2::uuid, $3::text)::text", [member, IdText(b, "creatorId"), reason], cancel);
+                    else await db.ScalarAsync(who, "select admin_creator_detach($1::uuid, $2::text)::text", [member, reason], cancel);
+                    return Done();
+                }
+                case "creator-adjust":
+                    await db.ScalarAsync(who, "select admin_creator_adjust($1::uuid, $2::numeric, $3::text)::text",
+                        [IdText(b, "creatorId"), Num(b.Number("amount")), AskWords.CutText(Or(b, "reason"), 300)], cancel);
+                    return Done();
+                case "creator-pay":
+                {
+                    var creator = IdText(b, "creatorId");
+                    var paid = JsonNode.Parse(await db.ScalarAsync(who, "select admin_creator_pay($1::uuid, $2::text)::text", [creator, AskWords.CutText(Or(b, "ref"), 80)], cancel) ?? "null");
+                    var user = await db.ScalarAsync(Caller.Service, "select user_id::text from creators where id = $1::uuid", [creator], cancel);
+                    if (user is not null)
+                    {
+                        var (title, body, dedupe) = AdminActions.CreatorPaidNotice(paid);
+                        await notices.QueueAsync(Guid.Parse(user), "creator", title, body, "/account/creator", dedupe);
+                    }
+                    return Done(new JsonObject { ["payment"] = paid });
+                }
+
+                // ---- Reports, contact messages, questions (nothing happens for an id that isn't one, as on the website) ----
+                case "report":
+                    if (Guid.TryParse(Js.String(b["reportId"]), out var report))
+                        await db.ScalarAsync(Caller.Service, "update reports set status = 'reviewed' where id = $1", [report], cancel);
+                    return Done();
+                case "contact-done":
+                    if (Guid.TryParse(Js.String(b["id"]), out var message))
+                        await db.ScalarAsync(Caller.Service, "update contact_messages set status = 'done' where id = $1", [message], cancel);
+                    return Done();
+                case "hide-question":
+                    if (Guid.TryParse(Js.String(b["questionId"]), out var question))
+                        await db.ScalarAsync(Caller.Service, "update lot_questions set status = 'hidden', public = false where id = $1", [question], cancel);
+                    return Done();
+
+                // ---- Partner leads (finance, insurance, mobile inspections) ----
+                case "lead-update":
+                {
+                    var (patch, error) = AdminActions.LeadPatch(b.Root);
+                    if (error is not null) return Refuse(error);
+                    if (!Guid.TryParse(Js.String(b["leadId"]), out var leadId)) return Refuse(AdminActions.Word("notFound"), 404);
+                    bool Has(string k) => patch!.ContainsKey(k);
+                    var lead = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+                        update partner_leads set updated_at = now(),
+                          status = case when $2 then $3 else status end,
+                          revenue = case when $4 then $5::numeric else revenue end,
+                          admin_note = case when $6 then $7 else admin_note end,
+                          report_url = case when $8 then $9 else report_url end
+                         where id = $1
+                        returning jsonb_build_object('kind', kind, 'user_id', user_id, 'lot_id', lot_id, 'report_url', report_url)::text
+                        """, [leadId, Has("status"), (string?)patch!["status"], Has("revenue"), (double?)patch["revenue"], Has("admin_note"), (string?)patch["admin_note"],
+                        Has("report_url"), (string?)patch["report_url"]], cancel) ?? "null") as JsonObject;
+                    if (lead is null) return Refuse(AdminActions.Word("notFound"), 404);
+                    if (Js.String(lead["kind"]) == "inspection" && Has("report_url") && lead["user_id"] is { } u && Js.Truthy(u))
+                    {
+                        var (title, body) = AdminActions.ReportNotice(lead["lot_id"], Js.String(lead["report_url"]));
+                        await notices.QueueAsync(Guid.Parse(Js.String(u)), "account", title, body, $"/lot/{OrEmpty(lead["lot_id"])}", $"insp-report:{leadId}");
+                    }
+                    return Done();
+                }
+            }
+        }
+        catch (PostgresException e)
+        {
+            return Refuse(Friendly(e));
+        }
+        return Refuse(AdminWords.Word("unknownAction"), 404);
+    }
+
+    private static string OrEmpty(JsonNode? n) => n is null ? "" : Js.String(n);
+
+    /// <summary>
+    /// POST /api/admin/ad-image (form data: size, file): a banner image for one size: exactly that size (or twice it), a
+    /// JPEG, PNG, WebP or GIF of 300 KB or less, everything but the picture removed, kept under a new name. The banner is
+    /// saved separately ('ad-save') with the path this returns.
+    /// </summary>
+    internal static async Task<IResult> AdImage(HttpContext ctx, Db db, IMediaStore media)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        IFormCollection? form = null;
+        if (ctx.Request.HasFormContentType)
+        {
+            try
+            {
+                form = await ctx.Request.ReadFormAsync(ctx.RequestAborted);
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
+            {
+                form = null;
+            }
+        }
+        var size = form is not null && form.TryGetValue("size", out var s) ? s.FirstOrDefault() ?? "" : "";
+        var file = form?.Files.GetFile("file");
+        // the size it's for and how heavy it is first (before it's read), then its shape, from its bytes (never its name)
+        if (AdminActions.AdImageProblem(size, file?.Length, null, read: false) is { } before) return Members.Fail(before);
+        if (file is null) return Members.Fail(AdminActions.Word("imageChoose"));
+        byte[] bytes;
+        using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms, ctx.RequestAborted);
+            bytes = ms.ToArray();
+        }
+        var info = Stores.ImageInfo(bytes);
+        if (AdminActions.AdImageProblem(size, bytes.LongLength, info) is { } problem) return Members.Fail(problem);
+        var clean = info!.Kind == "gif" ? AdminActions.StripGif(bytes) : ImageMetadata.Strip(bytes)?.Bytes;
+        if (clean is null) return Members.Fail(AdminActions.Word("imageUnreadable"));
+        var path = $"banners/{Guid.NewGuid()}.{Stores.ImageExt(info.Kind)}";
+        if (!await media.PutAsync(AdImageFolder, path, clean, Stores.ImageMime(info.Kind), YearSeconds)) return Members.Fail(AdminActions.Word("imageNotStored"));
+        await AuditAsync(ctx, db, who!.Value.UserId, "ad image", $"ad-image:{path}",
+            new JsonObject { ["size"] = size, ["width"] = info.Width, ["height"] = info.Height, ["bytes"] = clean.Length }, "ok");
+        return Answer(new JsonObject { ["ok"] = true, ["path"] = path, ["width"] = info.Width, ["height"] = info.Height });
+    }
+
+    private static async Task<IResult> PageAsync(HttpContext ctx, Db db, string sql, object?[] args, Caller? caller = null)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        return Edge.Json(await db.ScalarAsync(caller ?? Caller.Service, sql, args, ctx.RequestAborted) ?? "{}");
+    }
+
+    /// <summary>GET /api/admin/balances: what's held, top-ups to match and withdrawals to pay (balance_totals()), the latest 60 entries, and who each is.</summary>
+    internal static async Task<IResult> BalancesPage(HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var cancel = ctx.RequestAborted;
+        var totals = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select balance_totals()::text", ct: cancel) ?? "null") as JsonObject
+            ?? new JsonObject { ["held"] = 0, ["members"] = 0, ["in_debt"] = 0, ["topup_fees_30d"] = 0, ["withdrawal_fees_30d"] = 0, ["withdrawals_open"] = new JsonArray(), ["topups_waiting"] = new JsonArray() };
+        var ids = BalanceLists.SelectMany((k) => (totals[k] as JsonArray ?? []).OfType<JsonObject>().Select((x) => Js.String(x["user_id"])))
+            .Where((x) => Guid.TryParse(x, out _)).Distinct().Select(Guid.Parse).ToArray();
+        var rest = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'recent', coalesce((select jsonb_agg(to_jsonb(e) || jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'email', p.email) order by e.created_at desc, e.id desc)
+                from (select * from balance_entries order by created_at desc, id desc limit 60) e left join profiles p on p.id = e.user_id), '[]'),
+              'people', coalesce((select jsonb_object_agg(p.id, jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'email', p.email)) from profiles p where p.id = any($1)), '{}'))::text
+            """, [ids], cancel) ?? "{}") as JsonObject ?? [];
+        rest["totals"] = totals;
+        return Answer(rest);
+    }
+
+    /// <summary>GET /api/admin/sales-problems: the latest 200 sales that fell through, their invoice and listing, and the seller and buyer (name and mobile).</summary>
+    internal static Task<IResult> SalesProblemsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        with sp as (select * from sale_problems order by created_at desc, id desc limit 200)
+        select jsonb_build_object(
+          'rows', coalesce((select jsonb_agg(to_jsonb(sp) || jsonb_build_object(
+              'invoices', (select to_jsonb(i) from (select ref, price, due_at, buyer_id, buyer_says_paid_at, status from invoices where id = sp.invoice_id) i),
+              'lots', (select jsonb_build_object('title', title) from lots where id = sp.lot_id)) order by sp.created_at desc, sp.id desc) from sp), '[]'),
+          'people', coalesce((select jsonb_object_agg(p.id, jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'mobile', p.mobile)) from profiles p
+            where p.id in (select reported_by from sp union select i.buyer_id from sp join invoices i on i.id = sp.invoice_id)), '{}'))::text
+        """, []);
+
+    /// <summary>GET /api/admin/stores: every store (latest 500) with its private details (the licence to check, a cancellation, staff notes).</summary>
+    internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
+          select s.id, s.slug, s.name, s.status, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
+                 (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note from store_private where store_id = s.id) v) store_private
+            from stores s order by s.created_at desc, s.id desc limit 500) x
+        """, []);
+
+    /// <summary>GET /api/admin/feedback: reports waiting to be decided (oldest first), the latest 50, and each member's name.</summary>
+    internal static Task<IResult> FeedbackPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        with reported as (select id, rating, comment, reply, created_at, reported_at, report_note, report_done_at, removed_at, removed_reason, from_role, lot_id, from_id, to_id
+                            from member_feedback where reported_at is not null and report_done_at is null order by reported_at, id limit 200),
+             recent as (select id, rating, comment, reply, created_at, reported_at, report_note, report_done_at, removed_at, removed_reason, from_role, lot_id, from_id, to_id
+                          from member_feedback order by created_at desc, id desc limit 50)
+        select jsonb_build_object(
+          'reported', coalesce((select jsonb_agg(to_jsonb(r) order by r.reported_at, r.id) from reported r), '[]'),
+          'recent', coalesce((select jsonb_agg(to_jsonb(r) order by r.created_at desc, r.id desc) from recent r), '[]'),
+          'names', coalesce((select jsonb_object_agg(n.user_id, n.name) from member_names n
+            where n.user_id in (select from_id from reported union select to_id from reported union select from_id from recent union select to_id from recent)), '{}'))::text
+        """, []);
+
+    /// <summary>
+    /// GET /api/admin/members?q=: the latest 200 members, or those whose email, surname or mobile has the search in it (or
+    /// whose payment reference is it), each with their member name, balance, bidding deposit and whether they're banned.
+    /// </summary>
+    internal static Task<IResult> MembersPage(HttpContext ctx, Db db)
+    {
+        var safe = Js.Trim(Unsafe().Replace(ctx.Request.Query["q"].ToString(), ""));
+        return PageAsync(ctx, db, """
+            with m as (select * from profiles p
+                        where $1 = '' or p.email ilike '%' || $1 || '%' or p.last_name ilike '%' || $1 || '%' or p.mobile ilike '%' || $1 || '%' or p.deposit_ref = $2
+                        order by p.created_at desc, p.id limit 200)
+            select jsonb_build_object('q', $1, 'rows', coalesce((select jsonb_agg(jsonb_build_object(
+                'id', m.id, 'first_name', m.first_name, 'last_name', m.last_name, 'email', m.email, 'mobile', m.mobile, 'mobile_verified', m.mobile_verified,
+                'details_done', m.details_done, 'role', m.role, 'suspended', m.suspended, 'suspended_reason', m.suspended_reason, 'id_status', m.id_status,
+                'authenticated_at', m.authenticated_at, 'card_brand', m.card_brand, 'card_last4', m.card_last4, 'deposit_ref', m.deposit_ref, 'created_at', m.created_at,
+                'member_name', (select name from member_names where user_id = m.id),
+                'balance', (select coalesce(sum(amount), 0) from balance_entries where user_id = m.id),
+                'deposit', (select coalesce(sum(amount), 0) from bidder_deposits where user_id = m.id and status <> 'cancelled'),
+                'banned', exists (select 1 from banned_identities where user_id = m.id)) order by m.created_at desc, m.id) from m), '[]'))::text
+            """, [safe, NotRef().Replace(safe.ToUpperInvariant(), "")]);
+    }
+
+    /// <summary>GET /api/admin/ads: the spots' settings, every banner (latest 500) with its private details, and each one's views and clicks over 30 days (Brisbane).</summary>
+    internal static Task<IResult> AdsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object(
+          'settings', (select value from settings where key = 'ads'),
+          'banners', coalesce((select jsonb_agg(to_jsonb(b) || jsonb_build_object('ad_banner_private', (select to_jsonb(p) from ad_banner_private p where p.banner_id = b.id))
+              order by b.created_at desc, b.id desc) from (select * from ad_banners order by created_at desc, id desc limit 500) b), '[]'),
+          'totals', coalesce((select jsonb_object_agg(t.banner_id, jsonb_build_object('views', t.views, 'clicks', t.clicks)) from (
+              select banner_id, sum(views) views, sum(clicks) clicks from ad_stats where day >= (now() at time zone 'Australia/Brisbane')::date - 30 group by banner_id) t), '{}'))::text
+        """, []);
+
+    /// <summary>GET /api/admin/creators: every creator (latest 2,000), what's owed for the months that have ended, each one's numbers, and the creator settings.</summary>
+    internal static Task<IResult> CreatorsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object(
+          'creators', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc, c.id) from (select * from creators order by created_at desc, id limit 2000) c), '[]'),
+          'due', coalesce((select jsonb_agg(to_jsonb(d)) from creator_payments_due() d), '[]'),
+          'overview', coalesce((select jsonb_agg(to_jsonb(o)) from creator_overview() o), '[]'),
+          'settings', coalesce((select value from settings where key = 'creators'), '{}'))::text
+        """, []);
+
+    /// <summary>GET /api/admin/reports: the latest 200 reports about listings, with who sent each.</summary>
+    internal static Task<IResult> ReportsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('profiles',
+            (select to_jsonb(p) from (select first_name, last_name, email from profiles where id = r.user_id) p)) order by r.created_at desc, r.id), '[]'))::text
+          from (select * from reports order by created_at desc, id limit 200) r
+        """, []);
+
+    /// <summary>GET /api/admin/messages: the latest 200 contact messages.</summary>
+    internal static Task<IResult> MessagesPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(m) order by m.created_at desc, m.id), '[]'))::text
+          from (select * from contact_messages order by created_at desc, id limit 200) m
+        """, []);
+
+    /// <summary>GET /api/admin/questions?status=open|answered|hidden|all: questions on listings (open ones oldest first), with the listing and who asked.</summary>
+    internal static Task<IResult> QuestionsPage(HttpContext ctx, Db db)
+    {
+        var status = ctx.Request.Query["status"].ToString() is { Length: > 0 } s ? s : "open";
+        return PageAsync(ctx, db, """
+            select jsonb_build_object('status', $1::text, 'rows', coalesce(jsonb_agg(to_jsonb(q) || jsonb_build_object(
+                'lots', (select to_jsonb(l) from (select id, title, status from lots where id = q.lot_id) l),
+                'profiles', (select to_jsonb(p) from (select first_name, last_name from profiles where id = q.user_id) p))
+                order by case when $1 = 'open' then q.created_at end, q.created_at desc, q.id), '[]'))::text
+              from (select * from lot_questions where $1 = 'all' or status = $1
+                     order by case when $1 = 'open' then created_at end, created_at desc, id limit 200) q
+            """, [status]);
+    }
+
+    /// <summary>GET /api/admin/leads?kind=&amp;status=: partner leads (latest 300) by kind and by open, converted or lost, with their partner's name.</summary>
+    internal static Task<IResult> LeadsPage(HttpContext ctx, Db db)
+    {
+        var kind = ctx.Request.Query["kind"].ToString() is { Length: > 0 } k ? k : "all";
+        var status = ctx.Request.Query["status"].ToString() is { Length: > 0 } s ? s : "open";
+        string[]? statuses = status switch { "open" => OpenLeads, "converted" => ConvertedLeads, "lost" => LostLeads, _ => null };
+        return PageAsync(ctx, db, """
+            select jsonb_build_object('kind', $1::text, 'status', $3::text, 'rows', coalesce(jsonb_agg(to_jsonb(l) || jsonb_build_object('partners',
+                (select jsonb_build_object('name', name) from partners where id = l.partner_id)) order by l.created_at desc, l.id), '[]'))::text
+              from (select id, ref, kind, status, name, email, phone, postcode, details, revenue, price, admin_note, report_url, created_at, lot_id, partner_id from partner_leads
+                     where ($1 = 'all' or kind = $1) and ($2::text[] is null or status = any($2)) order by created_at desc, id limit 300) l
+            """, [LeadKinds.Contains(kind) ? kind : "all", statuses, status]);
+    }
+
+    /// <summary>GET /api/admin/security: who has admin access and whether each has two-step sign-in, and the latest 200 lines of the admin log.</summary>
+    internal static Task<IResult> SecurityPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
+        select jsonb_build_object(
+          'security', admin_security(),
+          'log', coalesce((select jsonb_agg(to_jsonb(a) order by a.at desc, a.id desc) from (
+              select id, at, actor_email, action, target, detail, outcome, ip from admin_audit order by at desc, id desc limit 200) a), '[]'))::text
+        """, []);
+
+    // the search's own characters only: letters, numbers, @ . + ' space and -
+    [GeneratedRegex(@"[^\p{L}\p{N}@.+' -]")]
+    private static partial Regex Unsafe();
+
+    [GeneratedRegex("[^A-Z0-9]")]
+    private static partial Regex NotRef();
+}
