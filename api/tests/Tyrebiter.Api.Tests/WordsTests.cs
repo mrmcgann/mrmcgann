@@ -21,7 +21,7 @@ public sealed class WordsTests
             var fn = (string)c!["fn"]!;
             var input = c["input"];
             var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -85,6 +85,7 @@ public sealed class WordsTests
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
+                "parseQuery" => Canon(ReadJson(Search.Reader.Parse((string?)input))),
                 "weekTag" => NewsletterWords.WeekTag(DateTimeOffset.Parse((string)input!, System.Globalization.CultureInfo.InvariantCulture)),
                 "closeLabel" => Plans.CloseLabel(DateTimeOffset.Parse((string)input!["when"]!, System.Globalization.CultureInfo.InvariantCulture), (string?)input["state"]),
                 "newsletterTitle" => NewsletterWords.Title((int)input!),
@@ -143,6 +144,14 @@ public sealed class WordsTests
         var (page, lot) = Traffic.PageOf(path);
         return new JsonObject { ["page"] = page, ["lotId"] = lot };
     }
+
+    /// <summary>parseQuery()'s answer as the website's JSON.</summary>
+    private static JsonObject ReadJson(Search.Reader.Parsed r) => new()
+    {
+        ["f"] = new JsonObject(r.F.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+        ["parts"] = new JsonArray([.. r.Parts.Select((x) => (JsonNode?)x)]),
+        ["rest"] = r.Rest,
+    };
 
     private static PaperBusiness PaperBusinessOf(JsonNode b) =>
         new((string)b["legalName"]!, (string)b["abn"]!, (string)b["address"]!, (string)b["phone"]!, (string)b["supportEmail"]!);

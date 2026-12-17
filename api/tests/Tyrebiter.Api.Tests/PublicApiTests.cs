@@ -22,6 +22,25 @@ public sealed class PublicApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
 
+    private static readonly string[] ReadKeys = ["cat", "make", "model", "max", "fuel", "state", "q"];
+
+    [Fact]
+    public async Task WhatSomeoneTypesIsReadAsTheSearchBarReadsIt()
+    {
+        var r = await api.CreateClient().GetAsync(new Uri("/api/lots/search/read?text=hilux%20under%2030k%20in%20qld%20diesel%20red", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("s-maxage=3600", r.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        var read = JsonNode.Parse(await r.Content.ReadAsStringAsync())!;
+        Assert.Equal("cars|Toyota|HiLux|30000|diesel|QLD|red", string.Join('|', ReadKeys.Select((k) => (string?)read["f"]![k])));
+        Assert.Equal("Toyota HiLux · Under $30,000 · Diesel · QLD · \u201Cred\u201D", string.Join(" · ", read["parts"]!.AsArray().Select((x) => (string)x!)));
+        Assert.Equal("red", (string?)read["rest"]);
+        // nothing typed reads as nothing; a very long query is read as its first 200 characters
+        var empty = JsonNode.Parse(await api.CreateClient().GetStringAsync(new Uri("/api/lots/search/read", UriKind.Relative)))!;
+        Assert.Equal("{}|0|", $"{empty["f"]!.ToJsonString()}|{empty["parts"]!.AsArray().Count}|{empty["rest"]}");
+        var long_ = JsonNode.Parse(await api.CreateClient().GetStringAsync(new Uri("/api/lots/search/read?text=" + new string('x', 500), UriKind.Relative)))!;
+        Assert.Equal(200, ((string)long_["rest"]!).Length);
+    }
+
     [Fact]
     public async Task HomeHasEveryRowAndTheCounts()
     {

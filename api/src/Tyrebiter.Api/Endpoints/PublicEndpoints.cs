@@ -31,6 +31,7 @@ public static class PublicEndpoints
     {
         app.MapGet("/api/home", Home);
         app.MapGet("/api/lots/search", SearchLots);
+        app.MapGet("/api/lots/search/read", ReadSearch);
         app.MapGet("/api/lots/{id:long}", Lot);
         app.MapGet("/api/lots/{id:long}/live", Live);
         app.MapGet("/api/lots/{id:long}/history", History);
@@ -75,6 +76,25 @@ public static class PublicEndpoints
         };
         Edge.Public(ctx, 15, 60);
         return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>
+    /// What someone typed, read the way the website's search bar reads it (parseQuery()): the filters ("f"), each in words
+    /// ("parts"), and the words it didn't know ("rest"). The apps ask as people type; the same words always read the same,
+    /// so Fastly keeps the answer.
+    /// </summary>
+    internal static IResult ReadSearch(HttpContext ctx)
+    {
+        var text = ctx.Request.Query["text"].ToString();
+        if (text.Length > 200) text = text[..200];
+        var read = Reader.Parse(text);
+        Edge.Public(ctx, 3600, 86400);
+        return Edge.Json(new JsonObject
+        {
+            ["f"] = new JsonObject(read.F.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
+            ["parts"] = new JsonArray([.. read.Parts.Select((x) => (JsonNode?)x)]),
+            ["rest"] = read.Rest,
+        }.ToJsonString());
     }
 
     /// <summary>Search: a page of listings (48), whether there's another page, and the counts beside every filter.</summary>

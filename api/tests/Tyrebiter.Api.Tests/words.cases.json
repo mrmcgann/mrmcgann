@@ -34511,6 +34511,4165 @@
    "expect": null
   },
   {
+   "fn": "parseQuery",
+   "input": "",
+   "expect": {
+    "f": {},
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "   ",
+   "expect": {
+    "f": {},
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hilux",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "Toyota HiLux",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hilux under 30k in qld diesel",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux",
+     "max": "30000",
+     "fuel": "diesel",
+     "state": "QLD"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "Under $30,000",
+     "Diesel",
+     "QLD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota hilux sr5 2018 manual 4x4",
+   "expect": {
+    "f": {
+     "q": "sr5",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux",
+     "ymin": "2018",
+     "ymax": "2018",
+     "trans": "manual",
+     "drive": "4WD"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "2018",
+     "Manual",
+     "4WD",
+     "“sr5”"
+    ],
+    "rest": "sr5"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "landcruiser 79 series",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser 70"
+    },
+    "parts": [
+     "Toyota LandCruiser 70"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "land cruiser 79 series 2015-2020 manual",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser 70",
+     "ymin": "2015",
+     "ymax": "2020",
+     "trans": "manual"
+    },
+    "parts": [
+     "Toyota LandCruiser 70",
+     "2015–2020",
+     "Manual"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota landcruiser 70 series",
+   "expect": {
+    "f": {
+     "q": "series",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser 70"
+    },
+    "parts": [
+     "Toyota LandCruiser 70",
+     "“series”"
+    ],
+    "rest": "series"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "prado",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser Prado"
+    },
+    "parts": [
+     "Toyota LandCruiser Prado"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "gu patrol",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Nissan",
+     "model": "Patrol"
+    },
+    "parts": [
+     "Nissan Patrol"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "nissan gu",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Nissan",
+     "model": "Patrol"
+    },
+    "parts": [
+     "Nissan Patrol"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "np300",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Nissan",
+     "model": "Navara"
+    },
+    "parts": [
+     "Nissan Navara"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "d22 navara",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Nissan",
+     "model": "Navara"
+    },
+    "parts": [
+     "Nissan Navara"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "vf commodore",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Holden",
+     "model": "Commodore"
+    },
+    "parts": [
+     "Holden Commodore"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "xr6 turbo",
+   "expect": {
+    "f": {
+     "q": "xr6 turbo",
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Falcon"
+    },
+    "parts": [
+     "Ford Falcon",
+     "“xr6 turbo”"
+    ],
+    "rest": "xr6 turbo"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ford falcon xr8",
+   "expect": {
+    "f": {
+     "q": "xr8",
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Falcon"
+    },
+    "parts": [
+     "Ford Falcon",
+     "“xr8”"
+    ],
+    "rest": "xr8"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "fg falcon ute",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Falcon Ute"
+    },
+    "parts": [
+     "Ford Falcon Ute"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "vw golf gti",
+   "expect": {
+    "f": {
+     "q": "gti",
+     "cat": "cars",
+     "make": "Volkswagen",
+     "model": "Golf"
+    },
+    "parts": [
+     "Volkswagen Golf",
+     "“gti”"
+    ],
+    "rest": "gti"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "golf gti",
+   "expect": {
+    "f": {
+     "q": "gti",
+     "cat": "cars",
+     "make": "Volkswagen",
+     "model": "Golf"
+    },
+    "parts": [
+     "Volkswagen Golf",
+     "“gti”"
+    ],
+    "rest": "gti"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "gti",
+   "expect": {
+    "f": {
+     "q": "gti",
+     "cat": "cars",
+     "make": "Volkswagen",
+     "model": "Golf"
+    },
+    "parts": [
+     "Volkswagen Golf",
+     "“gti”"
+    ],
+    "rest": "gti"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mazda 3",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "Mazda3"
+    },
+    "parts": [
+     "Mazda Mazda3"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mazda3",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "Mazda3"
+    },
+    "parts": [
+     "Mazda Mazda3"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mazda cx-5",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "CX-5"
+    },
+    "parts": [
+     "Mazda CX-5"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cx5",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "CX-5"
+    },
+    "parts": [
+     "Mazda CX-5"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cx-5",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "CX-5"
+    },
+    "parts": [
+     "Mazda CX-5"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "bt-50",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "BT-50"
+    },
+    "parts": [
+     "Mazda BT-50"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "bt50",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mazda",
+     "model": "BT-50"
+    },
+    "parts": [
+     "Mazda BT-50"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "f-150",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "F-150"
+    },
+    "parts": [
+     "Ford F-150"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "f150",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "F-150"
+    },
+    "parts": [
+     "Ford F-150"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ford f150",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "F-150"
+    },
+    "parts": [
+     "Ford F-150"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota 86",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "86"
+    },
+    "parts": [
+     "Toyota 86"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "86",
+   "expect": {
+    "f": {
+     "q": "86"
+    },
+    "parts": [
+     "“86”"
+    ],
+    "rest": "86"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "porsche 911",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Porsche",
+     "model": "911"
+    },
+    "parts": [
+     "Porsche 911"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lexus is",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Lexus",
+     "model": "IS"
+    },
+    "parts": [
+     "Lexus IS"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "model 3",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Tesla",
+     "model": "Model 3"
+    },
+    "parts": [
+     "Tesla Model 3"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tesla model y",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Tesla",
+     "model": "Model Y"
+    },
+    "parts": [
+     "Tesla Model Y"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "harley fatboy",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Harley-Davidson",
+     "model": "Fat Boy"
+    },
+    "parts": [
+     "Harley-Davidson Fat Boy"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "harley davidson fat boy",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Harley-Davidson",
+     "model": "Fat Boy"
+    },
+    "parts": [
+     "Harley-Davidson Fat Boy"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tenere",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Yamaha",
+     "model": "Ténéré 700"
+    },
+    "parts": [
+     "Yamaha Ténéré 700"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "Ténéré 700",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Yamaha",
+     "model": "Ténéré 700"
+    },
+    "parts": [
+     "Yamaha Ténéré 700"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "t7 yamaha",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Yamaha",
+     "model": "Ténéré 700"
+    },
+    "parts": [
+     "Yamaha Ténéré 700"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "bmw gs",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "BMW",
+     "model": "R 1250 GS"
+    },
+    "parts": [
+     "BMW R 1250 GS"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mini excavator",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "excavator"
+    },
+    "parts": [
+     "Excavator"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mini cooper",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mini",
+     "model": "Cooper"
+    },
+    "parts": [
+     "Mini Cooper"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mini",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mini"
+    },
+    "parts": [
+     "Mini",
+     "Cars"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "case loader",
+   "expect": {
+    "f": {
+     "q": "case",
+     "cat": "machinery",
+     "type": "loader"
+    },
+    "parts": [
+     "Loader",
+     "“case”"
+    ],
+    "rest": "case"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "case",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "make": "Case"
+    },
+    "parts": [
+     "Case",
+     "Machinery & farm"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cat excavator",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "excavator",
+     "make": "Caterpillar"
+    },
+    "parts": [
+     "Caterpillar",
+     "Excavator"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "caterpillar 320",
+   "expect": {
+    "f": {
+     "q": "320",
+     "cat": "machinery",
+     "make": "Caterpillar"
+    },
+    "parts": [
+     "Caterpillar",
+     "Machinery & farm",
+     "“320”"
+    ],
+    "rest": "320"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "deere tractor",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "tractor",
+     "make": "John Deere"
+    },
+    "parts": [
+     "John Deere",
+     "Tractor"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "kenworth t909",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Kenworth",
+     "model": "T909"
+    },
+    "parts": [
+     "Kenworth T909"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mack",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Mack"
+    },
+    "parts": [
+     "Mack",
+     "Trucks"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "isuzu npr",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Isuzu",
+     "model": "NPR"
+    },
+    "parts": [
+     "Isuzu NPR"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "fuso canter",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "Mitsubishi Fuso",
+     "model": "Canter"
+    },
+    "parts": [
+     "Mitsubishi Fuso Canter"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hino 300",
+   "expect": {
+    "f": {
+     "q": "300",
+     "cat": "trucks",
+     "make": "Hino"
+    },
+    "parts": [
+     "Hino",
+     "Trucks",
+     "“300”"
+    ],
+    "rest": "300"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ud quon",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "UD",
+     "model": "Quon"
+    },
+    "parts": [
+     "UD Quon"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 30k",
+   "expect": {
+    "f": {
+     "max": "30000"
+    },
+    "parts": [
+     "Under $30,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "$30k",
+   "expect": {
+    "f": {
+     "max": "30000"
+    },
+    "parts": [
+     "Under $30,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "30k",
+   "expect": {
+    "f": {
+     "max": "30000"
+    },
+    "parts": [
+     "Under $30,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "30000",
+   "expect": {
+    "f": {
+     "q": "30000"
+    },
+    "parts": [
+     "“30000”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "30,000",
+   "expect": {
+    "f": {
+     "q": "30000"
+    },
+    "parts": [
+     "“30000”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "$5k-$10k",
+   "expect": {
+    "f": {
+     "min": "5000",
+     "max": "10000"
+    },
+    "parts": [
+     "$5,000–$10,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "5k to 10k",
+   "expect": {
+    "f": {
+     "min": "5000",
+     "max": "10000"
+    },
+    "parts": [
+     "$5,000–$10,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "10k - 5k",
+   "expect": {
+    "f": {
+     "max": "5000"
+    },
+    "parts": [
+     "Under $5,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "over 50k",
+   "expect": {
+    "f": {
+     "min": "50000"
+    },
+    "parts": [
+     "Over $50,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "at least 20000",
+   "expect": {
+    "f": {
+     "min": "20000"
+    },
+    "parts": [
+     "Over $20,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "budget 15k",
+   "expect": {
+    "f": {
+     "max": "15000"
+    },
+    "parts": [
+     "Under $15,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "10k and 20k",
+   "expect": {
+    "f": {
+     "max": "20000"
+    },
+    "parts": [
+     "Under $20,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "1.5m",
+   "expect": {
+    "f": {
+     "lenmin": "1.3",
+     "lenmax": "1.7"
+    },
+    "parts": [
+     "1.3–1.7 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "$1.2m yacht",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "yacht",
+     "max": "1200000"
+    },
+    "parts": [
+     "Yacht",
+     "Under $1,200,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 500",
+   "expect": {
+    "f": {
+     "max": "500000"
+    },
+    "parts": [
+     "Under $500,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "max $750",
+   "expect": {
+    "f": {
+     "max": "750000"
+    },
+    "parts": [
+     "Under $750,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cheaper than 8k",
+   "expect": {
+    "f": {
+     "max": "8000"
+    },
+    "parts": [
+     "Under $8,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": ">= 40k",
+   "expect": {
+    "f": {
+     "min": "40000"
+    },
+    "parts": [
+     "Over $40,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "<15k",
+   "expect": {
+    "f": {
+     "max": "15000"
+    },
+    "parts": [
+     "Under $15,000"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "low kms",
+   "expect": {
+    "f": {
+     "km": "100000"
+    },
+    "parts": [
+     "Under 100,000 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 100,000 km",
+   "expect": {
+    "f": {
+     "km": "100000"
+    },
+    "parts": [
+     "Under 100,000 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "150000km",
+   "expect": {
+    "f": {
+     "km": "150000"
+    },
+    "parts": [
+     "Under 150,000 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "200k km",
+   "expect": {
+    "f": {
+     "km": "200000"
+    },
+    "parts": [
+     "Under 200,000 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "low km hilux",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux",
+     "km": "100000"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "Under 100,000 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "5000 hrs",
+   "expect": {
+    "f": {
+     "hrs": "5000"
+    },
+    "parts": [
+     "Under 5,000 hours"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 3000 hours excavator",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "excavator",
+     "hrs": "3000"
+    },
+    "parts": [
+     "Excavator",
+     "Under 3,000 hours"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2000hr",
+   "expect": {
+    "f": {
+     "hrs": "2000"
+    },
+    "parts": [
+     "Under 2,000 hours"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "12.5k kms",
+   "expect": {
+    "f": {
+     "km": "12500"
+    },
+    "parts": [
+     "Under 12,500 km"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "250cc",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "ccmin": "225",
+     "ccmax": "275"
+    },
+    "parts": [
+     "Motorbikes",
+     "225–275 cc"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 300cc",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "ccmax": "300"
+    },
+    "parts": [
+     "Motorbikes",
+     "Up to 300 cc"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "over 600cc lams",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "ccmin": "600",
+     "lams": "1"
+    },
+    "parts": [
+     "Motorbikes",
+     "600 cc+",
+     "LAMS approved"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lams 300cc",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "ccmin": "270",
+     "ccmax": "330",
+     "lams": "1"
+    },
+    "parts": [
+     "Motorbikes",
+     "270–330 cc",
+     "LAMS approved"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "650 cc",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "ccmin": "585",
+     "ccmax": "716"
+    },
+    "parts": [
+     "Motorbikes",
+     "585–716 cc"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "max 125cc scooter",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "type": "scooter",
+     "ccmax": "125"
+    },
+    "parts": [
+     "Scooter",
+     "Up to 125 cc"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "sleeps 4",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "berths": "4"
+    },
+    "parts": [
+     "Caravans & motorhomes",
+     "Sleeps 4+"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "4 berth caravan",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "berths": "4"
+    },
+    "parts": [
+     "Caravans & motorhomes",
+     "Sleeps 4+"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "6 sleeper",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "berths": "6"
+    },
+    "parts": [
+     "Caravans & motorhomes",
+     "Sleeps 6+"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "pop top sleeps 2 under 40k",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "type": "pop-top",
+     "max": "40000",
+     "berths": "2"
+    },
+    "parts": [
+     "Pop-top",
+     "Under $40,000",
+     "Sleeps 2+"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tinny 4.2m",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "tinny",
+     "lenmin": "3.6",
+     "lenmax": "4.8"
+    },
+    "parts": [
+     "Tinny",
+     "3.6–4.8 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "4.5 m boat",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "lenmin": "3.8",
+     "lenmax": "5.2"
+    },
+    "parts": [
+     "Boats & marine",
+     "3.8–5.2 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "under 6m",
+   "expect": {
+    "f": {
+     "lenmax": "6"
+    },
+    "parts": [
+     "Up to 6 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "20ft caravan",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "lenmin": "5.2",
+     "lenmax": "7"
+    },
+    "parts": [
+     "Caravans & motorhomes",
+     "5.2–7 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "18 foot boat",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "lenmin": "4.7",
+     "lenmax": "6.3"
+    },
+    "parts": [
+     "Boats & marine",
+     "4.7–6.3 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "21 feet",
+   "expect": {
+    "f": {
+     "lenmin": "5.4",
+     "lenmax": "7.4"
+    },
+    "parts": [
+     "5.4–7.4 m"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2018",
+   "expect": {
+    "f": {
+     "ymin": "2018",
+     "ymax": "2018"
+    },
+    "parts": [
+     "2018"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2015-2020",
+   "expect": {
+    "f": {
+     "ymin": "2015",
+     "ymax": "2020"
+    },
+    "parts": [
+     "2015–2020"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2020-2015",
+   "expect": {
+    "f": {
+     "ymin": "2015",
+     "ymax": "2020"
+    },
+    "parts": [
+     "2015–2020"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "after 2015",
+   "expect": {
+    "f": {
+     "ymin": "2015"
+    },
+    "parts": [
+     "2015 or newer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "since 2010",
+   "expect": {
+    "f": {
+     "ymin": "2010"
+    },
+    "parts": [
+     "2010 or newer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2018+",
+   "expect": {
+    "f": {
+     "ymin": "2018"
+    },
+    "parts": [
+     "2018 or newer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2018 onwards",
+   "expect": {
+    "f": {
+     "ymin": "2018"
+    },
+    "parts": [
+     "2018 or newer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2016 or newer",
+   "expect": {
+    "f": {
+     "ymin": "2016"
+    },
+    "parts": [
+     "2016 or newer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "before 2000",
+   "expect": {
+    "f": {
+     "ymax": "2000"
+    },
+    "parts": [
+     "2000 or older"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "pre 1990",
+   "expect": {
+    "f": {
+     "ymax": "1990"
+    },
+    "parts": [
+     "1990 or older"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "1965 mustang",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Mustang",
+     "ymin": "1965",
+     "ymax": "1965"
+    },
+    "parts": [
+     "Ford Mustang",
+     "1965"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "1949",
+   "expect": {
+    "f": {
+     "q": "1949"
+    },
+    "parts": [
+     "“1949”"
+    ],
+    "rest": "1949"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2049",
+   "expect": {
+    "f": {
+     "q": "2049"
+    },
+    "parts": [
+     "“2049”"
+    ],
+    "rest": "2049"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2010 to 2012",
+   "expect": {
+    "f": {
+     "ymin": "2010",
+     "ymax": "2012"
+    },
+    "parts": [
+     "2010–2012"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "1990-2049",
+   "expect": {
+    "f": {
+     "min": "1990",
+     "max": "2049"
+    },
+    "parts": [
+     "$1,990–$2,049"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "older than 2005",
+   "expect": {
+    "f": {
+     "ymax": "2005"
+    },
+    "parts": [
+     "2005 or older"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2026",
+   "expect": {
+    "f": {
+     "ymin": "2026",
+     "ymax": "2026"
+    },
+    "parts": [
+     "2026"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2027",
+   "expect": {
+    "f": {
+     "ymin": "2027",
+     "ymax": "2027"
+    },
+    "parts": [
+     "2027"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "diesel auto",
+   "expect": {
+    "f": {
+     "fuel": "diesel",
+     "trans": "auto"
+    },
+    "parts": [
+     "Diesel",
+     "Automatic"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "petrol manual",
+   "expect": {
+    "f": {
+     "fuel": "petrol",
+     "trans": "manual"
+    },
+    "parts": [
+     "Petrol",
+     "Manual"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hybrid",
+   "expect": {
+    "f": {
+     "fuel": "hybrid"
+    },
+    "parts": [
+     "Hybrid"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "electric",
+   "expect": {
+    "f": {
+     "fuel": "electric"
+    },
+    "parts": [
+     "Electric"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ev",
+   "expect": {
+    "f": {
+     "fuel": "electric"
+    },
+    "parts": [
+     "Electric"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lpg",
+   "expect": {
+    "f": {
+     "fuel": "lpg"
+    },
+    "parts": [
+     "LPG"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "4x4",
+   "expect": {
+    "f": {
+     "drive": "4WD"
+    },
+    "parts": [
+     "4WD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "4 x 4",
+   "expect": {
+    "f": {
+     "drive": "4WD"
+    },
+    "parts": [
+     "4WD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "awd",
+   "expect": {
+    "f": {
+     "drive": "AWD"
+    },
+    "parts": [
+     "AWD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "2wd",
+   "expect": {
+    "f": {
+     "drive": "2WD"
+    },
+    "parts": [
+     "2WD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lams",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "lams": "1"
+    },
+    "parts": [
+     "Motorbikes",
+     "LAMS approved"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "learner approved",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "lams": "1"
+    },
+    "parts": [
+     "Motorbikes",
+     "LAMS approved"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "heavy rigid",
+   "expect": {
+    "f": {
+     "lic": "HR"
+    },
+    "parts": [
+     "HR licence or below"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hr licence",
+   "expect": {
+    "f": {
+     "lic": "HR"
+    },
+    "parts": [
+     "HR licence or below"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "unregistered",
+   "expect": {
+    "f": {
+     "rego": "unregistered"
+    },
+    "parts": [
+     "Unregistered"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "no rego",
+   "expect": {
+    "f": {
+     "rego": "unregistered"
+    },
+    "parts": [
+     "Unregistered"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "registered",
+   "expect": {
+    "f": {
+     "rego": "registered"
+    },
+    "parts": [
+     "Registered"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "inspected",
+   "expect": {
+    "f": {
+     "inspected": "1"
+    },
+    "parts": [
+     "Inspected by a mechanic"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "write off",
+   "expect": {
+    "f": {
+     "wo": "writeoff"
+    },
+    "parts": [
+     "Write-offs and salvage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "repairable write off",
+   "expect": {
+    "f": {
+     "wo": "writeoff"
+    },
+    "parts": [
+     "Write-offs and salvage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "never written off",
+   "expect": {
+    "f": {
+     "wo": "clear"
+    },
+    "parts": [
+     "Never written off"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "salvage hilux",
+   "expect": {
+    "f": {
+     "make": "Toyota",
+     "model": "HiLux",
+     "wo": "writeoff"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "Write-offs and salvage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tender",
+   "expect": {
+    "f": {
+     "how": "tender"
+    },
+    "parts": [
+     "Tender"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "live auction",
+   "expect": {
+    "f": {
+     "how": "live"
+    },
+    "parts": [
+     "Live auction"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "online auction",
+   "expect": {
+    "f": {
+     "how": "timed"
+    },
+    "parts": [
+     "Timed online auction"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "runs and drives",
+   "expect": {
+    "f": {
+     "runs": "drives"
+    },
+    "parts": [
+     "Starts and drives"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "no reserve",
+   "expect": {
+    "f": {
+     "nores": "1"
+    },
+    "parts": [
+     "No reserve"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "buy now",
+   "expect": {
+    "f": {
+     "buynow": "1"
+    },
+    "parts": [
+     "Buy Now"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ending today",
+   "expect": {
+    "f": {
+     "ending": "today"
+    },
+    "parts": [
+     "Within 24 hours"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "closing soon",
+   "expect": {
+    "f": {
+     "ending": "1h"
+    },
+    "parts": [
+     "Within the hour"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "newest",
+   "expect": {
+    "f": {
+     "sort": "newest"
+    },
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cheapest",
+   "expect": {
+    "f": {
+     "sort": "price"
+    },
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "most bids",
+   "expect": {
+    "f": {
+     "sort": "bids"
+    },
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "excellent condition",
+   "expect": {
+    "f": {
+     "grade": "A"
+    },
+    "parts": [
+     "Grade A"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "grade a",
+   "expect": {
+    "f": {
+     "grade": "A"
+    },
+    "parts": [
+     "Grade A"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tidy",
+   "expect": {
+    "f": {
+     "grade": "B"
+    },
+    "parts": [
+     "Grade B or better"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "private seller",
+   "expect": {
+    "f": {
+     "seller": "private"
+    },
+    "parts": [
+     "Private sellers"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "dealer",
+   "expect": {
+    "f": {
+     "seller": "business"
+    },
+    "parts": [
+     "Business sellers"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ex fleet",
+   "expect": {
+    "f": {
+     "seller": "business"
+    },
+    "parts": [
+     "Business sellers"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "qld",
+   "expect": {
+    "f": {
+     "state": "QLD"
+    },
+    "parts": [
+     "QLD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "in brisbane",
+   "expect": {
+    "f": {
+     "state": "QLD"
+    },
+    "parts": [
+     "QLD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "gold coast",
+   "expect": {
+    "f": {
+     "state": "QLD"
+    },
+    "parts": [
+     "QLD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "new south wales",
+   "expect": {
+    "f": {
+     "state": "NSW"
+    },
+    "parts": [
+     "NSW"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "perth",
+   "expect": {
+    "f": {
+     "state": "WA"
+    },
+    "parts": [
+     "WA"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "wa",
+   "expect": {
+    "f": {
+     "state": "WA"
+    },
+    "parts": [
+     "WA"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "sa",
+   "expect": {
+    "f": {
+     "state": "SA"
+    },
+    "parts": [
+     "SA"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tasmania",
+   "expect": {
+    "f": {
+     "state": "TAS"
+    },
+    "parts": [
+     "TAS"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "nt",
+   "expect": {
+    "f": {
+     "state": "NT"
+    },
+    "parts": [
+     "NT"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "darwin",
+   "expect": {
+    "f": {
+     "state": "NT"
+    },
+    "parts": [
+     "NT"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "act",
+   "expect": {
+    "f": {
+     "state": "ACT"
+    },
+    "parts": [
+     "ACT"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "canberra",
+   "expect": {
+    "f": {
+     "state": "ACT"
+    },
+    "parts": [
+     "ACT"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "vic melbourne",
+   "expect": {
+    "f": {
+     "state": "VIC"
+    },
+    "parts": [
+     "VIC"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ute",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute"
+    },
+    "parts": [
+     "Ute"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "dual cab ute",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute"
+    },
+    "parts": [
+     "Ute"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "single cab",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute"
+    },
+    "parts": [
+     "Ute"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "van",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "van"
+    },
+    "parts": [
+     "Van"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "panel van",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "van"
+    },
+    "parts": [
+     "Van"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "people mover",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "people-mover"
+    },
+    "parts": [
+     "People mover"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "7 seater",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "people-mover"
+    },
+    "parts": [
+     "People mover"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tipper",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "tipper"
+    },
+    "parts": [
+     "Tipper"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tip truck",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "tipper"
+    },
+    "parts": [
+     "Tipper"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "prime mover",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "prime-mover"
+    },
+    "parts": [
+     "Prime mover"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "curtainsider",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "curtainsider"
+    },
+    "parts": [
+     "Curtainsider"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tilt tray",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "tilt-tray"
+    },
+    "parts": [
+     "Tilt tray"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "car carrier",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "car-carrier"
+    },
+    "parts": [
+     "Car carrier"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "car trailer",
+   "expect": {
+    "f": {
+     "cat": "trailers",
+     "type": "car"
+    },
+    "parts": [
+     "Car trailer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "box trailer",
+   "expect": {
+    "f": {
+     "cat": "trailers",
+     "type": "box"
+    },
+    "parts": [
+     "Box trailer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "horse float",
+   "expect": {
+    "f": {
+     "cat": "horse-floats"
+    },
+    "parts": [
+     "Horse floats"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "float",
+   "expect": {
+    "f": {
+     "cat": "horse-floats"
+    },
+    "parts": [
+     "Horse floats"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "bus",
+   "expect": {
+    "f": {
+     "cat": "buses"
+    },
+    "parts": [
+     "Buses"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "coach",
+   "expect": {
+    "f": {
+     "cat": "buses",
+     "type": "coach"
+    },
+    "parts": [
+     "Coach"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "motorbike",
+   "expect": {
+    "f": {
+     "cat": "motorbikes"
+    },
+    "parts": [
+     "Motorbikes"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "dirt bike",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "type": "dirt"
+    },
+    "parts": [
+     "Dirt & off-road"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "quad",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "type": "atv"
+    },
+    "parts": [
+     "Quad / ATV"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "side by side",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "type": "utv"
+    },
+    "parts": [
+     "Side-by-side"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "caravan",
+   "expect": {
+    "f": {
+     "cat": "caravans"
+    },
+    "parts": [
+     "Caravans & motorhomes"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "camper trailer",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "type": "camper"
+    },
+    "parts": [
+     "Camper trailer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "motorhome",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "type": "motorhome"
+    },
+    "parts": [
+     "Motorhome"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "5th wheeler",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "type": "fifth-wheeler"
+    },
+    "parts": [
+     "Fifth wheeler"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "boat",
+   "expect": {
+    "f": {
+     "cat": "boats"
+    },
+    "parts": [
+     "Boats & marine"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tinnie",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "tinny"
+    },
+    "parts": [
+     "Tinny"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "jet ski",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "jet-ski"
+    },
+    "parts": [
+     "Jet ski"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "yacht",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "yacht"
+    },
+    "parts": [
+     "Yacht"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "pontoon",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "pontoon"
+    },
+    "parts": [
+     "Pontoon"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "excavator",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "excavator"
+    },
+    "parts": [
+     "Excavator"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "digger",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "excavator"
+    },
+    "parts": [
+     "Excavator"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "skid steer",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "skid-steer"
+    },
+    "parts": [
+     "Skid steer"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "forklift",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "forklift"
+    },
+    "parts": [
+     "Forklift"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota forklift",
+   "expect": {
+    "f": {
+     "cat": "machinery",
+     "type": "forklift",
+     "make": "Toyota"
+    },
+    "parts": [
+     "Toyota",
+     "Forklift"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "plane",
+   "expect": {
+    "f": {
+     "cat": "aircraft",
+     "type": "aeroplane"
+    },
+    "parts": [
+     "Aeroplanes"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "helicopter",
+   "expect": {
+    "f": {
+     "cat": "aircraft",
+     "type": "helicopter"
+    },
+    "parts": [
+     "Helicopters"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "car parts",
+   "expect": {
+    "f": {
+     "cat": "car-parts"
+    },
+    "parts": [
+     "Car parts & accessories"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "bull bar",
+   "expect": {
+    "f": {
+     "cat": "car-parts",
+     "type": "exterior"
+    },
+    "parts": [
+     "Body & exterior"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mags",
+   "expect": {
+    "f": {
+     "cat": "car-parts",
+     "type": "wheels-tyres"
+    },
+    "parts": [
+     "Wheels & tyres"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "car stereo",
+   "expect": {
+    "f": {
+     "cat": "car-stereos"
+    },
+    "parts": [
+     "Car stereos"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "head unit",
+   "expect": {
+    "f": {
+     "cat": "car-stereos",
+     "type": "head-unit"
+    },
+    "parts": [
+     "Head units"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "carplay",
+   "expect": {
+    "f": {
+     "cat": "car-stereos",
+     "type": "head-unit"
+    },
+    "parts": [
+     "Head units"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "subwoofer",
+   "expect": {
+    "f": {
+     "cat": "car-stereos",
+     "type": "subwoofers"
+    },
+    "parts": [
+     "Subwoofers"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "wrecked",
+   "expect": {
+    "f": {
+     "cat": "wrecked-cars"
+    },
+    "parts": [
+     "Wrecked cars"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "for parts",
+   "expect": {
+    "f": {
+     "cat": "wrecked-cars",
+     "type": "parts"
+    },
+    "parts": [
+     "For parts"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "muscle car",
+   "expect": {
+    "f": {
+     "cat": "specialist-cars",
+     "type": "muscle"
+    },
+    "parts": [
+     "Muscle & performance"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hot rod",
+   "expect": {
+    "f": {
+     "cat": "specialist-cars",
+     "type": "hot-rod"
+    },
+    "parts": [
+     "Hot rods & customs"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "classic car",
+   "expect": {
+    "f": {
+     "cat": "specialist-cars",
+     "type": "classic"
+    },
+    "parts": [
+     "Classic"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "vintage",
+   "expect": {
+    "f": {
+     "cat": "specialist-cars",
+     "type": "vintage"
+    },
+    "parts": [
+     "Vintage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "#123456",
+   "expect": {
+    "f": {
+     "q": "123456"
+    },
+    "parts": [
+     "“123456”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lot 1234567",
+   "expect": {
+    "f": {
+     "q": "1234567"
+    },
+    "parts": [
+     "“1234567”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "lot #12345",
+   "expect": {
+    "f": {
+     "q": "12345"
+    },
+    "parts": [
+     "“12345”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "12345",
+   "expect": {
+    "f": {
+     "q": "12345"
+    },
+    "parts": [
+     "“12345”"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "1234",
+   "expect": {
+    "f": {
+     "q": "1234"
+    },
+    "parts": [
+     "“1234”"
+    ],
+    "rest": "1234"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "123456 hilux",
+   "expect": {
+    "f": {
+     "q": "123456",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "“123456”"
+    ],
+    "rest": "123456"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "12345678",
+   "expect": {
+    "f": {
+     "q": "12345678"
+    },
+    "parts": [
+     "“12345678”"
+    ],
+    "rest": "12345678"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "HILUX!!!",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hi-lux",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "Hi Lux",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "land-cruiser",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser"
+    },
+    "parts": [
+     "Toyota LandCruiser"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "LandCruiser",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser"
+    },
+    "parts": [
+     "Toyota LandCruiser"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hilux—2018",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux",
+     "ymin": "2018",
+     "ymax": "2018"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "2018"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota’s hilux",
+   "expect": {
+    "f": {
+     "q": "toyotas",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "“toyotas”"
+    ],
+    "rest": "toyotas"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ÉTÉ",
+   "expect": {
+    "f": {
+     "q": "t"
+    },
+    "parts": [
+     "“t”"
+    ],
+    "rest": "t"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "İstanbul",
+   "expect": {
+    "f": {
+     "q": "stanbul"
+    },
+    "parts": [
+     "“stanbul”"
+    ],
+    "rest": "stanbul"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "日本 truck",
+   "expect": {
+    "f": {
+     "cat": "trucks"
+    },
+    "parts": [
+     "Trucks"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "emoji 🚗 ute",
+   "expect": {
+    "f": {
+     "q": "emoji",
+     "cat": "cars",
+     "type": "ute"
+    },
+    "parts": [
+     "Ute",
+     "“emoji”"
+    ],
+    "rest": "emoji"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "a the of for",
+   "expect": {
+    "f": {},
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "$ - + #",
+   "expect": {
+    "f": {},
+    "parts": [],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "100% legit",
+   "expect": {
+    "f": {
+     "q": "100 legit"
+    },
+    "parts": [
+     "“100 legit”"
+    ],
+    "rest": "100 legit"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "tab\there\nnewline",
+   "expect": {
+    "f": {
+     "q": "tab here newline"
+    },
+    "parts": [
+     "“tab here newline”"
+    ],
+    "rest": "tab here newline"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": " hilux　",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cheap ute",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute",
+     "sort": "price"
+    },
+    "parts": [
+     "Ute"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "red hilux",
+   "expect": {
+    "f": {
+     "q": "red",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "“red”"
+    ],
+    "rest": "red"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hilux red",
+   "expect": {
+    "f": {
+     "q": "red",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "HiLux"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "“red”"
+    ],
+    "rest": "red"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota corolla hatch 2015 auto under 15k nsw",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "hatch",
+     "make": "Toyota",
+     "model": "Corolla",
+     "ymin": "2015",
+     "ymax": "2015",
+     "max": "15000",
+     "trans": "auto",
+     "state": "NSW"
+    },
+    "parts": [
+     "Toyota Corolla",
+     "Hatchback",
+     "2015",
+     "Under $15,000",
+     "Automatic",
+     "NSW"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "harley davidson softail under 20k vic",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Harley-Davidson",
+     "model": "Softail",
+     "max": "20000",
+     "state": "VIC"
+    },
+    "parts": [
+     "Harley-Davidson Softail",
+     "Under $20,000",
+     "VIC"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "jayco starcraft pop top sleeps 4 2016 under 40k",
+   "expect": {
+    "f": {
+     "cat": "caravans",
+     "type": "pop-top",
+     "make": "Jayco",
+     "model": "Starcraft",
+     "ymin": "2016",
+     "ymax": "2016",
+     "max": "40000",
+     "berths": "4"
+    },
+    "parts": [
+     "Jayco Starcraft",
+     "Pop-top",
+     "2016",
+     "Under $40,000",
+     "Sleeps 4+"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "quintrex 420 hornet tinny 4.2m",
+   "expect": {
+    "f": {
+     "q": "420",
+     "cat": "boats",
+     "type": "tinny",
+     "make": "Quintrex",
+     "model": "Hornet",
+     "lenmin": "3.6",
+     "lenmax": "4.8"
+    },
+    "parts": [
+     "Quintrex Hornet",
+     "Tinny",
+     "3.6–4.8 m",
+     "“420”"
+    ],
+    "rest": "420"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "kenworth t909 prime mover 2015",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "type": "prime-mover",
+     "make": "Kenworth",
+     "model": "T909",
+     "ymin": "2015",
+     "ymax": "2015"
+    },
+    "parts": [
+     "Kenworth T909",
+     "Prime mover",
+     "2015"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hino 500 tipper diesel manual",
+   "expect": {
+    "f": {
+     "q": "500",
+     "cat": "trucks",
+     "type": "tipper",
+     "make": "Hino",
+     "fuel": "diesel",
+     "trans": "manual"
+    },
+    "parts": [
+     "Hino",
+     "Tipper",
+     "Diesel",
+     "Manual",
+     "“500”"
+    ],
+    "rest": "500"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "cat 320 excavator 5000 hrs",
+   "expect": {
+    "f": {
+     "q": "320",
+     "cat": "machinery",
+     "type": "excavator",
+     "make": "Caterpillar",
+     "hrs": "5000"
+    },
+    "parts": [
+     "Caterpillar",
+     "Excavator",
+     "Under 5,000 hours",
+     "“320”"
+    ],
+    "rest": "320"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota hiace van diesel",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "van",
+     "make": "Toyota",
+     "model": "HiAce",
+     "fuel": "diesel"
+    },
+    "parts": [
+     "Toyota HiAce",
+     "Van",
+     "Diesel"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "isuzu dmax 4x4 dual cab ute",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "ute",
+     "make": "Isuzu",
+     "model": "D-Max",
+     "drive": "4WD"
+    },
+    "parts": [
+     "Isuzu D-Max",
+     "Ute",
+     "4WD"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "d-max",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Isuzu",
+     "model": "D-Max"
+    },
+    "parts": [
+     "Isuzu D-Max"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ranger wildtrak",
+   "expect": {
+    "f": {
+     "q": "ranger wildtrak"
+    },
+    "parts": [
+     "“ranger wildtrak”"
+    ],
+    "rest": "ranger wildtrak"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ford ranger wildtrak 2020 auto 4x4 qld under 50k",
+   "expect": {
+    "f": {
+     "q": "wildtrak",
+     "cat": "cars",
+     "make": "Ford",
+     "model": "Ranger",
+     "ymin": "2020",
+     "ymax": "2020",
+     "max": "50000",
+     "trans": "auto",
+     "drive": "4WD",
+     "state": "QLD"
+    },
+    "parts": [
+     "Ford Ranger",
+     "2020",
+     "Under $50,000",
+     "Automatic",
+     "4WD",
+     "QLD",
+     "“wildtrak”"
+    ],
+    "rest": "wildtrak"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "mercedes sprinter",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mercedes-Benz",
+     "model": "Sprinter"
+    },
+    "parts": [
+     "Mercedes-Benz Sprinter"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "merc sprinter",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Mercedes-Benz",
+     "model": "Sprinter"
+    },
+    "parts": [
+     "Mercedes-Benz Sprinter"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "benz",
+   "expect": {
+    "f": {
+     "make": "Mercedes-Benz"
+    },
+    "parts": [
+     "Mercedes-Benz"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "range rover sport",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Land Rover",
+     "model": "Range Rover Sport"
+    },
+    "parts": [
+     "Land Rover Range Rover Sport"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "landrover defender",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Land Rover",
+     "model": "Defender"
+    },
+    "parts": [
+     "Land Rover Defender"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "land rover defender 110",
+   "expect": {
+    "f": {
+     "q": "110",
+     "cat": "cars",
+     "make": "Land Rover",
+     "model": "Defender"
+    },
+    "parts": [
+     "Land Rover Defender",
+     "“110”"
+    ],
+    "rest": "110"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "defender",
+   "expect": {
+    "f": {
+     "q": "defender"
+    },
+    "parts": [
+     "“defender”"
+    ],
+    "rest": "defender"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ranger",
+   "expect": {
+    "f": {
+     "q": "ranger"
+    },
+    "parts": [
+     "“ranger”"
+    ],
+    "rest": "ranger"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "polaris ranger",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Polaris",
+     "model": "Ranger"
+    },
+    "parts": [
+     "Polaris Ranger"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "chief",
+   "expect": {
+    "f": {
+     "q": "chief"
+    },
+    "parts": [
+     "“chief”"
+    ],
+    "rest": "chief"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "indian chief",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Indian",
+     "model": "Chief"
+    },
+    "parts": [
+     "Indian Chief"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "indian",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Indian"
+    },
+    "parts": [
+     "Indian",
+     "Motorbikes"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "scout",
+   "expect": {
+    "f": {
+     "q": "scout"
+    },
+    "parts": [
+     "“scout”"
+    ],
+    "rest": "scout"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "can am",
+   "expect": {
+    "f": {
+     "cat": "motorbikes",
+     "make": "Can-Am"
+    },
+    "parts": [
+     "Can-Am",
+     "Motorbikes"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "sea doo",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "make": "Sea-Doo"
+    },
+    "parts": [
+     "Sea-Doo",
+     "Boats & marine"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "seadoo spark",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "make": "Sea-Doo",
+     "model": "Spark"
+    },
+    "parts": [
+     "Sea-Doo Spark"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "yamaha waverunner",
+   "expect": {
+    "f": {
+     "cat": "boats",
+     "type": "jet-ski",
+     "make": "Yamaha"
+    },
+    "parts": [
+     "Yamaha",
+     "Jet ski"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "write off hilux",
+   "expect": {
+    "f": {
+     "make": "Toyota",
+     "model": "HiLux",
+     "wo": "writeoff"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "Write-offs and salvage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "hilux write off qld",
+   "expect": {
+    "f": {
+     "make": "Toyota",
+     "model": "HiLux",
+     "state": "QLD",
+     "wo": "writeoff"
+    },
+    "parts": [
+     "Toyota HiLux",
+     "QLD",
+     "Write-offs and salvage"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "great wall",
+   "expect": {
+    "f": {
+     "make": "GWM"
+    },
+    "parts": [
+     "GWM"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "haval h6",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "GWM",
+     "model": "Haval H6"
+    },
+    "parts": [
+     "GWM Haval H6"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ram 1500",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "RAM",
+     "model": "1500"
+    },
+    "parts": [
+     "RAM 1500"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "man tgx",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "MAN",
+     "model": "TGX"
+    },
+    "parts": [
+     "MAN TGX"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "international",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "International"
+    },
+    "parts": [
+     "International",
+     "Trucks"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "international prostar",
+   "expect": {
+    "f": {
+     "cat": "trucks",
+     "make": "International",
+     "model": "ProStar"
+    },
+    "parts": [
+     "International ProStar"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "toyota landcruiser prado 150 series",
+   "expect": {
+    "f": {
+     "q": "150 series",
+     "cat": "cars",
+     "make": "Toyota",
+     "model": "LandCruiser Prado"
+    },
+    "parts": [
+     "Toyota LandCruiser Prado",
+     "“150 series”"
+    ],
+    "rest": "150 series"
+   }
+  },
+  {
    "fn": "weekTag",
    "input": "2026-12-14T00:30:00Z",
    "expect": "2026-12-14"

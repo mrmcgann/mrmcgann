@@ -158,6 +158,12 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   standard fonts, measured with pdf-lib's own numbers (exported), so the two PDFs look the same to the pixel. The agent
   model's paperwork (its invoices, contracts, certificates, statements and Form 9) stays on the website, switched off.
 
+- **The search reader** (`GET /api/lots/search/read?text=`; 17 December 2026): what someone types ("hilux under 30k
+  in qld diesel") read into filters the way the website's search bar reads it, for the apps to show as they type and
+  search with. The reader's patterns and word lists come from `src/lib/search.ts` and `vehicles.ts` as written, and
+  287 cases (makes, models and nicknames, prices, years, distances, sizes, places, kinds, lot numbers, odd typing)
+  hold every answer to the website's.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -173,8 +179,8 @@ on its own state's clock ("Friday 18 December at 7pm Perth time"), and says ther
 
 Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); monthly GST receipts for the fees charged to a
 member's balance (Trade Me's "GST receipts": top-up and cash-out fees, parts success fees and promotions); the clock's
-last steps (above); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
-`src/lib/search.ts`; until it moves, the API searches the words as they're typed).
+last steps (above); admin (Site health's pages and checks among it); SEO; and the search bar's suggestions as people
+type (`suggest()` in `src/lib/search.ts`, with the counts beside them).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

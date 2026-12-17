@@ -4,7 +4,9 @@
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS } from '../../src/lib/search.ts';
+import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
+import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
 import { DISCOVER_ORDER, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
@@ -97,6 +99,13 @@ const out = {
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
+  // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the
+  // words it knows (kinds, options, states, makes and their models, nicknames) and the words it leaves out
+  reader: {
+    rx: Object.fromEntries(Object.entries(READER_RX).map(([k, re]) => [k, rx(re)])),
+    kindWords: KIND_WORDS, flagWords: FLAG_WORDS, stop: [...STOP], genericModels: [...GENERIC_MODELS], genericMakes: [...GENERIC_MAKES],
+    nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES,
+  },
   // each state's clock and the name its time goes by ("Perth time"): TZ and ZONE in src/lib/listingPlans.ts
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // the paperwork's characters, their codes in the PDF standard fonts' encoding (WinAnsi) and the fonts' measurements

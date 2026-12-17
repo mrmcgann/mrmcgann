@@ -76,22 +76,59 @@ export const searchHref = (f: SearchFilters) => { const s = toQueryString(f); re
 // ---------------------------------------------------------------------------
 // Plain-English parser
 // ---------------------------------------------------------------------------
+// The reader's patterns as written (exported for the API, which runs them with JavaScript's meaning: Search/Reader.cs)
+export const READER_RX = {
+  quotes: /[’']/g,
+  thousands: /(\d),(?=\d)/g,
+  joined: /(\d?)([a-z])[-.](?=[a-z0-9])/g,
+  numberDash: /(\d)-(?=[a-z])/g,
+  fourByFour: /\b4\s*x\s*4\b/g,
+  junk: /[^a-z0-9$.+<>#\s-]/g,
+  spaces: /\s+/g,
+  compress: /[\s\-.]/g,
+  camel: /([a-z])([A-Z])/g,
+  spaceOrDash: /[\s-]/,
+  lotNumber: /\s(?:lot\s*#?|#)\s*(\d{5,7})(?=\s)/g,
+  onlyLotNumber: /^\s*\d{5,7}\s*$/,
+  lowKm: /\slow\s*(?:km|kms|kilometres|kilometers|k)(?=\s)/g,
+  km: /\s(?:(?:under|below|less than|max|maximum|up to|<)\s*)?(\d+(?:\.\d+)?)\s*(k)?\s*(?:km|kms|kilometres|kilometers|klms)(?=\s)/g,
+  hours: /\s(?:(?:under|below|less than|max|up to|<)\s*)?(\d{1,6})\s*(?:hrs|hours|hr)(?=\s)/g,
+  cc: /\s(?:(under|below|up to|max|<|over|above|min|>)\s*)?(\d{2,4})\s*cc(?=\s)/g,
+  ccMost: /under|below|up|max|</,
+  berths: /\s(?:sleeps\s*(\d{1,2})|(\d{1,2})\s*(?:berth|berths|sleeper))(?=\s)/g,
+  length: /\s(?:(under|up to|max|less than|below)\s*)?(\d{1,2}(?:\.\d)?)\s*(m|metre|metres|meter|meters|ft|foot|feet)(?=\s)/g,
+  feet: /^f/,
+  yearRange: /\s(19[5-9]\d|20[0-4]\d)\s*(?:-|to)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g,
+  yearFrom: /\s(?:after|from|since|newer than|post|>)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g,
+  yearOnwards: /\s(19[5-9]\d|20[0-4]\d)\s*(?:\+|onwards|or newer|and newer|or later)(?=\s)/g,
+  yearBefore: /\s(?:before|older than|pre|until|<)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g,
+  priceRange: /\s\$?(\d+(?:\.\d+)?)\s*(k|m)?\s*(?:-|to)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
+  priceUnder: /\s(?:under|below|less than|max|maximum|up to|cheaper than|budget|<=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
+  priceOver: /\s(?:over|above|more than|min|minimum|at least|from|>=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
+  priceDollars: /\s\$(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
+  priceThousands: /\s(\d+(?:\.\d+)?)(k)(?=\s)/g,
+  year: /\s(19[5-9]\d|20[0-4]\d)(?=\s)/g,
+  digits: /^\d+$/,
+  shortName: /^[a-z]{1,2}$/i,
+  symbols: /^[$<>+#-]+$/,
+};
+
 type Action = Partial<SearchFilters> & { _make?: string; _model?: string; _rank?: number; _keep?: boolean };
 interface Phrase { words: string[]; act: Action }
 
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 const norm = (s: string) => s.toLowerCase()
-  .replace(/[’']/g, "")
-  .replace(/(\d),(?=\d)/g, "$1")
-  .replace(/(\d?)([a-z])[-.](?=[a-z0-9])/g, (m, d, c) => (d ? m : `${c} `))
-  .replace(/(\d)-(?=[a-z])/g, "$1 ")
-  .replace(/\b4\s*x\s*4\b/g, "4x4")
-  .replace(/[^a-z0-9$.+<>#\s-]/g, " ")
-  .replace(/\s+/g, " ").trim();
-const compress = (s: string) => s.toLowerCase().replace(/[\s\-.]/g, "");
-const spaced = (s: string) => norm(s.replace(/([a-z])([A-Z])/g, "$1 $2"));
+  .replace(READER_RX.quotes, "")
+  .replace(READER_RX.thousands, "$1")
+  .replace(READER_RX.joined, (m, d, c) => (d ? m : `${c} `))
+  .replace(READER_RX.numberDash, "$1 ")
+  .replace(READER_RX.fourByFour, "4x4")
+  .replace(READER_RX.junk, " ")
+  .replace(READER_RX.spaces, " ").trim();
+const compress = (s: string) => s.toLowerCase().replace(READER_RX.compress, "");
+const spaced = (s: string) => norm(s.replace(READER_RX.camel, "$1 $2"));
 
-const KIND_WORDS: [string, CategoryKey, string?][] = [
+export const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["car", "cars"], ["cars", "cars"], ["sedan", "cars", "sedan"], ["hatch", "cars", "hatch"], ["hatchback", "cars", "hatch"], ["wagon", "cars", "wagon"], ["station wagon", "cars", "wagon"],
   ["suv", "cars", "suv"], ["coupe", "cars", "coupe"], ["convertible", "cars", "convertible"], ["cabriolet", "cars", "convertible"], ["people mover", "cars", "people-mover"],
   ["7 seater", "cars", "people-mover"], ["seven seater", "cars", "people-mover"], ["classic", "specialist-cars", "classic"], ["classic car", "specialist-cars", "classic"], ["vintage", "specialist-cars", "vintage"], ["collectable", "specialist-cars", "classic"],
@@ -145,7 +182,7 @@ const KIND_WORDS: [string, CategoryKey, string?][] = [
   ["muscle car", "specialist-cars", "muscle"], ["hot rod", "specialist-cars", "hot-rod"], ["race car", "specialist-cars", "race"], ["rally car", "specialist-cars", "race"],
   ["kit car", "specialist-cars", "kit"], ["replica", "specialist-cars", "kit"],
 ];
-const FLAG_WORDS: [string, Action][] = [
+export const FLAG_WORDS: [string, Action][] = [
   ["diesel", { fuel: "diesel" }], ["petrol", { fuel: "petrol" }], ["unleaded", { fuel: "petrol" }], ["ulp", { fuel: "petrol" }], ["hybrid", { fuel: "hybrid" }], ["plug in hybrid", { fuel: "hybrid" }], ["phev", { fuel: "hybrid" }],
   ["electric", { fuel: "electric" }], ["ev", { fuel: "electric" }], ["lpg", { fuel: "lpg" }], ["gas", { fuel: "lpg" }],
   ["auto", { trans: "auto" }], ["automatic", { trans: "auto" }], ["cvt", { trans: "auto" }], ["dsg", { trans: "auto" }], ["manual", { trans: "manual" }], ["stick shift", { trans: "manual" }],
@@ -171,13 +208,13 @@ const FLAG_WORDS: [string, Action][] = [
   ["private", { seller: "private" }], ["private seller", { seller: "private" }], ["private sale", { seller: "private" }], ["business", { seller: "business" }], ["dealer", { seller: "business" }],
   ["ex fleet", { seller: "business" }], ["fleet", { seller: "business" }], ["gst", { seller: "business" }],
 ];
-const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition", "used", "second", "hand", "secondhand"]);
+export const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition", "used", "second", "hand", "secondhand"]);
 // Model names that are everyday words: only matched when the make is in the query too.
-const GENERIC_MODELS = new Set(["ute", "box", "plant", "flat top", "drop deck", "forklift", "car carrier", "switch", "getaway", "sprint", "daily", "rapid", "journey", "conquest", "element", "excel", "explorer", "pinnacle", "outsider", "city", "master", "partner", "expert", "express", "spirit", "freighter", "seal", "liberty", "defender", "ranger", "chief", "scout", "monster", "bonneville"]);
+export const GENERIC_MODELS = new Set(["ute", "box", "plant", "flat top", "drop deck", "forklift", "car carrier", "switch", "getaway", "sprint", "daily", "rapid", "journey", "conquest", "element", "excel", "explorer", "pinnacle", "outsider", "city", "master", "partner", "expert", "express", "spirit", "freighter", "seal", "liberty", "defender", "ranger", "chief", "scout", "monster", "bonneville"]);
 // Makes that are everyday words: ignored when the query also names a category ("mini excavator", "case loader").
-const GENERIC_MAKES = new Set(["Mini", "Case", "Indian", "International", "Supreme", "Savage", "Crusader", "Lotus", "Windsor", "Ram", "RAM", "MAN"]);
+export const GENERIC_MAKES = new Set(["Mini", "Case", "Indian", "International", "Supreme", "Savage", "Crusader", "Lotus", "Windsor", "Ram", "RAM", "MAN"]);
 // Nicknames people use for models
-const MODEL_NICKNAMES: [string, string, string, string?][] = [
+export const MODEL_NICKNAMES: [string, string, string, string?][] = [
   ["prado", "Toyota", "LandCruiser Prado"], ["70 series", "Toyota", "LandCruiser 70"], ["79 series", "Toyota", "LandCruiser 70"], ["76 series", "Toyota", "LandCruiser 70"], ["200 series", "Toyota", "LandCruiser"],
   ["300 series landcruiser", "Toyota", "LandCruiser"], ["cruiser 70", "Toyota", "LandCruiser 70"], ["gu", "Nissan", "Patrol"], ["gq", "Nissan", "Patrol"], ["np300", "Nissan", "Navara"], ["d22", "Nissan", "Navara"],
   ["vf", "Holden", "Commodore"], ["ve", "Holden", "Commodore"], ["vz", "Holden", "Commodore"], ["xr6", "Ford", "Falcon", "keep"], ["xr8", "Ford", "Falcon", "keep"], ["fg", "Ford", "Falcon"], ["ba falcon", "Ford", "Falcon"],
@@ -196,7 +233,7 @@ function phrases(): Phrase[] {
   FLAG_WORDS.forEach(([w, act]) => add(w, act));
   Object.keys(MAKES).forEach((m, i) => {
     add(m, { _make: m, _rank: i });
-    if (/[\s-]/.test(m)) add(compress(m), { _make: m, _rank: i });
+    if (READER_RX.spaceOrDash.test(m)) add(compress(m), { _make: m, _rank: i });
   });
   Object.entries(MAKE_ALIASES).forEach(([w, m]) => add(w, { _make: m, _rank: 50 }));
   Object.entries(MAKES).forEach(([make, cats], i) => {
@@ -227,43 +264,43 @@ export function parseQuery(input: string): Parsed {
   let catHint: string | undefined;
 
   // lot number
-  take(/\s(?:lot\s*#?|#)\s*(\d{5,7})(?=\s)/g, (_, n) => { f.q = n; });
-  if (/^\s*\d{5,7}\s*$/.test(s)) { f.q = s.trim(); s = " "; }
+  take(READER_RX.lotNumber, (_, n) => { f.q = n; });
+  if (READER_RX.onlyLotNumber.test(s)) { f.q = s.trim(); s = " "; }
   // kilometres and hours
-  take(/\slow\s*(?:km|kms|kilometres|kilometers|k)(?=\s)/g, () => { f.km = "100000"; });
-  take(/\s(?:(?:under|below|less than|max|maximum|up to|<)\s*)?(\d+(?:\.\d+)?)\s*(k)?\s*(?:km|kms|kilometres|kilometers|klms)(?=\s)/g, (_, v, u) => { f.km = String(Math.round(num(v, u))); });
-  take(/\s(?:(?:under|below|less than|max|up to|<)\s*)?(\d{1,6})\s*(?:hrs|hours|hr)(?=\s)/g, (_, v) => { f.hrs = v; });
+  take(READER_RX.lowKm, () => { f.km = "100000"; });
+  take(READER_RX.km, (_, v, u) => { f.km = String(Math.round(num(v, u))); });
+  take(READER_RX.hours, (_, v) => { f.hrs = v; });
   // engine size
-  take(/\s(?:(under|below|up to|max|<|over|above|min|>)\s*)?(\d{2,4})\s*cc(?=\s)/g, (_, cmp, v) => {
+  take(READER_RX.cc, (_, cmp, v) => {
     const n = Number(v);
-    if (cmp && /under|below|up|max|</.test(cmp)) f.ccmax = v; else if (cmp) f.ccmin = v;
+    if (cmp && READER_RX.ccMost.test(cmp)) f.ccmax = v; else if (cmp) f.ccmin = v;
     else { f.ccmin = String(Math.floor(n * 0.9)); f.ccmax = String(Math.ceil(n * 1.1)); }
     catHint = "motorbikes";
   });
   // berths and length
-  take(/\s(?:sleeps\s*(\d{1,2})|(\d{1,2})\s*(?:berth|berths|sleeper))(?=\s)/g, (_, a, b) => { f.berths = a || b; catHint = "caravans"; });
-  take(/\s(?:(under|up to|max|less than|below)\s*)?(\d{1,2}(?:\.\d)?)\s*(m|metre|metres|meter|meters|ft|foot|feet)(?=\s)/g, (_, cmp, v, unit) => {
-    const m = /^f/.test(unit) ? Number(v) * 0.3048 : Number(v);
+  take(READER_RX.berths, (_, a, b) => { f.berths = a || b; catHint = "caravans"; });
+  take(READER_RX.length, (_, cmp, v, unit) => {
+    const m = READER_RX.feet.test(unit) ? Number(v) * 0.3048 : Number(v);
     const r = (x: number) => String(Math.round(x * 10) / 10);
     if (cmp) f.lenmax = r(m); else { f.lenmin = r(m * 0.85); f.lenmax = r(m * 1.15); }
   });
   // years
-  take(/\s(19[5-9]\d|20[0-4]\d)\s*(?:-|to)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g, (_, a, b) => { if (!year(a) || !year(b)) return false; f.ymin = String(Math.min(+a, +b)); f.ymax = String(Math.max(+a, +b)); });
-  take(/\s(?:after|from|since|newer than|post|>)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g, (_, y) => { if (!year(y)) return false; f.ymin = y; });
-  take(/\s(19[5-9]\d|20[0-4]\d)\s*(?:\+|onwards|or newer|and newer|or later)(?=\s)/g, (_, y) => { if (!year(y)) return false; f.ymin = y; });
-  take(/\s(?:before|older than|pre|until|<)\s*(19[5-9]\d|20[0-4]\d)(?=\s)/g, (_, y) => { if (!year(y)) return false; f.ymax = y; });
+  take(READER_RX.yearRange, (_, a, b) => { if (!year(a) || !year(b)) return false; f.ymin = String(Math.min(+a, +b)); f.ymax = String(Math.max(+a, +b)); });
+  take(READER_RX.yearFrom, (_, y) => { if (!year(y)) return false; f.ymin = y; });
+  take(READER_RX.yearOnwards, (_, y) => { if (!year(y)) return false; f.ymin = y; });
+  take(READER_RX.yearBefore, (_, y) => { if (!year(y)) return false; f.ymax = y; });
   // prices
-  take(/\s\$?(\d+(?:\.\d+)?)\s*(k|m)?\s*(?:-|to)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g, (_, a, ua, b, ub) => {
+  take(READER_RX.priceRange, (_, a, ua, b, ub) => {
     const lo = price(a, ua || ub), hi = price(b, ub);
     if (!(hi > lo)) return false;
     f.min = String(lo); f.max = String(hi);
   });
-  take(/\s(?:under|below|less than|max|maximum|up to|cheaper than|budget|<=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g, (_, v, u) => { f.max = String(price(v, u)); });
-  take(/\s(?:over|above|more than|min|minimum|at least|from|>=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g, (_, v, u) => { f.min = String(price(v, u)); });
-  take(/\s\$(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g, (_, v, u) => { f.max = String(price(v, u)); });
-  take(/\s(\d+(?:\.\d+)?)(k)(?=\s)/g, (_, v, u) => { f.max = String(price(v, u)); });
+  take(READER_RX.priceUnder, (_, v, u) => { f.max = String(price(v, u)); });
+  take(READER_RX.priceOver, (_, v, u) => { f.min = String(price(v, u)); });
+  take(READER_RX.priceDollars, (_, v, u) => { f.max = String(price(v, u)); });
+  take(READER_RX.priceThousands, (_, v, u) => { f.max = String(price(v, u)); });
   // a single year
-  take(/\s(19[5-9]\d|20[0-4]\d)(?=\s)/g, (_, y) => { if (!year(y)) return false; f.ymin = y; f.ymax = y; });
+  take(READER_RX.year, (_, y) => { if (!year(y)) return false; f.ymin = y; f.ymax = y; });
 
   // words and phrases (longest first)
   const tokens = s.trim().split(" ").filter(Boolean);
@@ -296,7 +333,7 @@ export function parseQuery(input: string): Parsed {
       continue;
     }
     if (a._model) {
-      const generic = GENERIC_MODELS.has(a._model.toLowerCase()) || /^\d+$/.test(a._model) || /^[a-z]{1,2}$/i.test(a._model);
+      const generic = GENERIC_MODELS.has(a._model.toLowerCase()) || READER_RX.digits.test(a._model) || READER_RX.shortName.test(a._model);
       const keep = () => { if (a._keep) for (let j = 0; j < p.len; j++) used[p.i + j] = false; };
       // a more specific model of the same make wins ("land cruiser 79 series")
       if (model && a._make === make && a._model !== model && a._model.toLowerCase().startsWith(model.toLowerCase())) { model = a._model; keep(); continue; }
@@ -329,7 +366,7 @@ export function parseQuery(input: string): Parsed {
   if (!f.cat && catHint) f.cat = catHint;
   if (f.type && !f.cat) delete f.type;
 
-  const rest = tokens.filter((t, i) => !used[i] && !STOP.has(t) && !/^[$<>+#-]+$/.test(t)).join(" ");
+  const rest = tokens.filter((t, i) => !used[i] && !STOP.has(t) && !READER_RX.symbols.test(t)).join(" ");
   if (rest && !f.q) f.q = rest; else if (rest && f.q) f.q = `${f.q} ${rest}`;
   const clean = cleanFilters(f as Record<string, unknown>);
   return { f: clean, parts: describeParts(clean), rest };

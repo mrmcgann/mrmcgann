@@ -5,7 +5,7 @@
 // website's, word for word.
 import fs from 'node:fs';
 import { memberNameProblem, commentProblem, COMMENT_MAX } from '../../src/lib/feedback.ts';
-import { describe } from '../../src/lib/search.ts';
+import { describe, parseQuery } from '../../src/lib/search.ts';
 import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
@@ -374,6 +374,42 @@ const mailLots = [
 const mailSites = ['https://tyrebiter.com.au', 'http://localhost:3000'];
 const mails = [[mailLots, []], [[], mailLots.slice(1, 3)], [mailLots.slice(0, 1), mailLots.slice(3)], [[], []]];
 
+// the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): makes, models and their
+// nicknames, prices, years (never one that becomes valid with time: the reader allows up to next year), distances,
+// hours, engine sizes, berths, lengths, options, places, kinds, lot numbers, and odd typing
+const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diesel', 'toyota hilux sr5 2018 manual 4x4', 'landcruiser 79 series',
+  'land cruiser 79 series 2015-2020 manual', 'toyota landcruiser 70 series', 'prado', 'gu patrol', 'nissan gu', 'np300', 'd22 navara', 'vf commodore',
+  'xr6 turbo', 'ford falcon xr8', 'fg falcon ute', 'vw golf gti', 'golf gti', 'gti', 'mazda 3', 'mazda3', 'mazda cx-5', 'cx5', 'cx-5', 'bt-50', 'bt50',
+  'f-150', 'f150', 'ford f150', 'toyota 86', '86', 'porsche 911', 'lexus is', 'model 3', 'tesla model y', 'harley fatboy', 'harley davidson fat boy',
+  'tenere', 'T' + ch(0xe9) + 'n' + ch(0xe9) + 'r' + ch(0xe9) + ' 700', 't7 yamaha', 'bmw gs', 'mini excavator', 'mini cooper', 'mini', 'case loader', 'case',
+  'cat excavator', 'caterpillar 320', 'deere tractor', 'kenworth t909', 'mack', 'isuzu npr', 'fuso canter', 'hino 300', 'ud quon',
+  'under 30k', '$30k', '30k', '30000', '30,000', '$5k-$10k', '5k to 10k', '10k - 5k', 'over 50k', 'at least 20000', 'budget 15k', '10k and 20k',
+  '1.5m', '$1.2m yacht', 'under 500', 'max $750', 'cheaper than 8k', '>= 40k', '<15k',
+  'low kms', 'under 100,000 km', '150000km', '200k km', 'low km hilux', '5000 hrs', 'under 3000 hours excavator', '2000hr', '12.5k kms',
+  '250cc', 'under 300cc', 'over 600cc lams', 'lams 300cc', '650 cc', 'max 125cc scooter',
+  'sleeps 4', '4 berth caravan', '6 sleeper', 'pop top sleeps 2 under 40k', 'tinny 4.2m', '4.5 m boat', 'under 6m', '20ft caravan', '18 foot boat', '21 feet',
+  '2018', '2015-2020', '2020-2015', 'after 2015', 'since 2010', '2018+', '2018 onwards', '2016 or newer', 'before 2000', 'pre 1990', '1965 mustang', '1949',
+  '2049', '2010 to 2012', '1990-2049', 'older than 2005', '2026', '2027',
+  'diesel auto', 'petrol manual', 'hybrid', 'electric', 'ev', 'lpg', '4x4', '4 x 4', 'awd', '2wd', 'lams', 'learner approved', 'heavy rigid', 'hr licence',
+  'unregistered', 'no rego', 'registered', 'inspected', 'write off', 'repairable write off', 'never written off', 'salvage hilux', 'tender', 'live auction',
+  'online auction', 'runs and drives', 'no reserve', 'buy now', 'ending today', 'closing soon', 'newest', 'cheapest', 'most bids', 'excellent condition',
+  'grade a', 'tidy', 'private seller', 'dealer', 'ex fleet',
+  'qld', 'in brisbane', 'gold coast', 'new south wales', 'perth', 'wa', 'sa', 'tasmania', 'nt', 'darwin', 'act', 'canberra', 'vic melbourne',
+  'ute', 'dual cab ute', 'single cab', 'van', 'panel van', 'people mover', '7 seater', 'tipper', 'tip truck', 'prime mover', 'curtainsider', 'tilt tray',
+  'car carrier', 'car trailer', 'box trailer', 'horse float', 'float', 'bus', 'coach', 'motorbike', 'dirt bike', 'quad', 'side by side', 'caravan',
+  'camper trailer', 'motorhome', '5th wheeler', 'boat', 'tinnie', 'jet ski', 'yacht', 'pontoon', 'excavator', 'digger', 'skid steer', 'forklift',
+  'toyota forklift', 'plane', 'helicopter', 'car parts', 'bull bar', 'mags', 'car stereo', 'head unit', 'carplay', 'subwoofer', 'wrecked', 'for parts',
+  'muscle car', 'hot rod', 'classic car', 'vintage',
+  '#123456', 'lot 1234567', 'lot #12345', '12345', '1234', '123456 hilux', '12345678',
+  'HILUX!!!', 'hi-lux', 'Hi Lux', 'land-cruiser', 'LandCruiser', 'hilux' + ch(0x2014) + '2018', 'toyota' + ch(0x2019) + 's hilux', ch(0xc9) + 'T' + ch(0xc9),
+  ch(0x130) + 'stanbul', ch(0x65e5, 0x672c) + ' truck', 'emoji ' + ch(0xd83d, 0xde97) + ' ute', 'a the of for', '$ - + #', '100% legit', 'tab\there\nnewline', ch(0xa0) + 'hilux' + ch(0x3000),
+  'cheap ute', 'red hilux', 'hilux red', 'toyota corolla hatch 2015 auto under 15k nsw', 'harley davidson softail under 20k vic',
+  'jayco starcraft pop top sleeps 4 2016 under 40k', 'quintrex 420 hornet tinny 4.2m', 'kenworth t909 prime mover 2015', 'hino 500 tipper diesel manual',
+  'cat 320 excavator 5000 hrs', 'toyota hiace van diesel', 'isuzu dmax 4x4 dual cab ute', 'd-max', 'ranger wildtrak', 'ford ranger wildtrak 2020 auto 4x4 qld under 50k',
+  'mercedes sprinter', 'merc sprinter', 'benz', 'range rover sport', 'landrover defender', 'land rover defender 110', 'defender', 'ranger', 'polaris ranger',
+  'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
+  'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -435,6 +471,7 @@ const cases = [
     ({ fn: 'fingerprint', input: { source, name, message: m, route }, expect: fingerprint(source, name, m, route) }))),
   ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
+  ...reads.map((input) => ({ fn: 'parseQuery', input, expect: parseQuery(input) })),
   ...weeks.map((input) => ({ fn: 'weekTag', input, expect: weekTag(new Date(input)) })),
   ...closings.flatMap((when) => closeStates.map((state) => ({ fn: 'closeLabel', input: { when, state }, expect: closeLabel(when, state) }))),
   ...[0, 1, 2, 8].map((input) => ({ fn: 'newsletterTitle', input, expect: newsletterTitle(input, true) })),

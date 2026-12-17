@@ -1023,6 +1023,3622 @@
     ],
     "mechanicFeeDefault": 495
   },
+  "reader": {
+    "rx": {
+      "quotes": {
+        "source": "[’']",
+        "flags": "g"
+      },
+      "thousands": {
+        "source": "(\\d),(?=\\d)",
+        "flags": "g"
+      },
+      "joined": {
+        "source": "(\\d?)([a-z])[-.](?=[a-z0-9])",
+        "flags": "g"
+      },
+      "numberDash": {
+        "source": "(\\d)-(?=[a-z])",
+        "flags": "g"
+      },
+      "fourByFour": {
+        "source": "\\b4\\s*x\\s*4\\b",
+        "flags": "g"
+      },
+      "junk": {
+        "source": "[^a-z0-9$.+<>#\\s-]",
+        "flags": "g"
+      },
+      "spaces": {
+        "source": "\\s+",
+        "flags": "g"
+      },
+      "compress": {
+        "source": "[\\s\\-.]",
+        "flags": "g"
+      },
+      "camel": {
+        "source": "([a-z])([A-Z])",
+        "flags": "g"
+      },
+      "spaceOrDash": {
+        "source": "[\\s-]",
+        "flags": ""
+      },
+      "lotNumber": {
+        "source": "\\s(?:lot\\s*#?|#)\\s*(\\d{5,7})(?=\\s)",
+        "flags": "g"
+      },
+      "onlyLotNumber": {
+        "source": "^\\s*\\d{5,7}\\s*$",
+        "flags": ""
+      },
+      "lowKm": {
+        "source": "\\slow\\s*(?:km|kms|kilometres|kilometers|k)(?=\\s)",
+        "flags": "g"
+      },
+      "km": {
+        "source": "\\s(?:(?:under|below|less than|max|maximum|up to|<)\\s*)?(\\d+(?:\\.\\d+)?)\\s*(k)?\\s*(?:km|kms|kilometres|kilometers|klms)(?=\\s)",
+        "flags": "g"
+      },
+      "hours": {
+        "source": "\\s(?:(?:under|below|less than|max|up to|<)\\s*)?(\\d{1,6})\\s*(?:hrs|hours|hr)(?=\\s)",
+        "flags": "g"
+      },
+      "cc": {
+        "source": "\\s(?:(under|below|up to|max|<|over|above|min|>)\\s*)?(\\d{2,4})\\s*cc(?=\\s)",
+        "flags": "g"
+      },
+      "ccMost": {
+        "source": "under|below|up|max|<",
+        "flags": ""
+      },
+      "berths": {
+        "source": "\\s(?:sleeps\\s*(\\d{1,2})|(\\d{1,2})\\s*(?:berth|berths|sleeper))(?=\\s)",
+        "flags": "g"
+      },
+      "length": {
+        "source": "\\s(?:(under|up to|max|less than|below)\\s*)?(\\d{1,2}(?:\\.\\d)?)\\s*(m|metre|metres|meter|meters|ft|foot|feet)(?=\\s)",
+        "flags": "g"
+      },
+      "feet": {
+        "source": "^f",
+        "flags": ""
+      },
+      "yearRange": {
+        "source": "\\s(19[5-9]\\d|20[0-4]\\d)\\s*(?:-|to)\\s*(19[5-9]\\d|20[0-4]\\d)(?=\\s)",
+        "flags": "g"
+      },
+      "yearFrom": {
+        "source": "\\s(?:after|from|since|newer than|post|>)\\s*(19[5-9]\\d|20[0-4]\\d)(?=\\s)",
+        "flags": "g"
+      },
+      "yearOnwards": {
+        "source": "\\s(19[5-9]\\d|20[0-4]\\d)\\s*(?:\\+|onwards|or newer|and newer|or later)(?=\\s)",
+        "flags": "g"
+      },
+      "yearBefore": {
+        "source": "\\s(?:before|older than|pre|until|<)\\s*(19[5-9]\\d|20[0-4]\\d)(?=\\s)",
+        "flags": "g"
+      },
+      "priceRange": {
+        "source": "\\s\\$?(\\d+(?:\\.\\d+)?)\\s*(k|m)?\\s*(?:-|to)\\s*\\$?(\\d+(?:\\.\\d+)?)\\s*(k|m)?(?=\\s)",
+        "flags": "g"
+      },
+      "priceUnder": {
+        "source": "\\s(?:under|below|less than|max|maximum|up to|cheaper than|budget|<=?)\\s*\\$?(\\d+(?:\\.\\d+)?)\\s*(k|m)?(?=\\s)",
+        "flags": "g"
+      },
+      "priceOver": {
+        "source": "\\s(?:over|above|more than|min|minimum|at least|from|>=?)\\s*\\$?(\\d+(?:\\.\\d+)?)\\s*(k|m)?(?=\\s)",
+        "flags": "g"
+      },
+      "priceDollars": {
+        "source": "\\s\\$(\\d+(?:\\.\\d+)?)\\s*(k|m)?(?=\\s)",
+        "flags": "g"
+      },
+      "priceThousands": {
+        "source": "\\s(\\d+(?:\\.\\d+)?)(k)(?=\\s)",
+        "flags": "g"
+      },
+      "year": {
+        "source": "\\s(19[5-9]\\d|20[0-4]\\d)(?=\\s)",
+        "flags": "g"
+      },
+      "digits": {
+        "source": "^\\d+$",
+        "flags": ""
+      },
+      "shortName": {
+        "source": "^[a-z]{1,2}$",
+        "flags": "i"
+      },
+      "symbols": {
+        "source": "^[$<>+#-]+$",
+        "flags": ""
+      }
+    },
+    "kindWords": [
+      [
+        "car",
+        "cars"
+      ],
+      [
+        "cars",
+        "cars"
+      ],
+      [
+        "sedan",
+        "cars",
+        "sedan"
+      ],
+      [
+        "hatch",
+        "cars",
+        "hatch"
+      ],
+      [
+        "hatchback",
+        "cars",
+        "hatch"
+      ],
+      [
+        "wagon",
+        "cars",
+        "wagon"
+      ],
+      [
+        "station wagon",
+        "cars",
+        "wagon"
+      ],
+      [
+        "suv",
+        "cars",
+        "suv"
+      ],
+      [
+        "coupe",
+        "cars",
+        "coupe"
+      ],
+      [
+        "convertible",
+        "cars",
+        "convertible"
+      ],
+      [
+        "cabriolet",
+        "cars",
+        "convertible"
+      ],
+      [
+        "people mover",
+        "cars",
+        "people-mover"
+      ],
+      [
+        "7 seater",
+        "cars",
+        "people-mover"
+      ],
+      [
+        "seven seater",
+        "cars",
+        "people-mover"
+      ],
+      [
+        "classic",
+        "specialist-cars",
+        "classic"
+      ],
+      [
+        "classic car",
+        "specialist-cars",
+        "classic"
+      ],
+      [
+        "vintage",
+        "specialist-cars",
+        "vintage"
+      ],
+      [
+        "collectable",
+        "specialist-cars",
+        "classic"
+      ],
+      [
+        "ute",
+        "cars",
+        "ute"
+      ],
+      [
+        "utes",
+        "cars",
+        "ute"
+      ],
+      [
+        "pickup",
+        "cars",
+        "ute"
+      ],
+      [
+        "pick up",
+        "cars",
+        "ute"
+      ],
+      [
+        "dual cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "double cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "crew cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "single cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "extra cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "space cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "king cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "super cab",
+        "cars",
+        "ute"
+      ],
+      [
+        "cab chassis",
+        "cars",
+        "ute"
+      ],
+      [
+        "tray back",
+        "cars",
+        "ute"
+      ],
+      [
+        "trayback",
+        "cars",
+        "ute"
+      ],
+      [
+        "4wd wagon",
+        "cars",
+        "suv"
+      ],
+      [
+        "4x4 wagon",
+        "cars",
+        "suv"
+      ],
+      [
+        "van",
+        "cars",
+        "van"
+      ],
+      [
+        "vans",
+        "cars",
+        "van"
+      ],
+      [
+        "panel van",
+        "cars",
+        "van"
+      ],
+      [
+        "crew van",
+        "cars",
+        "van"
+      ],
+      [
+        "refrigerated van",
+        "cars",
+        "van"
+      ],
+      [
+        "fridge van",
+        "cars",
+        "van"
+      ],
+      [
+        "reefer van",
+        "cars",
+        "van"
+      ],
+      [
+        "high roof",
+        "cars",
+        "van"
+      ],
+      [
+        "truck",
+        "trucks"
+      ],
+      [
+        "trucks",
+        "trucks"
+      ],
+      [
+        "lorry",
+        "trucks"
+      ],
+      [
+        "light truck",
+        "trucks",
+        "light"
+      ],
+      [
+        "tipper",
+        "trucks",
+        "tipper"
+      ],
+      [
+        "tip truck",
+        "trucks",
+        "tipper"
+      ],
+      [
+        "tray truck",
+        "trucks",
+        "tray"
+      ],
+      [
+        "tabletop",
+        "trucks",
+        "tray"
+      ],
+      [
+        "table top",
+        "trucks",
+        "tray"
+      ],
+      [
+        "flatbed",
+        "trucks",
+        "tray"
+      ],
+      [
+        "flat deck",
+        "trucks",
+        "tray"
+      ],
+      [
+        "pantech",
+        "trucks",
+        "pantech"
+      ],
+      [
+        "refrigerated truck",
+        "trucks",
+        "refrigerated"
+      ],
+      [
+        "fridge truck",
+        "trucks",
+        "refrigerated"
+      ],
+      [
+        "reefer truck",
+        "trucks",
+        "refrigerated"
+      ],
+      [
+        "tilt tray",
+        "trucks",
+        "tilt-tray"
+      ],
+      [
+        "tilt slide",
+        "trucks",
+        "tilt-tray"
+      ],
+      [
+        "tow truck",
+        "trucks",
+        "tilt-tray"
+      ],
+      [
+        "crane truck",
+        "trucks",
+        "crane"
+      ],
+      [
+        "hiab",
+        "trucks",
+        "crane"
+      ],
+      [
+        "tanker",
+        "trucks",
+        "tanker"
+      ],
+      [
+        "water truck",
+        "trucks",
+        "tanker"
+      ],
+      [
+        "fuel truck",
+        "trucks",
+        "tanker"
+      ],
+      [
+        "rigid",
+        "trucks",
+        "rigid"
+      ],
+      [
+        "prime mover",
+        "trucks",
+        "prime-mover"
+      ],
+      [
+        "primemover",
+        "trucks",
+        "prime-mover"
+      ],
+      [
+        "semi truck",
+        "trucks",
+        "prime-mover"
+      ],
+      [
+        "tractor unit",
+        "trucks",
+        "prime-mover"
+      ],
+      [
+        "curtainsider",
+        "trucks",
+        "curtainsider"
+      ],
+      [
+        "curtain sider",
+        "trucks",
+        "curtainsider"
+      ],
+      [
+        "tautliner",
+        "trucks",
+        "curtainsider"
+      ],
+      [
+        "taughtliner",
+        "trucks",
+        "curtainsider"
+      ],
+      [
+        "cab chassis truck",
+        "trucks",
+        "cab-chassis"
+      ],
+      [
+        "beavertail",
+        "trucks",
+        "beavertail"
+      ],
+      [
+        "beaver tail",
+        "trucks",
+        "beavertail"
+      ],
+      [
+        "agitator",
+        "trucks",
+        "agitator"
+      ],
+      [
+        "concrete truck",
+        "trucks",
+        "agitator"
+      ],
+      [
+        "mixer truck",
+        "trucks",
+        "agitator"
+      ],
+      [
+        "hook lift",
+        "trucks",
+        "hook-lift"
+      ],
+      [
+        "hooklift",
+        "trucks",
+        "hook-lift"
+      ],
+      [
+        "skip truck",
+        "trucks",
+        "hook-lift"
+      ],
+      [
+        "skip bin truck",
+        "trucks",
+        "hook-lift"
+      ],
+      [
+        "garbage truck",
+        "trucks",
+        "waste"
+      ],
+      [
+        "rubbish truck",
+        "trucks",
+        "waste"
+      ],
+      [
+        "compactor",
+        "trucks",
+        "waste"
+      ],
+      [
+        "vacuum truck",
+        "trucks",
+        "vacuum"
+      ],
+      [
+        "vac truck",
+        "trucks",
+        "vacuum"
+      ],
+      [
+        "sucker truck",
+        "trucks",
+        "vacuum"
+      ],
+      [
+        "service truck",
+        "trucks",
+        "service"
+      ],
+      [
+        "service body",
+        "trucks",
+        "service"
+      ],
+      [
+        "livestock truck",
+        "trucks",
+        "livestock"
+      ],
+      [
+        "cattle truck",
+        "trucks",
+        "livestock"
+      ],
+      [
+        "stock crate",
+        "trucks",
+        "livestock"
+      ],
+      [
+        "car carrier",
+        "trucks",
+        "car-carrier"
+      ],
+      [
+        "car transporter",
+        "trucks",
+        "car-carrier"
+      ],
+      [
+        "trailer",
+        "trailers"
+      ],
+      [
+        "trailers",
+        "trailers"
+      ],
+      [
+        "box trailer",
+        "trailers",
+        "box"
+      ],
+      [
+        "car trailer",
+        "trailers",
+        "car"
+      ],
+      [
+        "car carrier",
+        "trailers",
+        "car"
+      ],
+      [
+        "car transporter",
+        "trailers",
+        "car"
+      ],
+      [
+        "plant trailer",
+        "trailers",
+        "plant"
+      ],
+      [
+        "machinery trailer",
+        "trailers",
+        "plant"
+      ],
+      [
+        "tag trailer",
+        "trailers",
+        "plant"
+      ],
+      [
+        "tipping trailer",
+        "trailers",
+        "tipping"
+      ],
+      [
+        "tipper trailer",
+        "trailers",
+        "tipping"
+      ],
+      [
+        "flat top",
+        "trailers",
+        "flat-top"
+      ],
+      [
+        "flat top trailer",
+        "trailers",
+        "flat-top"
+      ],
+      [
+        "semi trailer",
+        "trailers",
+        "semi"
+      ],
+      [
+        "semi",
+        "trailers",
+        "semi"
+      ],
+      [
+        "b double",
+        "trailers",
+        "semi"
+      ],
+      [
+        "horse float",
+        "horse-floats"
+      ],
+      [
+        "horse floats",
+        "horse-floats"
+      ],
+      [
+        "float",
+        "horse-floats"
+      ],
+      [
+        "horse trailer",
+        "horse-floats"
+      ],
+      [
+        "gooseneck float",
+        "horse-floats",
+        "gooseneck"
+      ],
+      [
+        "horse truck",
+        "horse-floats",
+        "horse-truck"
+      ],
+      [
+        "boat trailer",
+        "trailers",
+        "boat"
+      ],
+      [
+        "bus",
+        "buses"
+      ],
+      [
+        "buses",
+        "buses"
+      ],
+      [
+        "minibus",
+        "buses",
+        "minibus"
+      ],
+      [
+        "mini bus",
+        "buses",
+        "minibus"
+      ],
+      [
+        "coach",
+        "buses",
+        "coach"
+      ],
+      [
+        "coaches",
+        "buses",
+        "coach"
+      ],
+      [
+        "school bus",
+        "buses",
+        "bus"
+      ],
+      [
+        "motorbike",
+        "motorbikes"
+      ],
+      [
+        "motorbikes",
+        "motorbikes"
+      ],
+      [
+        "motorcycle",
+        "motorbikes"
+      ],
+      [
+        "motorcycles",
+        "motorbikes"
+      ],
+      [
+        "motor bike",
+        "motorbikes"
+      ],
+      [
+        "bike",
+        "motorbikes"
+      ],
+      [
+        "bikes",
+        "motorbikes"
+      ],
+      [
+        "road bike",
+        "motorbikes",
+        "road"
+      ],
+      [
+        "sports bike",
+        "motorbikes",
+        "sport"
+      ],
+      [
+        "sport bike",
+        "motorbikes",
+        "sport"
+      ],
+      [
+        "sportsbike",
+        "motorbikes",
+        "sport"
+      ],
+      [
+        "cruiser",
+        "motorbikes",
+        "cruiser"
+      ],
+      [
+        "adventure bike",
+        "motorbikes",
+        "adventure"
+      ],
+      [
+        "adv",
+        "motorbikes",
+        "adventure"
+      ],
+      [
+        "dirt bike",
+        "motorbikes",
+        "dirt"
+      ],
+      [
+        "dirtbike",
+        "motorbikes",
+        "dirt"
+      ],
+      [
+        "trail bike",
+        "motorbikes",
+        "dirt"
+      ],
+      [
+        "enduro",
+        "motorbikes",
+        "dirt"
+      ],
+      [
+        "motocross",
+        "motorbikes",
+        "dirt"
+      ],
+      [
+        "scooter",
+        "motorbikes",
+        "scooter"
+      ],
+      [
+        "moped",
+        "motorbikes",
+        "scooter"
+      ],
+      [
+        "quad",
+        "motorbikes",
+        "atv"
+      ],
+      [
+        "quad bike",
+        "motorbikes",
+        "atv"
+      ],
+      [
+        "atv",
+        "motorbikes",
+        "atv"
+      ],
+      [
+        "side by side",
+        "motorbikes",
+        "utv"
+      ],
+      [
+        "utv",
+        "motorbikes",
+        "utv"
+      ],
+      [
+        "buggy",
+        "motorbikes",
+        "utv"
+      ],
+      [
+        "caravan",
+        "caravans"
+      ],
+      [
+        "caravans",
+        "caravans"
+      ],
+      [
+        "rv",
+        "caravans"
+      ],
+      [
+        "pop top",
+        "caravans",
+        "pop-top"
+      ],
+      [
+        "poptop",
+        "caravans",
+        "pop-top"
+      ],
+      [
+        "camper",
+        "caravans",
+        "camper"
+      ],
+      [
+        "campers",
+        "caravans",
+        "camper"
+      ],
+      [
+        "camper trailer",
+        "caravans",
+        "camper"
+      ],
+      [
+        "motorhome",
+        "caravans",
+        "motorhome"
+      ],
+      [
+        "motorhomes",
+        "caravans",
+        "motorhome"
+      ],
+      [
+        "motor home",
+        "caravans",
+        "motorhome"
+      ],
+      [
+        "campervan",
+        "caravans",
+        "campervan"
+      ],
+      [
+        "camper van",
+        "caravans",
+        "campervan"
+      ],
+      [
+        "fifth wheeler",
+        "caravans",
+        "fifth-wheeler"
+      ],
+      [
+        "5th wheeler",
+        "caravans",
+        "fifth-wheeler"
+      ],
+      [
+        "fifth wheel",
+        "caravans",
+        "fifth-wheeler"
+      ],
+      [
+        "boat",
+        "boats"
+      ],
+      [
+        "boats",
+        "boats"
+      ],
+      [
+        "marine",
+        "boats"
+      ],
+      [
+        "runabout",
+        "boats",
+        "runabout"
+      ],
+      [
+        "tinny",
+        "boats",
+        "tinny"
+      ],
+      [
+        "tinnie",
+        "boats",
+        "tinny"
+      ],
+      [
+        "tin boat",
+        "boats",
+        "tinny"
+      ],
+      [
+        "aluminium boat",
+        "boats",
+        "tinny"
+      ],
+      [
+        "fishing boat",
+        "boats",
+        "fishing"
+      ],
+      [
+        "centre console",
+        "boats",
+        "fishing"
+      ],
+      [
+        "center console",
+        "boats",
+        "fishing"
+      ],
+      [
+        "cabin cruiser",
+        "boats",
+        "cabin"
+      ],
+      [
+        "half cabin",
+        "boats",
+        "cabin"
+      ],
+      [
+        "jet ski",
+        "boats",
+        "jet-ski"
+      ],
+      [
+        "jetski",
+        "boats",
+        "jet-ski"
+      ],
+      [
+        "jet skis",
+        "boats",
+        "jet-ski"
+      ],
+      [
+        "pwc",
+        "boats",
+        "jet-ski"
+      ],
+      [
+        "waverunner",
+        "boats",
+        "jet-ski"
+      ],
+      [
+        "yacht",
+        "boats",
+        "yacht"
+      ],
+      [
+        "sailboat",
+        "boats",
+        "yacht"
+      ],
+      [
+        "pontoon",
+        "boats",
+        "pontoon"
+      ],
+      [
+        "machinery",
+        "machinery"
+      ],
+      [
+        "machine",
+        "machinery"
+      ],
+      [
+        "plant",
+        "machinery"
+      ],
+      [
+        "earthmoving",
+        "machinery"
+      ],
+      [
+        "earth moving",
+        "machinery"
+      ],
+      [
+        "farm",
+        "machinery"
+      ],
+      [
+        "farm machinery",
+        "machinery"
+      ],
+      [
+        "tractor",
+        "machinery",
+        "tractor"
+      ],
+      [
+        "tractors",
+        "machinery",
+        "tractor"
+      ],
+      [
+        "excavator",
+        "machinery",
+        "excavator"
+      ],
+      [
+        "excavators",
+        "machinery",
+        "excavator"
+      ],
+      [
+        "digger",
+        "machinery",
+        "excavator"
+      ],
+      [
+        "mini excavator",
+        "machinery",
+        "excavator"
+      ],
+      [
+        "mini digger",
+        "machinery",
+        "excavator"
+      ],
+      [
+        "skid steer",
+        "machinery",
+        "skid-steer"
+      ],
+      [
+        "skidsteer",
+        "machinery",
+        "skid-steer"
+      ],
+      [
+        "posi track",
+        "machinery",
+        "skid-steer"
+      ],
+      [
+        "track loader",
+        "machinery",
+        "skid-steer"
+      ],
+      [
+        "loader",
+        "machinery",
+        "loader"
+      ],
+      [
+        "wheel loader",
+        "machinery",
+        "loader"
+      ],
+      [
+        "front end loader",
+        "machinery",
+        "loader"
+      ],
+      [
+        "backhoe",
+        "machinery",
+        "backhoe"
+      ],
+      [
+        "forklift",
+        "machinery",
+        "forklift"
+      ],
+      [
+        "forklifts",
+        "machinery",
+        "forklift"
+      ],
+      [
+        "fork lift",
+        "machinery",
+        "forklift"
+      ],
+      [
+        "telehandler",
+        "machinery",
+        "telehandler"
+      ],
+      [
+        "ride on mower",
+        "machinery",
+        "mower"
+      ],
+      [
+        "ride on",
+        "machinery",
+        "mower"
+      ],
+      [
+        "zero turn",
+        "machinery",
+        "mower"
+      ],
+      [
+        "mower",
+        "machinery",
+        "mower"
+      ],
+      [
+        "aircraft",
+        "aircraft"
+      ],
+      [
+        "plane",
+        "aircraft",
+        "aeroplane"
+      ],
+      [
+        "planes",
+        "aircraft",
+        "aeroplane"
+      ],
+      [
+        "aeroplane",
+        "aircraft",
+        "aeroplane"
+      ],
+      [
+        "airplane",
+        "aircraft",
+        "aeroplane"
+      ],
+      [
+        "helicopter",
+        "aircraft",
+        "helicopter"
+      ],
+      [
+        "chopper",
+        "aircraft",
+        "helicopter"
+      ],
+      [
+        "glider",
+        "aircraft",
+        "glider"
+      ],
+      [
+        "microlight",
+        "aircraft",
+        "microlight"
+      ],
+      [
+        "gyrocopter",
+        "aircraft",
+        "microlight"
+      ],
+      [
+        "car parts",
+        "car-parts"
+      ],
+      [
+        "parts",
+        "car-parts"
+      ],
+      [
+        "accessories",
+        "car-parts",
+        "accessories"
+      ],
+      [
+        "rims",
+        "car-parts",
+        "wheels-tyres"
+      ],
+      [
+        "mag wheels",
+        "car-parts",
+        "wheels-tyres"
+      ],
+      [
+        "mags",
+        "car-parts",
+        "wheels-tyres"
+      ],
+      [
+        "tyres",
+        "car-parts",
+        "wheels-tyres"
+      ],
+      [
+        "bull bar",
+        "car-parts",
+        "exterior"
+      ],
+      [
+        "bullbar",
+        "car-parts",
+        "exterior"
+      ],
+      [
+        "roof racks",
+        "car-parts",
+        "towing"
+      ],
+      [
+        "roof rack",
+        "car-parts",
+        "towing"
+      ],
+      [
+        "light bar",
+        "car-parts",
+        "lighting"
+      ],
+      [
+        "headlights",
+        "car-parts",
+        "lighting"
+      ],
+      [
+        "car stereo",
+        "car-stereos"
+      ],
+      [
+        "car stereos",
+        "car-stereos"
+      ],
+      [
+        "stereo",
+        "car-stereos"
+      ],
+      [
+        "head unit",
+        "car-stereos",
+        "head-unit"
+      ],
+      [
+        "carplay",
+        "car-stereos",
+        "head-unit"
+      ],
+      [
+        "subwoofer",
+        "car-stereos",
+        "subwoofers"
+      ],
+      [
+        "sub woofer",
+        "car-stereos",
+        "subwoofers"
+      ],
+      [
+        "amplifier",
+        "car-stereos",
+        "amplifiers"
+      ],
+      [
+        "car speakers",
+        "car-stereos",
+        "speakers"
+      ],
+      [
+        "wrecked",
+        "wrecked-cars"
+      ],
+      [
+        "wrecked car",
+        "wrecked-cars"
+      ],
+      [
+        "wrecked cars",
+        "wrecked-cars"
+      ],
+      [
+        "wrecking",
+        "wrecked-cars",
+        "parts"
+      ],
+      [
+        "for parts",
+        "wrecked-cars",
+        "parts"
+      ],
+      [
+        "parts car",
+        "wrecked-cars",
+        "parts"
+      ],
+      [
+        "muscle car",
+        "specialist-cars",
+        "muscle"
+      ],
+      [
+        "hot rod",
+        "specialist-cars",
+        "hot-rod"
+      ],
+      [
+        "race car",
+        "specialist-cars",
+        "race"
+      ],
+      [
+        "rally car",
+        "specialist-cars",
+        "race"
+      ],
+      [
+        "kit car",
+        "specialist-cars",
+        "kit"
+      ],
+      [
+        "replica",
+        "specialist-cars",
+        "kit"
+      ]
+    ],
+    "flagWords": [
+      [
+        "diesel",
+        {
+          "fuel": "diesel"
+        }
+      ],
+      [
+        "petrol",
+        {
+          "fuel": "petrol"
+        }
+      ],
+      [
+        "unleaded",
+        {
+          "fuel": "petrol"
+        }
+      ],
+      [
+        "ulp",
+        {
+          "fuel": "petrol"
+        }
+      ],
+      [
+        "hybrid",
+        {
+          "fuel": "hybrid"
+        }
+      ],
+      [
+        "plug in hybrid",
+        {
+          "fuel": "hybrid"
+        }
+      ],
+      [
+        "phev",
+        {
+          "fuel": "hybrid"
+        }
+      ],
+      [
+        "electric",
+        {
+          "fuel": "electric"
+        }
+      ],
+      [
+        "ev",
+        {
+          "fuel": "electric"
+        }
+      ],
+      [
+        "lpg",
+        {
+          "fuel": "lpg"
+        }
+      ],
+      [
+        "gas",
+        {
+          "fuel": "lpg"
+        }
+      ],
+      [
+        "auto",
+        {
+          "trans": "auto"
+        }
+      ],
+      [
+        "automatic",
+        {
+          "trans": "auto"
+        }
+      ],
+      [
+        "cvt",
+        {
+          "trans": "auto"
+        }
+      ],
+      [
+        "dsg",
+        {
+          "trans": "auto"
+        }
+      ],
+      [
+        "manual",
+        {
+          "trans": "manual"
+        }
+      ],
+      [
+        "stick shift",
+        {
+          "trans": "manual"
+        }
+      ],
+      [
+        "4x4",
+        {
+          "drive": "4WD"
+        }
+      ],
+      [
+        "4wd",
+        {
+          "drive": "4WD"
+        }
+      ],
+      [
+        "four wheel drive",
+        {
+          "drive": "4WD"
+        }
+      ],
+      [
+        "4 wheel drive",
+        {
+          "drive": "4WD"
+        }
+      ],
+      [
+        "awd",
+        {
+          "drive": "AWD"
+        }
+      ],
+      [
+        "all wheel drive",
+        {
+          "drive": "AWD"
+        }
+      ],
+      [
+        "2wd",
+        {
+          "drive": "2WD"
+        }
+      ],
+      [
+        "two wheel drive",
+        {
+          "drive": "2WD"
+        }
+      ],
+      [
+        "rwd",
+        {
+          "drive": "2WD"
+        }
+      ],
+      [
+        "fwd",
+        {
+          "drive": "2WD"
+        }
+      ],
+      [
+        "lams",
+        {
+          "lams": "1",
+          "cat": "motorbikes"
+        }
+      ],
+      [
+        "lams approved",
+        {
+          "lams": "1",
+          "cat": "motorbikes"
+        }
+      ],
+      [
+        "learner",
+        {
+          "lams": "1",
+          "cat": "motorbikes"
+        }
+      ],
+      [
+        "learner approved",
+        {
+          "lams": "1",
+          "cat": "motorbikes"
+        }
+      ],
+      [
+        "car licence",
+        {
+          "lic": "C"
+        }
+      ],
+      [
+        "car license",
+        {
+          "lic": "C"
+        }
+      ],
+      [
+        "lr licence",
+        {
+          "lic": "LR"
+        }
+      ],
+      [
+        "light rigid",
+        {
+          "lic": "LR"
+        }
+      ],
+      [
+        "mr licence",
+        {
+          "lic": "MR"
+        }
+      ],
+      [
+        "medium rigid",
+        {
+          "lic": "MR"
+        }
+      ],
+      [
+        "hr licence",
+        {
+          "lic": "HR"
+        }
+      ],
+      [
+        "heavy rigid",
+        {
+          "lic": "HR"
+        }
+      ],
+      [
+        "hc licence",
+        {
+          "lic": "HC"
+        }
+      ],
+      [
+        "heavy combination",
+        {
+          "lic": "HC"
+        }
+      ],
+      [
+        "mc licence",
+        {
+          "lic": "MC"
+        }
+      ],
+      [
+        "multi combination",
+        {
+          "lic": "MC"
+        }
+      ],
+      [
+        "unregistered",
+        {
+          "rego": "unregistered"
+        }
+      ],
+      [
+        "unreg",
+        {
+          "rego": "unregistered"
+        }
+      ],
+      [
+        "no rego",
+        {
+          "rego": "unregistered"
+        }
+      ],
+      [
+        "without rego",
+        {
+          "rego": "unregistered"
+        }
+      ],
+      [
+        "not registered",
+        {
+          "rego": "unregistered"
+        }
+      ],
+      [
+        "registered",
+        {
+          "rego": "registered"
+        }
+      ],
+      [
+        "with rego",
+        {
+          "rego": "registered"
+        }
+      ],
+      [
+        "regod",
+        {
+          "rego": "registered"
+        }
+      ],
+      [
+        "road registered",
+        {
+          "rego": "registered"
+        }
+      ],
+      [
+        "current rego",
+        {
+          "rego": "registered"
+        }
+      ],
+      [
+        "mechanically inspected",
+        {
+          "inspected": "1"
+        }
+      ],
+      [
+        "inspected",
+        {
+          "inspected": "1"
+        }
+      ],
+      [
+        "mechanic inspected",
+        {
+          "inspected": "1"
+        }
+      ],
+      [
+        "with inspection report",
+        {
+          "inspected": "1"
+        }
+      ],
+      [
+        "write off",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "write offs",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "written off",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "repairable write off",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "salvage",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "wovr",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "repairable",
+        {
+          "wo": "writeoff"
+        }
+      ],
+      [
+        "never written off",
+        {
+          "wo": "clear"
+        }
+      ],
+      [
+        "not written off",
+        {
+          "wo": "clear"
+        }
+      ],
+      [
+        "no write off",
+        {
+          "wo": "clear"
+        }
+      ],
+      [
+        "tender",
+        {
+          "how": "tender"
+        }
+      ],
+      [
+        "tenders",
+        {
+          "how": "tender"
+        }
+      ],
+      [
+        "by tender",
+        {
+          "how": "tender"
+        }
+      ],
+      [
+        "live auction",
+        {
+          "how": "live"
+        }
+      ],
+      [
+        "live auctions",
+        {
+          "how": "live"
+        }
+      ],
+      [
+        "live sale",
+        {
+          "how": "live"
+        }
+      ],
+      [
+        "simulcast",
+        {
+          "how": "live"
+        }
+      ],
+      [
+        "timed auction",
+        {
+          "how": "timed"
+        }
+      ],
+      [
+        "online auction",
+        {
+          "how": "timed"
+        }
+      ],
+      [
+        "runs and drives",
+        {
+          "runs": "drives"
+        }
+      ],
+      [
+        "starts and drives",
+        {
+          "runs": "drives"
+        }
+      ],
+      [
+        "runner",
+        {
+          "runs": "drives"
+        }
+      ],
+      [
+        "drivable",
+        {
+          "runs": "drives"
+        }
+      ],
+      [
+        "driveable",
+        {
+          "runs": "drives"
+        }
+      ],
+      [
+        "no reserve",
+        {
+          "nores": "1"
+        }
+      ],
+      [
+        "without reserve",
+        {
+          "nores": "1"
+        }
+      ],
+      [
+        "buy now",
+        {
+          "buynow": "1"
+        }
+      ],
+      [
+        "buy it now",
+        {
+          "buynow": "1"
+        }
+      ],
+      [
+        "ending today",
+        {
+          "ending": "today"
+        }
+      ],
+      [
+        "closing today",
+        {
+          "ending": "today"
+        }
+      ],
+      [
+        "ends today",
+        {
+          "ending": "today"
+        }
+      ],
+      [
+        "ending soon",
+        {
+          "ending": "1h"
+        }
+      ],
+      [
+        "closing soon",
+        {
+          "ending": "1h"
+        }
+      ],
+      [
+        "ending this week",
+        {
+          "ending": "3d"
+        }
+      ],
+      [
+        "newest",
+        {
+          "sort": "newest"
+        }
+      ],
+      [
+        "latest",
+        {
+          "sort": "newest"
+        }
+      ],
+      [
+        "just listed",
+        {
+          "sort": "newest"
+        }
+      ],
+      [
+        "new listings",
+        {
+          "sort": "newest"
+        }
+      ],
+      [
+        "cheapest",
+        {
+          "sort": "price"
+        }
+      ],
+      [
+        "cheap",
+        {
+          "sort": "price"
+        }
+      ],
+      [
+        "bargain",
+        {
+          "sort": "price"
+        }
+      ],
+      [
+        "most bids",
+        {
+          "sort": "bids"
+        }
+      ],
+      [
+        "popular",
+        {
+          "sort": "bids"
+        }
+      ],
+      [
+        "excellent condition",
+        {
+          "grade": "A"
+        }
+      ],
+      [
+        "grade a",
+        {
+          "grade": "A"
+        }
+      ],
+      [
+        "a grade",
+        {
+          "grade": "A"
+        }
+      ],
+      [
+        "immaculate",
+        {
+          "grade": "A"
+        }
+      ],
+      [
+        "mint condition",
+        {
+          "grade": "A"
+        }
+      ],
+      [
+        "good condition",
+        {
+          "grade": "B"
+        }
+      ],
+      [
+        "grade b",
+        {
+          "grade": "B"
+        }
+      ],
+      [
+        "b grade",
+        {
+          "grade": "B"
+        }
+      ],
+      [
+        "tidy",
+        {
+          "grade": "B"
+        }
+      ],
+      [
+        "private",
+        {
+          "seller": "private"
+        }
+      ],
+      [
+        "private seller",
+        {
+          "seller": "private"
+        }
+      ],
+      [
+        "private sale",
+        {
+          "seller": "private"
+        }
+      ],
+      [
+        "business",
+        {
+          "seller": "business"
+        }
+      ],
+      [
+        "dealer",
+        {
+          "seller": "business"
+        }
+      ],
+      [
+        "ex fleet",
+        {
+          "seller": "business"
+        }
+      ],
+      [
+        "fleet",
+        {
+          "seller": "business"
+        }
+      ],
+      [
+        "gst",
+        {
+          "seller": "business"
+        }
+      ]
+    ],
+    "stop": [
+      "a",
+      "an",
+      "the",
+      "in",
+      "at",
+      "on",
+      "near",
+      "around",
+      "with",
+      "for",
+      "and",
+      "or",
+      "of",
+      "to",
+      "from",
+      "any",
+      "my",
+      "me",
+      "i",
+      "want",
+      "looking",
+      "buy",
+      "find",
+      "show",
+      "please",
+      "some",
+      "is",
+      "under",
+      "over",
+      "below",
+      "above",
+      "less",
+      "than",
+      "more",
+      "up",
+      "km",
+      "kms",
+      "k",
+      "$",
+      "-",
+      "+",
+      "#",
+      "lot",
+      "listing",
+      "listings",
+      "sale",
+      "auction",
+      "auctions",
+      "condition",
+      "used",
+      "second",
+      "hand",
+      "secondhand"
+    ],
+    "genericModels": [
+      "ute",
+      "box",
+      "plant",
+      "flat top",
+      "drop deck",
+      "forklift",
+      "car carrier",
+      "switch",
+      "getaway",
+      "sprint",
+      "daily",
+      "rapid",
+      "journey",
+      "conquest",
+      "element",
+      "excel",
+      "explorer",
+      "pinnacle",
+      "outsider",
+      "city",
+      "master",
+      "partner",
+      "expert",
+      "express",
+      "spirit",
+      "freighter",
+      "seal",
+      "liberty",
+      "defender",
+      "ranger",
+      "chief",
+      "scout",
+      "monster",
+      "bonneville"
+    ],
+    "genericMakes": [
+      "Mini",
+      "Case",
+      "Indian",
+      "International",
+      "Supreme",
+      "Savage",
+      "Crusader",
+      "Lotus",
+      "Windsor",
+      "Ram",
+      "RAM",
+      "MAN"
+    ],
+    "nicknames": [
+      [
+        "prado",
+        "Toyota",
+        "LandCruiser Prado"
+      ],
+      [
+        "70 series",
+        "Toyota",
+        "LandCruiser 70"
+      ],
+      [
+        "79 series",
+        "Toyota",
+        "LandCruiser 70"
+      ],
+      [
+        "76 series",
+        "Toyota",
+        "LandCruiser 70"
+      ],
+      [
+        "200 series",
+        "Toyota",
+        "LandCruiser"
+      ],
+      [
+        "300 series landcruiser",
+        "Toyota",
+        "LandCruiser"
+      ],
+      [
+        "cruiser 70",
+        "Toyota",
+        "LandCruiser 70"
+      ],
+      [
+        "gu",
+        "Nissan",
+        "Patrol"
+      ],
+      [
+        "gq",
+        "Nissan",
+        "Patrol"
+      ],
+      [
+        "np300",
+        "Nissan",
+        "Navara"
+      ],
+      [
+        "d22",
+        "Nissan",
+        "Navara"
+      ],
+      [
+        "vf",
+        "Holden",
+        "Commodore"
+      ],
+      [
+        "ve",
+        "Holden",
+        "Commodore"
+      ],
+      [
+        "vz",
+        "Holden",
+        "Commodore"
+      ],
+      [
+        "xr6",
+        "Ford",
+        "Falcon",
+        "keep"
+      ],
+      [
+        "xr8",
+        "Ford",
+        "Falcon",
+        "keep"
+      ],
+      [
+        "fg",
+        "Ford",
+        "Falcon"
+      ],
+      [
+        "ba falcon",
+        "Ford",
+        "Falcon"
+      ],
+      [
+        "hiace",
+        "Toyota",
+        "HiAce"
+      ],
+      [
+        "wrx",
+        "Subaru",
+        "WRX"
+      ],
+      [
+        "gti",
+        "Volkswagen",
+        "Golf",
+        "keep"
+      ],
+      [
+        "model y",
+        "Tesla",
+        "Model Y"
+      ],
+      [
+        "model 3",
+        "Tesla",
+        "Model 3"
+      ],
+      [
+        "mazda 2",
+        "Mazda",
+        "Mazda2"
+      ],
+      [
+        "mazda 3",
+        "Mazda",
+        "Mazda3"
+      ],
+      [
+        "mazda 6",
+        "Mazda",
+        "Mazda6"
+      ],
+      [
+        "mazda2",
+        "Mazda",
+        "Mazda2"
+      ],
+      [
+        "mazda3",
+        "Mazda",
+        "Mazda3"
+      ],
+      [
+        "mazda6",
+        "Mazda",
+        "Mazda6"
+      ],
+      [
+        "gs",
+        "BMW",
+        "R 1250 GS"
+      ],
+      [
+        "fatboy",
+        "Harley-Davidson",
+        "Fat Boy"
+      ],
+      [
+        "tenere",
+        "Yamaha",
+        "Ténéré 700"
+      ],
+      [
+        "t7",
+        "Yamaha",
+        "Ténéré 700"
+      ]
+    ],
+    "stateWords": {
+      "qld": "QLD",
+      "queensland": "QLD",
+      "brisbane": "QLD",
+      "gold coast": "QLD",
+      "sunshine coast": "QLD",
+      "nsw": "NSW",
+      "new south wales": "NSW",
+      "sydney": "NSW",
+      "vic": "VIC",
+      "victoria": "VIC",
+      "melbourne": "VIC",
+      "wa": "WA",
+      "western australia": "WA",
+      "perth": "WA",
+      "sa": "SA",
+      "south australia": "SA",
+      "adelaide": "SA",
+      "tas": "TAS",
+      "tasmania": "TAS",
+      "hobart": "TAS",
+      "nt": "NT",
+      "northern territory": "NT",
+      "darwin": "NT",
+      "act": "ACT",
+      "canberra": "ACT"
+    },
+    "makes": {
+      "Toyota": {
+        "cars": [
+          "Corolla",
+          "Camry",
+          "Yaris",
+          "RAV4",
+          "Kluger",
+          "C-HR",
+          "86",
+          "Prius",
+          "Aurion",
+          "Echo",
+          "Supra",
+          "Tarago",
+          "Yaris Cross",
+          "Corolla Cross"
+        ],
+        "utes": [
+          "HiLux",
+          "LandCruiser",
+          "LandCruiser 70",
+          "LandCruiser Prado",
+          "Fortuner",
+          "FJ Cruiser"
+        ],
+        "vans": [
+          "HiAce"
+        ],
+        "buses": [
+          "Coaster"
+        ],
+        "machinery": [
+          "Forklift"
+        ]
+      },
+      "Ford": {
+        "cars": [
+          "Falcon",
+          "Territory",
+          "Focus",
+          "Fiesta",
+          "Mustang",
+          "Escape",
+          "Kuga",
+          "Puma",
+          "Mondeo",
+          "Endura"
+        ],
+        "utes": [
+          "Ranger",
+          "Everest",
+          "Falcon Ute",
+          "F-150"
+        ],
+        "vans": [
+          "Transit",
+          "Transit Custom"
+        ]
+      },
+      "Mazda": {
+        "cars": [
+          "Mazda2",
+          "Mazda3",
+          "Mazda6",
+          "CX-3",
+          "CX-30",
+          "CX-5",
+          "CX-8",
+          "CX-9",
+          "CX-60",
+          "MX-5"
+        ],
+        "utes": [
+          "BT-50"
+        ]
+      },
+      "Hyundai": {
+        "cars": [
+          "i30",
+          "i20",
+          "Accent",
+          "Elantra",
+          "Tucson",
+          "Santa Fe",
+          "Kona",
+          "Venue",
+          "Ioniq 5",
+          "Getz",
+          "Sonata",
+          "Palisade"
+        ],
+        "vans": [
+          "iLoad",
+          "Staria"
+        ]
+      },
+      "Mitsubishi": {
+        "cars": [
+          "Lancer",
+          "Outlander",
+          "ASX",
+          "Eclipse Cross",
+          "Mirage"
+        ],
+        "utes": [
+          "Triton",
+          "Pajero",
+          "Pajero Sport",
+          "Challenger"
+        ],
+        "vans": [
+          "Express"
+        ]
+      },
+      "Holden": {
+        "cars": [
+          "Commodore",
+          "Cruze",
+          "Barina",
+          "Astra",
+          "Captiva",
+          "Trax",
+          "Calais",
+          "Statesman",
+          "Caprice",
+          "Equinox",
+          "Acadia"
+        ],
+        "utes": [
+          "Colorado",
+          "Rodeo",
+          "Commodore Ute",
+          "Trailblazer"
+        ]
+      },
+      "Nissan": {
+        "cars": [
+          "X-Trail",
+          "Qashqai",
+          "Pulsar",
+          "Micra",
+          "Leaf",
+          "Juke",
+          "Murano",
+          "370Z",
+          "Skyline",
+          "Maxima",
+          "Tiida",
+          "Dualis"
+        ],
+        "utes": [
+          "Navara",
+          "Patrol",
+          "Pathfinder"
+        ],
+        "vans": [
+          "Urvan",
+          "NV200"
+        ]
+      },
+      "Kia": {
+        "cars": [
+          "Cerato",
+          "Rio",
+          "Picanto",
+          "Sportage",
+          "Sorento",
+          "Seltos",
+          "Stinger",
+          "Carnival",
+          "Stonic",
+          "EV6",
+          "Niro"
+        ]
+      },
+      "Volkswagen": {
+        "cars": [
+          "Golf",
+          "Polo",
+          "Passat",
+          "Tiguan",
+          "T-Roc",
+          "Touareg",
+          "Jetta",
+          "Arteon"
+        ],
+        "utes": [
+          "Amarok"
+        ],
+        "vans": [
+          "Transporter",
+          "Crafter",
+          "Caddy",
+          "Multivan"
+        ]
+      },
+      "Isuzu": {
+        "utes": [
+          "D-Max",
+          "MU-X"
+        ],
+        "trucks": [
+          "NPR",
+          "NLR",
+          "NNR",
+          "NQR",
+          "NPS",
+          "FRR",
+          "FSR",
+          "FVR",
+          "FVZ",
+          "FYH",
+          "Giga"
+        ]
+      },
+      "Subaru": {
+        "cars": [
+          "Forester",
+          "Outback",
+          "XV",
+          "Impreza",
+          "WRX",
+          "Liberty",
+          "BRZ",
+          "Crosstrek"
+        ]
+      },
+      "Honda": {
+        "cars": [
+          "Civic",
+          "CR-V",
+          "Jazz",
+          "Accord",
+          "HR-V",
+          "Odyssey",
+          "City",
+          "CR-Z"
+        ],
+        "motorbikes": [
+          "CBR500R",
+          "CB650R",
+          "CRF250L",
+          "CRF300L",
+          "CRF450R",
+          "CRF110F",
+          "Africa Twin",
+          "NC750X",
+          "PCX150",
+          "CT125",
+          "XR150L",
+          "Rebel 500",
+          "Gold Wing",
+          "TRX420"
+        ]
+      },
+      "Suzuki": {
+        "cars": [
+          "Swift",
+          "Vitara",
+          "Jimny",
+          "Grand Vitara",
+          "Baleno",
+          "S-Cross",
+          "Ignis",
+          "Alto"
+        ],
+        "motorbikes": [
+          "V-Strom 650",
+          "DR650",
+          "GSX-R750",
+          "GSX-S750",
+          "RM-Z250",
+          "DR-Z400",
+          "Hayabusa",
+          "Boulevard",
+          "Burgman",
+          "LT-Z400"
+        ]
+      },
+      "Mercedes-Benz": {
+        "cars": [
+          "A-Class",
+          "C-Class",
+          "E-Class",
+          "S-Class",
+          "GLA",
+          "GLC",
+          "GLE",
+          "ML",
+          "CLA",
+          "B-Class"
+        ],
+        "utes": [
+          "X-Class"
+        ],
+        "vans": [
+          "Sprinter",
+          "Vito",
+          "Valente"
+        ],
+        "trucks": [
+          "Actros",
+          "Atego",
+          "Arocs"
+        ],
+        "buses": [
+          "Sprinter Bus"
+        ]
+      },
+      "BMW": {
+        "cars": [
+          "1 Series",
+          "2 Series",
+          "3 Series",
+          "5 Series",
+          "X1",
+          "X3",
+          "X5",
+          "X6",
+          "M3",
+          "Z4",
+          "i3"
+        ],
+        "motorbikes": [
+          "R 1250 GS",
+          "F 850 GS",
+          "S 1000 RR",
+          "G 310 R",
+          "R nineT",
+          "F 900 R"
+        ]
+      },
+      "Audi": {
+        "cars": [
+          "A1",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "Q2",
+          "Q3",
+          "Q5",
+          "Q7",
+          "TT",
+          "RS3",
+          "S3"
+        ]
+      },
+      "Tesla": {
+        "cars": [
+          "Model 3",
+          "Model Y",
+          "Model S",
+          "Model X"
+        ]
+      },
+      "BYD": {
+        "cars": [
+          "Atto 3",
+          "Seal",
+          "Dolphin",
+          "Sealion 6"
+        ],
+        "utes": [
+          "Shark 6"
+        ]
+      },
+      "MG": {
+        "cars": [
+          "MG3",
+          "ZS",
+          "HS",
+          "MG4"
+        ]
+      },
+      "GWM": {
+        "cars": [
+          "Haval H6",
+          "Haval Jolion",
+          "Tank 300"
+        ],
+        "utes": [
+          "Cannon",
+          "Ute"
+        ]
+      },
+      "LDV": {
+        "utes": [
+          "T60",
+          "T60 Max"
+        ],
+        "vans": [
+          "Deliver 9",
+          "G10",
+          "Deliver 7"
+        ]
+      },
+      "Jeep": {
+        "cars": [
+          "Compass",
+          "Renegade",
+          "Cherokee"
+        ],
+        "utes": [
+          "Wrangler",
+          "Grand Cherokee",
+          "Gladiator"
+        ]
+      },
+      "Land Rover": {
+        "cars": [
+          "Range Rover",
+          "Range Rover Sport",
+          "Range Rover Evoque",
+          "Discovery Sport",
+          "Freelander"
+        ],
+        "utes": [
+          "Defender",
+          "Discovery"
+        ]
+      },
+      "Lexus": {
+        "cars": [
+          "IS",
+          "RX",
+          "NX",
+          "ES",
+          "GS",
+          "UX"
+        ],
+        "utes": [
+          "LX"
+        ]
+      },
+      "Volvo": {
+        "cars": [
+          "XC40",
+          "XC60",
+          "XC90",
+          "S60",
+          "V60"
+        ],
+        "trucks": [
+          "FH",
+          "FM",
+          "FMX",
+          "FE"
+        ],
+        "buses": [
+          "B12R"
+        ]
+      },
+      "Porsche": {
+        "cars": [
+          "911",
+          "Cayenne",
+          "Macan",
+          "Boxster",
+          "Cayman",
+          "Panamera"
+        ]
+      },
+      "Peugeot": {
+        "cars": [
+          "208",
+          "308",
+          "2008",
+          "3008",
+          "5008"
+        ],
+        "vans": [
+          "Partner",
+          "Expert",
+          "Boxer"
+        ]
+      },
+      "Renault": {
+        "cars": [
+          "Clio",
+          "Megane",
+          "Koleos",
+          "Captur"
+        ],
+        "vans": [
+          "Trafic",
+          "Master",
+          "Kangoo"
+        ]
+      },
+      "Skoda": {
+        "cars": [
+          "Octavia",
+          "Superb",
+          "Kodiaq",
+          "Karoq",
+          "Fabia"
+        ]
+      },
+      "Mini": {
+        "cars": [
+          "Cooper",
+          "Countryman",
+          "Clubman"
+        ]
+      },
+      "Fiat": {
+        "cars": [
+          "500",
+          "Punto"
+        ],
+        "vans": [
+          "Ducato",
+          "Doblo"
+        ]
+      },
+      "Alfa Romeo": {
+        "cars": [
+          "Giulia",
+          "Giulietta",
+          "Stelvio",
+          "MiTo"
+        ]
+      },
+      "Chrysler": {
+        "cars": [
+          "300"
+        ]
+      },
+      "SsangYong": {
+        "cars": [
+          "Rexton",
+          "Korando",
+          "Tivoli"
+        ],
+        "utes": [
+          "Musso"
+        ]
+      },
+      "Chevrolet": {
+        "cars": [
+          "Camaro",
+          "Corvette"
+        ],
+        "utes": [
+          "Silverado"
+        ]
+      },
+      "RAM": {
+        "utes": [
+          "1500",
+          "2500"
+        ]
+      },
+      "Daihatsu": {
+        "cars": [
+          "Sirion",
+          "Terios",
+          "Charade"
+        ]
+      },
+      "Hino": {
+        "trucks": [
+          "300 Series",
+          "500 Series",
+          "700 Series",
+          "Dutro",
+          "Ranger"
+        ]
+      },
+      "Mitsubishi Fuso": {
+        "trucks": [
+          "Canter",
+          "Fighter",
+          "Shogun"
+        ],
+        "buses": [
+          "Rosa"
+        ]
+      },
+      "UD": {
+        "trucks": [
+          "Quon",
+          "Condor",
+          "Croner"
+        ]
+      },
+      "Kenworth": {
+        "trucks": [
+          "T401",
+          "T403",
+          "T409",
+          "T410",
+          "T610",
+          "T659",
+          "T909",
+          "K200",
+          "C509"
+        ]
+      },
+      "Mack": {
+        "trucks": [
+          "Granite",
+          "Trident",
+          "Super-Liner",
+          "Anthem",
+          "Metro-Liner"
+        ]
+      },
+      "Scania": {
+        "trucks": [
+          "R 620",
+          "R 560",
+          "R 500",
+          "G 410",
+          "P 320"
+        ],
+        "buses": [
+          "K-Series"
+        ]
+      },
+      "Iveco": {
+        "trucks": [
+          "Daily",
+          "Eurocargo",
+          "Stralis",
+          "X-Way",
+          "S-Way",
+          "Acco",
+          "Powerstar"
+        ],
+        "buses": [
+          "Daily Bus"
+        ]
+      },
+      "MAN": {
+        "trucks": [
+          "TGS",
+          "TGX",
+          "TGM"
+        ]
+      },
+      "Western Star": {
+        "trucks": [
+          "4800",
+          "4900",
+          "5800",
+          "6900"
+        ]
+      },
+      "Freightliner": {
+        "trucks": [
+          "Cascadia",
+          "Argosy",
+          "Coronado",
+          "Century Class"
+        ]
+      },
+      "DAF": {
+        "trucks": [
+          "CF",
+          "XF",
+          "LF"
+        ]
+      },
+      "International": {
+        "trucks": [
+          "ProStar",
+          "9200"
+        ]
+      },
+      "Yamaha": {
+        "motorbikes": [
+          "MT-07",
+          "MT-09",
+          "MT-03",
+          "YZF-R3",
+          "YZF-R1",
+          "WR250F",
+          "YZ250F",
+          "YZ450F",
+          "TT-R125",
+          "TT-R230",
+          "XT250",
+          "Ténéré 700",
+          "Tracer 9",
+          "XV250",
+          "NMAX",
+          "Grizzly 700",
+          "YXZ1000R"
+        ],
+        "boats": [
+          "WaveRunner VX",
+          "WaveRunner FX",
+          "WaveRunner EX"
+        ]
+      },
+      "Kawasaki": {
+        "motorbikes": [
+          "Ninja 400",
+          "Ninja 650",
+          "Z650",
+          "Z900",
+          "KLX300",
+          "KLX230",
+          "KX250",
+          "KX450",
+          "Versys 650",
+          "Vulcan S",
+          "Brute Force 750"
+        ],
+        "boats": [
+          "Ultra 310",
+          "STX 160"
+        ]
+      },
+      "KTM": {
+        "motorbikes": [
+          "390 Duke",
+          "790 Duke",
+          "690 SMC R",
+          "890 Adventure",
+          "1290 Super Adventure",
+          "300 EXC",
+          "250 SX-F",
+          "450 SX-F"
+        ]
+      },
+      "Harley-Davidson": {
+        "motorbikes": [
+          "Street Glide",
+          "Road Glide",
+          "Fat Boy",
+          "Sportster",
+          "Road King",
+          "Softail",
+          "Street Bob",
+          "Iron 883"
+        ]
+      },
+      "Ducati": {
+        "motorbikes": [
+          "Monster",
+          "Panigale V4",
+          "Scrambler",
+          "Multistrada",
+          "Diavel"
+        ]
+      },
+      "Triumph": {
+        "motorbikes": [
+          "Bonneville",
+          "Street Triple",
+          "Tiger 900",
+          "Speed Twin",
+          "Trident 660"
+        ]
+      },
+      "Royal Enfield": {
+        "motorbikes": [
+          "Classic 350",
+          "Himalayan",
+          "Interceptor 650",
+          "Meteor 350"
+        ]
+      },
+      "Husqvarna": {
+        "motorbikes": [
+          "TE 300",
+          "FE 350",
+          "Svartpilen 401",
+          "Vitpilen 401"
+        ]
+      },
+      "Aprilia": {
+        "motorbikes": [
+          "RS 660",
+          "Tuono"
+        ]
+      },
+      "Indian": {
+        "motorbikes": [
+          "Scout",
+          "Chief",
+          "FTR"
+        ]
+      },
+      "Vespa": {
+        "motorbikes": [
+          "Primavera",
+          "GTS 300",
+          "Sprint"
+        ]
+      },
+      "Piaggio": {
+        "motorbikes": [
+          "Medley",
+          "Liberty"
+        ]
+      },
+      "Polaris": {
+        "motorbikes": [
+          "Sportsman 570",
+          "RZR",
+          "Ranger"
+        ]
+      },
+      "Can-Am": {
+        "motorbikes": [
+          "Outlander",
+          "Maverick",
+          "Defender",
+          "Spyder"
+        ]
+      },
+      "CFMoto": {
+        "motorbikes": [
+          "CForce 600",
+          "ZForce",
+          "450NK",
+          "700CL-X"
+        ]
+      },
+      "Jayco": {
+        "caravans": [
+          "Swan",
+          "Starcraft",
+          "Journey",
+          "Silverline",
+          "Expanda",
+          "Conquest",
+          "Penguin",
+          "Crosstrak"
+        ]
+      },
+      "Avan": {
+        "caravans": [
+          "Aliner",
+          "Cruiseliner",
+          "Applause"
+        ]
+      },
+      "Windsor": {
+        "caravans": [
+          "Rapid",
+          "Genesis",
+          "Royale"
+        ]
+      },
+      "Coromal": {
+        "caravans": [
+          "Element",
+          "Excel",
+          "Princeton"
+        ]
+      },
+      "Crusader": {
+        "caravans": [
+          "Explorer"
+        ]
+      },
+      "Lotus": {
+        "caravans": [
+          "Trooper",
+          "Off Grid",
+          "Freelander"
+        ]
+      },
+      "New Age": {
+        "caravans": [
+          "Manta Ray",
+          "Big Red",
+          "Road Owl"
+        ]
+      },
+      "Bushtracker": {
+        "caravans": [
+          "19ft",
+          "21ft"
+        ]
+      },
+      "Zone RV": {
+        "caravans": [
+          "Z-17",
+          "Z-21"
+        ]
+      },
+      "MDC": {
+        "caravans": [
+          "XT17",
+          "Forbes"
+        ]
+      },
+      "Supreme": {
+        "caravans": [
+          "Spirit",
+          "Getaway"
+        ]
+      },
+      "Sunliner": {
+        "caravans": [
+          "Pinnacle",
+          "Switch"
+        ]
+      },
+      "Winnebago": {
+        "caravans": [
+          "Esperance",
+          "Cottesloe"
+        ]
+      },
+      "Ezytrail": {
+        "caravans": [
+          "Stirling",
+          "Parkes"
+        ]
+      },
+      "Quintrex": {
+        "boats": [
+          "Hornet",
+          "Renegade",
+          "Top Ender",
+          "Freedom Sport",
+          "Busta"
+        ]
+      },
+      "Stacer": {
+        "boats": [
+          "Assault",
+          "Seasprite",
+          "Proline",
+          "Easy Rider"
+        ]
+      },
+      "Haines Hunter": {
+        "boats": [
+          "535 Classic",
+          "650R"
+        ]
+      },
+      "Bar Crusher": {
+        "boats": [
+          "535C",
+          "615HT",
+          "670HT"
+        ]
+      },
+      "Savage": {
+        "boats": [
+          "Bay Cruiser",
+          "Jabiru"
+        ]
+      },
+      "Sea-Doo": {
+        "boats": [
+          "Spark",
+          "GTI",
+          "GTX",
+          "RXT"
+        ]
+      },
+      "Riviera": {
+        "boats": [
+          "3600",
+          "4000"
+        ]
+      },
+      "Whittley": {
+        "boats": [
+          "CR 2180",
+          "Sea Legend"
+        ]
+      },
+      "Cruise Craft": {
+        "boats": [
+          "Explorer 625",
+          "Outsider"
+        ]
+      },
+      "Bayliner": {
+        "boats": [
+          "VR5",
+          "Element"
+        ]
+      },
+      "Kubota": {
+        "machinery": [
+          "M7040",
+          "L4508",
+          "B2601",
+          "KX040",
+          "U17",
+          "SVL75",
+          "ZD1211"
+        ]
+      },
+      "John Deere": {
+        "machinery": [
+          "5075E",
+          "6120M",
+          "3038E",
+          "X540",
+          "35G",
+          "50G",
+          "310SL"
+        ]
+      },
+      "Caterpillar": {
+        "machinery": [
+          "303.5",
+          "305E2",
+          "308",
+          "320D",
+          "262D",
+          "420F",
+          "950H",
+          "D6"
+        ]
+      },
+      "Komatsu": {
+        "machinery": [
+          "PC55",
+          "PC138",
+          "PC200",
+          "WA200"
+        ]
+      },
+      "Hitachi": {
+        "machinery": [
+          "ZX55",
+          "ZX135",
+          "ZX200"
+        ]
+      },
+      "Bobcat": {
+        "machinery": [
+          "S650",
+          "S570",
+          "E35",
+          "T770"
+        ]
+      },
+      "Yanmar": {
+        "machinery": [
+          "ViO17",
+          "ViO55",
+          "SV08"
+        ]
+      },
+      "Takeuchi": {
+        "machinery": [
+          "TB216",
+          "TB290"
+        ]
+      },
+      "Kobelco": {
+        "machinery": [
+          "SK55",
+          "SK135"
+        ]
+      },
+      "New Holland": {
+        "machinery": [
+          "T5",
+          "T4",
+          "Boomer"
+        ]
+      },
+      "Massey Ferguson": {
+        "machinery": [
+          "4708",
+          "5713"
+        ]
+      },
+      "Case": {
+        "machinery": [
+          "580",
+          "Farmall"
+        ]
+      },
+      "JCB": {
+        "machinery": [
+          "3CX",
+          "8018",
+          "535-95",
+          "1CX"
+        ]
+      },
+      "Mahindra": {
+        "machinery": [
+          "4025",
+          "6075"
+        ]
+      },
+      "Hyster": {
+        "machinery": [
+          "H2.5"
+        ]
+      },
+      "Manitou": {
+        "machinery": [
+          "MT1840"
+        ]
+      },
+      "Brian James": {
+        "trailers": [
+          "A4 Transporter",
+          "Cyclone",
+          "Race Transporter"
+        ]
+      },
+      "Ifor Williams": {
+        "trailers": [
+          "GD105",
+          "HB506"
+        ]
+      },
+      "Maxitrans": {
+        "trailers": [
+          "Freighter",
+          "Lusty"
+        ]
+      },
+      "Vawdrey": {
+        "trailers": [
+          "B-Double",
+          "Drop Deck"
+        ]
+      },
+      "Krueger": {
+        "trailers": [
+          "Flat Top",
+          "Drop Deck"
+        ]
+      },
+      "Barker": {
+        "trailers": [
+          "Box",
+          "Plant"
+        ]
+      },
+      "Austrailers": {
+        "trailers": [
+          "Car Carrier",
+          "Plant"
+        ]
+      }
+    },
+    "makeAliases": {
+      "vw": "Volkswagen",
+      "volkswagon": "Volkswagen",
+      "merc": "Mercedes-Benz",
+      "mercedes": "Mercedes-Benz",
+      "benz": "Mercedes-Benz",
+      "mercedes benz": "Mercedes-Benz",
+      "chev": "Chevrolet",
+      "chevy": "Chevrolet",
+      "landrover": "Land Rover",
+      "harley": "Harley-Davidson",
+      "harley davidson": "Harley-Davidson",
+      "hd": "Harley-Davidson",
+      "fuso": "Mitsubishi Fuso",
+      "cat": "Caterpillar",
+      "deere": "John Deere",
+      "jd": "John Deere",
+      "seadoo": "Sea-Doo",
+      "sea doo": "Sea-Doo",
+      "great wall": "GWM",
+      "haval": "GWM",
+      "enfield": "Royal Enfield",
+      "can am": "Can-Am",
+      "canam": "Can-Am",
+      "massey": "Massey Ferguson",
+      "mf": "Massey Ferguson",
+      "ud trucks": "UD",
+      "nissan ud": "UD",
+      "western star": "Western Star",
+      "range rover": "Land Rover"
+    }
+  },
   "zones": {
     "QLD": {
       "tz": "Australia/Brisbane",

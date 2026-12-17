@@ -59,7 +59,10 @@ public static partial class Words
     public static bool HasContactDetails(string s) => Contact().IsMatch(s) || EightDigits().IsMatch(PhoneMarks().Replace(s, ""));
 
     /// <summary>describe(): a search's name ("Toyota HiLux · Under $30,000"), from its filters.</summary>
-    public static string Describe(IReadOnlyDictionary<string, string> f)
+    public static string Describe(IReadOnlyDictionary<string, string> f) => string.Join(" · ", DescribeParts(f));
+
+    /// <summary>describeParts(): a search's filters in words, one part each.</summary>
+    public static List<string> DescribeParts(IReadOnlyDictionary<string, string> f)
     {
         string? G(string k) => f.TryGetValue(k, out var v) && v.Length > 0 ? v : null;
         static string N(string v) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? Grouped(d) : "NaN";
@@ -104,7 +107,7 @@ public static partial class Words
         if (G("ending") is { } ending) p.Add(Named.Endings.GetValueOrDefault(ending) ?? "Ending soon");
         if (G("grade") is { } grade) p.Add(grade == "A" ? "Grade A" : $"Grade {grade} or better");
         if (G("q") is { } q) p.Add($"“{q}”");
-        return string.Join(" · ", p);
+        return p;
     }
 
     /// <summary>kindLabel(): the category's own kinds, else every category's in turn, else the kind as it is.</summary>
