@@ -1,0 +1,142 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Tyrebiter.Api.Tests;
+
+/// <summary>The marketplace's tax invoices as PDFs: each member's own only, as the website makes them.</summary>
+[Collection("api")]
+public sealed partial class PaperApiTests(ApiFactory api)
+{
+    private static int mobiles;
+
+    private async Task<Guid> MemberAsync(string email, string? company = null)
+    {
+        var id = Guid.NewGuid();
+        await api.Database.RunAsync("insert into auth.users (id, email) values ($1, $2)", id, email);
+        await api.Database.RunAsync("""
+            update profiles set details_done = true, first_name = 'Pat', last_name = 'Paper', mobile = $2, mobile_verified = true,
+              company_name = $3::text, abn = case when $3::text is not null then '51824753556' end
+            where id = $1
+            """, id, $"0475{Interlocked.Increment(ref mobiles) + 800000:D6}", company);
+        return id;
+    }
+
+    [GeneratedRegex(@"/Length (\d+) /Filter /FlateDecode >>\nstream\n")]
+    private static partial Regex StreamHead();
+
+    [GeneratedRegex("<([0-9A-F]*)> Tj")]
+    private static partial Regex Shown();
+
+    /// <summary>
+    /// What a PDF of ours says, a piece at a time, after checking its frame: the header, each object where the table of
+    /// them says it is, and the table where the end says it is.
+    /// </summary>
+    internal static List<string> PdfTexts(byte[] pdf)
+    {
+        var raw = Encoding.Latin1.GetString(pdf);
+        Assert.StartsWith("%PDF-1.7\n", raw, StringComparison.Ordinal);
+        Assert.EndsWith("%%EOF\n", raw, StringComparison.Ordinal);
+        var xref = int.Parse(raw[(raw.LastIndexOf("startxref\n", StringComparison.Ordinal) + 10)..].Split('\n')[0], CultureInfo.InvariantCulture);
+        Assert.StartsWith("xref\n", raw[xref..], StringComparison.Ordinal);
+        var rows = raw[xref..].Split('\n');
+        var count = int.Parse(rows[1].Split(' ')[1], CultureInfo.InvariantCulture);
+        for (var k = 1; k < count; k++)
+        {
+            var at = int.Parse(rows[2 + k][..10], CultureInfo.InvariantCulture);
+            Assert.StartsWith($"{k} 0 obj\n", raw[at..], StringComparison.Ordinal);
+        }
+        var texts = new List<string>();
+        foreach (Match m in StreamHead().Matches(raw))
+        {
+            var start = m.Index + m.Length;
+            using var z = new ZLibStream(new MemoryStream(pdf, start, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)), CompressionMode.Decompress);
+            using var plain = new MemoryStream();
+            z.CopyTo(plain);
+            foreach (Match t in Shown().Matches(Encoding.ASCII.GetString(plain.ToArray())))
+                texts.Add(new string([.. Convert.FromHexString(t.Groups[1].Value).Select((b) => b switch { 0x96 => (char)0x2013, 0x97 => (char)0x2014, _ => (char)b })]));
+        }
+        return texts;
+    }
+
+    private static async Task<string?> ErrorOf(HttpResponseMessage r) => (string?)JsonNode.Parse(await r.Content.ReadAsStringAsync())?["error"];
+
+    [Fact]
+    public async Task ASellerGetsTheTaxInvoiceForTheirOwnListingFee()
+    {
+        var seller = await MemberAsync($"paper.seller.{Guid.NewGuid():N}@example.com");
+        var other = await MemberAsync($"paper.other.{Guid.NewGuid():N}@example.com");
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, suburb, seller_id) values ('draft', 'Paper Test Tinnie', 'boats', 'QLD', 'Cleveland', $1) returning id
+            """, seller))!;
+        var fee = (long)(await api.Database.RunAsync("""
+            insert into listing_fees (lot_id, seller_id, amount, gst, plan, paid_at) values ($1, $2, 12.95, 1.18, '{"package":"standard","extras":["highlight"]}', '2026-12-31T14:30:00Z') returning id
+            """, lot, seller))!;
+        var upgrade = (long)(await api.Database.RunAsync("""
+            insert into listing_fees (lot_id, seller_id, amount, gst, plan) values ($1, $2, 3.24, 0.29, '{"package":"premium","extras":[]}') returning id
+            """, lot, seller))!;
+        var credit = (long)(await api.Database.RunAsync("insert into listing_fees (lot_id, seller_id, kind, amount) values ($1, $2, 'credit', 0) returning id", lot, seller))!;
+
+        var anonymous = await api.CreateClient().GetAsync(new Uri($"/api/listing-fee/{fee}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal("Sign in first.", await ErrorOf(anonymous));
+        // someone else's, nothing at all, a credit (no money changed hands), and an address that isn't a number
+        foreach (var (who, path) in new[] { (other, $"{fee}"), (seller, "999999999"), (seller, $"{credit}"), (seller, "abc"), (seller, $"{fee}.5") })
+        {
+            var r = await api.MemberClient(who).GetAsync(new Uri($"/api/listing-fee/{path}", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+            Assert.Equal("Not found", await ErrorOf(r));
+        }
+
+        var client = api.MemberClient(seller);
+        var paid = await client.GetAsync(new Uri($"/api/listing-fee/{fee}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, paid.StatusCode);
+        Assert.Equal("application/pdf", paid.Content.Headers.ContentType?.MediaType);
+        var reference = $"LF-{fee:D5}";
+        Assert.Equal($"inline; filename=\"Tyrebiter-{reference}.pdf\"", paid.Content.Headers.ContentDisposition?.ToString());
+        Assert.True(paid.Headers.CacheControl is { Private: true, NoStore: true });
+        var texts = PdfTexts(await paid.Content.ReadAsByteArrayAsync());
+        foreach (var said in new[] { "Tax invoice", $"Invoice {reference}", "Issued 1 January 2027", "Pat Paper", "Listing on Tyrebiter", "Paper Test Tinnie",
+            $"Listing #{lot}, Cleveland, QLD", "Listing: Standard + Highlight", "$12.95", "$1.18", "PAID 1 January 2027" })
+            Assert.Contains(said, texts);
+        Assert.Contains(texts, (t) => t.Contains("the buyer pays the seller directly", StringComparison.Ordinal));
+        Assert.DoesNotContain(texts, (t) => t.Contains("vehicle", StringComparison.OrdinalIgnoreCase));
+
+        // a later payment for the same listing is an upgrade; a refunded one says so
+        Assert.Contains("Listing upgrade to Premium", PdfTexts(await client.GetByteArrayAsync(new Uri($"/api/listing-fee/{upgrade}", UriKind.Relative))));
+        await api.Database.RunAsync("update listing_fees set status = 'refunded', refunded_at = '2027-01-05T00:00:00Z' where id = $1", fee);
+        Assert.Contains("REFUNDED 5 January 2027", PdfTexts(await client.GetByteArrayAsync(new Uri($"/api/listing-fee/{fee}", UriKind.Relative))));
+    }
+
+    [Fact]
+    public async Task ABusinessGetsTheTaxInvoiceForItsStore()
+    {
+        var owner = await MemberAsync($"paper.store.{Guid.NewGuid():N}@example.com", "Paper Test Haulage Pty Ltd");
+        var other = await MemberAsync($"paper.nosy.{Guid.NewGuid():N}@example.com");
+        var slug = $"paper-{Guid.NewGuid():N}"[..20];
+        var store = (long)(await api.Database.RunAsync("insert into stores (owner_id, slug, name, status) values ($1, $2, 'Paper Test Store', 'active') returning id", owner, slug))!;
+        var first = (long)(await api.Database.RunAsync("""
+            insert into store_payments (store_id, amount, gst, setup, period_start, period_end, paid_at)
+            values ($1, 431.20, 39.20, 359.70, '2026-12-11T02:00:00Z', '2027-01-11T02:00:00Z', '2026-12-11T02:00:00Z') returning id
+            """, store))!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri($"/api/stores/invoice/{first}", UriKind.Relative))).StatusCode);
+        var nosy = await api.MemberClient(other).GetAsync(new Uri($"/api/stores/invoice/{first}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NotFound, nosy.StatusCode);
+        Assert.Equal("Not found", await ErrorOf(nosy));
+
+        var r = await api.MemberClient(owner).GetAsync(new Uri($"/api/stores/invoice/{first}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var reference = $"ST-{first:D5}";
+        Assert.Equal($"inline; filename=\"Tyrebiter-{reference}.pdf\"", r.Content.Headers.ContentDisposition?.ToString());
+        var texts = PdfTexts(await r.Content.ReadAsByteArrayAsync());
+        foreach (var said in new[] { $"Invoice {reference}", "Paper Test Haulage Pty Ltd", "ABN 51824753556", "Store page on Tyrebiter", "Paper Test Store",
+            $"tyrebiter.com.au/stores/{slug}", "11 December 2026 to 11 January 2027", "Store setup (once)", "$359.70", "Store page: one month", "$71.50", "$431.20", "$39.20",
+            "PAID 11 December 2026" })
+            Assert.Contains(said, texts);
+        Assert.DoesNotContain(texts, (t) => t.Contains("vehicle", StringComparison.OrdinalIgnoreCase));
+    }
+}

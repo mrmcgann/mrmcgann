@@ -20,7 +20,8 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail" ? Canon(c["expect"]) : (string?)c["expect"];
+            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -84,6 +85,15 @@ public sealed class WordsTests
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
                 "safePath" => Words.SafePath((string?)input),
                 "safePathBalance" => Words.SafePath((string?)input, "/account/balance"),
+                "paperWidth" => Js.NumberToString(Paper.WidthOf((string)input!["text"]!, (double)input["size"]!, (bool)input["bold"]!)),
+                "paperSafe" => Paper.Safe(input is null ? null : Js.String(input)),
+                "paperDay" => Paper.Day((string?)input),
+                "aud" => Paper.Aud(input),
+                "columnLines" => Canon(new JsonArray([.. Paper.ColumnLines(input!["items"]!.AsArray().Select((x) => x is null ? null : Js.String(x)), (double)input["width"]!)
+                    .Select((x) => (JsonNode?)x)])),
+                "paperWrap" => Canon(PaperJson(Wrapped((string)input!["text"]!, (double)input["width"]!, (double)input["size"]!))),
+                "listingFeeInvoice" => Canon(InvoiceJson(Invoices.ListingFee(input!["fee"]!.AsObject(), input["who"] as JsonObject, (long)input["earlier"]!, PaperBusinessOf(input["b"]!)))),
+                "storeInvoice" => Canon(InvoiceJson(Invoices.Store(input!["pay"]!.AsObject(), input["who"] as JsonObject, PaperBusinessOf(input["b"]!)))),
                 _ => throw new InvalidOperationException(fn),
             };
             if (got != expect) wrong.Add($"{fn}({input?.ToJsonString()}) = {got ?? "null"}, website: {expect ?? "null"}");
@@ -128,6 +138,37 @@ public sealed class WordsTests
     {
         var (page, lot) = Traffic.PageOf(path);
         return new JsonObject { ["page"] = page, ["lotId"] = lot };
+    }
+
+    private static PaperBusiness PaperBusinessOf(JsonNode b) =>
+        new((string)b["legalName"]!, (string)b["abn"]!, (string)b["address"]!, (string)b["phone"]!, (string)b["supportEmail"]!);
+
+    private static Paper Wrapped(string text, double width, double size)
+    {
+        var p = new Paper();
+        p.Wrap(text, 50, width, size);
+        return p;
+    }
+
+    private static JsonArray ColourJson(Colour c) => [c.R, c.G, c.B];
+
+    /// <summary>A page as src/lib/paper.ts records it (where the next line goes, and every page's text and lines).</summary>
+    private static JsonObject PaperJson(Paper p) => new()
+    {
+        ["y"] = p.Y,
+        ["pages"] = new JsonArray([.. p.Pages.Select((ops) => (JsonNode)new JsonArray([.. ops.Select((op) => (JsonNode)(op switch
+        {
+            TextOp t => new JsonObject { ["op"] = "text", ["text"] = t.Text, ["x"] = t.X, ["y"] = t.Y, ["size"] = t.Size, ["bold"] = t.Bold, ["colour"] = ColourJson(t.Colour) },
+            LineOp l => new JsonObject { ["op"] = "line", ["x1"] = l.X1, ["y1"] = l.Y1, ["x2"] = l.X2, ["y2"] = l.Y2, ["width"] = l.Width, ["colour"] = ColourJson(l.Colour) },
+            _ => throw new InvalidOperationException(op.GetType().Name),
+        }))]))]),
+    };
+
+    private static JsonObject InvoiceJson((Paper Paper, string Filename) r)
+    {
+        var o = PaperJson(r.Paper);
+        o["filename"] = r.Filename;
+        return o;
     }
 
     private static string Canon(JsonNode? n) => n switch

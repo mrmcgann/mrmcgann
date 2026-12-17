@@ -152,6 +152,12 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   holds (the agent model's), video clean-up (with the videos), the newsletter (it needs marketplace words first: it
   still adds buyer's fees and says what the agent model checked), SEO, insights and the health checks.
 
+- **The tax invoices** (`/api/listing-fee/{id}`, `/api/stores/invoice/{id}`; 17 December 2026): a seller's listing fee
+  (or upgrade) and a month of a store, as PDFs, each member's own only. Both sides draw the same pages from
+  `src/lib/paper.ts`: the website prints them through pdf-lib, the API through its own small PDF writer in the same
+  standard fonts, measured with pdf-lib's own numbers (exported), so the two PDFs look the same to the pixel. The agent
+  model's paperwork (its invoices, contracts, certificates, statements and Form 9) stays on the website, switched off.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -159,9 +165,12 @@ name page does, and so does the API. A page path or a banner spot named like one
 `Object.hasOwn`, as the API does; so does filling a partner's link (`{constructor}` filled in JavaScript's own code).
 A marketplace win's email attached our agent-model tax invoice ("sold as agent for the seller"), and a marketplace
 buyer would have had the agent model's "pay us" balance reminders; both are gone (nothing of the price passes through
-us).
+us). The tax invoices called every item a vehicle and a listing a "Lot", and a long title ran off the page; they say
+item and "Listing #", and a long title or name wraps in its column.
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the PDFs (tax invoices, statements); the clock's last steps (above); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); monthly GST receipts for the fees charged to a
+member's balance (Trade Me's "GST receipts": top-up and cash-out fees, parts success fees and promotions); the clock's
+last steps (above); admin (Site health's pages and checks among it); SEO; and the plain-English search reader ("hilux under 30k":
 `src/lib/search.ts`; until it moves, the API searches the words as they're typed).
 
 ## Still to do after phase 1

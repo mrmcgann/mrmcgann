@@ -178,6 +178,7 @@ app.MapSiteEndpoints();
 app.MapGoEndpoints();
 app.MapLeadsEndpoints();
 app.MapClockEndpoints();
+app.MapPaperEndpoints();
 app.MapStripeWebhook();
 app.Run();
 

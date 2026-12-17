@@ -24,9 +24,19 @@ import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
 import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
 import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
+import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
+
+// the paperwork's fonts as pdf-lib measures them (src/lib/paper.ts; Paper.cs): each character's width, and the kerning
+// between each pair of characters that has one
+const chars = Array.from(PAPER_CHARS);
+const glyphOf = (font, c) => font.encodeTextAsGlyphs(c)[0];
+const metricsOf = (font) => ({
+  widths: chars.map((c) => font.font.getWidthOfGlyph(glyphOf(font, c).name) || 250),
+  kern: Object.fromEntries(chars.flatMap((a) => chars.map((b) => [a + b, font.font.getXAxisKerningForPair(glyphOf(font, a).name, glyphOf(font, b).name) || 0])).filter(([, k]) => k !== 0)),
+});
 
 // what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
@@ -87,6 +97,8 @@ const out = {
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
+  // the paperwork's characters, their codes in the PDF standard fonts' encoding (WinAnsi) and the fonts' measurements
+  paper: { chars: PAPER_CHARS, codes: chars.map((c) => glyphOf(PAPER_FONTS.regular, c).code), regular: metricsOf(PAPER_FONTS.regular), bold: metricsOf(PAPER_FONTS.bold) },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

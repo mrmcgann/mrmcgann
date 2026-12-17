@@ -1,5 +1,4 @@
 import "server-only";
-import { planName } from "@/lib/listingPlans";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
@@ -13,10 +12,10 @@ import { ruleFor, namesOwner, odometerLine, engineLine, soldLine, ACK_TEXT, ackN
 import { FORM9_END, type Appointment } from "@/lib/appointment";
 import { lineLabel, monthLabel, payByLabel, RCTI_TERMS, statementNumber, statementTitle, SUPPLY_WORDS, withholdingFor, type CreatorStatement } from "@/lib/creators";
 import { formatAbn } from "@/lib/abn";
+import { letterhead, listingFeeInvoice, PAGE_SIZE, Paper, safe, storeInvoice, type ListingFeeRow, type Op, type PaperBusiness, type StorePaymentRow } from "@/lib/paper";
 
 const INK = rgb(0.114, 0.114, 0.122);
 const MUTED = rgb(0.43, 0.43, 0.45);
-const BLUE = rgb(0.184, 0.357, 1);
 const aud = (n: number | null | undefined) => `$${Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" }) : "");
 const when = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", dateStyle: "long", timeStyle: "short" }) : "");
@@ -57,8 +56,8 @@ function buyerNotice(lot: Record<string, unknown>, after?: AfterSale | null) {
   return `Notice to the buyer: this vehicle was sold by auction, at the fall of the hammer in a live online auction run by a licensed auctioneer, by ${env.legalName} as agent for its owner. ${warranty}${ppsr} The odometer reading is as indicated on the dash; we can't verify the true distance. No cooling-off period applies.`;
 }
 const soldBy = (via: string | null | undefined) => via === "buy_now" ? "Buy Now" : via === "offer" ? "Accepted offer" : via === "after_auction" ? "After the auction, by agreement" : "Live online auction, at the fall of the hammer";
-// Helvetica's character set (WinAnsi) has the en and em dash, so the approved forms keep their own punctuation ("Part 1—Client details").
-const safe = (s: unknown) => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF·–—]/g, "");
+// Helvetica's character set (WinAnsi) has the en and em dash, so the approved forms keep their own punctuation
+// ("Part 1—Client details"): safe() in src/lib/paper.ts.
 
 class Sheet {
   y = 790;
@@ -88,18 +87,33 @@ class Sheet {
   }
 }
 
+/** Who we are, for the letterhead. */
+const business = (): PaperBusiness => ({ legalName: env.legalName, abn: env.abn, address: env.address, phone: env.phone, supportEmail: env.supportEmail });
+
+/** A page drawn in src/lib/paper.ts, onto pdf-lib's page. */
+function drawOps(page: PDFPage, ops: Op[], font: PDFFont, bold: PDFFont) {
+  for (const o of ops) {
+    if (o.op === "text") page.drawText(o.text, { x: o.x, y: o.y, size: o.size, font: o.bold ? bold : font, color: rgb(...o.colour) });
+    else page.drawLine({ start: { x: o.x1, y: o.y1 }, end: { x: o.x2, y: o.y2 }, thickness: o.width, color: rgb(...o.colour) });
+  }
+}
+
+/** The PDF of pages drawn in src/lib/paper.ts (the API draws the same pages: Words/Paper.cs). */
+async function paperPdf(paper: Paper) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  for (const ops of paper.pages) drawOps(doc.addPage([...PAGE_SIZE]), ops, font, bold);
+  return doc.save();
+}
+
 async function newSheet() {
   const doc = await PDFDocument.create();
-  const page = doc.addPage([595.28, 841.89]);
+  const page = doc.addPage([...PAGE_SIZE]);
   const sheet = new Sheet(page, await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold));
-  sheet.text("Tyrebiter", 50, 22, { bold: true });
-  sheet.text(".", 50 + sheet.bold.widthOfTextAtSize("Tyrebiter", 22), 22, { bold: true, color: BLUE });
-  sheet.text(`${env.legalName}  ·  ABN ${env.abn}`, 0, 9, { color: MUTED, right: 545 });
-  sheet.line(12);
-  sheet.text(env.address, 0, 9, { color: MUTED, right: 545 });
-  sheet.line(12);
-  sheet.text(`${env.phone}  ·  ${env.supportEmail}`, 0, 9, { color: MUTED, right: 545 });
-  sheet.line(34);
+  const head = new Paper();
+  letterhead(head, business());
+  drawOps(page, head.pages[0], sheet.font, sheet.bold);
+  sheet.y = head.y;
   return { doc, sheet };
 }
 
@@ -282,29 +296,11 @@ export async function listingFeeInvoicePdf(feeId: number): Promise<{ bytes: Uint
   const db = supabaseAdmin();
   const { data: f } = await db.from("listing_fees").select("*, lots(title, suburb, state)").eq("id", feeId).maybeSingle();
   if (!f || f.kind !== "fee") return null;
-  const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", f.seller_id).single();
-  const lot = (f.lots || {}) as { title?: string; suburb?: string; state?: string };
-  const fee = Number(f.amount), gst = Number(f.gst);
-  const ref = `LF-${String(f.id).padStart(5, "0")}`;
-  const { doc, sheet: s } = await newSheet();
-  s.text("Tax invoice", 50, 26, { bold: true }); s.line(26);
-  s.text(`Invoice ${ref}`, 50, 11, { bold: true }); s.text(`Issued ${day(f.paid_at)}`, 0, 10, { right: 545 }); s.line(24);
-  s.text("Billed to", 50, 9, { color: MUTED }); s.text("Service", 300, 9, { color: MUTED }); s.line(14);
-  const left = [who?.company_name, `${who?.first_name || ""} ${who?.last_name || ""}`.trim(), who?.abn ? `ABN ${who.abn}` : null, who?.email].filter(Boolean) as string[];
-  const right = ["Listing on Tyrebiter", lot.title, `Lot ${f.lot_id}, ${[lot.suburb, lot.state].filter(Boolean).join(", ")}`].filter(Boolean) as string[];
-  for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
-  s.line(14); s.rule();
-  // what it bought (migration 47): the package and extras; a later payment is an upgrade
+  const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", f.seller_id).maybeSingle();
+  // a later payment for the same listing is an upgrade
   const { count: earlier } = await db.from("listing_fees").select("id", { count: "exact", head: true }).eq("lot_id", f.lot_id).eq("kind", "fee").lt("id", f.id);
-  s.row(f.plan ? `${earlier ? "Listing upgrade to" : "Listing:"} ${planName(f.plan as { package?: string; extras?: string[] })}` : "Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
-  s.rule();
-  s.row("Total (AUD, includes GST)", aud(fee), { bold: true });
-  s.row("GST included", aud(gst));
-  s.line(10);
-  s.row("Status", f.status === "refunded" ? `REFUNDED ${day(f.refunded_at)}` : `PAID ${day(f.paid_at)}`, { bold: true });
-  s.line(10); s.rule();
-  s.wrap(`Supplied by ${env.legalName} (ABN ${env.abn}), trading as Tyrebiter: listing the seller's vehicle on the Tyrebiter marketplace. Tyrebiter doesn't sell the vehicle or act for the seller, and takes nothing from the price when it sells.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `Tyrebiter-${ref}.pdf` };
+  const { paper, filename } = listingFeeInvoice(f as ListingFeeRow, who, earlier || 0, business());
+  return { bytes: await paperPdf(paper), filename };
 }
 
 // A store's monthly payment (migration 49): our tax invoice to the business for its store page.
@@ -312,29 +308,10 @@ export async function storeInvoicePdf(paymentId: number): Promise<{ bytes: Uint8
   const db = supabaseAdmin();
   const { data: p } = await db.from("store_payments").select("*, stores(name, slug, owner_id, abn)").eq("id", paymentId).maybeSingle();
   if (!p) return null;
-  const st = (p.stores || {}) as { name?: string; slug?: string; owner_id?: string; abn?: string | null };
+  const st = (p.stores || {}) as { owner_id?: string };
   const { data: who } = await db.from("profiles").select("first_name, last_name, email, company_name, abn").eq("id", st.owner_id || "").maybeSingle();
-  const amount = Number(p.amount), gst = Number(p.gst);
-  const ref = `ST-${String(p.id).padStart(5, "0")}`;
-  const { doc, sheet: s } = await newSheet();
-  s.text("Tax invoice", 50, 26, { bold: true }); s.line(26);
-  s.text(`Invoice ${ref}`, 50, 11, { bold: true }); s.text(`Issued ${day(p.paid_at)}`, 0, 10, { right: 545 }); s.line(24);
-  s.text("Billed to", 50, 9, { color: MUTED }); s.text("Service", 300, 9, { color: MUTED }); s.line(14);
-  const left = [who?.company_name, `${who?.first_name || ""} ${who?.last_name || ""}`.trim(), (who?.abn || st.abn) ? `ABN ${who?.abn || st.abn}` : null, who?.email].filter(Boolean) as string[];
-  const right = ["Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null, p.period_start && p.period_end ? `${day(p.period_start)} to ${day(p.period_end)}` : null].filter(Boolean) as string[];
-  for (let k = 0; k < Math.max(left.length, right.length); k++) { if (left[k]) s.text(left[k], 50, 10); if (right[k]) s.text(right[k], 300, 10); s.line(14); }
-  s.line(14); s.rule();
-  const setup = Number(p.setup) || 0;
-  if (setup > 0) s.row("Store setup (once)", aud(setup));
-  s.row("Store page: one month", aud(amount - setup));
-  s.rule();
-  s.row("Total (AUD, includes GST)", aud(amount), { bold: true });
-  s.row("GST included", aud(gst));
-  s.line(10);
-  s.row("Status", p.status === "refunded" ? "REFUNDED" : `PAID ${day(p.paid_at)}`, { bold: true });
-  s.line(10); s.rule();
-  s.wrap(`Supplied by ${env.legalName} (ABN ${env.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the vehicles or act for the business.`, 50, 495, 8);
-  return { bytes: await doc.save(), filename: `Tyrebiter-${ref}.pdf` };
+  const { paper, filename } = storeInvoice(p as StorePaymentRow, who, business());
+  return { bytes: await paperPdf(paper), filename };
 }
 
 // Certificate of sale: the buyer's proof that they own the vehicle. For an unregistered vehicle it's

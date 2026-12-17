@@ -1,0 +1,171 @@
+// The paperwork's pages (the marketplace's tax invoices so far), drawn the same way by the website (src/lib/pdf.ts
+// puts them on paper through pdf-lib) and the API (Words/Paper.cs and Words/Invoices.cs, through its own small PDF
+// writer). Pure: no database and no page, just what's drawn where, so exported cases (api/tools/export-words.mjs) hold
+// the two together line by line. Text is measured by pdf-lib itself (the PDF standard fonts' widths, and the kerning
+// between each pair), and the API measures with the same numbers, exported (api/tools/export-shared.mjs).
+import { StandardFontEmbedder, StandardFonts } from "pdf-lib";
+import { planName } from "./listingPlans.ts";
+
+export type Colour = readonly [number, number, number];
+export const INK: Colour = [0.114, 0.114, 0.122];
+export const MUTED: Colour = [0.43, 0.43, 0.45];
+export const BLUE: Colour = [0.184, 0.357, 1];
+export const RULE: Colour = [0.85, 0.85, 0.87];
+/** A4, in points. */
+export const PAGE_SIZE = [595.28, 841.89] as const;
+
+export type Op =
+  | { op: "text"; text: string; x: number; y: number; size: number; bold: boolean; colour: Colour }
+  | { op: "line"; x1: number; y1: number; x2: number; y2: number; width: number; colour: Colour };
+
+/** What the standard fonts can draw (Windows' Western characters), with curly quotes made straight. */
+export const safe = (s: unknown) => String(s ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF·–—]/g, "");
+
+/** The characters safe() keeps, in the order the API's measurements list them. */
+export const PAPER_CHARS = [...Array.from({ length: 0x7f - 0x20 }, (_, k) => 0x20 + k), ...Array.from({ length: 0x100 - 0xa0 }, (_, k) => 0xa0 + k), 0x2013, 0x2014]
+  .map((c) => String.fromCharCode(c)).join("");
+
+// (pdf-lib names its standard fonts in two places; they're the same names)
+type FontName = Parameters<typeof StandardFontEmbedder.for>[0];
+const regular = StandardFontEmbedder.for(StandardFonts.Helvetica as unknown as FontName);
+const boldFont = StandardFontEmbedder.for(StandardFonts.HelveticaBold as unknown as FontName);
+/** The fonts themselves (for exporting their measurements to the API). */
+export const PAPER_FONTS = { regular, bold: boldFont };
+
+/** How wide text is drawn, in points: pdf-lib's own widthOfTextAtSize(). */
+export const widthOf = (text: string, size: number, bold = false) => (bold ? boldFont : regular).widthOfTextAtSize(text, size);
+
+/** A day, as the paperwork names it: "13 December 2026" (Brisbane's day). */
+export const paperDay = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" }) : "");
+/** Dollars and cents: "$1,234.50". */
+export const aud = (n: number | string | null | undefined) => `$${Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The pages, top to bottom: text and lines at their places (the y is where the next line goes). */
+export class Paper {
+  y = 790;
+  readonly pages: Op[][] = [[]];
+  private get ops() { return this.pages[this.pages.length - 1]; }
+  text(t: unknown, x: number, size = 10, opts: { bold?: boolean; colour?: Colour; right?: number } = {}) {
+    const s = safe(t);
+    const px = opts.right != null ? opts.right - widthOf(s, size, opts.bold) : x;
+    this.ops.push({ op: "text", text: s, x: px, y: this.y, size, bold: !!opts.bold, colour: opts.colour || INK });
+  }
+  line(gap = 14) { this.y -= gap; }
+  rule() { this.ops.push({ op: "line", x1: 50, y1: this.y + 6, x2: 545, y2: this.y + 6, width: 0.6, colour: RULE }); this.line(10); }
+  wrap(t: unknown, x: number, width: number, size = 9, colour: Colour = MUTED) {
+    const words = safe(t).split(/\s+/);
+    let cur = "";
+    for (const w of words) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (widthOf(next, size) > width) { this.text(cur, x, size, { colour }); this.line(size + 3); cur = w; }
+      else cur = next;
+    }
+    if (cur) { this.text(cur, x, size, { colour }); this.line(size + 3); }
+  }
+  row(label: string, value: string, opts: { bold?: boolean } = {}) {
+    this.text(label, 50, 10, { bold: opts.bold });
+    this.text(value, 0, 10, { bold: opts.bold, right: 545 });
+    this.line(16);
+  }
+}
+
+/** Who we are, at the top of every page. */
+export type PaperBusiness = { legalName: string; abn: string; address: string; phone: string; supportEmail: string };
+
+export function letterhead(p: Paper, b: PaperBusiness) {
+  p.text("Tyrebiter", 50, 22, { bold: true });
+  p.text(".", 50 + widthOf("Tyrebiter", 22, true), 22, { bold: true, colour: BLUE });
+  p.text(`${b.legalName}  ·  ABN ${b.abn}`, 0, 9, { colour: MUTED, right: 545 });
+  p.line(12);
+  p.text(b.address, 0, 9, { colour: MUTED, right: 545 });
+  p.line(12);
+  p.text(`${b.phone}  ·  ${b.supportEmail}`, 0, 9, { colour: MUTED, right: 545 });
+  p.line(34);
+}
+
+/** The member an invoice is made out to (their profile). */
+export type BilledTo = { first_name?: string | null; last_name?: string | null; email?: string | null; company_name?: string | null; abn?: string | null } | null;
+
+/** A column's lines: each entry (empty ones left out) word-wrapped to the width; a word wider than it stays whole. */
+export function columnLines(items: unknown[], width: number, size = 10) {
+  const out: string[] = [];
+  for (const item of items) {
+    if (!item) continue;
+    let cur = "";
+    for (const w of safe(item).split(/\s+/)) {
+      if (!w) continue;
+      const next = cur ? `${cur} ${w}` : w;
+      if (cur && widthOf(next, size) > width) { out.push(cur); cur = w; } else cur = next;
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+
+// The top of a tax invoice: its number and date, then who it's billed to beside what it's for (a long title wraps
+// inside its column rather than running off the page).
+function invoiceTop(p: Paper, ref: string, issued: string | null | undefined, left: unknown[], right: unknown[]) {
+  p.text("Tax invoice", 50, 26, { bold: true }); p.line(26);
+  p.text(`Invoice ${ref}`, 50, 11, { bold: true }); p.text(`Issued ${paperDay(issued)}`, 0, 10, { right: 545 }); p.line(24);
+  p.text("Billed to", 50, 9, { colour: MUTED }); p.text("Service", 300, 9, { colour: MUTED }); p.line(14);
+  const l = columnLines(left, 240), r = columnLines(right, 245);
+  for (let k = 0; k < Math.max(l.length, r.length); k++) { if (l[k]) p.text(l[k], 50, 10); if (r[k]) p.text(r[k], 300, 10); p.line(14); }
+  p.line(14); p.rule();
+}
+const fullName = (who: BilledTo) => `${who?.first_name || ""} ${who?.last_name || ""}`.trim();
+
+/** A listing fee (listing_fees, kind 'fee'), with its listing's title and place. */
+export type ListingFeeRow = {
+  id: number; lot_id: number; amount: number | string; gst: number | string; plan?: { package?: unknown; extras?: unknown } | null;
+  status: string; paid_at: string | null; refunded_at?: string | null; lots?: { title?: string | null; suburb?: string | null; state?: string | null } | null;
+};
+
+/** The seller's tax invoice for a listing fee; `earlier` is how many fees the listing had before (an upgrade). */
+export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: number, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const lot = f.lots || {};
+  const fee = Number(f.amount), gst = Number(f.gst);
+  const ref = `LF-${String(f.id).padStart(5, "0")}`;
+  const place = [lot.suburb, lot.state].filter(Boolean).join(", ");
+  invoiceTop(p, ref, f.paid_at, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email],
+    ["Listing on Tyrebiter", lot.title, `Listing #${f.lot_id}${place ? `, ${place}` : ""}`]);
+  // what it bought (migration 47): the package and extras; a later payment is an upgrade
+  p.row(f.plan ? `${earlier ? "Listing upgrade to" : "Listing:"} ${planName(f.plan)}` : "Listing fee: one listing (one auction, with Buy Now and offers)", aud(fee));
+  p.rule();
+  p.row("Total (AUD, includes GST)", aud(fee), { bold: true });
+  p.row("GST included", aud(gst));
+  p.line(10);
+  p.row("Status", f.status === "refunded" ? `REFUNDED ${paperDay(f.refunded_at)}` : `PAID ${paperDay(f.paid_at)}`, { bold: true });
+  p.line(10); p.rule();
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: listing the seller's item on the Tyrebiter marketplace. Tyrebiter doesn't sell the item or act for the seller, and the buyer pays the seller directly.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}
+
+/** A store's payment (store_payments), with its store. */
+export type StorePaymentRow = {
+  id: number; amount: number | string; gst: number | string; setup?: number | string | null; status: string; paid_at: string | null;
+  period_start?: string | null; period_end?: string | null; stores?: { name?: string | null; slug?: string | null; abn?: string | null } | null;
+};
+
+/** The business's tax invoice for a month of its store (and the setup, with the first). */
+export function storeInvoice(pay: StorePaymentRow, who: BilledTo, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const st = pay.stores || {};
+  const amount = Number(pay.amount), gst = Number(pay.gst);
+  const ref = `ST-${String(pay.id).padStart(5, "0")}`;
+  invoiceTop(p, ref, pay.paid_at, [who?.company_name, fullName(who), (who?.abn || st.abn) ? `ABN ${who?.abn || st.abn}` : null, who?.email],
+    ["Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null, pay.period_start && pay.period_end ? `${paperDay(pay.period_start)} to ${paperDay(pay.period_end)}` : null]);
+  const setup = Number(pay.setup) || 0;
+  if (setup > 0) p.row("Store setup (once)", aud(setup));
+  p.row("Store page: one month", aud(amount - setup));
+  p.rule();
+  p.row("Total (AUD, includes GST)", aud(amount), { bold: true });
+  p.row("GST included", aud(gst));
+  p.line(10);
+  p.row("Status", pay.status === "refunded" ? "REFUNDED" : `PAID ${paperDay(pay.paid_at)}`, { bold: true });
+  p.line(10); p.rule();
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}

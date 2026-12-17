@@ -21,6 +21,7 @@ import { consentText } from '../../src/lib/partners.ts';
 import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
+import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice } from '../../src/lib/paper.ts';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -323,6 +324,38 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   id: i + 1, user_id: user, channel: 'email', to_addr: 'member' + i + '@example.com', kind, title: 'Title ' + i + (i % 2 ? ' <&>' : ''), body: bodies[i % bodies.length], link, meta: null,
 }));
 
+// the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,
+// and the marketplace's tax invoices from sample rows, page by page
+const paperTexts = ['', 'Tyrebiter', 'AVAVA To Ty', 'Tax invoice', '$1,234.50', 'Listing upgrade to Premium + Feature', 'L' + ch(0xa0) + 'T', ch(0xe9) + 'clair ' + ch(0x2013) + ' ' + ch(0x2014) + ' ' + ch(0xb7),
+  'quote" \\ (paren)', 'W.A. F,Y. "Yo"', ch(0xff) + ch(0xa0) + ch(0xad) + 'x'];
+const paperUnsafe = [...paperTexts, ch(0x2018) + 'single' + ch(0x2019) + ' ' + ch(0x201c) + 'double' + ch(0x201d), 'emoji ' + ch(0xd83d, 0xde97) + ' gone', 'tab\tand\nnewline', ch(0x20ac) + '5 ' + ch(0x2026),
+  ch(0x9f) + ch(0x7f) + ch(0x1f) + 'ok', null, undefined, 12.5];
+const paperDays = ['2026-12-13T14:30:00.123456+00:00', '2026-12-13T13:59:59Z', '2027-01-01T00:00:00+10:00', '2026-06-30T14:00:00Z', null, ''];
+const amounts = [0, 4.1, 49, 71.5, 359.7, 431.2 - 359.7, 1234.5, 1234567.891, 0.125, 2.675, 1.005, -5, null, '12.30', 'x', 1e21];
+const columns = [[['Tyrebiter Trading Pty Ltd', 'Tia Trades', 'ABN 12 345 678 901', 'tia@example.com'], 240], [['', null, '  ', 'one'], 240],
+  [['A listing title long enough that it has to wrap onto a second line, and maybe a third one too', 'x'], 245],
+  [['averyveryveryveryveryveryveryveryveryveryverylongwordthatcannotfitonone line', 'second'], 100], [[' spaced  out ' + ch(0xa0) + ' words '], 30]];
+const wraps = [['Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: listing the item.', 495, 8], ['', 100, 9], ['  lead and trail  ', 60, 9],
+  ['averyveryveryveryveryverylongword then short', 50, 9], ['a b c d e f g h i j k l m n o p', 20, 10]];
+const paperOf = (p) => ({ y: p.y, pages: p.pages });
+const wrapOf = ([t, w, size]) => { const p = new Paper(); p.wrap(t, 50, w, size); return paperOf(p); };
+const shop = { legalName: 'Tyrebiter Pty Ltd', abn: '12 345 678 901', address: '1 Queen St, Brisbane QLD 4000', phone: '1300 000 000', supportEmail: 'help@tyrebiter.com.au' };
+const shopDev = { legalName: '[Company name Pty Ltd]', abn: '[ABN]', address: '[Business address]', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au' };
+const people = [{ first_name: 'Tia', last_name: 'Trades', email: 'tia@example.com', company_name: null, abn: null },
+  { first_name: 'Sam', last_name: 'Seller', email: 'sam.seller.with.a.long.address@example.com.au', company_name: 'Seller & Sons Earthmoving and Haulage Pty Ltd', abn: '51 824 753 556' },
+  { first_name: '', last_name: '', email: null, company_name: null, abn: null }, null];
+const fees = [
+  { id: 12, lot_id: 345, amount: 0, gst: 0, plan: { package: 'basic', extras: [] }, status: 'paid', paid_at: '2026-12-13T14:30:00.123456+00:00', refunded_at: null, lots: { title: 'Steel bull bar', suburb: 'Cleveland', state: 'QLD' } },
+  { id: 123456, lot_id: 9, amount: 12.95, gst: 1.18, plan: { package: 'standard', extras: ['highlight', 'subtitle'] }, status: 'paid', paid_at: '2026-12-31T14:30:00Z', lots: { title: 'Quintrex 420 Hornet tinny ' + ch(0x2013) + ' ' + ch(0x201c) + 'Hornet' + ch(0x201d) + ' ' + ch(0xd83d, 0xde97), suburb: null, state: 'NSW' } },
+  { id: 7, lot_id: 10, amount: 49, gst: 4.45, plan: null, status: 'refunded', paid_at: '2026-12-08T01:00:00Z', refunded_at: '2026-12-09T23:30:00Z', lots: { title: '2018 Toyota HiLux SR5 double cab with a canopy, a long range tank, a bull bar and a winch, one owner', suburb: 'Mount Isa', state: 'QLD' } },
+  { id: 8, lot_id: 11, amount: '3.24', gst: '0.29', plan: { package: 'premium', extras: ['feature', 'highlight', 'subtitle', 'bogus'] }, status: 'paid', paid_at: '2026-12-10T05:00:00Z', lots: null },
+];
+const pays = [
+  { id: 1, amount: 431.2, gst: 39.2, setup: 359.7, status: 'paid', paid_at: '2026-12-11T02:00:00Z', period_start: '2026-12-11T02:00:00Z', period_end: '2027-01-11T02:00:00Z', stores: { name: 'Seller & Sons', slug: 'seller-and-sons', abn: '51 824 753 556' } },
+  { id: 23, amount: '71.50', gst: '6.50', setup: '0', status: 'refunded', paid_at: '2027-01-11T02:00:00Z', period_start: null, period_end: '2027-02-11T02:00:00Z', stores: { name: 'A store name that runs on long enough to need two lines here', slug: null, abn: null } },
+  { id: 4567, amount: 71.5, gst: 6.5, setup: null, status: 'paid', paid_at: '2027-02-11T02:00:00Z', stores: null },
+];
+
 const cases = [
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
   ...comments.map((input) => ({ fn: 'commentProblem', input, expect: commentProblem(input) })),
@@ -384,6 +417,20 @@ const cases = [
     ({ fn: 'fingerprint', input: { source, name, message: m, route }, expect: fingerprint(source, name, m, route) }))),
   ...noises.map(([f, source]) => ({ fn: 'isNoise', input: { ...f, source }, expect: String(isNoise(f, source)) })),
   ...pictures.map((a) => { const r = imageInfo(Uint8Array.from(a)); return { fn: 'imageInfo', input: b64(a), expect: r ? `${r.kind}:${r.width}:${r.height}` : null }; }),
+  ...paperTexts.flatMap((text) => [[10, false], [22, true], [9, false], [8.5, true]].map(([size, bold]) => ({ fn: 'paperWidth', input: { text, size, bold }, expect: String(widthOf(text, size, bold)) }))),
+  ...paperUnsafe.map((input) => ({ fn: 'paperSafe', input: input === undefined ? null : input, expect: safe(input === undefined ? null : input) })),
+  ...paperDays.map((input) => ({ fn: 'paperDay', input, expect: paperDay(input) })),
+  ...amounts.map((input) => ({ fn: 'aud', input, expect: aud(input) })),
+  ...columns.map(([items, width]) => ({ fn: 'columnLines', input: { items, width }, expect: columnLines(items, width) })),
+  ...wraps.map(([text, width, size]) => ({ fn: 'paperWrap', input: { text, width, size }, expect: wrapOf([text, width, size]) })),
+  ...fees.flatMap((fee, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shopDev : shop, earlier: (i + j) % 3 })).map(({ who, b, earlier }) => {
+    const r = listingFeeInvoice(fee, who, earlier, b);
+    return { fn: 'listingFeeInvoice', input: { fee, who, earlier, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
+  ...pays.flatMap((pay, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shop : shopDev })).map(({ who, b }) => {
+    const r = storeInvoice(pay, who, b);
+    return { fn: 'storeInvoice', input: { pay, who, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);
