@@ -11,14 +11,15 @@ import { LotCard } from '../shared/lot-card';
 import { CarArt } from '../shared/car-art';
 import { SearchBox } from '../shared/search-box';
 import { count } from '../shared/links';
+import { AdSlot } from '../shared/ad-slot';
 
 /**
  * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
- * featured listings sellers paid for, what's closing soon and what's just listed, and selling.
+ * home page's ad spot, the featured listings sellers paid for, what's closing soon and what's just listed, and selling.
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -48,6 +49,8 @@ import { count } from '../shared/links';
         }
       </ul>
     </section>
+
+    <div class="wrap"><tb-ad-slot spot="home" extra="ad-band" /></div>
 
     @if (h) {
       @if (h.promoted.length) {

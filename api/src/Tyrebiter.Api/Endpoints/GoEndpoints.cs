@@ -9,7 +9,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Our outbound links (src/app/go): a click on a banner (/go/ad/[id]) and on a partner (/go/[slug]). Each is counted
+/// Our outbound links (src/app/go): a click on a banner (/go/ad/[id]) and on a partner (/go/[slug]); and the way in, a
+/// creator's link (/c/[code]). Each is counted
 /// once in a while for real people only (no robots, link previews or prefetches; after the answer has gone), then sent
 /// on: a banner to the advertiser's page tagged with the spot, or our own page; a partner to its link filled with the
 /// listing's and loan's details. A link that can't be followed goes to our own page instead.
@@ -22,6 +23,40 @@ public static class GoEndpoints
     {
         app.MapGet("/go/ad/{id}", Banner);
         app.MapGet("/go/{slug}", Partner);
+        app.MapGet("/c/{code}", Creator);
+    }
+
+    /// <summary>
+    /// GET /c/{code}, or /c/{code}?to=/lot/1234 for one listing: a creator's link (src/app/c/[code]/route.ts). It notes which
+    /// creator's link this browser used first (the creator agreement, clause 6.2: the first link counts, for 30 days, in
+    /// the signed st_ref cookie) and goes to the page, tagged so Insights counts the visit as the creator's. The note counts
+    /// only if the person opens an account (creator_claim(), as they join); nothing about the visitor is kept here. An
+    /// ended creator's link still opens the site but notes nothing (clause 11.3).
+    /// </summary>
+    internal static async Task<IResult> Creator(string code, HttpContext ctx, Db db, PublicCache cache, SignedLinks links, IHostEnvironment env, IOptions<SiteOptions> site)
+    {
+        var c = Links.CleanCode(code);
+        var to = Words.SafePath(QueryOf(ctx)("to"), "/");
+        var ok = Links.IsCode(c);
+        ctx.Response.Headers.CacheControl = "private, no-store";
+        var go = Results.Redirect(OnSite(site, ok ? Links.LandingPath(to, c) : to), permanent: false, preserveMethod: true);
+        if (!ok) return go;
+        async Task<bool> Active(string x) => await cache.GetAsync($"creator:{x}", TimeSpan.FromMinutes(5),
+            () => db.ScalarAsync(Caller.Service, "select (status = 'active')::text from creators where code = $1", [x])) == "true";
+        try
+        {
+            if (links.CreatorRef(ctx.Request.Cookies[SignedLinks.CreatorCookie]) is { } first && (first.Code == c || await Active(first.Code))) return go;
+            if (await Active(c))
+                ctx.Response.Cookies.Append(SignedLinks.CreatorCookie, links.CreatorRefValue(c), new CookieOptions
+                {
+                    HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = env.IsProduction(), Path = "/", MaxAge = TimeSpan.FromDays(30), IsEssential = true,
+                });
+        }
+        catch (NpgsqlException)
+        {
+            // the link still takes them to the page
+        }
+        return go;
     }
 
     /// <summary>new URL(path, the site's address).href.</summary>

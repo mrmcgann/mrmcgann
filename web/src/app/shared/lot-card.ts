@@ -7,15 +7,16 @@ import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
+import { CompareTick } from './compare';
 
 /**
  * A listing's card, the Trade Me way (the first website's LotCard, marketplace branch): the photo with the time left,
- * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now. No buyer fees, so no
- * all-in line.
+ * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now (no buyer fees, so no
+ * all-in line), and the tick to compare it.
  */
 @Component({
   selector: 'tb-lot-card',
-  imports: [RouterLink, CarArt, Countdown],
+  imports: [RouterLink, CarArt, Countdown, CompareTick],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -42,6 +43,7 @@ import { Countdown } from './countdown';
           @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         </span>
       </a>
+      @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
     </article>
   `,
 })
@@ -50,6 +52,7 @@ export class LotCard {
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
 
+  readonly parts = computed(() => isParts(this.lot().category));
   readonly look = computed(() => (this.lot().status === 'live' ? cardLook(this.lot()) : { featured: false, highlighted: false, subtitle: false }));
   readonly cover = computed(() => this.lot().cover_url || this.site.photo(this.lot().cover_path));
   readonly label = computed(() => {

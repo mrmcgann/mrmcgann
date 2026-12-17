@@ -13,11 +13,17 @@ export interface SiteConfig {
   abn: string;
   phone: string;
   email: string;
+  /** the business's address (the contact page) */
+  address: string;
+  /** where security problems are reported (the security policy), else the help email */
+  securityEmail: string;
 }
 
 export const SERVER_SITE_CONFIG = new InjectionToken<SiteConfig>('Tyrebiter site config, on the server');
 const KEY = makeStateKey<SiteConfig>('tb-site');
-const DEFAULTS: SiteConfig = { apiOrigin: '', publicOrigin: '', photoBase: '', testMode: false, legalName: 'Tyrebiter', abn: '', phone: '', email: 'help@tyrebiter.com.au' };
+const DEFAULTS: SiteConfig = {
+  apiOrigin: '', publicOrigin: '', photoBase: '', testMode: false, legalName: 'Tyrebiter', abn: '', phone: '', email: 'help@tyrebiter.com.au', address: '', securityEmail: 'help@tyrebiter.com.au',
+};
 
 @Injectable({ providedIn: 'root' })
 export class Site {
@@ -33,6 +39,11 @@ export class Site {
     } else {
       this.config = state.get(KEY, DEFAULTS);
     }
+  }
+
+  /** A banner's picture (migration 43), in the public ad-banners folder. */
+  adImage(path: string): string {
+    return /^https?:\/\//.test(path) || path.startsWith('/') ? path : `${this.config.photoBase}/ad-banners/${path}`;
   }
 
   /** A store's logo or banner (migration 49), in the public store-images folder. */

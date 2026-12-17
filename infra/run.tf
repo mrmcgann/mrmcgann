@@ -359,6 +359,31 @@ resource "google_cloud_run_v2_service" "web" {
         name  = "NG_TRUST_PROXY_HEADERS"
         value = "x-forwarded-host,x-forwarded-proto"
       }
+      # the business's details (the footer, contact us, the security policy), the same Terraform values as the API's
+      env {
+        name  = "LEGAL_NAME"
+        value = var.business_legal_name
+      }
+      env {
+        name  = "ABN"
+        value = var.business_abn
+      }
+      env {
+        name  = "ADDRESS"
+        value = var.business_address
+      }
+      env {
+        name  = "PHONE"
+        value = var.business_phone
+      }
+      env {
+        name  = "SUPPORT_EMAIL"
+        value = var.support_email
+      }
+      env {
+        name  = "SECURITY_EMAIL"
+        value = var.security_email
+      }
       # refuses requests that didn't come through Fastly, and is sent on the website's own calls to the API
       env {
         name = "EDGE_SECRET"

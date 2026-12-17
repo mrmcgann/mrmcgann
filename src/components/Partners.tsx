@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
 import { useViewer } from "@/components/Viewer";
-import { consentText, isPostcode, REFERRER_NOTE } from "@/lib/partners";
+import { LEAD_WORDS as W, consentText, isPostcode, REFERRER_NOTE } from "@/lib/partners";
 import { money } from "@/lib/format";
 import type { Partner, PartnerKind } from "@/lib/types";
 
@@ -25,8 +25,8 @@ export function LeadForm({ partner, kind, lotId, details, needPostcode, vehicle,
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if ((needPostcode || postcode) && !isPostcode(postcode.trim())) return setErr("Enter a 4-digit postcode.");
-    if (!agree) return setErr("Tick the box so we can pass your details on.");
+    if ((needPostcode || postcode) && !isPostcode(postcode.trim())) return setErr(W.badPostcode);
+    if (!agree) return setErr(W.tick);
     setBusy(true); setErr("");
     const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       partnerId: partner.id, kind, lotId, postcode: postcode.trim(), consent: true,
@@ -34,55 +34,53 @@ export function LeadForm({ partner, kind, lotId, details, needPostcode, vehicle,
     }) });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setErr(data.error || "Couldn't send that. Please try again.");
+    if (!res.ok) return setErr(data.error || W.failed);
     setRef(data.ref);
   }
 
-  const title = kind === "inspection" ? "Order a mechanical inspection." : kind === "finance" ? `Talk to ${partner.name}.` : kind === "transport" ? `Get a transport quote from ${partner.name}.` : `Get a quote from ${partner.name}.`;
+  const title = W.title(kind, partner.name);
   if (need) {
     return (
       <Modal title={title} onClose={onClose}>
         <p style={{ fontSize: 17, lineHeight: 1.5, margin: 0 }}>
-          {need === "signin" ? `Sign in or join first. We only pass on details you've verified, and only with your permission.`
-            : need === "mobile" ? `Add your details and verify your mobile first, so ${partner.name} can reach you.`
-            : "Finish setting up your account (your mobile and ID) before ordering an inspection. It's the same check as bidding."}
+          {need === "signin" ? W.signIn : need === "mobile" ? W.mobile(partner.name) : W.verify}
         </p>
         {need === "signin" ? (<>
-          <a className="btn btn-blue" href={`/signin?next=${encodeURIComponent(here)}`}>Sign in</a>
-          <a className="btn btn-soft" href={`/join?next=${encodeURIComponent(here)}`}>Join free</a>
-        </>) : <a className="btn btn-blue" href={`/join?step=${v.missing[0] || 2}&next=${encodeURIComponent(here)}`}>Continue</a>}
-        {kind !== "inspection" && partner.referral_url && <p className="hint" style={{ margin: 0 }}>Or go straight to {partner.name}&apos;s site without sharing anything with us: use &quot;Check your rate&quot; or &quot;Get a quote&quot;.</p>}
+          <a className="btn btn-blue" href={`/signin?next=${encodeURIComponent(here)}`}>{W.signInButton}</a>
+          <a className="btn btn-soft" href={`/join?next=${encodeURIComponent(here)}`}>{W.joinButton}</a>
+        </>) : <a className="btn btn-blue" href={`/join?step=${v.missing[0] || 2}&next=${encodeURIComponent(here)}`}>{W.continueButton}</a>}
+        {kind !== "inspection" && partner.referral_url && <p className="hint" style={{ margin: 0 }}>{W.direct(partner.name)}</p>}
       </Modal>
     );
   }
   return (
-    <Modal title={ref ? "Sent." : title} onClose={onClose}>
+    <Modal title={ref ? W.sentTitle : title} onClose={onClose}>
       {ref ? (
         <>
-          <p style={{ fontSize: 17, lineHeight: 1.5 }}>{partner.name} will be in touch{kind === "inspection" ? " to confirm the price and a time. The report comes to you by email" : kind === "transport" ? " with a quote" : ""}. Your reference is <b>{ref}</b>. We&apos;ve emailed you a copy.</p>
-          <button className="btn btn-blue" onClick={onClose}>Done</button>
+          <p style={{ fontSize: 17, lineHeight: 1.5 }}>{W.sent(partner.name, kind)} {W.reference} <b>{ref}</b>. {W.emailed}</p>
+          <button className="btn btn-blue" onClick={onClose}>{W.done}</button>
         </>
       ) : (
         <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
           {kind === "inspection" && (
             <p className="muted" style={{ margin: 0 }}>{partner.blurb} {partner.price_from ? <>From <b>{money(partner.price_from)}</b>, paid to {partner.name}.</> : null} {partner.turnaround}.</p>
           )}
-          {vehicle && <div className="notice" style={{ fontSize: 14 }}><b>Vehicle:</b> {vehicle}</div>}
+          {vehicle && <div className="notice" style={{ fontSize: 14 }}><b>{W.about}</b> {vehicle}</div>}
           <div className="rows" style={{ fontSize: 15 }}>
-            <div><span className="muted">Name</span><b>{[p?.first_name, p?.last_name].filter(Boolean).join(" ")}</b></div>
-            <div><span className="muted">Mobile</span><b>{p?.mobile}</b></div>
-            <div><span className="muted">Email</span><b>{v.user?.email}</b></div>
+            <div><span className="muted">{W.name}</span><b>{[p?.first_name, p?.last_name].filter(Boolean).join(" ")}</b></div>
+            <div><span className="muted">{W.mobileLabel}</span><b>{p?.mobile}</b></div>
+            <div><span className="muted">{W.email}</span><b>{v.user?.email}</b></div>
           </div>
-          <label className="field"><span>{kind === "transport" ? "Deliver to (postcode)" : "Postcode"}{needPostcode ? "" : " (optional)"}</span><input className="input" inputMode="numeric" maxLength={4} autoComplete="postal-code" value={postcode} onChange={(e) => setPostcode(e.target.value.replace(/\D/g, ""))} /></label>
-          {kind === "inspection" && <label className="field"><span>Anything to check in particular? (optional)</span><textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>}
-          {(kind === "transport" || kind === "warranty") && <label className="field"><span>{kind === "transport" ? "Anything the carrier should know? (optional)" : "Anything else? (optional)"}</span><textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={kind === "transport" ? "e.g. doesn't start, needs a tilt tray" : ""} /></label>}
+          <label className="field"><span>{W.postcode(kind, !!needPostcode)}</span><input className="input" inputMode="numeric" maxLength={4} autoComplete="postal-code" value={postcode} onChange={(e) => setPostcode(e.target.value.replace(/\D/g, ""))} /></label>
+          {kind === "inspection" && <label className="field"><span>{W.notes(kind)}</span><textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>}
+          {(kind === "transport" || kind === "warranty") && <label className="field"><span>{W.notes(kind)}</span><textarea className="input" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={W.notesHint(kind)} /></label>}
           <label className="consent"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>{consentText(partner, !!vehicle || !!lotId)}</span></label>
           <span className="hint" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <a className="blue" href="/privacy" target="_blank" rel="noopener">Our privacy policy ›</a>
-            {partner.privacy_url && <a className="blue" href={partner.privacy_url} target="_blank" rel="noopener noreferrer">{partner.name} privacy policy ›</a>}
+            <a className="blue" href="/privacy" target="_blank" rel="noopener">{W.ourPrivacy}</a>
+            {partner.privacy_url && <a className="blue" href={partner.privacy_url} target="_blank" rel="noopener noreferrer">{W.theirPrivacy(partner.name)}</a>}
           </span>
           {err && <div className="notice bad" role="alert">{err}</div>}
-          <button className="btn btn-blue" disabled={busy}>{busy ? "Sending…" : kind === "inspection" ? "Order the inspection" : "Send my details"}</button>
+          <button className="btn btn-blue" disabled={busy}>{busy ? W.sending : W.send(kind)}</button>
           <p className="hint" style={{ margin: 0 }}>{REFERRER_NOTE[kind]}</p>
         </form>
       )}

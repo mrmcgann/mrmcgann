@@ -3872,6 +3872,78 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     ok('sitemap: open listings, not taken-down ones or drafts, and live stores', SM.listings?.some((x) => x.id === KW && x.status === 'live' && x.category === 'car-parts')
       && !SM.listings.some((x) => x.id === KS) && SM.listings.every((x) => ['live', 'offers', 'referred', 'sold'].includes(x.status)) && Array.isArray(SM.stores), JSON.stringify(SM).slice(0, 300));
     r = await as('service', `select sitemap_rows(548) x`); ok('sitemap: the same for the server', JSON.stringify(r.rows?.[0]?.x) === JSON.stringify(SM), '');
+    const SMK = SM.listings?.find((x) => x.id === KW) || {};
+    ok('sitemap: each listing has its make and model for the make pages, and its sale price', SMK.make === 'Toyota' && SMK.model === 'HiLux' && 'sold_price' in SMK, JSON.stringify(SMK));
+  }
+
+  // ---------- deleting an account in the marketplace (migration 60): nothing in progress, and the balance paid back first ----------
+  {
+    Object.assign(U, { X1: 'c8c8c8c8-0000-4000-8000-0000000000c8', X2: 'd9d9d9d9-0000-4000-8000-0000000000d9' });
+    await c.query(`insert into auth.users (id, email) values ('${U.X1}', 'xena@x.au'), ('${U.X2}', 'xavier@x.au')`);
+    for (const [k, first, mob] of [['X1', 'Xena', '0477000021'], ['X2', 'Xavier', '0477000022']]) {
+      await c.query(`update profiles set details_done=true, first_name=$2, last_name='Seller', mobile=$3, mobile_verified=true, terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, mob]);
+    }
+    const blockers = async (u) => (await as('service', `select account_deletion_blockers('${u}') b`)).rows?.[0]?.b || [];
+    const topUp = async (who, amount, pi) => { const t = await as(who, `select topup_start(${amount}, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, '${pi}')`); };
+    ok('delete (marketplace): a new member has nothing in the way', (await blockers(U.X1)).length === 0, JSON.stringify(await blockers(U.X1)));
+
+    // the balance is paid back first
+    await topUp('X1', 10, 'pi_x1a');
+    let b = await blockers(U.X1);
+    ok("delete (marketplace): not with money on the balance: cash it out, or under the minimum we pay it back", b.length === 1
+      && b[0] === "You have $10 on your balance. Cash it out first, or if it's less than $10, ask us and we'll pay it back.", JSON.stringify(b));
+
+    // selling: a draft doesn't stop it, an open listing does, and so does a sale the seller hasn't confirmed
+    const KX = await mkt(U.X1, { title: 'Alloy roof racks', buyNow: 450 });
+    await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number) values ('${U.X1}', 'Xena Seller', '062000', '12345678')`);
+    ok('delete (marketplace): a draft listing is no reason to wait', (await blockers(U.X1)).length === 1, JSON.stringify(await blockers(U.X1)));
+    r = await as('X1', `select pay_listing_from_balance(${KX}, '{"package":"basic"}') q`); r = await live(KX);
+    ok('delete (marketplace): (a listing goes live)', r.rows?.[0]?.status === 'live', r.error);
+    b = await blockers(U.X1); ok("delete (marketplace): not with a listing that's still open", b.includes("You have a listing that's still open."), JSON.stringify(b));
+    await topUp('X2', 10, 'pi_x2a');
+    r = await as('X2', `select place_bid(${KX}, 300)`); ok('delete (marketplace): (a member bids)', !r.error, r.error);
+    b = await blockers(U.X2); ok('delete (marketplace): not with a bid on an open listing (it can be withdrawn)', b.includes('You have bids on listings that are still open. Withdraw them, or wait until they close.'), JSON.stringify(b));
+    r = await as('X2', `select buy_now(${KX}) x`); ok('delete (marketplace): (then buys it now)', !r.error, r.error);
+    r = await as('service', `select id, pay_method, status from invoices where lot_id = ${KX}`); const IX = r.rows?.[0] || {};
+    ok('delete (marketplace): (a sale paid straight to the seller)', IX.pay_method === 'direct', JSON.stringify(r.rows || r.error));
+    await c.query(`update invoices set status = 'deposit_paid' where id = '${IX.id}'`);   // as the server does once it's announced
+    b = await blockers(U.X2); ok("delete (marketplace): the buyer waits until the seller confirms the payment", b.includes("You've bought something and the seller hasn't confirmed your payment yet.")
+      && !b.some((x) => /bids on listings/.test(x)), JSON.stringify(b));
+    b = await blockers(U.X1); ok("delete (marketplace): and the seller until they confirm it, with the success fee owed on the balance",
+      b.includes("You've sold something and haven't confirmed the buyer's payment yet (or told us the sale fell through).") && b.some((x) => /^You owe \$34\.55 in fees\. Top up your balance to clear it first\.$/.test(x))
+      && !b.some((x) => /still open/.test(x)), JSON.stringify(b));
+    r = await as('X2', `select buyer_says_paid('${IX.id}') x`); r = await as('X1', `select seller_confirm_paid('${IX.id}') x`);
+    ok('delete (marketplace): (the seller confirms the money arrived)', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+    b = await blockers(U.X2); ok('delete (marketplace): a finished purchase is no reason to wait (it is never "collected")', b.length === 1 && /^You have \$10 on your balance/.test(b[0]), JSON.stringify(b));
+
+    // a store still being paid for
+    await c.query(`insert into stores (owner_id, slug, name, status, paid_until) values ('${U.X1}', 'xenas-racks', 'Xena''s Racks', 'active', now() + interval '20 days')`);
+    await c.query(`insert into store_private (store_id, stripe_subscription) select id, 'sub_xena' from stores where owner_id = '${U.X1}'`);
+    b = await blockers(U.X1); ok('delete (marketplace): not with a store still being paid for', b.includes('Your store is still open. Stop it first, on Your store.'), JSON.stringify(b));
+    await c.query(`update store_private set cancel_at = now() + interval '20 days' where stripe_subscription = 'sub_xena'`);
+    b = await blockers(U.X1); ok('delete (marketplace): a store stopped at the end of its month is fine', !b.some((x) => /store/.test(x)), JSON.stringify(b));
+
+    // clearing the balance: top up what's owed, cash out the rest
+    await topUp('X1', 50, 'pi_x1b');
+    b = await blockers(U.X1); ok('delete (marketplace): what is left after the fee shows to the cent', b.length === 1 && b[0].startsWith('You have $15.45 on your balance.'), JSON.stringify(b));
+    r = await as('X1', `select request_withdrawal(15.45, 'Xena Seller', '062000', '12345678') w`); const WX = r.rows?.[0]?.w || {};
+    b = await blockers(U.X1); ok('delete (marketplace): not while a cash-out is on its way', b.length === 1 && b[0] === 'Your cash-out is still on its way.', JSON.stringify(b));
+    r = await as('ADM', `select admin_withdrawal(${WX.id}, 'paid', 'NAB 777')`);
+    const KD = await mkt(U.X1, { title: 'Spare wheel carrier' });
+    await c.query(`insert into favourite_sellers (user_id, seller_id) values ('${U.X2}', '${U.X1}'), ('${U.X1}', '${U.T1}')`);
+    ok('delete (marketplace): cashed out, nothing in the way', (await blockers(U.X1)).length === 0, JSON.stringify(await blockers(U.X1)));
+    r = await as('service', `select delete_account('${U.X1}') r`); ok('delete (marketplace): deleted', r.rows?.[0]?.r?.ok === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select (select status from lots where id = ${KD}) draft, (select seller_address from lot_private where lot_id = ${KD}) addr, (select status from lots where id = ${KX}) sold,
+      (select count(*)::int from favourite_sellers where user_id = '${U.X1}' or seller_id = '${U.X1}') favs, (select count(*)::int from seller_bank where seller_id = '${U.X1}') bank,
+      (select store_live(s) from stores s where owner_id = '${U.X1}') store, (select count(*)::int from invoices where lot_id = ${KX}) inv, balance_of('${U.X1}')::numeric bal`);
+    const DX = r.rows?.[0] || {};
+    ok("delete (marketplace): an unfinished listing goes with its address, saved sellers both ways, the store comes down and the account buyers paid into goes; the sale's record stays",
+      DX.draft === 'cancelled' && DX.addr === null && DX.sold === 'sold' && DX.favs === 0 && DX.bank === 0 && DX.store === false && DX.inv === 1 && Number(DX.bal) === 0, JSON.stringify(DX));
+
+    // the agent model keeps its own list
+    await c.query(`update settings set value = value || '{"model": "agent"}' where key = 'selling'`);
+    b = await blockers(U.X2); ok("delete: the agent model's list is unchanged (its purchases wait to be collected)", b.includes("You have a purchase that isn't fully paid for and collected yet."), JSON.stringify(b));
+    await c.query(`update settings set value = value || '{"model": "platform"}' where key = 'selling'`);
   }
 }
 

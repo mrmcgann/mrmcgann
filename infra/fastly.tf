@@ -31,12 +31,12 @@ resource "fastly_service_vcl" "site" {
     name = "www.${var.domain}"
   }
 
-  # /api and /go go to the API; /media to the photo bucket; everything else to the website
+  # /api, /go and a creator's link (/c/) go to the API; /media to the photo bucket; everything else to the website
   condition {
     name      = "to-api"
     type      = "REQUEST"
     priority  = 10
-    statement = "req.url.path ~ \"^/(api|go)/\""
+    statement = "req.url.path ~ \"^/(api|go|c)/\""
   }
 
   condition {

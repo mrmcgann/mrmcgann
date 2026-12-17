@@ -46,6 +46,10 @@ export interface LotBundle {
   fees: Fees;
   /** the listing it was relisted as, once that one's live */
   relist?: { id: number } | null;
+  /** the lender-neutral repayment estimate on an open listing (Finance.ListingEstimate in the API), else null */
+  finance?: { weekly: number; amount: number; months: number; rate: number; comparison_rate: number; basis: string; buyNow: boolean } | null;
+  /** whether there are insurers to compare */
+  insurers?: boolean;
 }
 
 /**

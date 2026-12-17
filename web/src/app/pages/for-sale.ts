@@ -13,6 +13,7 @@ import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
 import { routeOf } from '../shared/links';
 import { NotFoundBody } from './not-found';
+import { FeedAd } from '../shared/ad-slot';
 
 interface Page { cat: CategoryKey; state: string | null; live: SearchResult | null; sold: SearchResult | null }
 
@@ -24,7 +25,7 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
  */
 @Component({
   selector: 'tb-for-sale-page',
-  imports: [RouterLink, LotCard, NotFoundBody],
+  imports: [RouterLink, LotCard, NotFoundBody, FeedAd],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (page(); as p) {
@@ -46,7 +47,7 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
             }
           </div>
           @if (live().length) {
-            <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /> }</div>
+            <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? words.searchAll(c.label.toLowerCase()) : words.searchSave }}</a>
           @if (sold().length) {

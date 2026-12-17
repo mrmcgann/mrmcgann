@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ make: str
   if (!make) return { title: "Not found" };
   const d = await makeData(make, null);
   return {
-    title: makeTitle(make, null), description: makeDescription(make, null, d),
+    title: makeTitle(make, null, d.market), description: makeDescription(make, null, d),
     alternates: { canonical: `${env.siteUrl}/makes/${slugify(make)}` },
     robots: indexable(d) ? undefined : { index: false, follow: true },
   };

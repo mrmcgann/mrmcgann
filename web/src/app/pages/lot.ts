@@ -15,6 +15,8 @@ import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle 
 import { lotFees, priceBreakdown } from '@/lib/fees';
 import { QUESTION } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
+import { FINANCE_BOX } from '@/lib/finance';
+import { money } from '@/lib/format';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
 import { pageMeta } from '../core/meta';
@@ -25,6 +27,8 @@ import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
 import { Session } from '../core/session';
+import { AdSlot } from '../shared/ad-slot';
+import { CompareTick } from '../shared/compare';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -59,7 +63,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, Gallery, BidPanel, QuestionBox, FavouriteSeller, ReportButton],
+  imports: [RouterLink, LotCard, Gallery, BidPanel, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -84,6 +88,7 @@ function details(lot: Lot): [string, string][] {
             @if (where()) { <span>{{ where() }}</span> }
             @if (open() && lot.ends_at) { <span>Closes {{ closes() }}</span> }
             <span>{{ b.watchers }} {{ b.watchers === 1 ? 'watcher' : 'watchers' }}</span>
+            @if (!parts()) { <tb-compare-tick [id]="lot.id" [title]="lot.title" /> }
           </div>
         </div>
 
@@ -164,10 +169,27 @@ function details(lot: Lot): [string, string][] {
               @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
+            <tb-ad-slot spot="lot" />
           </div>
 
           <aside class="bidcard" id="bid">
             <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
+            @if (open() && !parts()) {
+              <div class="soft finbox" data-testid="lot-finance">
+                <b style="font-size:17px">{{ fin.title }}</b>
+                @if (b.finance; as est) {
+                  <div class="figs">
+                    <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }}/wk*</b></div>
+                    <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
+                  </div>
+                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price) }}</span>
+                } @else {
+                  <span class="muted" style="font-size:15px">{{ fin.none }}</span>
+                }
+                <a class="btn btn-dark" style="height:46px;font-size:15px" routerLink="/finance" [queryParams]="{ lot: lot.id }">{{ fin.compare }}</a>
+                <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
+              </div>
+            }
             <div class="soft" style="gap:6px">
               <b style="font-size:17px">Buying safely.</b>
               <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
@@ -249,6 +271,8 @@ export class LotPage {
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
   readonly closes = computed(() => (this.lot()?.ends_at ? closeLabel(this.lot().ends_at!, this.lot().state) : ''));
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
+  readonly fin = FINANCE_BOX;
+  readonly money = money;
   readonly facts = computed(() => (this.lot() ? details(this.lot()) : []));
   readonly truck = computed(() => (this.lot()?.category === 'trucks' ? truckDetails(this.lot(), this.where() || null, 'Where it is') : []));
   readonly features = computed(() => (this.lot()?.category === 'trucks' ? truckFeatures(this.lot().features) : []));

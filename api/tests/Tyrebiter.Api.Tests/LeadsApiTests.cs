@@ -89,7 +89,7 @@ public sealed class LeadsApiTests(ApiFactory api)
         var leadRef = (string)sent.Body["ref"]!;
         Assert.StartsWith("LD-", leadRef, StringComparison.Ordinal);
         var consent = PartnerWords.ConsentText(new JsonObject { ["name"] = lender.Name, ["licence"] = "ACL 123456", ["commission_note"] = "We may receive a referral fee of $150  ", ["kind"] = "finance" }, true);
-        Assert.Contains($"with {lender.Name} (ACL 123456) so they can contact me by phone, SMS and email about car finance. We may receive a referral fee of $150. {lender.Name}'s privacy",
+        Assert.Contains($"with {lender.Name} (ACL 123456) so they can contact me by phone, SMS and email about finance. We may receive a referral fee of $150. {lender.Name}'s privacy",
             consent, StringComparison.Ordinal);
         Assert.Equal($"finance|{lot}|Sal Seller|{member.Email}|{member.Mobile}|4000|sent|{consent}", await Row("""
             select concat_ws('|', kind, lot_id, name, email, phone, postcode, status, consent_text) from partner_leads where ref = $1
@@ -101,11 +101,11 @@ public sealed class LeadsApiTests(ApiFactory api)
             $"Reference: {leadRef}", "Name: Sal Seller", $"Mobile: {member.Mobile}", $"Email: {member.Email}", "Postcode: 4000",
             "amount: $25,001", "deposit: $NaN", "term months: 60", "balloon: $0", "frequency: monthly", $"vehicle: 2019 Toyota Hilux SR5 (lot {lot})",
             $"They agreed to: \"{consent}\"", $"Please contact them within 10 business days and quote {leadRef}.");
-        Assert.Equal($"leads@lender.example|lead|New Tyrebiter enquiry {leadRef}: car finance|-|2|{body}", await Row("""
+        Assert.Equal($"leads@lender.example|lead|New Tyrebiter enquiry {leadRef}: finance|-|2|{body}", await Row("""
             select concat_ws('|', to_addr, kind, title, coalesce(link, '-'), priority, body) from outbox where dedupe_key = (select 'lead:' || id || ':partner' from partner_leads where ref = $1)
             """, leadRef));
         Assert.Equal($"{member.Id}|{member.Email}|account|We've passed your details to {lender.Name}|/lot/{lot}|3|" +
-            $"Thanks Sal. {lender.Name} will contact you about car finance (2019 Toyota Hilux SR5). Your reference is {leadRef}. If you change your mind, reply to this email and we'll let them know.",
+            $"Thanks Sal. {lender.Name} will contact you about finance (2019 Toyota Hilux SR5). Your reference is {leadRef}. If you change your mind, reply to this email and we'll let them know.",
             await Row("""
                 select concat_ws('|', user_id, to_addr, kind, title, link, priority, body) from outbox where dedupe_key = (select 'lead:' || id || ':person' from partner_leads where ref = $1)
                 """, leadRef));

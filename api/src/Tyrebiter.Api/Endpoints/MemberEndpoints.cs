@@ -34,6 +34,7 @@ public static partial class MemberEndpoints
         app.MapDelete("/api/saved-searches", DeleteSearch).RequireRateLimiting("member");
         app.MapPost("/api/push", RegisterPush).RequireRateLimiting("member");
         app.MapDelete("/api/push", RemovePush).RequireRateLimiting("member");
+        app.MapGet("/api/notify-settings", NotifySettingsRead);
         app.MapPost("/api/notify-settings", NotifySettings).RequireRateLimiting("member");
     }
 
@@ -139,6 +140,22 @@ public static partial class MemberEndpoints
         if (b.Text("token") is { } token && PushToken().IsMatch(token))
             await db.ScalarAsync(Caller.Service, "delete from push_devices where token = $1 and user_id = $2", [token, who.UserId]);
         return Results.Json(new { ok = true });
+    }
+
+    /// <summary>
+    /// GET ?t= (the "manage alerts" link in every alert email, no sign-in needed: /u/[token]), or signed in: whose alerts
+    /// they are (their email), what each kind sends, and the reminder a new watch takes. A link that isn't ours, or an
+    /// account that's been deleted, is not found. Never kept anywhere (it carries the member's email).
+    /// </summary>
+    internal static async Task<IResult> NotifySettingsRead(HttpContext ctx, Db db, SignedLinks links)
+    {
+        Edge.Private(ctx);
+        var token = ctx.Request.Query["t"].FirstOrDefault() ?? "";
+        Guid? userId = token.Length > 0 ? links.UserFromToken(token) : ctx.Member()?.UserId;
+        if (userId is not { } uid) return token.Length > 0 ? Results.Json(new { error = "This link isn't valid." }, statusCode: 404) : Members.SignInFirst();
+        var json = await db.ScalarAsync(Caller.Service,
+            "select jsonb_build_object('email', email, 'notify', notify, 'remind_default', remind_default)::text from profiles where id = $1 and deleted_at is null", [uid]);
+        return json is null ? Results.Json(new { error = "This link isn't valid." }, statusCode: 404) : Edge.Json(json);
     }
 
     /// <summary>

@@ -6,8 +6,9 @@ namespace Tyrebiter.Api.Wording;
 
 /// <summary>
 /// Our outbound links (src/lib/ads.ts and src/lib/finance.ts): where a click on a banner goes (/go/ad/[id]) and what a
-/// partner's link is filled with (/go/[slug]). Held to the website's answers by exported cases; the banner spots and
-/// the link check are the website's own (Search/shared.json, "ads").
+/// partner's link is filled with (/go/[slug]); and the way in, a creator's link (/c/[code], src/lib/creators.ts). Held
+/// to the website's answers by exported cases; the banner spots and the link check are the website's own
+/// (Search/shared.json, "ads").
 /// </summary>
 public static class Links
 {
@@ -77,5 +78,51 @@ public static class Links
             ["year"] = Text(N("year", 2100)), ["postcode"] = postcode, ["ref"] = "tyrebiter",
         });
         return (lot, S("src"), target);
+    }
+
+    // ---- A creator's link (/c/[code]; src/lib/creators.ts) ----
+
+    private static readonly Regex CodeShape = JsRegex.Create("^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$");
+
+    /// <summary>cleanCode(): String(v ?? "").trim().toLowerCase() without a leading "@".</summary>
+    public static string CleanCode(string? v)
+    {
+        var s = Js.Lower(Js.Trim(v ?? ""));
+        return s.StartsWith('@') ? s[1..] : s;
+    }
+
+    /// <summary>isCode(): the creators.code check in the database, word for word (CODE_RE).</summary>
+    public static bool IsCode(string? v) => CodeShape.IsMatch(CleanCode(v));
+
+    /// <summary>
+    /// landingPath(): the page a creator's link lands on, tagged so Insights counts the visit as the creator's (unless the
+    /// page is tagged already). The way the website splits it: what's after the first "?" up to the next is the query.
+    /// </summary>
+    public static string LandingPath(string to, string code)
+    {
+        var parts = to.Split('?');
+        var path = parts[0];
+        var pairs = WebUrl.FormParse(parts.Length > 1 ? parts[1] : "");
+        if (!pairs.Any((x) => x.Name == "utm_source"))
+        {
+            Set(pairs, "utm_source", "creator");
+            Set(pairs, "utm_medium", "creator");
+            Set(pairs, "utm_campaign", CleanCode(code));
+        }
+        return $"{path}?{WebUrl.FormSerialize(pairs)}";
+    }
+
+    /// <summary>URLSearchParams.set(): the first pair with the name takes the value and later ones go; else it's added.</summary>
+    private static void Set(List<(string Name, string Value)> pairs, string name, string value)
+    {
+        var at = pairs.FindIndex((x) => x.Name == name);
+        if (at < 0)
+        {
+            pairs.Add((name, value));
+            return;
+        }
+        pairs[at] = (name, value);
+        for (var i = pairs.Count - 1; i > at; i--)
+            if (pairs[i].Name == name) pairs.RemoveAt(i);
     }
 }

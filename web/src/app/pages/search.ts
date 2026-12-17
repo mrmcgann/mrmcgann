@@ -11,14 +11,16 @@ import { LotCard } from '../shared/lot-card';
 import { SearchBox } from '../shared/search-box';
 import { SearchFilterPanel } from '../shared/search-filters';
 import { count } from '../shared/links';
+import { AdSlot, FeedAd } from '../shared/ad-slot';
+import { Ads } from '../core/ads';
 
 /**
  * Search results (/auctions), the Trade Me way: what you searched for, every category with its count, the filters you
- * chose as chips, the order, the listings and pages. Each exact search is cached at the edge for 15 seconds.
+ * chose as chips, the order, the listings (with our ad spots between them, and beside them on wide screens) and pages. Each exact search is cached at the edge for 15 seconds.
  */
 @Component({
   selector: 'tb-search',
-  imports: [RouterLink, LotCard, SearchBox, SearchFilterPanel],
+  imports: [RouterLink, LotCard, SearchBox, SearchFilterPanel, AdSlot, FeedAd],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -32,7 +34,7 @@ import { count } from '../shared/links';
           }
         </nav>
       </div>
-      <div class="srch-grid">
+      <div class="srch-grid" [class.with-rail]="rail()">
         <tb-search-filters [filters]="filters()" [facets]="facets()" (changed)="apply($event)" />
         <div style="min-width:0">
           <div class="srch-bar">
@@ -51,7 +53,7 @@ import { count } from '../shared/links';
           @if (failed()) { <div class="notice bad">We couldn't load listings just now. Refresh to try again.</div> }
           <div class="grid" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" /> }
+              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }
             } @else if (!failed()) {
               @for (i of skeleton; track i) { <div class="card" style="min-height:360px;background:var(--panel);border-radius:32px"></div> }
             }
@@ -69,6 +71,7 @@ import { count } from '../shared/links';
             }
           }
         </div>
+        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" /></div> }
       </div>
     </div>
     @if (drawer()) {
@@ -96,6 +99,9 @@ export class SearchPage {
   readonly skeleton = [1, 2, 3, 4, 5, 6, 7, 8];
   readonly failed = signal(false);
   readonly drawer = signal(false);
+  /** the rail beside the results on wide screens: the page makes room only while the spot has something to show */
+  private readonly ads = inject(Ads);
+  readonly rail = computed(() => this.ads.shows('rail'));
 
   /** the query as it is in the address bar (only the search's own keys, plus the page) */
   readonly query = toSignal(this.route.queryParamMap.pipe(map((m) => {

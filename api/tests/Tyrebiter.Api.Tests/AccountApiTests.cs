@@ -249,13 +249,13 @@ public sealed class AccountApiTests(ApiFactory api)
         Assert.Equal("Type DELETE to confirm.", await ErrorOf(await Post(withFakes.CreateClient(), "/api/account/delete", new { })));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post(withFakes.CreateClient(), "/api/account/delete", new { confirm = "DELETE" })).StatusCode);
 
-        // something still for sale: say what, and keep the account
+        // something still for sale: say what (the marketplace's words, migration 60), and keep the account
         await api.Database.RunAsync("""
-            insert into lots (status, title, category, vehicle_type, state, suburb, postcode, start_price, method, seller_id)
-            values ('draft', 'Spare trailer', 'trailers', 'trailer', 'NSW', 'Penrith', '2750', 1, 'auction', $1)
+            insert into lots (status, title, category, vehicle_type, state, suburb, postcode, start_price, method, seller_id, ends_at)
+            values ('live', 'Spare trailer', 'trailers', 'trailer', 'NSW', 'Penrith', '2750', 1, 'auction', $1, now() + interval '7 days')
             """, member);
         var blockers = await Json(await client.GetAsync(new Uri("/api/account/delete", UriKind.Relative)));
-        Assert.Equal("You have a vehicle for sale with us.", (string?)blockers["blockers"]![0]);
+        Assert.Equal("You have a listing that's still open.", (string?)blockers["blockers"]![0]);
         var refused = await Post(client, "/api/account/delete", new { confirm = "DELETE" });
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         var answer = await Json(refused);
@@ -264,10 +264,16 @@ public sealed class AccountApiTests(ApiFactory api)
         Assert.Empty(auth.Deleted);
 
         await api.Database.RunAsync("update lots set status = 'cancelled' where seller_id = $1", member);
+        // a listing they never finished is no reason to wait: it goes with the account
+        var draft = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, vehicle_type, state, suburb, postcode, start_price, method, seller_id)
+            values ('draft', 'Roof racks', 'car-parts', 'part', 'NSW', 'Penrith', '2750', 1, 'auction', $1) returning id
+            """, member))!;
         Assert.Empty((await Json(await client.GetAsync(new Uri("/api/account/delete", UriKind.Relative))))["blockers"]!.AsArray());
         auth.Refuse = "User not found";
         Assert.True((bool)(await Json(await Post(client, "/api/account/delete", new { confirm = "DELETE" })))["ok"]!);
         Assert.Equal(new[] { member }, auth.Deleted);
+        Assert.Equal("cancelled", (string?)await api.Database.RunAsync("select status from lots where id = $1", draft));
         Assert.Equal(("help@tyrebiter.com.au", "Account deleted", $"Member {member} deleted their account (sign-in removal failed: User not found; remove it in Supabase Auth)."),
             email.Sent[0]);
         Assert.Equal("leaving@example.com", email.Sent[1].To);

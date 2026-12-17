@@ -24,7 +24,7 @@ public static class PartnerWords
     public static readonly Dictionary<string, string[]> Fields =
         Shared["fields"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => kv.Value!.AsArray().Select((x) => (string)x!).ToArray(), StringComparer.Ordinal);
 
-    /// <summary>KIND_NOUN: what the enquiry is about ("car finance", "an insurance quote", …).</summary>
+    /// <summary>KIND_NOUN: what the enquiry is about ("finance", "an insurance quote", …).</summary>
     public static readonly Dictionary<string, string> KindNoun =
         Shared["kindNoun"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!, StringComparer.Ordinal);
 
@@ -52,7 +52,7 @@ public static class PartnerWords
             _ => ", any notes I add, and the vehicle's location",
         };
         var pc = kind == "transport" ? "the postcode I want it delivered to" : "postcode";
-        var what = $"my name, mobile, email, {pc}{(withVehicle ? ", the vehicle I'm looking at" : "")}{extra}";
+        var what = $"my name, mobile, email, {pc}{(withVehicle ? ", the item I'm looking at" : "")}{extra}";
         return $"I agree that Tyrebiter can share {what} with {who} so they can contact me by phone, SMS and email about {KindNoun.GetValueOrDefault(kind, "undefined")}.{fee} {name}'s privacy policy applies to what they do with my details.";
     }
 }

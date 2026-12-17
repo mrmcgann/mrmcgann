@@ -61,6 +61,15 @@ public static partial class AdminEndpoints
     private static async Task<string?> MemberByEmailAsync(Db db, string email, CancellationToken cancel) =>
         await db.ScalarAsync(Caller.Service, "select id::text from profiles where email ilike $1 limit 1", [AdminActions.LikeExact(email)], cancel);
 
+    private static PublicCache Cache(HttpContext ctx) => ctx.RequestServices.GetRequiredService<PublicCache>();
+
+    /// <summary>revalidateTag("creators"): whether the creator's link counts is read fresh at once (GoEndpoints.Creator).</summary>
+    private static async Task ForgetCreatorAsync(HttpContext ctx, Db db, string? creatorId)
+    {
+        if (creatorId is null || !Guid.TryParse(creatorId, out var id)) return;
+        if (await db.ScalarAsync(Caller.Service, "select code from creators where id = $1", [id]) is { } code) Cache(ctx).Forget($"creator:{code}");
+    }
+
     /// <summary>The everyday actions: (status, answer), or "Unknown action" (404) for one that hasn't moved.</summary>
     private static async Task<(int Status, JsonObject Answer)> EverydayAsync(HttpContext ctx, Db db, Caller who, string action, Body b, Notices notices, ILogger log)
     {
@@ -171,10 +180,12 @@ public static partial class AdminEndpoints
                         select admin_ad_save($1::bigint, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text[], $8::jsonb, $9::timestamptz, $10::timestamptz, $11, $12::text[], $13::text, $14::text)::text
                         """, [v["id"] is null ? null : (long)v["id"]!, (string)v["kind"]!, (string)v["name"]!, (string?)v["advertiser"], (string)v["link"]!, (string)v["alt"]!, List(v["spots"]),
                         Db.Json(v["images"]!.ToJsonString()), (string?)v["starts"], (string?)v["ends"], (bool)v["active"]!, List(v["checks"]), (string?)v["deal"], (string?)v["note"]], cancel);
+                    Cache(ctx).Forget("ads");
                     return Done(new JsonObject { ["id"] = id is null ? null : long.Parse(id, CultureInfo.InvariantCulture) });
                 }
                 case "ad-stop":
                     await db.ScalarAsync(who, "select admin_ad_stop($1::bigint)::text", [Js.Id(b.Number("bannerId"))], cancel);
+                    Cache(ctx).Forget("ads");
                     return Done();
 
                 // ---- Creators (migration 42): their details, the members counted for them, corrections and payments ----
@@ -186,13 +197,16 @@ public static partial class AdminEndpoints
                         select admin_creator_save($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8, $9, $10::numeric, $11::date, $12::text, $13::text)::text
                         """, [(string?)v!["id"], (string)v["code"]!, (string)v["name"]!, (string?)v["handle"], (string?)v["email"], (string?)v["abn"], (string?)v["business"], (bool)v["gst"]!,
                         (bool)v["noAbnStatement"]!, (double?)v["rate"], (string?)v["signedOn"], (string?)v["version"], (string?)v["note"]], cancel);
+                    await ForgetCreatorAsync(ctx, db, id);
                     return Done(new JsonObject { ["id"] = id });
                 }
                 case "creator-end":
                     await db.ScalarAsync(who, "select admin_creator_end($1::uuid, $2::text)::text", [IdText(b, "creatorId"), AskWords.CutText(Or(b, "reason"), 500)], cancel);
+                    await ForgetCreatorAsync(ctx, db, IdText(b, "creatorId"));
                     return Done();
                 case "creator-reinstate":
                     await db.ScalarAsync(who, "select admin_creator_reinstate($1::uuid)::text", [IdText(b, "creatorId")], cancel);
+                    await ForgetCreatorAsync(ctx, db, IdText(b, "creatorId"));
                     return Done();
                 case "creator-attach":
                 case "creator-detach":

@@ -20,7 +20,8 @@ import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
 import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
-import { referralTarget } from '../../src/lib/finance.ts';
+import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
+import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
 import { consentText } from '../../src/lib/partners.ts';
 import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
@@ -334,6 +335,29 @@ const clicks = [[null, []], ['', []], ['Mozilla/5.0 Chrome', []], ['Mozilla/5.0 
   ['Mozilla/5.0 Chrome', ['prefetch;anonymous-client-ip', null, null]], ['WhatsApp/2.23', []], ['Mozilla/5.0 (compatible; Googlebot/2.1)', []],
   ['python-requests/2.31', []], ['Mozilla/5.0 HeadlessChrome/120', []], ['Mozilla/5.0 Chrome', ['nope', 'fetch', 'x']], ['ROBOT ' + ch(0x212a), []]];
 
+// a creator's link (/c/[code]): the code as typed, and the page it lands on (only a page of ours), tagged for Insights
+const creatorCodes = ['bigrigdave', '@BigRigDave', '  big-rig-dave ', 'ab', 'abc', '-bad', 'bad-', 'a_b', 'x'.repeat(24), 'x'.repeat(25), 'İnci', 'trucks4u', '@@double', '', 'ΣΑΣ'];
+const creatorTos = [null, '', '/', '/lot/1234', '/auctions?cat=cars', '/auctions?utm_source=x&a=1', '/lot/1#bid', '//evil.example', 'https://evil.example', '/x?a=1?b=2',
+  '/sell?utm_medium=y&utm_medium=z&utm_campaign=q', '/a b?c=d e', '/x?%zz=1&é=ü', '/\\evil', ' /help ', '/x?a=1&a=2&utm_medium=m'];
+
+// the repayment estimate on a listing (the listing's answer, /api/lots/[id]): the lowest advertised rate for the amount
+const lenderA = { kind: 'finance', active: true, rate_from: 7.99, comparison_rate: 9.12, comparison_basis: 'a $30,000 secured loan over 5 years', min_amount: 5000, max_amount: 100000 };
+const lenderB = { kind: 'finance', active: true, rate_from: 6.49, comparison_rate: 7.5, comparison_basis: 'a $30,000 loan over 5 years', min_amount: null, max_amount: null };
+const lenderNoBasis = { ...lenderB, rate_from: 5.99, comparison_basis: '' };
+const lenderOff = { ...lenderB, active: false, rate_from: 3.99 };
+const lenderNoComparison = { ...lenderB, rate_from: 4.5, comparison_rate: null };
+const insurer = { kind: 'insurance', active: true, rate_from: 1, comparison_rate: 1, comparison_basis: 'x' };
+const lenderBig = { ...lenderA, rate_from: 6.2, min_amount: 50000, max_amount: null };
+const partnerSets = [[], [lenderA], [lenderA, lenderB], [lenderA, lenderNoBasis], [lenderA, lenderOff, lenderNoComparison, insurer], [lenderA, lenderBig], [lenderB, { ...lenderB, comparison_rate: 6.9 }]];
+const financeSettings = [null, {}, { show_on_listings: false }, { show_on_listings: true, min_price: 10000 }, { deposit_pct: 20, term_months: 84 }, { min_price: 0, term_months: 12 }];
+const estimatePrices = [0, 2999, 3000, 25000, 45000.5, 150000, 2000000];
+const estimateCases = partnerSets.flatMap((partners, i) => financeSettings.flatMap((settings, j) => estimatePrices.map((price, k) => {
+  const buyNow = (i + j + k) % 2 === 0;
+  const est = listingEstimate(price, partners, settings ?? undefined);
+  return { fn: 'listingEstimate', input: { price, partners, settings, buyNow }, expect: est ? { weekly: Math.round(est.weekly), amount: est.amount, months: est.months, rate: est.rate,
+    comparison_rate: est.comparison, basis: est.basis, buyNow } : null };
+})));
+
 // what a member agrees to before an enquiry goes to a partner (/api/leads)
 const partnersFor = ['finance', 'insurance', 'inspection', 'transport', 'warranty'].flatMap((kind) => [
   { name: 'Lendco', licence: null, commission_note: null, kind },
@@ -568,6 +592,11 @@ const cases = [
     const r = referralTarget(template, new URLSearchParams(query));
     return { fn: 'referralTarget', input: { template, query }, expect: { lot: r.lot, source: r.source, target: r.target, href: href(r.target) } };
   })),
+  ...creatorCodes.flatMap((code) => creatorTos.map((to) => {
+    const clean = cleanCode(code), ok = isCode(clean), page = safePath(to, '/');
+    return { fn: 'creatorLink', input: { code, to }, expect: { clean, ok, path: ok ? landingPath(page, clean) : page } };
+  })),
+  ...estimateCases,
   ...clicks.map(([ua, purposes]) => ({ fn: 'personClicked', input: { ua, purposes }, expect: String(personClicked(ua, purposes)) })),
   ...urls.map((input) => ({ fn: 'hostOf', input, expect: hostOf(input) })),
   ...sourcesIn.map((input) => ({ fn: 'classifySource', input, expect: classifySource(input) })),

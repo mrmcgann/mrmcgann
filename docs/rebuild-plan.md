@@ -418,10 +418,48 @@ was about trucks, the store's ID check told business owners the auctioneer must 
 centre's tiles had lost their colours to the tile's own white, and a store's suspension note had no full stop. Each is
 fixed, on both websites.
 
+- **Part 5, the last public pages** (18 December 2026): contact us (the marketplace's topics, sent to the team through
+  the API), advertising with us (the five spots drawn as little pages, what we need and what we never run), deleting an
+  account (how, what stops it, what we delete and keep), reporting a security problem, finance (a repayments calculator,
+  then lenders and brokers side by side with their comparison rates) and insurance (the kinds of cover, then insurers
+  side by side), each with the form that asks a partner to call (only the member's verified details, only with their
+  permission), comparing up to four listings (ticked on any card or listing, kept in that browser only), browsing by
+  make and model (each category's makes, then a make's or a model's page with what's for sale, what sold lately and an
+  estimate from those sales; kept out of search engines until something's for sale or 3 have sold, and in the sitemap
+  by the same rule), managing alerts from an email's link without signing in, and the creator link (`/c/{code}`: the
+  API remembers the creator for 30 days, the first link wins). The ad spots are on the new website too, where the first
+  website has them (the home page, between search results and on category pages, beside the results on wide screens, a
+  listing's page and the watchlist: a booked banner, one of ours, or the "Your brand, right here" card; a view counts
+  once half the banner has been on screen for a second), and so is a listing's finance box (weekly repayments from the
+  lowest comparison rate, then compare finance or insurance). The API gained `GET /api/partners`, `GET /api/ads`, `GET
+  /api/notify-settings` (the alerts link's or the member's), `/c/{code}`, and a listing's finance estimate and partners
+  (`Words/Finance.cs` = `listingEstimate()`, held to the website's by exported cases). The words are both websites'
+  (`src/lib/pageWords.ts`, `compare.ts`, `compareRows.ts`, `makes.ts`, `AD_ASK` and `ADVERTISE_PAGE` in `ads.ts`,
+  `LEAD_WORDS` in `partners.ts`, `FINANCE_BOX` in `finance.ts`; `tests/unit/info.test.mjs`). Tested end to end in Chrome
+  against the real API and database: 100 checks across those pages, and parts 1 to 4 again (41, 65, 46 and 75).
+
+Found on the way: in the marketplace a buyer could never delete their account (the check waited for the item to be
+collected, and a sale paid to the seller directly never is), while anyone could delete theirs with money still on their
+balance (which the website terms promise to pay back), with fees owed, or with a store still charging them every month.
+Each is now said plainly and the deletion waits for it (migration 60, register section 27); a draft no longer stops it
+(it's cancelled, its pick-up address removed), and deleting also removes the member's favourite sellers, the bank
+account their buyers paid into and their store's page. The first website's marketplace pages still spoke the agent
+model: the contact page's scam check said we never ask anyone to pay a seller directly (in the marketplace, that's how
+every buyer pays) and offered the agent's topics; finance was "Truck finance" and told buyers to allow for the buyer's
+premium and fees (there are none); insurance was "Truck insurance", from "the handover"; the makes pages were trucks
+"by online auction in Queensland"; compare showed all-in prices with the buyer's premium, estimates and grades; the
+delete page spoke of Account and bidding deposits; the security policy said "a vehicle"; the empty ad card said "truck
+pages" and "anything with tyres"; and a partner's consent box asked for "car finance" for "the vehicle I'm looking at".
+The C# API's listing carried no finance estimate or partners, so the new website and the apps would have had no finance
+box. The alerts link from an old email still opened for a deleted account (with an empty address); it says the link
+isn't valid now. Terraform gave the business's details (legal name, ABN, address, phone, support email) to the API but
+not to the new website, whose footer and contact page would have shown no ABN or phone; both get them, with a new
+optional `security_email`. Each is fixed, on both websites.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 to 4 done): admin, and the rest of the public pages (contact, advertise,
-   deleting an account, finance and insurance, makes and models, compare, the creator link and page, unsubscribing,
-   the security policy).
+2. **Website parity** (phase 2, parts 1 to 5 done): the staff pages (admin). Then the creator's page, once Rory decides
+   what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace has none, so
+   nothing accrues yet: CLAUDE.md, "Not done yet").
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

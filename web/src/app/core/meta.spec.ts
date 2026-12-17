@@ -13,7 +13,7 @@ class Host {
 function setUp() {
   TestBed.configureTestingModule({});
   // the site's settings as the server hands them over (core/site.ts)
-  TestBed.inject(TransferState).set(makeStateKey<SiteConfig>('tb-site'), { apiOrigin: '', publicOrigin: 'https://tyrebiter.com.au', photoBase: '', testMode: false, legalName: 'Tyrebiter', abn: '', phone: '', email: '' });
+  TestBed.inject(TransferState).set(makeStateKey<SiteConfig>('tb-site'), { apiOrigin: '', publicOrigin: 'https://tyrebiter.com.au', photoBase: '', testMode: false, legalName: 'Tyrebiter', abn: '', phone: '', email: '', address: '', securityEmail: '' });
   const fixture = TestBed.createComponent(Host);
   return { fixture, set: (i: PageInfo) => fixture.componentInstance.set(i), doc: TestBed.inject(DOCUMENT) };
 }

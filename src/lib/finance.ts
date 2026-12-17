@@ -1,6 +1,7 @@
 // Repayment maths for the finance calculator and the "Est. $X/wk" line on listings.
 // Shared by the website and the app, so keep it free of Next- or Node-only imports.
 import type { FinanceSettings, Partner } from "./types";
+import { money } from "./format.ts";
 
 export type Frequency = "weekly" | "fortnightly" | "monthly";
 export const PERIODS: Record<Frequency, number> = { weekly: 52, fortnightly: 26, monthly: 12 };
@@ -78,3 +79,16 @@ export const INSURANCE_FEATURES: [string, string][] = [
 
 /** What the warranty page compares, as the partner advertises it. */
 export const WARRANTY_FEATURES: [string, string][] = [["terms", "Cover terms"], ["roadside", "Roadside assistance"], ["claim_limit", "Claim limit"], ["excess", "Excess"], ["age_limit", "Vehicle limits"]];
+
+/** The finance and insurance box on a listing, both websites': the estimate the listing's answer carries (finance, from
+ *  listingEstimate()), always with its comparison rate and the warning, and the ways to compare. */
+export const FINANCE_BOX = {
+  title: "Finance and insurance.",
+  repayments: "Est. repayments",
+  comparisonFrom: "Comparison rate from",
+  none: "Work out repayments and compare lenders before you bid.",
+  compare: "Compare finance",
+  insurance: "Insurance options",
+  note: (e: { amount: number; months: number; rate: number; basis: string }, buyNow: boolean) =>
+    `*Estimate only, not an offer of credit. ${money(e.amount)} (the ${buyNow ? "Buy Now price" : "current price"}) over ${Math.round(e.months / 12)} years at ${e.rate}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on ${e.basis}. ${COMPARISON_WARNING}`,
+};

@@ -10,7 +10,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// A member asks a partner (a lender, an insurer, a mobile inspector) to contact them (src/app/api/leads). Only signed-in
+/// The partners we compare (/api/partners), and a member asking one (a lender, an insurer, a mobile inspector) to contact
+/// them (src/app/api/leads). Only signed-in
 /// members with a verified mobile, and what's sent is their own verified name, mobile and email, never what the request
 /// says; inspections also need a fully set-up account. The exact consent words are kept with the enquiry, the partner
 /// is emailed through the outbox, and the member gets a copy.
@@ -20,7 +21,22 @@ public static class LeadsEndpoints
     private static readonly CultureInfo Au = CultureInfo.GetCultureInfo("en-AU");
     private static readonly HashSet<string> MoneyFields = ["amount", "deposit", "balloon"];
 
-    public static void MapLeadsEndpoints(this IEndpointRouteBuilder app) => app.MapPost("/api/leads", Lead).RequireRateLimiting("member");
+    public static void MapLeadsEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/partners", PartnerList);
+        app.MapPost("/api/leads", Lead).RequireRateLimiting("member");
+    }
+
+    /// <summary>
+    /// GET /api/partners: the lenders, insurers and others we compare (getPartnersCached()), as the public reads them, sample
+    /// ones only in test mode. The finance and insurance pages compare them; the same for everyone, so kept at the edge.
+    /// </summary>
+    internal static async Task<IResult> PartnerList(HttpContext ctx, Partners partners)
+    {
+        var all = await partners.ActiveAsync();
+        Edge.Public(ctx, 60, 300);
+        return Edge.Json(new JsonObject { ["partners"] = all.DeepClone() }.ToJsonString());
+    }
 
     private static string Cut(string s, int n) => s.Length > n ? s[..n] : s;
 

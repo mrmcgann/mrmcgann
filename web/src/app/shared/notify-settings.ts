@@ -36,6 +36,8 @@ export class NotifySettings implements OnInit {
   private readonly api = inject(Api);
   readonly notify = input<AlertPrefs | null>(null);
   readonly remindDefault = input<number | null | undefined>(null);
+  /** the "manage alerts" link's token (/u/[token]): saved for that member, without signing in */
+  readonly token = input<string | null>(null);
   readonly rows = MARKET_ALERT_ROWS;
   readonly choices = REMIND_CHOICES;
   readonly remindHint = REMIND_HINT;
@@ -55,7 +57,8 @@ export class NotifySettings implements OnInit {
   private async save(body: Record<string, unknown>) {
     this.err.set('');
     try {
-      await firstValueFrom(this.api.post('/api/notify-settings', body));
+      const t = this.token();
+      await firstValueFrom(this.api.post(t ? `/api/notify-settings?t=${encodeURIComponent(t)}` : '/api/notify-settings', body));
       this.saved.set(true);
     } catch (e) {
       this.err.set(errorText(e));

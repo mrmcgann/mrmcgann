@@ -152,10 +152,10 @@ public static class PublicEndpoints
     }
 
     /// <summary>Everything public about one listing, for its page (the same bundle the apps read).</summary>
-    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, Partners partners, Settings settings, IOptions<SiteOptions> site)
     {
         if (id <= 0) return NotFound(ctx);
-        var json = await cache.GetAsync($"lot:{id}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon, $"""
+        var json = await cache.GetAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
             select case when l.id is null then null else jsonb_build_object(
               'lot', {Card("l")},
               'photos', coalesce((select jsonb_agg(to_jsonb(p) || jsonb_build_object('url', {Photo("p.path")}) order by p.sort) from lot_photos p where p.lot_id = l.id), '[]'),
@@ -171,12 +171,43 @@ public static class PublicEndpoints
               'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
-            """, [site.Value.PhotoBase, site.Value.VideoBase, id]));
+            """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings));
         if (json is null) return NotFound(ctx);
         var body = JsonNode.Parse(json)!.AsObject();
         body["fees"] = JsonNode.Parse(await FeesAsync(db, cache));
         Edge.Public(ctx, 15, 60);
         return Edge.Json(body.ToJsonString());
+    }
+
+    private static readonly string[] OpenStatuses = ["live", "scheduled", "offers", "referred"];
+
+    /// <summary>
+    /// A listing's partner parts, as the website's /api/lots/[id] gives them: the lender-neutral repayment estimate on the
+    /// price the buyer pays (an open listing only: Finance.ListingEstimate), the inspection and transport partners taking
+    /// enquiries, and whether there are insurers and warranties to compare.
+    /// </summary>
+    private static async Task<string?> WithPartnersAsync(string? json, long id, Db db, Partners partners, Settings settings)
+    {
+        if (json is null) return null;
+        var body = JsonNode.Parse(json)!.AsObject();
+        var lot = body["lot"]!.AsObject();
+        var all = await partners.ActiveAsync();
+        JsonObject? Kind(string kind, bool leads) => all.OfType<JsonObject>().FirstOrDefault((p) => (string?)p["kind"] == kind && (!leads || Js.Truthy(p["accepts_leads"])));
+        static double Or0(JsonNode? n) => Js.Truthy(n) ? Js.Number(n) : 0;
+        JsonObject? estimate = null;
+        if (OpenStatuses.Contains((string?)lot["status"]))
+        {
+            var price = Js.Truthy(lot["buy_now_price"]) ? Js.Number(lot["buy_now_price"]) : Math.Max(Or0(lot["current_bid"]), Or0(lot["start_price"]));
+            var allIn = price != 0 && !double.IsNaN(price)
+                ? Js.StringToNumber(await db.ScalarAsync(Caller.Service, "select (lot_price_breakdown($1, $2::numeric)->>'total')", [id, price]) ?? "0") : 0;
+            estimate = Finance.ListingEstimate(allIn, all, await settings.GetAsync("finance") as JsonObject, Js.Truthy(lot["buy_now_price"]));
+        }
+        body["finance"] = estimate;
+        body["inspector"] = Kind("inspection", true)?.DeepClone();
+        body["insurers"] = Kind("insurance", false) is not null;
+        body["warranty"] = Kind("warranty", false) is not null;
+        body["transporter"] = Kind("transport", true)?.DeepClone();
+        return body.ToJsonString();
     }
 
     /// <summary>One listing's live price: edge-cached for a second, so thousands watching it cost one read a second.</summary>

@@ -77,6 +77,60 @@ export const NEVER_RUN: string[] = [
 /** The small words above each banner. */
 export const AD_LABEL = { paid: "Advertisement", ours: "From Tyrebiter", ask: "Ad space" } as const;
 
+/** The card a spot shows while nothing's booked in it: plainly ours, and a way to book it (/advertise). */
+export const AD_ASK = {
+  heading: "Your brand,",
+  headingSerif: "right here.",
+  lede: "Reach the people who buy and sell cars, boats, caravans, trucks and more.",
+  points: ["The home page, search and listing pages", "Booked direct with us, by the week", "Your dates, your link"],
+  go: "Advertise with us ›",
+};
+
+/** Each spot drawn on a little page on /advertise, so an advertiser sees where it sits: [left, top, width, height] in % of
+ *  the page, "ad" for the spot itself and "bid" for the bid box it stays away from. */
+export const AD_SPOT_MAPS: Record<AdSpot, [number, number, number, number, ("ad" | "bid")?][]> = {
+  home: [[0, 0, 100, 7], [32, 13, 36, 4], [20, 19, 60, 6], [30, 28, 40, 5], [8, 37, 26, 15], [37, 37, 26, 15], [66, 37, 26, 15], [8, 57, 84, 17, "ad"], [8, 79, 19.5, 15], [29.5, 79, 19.5, 15], [51, 79, 19.5, 15], [72.5, 79, 19.5, 15]],
+  search: [[0, 0, 100, 7], [4, 12, 18, 84], [26, 12, 22, 20], [50, 12, 22, 20], [74, 12, 22, 20], [26, 35, 22, 20], [50, 35, 22, 20], [74, 35, 22, 20], [26, 58, 70, 9, "ad"], [26, 70, 22, 20], [50, 70, 22, 20], [74, 70, 22, 20]],
+  rail: [[0, 0, 100, 7], [4, 12, 15, 84], [22, 12, 17, 20], [41, 12, 17, 20], [60, 12, 17, 20], [22, 35, 17, 20], [41, 35, 17, 20], [60, 35, 17, 20], [22, 58, 17, 20], [41, 58, 17, 20], [60, 58, 17, 20], [80, 12, 16, 48, "ad"]],
+  lot: [[0, 0, 100, 7], [4, 11, 92, 30], [4, 46, 56, 4], [4, 53, 48, 3], [4, 59, 52, 3], [4, 65, 27, 8], [33, 65, 27, 8], [4, 78, 56, 12, "ad"], [65, 46, 31, 36, "bid"]],
+  watch: [[0, 0, 100, 7], [4, 12, 17, 40], [25, 12, 71, 12], [25, 27, 71, 12], [25, 42, 71, 12], [25, 58, 71, 10, "ad"], [25, 74, 34, 17], [62, 74, 34, 17]],
+};
+
+/** Advertise with us (/advertise): the spots, what we need, what we don't run, how a booking works, and who to ask.
+ *  Private placements only: booked direct with us, no ad networks and no cookies (register section 24). */
+export const ADVERTISE_PAGE = {
+  title: "Advertise with us",
+  description: "Banner spots on Tyrebiter, booked direct with us: the home page, between and beside search results, listing pages and watchlists.",
+  eyebrow: "Advertise with Tyrebiter",
+  heading: "Your brand,",
+  headingSerif: "where people buy and sell.",
+  lede: "Banner spots on Tyrebiter, booked direct with us. No agencies, no ad networks and nothing that follows people around the web: your banner, on the pages people use to find, compare and bid on cars, boats, caravans, trucks and more.",
+  spots: "Five spots.",
+  needTitle: "What we need.",
+  need: [
+    ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
+    ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of the rounded corners."],
+    ["Your link:", "a secure page (https) that matches the ad and works on a phone."],
+    ["A line saying what it says,", "for people who use screen readers."],
+    ["Your dates,", "by the week."],
+  ] as [string, string][],
+  neverTitle: "What we don’t run.",
+  neverNote: "Every ad is marked “Advertisement” and checked by us before it runs. An advertiser of credit, insurance or anything else that needs a licence shows it as the law requires.",
+  stepsTitle: "How booking works.",
+  steps: [
+    ["Tell us the spots and weeks you want.", "We check what’s free and send you the price."],
+    ["Confirm the booking.", "A one-page booking: spots, dates, price and the ad rules."],
+    ["Send your banners and link.", "We check them against the rules and set them to start on your date."],
+    ["See how it went.", "We send you views and clicks: totals only, never who saw it."],
+  ] as [string, string][],
+  book: "Book a",
+  bookSerif: "spot.",
+  bookLede: "Email us the spots and weeks you’d like, and your website. We’ll come back with the price and a booking.",
+  emailSubject: "Advertising on Tyrebiter",
+  email: (to: string) => `Email ${to}`,
+  call: (phone: string) => `or call ${phone}`,
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Settings (settings key 'ads', public): which spots are on, and which show the "Ad space" card when nothing's booked.
 // ---------------------------------------------------------------------------------------------------------------------

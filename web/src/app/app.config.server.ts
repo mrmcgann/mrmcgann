@@ -20,6 +20,8 @@ function siteConfig(): SiteConfig {
     abn: env('ABN'),
     phone: env('PHONE'),
     email: env('SUPPORT_EMAIL', 'help@tyrebiter.com.au'),
+    address: env('ADDRESS'),
+    securityEmail: env('SECURITY_EMAIL') || env('SUPPORT_EMAIL', 'help@tyrebiter.com.au'),
   };
 }
 

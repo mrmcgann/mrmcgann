@@ -36,7 +36,7 @@ public sealed class WordsTests
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
-                or "partnerInput" or "correctionInput" or "legal" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -93,6 +93,8 @@ public sealed class WordsTests
                 "adTarget" => Links.AdTarget((string)input!["link"]!, (string?)input["spot"], (string)input["site"]!),
                 "referralTarget" => Canon(ReferralJson((string)input!["template"]!, (string)input["query"]!)),
                 "consentText" => PartnerWords.ConsentText(input!["partner"]!.AsObject(), (bool)input["withVehicle"]!),
+                "creatorLink" => Canon(CreatorLinkJson((string)input!["code"]!, (string?)input["to"])),
+                "listingEstimate" => Canon(Finance.ListingEstimate((double)input!["price"]!, input["partners"]!.AsArray(), input["settings"] as JsonObject, (bool)input["buyNow"]!)),
                 "mailHtml" => OutboxWords.MailHtml(BusinessOf(input!["b"]!), (string)input["title"]!, (string)input["body"]!, (string?)input["link"], (string?)input["label"], (string?)input["footer"]),
                 "outboxMail" => Canon(MailJson(OutboxWords.MailFor(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer))),
                 "outboxSms" => OutboxWords.SmsText(BusinessOf(input!["b"]!), RowOf(input["row"]!), Signer),
@@ -344,6 +346,15 @@ public sealed class WordsTests
         var pairs = WebUrl.FormParse(query);
         var (lot, source, target) = Links.ReferralTarget(template, (k) => pairs.Where((p) => p.Name == k).Select((p) => p.Value).FirstOrDefault((string?)null));
         return new JsonObject { ["lot"] = lot is { } l ? JsonValue.Create(l) : null, ["source"] = source, ["target"] = target, ["href"] = WebUrl.Parse(target)?.Href };
+    }
+
+    /// <summary>A creator's link as /c/{code} reads it: the code cleaned, whether it's one, and the page it lands on.</summary>
+    private static JsonObject CreatorLinkJson(string code, string? to)
+    {
+        var clean = Links.CleanCode(code);
+        var ok = Links.IsCode(clean);
+        var page = Words.SafePath(to, "/");
+        return new JsonObject { ["clean"] = clean, ["ok"] = ok, ["path"] = ok ? Links.LandingPath(page, clean) : page };
     }
 
     private static Business BusinessOf(JsonNode b) =>

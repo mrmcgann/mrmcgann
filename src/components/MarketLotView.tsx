@@ -16,7 +16,7 @@ import { env } from "@/lib/env";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
-import { COMPARISON_WARNING, listingEstimate } from "@/lib/finance";
+import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
 
 type Hist = { amount: number; created_at: string; bidder_tag: string; bidder_mask?: string; is_auto: boolean }[];
@@ -153,19 +153,19 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
           <aside className="bidcard" id="bid">
             <LotInteractive lot={lot} fees={fees} history={history} phone={env.phone} />
             {open && !parts && (
-              <div className="soft finbox">
-                <b style={{ fontSize: 17 }}>Finance and insurance.</b>
+              <div className="soft finbox" data-testid="lot-finance">
+                <b style={{ fontSize: 17 }}>{FINANCE_BOX.title}</b>
                 {est ? (
                   <>
                     <div className="figs">
-                      <div className="fig"><span>Est. repayments</span><b>{money(Math.round(est.weekly))}/wk*</b></div>
-                      <div className="fig"><span>Comparison rate from</span><b>{est.comparison}% p.a.*</b></div>
+                      <div className="fig"><span>{FINANCE_BOX.repayments}</span><b>{money(Math.round(est.weekly))}/wk*</b></div>
+                      <div className="fig"><span>{FINANCE_BOX.comparisonFrom}</span><b>{est.comparison}% p.a.*</b></div>
                     </div>
-                    <span className="hint">*Estimate only, not an offer of credit. {money(est.amount)} (the {lot.buy_now_price ? "Buy Now price" : "current price"}) over {Math.round(est.months / 12)} years at {est.rate}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on {est.basis}. {COMPARISON_WARNING}</span>
+                    <span className="hint">{FINANCE_BOX.note(est, !!lot.buy_now_price)}</span>
                   </>
-                ) : <span className="muted" style={{ fontSize: 15 }}>Work out repayments and compare lenders before you bid.</span>}
-                <Link className="btn btn-dark" style={{ height: 46, fontSize: 15 }} href={`/finance?lot=${lot.id}`}>Compare finance</Link>
-                <Link className="btn btn-soft" style={{ height: 46, fontSize: 15, background: "#FFFFFF" }} href={`/insurance?lot=${lot.id}`}>Insurance options</Link>
+                ) : <span className="muted" style={{ fontSize: 15 }}>{FINANCE_BOX.none}</span>}
+                <Link className="btn btn-dark" style={{ height: 46, fontSize: 15 }} href={`/finance?lot=${lot.id}`}>{FINANCE_BOX.compare}</Link>
+                <Link className="btn btn-soft" style={{ height: 46, fontSize: 15, background: "#FFFFFF" }} href={`/insurance?lot=${lot.id}`}>{FINANCE_BOX.insurance}</Link>
               </div>
             )}
           </aside>

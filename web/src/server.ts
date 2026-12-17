@@ -80,12 +80,12 @@ app.get('/indexnow-key.txt', async (_req, res) => {
   }
 });
 
-// Local and preview runs only: /api and the sample photos pass through to the API.
+// Local and preview runs only: /api, /go, a creator's link (/c) and the sample photos pass through to the API.
 const proxyTo = process.env['API_PROXY'];
 if (proxyTo) {
   const target = new URL(proxyTo);
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
-  app.use(['/api', '/sample-photos', '/go'], (req, res) => {
+  app.use(['/api', '/sample-photos', '/go', '/c'], (req, res) => {
     const up = send({ protocol: target.protocol, hostname: target.hostname, port: target.port, method: req.method, path: req.originalUrl,
       headers: { ...req.headers, host: target.host } }, (r) => { res.writeHead(r.statusCode || 502, r.headers); r.pipe(res); });
     up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
@@ -96,9 +96,10 @@ if (proxyTo) {
 // Built files have hashed names: cached for a year everywhere.
 app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index: false, redirect: false }));
 
-// Pages only for the person on them (signing in, joining, an emailed link, their account and listings): never kept at
-// the edge or in a browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
-export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|account|watchlist)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement)(?:\/|$)/;
+// Pages only for the person on them (signing in, joining, an emailed link, an alert's /u/ link, their account and
+// listings): never kept at the edge or in a browser's cache, so an address carrying a code (a link's, or Stripe's on the
+// way back) isn't stored.
+export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|account|watchlist|u)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement)(?:\/|$)/;
 // Public, but kept out of search engines: a member's profile (member names can be people's own).
 export const NOINDEX_PAGES = /^\/members\//;
 

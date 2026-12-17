@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CarArt } from "@/components/CarArt";
 import { useAds } from "@/components/ads/AdsContext";
-import { AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdSpot, type Banner } from "@/lib/ads";
+import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdSpot, type Banner } from "@/lib/ads";
 import { adImageUrl } from "@/lib/photos";
 
 // One of our ad spots (src/lib/ads.ts): a paid banner, else one of our own, else (where staff have chosen it) the
@@ -70,17 +70,17 @@ function BannerBox({ spot, banner, width }: { spot: AdSpot; banner: Banner; widt
   );
 }
 
-// The card a spot shows while nothing's booked in it: on-brand, plainly ours, and a way to book it.
+// The card a spot shows while nothing's booked in it: on-brand, plainly ours, and a way to book it (AD_ASK, both websites').
 function AskCard({ spot }: { spot: AdSpot }) {
   return (
     <Link className={`ad-box ad-ask ask-${spot}`} href="/advertise" data-testid={`ad-${spot}`}>
       <span className="ad-ask-tape" aria-hidden="true" />
       <span className="ad-ask-copy">
-        <b className="ad-ask-h">Your brand, <span className="serif">right here.</span></b>
-        <span className="ad-ask-p">Reach the people who buy and sell anything with tyres.</span>
-        <span className="ad-ask-list"><span>The home page, search and truck pages</span><span>Booked direct with us, by the week</span><span>Your dates, your link</span></span>
+        <b className="ad-ask-h">{AD_ASK.heading} <span className="serif">{AD_ASK.headingSerif}</span></b>
+        <span className="ad-ask-p">{AD_ASK.lede}</span>
+        <span className="ad-ask-list">{AD_ASK.points.map((x) => <span key={x}>{x}</span>)}</span>
       </span>
-      <span className="ad-ask-go">Advertise with us ›</span>
+      <span className="ad-ask-go">{AD_ASK.go}</span>
       <span className="ad-ask-art" aria-hidden="true"><CarArt type="truck" /></span>
     </Link>
   );

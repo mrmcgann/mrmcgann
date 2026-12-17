@@ -1288,7 +1288,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 }
 /* where the spots sit */
 .ad-band{padding-top:clamp(48px,6vw,80px)}
-.grid > .ad{grid-column:1/-1}
+.grid > .ad,.grid > tb-feed-ad > tb-ad-slot > .ad{grid-column:1/-1}
 .lotmain > .ad{margin-top:-24px}
 @media (min-width:600px){.ad-only-phone{display:none}}
 @media (max-width:599px){.ad-only-wide{display:none}}

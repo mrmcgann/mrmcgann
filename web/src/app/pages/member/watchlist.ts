@@ -22,6 +22,7 @@ import { Modal } from '../../shared/modal';
 import { BidConfirm } from '../../shared/bid-confirm';
 import { RemindPicker } from '../../shared/remind-picker';
 import { WatchNote } from '../../shared/watch-note';
+import { AdSlot } from '../../shared/ad-slot';
 
 /** A listing on the watchlist, with the member's side of it (GET /api/watchlist). */
 export type WatchItem = CardLot & {
@@ -46,7 +47,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
  */
 @Component({
   selector: 'tb-watchlist-page',
-  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidConfirm, RemindPicker, WatchNote],
+  imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidConfirm, RemindPicker, WatchNote, AdSlot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -195,6 +196,9 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               </div>
             }
           </div>
+
+          <!-- the watchlist's ad spot, under the listings and their bid buttons, before the saved searches -->
+          <tb-ad-slot spot="watch" />
 
           <div id="searches" style="display:flex;flex-direction:column;gap:18px;margin-top:28px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">

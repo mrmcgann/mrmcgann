@@ -1,0 +1,164 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { AD_ASK, AD_LABEL, AD_SIZES, adFor, adFreePath, boxFor, type AdSpot } from '@/lib/ads';
+import { Ads } from '../core/ads';
+import { Site } from '../core/site';
+import { CarArt } from './car-art';
+
+const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide' };
+const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', xwide: '(min-width: 1680px)' } as const;
+export type AdScreen = keyof typeof MEDIA;
+
+/** The browser asked not to be tracked: its views aren't counted at all. */
+const optedOut = () => {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return nav.globalPrivacyControl === true || nav.doNotTrack === '1';
+};
+
+/**
+ * One of our ad spots (src/lib/ads.ts; the first website's AdSlot): a paid banner, else one of our own, else (where staff
+ * have chosen it) the "Ad space" card that links to /advertise; else nothing. The space is set by CSS before anything
+ * loads (container queries on .ad), so nothing on the page moves when the banner arrives. The picture is chosen in the
+ * browser, from the space the spot actually has; a view is counted once half of it has been on screen for a second
+ * (totals only: /api/ads/seen), and a click goes through /go/ad/[id], which counts it and sends people on.
+ */
+@Component({
+  selector: 'tb-ad-slot',
+  imports: [RouterLink, CarArt],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @if (pick(); as p) {
+      <aside #box [class]="shape()" [attr.data-spot]="spot()" [attr.aria-label]="label()">
+        <div class="ad-fig">
+          <span class="ad-tag">{{ label() }}</span>
+          @if (p.show === 'ask') {
+            <a [class]="'ad-box ad-ask ask-' + spot()" routerLink="/advertise" [attr.data-testid]="'ad-' + spot()">
+              <span class="ad-ask-tape" aria-hidden="true"></span>
+              <span class="ad-ask-copy">
+                <b class="ad-ask-h">{{ ask.heading }} <span class="serif">{{ ask.headingSerif }}</span></b>
+                <span class="ad-ask-p">{{ ask.lede }}</span>
+                <span class="ad-ask-list">@for (x of ask.points; track x) { <span>{{ x }}</span> }</span>
+              </span>
+              <span class="ad-ask-go">{{ ask.go }}</span>
+              <span class="ad-ask-art" aria-hidden="true"><tb-car-art type="truck" /></span>
+            </a>
+          } @else {
+            @let b = p.banner;
+            <a #banner class="ad-box ad-banner" [href]="'/go/ad/' + b.id + '?s=' + spot()" [attr.target]="b.external ? '_blank' : null"
+              [attr.rel]="b.external ? 'sponsored noopener' : 'sponsored'" [attr.data-testid]="'ad-' + spot()">
+              @if (image(); as img) {
+                <img [src]="img.src" [alt]="b.alt" [width]="img.w" [height]="img.h" loading="lazy" decoding="async" />
+              } @else {
+                <span class="sr-only">{{ b.alt }}</span>
+              }
+            </a>
+          }
+        </div>
+      </aside>
+    }
+  `,
+})
+export class AdSlot {
+  readonly spot = input.required<AdSpot>();
+  /** which of a spot's banners, so two spots on one page can differ */
+  readonly n = input(0);
+  /** only on this kind of screen (the feed's spot after the 3rd listing on a phone, the 6th on anything wider) */
+  readonly only = input<AdScreen | null>(null);
+  /** a class of the page's own (the home page's band) */
+  readonly extra = input('');
+  private readonly ads = inject(Ads);
+  private readonly site = inject(Site);
+  private readonly path = inject(Router).url.split(/[?#]/)[0];
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly ask = AD_ASK;
+  /** in the browser, once the page has hydrated: the clock, the screen and the space are known */
+  private readonly live = signal(false);
+  private readonly roll = signal(0);
+  private readonly fits = signal(true);
+  private readonly width = signal(0);
+  private readonly box = viewChild<ElementRef<HTMLElement>>('box');
+  private readonly bannerLink = viewChild<ElementRef<HTMLAnchorElement>>('banner');
+
+  readonly pick = computed(() => {
+    const d = this.ads.data();
+    if (!d || adFreePath(this.path) || !this.fits()) return null;
+    return adFor(this.spot(), d.settings, d.banners, this.live() ? Date.now() : null, this.n() + this.roll());
+  });
+  readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
+  readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
+  readonly image = computed(() => {
+    const p = this.pick();
+    if (!p || p.show !== 'banner' || !this.live() || this.width() <= 0) return null;
+    const size = boxFor(this.spot(), this.width());
+    const src = p.banner.images[size];
+    return src ? { src: this.site.adImage(src), w: AD_SIZES[size].w, h: AD_SIZES[size].h } : null;
+  });
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      this.live.set(true);
+      this.roll.set(Math.floor(Math.random() * 1000));
+      const only = this.only();
+      if (only) {
+        const mq = window.matchMedia(MEDIA[only]);
+        const on = () => this.fits.set(mq.matches);
+        on();
+        mq.addEventListener('change', on);
+        destroy.onDestroy(() => mq.removeEventListener('change', on));
+      }
+    });
+    // the space the spot has, as it changes
+    effect((onCleanup) => {
+      const el = this.box()?.nativeElement;
+      if (!this.browser || !el || typeof ResizeObserver === 'undefined') return;
+      const ro = new ResizeObserver(([e]) => this.width.set(Math.round(e.contentRect.width)));
+      ro.observe(el);
+      onCleanup(() => ro.disconnect());
+    });
+    // a view: half the banner on screen for a second, once per page
+    effect((onCleanup) => {
+      const el = this.bannerLink()?.nativeElement;
+      const p = this.pick();
+      if (!this.browser || !el || !p || p.show !== 'banner' || typeof IntersectionObserver === 'undefined' || optedOut()) return;
+      const id = p.banner.id, spot = this.spot();
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const io = new IntersectionObserver(([e]) => {
+        if (e.intersectionRatio >= 0.5) {
+          timer ??= setTimeout(() => {
+            io.disconnect();
+            const body = JSON.stringify({ id, s: spot });
+            try { if (navigator.sendBeacon?.('/api/ads/seen', new Blob([body], { type: 'text/plain' }))) return; } catch { /* fall through */ }
+            fetch('/api/ads/seen', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => undefined);
+          }, 1000);
+        } else if (timer) { clearTimeout(timer); timer = null; }
+      }, { threshold: [0, 0.5, 1] });
+      io.observe(el);
+      onCleanup(() => { io.disconnect(); if (timer) clearTimeout(timer); });
+    });
+  }
+}
+
+/**
+ * The "search" spot between listings in a grid (the first website's withFeedAds), the way Trade Me puts an ad in its
+ * results: after the 3rd listing on a phone (one column), after the 6th on anything wider (two or three full rows), and
+ * again after the 18th; each spans the grid's whole row (.grid > .ad). Only between listings, never after the last.
+ * Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
+ */
+@Component({
+  selector: 'tb-feed-ad',
+  imports: [AdSlot],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" /> }
+    @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" /> }
+    @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" /> }
+  `,
+})
+export class FeedAd {
+  readonly i = input.required<number>();
+  readonly count = input.required<number>();
+}

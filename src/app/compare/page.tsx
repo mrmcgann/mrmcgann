@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFeesCached, getLotCached } from "@/lib/cache";
+import { getFeesCached, getLotCached, getSettingsCached } from "@/lib/cache";
 import { CompareRemove } from "@/components/Compare";
 import { CarArt } from "@/components/CarArt";
 import { priceBreakdown, lotFees } from "@/lib/fees";
@@ -11,6 +11,10 @@ import { CAT, kindLabel } from "@/lib/vehicles";
 import { RUNS, SELLER_TYPE, WRITE_OFF } from "@/lib/listing";
 import { gradeInfo } from "@/lib/grades";
 import type { Lot } from "@/lib/types";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { COMPARE_PAGE } from "@/lib/pageWords";
+import { compareIds } from "@/lib/compare";
+import { marketCompareRows, type CompareLot } from "@/lib/compareRows";
 
 export const metadata: Metadata = { title: "Compare vehicles", robots: { index: false } };
 
@@ -20,9 +24,43 @@ const STATUS: Record<string, string> = { live: "At auction", scheduled: "Startin
 // Up to four vehicles side by side: the all-in price first (what you'd actually pay), then condition and the facts.
 export default async function Compare({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
   const sp = await searchParams;
-  const ids = [...new Set(String(sp.ids || "").split(",").map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 4);
-  const [fees, bundles] = await Promise.all([getFeesCached(), Promise.all(ids.map((id) => getLotCached(id)))]);
+  const ids = compareIds(sp.ids);
+  const [fees, bundles, settings] = await Promise.all([getFeesCached(), Promise.all(ids.map((id) => getLotCached(id))),
+    getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>))]);
   const items = bundles.filter((b): b is NonNullable<typeof b> => !!b && b.lot.status !== "draft");
+  // the marketplace's rows (both websites': no all-in price, estimate, grade, inspection or depot)
+  if (isMarketplace(settings.selling as SellingSettings)) {
+    if (items.length < 2) {
+      return (
+        <div className="wrap" style={{ maxWidth: 720, padding: "clamp(48px,8vw,96px) 16px", display: "flex", flexDirection: "column", gap: 18 }} data-testid="compare-empty">
+          <h1 className="d2">{COMPARE_PAGE.emptyHeading}</h1>
+          <p className="lede" style={{ margin: 0 }}>{COMPARE_PAGE.empty}</p>
+          <Link className="btn btn-blue" href="/auctions" style={{ alignSelf: "flex-start" }}>{COMPARE_PAGE.browse}</Link>
+        </div>
+      );
+    }
+    const rows = marketCompareRows(items.map((b) => b.lot as unknown as CompareLot), (iso) => `${when(iso)} (Brisbane time)`);
+    return (
+      <div className="wrap" style={{ padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
+        <h1 className="d2">{COMPARE_PAGE.heading}</h1>
+        <div className="cmp-wrap">
+          <table className="cmp-table" data-testid="compare-table">
+            <thead><tr><th scope="col"><span className="sr-only">Listing</span></th>{items.map(({ lot, photos }) => (
+              <th scope="col" key={lot.id}>
+                <Link href={`/lot/${lot.id}`} className={`cmp-ph stage bg-${lot.backdrop}`}>{photos[0] ? <img src={photoUrl(photos[0].path)} alt="" /> : <CarArt type={lot.vehicle_type} />}</Link>
+                <Link href={`/lot/${lot.id}`} className="cmp-t">{lot.title}</Link>
+                <CompareRemove id={lot.id} ids={items.map((i) => i.lot.id)} />
+              </th>
+            ))}</tr></thead>
+            <tbody>{rows.map((r) => (
+              <tr key={r.label}><th scope="row">{r.label}</th>{r.cells.map((c, i) => <td key={i}>{c || <span className="muted">{COMPARE_PAGE.notSupplied}</span>}</td>)}</tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <p className="hint">{COMPARE_PAGE.note}</p>
+      </div>
+    );
+  }
   if (items.length < 2) {
     return (
       <div className="wrap" style={{ maxWidth: 720, padding: "clamp(48px,8vw,96px) 16px", display: "flex", flexDirection: "column", gap: 18 }}>

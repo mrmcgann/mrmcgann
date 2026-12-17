@@ -10,8 +10,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// The contact form, reporting a listing, what similar ones sold for (src/app/api/contact, reports, estimate), and the
-/// legal documents as the website shows them (the new website and the apps read them here: the apps never hold legal
+/// The contact form, reporting a listing, what similar ones sold for (src/app/api/contact, reports, estimate), what our
+/// ad spots show (/api/ads), and the legal documents as the website shows them (the new website and the apps read them here: the apps never hold legal
 /// wording).
 /// </summary>
 public static class SiteEndpoints
@@ -24,6 +24,27 @@ public static class SiteEndpoints
         app.MapPost("/api/reports", Report).RequireRateLimiting("member");
         app.MapGet("/api/estimate", Estimate);
         app.MapGet("/api/legal/{doc}", LegalDoc);
+        app.MapGet("/api/ads", Ads);
+    }
+
+    /// <summary>
+    /// GET /api/ads: our ad spots' settings (the public settings key 'ads', as stored: adSettings() in src/lib/ads.ts cleans
+    /// it) and the banners running now (ad_banners as the public reads it: never the link or the advertiser), for the
+    /// website's spots to pick from (adFor()). The same for everyone: kept here for a minute (forgotten when staff save
+    /// or stop a banner) and at the edge.
+    /// </summary>
+    internal static async Task<IResult> Ads(HttpContext ctx, Db db, Settings settings, PublicCache cache)
+    {
+        var json = await cache.GetAsync("ads", TimeSpan.FromSeconds(60), async () =>
+        {
+            var banners = await db.ScalarAsync(Caller.Anon, """
+                select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'alt', alt, 'spots', spots, 'images', images, 'external', external,
+                  'starts_at', starts_at, 'ends_at', ends_at) order by id), '[]')::text from ad_banners
+                """);
+            return new JsonObject { ["settings"] = (await settings.AllAsync())["ads"]?.DeepClone(), ["banners"] = JsonNode.Parse(banners ?? "[]") }.ToJsonString();
+        });
+        Edge.Public(ctx, 60, 300);
+        return Edge.Json(json!);
     }
 
     /// <summary>

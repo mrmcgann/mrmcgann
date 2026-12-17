@@ -135,6 +135,12 @@ variable "support_email" {
   default     = "help@tyrebiter.com.au"
 }
 
+variable "security_email" {
+  description = "Where security problems are reported (the website's security policy); empty: the support email."
+  type        = string
+  default     = ""
+}
+
 variable "bank_name" {
   description = "The name on our bank account, for top-ups by bank transfer (empty: the business's legal name)."
   type        = string

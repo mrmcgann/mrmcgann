@@ -17,7 +17,7 @@ type Col = { title: string; links: [string, string][] };
       <div class="wrap">
         <div class="fcols" data-testid="footer-market">
           @for (c of cols; track c.title) {
-            <div><b>{{ c.title }}</b>@for (l of c.links; track l[1]) { <a [routerLink]="routeOf(l[1]).path" [queryParams]="routeOf(l[1]).query" [fragment]="routeOf(l[1]).fragment">{{ l[0] }}</a> }</div>
+            <div><b>{{ c.title }}</b>@for (l of c.links; track l[0]) { <a [routerLink]="routeOf(l[1]).path" [queryParams]="routeOf(l[1]).query" [fragment]="routeOf(l[1]).fragment">{{ l[0] }}</a> }</div>
           }
         </div>
         <nav class="fbrowse" aria-label="Browse by category">
@@ -37,9 +37,9 @@ export class SiteFooter {
   readonly routeOf = routeOf;
   readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly cols: Col[] = [
-    { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Stores', '/stores'], ['Watchlist', '/watchlist']] },
-    { title: 'Sell', links: [['List an item', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard']] },
+    { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance']] },
+    { title: 'Sell', links: [['List an item', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard'], ['Advertise with us', '/advertise']] },
     { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Join free', '/join']] },
-    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms']] },
+    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Report a security problem', '/security-policy']] },
   ];
 }

@@ -113,3 +113,209 @@ export const STORE_PAGE = {
   missingSub: "It may have closed, or the address is wrong.",
   allStores: "See every store",
 };
+
+/** Contact us (/contact): how to reach us, the marketplace's scam check, and what people write to us about. */
+export const CONTACT_PAGE = {
+  title: "Contact us",
+  description: "Contact Tyrebiter about buying, selling, your balance or a listing. Phone, email or send us a message.",
+  heading: "Talk to us.",
+  lede: (phone: string | null | undefined) =>
+    phone ? `Call ${phone} (Monday to Friday, 8:30 am to 5 pm AEST) or send a message and we’ll reply within 1 business day.`
+      : "Send us a message and we’ll reply within 1 business day.",
+  scamLabel: "Scam check:",
+  scam: "pay a seller only into the account on your purchase page, in the seller’s name, and top up only to the account on your balance page. Tyrebiter never sends bank details by email, text or phone. If something looks off, call us before you pay.",
+  topics: ["Buying", "Selling", "Your balance", "A listing or a member", "A complaint", "Something else"],
+  name: "Name",
+  email: "Email",
+  topic: "Topic",
+  message: "Message",
+  send: "Send message",
+  sending: "Sending…",
+  sent: "Thanks. We’ll be in touch within 1 business day.",
+};
+
+/** Deleting an account (/delete-account, the page the app stores link to): how, and what stops it (the database's
+ *  account_deletion_blockers(), migration 60, says which in the account itself), deleted and kept. */
+export const DELETE_PAGE = {
+  title: "Delete your account",
+  description: "How to delete your Tyrebiter account, and what we delete and keep afterwards.",
+  heading: "Delete your account.",
+  lede: "You can delete your Tyrebiter account yourself at any time, in the app or here on the website.",
+  app: ["In the app:", "open My Tyrebiter, scroll to the bottom and tap Delete my account."] as [string, string],
+  /** "sign in" is the link */
+  web: ["On the website:", "sign in", ", open Your details in My Tyrebiter and choose Delete my account."] as [string, string, string],
+  confirm: "Type DELETE to confirm. You’re signed out on every device.",
+  waitTitle: "Something still in progress?",
+  wait: "We can’t delete an account while it has a bid on a listing that’s still open, an offer or bid waiting on a seller, a sale that isn’t finished (the seller hasn’t confirmed the buyer’s payment), a listing that’s still open, a cash-out on its way, a store still being paid for, or money on its balance or owed on it. Cash out what’s on your balance first (if it’s too little to cash out, ask us and we’ll pay it back), or contact us and we’ll help.",
+  keepTitle: "What we delete and what we keep.",
+  keep: "We delete your name, contact details and address, your watchlist, saved searches and favourite sellers, your alerts and app notification settings, any listing you hadn’t finished, and the bank account your buyers paid you into. A store you had comes down. We keep the records of what you bought, sold and paid us (your listings and sales, tax invoices, and your balance, with the account we paid your cash-outs into) for as long as Australian tax law requires, then delete them. Feedback you’ve left or received stays, under your member name.",
+  cantSignIn: (email: string, phone: string | null | undefined) =>
+    `Can’t sign in? Email ${email} from the address on your account${phone ? `, or call ${phone},` : ""} and we’ll delete it for you.`,
+  privacyBefore: "See our",
+  privacy: "privacy policy",
+  privacyAfter: "for more.",
+};
+
+/** Reporting a security problem (/security-policy). The first paragraph carries the email as a link (HTML). */
+export const SECURITY_PAGE = {
+  title: "Reporting a security problem",
+  description: "Found a security hole in Tyrebiter? Tell us privately and we’ll fix it.",
+  heading: "Found a security problem?",
+  lede: "Thank you for looking out for our members. Tell us privately and we’ll fix it fast.",
+  sections: (email: string): [string, string[]][] => [
+    ["How to tell us", [
+      `Email <a class="blue" href="mailto:${email}">${email}</a> with “Security” in the subject. Say what you found, the page or address involved, and the steps to see it. A screenshot or short video helps.`,
+      "We’ll reply within two business days, keep you told while we fix it, and let you know when it’s done.",
+    ]],
+    ["Please", [
+      "Only use your own account, or test accounts you made. Don’t look at, change or keep anyone else’s details, bids, purchases, balance or documents. If you come across someone’s personal information, stop there and tell us.",
+      "Don’t bid on, buy or list anything to test something, don’t send questions or messages to members or sellers, and don’t slow the site down (no load tests, spam or automated scanning that floods it).",
+      "Give us a fair chance to fix it before telling anyone else.",
+    ]],
+    ["What we’ll do", [
+      "If you follow this page in good faith, we won’t take legal action against you or ask anyone else to, and we’ll thank you publicly if you’d like.",
+      "We don’t pay rewards for reports at the moment.",
+    ]],
+    ["Not a security problem", [
+      "Problems with a listing, a sale or a payment go to our help team through the Help page. If someone asks you to pay anywhere but the account on your purchase page, or sends you bank details by email, text or phone, don’t pay: it’s a scam. Tell us straight away.",
+    ]],
+  ],
+};
+
+/** The link in every alert email (/u/[token]): a member's alerts without signing in, and one button for all the optional ones. */
+export const ALERTS_PAGE = {
+  title: "Manage alerts",
+  heading: "Your alerts.",
+  forEmail: (email: string) => `For ${email}. Changes save as you tap.`,
+  stopAll: "Unsubscribe from all optional alerts",
+  stopped: "Done: you’re unsubscribed from all optional alerts. Turn any of them back on below.",
+  invalid: "This link isn’t valid. Sign in and open Notifications in My Tyrebiter instead.",
+};
+
+/** Finance (/finance): the repayment calculator and the lenders we compare. Words beside the figures, per the law,
+ *  stay in src/lib/finance.ts (COMPARISON_WARNING) and src/lib/partners.ts (REFERRER_NOTE). */
+export const FINANCE_PAGE = {
+  title: "Finance",
+  description: "Work out repayments, then compare lenders and brokers side by side.",
+  eyebrow: "Finance",
+  heading: "Finance it your way.",
+  lede: "Work out your repayments, then compare lenders and brokers side by side. Get pre-approved before you bid, so you know exactly what you can spend.",
+  listingLabel: "Listing:",
+  listing: (id: number, buyNow: boolean) => `(Listing #${id}). The price shown is its ${buyNow ? "Buy Now price" : "current bid"}. You pay the seller directly: there are no buyer fees.`,
+  price: "Price",
+  priceLabel: "Price in dollars",
+  deposit: "Deposit or trade-in",
+  depositLabel: "Deposit in dollars",
+  term: "Loan term",
+  years: (n: number) => `${n} yr${n > 1 ? "s" : ""}`,
+  rate: "Interest rate (% p.a.)",
+  rateHint: (lowest: boolean) => (lowest ? "Starts at the lowest advertised rate below. Yours depends on your circumstances." : "Enter a rate to estimate repayments."),
+  balloon: "Balloon payment",
+  balloonNone: "None",
+  repayments: "Repayments",
+  result: "Estimated repayments",
+  borrowed: "Amount borrowed",
+  interest: (years: number) => `Interest over ${years} year${years > 1 ? "s" : ""}`,
+  balloonEnd: "Balloon at the end",
+  total: "Total repaid",
+  estimate: "Estimate only, excluding lender fees. Not an offer of credit.",
+  compare: "Compare lenders.",
+  empty: "Lender comparisons are coming soon.",
+  emptySub: "Use the calculator above in the meantime.",
+  rateFrom: "Rate from",
+  comparison: "Comparison rate",
+  perPeriod: (freq: string) => `Est. ${freq} repayment`,
+  fees: "Fees",
+  feesNone: "None listed",
+  upfront: "upfront",
+  outside: (range: string) => `Outside this lender’s usual loan amounts or terms (${range}).`,
+  check: "Check your rate",
+  call: "Ask them to call me",
+  basis: (basis: string | null | undefined) => `*Comparison rate based on ${basis || "a $30,000 secured loan over 5 years"}. `,
+  importantTitle: "Important information",
+  important: [
+    "Repayments are estimates only, based on the figures you enter and each lender’s advertised “from” rate. They aren’t offers or approvals of credit. Your rate depends on your circumstances and the lender’s criteria. Fees and charges apply.",
+    "Comparison rates are each lender’s, based on the example shown (usually a $30,000 secured loan over 5 years).",
+  ],
+  notEvery: "We don’t compare every lender in the market.",
+};
+
+/** Insurance (/insurance): what insurers offer, side by side, and a quote. */
+export const INSURANCE_PAGE = {
+  title: "Insurance",
+  description: "Compare insurance side by side, then get a quote.",
+  eyebrow: "Insurance",
+  heading: "Covered from day one.",
+  lede: "Compare what insurers offer side by side, then get a quote, so it’s covered from the day it’s yours.",
+  listingLabel: "Listing:",
+  listing: (id: number) => `(Listing #${id}). We’ll pass its make, model and year to the insurer you choose.`,
+  make: "Make",
+  model: "Model",
+  modelHint: "e.g. HiLux",
+  makeHint: "e.g. Toyota",
+  year: "Year",
+  postcode: "Where it’ll be kept (postcode)",
+  cover: "Cover",
+  covers: ["Comprehensive", "Third party, fire and theft", "Third party property damage"],
+  compare: "Compare insurers.",
+  empty: "Insurance comparisons are coming soon.",
+  emptySub: "Arrange cover with your insurer before you pick it up.",
+  quote: "Get a quote",
+  call: "Ask them to call me",
+  notStated: "Not stated",
+  yes: "Yes",
+  no: "No",
+  typesTitle: "Types of cover.",
+  types: [
+    ["Comprehensive", "Covers damage to what you’ve insured and to other people’s property, plus theft, fire, storm and flood, whoever is at fault."],
+    ["Third party, fire and theft", "Covers damage you cause to other people’s property, plus what you’ve insured if it’s stolen or burnt. Usually not accident damage to it."],
+    ["Third party property damage", "Covers damage you cause to other people’s property. Doesn’t cover what you’ve insured."],
+    ["CTP (green slip)", "Compulsory with registration, and covers injury to people, not damage to property."],
+  ] as [string, string][],
+  importantTitle: "Important information",
+  important: "Features are as published by each insurer and can change. Prices aren’t shown because they depend on you and what you’re insuring; each insurer quotes for itself. Cover is subject to the insurer’s terms, conditions, limits and exclusions.",
+};
+
+/** Compare (/compare): up to four side by side. */
+export const COMPARE_PAGE = {
+  title: "Compare",
+  heading: "Compare.",
+  emptyHeading: "Compare listings.",
+  empty: "Tick “Compare” on two to four listings, then open the compare bar at the bottom of the screen.",
+  browse: "Browse listings",
+  remove: "Remove",
+  notSupplied: "Not supplied",
+  note: "Prices change as people bid: open a listing to bid or buy. There are no buyer fees: you pay the seller directly.",
+};
+
+/** The make and model pages (/makes, /makes/[make], /makes/[make]/[model]), the marketplace's words: what's for sale now
+ *  and what sold lately, from the search itself, nothing made up; a page with nothing on it isn't for search engines. */
+export const MAKES_PAGE = {
+  title: "Browse by make",
+  description: "Everything for sale on Tyrebiter by make and model: cars, motorbikes, boats, caravans and more, from owners and stores across Australia.",
+  eyebrow: "For sale · Australia",
+  heading: "Browse by make.",
+  lede: "Pick a make to see what’s for sale now and what similar ones have sold for.",
+};
+const plural = (n: number) => (n > 48 ? "48+" : String(n));
+export const MAKE_PAGE = {
+  title: (name: string) => `${name} for sale`,
+  description: (name: string, live: number, range: string | null) =>
+    `${name} for sale across Australia on Tyrebiter. ${live ? `${plural(live)} for sale now` : "None for sale right now"}.${range ? ` ${range}` : ""} Buy from owners and stores, with no buyer fees.`,
+  lede: (name: string, live: number) =>
+    live ? `${plural(live)} ${name} for sale on Tyrebiter across Australia right now.`
+      : `No ${name} is for sale on Tyrebiter right now. Save a search and we’ll tell you when one is listed.`,
+  /** The middle half of recent sales (price_estimate()), on a model's page only once there are 3 or more. */
+  range: (name: string, low: string, high: string, mid: string, count: number) =>
+    `Recent ${name} sales on Tyrebiter: the middle half sold for between ${low} and ${high} (median ${mid}), from ${count} sales in the last 18 months. The prices buyers paid the sellers; every one is different.`,
+  rangeShort: (low: string, high: string) => `The middle half of recent sales: ${low} to ${high}.`,
+  searchAll: (name: string) => `Search all ${name} with filters`,
+  searchSave: (name: string) => `Save a search for ${name}`,
+  sold: (name: string) => `Recent ${name} sales.`,
+  models: (make: string) => `Other ${make} models.`,
+  byState: (name: string) => `${name} by state.`,
+  sellTitle: (name: string) => `Selling a ${name}?`,
+  sell: "List it on Tyrebiter: you set the price, buyers bid or Buy Now, and they pay you directly.",
+  sellLink: "List an item ›",
+  crumbs: { home: "Home", makes: "Makes" },
+};
