@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace Tyrebiter.Api.Wording;
 
@@ -63,6 +64,34 @@ public static partial class Js
 
     /// <summary>s.slice(0, n): the first n UTF-16 code units (an emoji is two).</summary>
     public static string Slice(string s, int n) => s.Length <= n ? s : s[..Math.Max(0, n)];
+
+    /// <summary>
+    /// Object.entries(o): an object's keys in JavaScript's order, those that are array indexes (0 to 2^32 - 2, written
+    /// plainly) first in numeric order, then the rest in the order they came.
+    /// </summary>
+    public static List<KeyValuePair<string, JsonNode?>> Entries(JsonObject o)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        var index = new List<(uint N, KeyValuePair<string, JsonNode?> E)>();
+        var rest = new List<KeyValuePair<string, JsonNode?>>();
+        foreach (var e in o)
+        {
+            if (IsArrayIndex(e.Key, out var n)) index.Add((n, e));
+            else rest.Add(e);
+        }
+        return [.. index.OrderBy((x) => x.N).Select((x) => x.E), .. rest];
+    }
+
+    private static bool IsArrayIndex(string k, out uint n)
+    {
+        n = 0;
+        if (k.Length is 0 or > 10 || (k.Length > 1 && k[0] == '0')) return false;
+        foreach (var c in k) if (c is < '0' or > '9') return false;
+        var v = ulong.Parse(k, NumberStyles.None, CultureInfo.InvariantCulture);
+        if (v > 4294967294) return false;
+        n = (uint)v;
+        return true;
+    }
 
     /// <summary>The first n UTF-16 code units, never half a character (text with half of one can't be saved).</summary>
     public static string Cut(string s, int n)

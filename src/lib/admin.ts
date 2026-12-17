@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fail } from "@/lib/api";
 import { auditDetail } from "@/lib/redact";
+import { ADMIN_WORDS } from "@/lib/adminWords";
 export { auditDetail };
 
 // Admin access comes from the database (admin_access(): is_admin() plus, by default, a session that has passed
@@ -28,8 +29,8 @@ export async function requireAdmin() {
 /** Admin API routes: the session, or a refusal to return. */
 export async function adminApi(): Promise<{ s: Awaited<ReturnType<typeof getSession>>; error: Response | null }> {
   const { s, access } = await adminAccess();
-  if (access === "mfa") return { s, error: fail("Finish two-step sign-in first (Admin asks for your authenticator code).", 403) };
-  if (access !== "ok") return { s, error: fail("Admins only.", 403) };
+  if (access === "mfa") return { s, error: fail(ADMIN_WORDS.twoStepFirst, 403) };
+  if (access !== "ok") return { s, error: fail(ADMIN_WORDS.adminsOnly, 403) };
   return { s, error: null };
 }
 

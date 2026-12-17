@@ -17,9 +17,9 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
-   fixes from Site health) and `anthropic-api-key` (Claude's summary in the weekly briefing). For a service you don't use
-   yet, the word `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test
-   mode, emails go to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and
+   fixes from Site health) and `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
+   health). For a service you don't use yet, the word `none`: the API treats it as not set, so card payments stay off,
+   the mobile check runs only in test mode, emails go to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and
    `link-secret` (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
 

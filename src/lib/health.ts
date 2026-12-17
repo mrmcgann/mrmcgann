@@ -2,8 +2,9 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env, has } from "@/lib/env";
 import { kickOutbox } from "@/lib/notify";
+import { clockRunMessage, retryMessage } from "@/lib/adminWords";
 import { sendEmail } from "@/lib/email";
-import { alertFor, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
+import { QUICK_FIXES, alertFor, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
 
 // Runs the site health checks (every minute from the clock, and from the message sender when the clock has
 // stopped), saves them, logs every change and tells admins when something breaks or recovers. The rules
@@ -135,10 +136,7 @@ export async function mark(key: string, value: Record<string, unknown> = {}) {
   await supabaseAdmin().from("health_marks").upsert({ key, at: new Date().toISOString(), value }).then(() => null, () => null);
 }
 
-export const QUICK_FIXES: Record<QuickFix, { label: string; does: string }> = {
-  "run-clock": { label: "Run the clock now", does: "Closes auctions that are due, ends offer periods, charges winners and sends waiting messages." },
-  "retry-messages": { label: "Retry failed messages", does: "Sends again the emails, texts and app notifications that gave up in the last 24 hours." },
-};
+export { QUICK_FIXES };
 
 /** The safe, one-press fixes offered next to a check (a person presses them; Claude can only suggest them). */
 export async function quickFix(kind: QuickFix): Promise<string> {
@@ -149,21 +147,20 @@ export async function quickFix(kind: QuickFix): Promise<string> {
     let closed = 0;
     for (let n = 1, i = 0; n > 0 && i < 10; i++) {
       const r = await db.rpc("close_due_lots", { p_limit: 500 });
-      if (r.error) throw new Error(`Closing auctions failed: ${r.error.message}`);
+      if (r.error) throw new Error(`Closing listings failed: ${r.error.message}`);
       n = Number(r.data || 0); closed += n;
     }
     const charged = await processCharges(20_000);
     for (let n = 1, i = 0; n > 0 && i < 10; i++) n = Number((await db.rpc("queue_status_notices", { p_limit: 200 })).data || 0);
     const out = await drainOutbox({ max: 2000, deadlineMs: 35_000 });
     await runHealth({ db }).catch(() => null);
-    return `Done. Closed ${closed} auction${closed === 1 ? "" : "s"}, charged ${charged} winner${charged === 1 ? "" : "s"} and sent ${out.sent} message${out.sent === 1 ? "" : "s"}${out.failed ? ` (${out.failed} failed)` : ""}.`;
+    return clockRunMessage(closed, charged, out.sent, out.failed);
   }
   if (kind === "retry-messages") {
     const { data, error } = await db.rpc("retry_failed_messages", { p_hours: 24 });
     if (error) throw new Error(error.message);
     kickOutbox();
-    const n = Number(data || 0);
-    return n ? `${n} message${n === 1 ? "" : "s"} put back in the queue. They go out within a minute.` : "There were no failed messages to retry.";
+    return retryMessage(Number(data || 0));
   }
   throw new Error("Unknown fix");
 }

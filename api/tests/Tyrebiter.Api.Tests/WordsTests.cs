@@ -22,7 +22,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -84,6 +84,30 @@ public sealed class WordsTests
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
                 "storeSetup" => Js.NumberToString(Stores.StoreSetup(input)),
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
+                "auditDetail" => Canon(AdminWords.AuditDetail(input)),
+                "auditTarget" => AdminWords.AuditTarget(input),
+                "cleanSetting" => Canon(AdminWords.CleanSetting(input!["key"], input["value"]) is var (value, error) && error is not null
+                    ? new JsonObject { ["error"] = error } : new JsonObject { ["value"] = value?.DeepClone() }),
+                "runMessage" => AdminWords.RunMessage((double)input!["bad"]!, (double)input["watch"]!),
+                "errorStatusMessage" => AdminWords.ErrorStatusMessage((string?)input),
+                "clockRunMessage" => AdminWords.ClockRunMessage((double)input![0]!, (double)input[1]!, (double)input[2]!, (double)input[3]!),
+                "retryMessage" => AdminWords.RetryMessage((double)input!),
+                "healthSettings" => Canon(AdminWords.HealthSettings(input!["current"], input["b"]!.AsObject())),
+                "askSystem" => AskWords.SystemPrompt((string)input!["host"]!, (string)input["now"]!, (bool)input["github"]!, input["errorId"] is { } eid ? (long)eid : null, (string?)input["checkKey"]),
+                "stepText" => AskWords.StepText((string)input!["name"]!, input["input"]),
+                "askMessages" => AskWords.Messages(input) is { } said ? Canon(new JsonArray([.. said.Select((m) => (JsonNode)new JsonObject { ["role"] = m.Role, ["content"] = m.Content })])) : "null",
+                "cutText" => AskWords.CutText((string)input!["text"]!, (int)input["max"]!),
+                "capText" => AskWords.CapText((string)input!["text"]!, (int)input["max"]!),
+                "asData" => ClaudeBrief.AsData((string?)input, 40),
+                "errorFacts" => ClaudeBrief.ErrorFacts(input!["e"]!.AsObject(), (bool)input["publicRepo"]!, (string?)input["host"]),
+                "checkFacts" => ClaudeBrief.CheckFacts(input!["c"]!.AsObject(), (bool)input["publicRepo"]!),
+                "issueTitle" => ClaudeBrief.IssueTitle((string)input!["task"]!, input["e"] as JsonObject, input["c"] as JsonObject, (bool)input["publicRepo"]!),
+                "issueBody" => ClaudeBrief.IssueBody((string)input!["task"]!, input["error"] as JsonObject, input["check"] as JsonObject, (long)input["fixId"]!, (string)input["siteUrl"]!,
+                    (bool)input["publicRepo"]!, (string?)input["host"]),
+                "replyBody" => ClaudeBrief.ReplyBody((string)input!),
+                "fillWords" => AuthWords.Fill((string)input!["text"]!, input["values"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!)),
+                "sensitiveFiles" => Canon(new JsonArray([.. ClaudeBrief.SensitiveFiles(input!.AsArray().Select((x) => (string)x!)).Select((x) => (JsonNode)x)])),
+                "readablePath" => ClaudeBrief.ReadablePath((string)input!) ? "true" : "false",
                 "emailOk" => AuthWords.EmailOk((string)input!) ? "true" : "false",
                 "cleanEmail" => AuthWords.CleanEmail(input),
                 "codeDigits" => AuthWords.CodeDigits(input),

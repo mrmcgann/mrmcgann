@@ -38,6 +38,9 @@ public static partial class HealthChecks
 
     private static string Word(string? host, string name) => (string)HostWords[host == "cloud" ? "cloud" : "vercel"]![name]!;
 
+    /// <summary>HOST_WORDS[host][name]: where something is done on each host (the website on Vercel, or the API on Google Cloud).</summary>
+    public static string HostWord(string? host, string name) => Word(host, name);
+
     /// <summary>ago(): how long, in words ("40 seconds", "3 minutes", "5 hours", "2 days").</summary>
     public static string Ago(double ms)
     {

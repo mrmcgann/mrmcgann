@@ -11,6 +11,12 @@ export type Status = "ok" | "warn" | "fail" | "off";
 export type Check = { key: string; area: string; status: Status; title: string; detail?: string; fix?: string; action?: QuickFix; value?: number };
 export type QuickFix = "run-clock" | "retry-messages";
 
+/** The safe, one-press fixes offered next to a check (a person presses them; Claude can only suggest them). */
+export const QUICK_FIXES: Record<QuickFix, { label: string; does: string }> = {
+  "run-clock": { label: "Run the clock now", does: "Closes listings that are due, ends offer periods, finishes sales and sends waiting messages." },
+  "retry-messages": { label: "Retry failed messages", does: "Sends again the emails, texts and app notifications that gave up in the last 24 hours." },
+};
+
 export type Snapshot = {
   now?: string;
   clock?: Record<string, { started_at: string; ms: number | null; ok: boolean; failed: string[] }>;
@@ -121,6 +127,13 @@ export const HOST_WORDS = {
     business: "Set NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_ABN, NEXT_PUBLIC_BUSINESS_ADDRESS, NEXT_PUBLIC_SUPPORT_PHONE and the bank details (NEXT_PUBLIC_BANK_NAME, NEXT_PUBLIC_BANK_BSB, NEXT_PUBLIC_BANK_ACCOUNT) in Vercel, then redeploy.",
     smsFrom: "TWILIO_FROM_NUMBER",
     database: "Check status.supabase.com and your Supabase project.",
+    serverSource: "the server (Next.js on Vercel)",
+    fixSettings: "for example a new setting in Vercel, or a migration to run in Supabase",
+    prOpened: "Pull request opened. The tests run now, and Vercel makes a preview you can click through.",
+    fixLive: "Done. Vercel is putting it live now (about 2 minutes). If the error comes back, it'll reopen here by itself.",
+    askPlatform: "Next.js 15 on Vercel, Supabase Postgres, Stripe, Twilio, Resend, an Expo phone app",
+    askSettings: "Vercel, Stripe, Twilio, Resend or Supabase",
+    askKey: "ANTHROPIC_API_KEY in Vercel",
   },
   cloud: {
     clockNeverLive: "In Google Cloud, open Cloud Scheduler and check the clock's job (/api/cron/process) is enabled and runs every minute.",
@@ -154,6 +167,13 @@ export const HOST_WORDS = {
     business: "Set business_legal_name, business_abn, business_address and business_phone in terraform.tfvars (infra/), then apply.",
     smsFrom: "sms_from in terraform.tfvars",
     database: "Check the database (AlloyDB) in Google Cloud, and status.cloud.google.com.",
+    serverSource: "the API (C# on Google Cloud Run)",
+    fixSettings: "for example a secret in Secret Manager, a setting in terraform.tfvars, or a migration to run",
+    prOpened: "Pull request opened. The tests run now.",
+    fixLive: "Done. CI is putting it live now (about 10 minutes). If the error comes back, it'll reopen here by itself.",
+    askPlatform: "a C# API on Google Cloud Run with an AlloyDB (Postgres) database behind Fastly, an Angular website, iPhone and Android apps, Stripe, Twilio and Resend, with sign-in through Supabase Auth",
+    askSettings: "Google Cloud (Secret Manager, Cloud Run, Cloud Scheduler), Fastly, Stripe, Twilio, Resend or Supabase",
+    askKey: "anthropic-api-key in Secret Manager",
   },
 } satisfies Record<Host, Record<string, string>>;
 

@@ -3,14 +3,14 @@ import { requireAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AdminAction } from "@/components/AdminAction";
 import { BarList, Spark, TrendChart } from "@/components/admin/Charts";
-import { KPIS, FUNNEL, SOURCE_LABELS, breakdown, brisbaneDay, change, fmtValue, kpiValue, type Kpi } from "@/lib/metrics";
+import { KPIS, FUNNEL, INSIGHT_PERIODS, INSIGHT_SERIES, SOURCE_LABELS, breakdown, brisbaneDay, change, fmtValue, kpiValue, type Kpi } from "@/lib/metrics";
 import { loadSeries, loadTotals, topSearches } from "@/lib/insights";
 import { CAT, STATE_NAMES } from "@/lib/vehicles";
 import { BriefingSettings } from "./BriefingSettings";
 
 export const dynamic = "force-dynamic";
 
-const PERIODS: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "90 days"]];
+const PERIODS: [number, string][] = INSIGHT_PERIODS.map((d) => [d, `${d} days`]);
 const SEV: Record<string, string> = { act: "Act now", watch: "Keep an eye on", good: "Working well", info: "Worth knowing" };
 const ORDER: Record<string, number> = { act: 0, watch: 1, good: 2, info: 3 };
 const RATIO = new Set(["pct"]);
@@ -28,9 +28,8 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   const days = PERIODS.find(([d]) => String(d) === asked)?.[0] || 30;
   const from = brisbaneDay(-(days - 1)), to = brisbaneDay(0);
   const pFrom = brisbaneDay(-(2 * days - 1)), pTo = brisbaneDay(-days);
-  const SERIES = ["gmv", "revenue", "sales", "visitors", "views", "signups", "bidders", "bids", "lots_published", "collections", "appraisals", "searches", "partner_leads", "id_verified", "watch_adds"];
   const [cur, prev, series, searches, zero, { data: ins }, { data: cfg }] = await Promise.all([
-    loadTotals(db, from, to), loadTotals(db, pFrom, pTo), loadSeries(db, from, to, SERIES), topSearches(db, from, to, false), topSearches(db, from, to, true),
+    loadTotals(db, from, to), loadTotals(db, pFrom, pTo), loadSeries(db, from, to, INSIGHT_SERIES), topSearches(db, from, to, false), topSearches(db, from, to, true),
     db.from("insights").select("id, key, day, severity, area, title, body, action, link").eq("status", "open").gte("day", brisbaneDay(-3)).order("day", { ascending: false }).limit(200),
     db.from("settings").select("value").eq("key", "insights").maybeSingle(),
   ]);

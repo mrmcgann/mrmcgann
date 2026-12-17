@@ -4,7 +4,8 @@ import { env } from "@/lib/env";
 import { kickOutbox } from "@/lib/notify";
 import { checksFor, claudeBot, closeIssue, closePull, commentOn, createIssue, createPull, getPull, gh, githubConfigured, issueComments, mergePull, previewUrl,
   pullFiles, pullsFor, repoIsPublic, sensitiveFiles, type Issue, type Pull } from "@/lib/github";
-import { claudeComments, fixState, issueBody, issueTitle, replyBody, type CheckInfo, type ErrorInfo, type FixState } from "@/lib/claudeBrief";
+import { FIX_WORDS, claudeComments, fillWords, fixState, issueBody, issueTitle, replyBody, type CheckInfo, type ErrorInfo, type FixState } from "@/lib/claudeBrief";
+import { HOST_WORDS } from "@/lib/healthChecks";
 
 // Fixes handed to Claude Code: a GitHub issue it works on (through the Claude Code GitHub Action), its progress
 // read back into Admin → Site health, and a pull request a person reviews and puts live. Nothing goes live
@@ -37,15 +38,15 @@ export async function previewFix(o: { task: string; errorId?: number | null; che
 }
 
 export async function createFix(o: { task: string; errorId?: number | null; checkKey?: string | null; userId: string }): Promise<FixRow> {
-  if (!githubConfigured()) throw new Error("Connect GitHub first (see Set up Claude at the bottom of this page).");
+  if (!githubConfigured()) throw new Error(FIX_WORDS.connectGitHub);
   const task = o.task.trim();
-  if (task.length < 10) throw new Error("Say what you'd like Claude Code to do (a sentence or two).");
+  if (task.length < 10) throw new Error(FIX_WORDS.sayWhat);
   const db = supabaseAdmin();
   const [error, check, publicRepo] = await Promise.all([o.errorId ? errorInfo(o.errorId) : null, o.checkKey ? checkInfo(o.checkKey) : null, isPublic()]);
   const title = issueTitle(task, error, check, publicRepo);
   const { data: row, error: insErr } = await db.from("fix_requests")
     .insert({ title, brief: task, error_id: error?.id ?? null, check_key: check?.key ?? null, created_by: o.userId, status: "sent" }).select(COLS).single();
-  if (insErr || !row) throw new Error(insErr?.message || "Couldn't save the request.");
+  if (insErr || !row) throw new Error(insErr?.message || FIX_WORDS.notSaved);
   const body = issueBody({ task, error, check, fixId: row.id, siteUrl: env.siteUrl, publicRepo });
   let issue: Issue;
   try {
@@ -61,7 +62,7 @@ export async function createFix(o: { task: string; errorId?: number | null; chec
 
 async function load(id: number): Promise<FixRow> {
   const { data } = await supabaseAdmin().from("fix_requests").select(COLS).eq("id", id).maybeSingle();
-  if (!data) throw new Error("That fix request doesn't exist.");
+  if (!data) throw new Error(FIX_WORDS.noSuchFix);
   return data as FixRow;
 }
 
@@ -95,8 +96,8 @@ export async function syncFix(id: number, opts: { detail?: boolean } = {}): Prom
   await db.from("fix_requests").update(update).eq("id", id);
   if (state !== f.status) {
     if (state === "ready" || state === "failed") {
-      const title = state === "ready" ? (branch ? `Claude Code has a fix ready: ${f.title}` : `Claude Code replied: ${f.title}`) : `Claude Code couldn't finish: ${f.title}`;
-      await db.rpc("queue_health_alert", { p_title: title.slice(0, 160), p_body: `${(latest?.summary || "").slice(0, 900)}\n\nReview it in Site health: ${env.siteUrl}/admin/health#fix-${id}`,
+      const title = fillWords(state === "ready" ? (branch ? FIX_WORDS.readyTitle : FIX_WORDS.repliedTitle) : FIX_WORDS.failedTitle, { title: f.title });
+      await db.rpc("queue_health_alert", { p_title: title.slice(0, 160), p_body: fillWords(FIX_WORDS.alertBody, { summary: (latest?.summary || "").slice(0, 900), site: env.siteUrl, id: String(id) }),
         p_link: "/admin/health", p_dedupe: `fix:${id}:${state}:${latest?.at || ""}`, p_urgent: false });
       kickOutbox();
     }
@@ -127,8 +128,8 @@ export async function syncOpenFixes(): Promise<number> {
 
 export async function replyToFix(id: number, text: string) {
   const f = await load(id);
-  if (!f.issue_number) throw new Error("This request never reached GitHub.");
-  if (text.trim().length < 3) throw new Error("Write a reply first.");
+  if (!f.issue_number) throw new Error(FIX_WORDS.neverReached);
+  if (text.trim().length < 3) throw new Error(FIX_WORDS.writeReply);
   await commentOn(f.issue_number, replyBody(text.trim()));
   const now = new Date().toISOString();
   await supabaseAdmin().from("fix_requests").update({ status: "sent", replied_at: now, updated_at: now }).eq("id", id);
@@ -137,8 +138,8 @@ export async function replyToFix(id: number, text: string) {
 export async function openPull(id: number): Promise<FixRow> {
   const f = await syncFix(id);
   if (f.pr_number) return f;
-  if (!f.branch) throw new Error("Claude Code hasn't pushed a change for this yet.");
-  const pr = await createPull(f.branch, f.title, `Fixes #${f.issue_number}.\n\nOpened from Admin → Site health (fix #${id}). Claude Code's summary is on the issue.`);
+  if (!f.branch) throw new Error(FIX_WORDS.noBranch);
+  const pr = await createPull(f.branch, f.title, fillWords(FIX_WORDS.prBody, { issue: String(f.issue_number), id: String(id) }));
   await supabaseAdmin().from("fix_requests").update({ status: "pr", pr_number: pr.number, pr_url: pr.html_url, updated_at: new Date().toISOString() }).eq("id", id);
   return load(id);
 }
@@ -147,23 +148,23 @@ export async function openPull(id: number): Promise<FixRow> {
  *  the admin was shown, only once the required tests have passed on it, and never a change to the GitHub workflows. */
 export async function mergeFix(id: number, userId: string, shownSha: string): Promise<string> {
   const f = await load(id);
-  if (!f.pr_number) throw new Error("There's no change to put live yet.");
+  if (!f.pr_number) throw new Error(FIX_WORDS.nothingToPutLive);
   const pr = await getPull(f.pr_number);
-  if (pr.merged) return "It's already live.";
-  if (pr.state !== "open") throw new Error("That change was closed on GitHub.");
-  if (!shownSha || pr.head.sha !== shownSha) throw new Error("Claude Code changed this since you looked at it. Have a look at the new version, then press Put it live again.");
-  if (pr.mergeable === false) throw new Error("The change clashes with newer changes. Reply to Claude Code and ask it to update the branch.");
+  if (pr.merged) return FIX_WORDS.alreadyLive;
+  if (pr.state !== "open") throw new Error(FIX_WORDS.closedOnGitHub);
+  if (!shownSha || pr.head.sha !== shownSha) throw new Error(FIX_WORDS.changedSince);
+  if (pr.mergeable === false) throw new Error(FIX_WORDS.clashes);
   const files = (await pullFiles(pr.number)).map((x) => x.filename);
-  if (files.some((x) => x.startsWith(".github/"))) throw new Error("This change touches the GitHub workflows, so it can't be put live from here. Have someone review it on GitHub.");
+  if (files.some((x) => x.startsWith(".github/"))) throw new Error(FIX_WORDS.workflows);
   const checks = await checksFor(pr.head.sha);
-  if (checks.state === "failing") throw new Error(`The tests failed (${checks.failing.join(", ")}). Reply to Claude Code and ask it to fix them.`);
-  if (checks.state !== "passing") throw new Error(checks.state === "running" ? "The tests are still running. Try again in a few minutes." : "The tests haven't run on this change yet. Try again in a few minutes.");
+  if (checks.state === "failing") throw new Error(fillWords(FIX_WORDS.testsFailed, { names: checks.failing.join(", ") }));
+  if (checks.state !== "passing") throw new Error(checks.state === "running" ? FIX_WORDS.testsRunning : FIX_WORDS.testsNotRun);
   const r = await mergePull(pr.number, `${f.title} (#${pr.number})`, pr.head.sha);
-  if (!r.merged) throw new Error(r.message || "GitHub didn't merge it.");
+  if (!r.merged) throw new Error(r.message || FIX_WORDS.notMerged);
   const now = new Date().toISOString();
   await supabaseAdmin().from("fix_requests").update({ status: "merged", merged_at: now, merged_by: userId, updated_at: now }).eq("id", id);
   if (f.error_id) await supabaseAdmin().from("app_errors").update({ status: "fixed", status_at: now, status_by: userId, regressed: false }).eq("id", f.error_id);
-  return "Done. Vercel is putting it live now (about 2 minutes). If the error comes back, it'll reopen here by itself.";
+  return HOST_WORDS.vercel.fixLive;
 }
 
 export async function closeFix(id: number) {

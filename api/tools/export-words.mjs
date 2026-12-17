@@ -28,6 +28,7 @@ import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newslett
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { clockCases } from './clock-cases.mjs';
 import { authCases } from './auth-cases.mjs';
+import { adminCases } from './admin-cases.mjs';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -583,6 +584,8 @@ const cases = [
   ...clockCases(),
   // signing in and joining: the email, code and creator code checks, the join form, the words' blanks, the QR code
   ...authCases(),
+  // admin: the admin log, every setting's checks, Site health's messages, Ask Claude, Claude Code's brief by host
+  ...adminCases(),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

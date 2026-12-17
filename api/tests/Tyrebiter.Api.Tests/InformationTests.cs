@@ -55,16 +55,40 @@ internal sealed class FakeSummary(string? text) : ISummaryWriter
 
 internal sealed class FakeGitHub : IGitHub
 {
+    /// <summary>What a GET of a path answers.</summary>
     public Dictionary<string, JsonNode> Answers { get; } = new(StringComparer.Ordinal);
 
-    public bool Connected => true;
+    /// <summary>What a write answers ("POST /repos/{repo}/issues"); anything else answers {}.</summary>
+    public Dictionary<string, JsonNode> Writes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Files on the main branch, by the path asked for.</summary>
+    public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Every write, in order.</summary>
+    public List<(string Method, string Path, JsonNode? Body)> Sent { get; } = [];
+
+    public bool Connected { get; set; } = true;
 
     public string Bot => "claude[bot]";
 
     public string Owner => "tyrebiter";
 
+    public string Branch => "main";
+
+    public string RequiredCheck => "test";
+
     public Task<JsonNode?> GetAsync(string path, CancellationToken cancel = default) =>
         Answers.TryGetValue(path, out var n) ? Task.FromResult<JsonNode?>(n.DeepClone()) : throw new GitHubException($"GitHub said 404: Not Found ({path})");
+
+    public Task<JsonNode?> SendAsync(HttpMethod method, string path, JsonNode? body = null, CancellationToken cancel = default)
+    {
+        if (method == HttpMethod.Get) return GetAsync(path, cancel);
+        lock (Sent) Sent.Add((method.Method, path, body?.DeepClone()));
+        return Task.FromResult<JsonNode?>(Writes.TryGetValue($"{method.Method} {path}", out var n) ? n.DeepClone() : new JsonObject());
+    }
+
+    public Task<string> RawAsync(string path, CancellationToken cancel = default) =>
+        Files.TryGetValue(path, out var text) ? Task.FromResult(text) : throw new GitHubException($"GitHub said 404: Not Found ({path})");
 }
 
 /// <summary>The clock's information machine: the search engines, the insights and the briefing, Site health, and Claude Code's fixes.</summary>

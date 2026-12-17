@@ -18,7 +18,8 @@ import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
 import { cleanAbn, isAbn } from "@/lib/abn";
-import { bannerProblem, brisbaneEnd, brisbaneStart, cleanAdSettings } from "@/lib/ads";
+import { bannerProblem, brisbaneEnd, brisbaneStart } from "@/lib/ads";
+import { ADMIN_WORDS, auditTarget, cleanSetting } from "@/lib/adminWords";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
 const catOf = (k: string) => (CAT[k] ? k : k === "truck" ? "trucks" : "cars");
 // Business days the same way the database counts them (Brisbane time, weekends and public holidays skipped).
@@ -36,10 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   if (error) { await audit(s.user?.id, `refused: ${action}`, null, {}, String(error.status)); return error; }
   const body = await req.clone().json().catch(() => ({}));
   const res = await run(req, action, s);
-  const t = body as Record<string, unknown>;
-  const target = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId", "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId", "bannerId"]
-    .map((k) => (t[k] !== undefined && t[k] !== null ? `${k}:${String(t[k]).slice(0, 80)}` : null)).find(Boolean) || null;
-  await audit(s.user?.id, action, target, body, res.ok ? "ok" : String(res.status));
+  await audit(s.user?.id, action, auditTarget(body), body, res.ok ? "ok" : String(res.status));
   return res;
 }
 
@@ -927,7 +925,7 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     }
     // ---- Insights and SEO ----
     case "insight": {
-      if (!["open", "done", "dismissed"].includes(b.status)) return fail("Choose done or dismissed.");
+      if (!["open", "done", "dismissed"].includes(b.status)) return fail(ADMIN_WORDS.insightStatus);
       await db.from("insights").update({ status: b.status }).eq("id", Number(b.id));
       return done();
     }
@@ -962,35 +960,14 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       try { return done(await syncSearchConsole(28)); } catch (e) { return fail((e as Error).message); }
     }
     case "settings": {
-      if (!["fees", "auction", "selling", "terms", "finance", "newsletter", "business", "insights", "seo", "security", "ads"].includes(b.key)) return fail("Unknown setting.");
-      // our ad spots: which are on, which show the "Ad space" card, and the email for advertising enquiries
-      if (b.key === "ads") { const c = cleanAdSettings(b.value); if ("error" in c) return fail(c.error); b.value = c.value; }
-      if (b.key === "security" && (typeof b.value !== "object" || b.value === null || typeof b.value.admin_mfa !== "boolean" || Object.keys(b.value).length !== 1)) return fail("Choose whether admins need two-step sign-in.");
-      if (b.key === "fees" && Number(b.value?.surcharge_rate) > 0) return fail("Card surcharges on Visa, Mastercard and eftpos are banned from 1 October 2026. Keep it at 0.");
-      if (b.key === "fees" && (Number(b.value?.late_interest_rate) < 0 || Number(b.value?.late_interest_rate) > 20)) return fail("Keep interest on overdue balances between 0 and 20% a year. A higher rate risks being an unfair term.");
-      if (b.key === "fees" && b.value?.pay_mode !== undefined && !["hold", "transfer", "deposit"].includes(String(b.value.pay_mode))) return fail("Choose the card hold, no deposit or bidding deposit.");
-      // the tiered premium and the card hold (migration 40)
-      if (b.key === "fees" && b.value?.premium_rate_high !== undefined && !(Number(b.value.premium_rate_high) >= 0 && Number(b.value.premium_rate_high) <= 0.3)) return fail("Keep the premium rate above the tier between 0 and 0.3 (30%).");
-      if (b.key === "fees" && (b.value?.premium_rate_high !== undefined) !== (b.value?.premium_tier !== undefined)) return fail("A tiered premium needs both the rate above the tier and the tier itself (or neither).");
-      if (b.key === "fees" && b.value?.premium_tier !== undefined && !(Number(b.value.premium_tier) >= 1000)) return fail("The tier must be at least $1,000.");
-      if (b.key === "fees" && b.value?.pay_mode === "hold" && !(Number(b.value?.hold_amount) >= 100 && Number(b.value?.hold_high) >= Number(b.value?.hold_amount) && Number(b.value?.hold_high_from) > 0)) return fail("Set the card hold: at least $100, the bigger hold no less than it, and the price the bigger hold starts from.");
-      if (b.key === "fees" && b.value?.hold_high !== undefined && Number(b.value.hold_high) > 10000) return fail("Keep the card hold at $10,000 or less: a bigger hold risks being an unfair deposit.");
-      if (b.key === "auction" && b.value?.format !== undefined && !["weekly", "live"].includes(String(b.value.format))) return fail("Choose the weekly or the live auction.");
-      if (b.key === "fees" && b.value?.deposit_rate !== undefined && !(Number(b.value.deposit_rate) >= 0.02 && Number(b.value.deposit_rate) <= 0.5)) return fail("Keep the bidding deposit between 0.02 (2%) and 0.5 (50%) of the bid limit.");
-      if (b.key === "fees" && b.value?.deposit_min !== undefined && !(Number(b.value.deposit_min) >= 50)) return fail("The minimum bidding deposit must be at least $50.");
-      if (b.key === "fees" && b.value?.deposit_cap !== undefined && Number(b.value.deposit_cap) !== 0 && !(Number(b.value.deposit_cap) >= Number(b.value.deposit_min ?? 0))) return fail("The no-limit deposit must be 0 (no cap) or at least the minimum deposit.");
-      // selling after the auction: never Victoria (a consigned vehicle can only be sold there at auction)
-      if (b.key === "selling" && b.value?.after_auction_states !== undefined) {
-        const states = b.value.after_auction_states;
-        if (!Array.isArray(states) || states.some((x: unknown) => !["QLD", "NSW", "WA", "SA", "TAS", "ACT", "NT"].includes(String(x)))) return fail("Choose from QLD, NSW, WA, SA, TAS, ACT and NT. Victoria can't be switched on: a consigned vehicle can only be sold there at auction.");
-      }
-      // the licence Queensland's appointment form prints (Form 9, Part 2)
-      if (b.key === "business" && b.value?.qld_licence_expiry && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.value.qld_licence_expiry))) return fail("Enter the licence's expiry date.");
-      if (b.key === "business" && String(b.value?.qld_licence_no ?? "").length > 40) return fail("Check the licence number.");
+      // every setting's checks are shared with the API (cleanSetting in src/lib/adminWords.ts); ads are tidied there too
+      const c = cleanSetting(b.key, b.value);
+      if ("error" in c) return fail(c.error);
+      b.value = c.value;
       await db.from("settings").upsert({ key: b.key, value: b.value });
       revalidateTag("settings");
       return done();
     }
   }
-  return fail("Unknown action", 404);
+  return fail(ADMIN_WORDS.unknownAction, 404);
 }

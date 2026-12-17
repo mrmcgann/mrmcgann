@@ -24,6 +24,14 @@ public sealed class Settings(Db db, PublicCache cache)
         return JsonNode.Parse(json ?? "{}") as JsonObject ?? [];
     }
 
+    /// <summary>After staff save a setting: this server reads it fresh from now on (the others within 30 seconds).</summary>
+    public void Forget(string key)
+    {
+        cache.Forget($"settings:{key}");
+        cache.Forget("settings:public");
+        cache.Forget("fees");
+    }
+
     /// <summary>Tyrebiter the Trade Me way: the marketplace (selling.model 'platform', platform_mode() in the database).</summary>
     public async Task<bool> MarketplaceAsync() => (string?)(await GetAsync("selling"))?["model"] == "platform";
 }

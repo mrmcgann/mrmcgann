@@ -10,6 +10,9 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>Where Site health emails when the database itself isn't answering (Health__AlertEmail, the website's HEALTH_ALERT_EMAIL).</summary>
+/// <summary>One run of the checks: how many alerts went, every check's result, and how many changed.</summary>
+public sealed record HealthRun(int Alerts, IReadOnlyList<HealthCheck> Checks, int Changes);
+
 public sealed class HealthOptions
 {
     public string AlertEmail { get; set; } = "";
@@ -96,6 +99,16 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
     /// <summary>runHealth(): every check run, saved, and admins told of what broke or recovered.</summary>
     public async Task<(int Alerts, int Checks, int Changes)> RunAsync(DateTimeOffset now, CancellationToken cancel = default)
     {
+        var r = await RunChecksAsync(now, null, cancel);
+        return (r.Alerts, r.Checks.Count, r.Changes);
+    }
+
+    /// <summary>
+    /// runHealth() with its choice of probing our own pages from outside: always (an admin pressed Run checks now), never
+    /// (Site health opened with checks already there), or when the last probe is over 4.5 minutes old (null).
+    /// </summary>
+    public async Task<HealthRun> RunChecksAsync(DateTimeOffset now, bool? probe = null, CancellationToken cancel = default)
+    {
         JsonObject snapshot;
         double dbMs;
         try
@@ -134,19 +147,19 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
         {
             log.LogWarning(e, "The holidays and licence checks were skipped");
         }
-        var probe = (snapshot["marks"] as JsonObject)?["probe"]?["value"] as JsonObject;
-        if (probe is null || !Js.Truthy(probe["at"]) || now.ToUnixTimeMilliseconds() - Js.DateMs(Js.String(probe["at"])) > 4.5 * 60_000)
+        var last = (snapshot["marks"] as JsonObject)?["probe"]?["value"] as JsonObject;
+        if (probe != false && (probe == true || last is null || !Js.Truthy(last["at"]) || now.ToUnixTimeMilliseconds() - Js.DateMs(Js.String(last["at"])) > 4.5 * 60_000))
         {
             try
             {
-                probe = await ProbeAsync(now, cancel);
+                last = await ProbeAsync(now, cancel);
             }
             catch (NpgsqlException)
             {
                 // keep the last one
             }
         }
-        var checks = HealthChecks.Evaluate(snapshot, SetupNow(), probe, ClockAt(now), dbMs);
+        var checks = HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs);
         var payload = SeoEngine.Clean(new JsonArray([.. checks.Select((c) => (JsonNode)c.ToJson())])).ToJsonString();
         var changes = (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select save_health($1::jsonb)::text", [Db.Json(payload)], cancel) ?? "[]") as JsonArray ?? [])
             .OfType<JsonObject>().ToList();
@@ -162,7 +175,7 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
                 [Js.WellFormed(Js.Cut(alert.Title, 160)), Js.WellFormed(alert.Body), $"health:{key}:{to}:{bucket}", alert.Urgent], cancel) ?? "0"));
             await db.ScalarAsync(Caller.Service, "update health_checks set alerted_at = case when $2 = 'fail' then now() end where key = $1", [key, to], cancel);
         }
-        return (alerts, checks.Count, changes.Count);
+        return new HealthRun(alerts, checks, changes.Count);
     }
 
     /// <summary>checksAge(): how long since the checks last ran (null if they never have).</summary>

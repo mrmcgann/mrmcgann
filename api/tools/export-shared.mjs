@@ -21,17 +21,22 @@ import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_STATES } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
-import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK } from '../../src/lib/ads.ts';
+import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL } from '../../src/lib/ads.ts';
 import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
 import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
 import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
 import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
-import { KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
+import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
 import { MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
 import { AUTH_WORDS, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
+import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
+import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
+import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeBrief.ts';
+import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
+import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -81,7 +86,7 @@ const out = {
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
   },
   // the ad spots a banner view can be counted in (src/lib/ads.ts)
-  ads: { spots: AD_SPOT_KEYS, link: rx(AD_LINK) },
+  ads: { spots: AD_SPOT_KEYS, link: rx(AD_LINK), defaults: AD_DEFAULTS, contact: rx(AD_EMAIL) },
   // a member's enquiry to a partner (/api/leads; src/lib/partners.ts; PartnerWords.cs)
   partners: { kinds: LEAD_KINDS, fields: LEAD_FIELDS, kindNoun: KIND_NOUN },
   // the alerts people can turn off: their messages carry the opt-out link (src/lib/outboxWords.ts; OutboxWords.cs)
@@ -127,6 +132,18 @@ const out = {
   // signing in, joining and the admins' two-step sign-in (src/lib/authWords.ts; AuthWords.cs): the words /api/auth
   // answers with, the shortest password, and the email and creator code checks
   auth: { words: AUTH_WORDS, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), creatorCode: rx(CODE_RE) },
+  // admin's words (src/lib/adminWords.ts; AdminWords.cs): the door, Site health's buttons, the settings staff can
+  // change, the one-press fixes, Claude Code's fix words (src/lib/claudeBrief.ts) and Ask Claude's prompt by host, its
+  // tools (the code tools only with GitHub) and words (src/lib/askWords.ts; AskWords.cs)
+  admin: {
+    words: ADMIN_WORDS, settingKeys: SETTING_KEYS, quickFixes: QUICK_FIXES, fix: FIX_WORDS, issueHow: ISSUE_HOW, secret: rx(AUDIT_SECRET), sensitive: rx(SENSITIVE), readable: rx(READABLE),
+    ask: {
+      words: ASK_WORDS, prompt: ASK_PROMPT, base: { vercel: askBase('vercel'), cloud: askBase('cloud') }, tools: askTools(true),
+      codeTools: askTools(true).map((t) => t.name).filter((n) => !askTools(false).some((t) => t.name === n)),
+    },
+    insights: { series: INSIGHT_SERIES, periods: INSIGHT_PERIODS },
+    auditTargets: AUDIT_TARGETS,
+  },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

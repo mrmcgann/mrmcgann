@@ -113,6 +113,8 @@ builder.Services.Configure<GitHubOptions>((o) =>
     o.Repo = config["GitHub:Repo"] ?? "";
     if (config["GitHub:ApiUrl"] is { Length: > 0 } apiUrl) o.ApiUrl = apiUrl;
     if (config["GitHub:ClaudeBot"] is { Length: > 0 } bot) o.ClaudeBot = bot;
+    if (config["GitHub:Branch"] is { Length: > 0 } branch) o.Branch = branch;
+    if (config["GitHub:RequiredCheck"] is { Length: > 0 } check) o.RequiredCheck = check;
 });
 builder.Services.AddHttpClient("site", (c) => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<ISiteFetch>((sp) => new SiteFetch(sp.GetRequiredService<IHttpClientFactory>().CreateClient("site"),
@@ -137,6 +139,18 @@ builder.Services.AddSingleton<Health>();
 builder.Services.AddSingleton<IGitHub>((sp) => new GitHubClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"),
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GitHubOptions>>()));
 builder.Services.AddSingleton<Fixes>();
+// Ask Claude in Site health (the same key as the briefing; Anthropic__AskModel, Anthropic__BaseUrl), and the one-press fixes
+builder.Services.Configure<AskOptions>((o) =>
+{
+    if (config["Anthropic:AskModel"] is { Length: > 0 } model) o.Model = model;
+    if (config["Anthropic:BaseUrl"] is { Length: > 0 } url) o.BaseUrl = url;
+});
+builder.Services.AddHttpClient("claude", (c) => c.Timeout = TimeSpan.FromSeconds(90));
+builder.Services.AddSingleton<IClaudeChat>((sp) => anthropicKey.Length > 0
+    ? new AnthropicChat(sp.GetRequiredService<IHttpClientFactory>().CreateClient("claude"), anthropicKey, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AskOptions>>())
+    : new NoClaudeChat());
+builder.Services.AddSingleton<AskClaude>();
+builder.Services.AddSingleton<QuickFixes>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
@@ -247,6 +261,7 @@ app.MapClockEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();
 app.MapAuthEndpoints();
+app.MapAdminEndpoints();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

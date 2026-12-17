@@ -207,6 +207,21 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   pages too). Supabase is called with a secret key and each member's own address, so its limits count per person once
   "IP address forwarding" is on (Site health says when it can't be).
 
+- **The staff tools, part 1** (`/api/admin`; 17 December 2026): Site health, Insights and SEO. The same door as the
+  website's (the database lets in an admin who has given their authenticator code this session), and every action, and
+  every refused one, written to the admin log. Site health's page (the checks, run first if they're out of date, the
+  errors and how often they happen, the clock minute by minute, Claude Code's fixes) and its buttons: run the checks,
+  run the clock now, retry failed messages, mark an error fixed or ignored, the alert settings. Claude Code's whole loop:
+  see the job before it's sent, send it, reply, open the pull request, see its tests and files, put it live (only the
+  change that was shown, only once its tests pass, never a change to the workflows) or close it. Ask Claude, answering
+  as it looks (it reads the checks, errors, clock, messages, database and the code, and only suggests: every change is a
+  button an admin presses), told it's on Google Cloud. Insights' and SEO's numbers for their pages, and the buttons
+  that go with them (refresh the numbers, send a briefing, run the audit, ping search engines, get Google's numbers,
+  send the newsletter), with the settings checked the website's way. Every word, the prompt, the tools and the issue
+  sent to Claude Code are the website's (`src/lib/adminWords.ts`, `askWords.ts`, `claudeBrief.ts`), held to the API by
+  366 exported cases (every setting's checks, the admin log, Ask Claude's prompt on both hosts, the issue and its facts). The rest of the admin actions (balances, stores, feedback, members, ads, creators, sales that
+  fell through) are part 2.
+
 Found on the way: confirming a listing with a member name the database refused said "Give the banner a name (only
 staff see it)" (`friendly()` reads "bad_name" as an ad's "ad_name"); the website now checks and words it as the member
 name page does, and so does the API. A page path or a banner spot named like one of JavaScript's built-in names
@@ -235,11 +250,19 @@ character now. The API wouldn't have printed the business's real details on its 
 didn't pass them on); it does now. The API checked members' tokens only against Supabase's old shared secret, so once
 the project signs with its published keys (as the README says to set it up) it would have turned every member away;
 it now checks them against the keys Supabase publishes, and the old secret only while it's set. Production never told
-the API where Supabase was, so deleting an account there wouldn't have removed the sign-in; Terraform passes it now.
+the API where Supabase was, so deleting an account there wouldn't have removed the sign-in; Terraform passes it now. The admin
+log couldn't save an action whose detail or target was cut through an emoji (the whole line was lost without a word),
+and a request with no body at all crashed the admin actions; both are kept now. Saving a setting with nothing in it
+said "Saved." while nothing was saved; it says "Nothing to save." now. Ask Claude still described Tyrebiter as an
+online vehicle auction that charges winners, and its explanation of an error couldn't be saved if cut through an emoji;
+it describes the marketplace, and nothing is cut through a character. Claude Code's review flagged only the old
+website's sensitive files: a change to the API's sign-in, payments or clock, to the infrastructure or to a Dockerfile
+wasn't marked for a closer look, and Ask Claude couldn't read the new code at all (the API, the Angular site, the apps,
+Terraform); both cover the new code now.
 
-Still to do in phase 1: admin (Site health's, Insights' and SEO's pages among it, with opening, replying to and putting
-live Claude Code's fixes); and the website's SEO pages (the sitemap, robots.txt and the key file, which the Angular site
-serves at switch-over).
+Still to do in phase 1: the staff tools, part 2 (the rest of the admin actions: balances, stores, feedback, members,
+ads, creators and sales that fell through); and the website's SEO pages (the sitemap, robots.txt and the key file,
+which the Angular site serves at switch-over).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

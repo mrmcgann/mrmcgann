@@ -86,7 +86,7 @@ export const AD_DEFAULTS: AdSettings = {
   placeholder: { home: true, search: false, rail: true, lot: true, watch: false },
   contact: "",
 };
-const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+export const AD_EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
 
 /** The settings as stored, with the defaults filling any gap. */
 export function adSettings(raw: unknown): AdSettings {
@@ -95,7 +95,7 @@ export function adSettings(raw: unknown): AdSettings {
     const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
     return Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, typeof o[k] === "boolean" ? o[k] : d[k]])) as Record<AdSpot, boolean>;
   };
-  const contact = typeof v.contact === "string" && EMAIL.test(v.contact.trim()) ? v.contact.trim() : "";
+  const contact = typeof v.contact === "string" && AD_EMAIL.test(v.contact.trim()) ? v.contact.trim() : "";
   return { spots: flags(v.spots, AD_DEFAULTS.spots), placeholder: flags(v.placeholder, AD_DEFAULTS.placeholder), contact };
 }
 
@@ -108,7 +108,7 @@ export function cleanAdSettings(raw: unknown): { value: AdSettings } | { error: 
     for (const [k, x] of Object.entries(o)) if (!isSpot(k) || typeof x !== "boolean") return { error: "Choose which spots are on." };
   }
   const contact = String(v.contact ?? "").trim();
-  if (contact && (!EMAIL.test(contact) || contact.length > 120)) return { error: "Check the email address for advertising enquiries." };
+  if (contact && (!AD_EMAIL.test(contact) || contact.length > 120)) return { error: "Check the email address for advertising enquiries." };
   return { value: adSettings({ ...v, contact }) };
 }
 

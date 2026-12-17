@@ -1,4 +1,5 @@
 import "server-only";
+import { readablePath, sensitiveFiles } from "@/lib/claudeBrief";
 
 // The site's own GitHub access, for handing problems to Claude Code and showing its progress in Admin → Site health.
 // GITHUB_TOKEN: a fine-grained personal access token for this one repository (Issues, Pull requests and Contents:
@@ -75,10 +76,7 @@ export async function pullFiles(n: number): Promise<{ filename: string; status: 
   return gh(`/repos/{repo}/pulls/${n}/files?per_page=100`);
 }
 
-/** Changes a person should look at closely before they go live (money, security, the workflows, dependencies). */
-export function sensitiveFiles(files: string[]): string[] {
-  return files.filter((f) => /^\.github\/|^package(-lock)?\.json$|^supabase\/migrations\/|^src\/lib\/(charges|fees|stripe|auth|admin|env|links)\.ts$|^src\/middleware\.ts$|^next\.config|^vercel\.json$|^src\/app\/api\/(stripe|cron|admin)\//.test(f));
-}
+export { sensitiveFiles };
 
 let visibility: { at: number; isPublic: boolean } | null = null;
 /** Whether the repository is public (then anyone can read its issues). */
@@ -106,9 +104,7 @@ export async function previewUrl(sha: string): Promise<string | null> {
   return null;
 }
 
-// What Claude may read while it diagnoses (read-only, the main branch, code and docs only).
-const READABLE = /^(src|supabase|mobile\/src|tests|scripts)\/[\w\-./[\]()@]+\.(ts|tsx|js|mjs|sql|json|md|css)$|^(CLAUDE\.md|README\.md|package\.json|next\.config\.ts|vercel\.json|\.env\.example)$/;
-export const readablePath = (p: string) => READABLE.test(p) && !p.includes("..");
+export { readablePath };
 
 let tree: { at: number; files: string[] } | null = null;
 export async function listFiles(prefix = ""): Promise<string[]> {

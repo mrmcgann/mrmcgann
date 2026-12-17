@@ -73,6 +73,11 @@ export const KPIS: Kpi[] = [
 export const KPI = Object.fromEntries(KPIS.map((k) => [k.key, k])) as Record<string, Kpi>;
 
 /** The funnel from a visit to a paid sale. */
+/** Admin → Insights: the daily lines it charts, and the periods it compares (30 days unless another is asked for). The
+ *  API serves the same (shared.json "admin"). */
+export const INSIGHT_SERIES = ["gmv", "revenue", "sales", "visitors", "views", "signups", "bidders", "bids", "lots_published", "collections", "appraisals", "searches", "partner_leads", "id_verified", "watch_adds"];
+export const INSIGHT_PERIODS = [7, 30, 90];
+
 export const FUNNEL: [string, string][] = [["visitors", "Visitors"], ["signups", "Joined"], ["id_verified", "Verified to bid"], ["bidders", "Bid"], ["sales", "Won"], ["paid_in_full", "Paid in full"]];
 
 export function getter(t: Totals) {
