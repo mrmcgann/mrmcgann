@@ -20,7 +20,8 @@ public sealed class WordsTests
         {
             var fn = (string)c!["fn"]!;
             var input = c["input"];
-            var expect = fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
+            var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
+                : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
@@ -106,11 +107,140 @@ public sealed class WordsTests
                 "listingFeeInvoice" => Canon(InvoiceJson(Invoices.ListingFee(input!["fee"]!.AsObject(), input["who"] as JsonObject, (long)input["earlier"]!, PaperBusinessOf(input["b"]!)))),
                 "gstReceipt" => Canon(InvoiceJson(Invoices.GstReceipt(input!["r"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "storeInvoice" => Canon(InvoiceJson(Invoices.Store(input!["pay"]!.AsObject(), input["who"] as JsonObject, PaperBusinessOf(input["b"]!)))),
-                _ => throw new InvalidOperationException(fn),
+                _ => Clock.Contains(fn) ? ClockCase(fn, input) : throw new InvalidOperationException(fn),
             };
             if (got != expect) wrong.Add($"{fn}({input?.ToJsonString()}) = {got ?? "null"}, website: {expect ?? "null"}");
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    // the clock's last jobs (api/tools/clock-cases.mjs): SEO, the numbers, insights and the briefing, Site health, Claude Code
+    private static readonly HashSet<string> Clock = ["toFixed", "lotIssues", "pageIssues", "gscRows", "expectedCtr", "kpiValues", "fmtValue", "change", "breakdown",
+        "moverInsights", "opsWords", "growthWords", "seoWords", "safeTerm", "headlineLines", "briefing", "evaluate", "ago", "alertFor", "directAlert",
+        "parseClaudeComment", "claudeComments", "fixState"];
+
+    private static JsonArray Array<T>(IEnumerable<T> items, Func<T, JsonNode?> json) => new([.. items.Select(json)]);
+
+    private static double? NumberOrNull(JsonNode? n) => n is null ? null : n is JsonValue v && v.GetValueKind() == JsonValueKind.String
+        ? (string)v! switch { "NaN" => double.NaN, "Infinity" => double.PositiveInfinity, var x => Js.StringToNumber(x) } : Js.Number(n);
+
+    private static Insight InsightOf(JsonNode n) => new((string)n["key"]!, (string)n["severity"]!, (string)n["area"]!, (string)n["title"]!, (string)n["body"]!,
+        (string?)n["action"], (string?)n["link"], n["data"] as JsonObject);
+
+    private static ClaudeComment? CommentOf(JsonNode? n) => n is null ? null : new((string)n["state"]!, (string?)n["branch"], (string)n["summary"]!, (string)n["at"]!);
+
+    private static string? ClockCase(string fn, JsonNode? input)
+    {
+        switch (fn)
+        {
+            case "toFixed": return Js.ToFixed((double)input!["v"]!, (int)input["d"]!);
+            case "lotIssues": return Canon(Array(SeoChecks.LotIssues(input!.AsObject()), (i) => i.ToJson()));
+            case "pageIssues":
+            {
+                var res = input!["res"]!;
+                var page = new PageFetch((int)res["status"]!, (double)res["ms"]!, (string)res["html"]!, (int)res["bytes"]!);
+                return Canon(Array(SeoChecks.PageIssues((string)input["path"]!, page, (bool)input["expect"]!["indexable"]!, (bool)input["expect"]!["structured"]!), (i) => i.ToJson()));
+            }
+            case "gscRows": return Canon(Array(SeoChecks.GscRows(input as JsonArray), (r) => r.ToJson()));
+            case "expectedCtr": return Js.NumberToString(SeoChecks.ExpectedCtr((double)input!));
+            case "kpiValues":
+            {
+                var t = Totals.From(input);
+                var keys = Metrics.Kpis.Keys.Append("nonsense");
+                return Canon(new JsonObject(keys.Select((k) => KeyValuePair.Create(k, Metrics.KpiValue(k, t) is { } v ? (JsonNode?)Js.NumberToString(v) : null))));
+            }
+            case "fmtValue": return Metrics.FmtValue(NumberOrNull(input!["v"]), (string)input["fmt"]!);
+            case "change": return Metrics.Change(NumberOrNull(input!["now"]), NumberOrNull(input["before"])) is { } moved ? Js.NumberToString(moved) : null;
+            case "breakdown":
+                return Canon(Array(Metrics.Breakdown(Totals.From(input!["t"]), (string)input["metric"]!, (string)input["prefix"]!, (bool)input["latest"]!),
+                    (x) => new JsonArray(x.Label, x.Value)));
+            case "moverInsights": return Canon(Array(InsightWords.MoverInsights(Totals.From(input!["week"]), Totals.From(input["base"])), (i) => i.ToJson()));
+            case "opsWords":
+            {
+                var o = input!.AsObject();
+                static List<double> Nums(JsonNode? a) => a!.AsArray().Select((x) => Js.Number(x)).ToList();
+                var facts = new OpsFacts(Nums(o["overdue"]), Js.Number(o["failed"]), Js.Number(o["appraisals"]), Js.Number(o["questions"]), Js.Number(o["transfers"]), Nums(o["payouts"]),
+                    Js.Number(o["claims"]), Js.Number(o["referrals"]), Js.Number(o["sent"]), Js.Number(o["bad"]),
+                    o["ending"]!.AsArray().Select((e) => ((long)e!["id"]!, (string)e["title"]!)).ToList(),
+                    o["views"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Js.Number(kv.Value)), Js.Number(o["passedLeft"]));
+                return Canon(Array(InsightWords.OpsWords(facts), (i) => i.ToJson()));
+            }
+            case "growthWords":
+            {
+                var zero = input!["zero"]!.AsArray().Select((z) => ((string)z![0]!, Js.Number(z[1]))).ToList();
+                var gap = input["gap"]!.AsArray().Select((g) => new ReserveGap(Js.Number(g!["lots"]), Js.Number(g["avg_gap"]), (string)g["category"]!)).ToList();
+                return Canon(Array(InsightWords.GrowthWords(Totals.From(input["month"]), Totals.From(input["week"]), zero, gap), (i) => i.ToJson()));
+            }
+            case "seoWords":
+            {
+                var opp = input!["opp"]!.AsArray().Select((x) => new SeoOpportunity((string)x!["query"]!, (string)x["page"]!, Js.Number(x["impressions"]), Js.Number(x["clicks"]),
+                    Js.Number(x["position"]), Js.Number(x["ctr"]))).ToList();
+                return Canon(Array(InsightWords.SeoWords(Js.Number(input["act"]), Js.Number(input["watch"]), opp), (i) => i.ToJson()));
+            }
+            case "safeTerm": return InsightWords.SafeTerm((string)input!) ? "true" : "false";
+            case "headlineLines":
+                return Canon(Array(InsightWords.HeadlineLines(Totals.From(input!["now"]), Totals.From(input["before"]), (double)input["days"]!), (l) => l));
+            case "briefing":
+            {
+                var kind = (string)input!["kind"]!;
+                var lines = input["lines"]!.AsArray().Select((l) => (string)l!).ToList();
+                var sorted = InsightWords.BySeverity(input["insights"]!.AsArray().Select((i) => InsightOf(i!)));
+                return Canon(new JsonObject
+                {
+                    ["title"] = InsightWords.BriefingTitle(kind, lines), ["body"] = InsightWords.BriefingBody(kind, lines, sorted, (string?)input["ai"]),
+                    ["prompt"] = InsightWords.SummaryPrompt(lines, sorted), ["keys"] = Array(sorted, (i) => i.Key),
+                });
+            }
+            case "evaluate":
+            {
+                var su = input!["setup"]!.AsObject();
+                var setup = new HealthSetup((string?)su["host"], (bool)su["production"]!, (bool)su["testMode"]!, (string)su["siteUrl"]!, (string)su["stripe"]!, (bool)su["stripeWebhook"]!,
+                    (bool)su["email"]!, (bool)su["sms"]!, (bool)su["smsVerify"]!, (bool)su["cronSecret"]!, (bool)su["linkSecret"]!,
+                    su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"]);
+                var clock = input["clock"]!;
+                var opts = input["opts"]!.AsObject();
+                var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),
+                    opts["dbMs"] is { } db ? (double)db : null, opts["now"] is { } now ? (double)now : null);
+                var (status, title) = HealthChecks.Overall(checks);
+                return Canon(new JsonObject { ["checks"] = Array(checks, (x) => x.ToJson()), ["overall"] = new JsonObject { ["status"] = status, ["title"] = title } });
+            }
+            case "ago": return HealthChecks.Ago((double)input!);
+            case "alertFor":
+            {
+                var ch = input!["c"]!;
+                var a = HealthChecks.AlertFor((string?)ch["from"], (string)ch["to"]!, (string)ch["title"]!, (string?)ch["detail"], Js.Truthy(ch["alerted"]), (string)input["site"]!);
+                return a is { } x ? Canon(new JsonObject { ["title"] = x.Title, ["body"] = x.Body, ["urgent"] = x.Urgent }) : null;
+            }
+            case "directAlert":
+            {
+                var (subject, text, html) = HealthChecks.DirectAlert((string)input!["reason"]!, (string)input["site"]!, (string?)input["host"]);
+                return Canon(new JsonObject { ["subject"] = subject, ["text"] = text, ["html"] = html });
+            }
+            case "parseClaudeComment":
+                try
+                {
+                    return Canon(new JsonObject { ["value"] = ClaudeProgress.Parse((string)input!["body"]!, (string)input["at"]!)?.ToJson() });
+                }
+                catch (FormatException)
+                {
+                    return Canon(new JsonObject { ["threw"] = "URIError" });
+                }
+            case "claudeComments":
+                try
+                {
+                    return Canon(new JsonObject { ["value"] = Array(ClaudeProgress.Comments(input!["comments"]!.AsArray(), (string)input["bot"]!), (x) => x.ToJson()) });
+                }
+                catch (FormatException)
+                {
+                    return Canon(new JsonObject { ["threw"] = "URIError" });
+                }
+            case "fixState":
+            {
+                var pr = input!["pr"] is JsonObject p ? ((string)p["state"]!, (bool)p["merged"]!) : ((string, bool)?)null;
+                return ClaudeProgress.FixState((bool)input["issueOpen"]!, CommentOf(input["latest"]), pr, (string?)input["repliedAt"]);
+            }
+            default: throw new InvalidOperationException(fn);
+        }
     }
 
     /// <summary>JSON in one canonical form: keys in order, numbers as numbers (4.10 is 4.1), so two answers compare by meaning.</summary>

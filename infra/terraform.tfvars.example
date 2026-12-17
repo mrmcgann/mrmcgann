@@ -8,3 +8,10 @@ project_id = "tyrebiter-prod"
 # twilio_verify_sid  = "VA..."           # the Twilio Verify service for the mobile check
 # twilio_messaging_service_sid = "MG..." # the Messaging Service staff alerts are texted from (or sms_from = "+61...")
 # email_from         = "Tyrebiter <hello@tyrebiter.com.au>"
+# business_legal_name = "Tyrebiter Pty Ltd"     # tax invoices print these four (Site health fails while one is a placeholder)
+# business_abn        = "12 345 678 901"
+# business_address    = "..."
+# business_phone      = "1300 ..."
+# health_alert_email  = "rory@..."             # emailed straight away if the database stops answering
+# search_console_site = "sc-domain:tyrebiter.com.au"   # add the API's service account (terraform output) to it as a user
+# github_repo         = "owner/name"           # Claude Code's fixes from Site health; its token goes into github-token

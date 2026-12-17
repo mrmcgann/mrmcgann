@@ -97,6 +97,46 @@ builder.Services.AddHttpClient("google", (c) => c.Timeout = TimeSpan.FromSeconds
 builder.Services.AddSingleton<IGoogleKeys>((sp) => new GoogleKeys(sp.GetRequiredService<IHttpClientFactory>().CreateClient("google")));
 builder.Services.AddSingleton<CronAuth>();
 builder.Services.AddSingleton<Newsletter>();
+// the clock's information machine: our own pages fetched from outside (Site health, the SEO audit; redirects not
+// followed), IndexNow, Google Search Console (the API's own service account, or a key), Claude's summary of the week
+// for the briefing (Anthropic__ApiKey; none, none), Site health and Claude Code's fixes (GitHub__Token and GitHub__Repo)
+builder.Services.Configure<SeoOptions>((o) =>
+{
+    o.IndexNowKey = Set(config["Seo:IndexNowKey"]);
+    o.SearchConsoleSite = config["Seo:SearchConsoleSite"] ?? "";
+    o.GoogleServiceAccount = Set(config["Seo:GoogleServiceAccount"]);
+});
+builder.Services.Configure<HealthOptions>((o) => o.AlertEmail = config["Health:AlertEmail"] ?? "");
+builder.Services.Configure<GitHubOptions>((o) =>
+{
+    o.Token = Set(config["GitHub:Token"]);
+    o.Repo = config["GitHub:Repo"] ?? "";
+    if (config["GitHub:ApiUrl"] is { Length: > 0 } apiUrl) o.ApiUrl = apiUrl;
+    if (config["GitHub:ClaudeBot"] is { Length: > 0 } bot) o.ClaudeBot = bot;
+});
+builder.Services.AddHttpClient("site", (c) => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<ISiteFetch>((sp) => new SiteFetch(sp.GetRequiredService<IHttpClientFactory>().CreateClient("site"),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>()));
+builder.Services.AddHttpClient("outside", (c) => c.Timeout = TimeSpan.FromSeconds(45));
+builder.Services.AddSingleton<IIndexNow>((sp) => new IndexNowClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside")));
+builder.Services.AddSingleton<ISearchConsole>((sp) =>
+{
+    var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SeoOptions>>().Value;
+    return o.SearchConsoleSite.Length > 0
+        ? new GoogleSearchConsole(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"), o.SearchConsoleSite, o.GoogleServiceAccount)
+        : new NoSearchConsole();
+});
+builder.Services.AddSingleton<SeoEngine>();
+var anthropicKey = Set(config["Anthropic:ApiKey"]);
+builder.Services.AddSingleton<ISummaryWriter>((sp) => anthropicKey.Length > 0
+    ? new AnthropicSummary(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"), anthropicKey,
+        config["Insights:AiModel"] is { Length: > 0 } model ? model : "claude-haiku-4-5-20251001")
+    : new NoSummary());
+builder.Services.AddSingleton<Insights>();
+builder.Services.AddSingleton<Health>();
+builder.Services.AddSingleton<IGitHub>((sp) => new GitHubClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GitHubOptions>>()));
+builder.Services.AddSingleton<Fixes>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)

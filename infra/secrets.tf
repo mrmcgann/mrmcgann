@@ -15,6 +15,10 @@ locals {
     "stripe-webhook-secret" = "api"
     "twilio-auth-token"     = "api"
     "resend-api-key"        = "api"
+    # Claude Code's fixes from Site health (a fine-grained token for this one repository), and Claude's few sentences
+    # on the week in the weekly briefing; "none" leaves either off
+    "github-token"      = "api"
+    "anthropic-api-key" = "api"
   }
 }
 

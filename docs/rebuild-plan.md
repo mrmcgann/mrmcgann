@@ -148,9 +148,23 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
 - **The clock** (`/api/cron/process`, `/api/cron/send`; 13 December 2026): the website's every-minute steps in its
   order (closing listings, finishing sales, alerts, reminders, saved searches, the numbers, tidying, sending), each
   guarded and recorded, run by Cloud Scheduler with its Google-signed token (checked by the API) or the cron secret.
-  Every step is safe to run twice at once, so it can run beside the website's clock while the last steps move: SEO,
-  insights and the health checks (card holds and video clean-up are the agent model's, and stay with it). The weekly
-  newsletter moved on 17 December 2026, in the marketplace's own words (below).
+  Every step is safe to run twice at once. The weekly newsletter moved on 17 December 2026, in the marketplace's own
+  words (below), and the information machine the same day (the next item); only card holds and video clean-up (the
+  agent model's) stay with the website's clock.
+
+- **The information machine** (17 December 2026): the clock's last jobs. Every 10 minutes IndexNow (Bing and the
+  other engines) hears about listings that went live, changed or sold, naming the key the API serves at
+  `/api/indexnow-key.txt` (the same key as the website's own copy); each night the SEO audit checks every live listing
+  and fetches a sample of our pages the way a search engine does, and Google Search Console's numbers are copied in
+  (signed in as the API's own service account: no key file), with the sitemap resubmitted on Mondays. Each morning the
+  insights engine writes what it noticed, and the briefing goes to admins at its hour (Claude's summary of the week if
+  `anthropic-api-key` is set). Site health runs every minute, its fixes worded for Google Cloud (Cloud Scheduler, Cloud
+  Run, Secret Manager, AlloyDB, Fastly), and the sender runs it when the clock stops; Claude Code's fixes are brought up
+  to date every 5 minutes. The rules and every word are the website's, made shareable (`src/lib/insightWords.ts`, the
+  hosts' words in `src/lib/healthChecks.ts`), and 1,100 exported cases (SEO checks, Search Console's rows, every KPI,
+  the dashboard's numbers, insights, briefings, 140 sets of health measurements on both hosts, Claude Code's comments)
+  hold the API to them. Terraform gives the API the business's details for its tax invoices (a placeholder fails Site
+  health), the alert email, Search Console, the repository for Claude Code and the two new secrets.
 
 - **The tax invoices** (`/api/listing-fee/{id}`, `/api/stores/invoice/{id}`; 17 December 2026): a seller's listing fee
   (or upgrade) and a month of a store, as PDFs, each member's own only. Both sides draw the same pages from
@@ -199,10 +213,18 @@ category under "Browse"; it now suggests only the marketplace's categories (a Hi
 shows only what's sold under "Browse", and says "Go to listing #10432" and "Search all listings for …" (it said "lot"
 and "vehicles"). A change to a marketplace listing told watchers "We've corrected this listing" as if we had, called
 it a vehicle, offered "the consultant on the listing" and gave Brisbane time; it now says the listing has changed, on
-the listing's own clock, and tells a bidder they can withdraw their bid until it closes.
+the listing's own clock, and tells a bidder they can withdraw their bid until it closes. Site health failed the
+marketplace on a motor dealer licence it doesn't need ("Sellers can't sign their appointment yet … nothing can be
+listed"): the licence check is the agent model's, and both runners now leave it out in the marketplace. Search
+Console rows that came out the same once cut to our length (a long search, or one page on http and https) made the
+website's save refuse its whole batch of 1,000 without a word; they're added together now. A page title, a Search
+Console search or Claude Code's summary cut through the middle of an emoji couldn't be saved; nothing is cut through a
+character now. The API wouldn't have printed the business's real details on its tax invoices in production (Terraform
+didn't pass them on); it does now.
 
-Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); the clock's last steps (above); admin (Site
-health's pages and checks among it); and SEO.
+Still to do in phase 1: sign-in itself (Supabase Auth until phase 4); admin (Site health's, Insights' and SEO's pages
+among it, with opening, replying to and putting live Claude Code's fixes); and the website's SEO pages (the sitemap,
+robots.txt and the key file, which the Angular site serves at switch-over).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

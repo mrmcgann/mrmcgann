@@ -1,7 +1,7 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
-import { evaluate, overall, alertFor, ago, RANK } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, alertFor, ago, RANK, directAlert } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
 let pass = 0, fail = 0;
@@ -200,6 +200,25 @@ ok('rank: fail first', RANK.fail < RANK.warn && RANK.warn < RANK.ok && RANK.ok <
 ok('ago: words', ago(30_000) === '30 seconds' && ago(10 * 60_000) === '10 minutes' && ago(5 * 3600_000) === '5 hours' && ago(3 * 86400_000) === '3 days');
 
 // ---------- alerts ----------
+// ---------- the same rules on Google Cloud (the API's clock): each fix says where it's done there ----------
+const cloud = { ...live, host: 'cloud', business: [] };
+const words = (checks) => checks.map((x) => `${x.title} ${x.detail || ''} ${x.fix || ''}`).join(' ');
+c = run({ clock: { ...healthy.clock, process: { started_at: iso(8 * 60_000), ms: 2000, ok: true, failed: [] } } }, cloud);
+ok('cloud: the stopped clock points to Cloud Scheduler', /Cloud Scheduler/.test(get(c, 'clock.running').fix) && !/Vercel/.test(get(c, 'clock.running').fix));
+ok('cloud: the same checks, the same order', run({}, cloud).map((x) => x.key).join() === run({}, live).map((x) => x.key).join());
+const broken = { clock: {}, clock_unfinished: 3, charges_waiting: 1, outbox_hour: { email: { sent: 1, failed: 9, retrying: 0, error: 'x' } }, db_connections: 99, db_long_queries: 2,
+  errors_recent: 200, errors_recent_hours: 1, errors_base_hourly: 1, errors_by_source: { server: 200 }, admin_mfa: true, admin_refused_hour: 30 };
+const cloudSetup = { ...cloud, testMode: true, stripe: 'missing', email: false, smsVerify: false, sms: false, cronSecret: false, linkSecret: false, business: ['The ABN'], smsSender: 'Tyrebiter Australia' };
+const cw = words(evaluate({ ...healthy, ...broken }, cloudSetup, { at: iso(60_000), results: [{ path: '/', status: 502, ms: 100 }] }, clock, { dbMs: 4000, now: NOW }));
+ok('cloud: no fix mentions Vercel or Supabase', !/Vercel|Supabase|NEXT_PUBLIC|STRIPE_SECRET_KEY|RESEND_API_KEY|CRON_SECRET|TWILIO_/.test(cw), cw.match(/.{40}(Vercel|Supabase|NEXT_PUBLIC|STRIPE_SECRET_KEY|RESEND_API_KEY|CRON_SECRET|TWILIO_).{20}/g));
+ok('cloud: fixes name Secret Manager, Terraform, AlloyDB, Cloud Run and Fastly', ['Secret Manager', 'terraform.tfvars', 'AlloyDB', 'Cloud Run', 'Fastly', 'sms_from'].every((x) => cw.includes(x)));
+const vw = words(evaluate({ ...healthy, ...broken }, { ...cloudSetup, host: undefined }, { at: iso(60_000), results: [{ path: '/', status: 502, ms: 100 }] }, clock, { dbMs: 4000, now: NOW }));
+ok('website: fixes still say Vercel and Supabase', /Vercel/.test(vw) && /Supabase/.test(vw) && !/AlloyDB|Cloud Scheduler/.test(vw));
+ok('cloud: the database grows by itself, so its size never alarms', get(run({ db_bytes: 7.9 * 1024 ** 3 }, cloud), 'db.size').status === 'ok' && get(run({ db_bytes: 7.9 * 1024 ** 3 }), 'db.size').status === 'fail');
+ok('cloud: without its own link secret, email links fail (no fallback there)', get(run({}, { ...cloud, linkSecret: false }), 'setup.secrets').status === 'fail' && get(run({}, { ...live, linkSecret: false }), 'setup.secrets').status === 'warn');
+ok('database down email: where to look, by host', /Supabase/.test(directAlert('timeout', 'https://t.au').text) && /AlloyDB/.test(directAlert('timeout', 'https://t.au', 'cloud').text)
+  && directAlert('<b>x</b>', 'https://t.au').html.includes('bx/b') && directAlert('x', 'https://t.au').text.endsWith('Site health: https://t.au/admin/health'));
+
 const a1 = alertFor({ key: 'clock.running', from: 'ok', to: 'fail', title: 'The auction clock has stopped', detail: 'Auctions aren\'t closing.' }, 'https://tyrebiter.com.au');
 ok('alert: failure is urgent, links to the page', a1 && a1.urgent && /^Tyrebiter problem: The auction clock has stopped/.test(a1.title) && a1.body.includes('https://tyrebiter.com.au/admin/health'));
 ok('alert: recovery after an alert', alertFor({ key: 'x', from: 'fail', to: 'ok', title: 'Fine again', alerted: true }, 's')?.urgent === false);

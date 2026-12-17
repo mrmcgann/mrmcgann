@@ -1,0 +1,498 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Tyrebiter.Api.Wording;
+
+/// <summary>One of Site health's checks (a row of health_checks).</summary>
+public sealed record HealthCheck(string Key, string Area, string Status, string Title, string? Detail = null, string? Fix = null, string? Action = null, double? Value = null)
+{
+    public JsonObject ToJson()
+    {
+        var o = new JsonObject { ["key"] = Key, ["area"] = Area, ["status"] = Status, ["title"] = Title };
+        if (Detail is not null) o["detail"] = Detail;
+        if (Fix is not null) o["fix"] = Fix;
+        if (Action is not null) o["action"] = Action;
+        if (Value is { } v) o["value"] = v;
+        return o;
+    }
+}
+
+/// <summary>What the checks know about how this copy of the site is set up (never a secret, only whether it's there).</summary>
+public sealed record HealthSetup(string? Host, bool Production, bool TestMode, string SiteUrl, string Stripe, bool StripeWebhook, bool Email, bool Sms, bool SmsVerify,
+    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null);
+
+/// <summary>Brisbane's time now (for the nightly jobs).</summary>
+public sealed record HealthClock(string Day, int Hour, int Minute);
+
+/// <summary>
+/// Site health's rules (src/lib/healthChecks.ts), word for word: from the database's measurements (health_snapshot()),
+/// the setup and the latest self-test, what's fine, what to watch and what's broken, each with what to do. Each fix says
+/// where it's done: the website on Vercel and Supabase, or here on Google Cloud (the host's words come from the website's
+/// own list, Search/shared.json). Exported cases hold every check to the website's answers on both.
+/// </summary>
+public static partial class HealthChecks
+{
+    private const double Min = 60_000;
+    private static readonly JsonObject HostWords = Metrics.Shared["hostWords"]!.AsObject();
+
+    private static string Word(string? host, string name) => (string)HostWords[host == "cloud" ? "cloud" : "vercel"]![name]!;
+
+    /// <summary>ago(): how long, in words ("40 seconds", "3 minutes", "5 hours", "2 days").</summary>
+    public static string Ago(double ms)
+    {
+        if (ms < 90_000) return $"{Js.NumberToString(Math.Max(0, Js.Round(ms / 1000)))} seconds";
+        if (ms < 90 * Min) return $"{Js.NumberToString(Js.Round(ms / Min))} minutes";
+        if (ms < 36 * 60 * Min) return $"{Js.NumberToString(Js.Round(ms / (60 * Min)))} hours";
+        return $"{Js.NumberToString(Js.Round(ms / (24 * 60 * Min)))} days";
+    }
+
+    private static string Plural(double n, string one, string? many = null) => $"{Js.Locale(n)} {(n == 1 ? one : many ?? one + "s")}";
+
+    private static string Gb(double bytes) => $"{Js.ToFixed(bytes / Math.Pow(1024, 3), bytes < Math.Pow(1024, 3) ? 2 : 1)} GB";
+
+    private static string S(double n) => Js.NumberToString(n);
+
+    // x || 0: a number that's there and not 0 (or NaN), else 0
+    private static double Num(JsonNode? n) => Js.Truthy(n) ? Js.Number(n) : 0;
+
+    // since(): how long ago a time was, or null when there's none
+    private static double? Since(JsonNode? iso, double now) => Js.Truthy(iso) ? now - Js.DateMs(Js.String(iso)) : null;
+
+    private static bool Truthy(double? d) => d is { } x && x != 0 && !double.IsNaN(x);
+
+    private static string Join(JsonNode? list, string sep, int take = int.MaxValue) => list is JsonArray a
+        ? string.Join(sep, a.Take(take).Select((x) => x is null ? "" : Js.String(x))) : "";
+
+    /// <summary>evaluate(): every check, in the order they're shown.</summary>
+    public static List<HealthCheck> Evaluate(JsonObject s, HealthSetup setup, JsonObject? probe, HealthClock clock, double? dbMs = null, double? nowMs = null)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(setup);
+        ArgumentNullException.ThrowIfNull(clock);
+        var now = nowMs ?? (Js.Truthy(s["now"]) ? Js.DateMs(Js.String(s["now"])) : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        string W(string name) => Word(setup.Host, name);
+        var cloud = setup.Host == "cloud";
+        var output = new List<HealthCheck>();
+        void Add(HealthCheck c) => output.Add(c);
+
+        // ---- The auction clock (closes auctions, charges winners, sends alerts; runs every minute)
+        var proc = (s["clock"] as JsonObject)?["process"] as JsonObject;
+        var procAge = Since(proc?["started_at"], now);
+        const string AreaClock = "Auction clock";
+        if (procAge is not { } pa)
+        {
+            Add(new("clock.running", AreaClock, setup.Production ? "fail" : "warn", "The auction clock hasn't run yet", "Nothing closes auctions, charges winners or sends alerts until it runs.",
+                setup.Production ? W("clockNeverLive") : W("clockNeverHere"), "run-clock"));
+        }
+        else if (pa > 5 * Min)
+        {
+            Add(new("clock.running", AreaClock, "fail", $"The auction clock has stopped (last ran {Ago(pa)} ago)", "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
+                W("clockStopped"), "run-clock", Js.Round(pa / 1000)));
+        }
+        else if (pa > 2.5 * Min)
+        {
+            Add(new("clock.running", AreaClock, "warn", $"The auction clock is late (last ran {Ago(pa)} ago)", null, "It normally catches up by itself. If this stays, press Run the clock now.", "run-clock", Js.Round(pa / 1000)));
+        }
+        else
+        {
+            Add(new("clock.running", AreaClock, "ok", $"The auction clock is running (last ran {Ago(pa)} ago)", Value: Js.Round(pa / 1000)));
+        }
+
+        var unfinished = Num(s["clock_unfinished"]);
+        var lastFailed = Js.Truthy(proc?["failed"]) ? proc!["failed"] : null;
+        var lastFailedCount = lastFailed is JsonArray lf ? lf.Count : 0;
+        var failedHour = Num(s["clock_failed_hour"]);
+        var slow = Num(s["clock_slow_ms"]);
+        if (unfinished >= 3)
+        {
+            Add(new("clock.finishing", AreaClock, "fail", $"{Plural(unfinished, "clock run")} in the last hour didn't finish", "They ran out of time or crashed part-way, so some work may be waiting.", W("clockUnfinished")));
+        }
+        else if (unfinished > 0 || lastFailedCount > 0 || failedHour > 0)
+        {
+            Add(new("clock.finishing", AreaClock, "warn",
+                lastFailedCount > 0 ? $"Part of the last clock run failed: {Join(lastFailed, ", ")}" : unfinished != 0 ? $"{Plural(unfinished, "clock run")} in the last hour didn't finish" : $"{Plural(failedHour, "clock run")} in the last hour had a step fail",
+                "The rest of the run carried on.", "The error is listed under Errors (source: Clock). Ask Claude about it, or send it to Claude Code to fix."));
+        }
+        else if (slow > 200_000)
+        {
+            Add(new("clock.finishing", AreaClock, "warn", $"Clock runs are slow (up to {S(Js.Round(slow / 1000))} seconds of 300)", null,
+                "Usually a big backlog (many auctions closing or messages at once). If it stays slow, ask Claude to look.", Value: slow));
+        }
+        else
+        {
+            Add(new("clock.finishing", AreaClock, procAge is null ? "off" : "ok", procAge is null ? "No clock runs yet" : "Every clock run in the last hour finished"));
+        }
+
+        var overdue = Num(s["auctions_overdue"]);
+        var overdueFor = Since(s["auctions_overdue_since"], now);
+        Add(overdue > 0
+            ? new("auctions.closing", AreaClock, "fail", $"{Plural(overdue, "auction")} past {(overdue == 1 ? "its" : "their")} end time {(overdue == 1 ? "hasn't" : "haven't")} closed",
+                Truthy(overdueFor) ? $"The oldest ended {Ago(overdueFor!.Value)} ago. Bidders are waiting for a result." : null, "Press Run the clock now. If they still don't close, ask Claude.", "run-clock", overdue)
+            : new("auctions.closing", AreaClock, "ok", "Auctions are closing on time", Value: 0));
+        var offers = Num(s["offers_overdue"]);
+        Add(offers > 0
+            ? new("offers.closing", AreaClock, "warn", $"{Plural(offers, "vehicle")} still in offers after {(offers == 1 ? "its" : "their")} decision time", null, "Press Run the clock now.", "run-clock", offers)
+            : new("offers.closing", AreaClock, "ok", "Offer periods are ending on time", Value: 0));
+
+        var sendAge = Since(((s["clock"] as JsonObject)?["send"] as JsonObject)?["started_at"], now);
+        Add(sendAge is not { } sa
+            ? new("clock.sender", AreaClock, setup.Production ? "warn" : "off", "The message sender hasn't run yet", "The clock also sends messages, so they still go out, just more slowly.",
+                setup.Production ? W("senderNever") : null)
+            : sa > 5 * Min
+                ? new("clock.sender", AreaClock, "warn", $"The message sender stopped (last ran {Ago(sa)} ago)", "The clock also sends messages, so they still go out, just more slowly.", W("senderStopped"))
+                : new("clock.sender", AreaClock, "ok", "The message sender is running"));
+
+        // ---- Payments
+        const string AreaPay = "Payments";
+        var waiting = Num(s["charges_waiting"]);
+        var stuck = Num(s["charges_stuck"]);
+        if (waiting != 0 || stuck != 0)
+        {
+            Add(new("payments.charging", AreaPay, "fail", waiting != 0 ? $"{Plural(waiting, "winner")} not charged yet (waiting over 10 minutes)" : $"{Plural(stuck, "charge")} stuck part-way for over 20 minutes",
+                "Winners are normally charged within a minute of the auction closing.", W("charging"), "run-clock", waiting + stuck));
+        }
+        else
+        {
+            Add(new("payments.charging", AreaPay, "ok", "Winners are being charged straight away", Value: 0));
+        }
+        var inv = Num(s["invoices_day"]);
+        var declined = Num(s["invoices_failed_day"]);
+        Add(inv >= 5 && declined / inv > 0.3
+            ? new("payments.declines", AreaPay, "warn", $"{S(declined)} of {S(inv)} charges in the last day were declined",
+                "More than usual. It can be buyers' cards, but a lot at once can mean a Stripe setting.", "Open Invoices to see the reasons, and check the Stripe dashboard → Payments.", Value: declined / inv)
+            : new("payments.declines", AreaPay, "ok", inv != 0 ? $"{S(declined)} of {Plural(inv, "charge")} declined in the last day" : "No charges in the last day", Value: inv != 0 ? declined / inv : 0));
+
+        // ---- Messages (email, SMS, app notifications)
+        const string AreaMsg = "Messages";
+        var late = Num(s["outbox_late"]);
+        var oldest = Since(s["outbox_oldest"], now);
+        Add(late > 0
+            ? new("messages.queue", AreaMsg, oldest is { } od && od > 30 * Min ? "fail" : "warn", $"{Plural(late, "message")} waiting more than 10 minutes to send",
+                oldest is { } o2 ? $"The oldest has waited {Ago(o2)}." : null, "Press Run the clock now to send them. If they keep waiting, check the email and SMS checks below.", "run-clock", late)
+            : new("messages.queue", AreaMsg, "ok", "Messages are going out on time", Value: 0));
+        foreach (var (ch, label, provider) in new[] { ("email", "Emails", "Resend"), ("sms", "Text messages", "Twilio"), ("push", "App notifications", "Expo") })
+        {
+            var h = (s["outbox_hour"] as JsonObject)?[ch] as JsonObject;
+            var failed = Num(h?["failed"]);
+            var bad = failed + Num(h?["retrying"]);
+            var sent = Num(h?["sent"]);
+            var total = bad + sent;
+            var reason = Js.Truthy(h?["error"]) ? $"The latest reason: {ErrorTrack.Scrub(Js.String(h!["error"]), 240)}" : null;
+            var retry = failed > 0 ? "retry-messages" : null;
+            if (bad >= 5 && bad / Math.Max(1, total) > 0.2)
+                Add(new($"messages.{ch}", AreaMsg, "fail", $"{label} are failing ({S(bad)} of {S(total)} in the last hour)", reason,
+                    $"Check your {provider} account (and its key {W("keyAt")}). Then press Retry failed messages.", retry, bad / Math.Max(1, total)));
+            else if (bad > 0 && bad / Math.Max(1, total) > 0.05)
+                Add(new($"messages.{ch}", AreaMsg, "warn", $"Some {Js.Lower(label)} are failing ({S(bad)} of {S(total)} in the last hour)", reason,
+                    "A few failures are normal (a wrong address or number). Many at once means a problem with the provider.", retry, bad / Math.Max(1, total)));
+            else
+                Add(new($"messages.{ch}", AreaMsg, "ok", total != 0 ? $"{label}: {Js.Locale(sent)} sent in the last hour" : $"{label}: none in the last hour", Value: total != 0 ? bad / total : 0));
+        }
+        var stuckMsgs = Num(s["outbox_stuck"]);
+        Add(stuckMsgs != 0
+            ? new("messages.stuck", AreaMsg, "fail", $"{Plural(stuckMsgs, "message")} stuck part-way through sending", "The sender stopped mid-send and hasn't run since.", "Press Run the clock now.", "run-clock", stuckMsgs)
+            : new("messages.stuck", AreaMsg, "ok", "No messages stuck part-way through sending", Value: 0));
+
+        // ---- Database
+        const string AreaDb = "Database";
+        if (dbMs is { } ms)
+        {
+            Add(ms > 3000
+                ? new("db.speed", AreaDb, "fail", $"The database is very slow ({Js.ToFixed(ms / 1000, 1)} s to answer)", null, W("dbVerySlow"), Value: ms)
+                : ms > 1000
+                    ? new("db.speed", AreaDb, "warn", $"The database is slow ({Js.ToFixed(ms / 1000, 1)} s to answer)", null, W("dbSlow"), Value: ms)
+                    : new("db.speed", AreaDb, "ok", $"The database answers in {S(Js.Round(ms))} ms", Value: ms));
+        }
+        var conns = Num(s["db_connections"]);
+        var maxConns = Num(s["db_max_connections"]);
+        if (maxConns != 0)
+        {
+            var r = conns / maxConns;
+            Add(r > 0.9
+                ? new("db.connections", AreaDb, "fail", $"The database is almost out of connections ({S(conns)} of {S(maxConns)})", null, W("connsFull"), Value: r)
+                : r > 0.75
+                    ? new("db.connections", AreaDb, "warn", $"Database connections are getting full ({S(conns)} of {S(maxConns)})", null, W("connsFilling"), Value: r)
+                    : new("db.connections", AreaDb, "ok", $"Database connections: {S(conns)} of {S(maxConns)} in use", Value: r));
+        }
+        var longQ = Num(s["db_long_queries"]);
+        var idle = Num(s["db_idle_tx"]);
+        Add(longQ != 0 || idle != 0
+            ? new("db.queries", AreaDb, "warn", longQ != 0 ? $"{Plural(longQ, "database query", "database queries")} running over 2 minutes" : $"{Plural(idle, "database connection")} left half-way through a change",
+                longQ != 0 ? $"The longest has run for {Ago(Num(s["db_longest_s"]) * 1000)}." : "They hold locks other work may be waiting on.", W("longQueries"), Value: longQ + idle)
+            : new("db.queries", AreaDb, "ok", "No long-running database queries", Value: 0));
+        var limit = (Num((s["settings"] as JsonObject)?["db_limit_gb"]) is var g && g != 0 ? g : 8) * Math.Pow(1024, 3);
+        if (s["db_bytes"] is { } dbBytesNode)
+        {
+            var bytes = Js.Number(dbBytesNode);
+            var r = bytes / limit;
+            // Supabase's disk is a fixed size on the plan; AlloyDB adds storage as it needs it, so there's nothing to fill up
+            Add(cloud
+                ? new("db.size", AreaDb, "ok", $"Database size {Gb(bytes)}", "AlloyDB adds storage by itself as it grows.", Value: r)
+                : r > 0.9
+                    ? new("db.size", AreaDb, "fail", $"The database is nearly full ({Gb(bytes)} of {Gb(limit)})", null, "Upgrade the disk in Supabase → Settings → Compute and disk, or change the limit here if your plan is bigger.", Value: r)
+                    : r > 0.75
+                        ? new("db.size", AreaDb, "warn", $"The database is {S(Js.Round(r * 100))}% full ({Gb(bytes)} of {Gb(limit)})", null, "Plan an upgrade in Supabase → Settings → Compute and disk.", Value: r)
+                        : new("db.size", AreaDb, "ok", $"Database size {Gb(bytes)} of {Gb(limit)}", Value: r));
+        }
+
+        // ---- Security: tables or views anyone could read through the public API
+        const string AreaSec = "Security";
+        var noRls = s["no_rls"] as JsonArray ?? [];
+        var views = s["open_views"] as JsonArray ?? [];
+        Add(noRls.Count > 0
+            ? new("security.rls", AreaSec, "fail", $"{Plural(noRls.Count, "table")} without row-level security: {Join(noRls, ", ", 6)}{(noRls.Count > 6 ? "…" : "")}",
+                "Anyone with the public key could read or change them.", "Send it to Claude Code: it adds a migration that turns row-level security on with the right rules.")
+            : new("security.rls", AreaSec, "ok", "Every table has row-level security"));
+        Add(views.Count > 0
+            ? new("security.views", AreaSec, "fail", $"{Plural(views.Count, "database view")} readable by anyone: {Join(views, ", ", 6)}",
+                "Views skip row-level security unless they're made with security_invoker.", "Send it to Claude Code to make them security_invoker or move them out of the public schema.")
+            : new("security.views", AreaSec, "ok", "No database views open to the public"));
+        var openFns = s["open_functions"] as JsonArray ?? [];
+        Add(openFns.Count > 0
+            ? new("security.functions", AreaSec, "fail", $"{Plural(openFns.Count, "privileged database function")} anyone can run: {Join(openFns, ", ", 6)}{(openFns.Count > 6 ? "…" : "")}",
+                "They run with full rights, so a signed-out visitor could call them through the public API.", "Send it to Claude Code: it adds a migration that revokes them from anon (or adds a reviewed one to the public list).")
+            : new("security.functions", AreaSec, "ok", "Privileged database functions are closed to the public"));
+        if (s.ContainsKey("admin_mfa"))
+        {
+            var without = Num(s["admins_no_two_step"]);
+            Add(!Js.Truthy(s["admin_mfa"])
+                ? new("security.mfa", AreaSec, "warn", "Admins can sign in without two-step", "A stolen or guessed admin password would be enough to get into Admin.", "Turn it on in Admin → Security.")
+                : without != 0
+                    ? new("security.mfa", AreaSec, "ok", $"Two-step sign-in is on ({Plural(without, "admin")} still to set it up)", "They'll be asked the first time they open Admin; until then they have no admin rights.", Value: without)
+                    : new("security.mfa", AreaSec, "ok", "Two-step sign-in is on for every admin"));
+            var added = Num(s["admins_added_day"]);
+            var refused = Num(s["admin_refused_hour"]);
+            var admins = Num(s["admins"]);
+            Add(added != 0
+                ? new("security.admins", AreaSec, "warn", $"{Plural(added, "new admin")} in the last day ({Plural(admins, "admin")} now)", "Every admin was told when it happened.",
+                    "If you didn't expect it, remove them in Admin → Members and change your password. The log is in Admin → Security.", Value: added)
+                : refused >= 20
+                    ? new("security.admins", AreaSec, "warn", $"{Plural(refused, "refused admin request")} in the last hour", "Someone is trying admin actions without the rights or without two-step.", W("blockNetwork"), Value: refused)
+                    : new("security.admins", AreaSec, "ok", $"{Plural(admins, "admin")}, none added in the last day"));
+        }
+
+        // ---- Errors
+        const string AreaErr = "Errors";
+        var recent = Num(s["errors_recent"]);
+        var hours = Js.Truthy(s["errors_recent_hours"]) ? Js.Number(s["errors_recent_hours"]) : 1;
+        var @base = Num(s["errors_base_hourly"]);
+        var rate = recent / hours;
+        var bySource = s["errors_by_source"] as JsonObject;
+        var server = Num(bySource?["server"]) + Num(bySource?["clock"]);
+        var spike = recent >= 20 && rate > 5 * Math.Max(@base, 1);
+        Add(spike && server >= 20
+            ? new("errors.spike", AreaErr, "fail", $"Errors jumped: {Plural(recent, "error")} in the last {(hours > 1.5 ? "2 hours" : "hour")}",
+                $"About {S(Js.Round(rate))} an hour, against {S(Js.Round(@base))} an hour normally. Often a deploy that broke something.", W("rollBack"), Value: rate)
+            : spike || (recent >= 10 && rate > 3 * Math.Max(@base, 1))
+                ? new("errors.spike", AreaErr, "warn", $"More errors than usual ({S(recent)} recently, about {S(Js.Round(@base))} an hour normally)",
+                    server != 0 ? null : "All from browsers or the app. Often one visitor's device, but look in case a page broke.", "Look at the newest errors below.", Value: rate)
+                : new("errors.spike", AreaErr, "ok", recent != 0 ? $"{Plural(recent, "error")} recently (normal)" : "No errors recently", Value: rate));
+        Add(server >= 25
+            ? new("errors.server", AreaErr, "fail", $"{Plural(server, "server error")} recently", "People are seeing \"Something went wrong\" pages or failed actions.",
+                "Open the errors below (source: Server or Clock) and ask Claude, or send one to Claude Code.", Value: server)
+            : server > 0
+                ? new("errors.server", AreaErr, "warn", $"{Plural(server, "server error")} recently", null, "Open the errors below (source: Server or Clock).", Value: server)
+                : new("errors.server", AreaErr, "ok", "No server errors recently", Value: 0));
+        var fresh = Num(s["errors_new_hour"]);
+        var back = Num(s["errors_regressed"]);
+        Add(fresh != 0 || back != 0
+            ? new("errors.new", AreaErr, "warn",
+                string.Join("; ", new[] { fresh != 0 ? $"{Plural(fresh, "new kind")} of error in the last hour" : "", back != 0 ? $"{Plural(back, "error")} came back after being fixed" : "" }.Where((x) => x.Length > 0)),
+                null, "They're at the top of the errors list.", Value: fresh + back)
+            : new("errors.new", AreaErr, "ok", "No new kinds of error in the last hour", Value: 0));
+
+        // ---- The website, tested from the outside every 5 minutes
+        const string AreaWeb = "Website";
+        if (probe?["results"] is JsonArray { Count: > 0 } results)
+        {
+            // a missing status or time compares as JavaScript's undefined does (never true)
+            static double Field(JsonObject r, string k) => r.ContainsKey(k) ? Js.Number(r[k]) : double.NaN;
+            var rs = results.OfType<JsonObject>().Select((r) => (Path: Js.String(r["path"]), Status: Field(r, "status"), Ms: Field(r, "ms"),
+                Error: Js.Truthy(r["error"]) ? Js.String(r["error"]) : null)).ToList();
+            var bad = rs.Where((r) => r.Error is not null || r.Status >= 500 || r.Status == 0).ToList();
+            var slowPages = rs.Where((r) => r.Error is null && r.Status < 500 && r.Ms > 4000).ToList();
+            var age = Since(probe["at"], now) is { } a && !double.IsNaN(a) && a != 0 ? a : 0;
+            Add(bad.Count > 0
+                ? new("website.up", AreaWeb, "fail", $"{string.Join(" and ", bad.Select((r) => r.Path))} didn't load ({string.Join(", ", bad.Select((r) => r.Error ?? $"error {S(r.Status)}"))})",
+                    $"Tested {Ago(age)} ago.", W("siteDown"))
+                : slowPages.Count > 0
+                    ? new("website.up", AreaWeb, "warn", $"Pages are slow: {string.Join(", ", slowPages.Select((r) => $"{r.Path} {Js.ToFixed(r.Ms / 1000, 1)} s"))}", $"Tested {Ago(age)} ago.",
+                        "Usually the database or a slow outside service. Check the database checks above.")
+                    : new("website.up", AreaWeb, "ok", $"The site loads ({string.Join(", ", rs.Select((r) => $"{r.Path} {S(Js.Round(r.Ms))} ms"))})", $"Tested {Ago(age)} ago."));
+        }
+
+        // ---- Setup (the live site only)
+        const string AreaSet = "Setup";
+        if (!setup.Production)
+        {
+            Add(new("setup.mode", AreaSet, "off", "Setup is checked on the live site only", setup.TestMode ? "This copy is in test mode (no real payments, SMS or ID checks)." : null));
+        }
+        else
+        {
+            var mode = new List<string>();
+            if (setup.TestMode) mode.Add(W("testMode"));
+            if (setup.Stripe == "test") mode.Add(W("stripeTest"));
+            if (LocalSite().IsMatch(setup.SiteUrl)) mode.Add(W("localSite"));
+            Add(mode.Count > 0
+                ? new("setup.mode", AreaSet, "fail", mode[0].Split(':')[0], string.Join(". ", mode) + ".", W("changeSetting"))
+                : new("setup.mode", AreaSet, "ok", "Live mode, with live payments"));
+            var missing = new List<string>();
+            if (setup.Stripe == "missing") missing.Add(W("noStripe"));
+            if (setup.Stripe != "missing" && !setup.StripeWebhook) missing.Add(W("noWebhook"));
+            if (!setup.Email) missing.Add(W("noEmail"));
+            if (!setup.SmsVerify) missing.Add(W("noVerify"));
+            if (!setup.Sms) missing.Add(W("noSms"));
+            if (!setup.CronSecret) missing.Add(W("noClock"));
+            Add(missing.Count > 0
+                ? new("setup.keys", AreaSet, "fail", $"{Plural(missing.Count, "service")} not connected", string.Join(". ", missing) + ".", W("addKeys"))
+                : new("setup.keys", AreaSet, "ok", "Payments, email and SMS are all connected"));
+            var marks = s["marks"] as JsonObject;
+            var good = (marks?["stripe_webhook"] as JsonObject)?["at"];
+            var badAge = Since((marks?["stripe_webhook_bad"] as JsonObject)?["at"], now);
+            var rejected = badAge is { } ba && ba < 24 * 60 * Min && (!Js.Truthy(good) || Js.DateMs(Js.String(good)) < now - (24 * 60 * Min));
+            if (setup.Stripe != "missing" && setup.StripeWebhook)
+            {
+                Add(rejected
+                    ? new("setup.stripe_webhook", AreaSet, "warn", "Stripe's messages are being turned away",
+                        $"The last one was {Ago(Truthy(badAge) ? badAge!.Value : 0)} ago and none has been accepted in the last day, so ID checks and some payments won't update.", W("webhookSecret"))
+                    : new("setup.stripe_webhook", AreaSet, "ok", Js.Truthy(good) ? $"Stripe's messages arrive (last {Ago(now - Js.DateMs(Js.String(good)))} ago)" : "No Stripe messages turned away"));
+            }
+            // The Terms, every invoice and the footer print these: an invoice without the real legal name and ABN isn't a
+            // valid tax invoice, and "[1300 XXX XXX]" on the scam warning tells people to call nobody.
+            var placeholders = setup.Business ?? [];
+            Add(placeholders.Count > 0
+                ? new("setup.business", AreaSet, "fail", "Business details still show placeholders",
+                    $"{string.Join(", ", placeholders)} {(placeholders.Count == 1 ? "still shows its" : "still show their")} placeholder in the Terms, invoices, emails and the footer.", W("business"))
+                : new("setup.business", AreaSet, "ok", "Business details are filled in"));
+            // A sender name is at most 11 characters, and since 1 July 2026 it must be on the ACMA's SMS Sender ID Register
+            // or phones show "Unverified" (a scam signal, on the very messages that carry release codes).
+            var sender = setup.SmsSender ?? "";
+            if (sender.Length > 0 && AsciiLetter().IsMatch(sender))
+            {
+                Add(sender.Length > 11 || !SenderName().IsMatch(sender)
+                    ? new("setup.sms_sender", AreaSet, "warn", "The SMS sender name won't work", $"\"{sender}\" is {sender.Length} characters; a sender name can have at most 11 letters, numbers and spaces.",
+                        $"Register a name of 11 characters or fewer (for example Tyrebiter) on the ACMA's SMS Sender ID Register through Twilio, then set it as {W("smsFrom")}, or send from a number.")
+                    : new("setup.sms_sender", AreaSet, "ok", $"Texts come from \"{sender}\"", "Check it's on the ACMA's SMS Sender ID Register, or phones show \"Unverified\"."));
+            }
+            // The website falls back to the clock's secret; the API has no fallback on the live site, so without its own
+            // secret an email with an unsubscribe link can't be sent at all.
+            Add(setup.LinkSecret
+                ? new("setup.secrets", AreaSet, "ok", "Email links have their own secret")
+                : cloud
+                    ? new("setup.secrets", AreaSet, "fail", "Email links can't be signed", "Without the link secret, emails that carry an unsubscribe or alert-settings link can't be sent.",
+                        "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy.")
+                    : new("setup.secrets", AreaSet, "warn", "Email links are signed with the clock's secret", null,
+                        "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch."));
+        }
+
+        // ---- Public holidays (business days, and a buyer's cooling-off period after an auction): running out is
+        // silent, so it's a check
+        if (s["holidays"] is JsonObject hol)
+        {
+            var untilText = Js.Truthy(hol["until"]) ? Js.String(hol["until"]) : null;
+            double? until = untilText is null ? null : Js.DateMs(untilText + "T00:00:00+10:00");
+            var daysLeft = until is not { } u ? -1 : RoundKeepingSign((u - now) / (24 * 60 * Min));
+            // a missing count is never under 5 (undefined < 5 is false in JavaScript); a null one is 0
+            var states = hol.ContainsKey("states") ? Js.Number(hol["states"]) : double.NaN;
+            Add(daysLeft < 0
+                ? new("setup.holidays", AreaSet, "fail", "No public holidays are listed",
+                    "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
+                    "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state.")
+                : daysLeft < 90
+                    ? new("setup.holidays", AreaSet, "warn", $"Public holidays run out in {Plural(daysLeft, "day")}",
+                        $"The last one listed is {Js.String(hol["until"])}. After that, business days and cooling-off periods stop skipping holidays.",
+                        "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state.")
+                    : new("setup.holidays", AreaSet, "ok", $"Public holidays listed to {Js.String(hol["until"])}",
+                        states < 5 ? $"Only {Plural(states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state." : null));
+        }
+
+        // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
+        // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
+        if (s["form9"] is JsonObject f9)
+        {
+            var expiry = Js.String(f9["expiry"]);
+            double? exp = DayOnly().IsMatch(expiry) ? Js.DateMs(expiry + "T23:59:59+10:00") : null;
+            double? days = exp is not { } e ? null : Math.Floor((e - now) / (24 * 60 * Min));
+            Add(Js.Trim(Js.String(f9["no"])).Length == 0 || days is null
+                ? new("setup.form9", AreaSet, setup.Production ? "fail" : "warn", "Sellers can't sign their appointment yet",
+                    "Queensland's appointment form (Form 9) prints our motor dealer licence number and its expiry date, and they aren't set. Until they are, sellers can't sign and nothing can be listed.",
+                    "Add them in Admin → Settings, under Sellers' appointment form.")
+                : days < 0
+                    ? new("setup.form9", AreaSet, "fail", "Our motor dealer licence has expired",
+                        $"The expiry date in Settings is {expiry}. We can't take appointments or sell for anyone without a current licence.",
+                        "Renew the licence with the Office of Fair Trading, then update the expiry date in Admin → Settings.")
+                    : days <= 60
+                        ? new("setup.form9", AreaSet, "warn", $"Our motor dealer licence expires in {Plural(days.Value, "day")}",
+                            $"The expiry date in Settings is {expiry}, and every new seller's appointment form prints it.",
+                            "Renew it with the Office of Fair Trading, then update the expiry date in Admin → Settings.")
+                        : new("setup.form9", AreaSet, "ok", "Sellers' appointment forms carry our licence details"));
+        }
+
+        // ---- Nightly jobs (each one is due at a Brisbane time and records the day it ran)
+        var jobs = s["jobs"] as JsonObject;
+        var lateJobs = new[] { ("metrics_backfill", "Overnight numbers", 0, 20), ("seo_audit", "SEO audit", 3, 10), ("insights", "Morning insights", 6, 30) }
+            .Where((j) => (Js.Truthy(jobs?[j.Item1]) ? Js.String(jobs![j.Item1]) : "") != clock.Day && (clock.Hour * 60) + clock.Minute >= ((j.Item3 + 2) * 60) + j.Item4).ToList();
+        Add(lateJobs.Count > 0
+            ? new("jobs.daily", "Background jobs", "warn", $"{string.Join(", ", lateJobs.Select((j) => j.Item2))} didn't run today",
+                "They run from the clock after their time each night; if the clock is fine, one of them is failing.", "Look for clock errors below, or press the job's button on Insights or SEO.")
+            : new("jobs.daily", "Background jobs", "ok", "Last night's jobs all ran"));
+        return output;
+    }
+
+    // Math.round(), keeping the sign of a negative that rounds to nothing (-0, which toLocaleString writes "-0")
+    private static double RoundKeepingSign(double d)
+    {
+        var r = Js.Round(d);
+        return r == 0 && d < 0 ? -0.0 : r;
+    }
+
+    private static readonly string[] Ranks = ["fail", "warn", "ok", "off"];
+
+    /// <summary>RANK: fail first, then warn, ok, off.</summary>
+    public static int Rank(string status) => Array.IndexOf(Ranks, status);
+
+    /// <summary>overall(): one line for the top of the page.</summary>
+    public static (string Status, string Title) Overall(IReadOnlyCollection<HealthCheck> checks)
+    {
+        ArgumentNullException.ThrowIfNull(checks);
+        var fail = checks.Count((c) => c.Status == "fail");
+        var warn = checks.Count((c) => c.Status == "warn");
+        if (fail > 0) return ("fail", $"{Plural(fail, "problem")} {(fail == 1 ? "needs" : "need")} you now");
+        if (warn > 0) return ("warn", $"Running, with {Plural(warn, "thing")} to keep an eye on");
+        return ("ok", "Everything's running normally");
+    }
+
+    /// <summary>alertFor(): what admins are told when a check breaks or recovers (null: nothing; warnings wait for the page).</summary>
+    public static (string Title, string Body, bool Urgent)? AlertFor(string? from, string to, string title, string? detail, bool alerted, string siteUrl)
+    {
+        if (to == "fail") return ($"Tyrebiter problem: {title}", $"{title}.{(!string.IsNullOrEmpty(detail) ? $" {detail}" : "")}\n\nOpen Site health to see what to do, or ask Claude about it: {siteUrl}/admin/health", true);
+        if (from == "fail" && alerted && to is "ok" or "warn") return ($"Fixed: {title}", $"This is back to normal: {title}.\n\n{siteUrl}/admin/health", false);
+        return null;
+    }
+
+    /// <summary>directAlert(): the one email sent straight out when the database itself can't be reached.</summary>
+    public static (string Subject, string Text, string Html) DirectAlert(string reason, string siteUrl, string? host)
+    {
+        ArgumentNullException.ThrowIfNull(reason);
+        var where = Word(host, "database");
+        return ("Tyrebiter problem: the database isn't answering",
+            $"The site's health check couldn't reach the database: {reason}\n\n{where} Site health: {siteUrl}/admin/health",
+            $"<p>The site's health check couldn't reach the database: {Unsafe().Replace(reason, "")}</p><p>{where} <a href=\"{siteUrl}/admin/health\">Site health</a></p>");
+    }
+
+    [GeneratedRegex("localhost|127\\.0\\.0\\.1")]
+    private static partial Regex LocalSite();
+
+    [GeneratedRegex("[A-Za-z]")]
+    private static partial Regex AsciiLetter();
+
+    [GeneratedRegex("^[A-Za-z0-9 ]+\\z")]
+    private static partial Regex SenderName();
+
+    [GeneratedRegex("^[0-9]{4}-[0-9]{2}-[0-9]{2}\\z")]
+    private static partial Regex DayOnly();
+
+    [GeneratedRegex("[<>&]")]
+    private static partial Regex Unsafe();
+}

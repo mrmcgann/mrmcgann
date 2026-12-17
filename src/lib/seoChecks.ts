@@ -2,6 +2,9 @@
 import { createSign } from "node:crypto";
 import { CAT } from "./vehicles.ts";
 
+/** The first n characters, never half of one (an emoji is two): text with half a character can't be saved. */
+const cut = (s: string, n: number) => { const t = s.slice(0, n); return /[\ud800-\udbff]$/.test(t) ? t.slice(0, -1) : t; };
+
 export type Issue = { key: string; kind: string; target: string; lot_id?: number | null; severity: "act" | "watch" | "info"; message: string; fix?: string };
 
 export type AuditLot = { id: number; title: string; category: string; year: number | null; make: string | null; model: string | null; odometer: number | null; hours: number | null;
@@ -35,7 +38,7 @@ export function pageIssues(path: string, res: { status: number; ms: number; html
   const h1 = (h.match(/<h1[\s>]/gi) || []).length;
   if (res.ms > 2500) add("page_slow", "watch", `Took ${(res.ms / 1000).toFixed(1)} s to load. Google ranks slow pages lower, and people leave.`, "Check the hosting region and the database; look for slow queries on this page.");
   if (!title) add("page_no_title", "act", "No page title.", "Set a title in the page's metadata.");
-  else if (title.length > 75 || title.length < 15) add("page_title_length", "info", `Title is ${title.length} characters ("${title.slice(0, 80)}"). Google shows about 60.`, "Keep titles between 30 and 65 characters, most important words first.");
+  else if (title.length > 75 || title.length < 15) add("page_title_length", "info", `Title is ${title.length} characters ("${cut(title, 80)}"). Google shows about 60.`, "Keep titles between 30 and 65 characters, most important words first.");
   if (!desc) add("page_no_description", "watch", "No meta description, so Google picks any text from the page.", "Add a description.");
   else if (desc.length > 170 || desc.length < 60) add("page_description_length", "info", `Description is ${desc.length} characters. Google shows about 155.`, "Keep descriptions between 70 and 160 characters.");
   if (expect.indexable && !canonical) add("page_no_canonical", "watch", "No canonical link, so copies with tracking codes can split the page's ranking.", "Add alternates.canonical to the page's metadata.");
@@ -58,11 +61,26 @@ export function googleJwt(sa: { client_email: string; private_key: string }, sco
 }
 
 
-/** Search Console rows ([date, query, page]) into our table's shape. */
-export function gscRows(rows: { keys: string[]; clicks: number; impressions: number; position: number }[]) {
-  return rows.filter((r) => r.keys?.length === 3).map((r) => ({
-    day: r.keys[0], query: r.keys[1].slice(0, 300), page: r.keys[2].replace(/^https?:\/\/[^/]+/, "").slice(0, 300) || "/",
-    clicks: Math.round(r.clicks || 0), impressions: Math.round(r.impressions || 0), position: Math.round((r.position || 0) * 100) / 100,
-  }));
+export type GscRow = { day: string; query: string; page: string; clicks: number; impressions: number; position: number };
+
+/** Search Console rows ([date, query, page]) into our table's shape. Two that come out the same (a long query or page
+ *  shortened to 300 characters, or one page on http and https) become one, their clicks and views added together and
+ *  the position of the one seen more: a save with the same row twice is refused whole. */
+export function gscRows(rows: { keys: string[]; clicks: number; impressions: number; position: number }[]): GscRow[] {
+  const out = new Map<string, GscRow>();
+  for (const r of rows) {
+    if (r.keys?.length !== 3) continue;
+    const row = {
+      day: r.keys[0], query: cut(r.keys[1], 300), page: cut(r.keys[2].replace(/^https?:\/\/[^/]+/, ""), 300) || "/",
+      clicks: Math.round(r.clicks || 0), impressions: Math.round(r.impressions || 0), position: Math.round((r.position || 0) * 100) / 100,
+    };
+    const key = JSON.stringify([row.day, row.query, row.page]);
+    const was = out.get(key);
+    if (!was) { out.set(key, row); continue; }
+    if (row.impressions > was.impressions) was.position = row.position;
+    was.clicks += row.clicks;
+    was.impressions += row.impressions;
+  }
+  return [...out.values()];
 }
 

@@ -8148,6 +8148,506 @@
       }
     }
   },
+  "clock": {
+    "kpis": [
+      {
+        "key": "gmv",
+        "label": "Vehicle sales",
+        "group": "Sales",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "sales",
+        "label": "Vehicles sold",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "avg_sale",
+        "label": "Average sale price",
+        "group": "Sales",
+        "fmt": "money",
+        "good": "neutral"
+      },
+      {
+        "key": "sell_through",
+        "label": "Sell-through",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "bids_per_lot",
+        "label": "Bids per vehicle",
+        "group": "Sales",
+        "fmt": "ratio",
+        "good": "up"
+      },
+      {
+        "key": "no_bid_rate",
+        "label": "Closed with no bids",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "reserve_met_rate",
+        "label": "Reserve met",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "lots_published",
+        "label": "New listings",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "live_lots",
+        "label": "Live now",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "revenue",
+        "label": "Tyrebiter revenue",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "take_rate",
+        "label": "Take rate",
+        "group": "Money",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "premium",
+        "label": "Buyer's premium",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "admin_fees",
+        "label": "Admin fees",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "seller_fees",
+        "label": "Seller fees",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "refunds_amount",
+        "label": "Refunded to buyers",
+        "group": "Money",
+        "fmt": "money",
+        "good": "down"
+      },
+      {
+        "key": "visitors",
+        "label": "Visitors",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "views",
+        "label": "Page views",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "signups",
+        "label": "New members",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "signup_rate",
+        "label": "Visitors who join",
+        "group": "Buyers",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "id_verified",
+        "label": "Verified to bid",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "bidders",
+        "label": "Bidders",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "first_time_bidders",
+        "label": "First-time bidders",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "members_total",
+        "label": "Members",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "members_verified",
+        "label": "Members ready to bid",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "avg_pay_hours",
+        "label": "Time to pay in full",
+        "group": "After the sale",
+        "fmt": "hours",
+        "good": "down"
+      },
+      {
+        "key": "default_rate",
+        "label": "Buyers who didn't pay",
+        "group": "After the sale",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "card_failures",
+        "label": "Declined cards",
+        "group": "After the sale",
+        "fmt": "count",
+        "good": "down"
+      },
+      {
+        "key": "avg_transfer_days",
+        "label": "Time to transfer",
+        "group": "After the sale",
+        "fmt": "days",
+        "good": "down"
+      },
+      {
+        "key": "collections",
+        "label": "Collected",
+        "group": "After the sale",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "claim_rate",
+        "label": "Claims per handover",
+        "group": "After the sale",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "claims_upheld",
+        "label": "Claims upheld",
+        "group": "After the sale",
+        "fmt": "count",
+        "good": "down"
+      },
+      {
+        "key": "payouts_paid_amount",
+        "label": "Paid to sellers",
+        "group": "After the sale",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "balances_due_amount",
+        "label": "Balances owing",
+        "group": "After the sale",
+        "fmt": "money",
+        "good": "neutral"
+      },
+      {
+        "key": "appraisals",
+        "label": "Appraisal requests",
+        "group": "Sellers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "agreements_signed",
+        "label": "Seller agreements signed",
+        "group": "Sellers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "appraisal_conversion",
+        "label": "Appraisals that sign",
+        "group": "Sellers",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "searches",
+        "label": "Searches",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "zero_result_rate",
+        "label": "Searches with no results",
+        "group": "Marketing",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "watch_adds",
+        "label": "Vehicles watched",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "partner_clicks",
+        "label": "Partner clicks",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "partner_leads",
+        "label": "Partner enquiries",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "message_failure_rate",
+        "label": "Messages that failed",
+        "group": "Marketing",
+        "fmt": "pct",
+        "good": "down"
+      }
+    ],
+    "sources": {
+      "google": "Google",
+      "bing": "Bing",
+      "other-search": "Other search engines",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "reddit": "Reddit",
+      "x": "X",
+      "email": "Email",
+      "sms": "SMS",
+      "newsletter": "Newsletter",
+      "app": "App",
+      "referral": "Other websites",
+      "direct": "Direct or typed in",
+      "unknown": "Unknown (joined before tracking)"
+    },
+    "movers": [
+      [
+        "visitors",
+        "visitors",
+        100,
+        0.25,
+        "Check Admin → SEO for problems, post this week's best listings on social media, and make sure the weekly newsletter is on.",
+        "Make sure there's stock to keep them: follow up appraisals and sellers waiting to sign."
+      ],
+      [
+        "signups",
+        "signups",
+        10,
+        0.3,
+        "Look at where visitors come from (sources below) and whether the join page works on phones.",
+        "Welcome them: the newsletter and saved-search alerts bring new members back."
+      ],
+      [
+        "signup_rate",
+        "visitors",
+        200,
+        0.25,
+        "Try the join page on a phone; check verification isn't stuck.",
+        "Whatever changed is working: keep it."
+      ],
+      [
+        "sales",
+        "sales",
+        3,
+        0.3,
+        "Check sell-through and reserves below; follow up referred bids with sellers.",
+        "Ask happy buyers for a review, and sellers for their next vehicle."
+      ],
+      [
+        "gmv",
+        "sales",
+        3,
+        0.3,
+        "Fewer or cheaper vehicles sold: check stock levels and reserves.",
+        "Bigger week: line up payouts and collections so the after-sale stays quick."
+      ],
+      [
+        "revenue",
+        "sales",
+        3,
+        0.3,
+        "Revenue follows sales: see sales and sell-through.",
+        "Good week for revenue."
+      ],
+      [
+        "sell_through",
+        "lots_closed",
+        5,
+        0.1,
+        "More vehicles are passing in: talk to sellers about reserves, using the recent results on the make and model pages.",
+        "Reserves and buyers are in step: keep listing like this."
+      ],
+      [
+        "bids_per_lot",
+        "lots_closed",
+        5,
+        0.25,
+        "Less competition per vehicle: promote listings ending soon (newsletter, social), and check photos and descriptions.",
+        "More competition per vehicle: good time to ask sellers for more stock."
+      ],
+      [
+        "no_bid_rate",
+        "lots_closed",
+        5,
+        0.1,
+        "More auctions are closing with no bids: check starting prices, photos and descriptions, and feature them before they end.",
+        "Fewer auctions closing without bids."
+      ],
+      [
+        "lots_published",
+        "lots_published",
+        3,
+        0.3,
+        "Fewer new listings: follow up appraisals and sellers waiting to sign, and ask fleet sellers for their next batch.",
+        "More stock going live: make sure inspections and consultants keep up."
+      ],
+      [
+        "default_rate",
+        "sales",
+        5,
+        0.1,
+        "More buyers aren't paying: call buyers with overdue balances and check the payment reminders are going out.",
+        "Fewer buyers failing to pay."
+      ],
+      [
+        "zero_result_rate",
+        "searches",
+        50,
+        0.1,
+        "More searches find nothing: see the searches below and source that stock.",
+        "More searches are finding something."
+      ]
+    ],
+    "ratio": [
+      "sell_through",
+      "no_bid_rate",
+      "default_rate",
+      "zero_result_rate",
+      "signup_rate"
+    ],
+    "headline": [
+      "gmv",
+      "sales",
+      "sell_through",
+      "revenue",
+      "visitors",
+      "signups",
+      "bids_per_lot",
+      "lots_published"
+    ],
+    "hostWords": {
+      "vercel": {
+        "clockNeverLive": "In Vercel, open the project → Settings → Cron Jobs and check /api/cron/process runs every minute, and that CRON_SECRET is set.",
+        "clockNeverHere": "On the live site Vercel runs it every minute. Here, press Run the clock now.",
+        "clockStopped": "Press Run the clock now to catch up. Then in Vercel check Settings → Cron Jobs is on for /api/cron/process and look at its logs.",
+        "clockUnfinished": "Look at the errors below for the clock, or ask Claude. Vercel's logs for /api/cron/process show the reason.",
+        "senderNever": "In Vercel → Settings → Cron Jobs, check /api/cron/send runs every minute.",
+        "senderStopped": "In Vercel → Settings → Cron Jobs, check /api/cron/send, and its logs.",
+        "charging": "Press Run the clock now. If it stays, check the Stripe key in Vercel and the errors below, or ask Claude.",
+        "keyAt": "in Vercel",
+        "dbVerySlow": "Check Supabase → Reports for load, and ask Claude to look at the slow queries.",
+        "dbSlow": "Usually a busy moment. If it stays, check Supabase → Reports.",
+        "connsFull": "New visitors may see errors. Check Supabase → Reports; a bigger compute size raises the limit.",
+        "connsFilling": "Keep an eye on it during big auctions. Supabase → Reports shows who's connected.",
+        "longQueries": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
+        "rollBack": "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Vercel → Deployments (… → Instant Rollback).",
+        "blockNetwork": "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Vercel → Firewall.",
+        "siteDown": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below.",
+        "testMode": "Test mode is on: payments, SMS codes and ID checks are fake (NEXT_PUBLIC_TEST_MODE)",
+        "stripeTest": "Stripe has a test key: real cards won't be charged (STRIPE_SECRET_KEY starts sk_test)",
+        "localSite": "The site address is set to this computer, so links in emails won't work (NEXT_PUBLIC_SITE_URL)",
+        "changeSetting": "Change it in Vercel → Settings → Environment Variables, then redeploy.",
+        "noStripe": "Stripe (STRIPE_SECRET_KEY): no card payments",
+        "noWebhook": "Stripe webhook (STRIPE_WEBHOOK_SECRET): ID checks and some payments won't update",
+        "noEmail": "Resend (RESEND_API_KEY): no emails",
+        "noVerify": "Twilio Verify (TWILIO_VERIFY_SERVICE_SID): members can't verify their mobile",
+        "noSms": "Twilio SMS (TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID): no text alerts",
+        "noClock": "CRON_SECRET (at least 32 random characters): the clock can't run",
+        "addKeys": "Add the keys in Vercel → Settings → Environment Variables, then redeploy.",
+        "webhookSecret": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Vercel as STRIPE_WEBHOOK_SECRET, then redeploy.",
+        "business": "Set NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_ABN, NEXT_PUBLIC_BUSINESS_ADDRESS, NEXT_PUBLIC_SUPPORT_PHONE and the bank details (NEXT_PUBLIC_BANK_NAME, NEXT_PUBLIC_BANK_BSB, NEXT_PUBLIC_BANK_ACCOUNT) in Vercel, then redeploy.",
+        "smsFrom": "TWILIO_FROM_NUMBER",
+        "database": "Check status.supabase.com and your Supabase project."
+      },
+      "cloud": {
+        "clockNeverLive": "In Google Cloud, open Cloud Scheduler and check the clock's job (/api/cron/process) is enabled and runs every minute.",
+        "clockNeverHere": "On the live site Cloud Scheduler runs it every minute. Here, press Run the clock now.",
+        "clockStopped": "Press Run the clock now to catch up. Then in Google Cloud check Cloud Scheduler's job for /api/cron/process is enabled, and look at its logs.",
+        "clockUnfinished": "Look at the errors below for the clock, or ask Claude. The API's logs in Cloud Run show the reason.",
+        "senderNever": "In Google Cloud → Cloud Scheduler, check the job for /api/cron/send runs every minute.",
+        "senderStopped": "In Google Cloud → Cloud Scheduler, check the job for /api/cron/send, and its logs.",
+        "charging": "Press Run the clock now. If it stays, check the Stripe key in Secret Manager (stripe-secret-key) and the errors below, or ask Claude.",
+        "keyAt": "in Secret Manager",
+        "dbVerySlow": "Check the database's Query insights in Google Cloud (AlloyDB) for load, and ask Claude to look at the slow queries.",
+        "dbSlow": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
+        "connsFull": "New visitors may see errors. Check the database's System insights in Google Cloud (AlloyDB); more CPUs for it (database_cpus in Terraform) raise the limit.",
+        "connsFilling": "Keep an eye on it at busy times. The database's System insights in Google Cloud (AlloyDB) show who's connected.",
+        "longQueries": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
+        "rollBack": "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Google Cloud → Cloud Run (the service's revisions: send all traffic to the one before).",
+        "blockNetwork": "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Fastly (the Next-Gen WAF).",
+        "siteDown": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below.",
+        "testMode": "Test mode is on: payments, SMS codes and ID checks are fake (Site__TestMode)",
+        "stripeTest": "Stripe has a test key: real cards won't be charged (stripe-secret-key in Secret Manager starts sk_test)",
+        "localSite": "The site address is set to this computer, so links in emails won't work (Site__SiteUrl)",
+        "changeSetting": "Change it in Terraform (infra/) or Secret Manager, then deploy again.",
+        "noStripe": "Stripe (stripe-secret-key in Secret Manager): no card payments",
+        "noWebhook": "Stripe webhook (stripe-webhook-secret): ID checks and some payments won't update",
+        "noEmail": "Resend (resend-api-key): no emails",
+        "noVerify": "Twilio Verify (twilio_verify_sid): members can't verify their mobile",
+        "noSms": "Twilio SMS (twilio_messaging_service_sid or sms_from): no text alerts",
+        "noClock": "The clock's sign-in (Cron__Audience and Cron__Invoker, which Terraform sets): the clock can't run",
+        "addKeys": "Add the secrets in Secret Manager and the rest in terraform.tfvars (infra/README.md, step 4), then deploy again.",
+        "webhookSecret": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again.",
+        "business": "Set business_legal_name, business_abn, business_address and business_phone in terraform.tfvars (infra/), then apply.",
+        "smsFrom": "sms_from in terraform.tfvars",
+        "database": "Check the database (AlloyDB) in Google Cloud, and status.cloud.google.com."
+      }
+    }
+  },
   "labels": {
     "categories": {
       "cars": "Cars",

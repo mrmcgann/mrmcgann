@@ -27,6 +27,9 @@ import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
 import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
 import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
+import { KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
+import { MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
+import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -112,6 +115,13 @@ const out = {
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // the paperwork's characters, their codes in the PDF standard fonts' encoding (WinAnsi) and the fonts' measurements
   paper: { chars: PAPER_CHARS, codes: chars.map((c) => glyphOf(PAPER_FONTS.regular, c).code), regular: metricsOf(PAPER_FONTS.regular), bold: metricsOf(PAPER_FONTS.bold) },
+  // the clock's own words: each KPI's name and how it reads (src/lib/metrics.ts; Metrics.cs works each one out), where new
+  // members come from, the KPIs the insights engine watches and the briefing's headline (src/lib/insightWords.ts), and
+  // where each of Site health's fixes is done on each host (src/lib/healthChecks.ts)
+  clock: {
+    kpis: KPIS.map(({ key, label, group, fmt, good }) => ({ key, label, group, fmt, good })), sources: SOURCE_LABELS,
+    movers: MOVERS, ratio: RATIO_KPIS, headline: HEADLINE, hostWords: HOST_WORDS,
+  },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),

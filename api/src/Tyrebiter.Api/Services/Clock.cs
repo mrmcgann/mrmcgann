@@ -19,18 +19,22 @@ public sealed class DatabaseErrorException : Exception
 /// <summary>
 /// The clock (src/app/api/cron/process and src/app/api/cron/send), every minute. Every step works in batches and is
 /// safe to run twice at once (rows are locked and skipped), so a slow minute never double-closes an auction or
-/// double-sends an alert, and the website's clock can run beside it while the rest moves. Each step is guarded: one
-/// that fails is recorded (Admin → Site health) and the rest still run. Still on the website's clock: card holds (the
-/// agent model's), cleaning up video uploads (with the videos), search engines and insights, and the health checks
-/// themselves.
+/// double-sends an alert. Each step is guarded: one that fails is recorded (Admin → Site health) and the rest still
+/// run. The information machine runs here too: the numbers, the search engines (IndexNow every 10 minutes, the SEO
+/// audit and Search Console nightly), the morning insights and the briefings, Site health every minute and Claude
+/// Code's fixes every 5. Only the agent model's card holds and video clean-up stay with the website's clock. Site
+/// health belongs to one clock at a time: once this one runs it, the website's stops (the two would word the setup
+/// checks for different hosts).
 /// </summary>
-public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports)
+public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
     private static readonly Dictionary<string, string> StepLabels = new(StringComparer.Ordinal)
     {
-        ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["health"] = "health checks", ["healthPrune"] = "health tidy-up",
+        ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
+        ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
+        ["healthPrune"] = "health tidy-up",
     };
 
     private async Task<long?> BeginRunAsync(string job)
@@ -242,8 +246,49 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             if (ok) await Done("metrics_backfill");
         }
 
-        // 11. what's failed so far, for this minute's checks (the checks themselves are still the website's)
-        if (Left() > 60_000) await MarkRunAsync(run, failed);
+        // the search engines: IndexNow every 10 minutes; the audit and Search Console's numbers each night
+        if (b.Minute % 10 == 1 && Left() > 120_000) await Step("indexNow", async () => (await seo.PingIndexNowAsync(now))["sent"]?.DeepClone());
+        if (Due("seo_audit", 3, 10) && Left() > 180_000)
+        {
+            var audited = await Step("seoAudit", async () => (await seo.AuditAsync(now, deadline: TimeSpan.FromSeconds(90))).Issues);
+            await Step("searchConsole", async () => await seo.SyncSearchConsoleAsync(now));
+            if (audited) await Done("seo_audit");
+        }
+        // the morning's insights, and the briefings at their hour (weekly on its day unless it's off, daily if it's on)
+        if (Due("insights", 6, 30) && Left() > 120_000)
+        {
+            if (await Step("insights", async () => (await insights.RunAsync(now)).Count)) await Done("insights");
+        }
+        if (Left() > 120_000)
+        {
+            var cfg = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select value::text from settings where key = 'insights'") ?? "null") as JsonObject;
+            var hour = Insights.BriefingHour(cfg);
+            foreach (var kind in Insights.BriefingsDue(cfg, b))
+            {
+                var mark = $"briefing_{kind}";
+                if ((string?)jobs[mark] == bday || !(b.Hour > hour || b.Hour == hour)) continue;
+                await Done(mark); // marked first: an overlapping minute can't send it twice
+                try
+                {
+                    s[$"{kind}Briefing"] = (await insights.SendBriefingAsync(kind, now)).Queued;
+                }
+                catch (Exception e)
+                {
+                    failed.Add($"{kind} briefing");
+                    await ReportAsync(e, "clock: briefing", Path);
+                    s[$"{kind}Briefing"] = 0;
+                }
+            }
+        }
+
+        // 11. Site health: every check, every minute (admins hear when something breaks); the site loaded from outside
+        // every 5 minutes; Claude Code's fixes in progress every 5; old rows tidied nightly
+        if (Left() > 60_000)
+        {
+            await MarkRunAsync(run, failed);
+            await Step("health", async () => (await health.RunAsync(now)).Alerts);
+        }
+        if (b.Minute % 5 == 4 && Left() > 60_000) await Step("claudeCode", async () => await fixes.SyncOpenAsync(now));
         if (Due("health_prune", 1, 5) && Left() > 60_000)
         {
             if (await Step("healthPrune", async () => JsonNode.Parse(await CallAsync("prune_health") ?? "null"))) await Done("health_prune");
@@ -309,29 +354,55 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         }
     }
 
-    /// <summary>GET/POST /api/cron/send: a minute of sending (?kick=1: just what's queued now, as kickOutbox() sends it).</summary>
-    public async Task<JsonObject> SendAsync(bool kick)
+    /// <summary>
+    /// GET/POST /api/cron/send: a minute of sending (?kick=1: just what's queued now, as kickOutbox() sends it). It also
+    /// watches the clock: if the health checks haven't run for 3 minutes (the clock has stopped, or keeps running out of
+    /// time before it gets to them), it runs them itself, so admins still hear about it.
+    /// </summary>
+    public async Task<JsonObject> SendAsync(bool kick, DateTimeOffset? at = null)
     {
-        if (!sender.CanSend) return new JsonObject { ["ok"] = false, ["sent"] = 0, ["failed"] = 0, ["error"] = "This server can't send email yet (no Resend key): the website's sender sends." };
         if (kick)
         {
+            if (!sender.CanSend) return new JsonObject { ["ok"] = false, ["sent"] = 0, ["failed"] = 0, ["error"] = "This server can't send email yet (no Resend key): the website's sender sends." };
             var (s, f) = await sender.DrainAsync(max: 200, deadline: TimeSpan.FromSeconds(20), throttle: true);
             return new JsonObject { ["ok"] = true, ["sent"] = s, ["failed"] = f, ["kick"] = true };
         }
         var started = Environment.TickCount64;
         var run = await BeginRunAsync("send");
         var failed = new List<string>();
-        int sent = 0, notSent = 0;
+        var watched = false;
         try
         {
-            (sent, notSent) = await sender.DrainAsync(max: 50_000, deadline: TimeSpan.FromMilliseconds(270_000 - (Environment.TickCount64 - started)));
+            var age = await health.ChecksAgeAsync();
+            if (age is null || age > 3 * 60_000)
+            {
+                watched = true;
+                await health.RunAsync(at ?? DateTimeOffset.UtcNow);
+            }
         }
         catch (Exception e)
         {
-            failed.Add("send messages");
-            await ReportAsync(e, "clock: send messages", "/api/cron/send");
+            failed.Add("health checks");
+            await ReportAsync(e, "clock: health checks (sender)", "/api/cron/send");
         }
-        await EndRunAsync(run, Environment.TickCount64 - started, failed, new JsonObject { ["sent"] = sent, ["failed"] = notSent, ["watched"] = 0 });
-        return new JsonObject { ["ok"] = failed.Count == 0, ["sent"] = sent, ["failed"] = notSent, ["watched"] = false };
+        int sent = 0, notSent = 0;
+        string? error = null;
+        if (!sender.CanSend) error = "This server can't send email yet (no Resend key): the website's sender sends.";
+        else
+        {
+            try
+            {
+                (sent, notSent) = await sender.DrainAsync(max: 50_000, deadline: TimeSpan.FromMilliseconds(270_000 - (Environment.TickCount64 - started)));
+            }
+            catch (Exception e)
+            {
+                failed.Add("send messages");
+                await ReportAsync(e, "clock: send messages", "/api/cron/send");
+            }
+        }
+        await EndRunAsync(run, Environment.TickCount64 - started, failed, new JsonObject { ["sent"] = sent, ["failed"] = notSent, ["watched"] = watched ? 1 : 0 });
+        var answer = new JsonObject { ["ok"] = failed.Count == 0 && error is null, ["sent"] = sent, ["failed"] = notSent, ["watched"] = watched };
+        if (error is not null) answer["error"] = error;
+        return answer;
     }
 }

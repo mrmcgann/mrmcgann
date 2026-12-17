@@ -113,7 +113,9 @@ export function parseClaudeComment(body: string, at = ""): ClaudeComment | null 
     .replace(/\[View job run\]\([^)]*\)/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { state: error ? "error" : done ? "done" : "working", branch: branch ? decodeURIComponent(branch) : null, summary: rest.slice(0, 3000), at };
+  const summary = rest.slice(0, 3000);
+  // never half a character (an emoji is two): text with half of one can't be saved
+  return { state: error ? "error" : done ? "done" : "working", branch: branch ? decodeURIComponent(branch) : null, summary: /[\ud800-\udbff]$/.test(summary) ? summary.slice(0, -1) : summary, at };
 }
 
 export type FixState = "sent" | "working" | "ready" | "pr" | "merged" | "closed" | "failed";

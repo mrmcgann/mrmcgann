@@ -26,6 +26,7 @@ import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, st
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
+import { clockCases } from './clock-cases.mjs';
 
 // the edges of JavaScript's own rules: what trim() and \s count as space, \d and \b, and case-blindness
 const ch = (...codes) => String.fromCharCode(...codes);
@@ -577,6 +578,8 @@ const cases = [
     const r = storeInvoice(pay, who, b);
     return { fn: 'storeInvoice', input: { pay, who, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
+  // the clock's last jobs: SEO, the numbers, insights and the briefing, Site health, Claude Code's progress
+  ...clockCases(),
 ];
 
 const file = new URL('../tests/Tyrebiter.Api.Tests/words.cases.json', import.meta.url);

@@ -1,0 +1,272 @@
+// The clock's last jobs, as cases the C# tests check (written into words.cases.json by export-words.mjs): the SEO
+// checks and Search Console's rows (src/lib/seoChecks.ts; SeoChecks.cs), the numbers (src/lib/metrics.ts; Metrics.cs),
+// what the insights engine notices and the briefing email (src/lib/insightWords.ts; InsightWords.cs), Site health's
+// rules on both hosts (src/lib/healthChecks.ts; HealthChecks.cs), and Claude Code's progress (src/lib/claudeBrief.ts;
+// ClaudeProgress.cs). Random inputs come from a fixed seed, so the file only changes when the words do.
+import { lotIssues, pageIssues, gscRows } from '../../src/lib/seoChecks.ts';
+import { expectedCtr } from '../../src/lib/seo.ts';
+import { KPIS, kpiValue, change, fmtValue, breakdown } from '../../src/lib/metrics.ts';
+import { moverInsights, opsWords, growthWords, seoWords, headlineLines, briefingBody, briefingTitle, bySeverity, summaryPrompt, safeTerm } from '../../src/lib/insightWords.ts';
+import { evaluate, overall, alertFor, ago, directAlert } from '../../src/lib/healthChecks.ts';
+import { parseClaudeComment, claudeComments, fixState } from '../../src/lib/claudeBrief.ts';
+
+// a small seeded generator (mulberry32): the same cases every run
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const ch = (...codes) => String.fromCharCode(...codes);
+const emoji = ch(0xd83d, 0xde97);
+
+/** A call that may throw: its answer, or what it threw (JavaScript's error name). */
+const tryIt = (f) => { try { return { value: f() }; } catch (e) { return { threw: e?.name || 'Error' }; } };
+
+export function clockCases() {
+  const cases = [];
+  const r = rng(20261217);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const chance = (p) => r() < p;
+  const int = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+
+  // ---- toFixed and toLocaleString as the words use them (ties, binary edges, big and small)
+  const fixed = [0, 0.05, 0.125, 0.25, 0.35, 0.45, 1.005, 1.25, 2.5, 3.5, 6.456, 9.95, 9.99, 10.05, 99.95, 123.456, 1234.5678, 0.0001, 5e-7, 1e15 + 0.5, -0.05, -1.25, -2.5, 47.999, 24.05];
+  for (const v of fixed) for (const d of [0, 1, 2]) cases.push({ fn: 'toFixed', input: { v, d }, expect: v.toFixed(d) });
+  for (let i = 0; i < 40; i++) { const v = Math.round(r() * 1e6) / (10 ** int(0, 4)); cases.push({ fn: 'toFixed', input: { v, d: int(0, 2) }, expect: null }); }
+  for (const c of cases) if (c.fn === 'toFixed' && c.expect === null) c.expect = c.input.v.toFixed(c.input.d);
+
+  // ---- the nightly SEO audit's checks
+  const cats = ['cars', 'boats', 'trailers', 'car-parts', 'aircraft', 'weird', ''];
+  const makes = [null, '', 'Toyota', 'Škoda', 'ISUZU', 'Quintrex'];
+  const titles = ['2019 Toyota HiLux SR5', 'toyota hilux', '2015 ŠKODA Octavia RS', 'Quintrex 420 Hornet tinny', 'Steel bull bar', 'x', `Ute ${emoji} for sale`];
+  for (let i = 0; i < 70; i++) {
+    const lot = {
+      id: int(1, 99999), title: pick(titles), category: pick(cats), year: pick([null, 0, 2015, 2024]), make: pick(makes), model: pick([null, '', 'HiLux', 'Octavia']),
+      odometer: pick([null, 0, 85000]), hours: pick([null, 120]), take_len: pick([0, 1, 50, 199, 200, 1200]), subtitle: pick([null, 'One owner']),
+      cover_path: pick([null, '', 'lots/1/a.jpg']), photos: pick([0, 1, 2, 7, 8, 20]), videos: pick([0, 1]), suburb: pick([null, 'Paddington']), state: pick([null, 'QLD']),
+    };
+    cases.push({ fn: 'lotIssues', input: lot, expect: lotIssues(lot) });
+  }
+  const goodHead = '<title>2019 Toyota HiLux · 85,000 km · Tyrebiter</title><meta name="description" content="Online auction: 2019 Toyota HiLux SR5, 85,000 km, automatic, diesel, in Paddington QLD. Current bid $24,500.">';
+  const pages = [
+    `<html><head>${goodHead}<link rel="canonical" href="x"><script type="application/ld+json">{}</script></head><body><h1>x</h1></body></html>`,
+    '<html><head><meta name="robots" content="noindex"></head><body><h1>a</h1><h1 class="b">b</h1><h1\tc</h1></body></html>',
+    '<HTML><HEAD><TITLE>  Short  </TITLE><META CONTENT="A short one" NAME="description"><LINK REL="canonical"></HEAD><H1>x</H1><SCRIPT TYPE="APPLICATION/LD+JSON">',
+    `<title>${'A long title that keeps going and going '.repeat(3)}${emoji} and on</title><meta content="${'d'.repeat(200)}" name="description">`,
+    `<title>${'t'.repeat(79)}${emoji}${'t'.repeat(10)}</title>`,
+    '<title></title><meta name="description" content=""><h1>',
+    '<title>Fine title for this page here</title><meta property="og:x" name="description" data-x="1" content="Middle of the tag description that is long enough to pass the check, at seventy plus characters.">',
+    '<h1' + ch(0xa0) + 'x><h1' + ch(0x85) + 'y><h1' + ch(0xfeff) + 'z><h1>',
+    '',
+  ];
+  for (const html of pages) for (const [status, ms] of [[200, 300], [200, 2600], [404, 50], [0, 15000]]) for (const expect of [{ indexable: true, structured: true }, { indexable: true, structured: false }]) {
+    const res = { status, ms, html, bytes: status === 200 && html === pages[0] ? 700_000 : html.length };
+    cases.push({ fn: 'pageIssues', input: { path: pick(['/', '/lot/12', '/for-sale/cars']), res, expect }, expect: null });
+    const c = cases.at(-1); c.expect = pageIssues(c.input.path, res, expect);
+  }
+  const long = 'q'.repeat(300);
+  const gsc = [
+    [],
+    [{ keys: ['2026-10-01', 'ute auction brisbane', 'https://tyrebiter.com.au/for-sale/utes/qld'], clicks: 3, impressions: 120.0, position: 6.456 }, { keys: ['bad'], clicks: 1, impressions: 1, position: 1 }],
+    [{ keys: ['2026-10-01', `${long}a`, 'http://tyrebiter.com.au/lot/1'], clicks: 2, impressions: 10, position: 4 }, { keys: ['2026-10-01', `${long}b`, 'https://tyrebiter.com.au/lot/1'], clicks: 1, impressions: 30, position: 9.125 },
+      { keys: ['2026-10-02', `${long}a`, 'https://tyrebiter.com.au/lot/1'], clicks: 5.5, impressions: 5, position: 2.005 }, { keys: ['2026-10-02', `${long}c`, 'https://tyrebiter.com.au/lot/1'], impressions: 5, position: 3 }],
+    [{ keys: ['2026-10-03', `${'q'.repeat(299)}${emoji}`, 'https://tyrebiter.com.au'], clicks: 1, impressions: 1, position: 1 }, { keys: ['2026-10-03', 'x', 'ftp://a/b'], clicks: 0, impressions: 0, position: 0 },
+      { keys: null, clicks: 1, impressions: 1, position: 1 }, { keys: ['2026-10-03', 'x', '/'], clicks: 0, impressions: 0 }, { keys: ['2026-10-03', 'x', 'HTTPS://tyrebiter.com.au/'], clicks: 1, impressions: 2, position: 1.995 }],
+  ];
+  for (let i = 0; i < 6; i++) gsc.push(Array.from({ length: int(5, 30) }, () => ({ keys: [pick(['2026-10-01', '2026-10-02']), pick(['hilux', 'ute', 'boat trailer']), pick(['https://tyrebiter.com.au/', 'https://tyrebiter.com.au/lot/1', 'http://tyrebiter.com.au/lot/1'])],
+    clicks: int(0, 9), impressions: int(0, 400), position: Math.round(r() * 3000) / 100 })));
+  for (const rows of gsc) cases.push({ fn: 'gscRows', input: rows, expect: gscRows(rows) });
+  for (const p of [0, 0.5, 1, 1.4, 1.5, 2.5, 3.5, 9.49, 9.5, 10, 10.4, 10.5, 15, 47]) cases.push({ fn: 'expectedCtr', input: p, expect: String(expectedCtr(p)) });
+
+  // ---- the numbers
+  const metrics = ['gmv', 'sales', 'lots_closed', 'bids_on_closed', 'lots_closed_no_bids', 'lots_closed_reserve_met', 'lots_published', 'revenue', 'premium', 'admin_fees', 'seller_fees',
+    'refunds_amount', 'visitors', 'views', 'signups', 'signups_verified', 'id_verified', 'bidders', 'first_time_bidders', 'pay_hours_sum', 'paid_in_full', 'defaults', 'card_failures',
+    'transfer_hours_sum', 'transfers_done', 'collections', 'claims', 'claims_upheld', 'payouts_paid_amount', 'appraisals', 'agreements_signed', 'searches', 'searches_zero',
+    'watch_adds', 'partner_clicks', 'partner_leads', 'messages_sent', 'messages_failed'];
+  const latests = ['live_lots', 'members_total', 'members_verified', 'balances_due_amount'];
+  const sources = ['google', 'bing', 'facebook', 'direct', 'unknown', 'newsletter', 'mystery'];
+  const totals = (scale, weekly) => {
+    const t = { sum: {}, latest: {} };
+    for (const m of metrics) if (chance(0.85)) t.sum[m] = chance(0.1) ? 0 : Math.round(r() * scale * (m.includes('hours') ? 40 : m === 'gmv' || m.endsWith('amount') || m === 'revenue' ? 20000 : 1));
+    for (const s of sources) if (chance(0.6)) t.sum[`signups|src:${s}`] = int(0, Math.ceil(scale / 3));
+    for (const s of sources) if (chance(0.5)) t.sum[`visitors|src:${s}`] = int(0, scale * 30);
+    for (const c of ['cars', 'trucks', 'boats', 'machinery', 'aircraft']) if (chance(0.7)) {
+      const closed = int(0, Math.ceil(scale / 2));
+      t.sum[`lots_closed|cat:${c}`] = closed; t.sum[`sales|cat:${c}`] = int(0, closed); t.sum[`bids_on_closed|cat:${c}`] = int(0, closed * 9);
+    }
+    if (t.sum.sales != null && t.sum.lots_closed != null && t.sum.sales > t.sum.lots_closed && chance(0.5)) t.sum.lots_closed = t.sum.sales;
+    for (const l of latests) if (chance(0.7)) t.latest[l] = chance(0.15) ? 0 : int(1, weekly ? 60 : 300);
+    return t;
+  };
+  const sets = Array.from({ length: 24 }, (_, i) => totals(pick([3, 12, 40, 150, 600]), i % 2 === 0));
+  sets.push({ sum: {}, latest: {} }, { sum: { sales: 3, lots_closed: 2, gmv: 50000, visitors: 0, signups: 5 }, latest: { live_lots: 0 } });
+  // every KPI of each set of totals in one case (a missing KPI, and one that can't be worked out, are null)
+  for (const t of sets) cases.push({ fn: 'kpiValues', input: t, expect: Object.fromEntries([...KPIS.map((k) => k.key), 'nonsense'].map((key) => { const v = kpiValue(key, t); return [key, v == null ? null : String(v)]; })) });
+  const values = [null, 0, 0.004, 0.05, 0.0999, 0.1, 0.125, 0.5, 0.999, 1, 1.5, 9.95, 9.99, 10, 12.5, 47.9, 48, 49.5, 1234.5, 1e6 + 0.5, NaN, Infinity, -3.25];
+  for (const v of values) for (const fmt of ['count', 'money', 'pct', 'hours', 'days', 'ratio']) cases.push({ fn: 'fmtValue', input: { v: Number.isNaN(v) ? 'NaN' : v === Infinity ? 'Infinity' : v, fmt }, expect: fmtValue(v, fmt) });
+  for (const [a, b] of [[null, 1], [1, null], [0, 0], [5, 0], [0, 5], [5, 4], [3, -6], [1.5, 2.25]]) cases.push({ fn: 'change', input: { now: a, before: b }, expect: change(a, b) == null ? null : String(change(a, b)) });
+  for (const t of sets.slice(0, 8)) for (const [metric, prefix, latest] of [['signups', 'src', false], ['visitors', 'src', false], ['lots_closed', 'cat', false], ['live_lots', 'cat', true]])
+    cases.push({ fn: 'breakdown', input: { t, metric, prefix, latest }, expect: breakdown(t, metric, prefix, latest) });
+
+  // ---- what the insights engine notices, and the briefing
+  for (let i = 0; i + 1 < sets.length; i += 1) cases.push({ fn: 'moverInsights', input: { week: sets[i], base: sets[(i * 7 + 3) % sets.length] }, expect: null });
+  // weeks built to move: each mover's volume over its minimum, the base a quarter or four times as busy
+  for (let i = 0; i < 16; i++) {
+    const week = totals(600, true), base = { sum: {}, latest: {} };
+    for (const [k, v] of Object.entries(week.sum)) base.sum[k] = Math.round(v * 4 * pick([0.25, 0.5, 0.8, 1, 1.3, 2, 4]));
+    cases.push({ fn: 'moverInsights', input: { week, base }, expect: null });
+  }
+  for (const c of cases) if (c.fn === 'moverInsights' && c.expect === null) c.expect = moverInsights(c.input.week, c.input.base);
+  const listingTitles = ['2015 Isuzu NPR 200', 'Alloy bull bar', `Tinny ${emoji}`, '2019 Toyota HiLux SR5', 'Horse float, 2 horse', 'Cessna 172'];
+  for (let i = 0; i < 30; i++) {
+    const ending = chance(0.6) ? Array.from({ length: pick([1, 2, 5, 6, 12]) }, () => ({ id: int(1, 9999), title: pick(listingTitles) })) : [];
+    const views = {};
+    for (const e of ending) if (chance(0.7)) views[String(e.id)] = int(0, 2500);
+    const o = {
+      overdue: chance(0.3) ? Array.from({ length: int(1, 3) }, () => Math.round(r() * 5e6) / 100) : [], failed: pick([0, 0, 1, 3]), appraisals: pick([0, 0, 1, 4]), questions: pick([0, 1, 2]),
+      transfers: pick([0, 0, 1]), payouts: chance(0.3) ? Array.from({ length: int(1, 4) }, () => Math.round(r() * 3e6) / 100) : [], claims: pick([0, 0, 1, 2]), referrals: pick([0, 1, 5]),
+      sent: pick([0, 3, 95, 1000, 5000]), bad: pick([0, 4, 5, 6, 60, 1200]), ending, views, passedLeft: pick([0, 0, 1, 2, 17]),
+    };
+    cases.push({ fn: 'opsWords', input: o, expect: opsWords(o) });
+  }
+  const zeroSearches = [['hilux', 9], ['<script>', 50], ['x', 2], ['Toyota HiLux under $30,000', 4], ['bull bar & tow bar (new)', 3], ['ute/van', 3], ['café', 7], ['𝒜𝒷𝒸', 5],
+    ['x'.repeat(81), 9], ['a'.repeat(80), 3], ['tab\there', 3], ['em—dash', 3], [`emoji ${emoji}`, 3], ['2.5 tonne', 3], ['50%', 3]];
+  for (let i = 0; i < 24; i++) {
+    const month = sets[i % sets.length], week = sets[(i + 5) % sets.length];
+    const zero = Array.from({ length: int(0, 10) }, () => pick(zeroSearches));
+    const gap = chance(0.7) ? [{ lots: pick([2, 3, 9]), avg_gap: pick([0.05, 0.08, 0.125, 0.3]), category: '' }, { lots: 2, avg_gap: 0.5, category: 'cars' }] : [];
+    cases.push({ fn: 'growthWords', input: { month, week, zero, gap }, expect: growthWords({ month, week, zero, gap }) });
+  }
+  const queries = ['ute auction', 'boat trailer qld', 'toyota hilux sr5 for sale', `"quoted"`, 'café racer'];
+  for (let i = 0; i < 16; i++) {
+    const opp = Array.from({ length: int(0, 6) }, () => ({ query: pick(queries), page: pick(['/for-sale/utes', '/lot/12', '/']), impressions: pick([30, 99, 100, 400, 25000]), clicks: int(0, 30),
+      position: pick([3.5, 3.95, 4, 6.25, 6.35, 9.5, 15, 15.05, 19.9]), ctr: pick([0, 0.004, 0.02, 0.05, 0.3]) }));
+    const f = { act: pick([0, 0, 1, 12]), watch: pick([0, 4, 5, 40]), opp };
+    cases.push({ fn: 'seoWords', input: f, expect: seoWords(f) });
+  }
+  for (const v of ['hilux', '<b>', 'x'.repeat(80), 'x'.repeat(81), '', 'Toyota HiLux under $30,000', 'café', '𝒜', emoji, 'a_b', 'tab\tx', 'nbsp' + ch(0xa0) + 'x', 'nel' + ch(0x85) + 'x', 'bom' + ch(0xfeff) + 'x', '٣ digits', 'Ⅻ roman'])
+    cases.push({ fn: 'safeTerm', input: v, expect: String(safeTerm(v)) });
+  for (let i = 0; i < 20; i++) {
+    const now = sets[i % sets.length], before = sets[(i * 3 + 1) % sets.length], days = pick([1, 7]);
+    const lines = headlineLines(now, before, days);
+    cases.push({ fn: 'headlineLines', input: { now, before, days }, expect: lines });
+    const ins = ([...opsWords({ overdue: [], failed: i % 3, appraisals: 0, questions: 1, transfers: 0, payouts: [], claims: i % 2, referrals: 0, sent: 10, bad: i % 7, ending: [], views: {}, passedLeft: i % 4 }),
+      ...moverInsights(now, before), ...seoWords({ act: i % 2, watch: 6, opp: [] })]);
+    const kind = days === 1 ? 'daily' : 'weekly';
+    const ai = pick([null, null, 'A good week. Sales were up.']);
+    // the rules' order goes in; the briefing puts the most urgent first
+    const sorted = bySeverity(ins);
+    cases.push({ fn: 'briefing', input: { kind, lines, insights: ins, ai }, expect: { title: briefingTitle(kind, lines), body: briefingBody(kind, lines, sorted, ai), prompt: summaryPrompt(lines, sorted), keys: sorted.map((x) => x.key) } });
+  }
+
+  // ---- Site health, on the website's host and on Google Cloud
+  const NOW = Date.parse('2026-12-17T10:00:00Z');
+  const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
+  const pgIso = (msAgo) => iso(msAgo).replace('Z', '123+00:00').replace(/\.(\d{3})123/, '.$1456');
+  const ages = [20_000, 40_000, 100_000, 3 * 60_000, 8 * 60_000, 2 * 3600_000, 30 * 3600_000, 5 * 86400_000];
+  const names = ['lots', 'bids', 'profiles', 'outbox', 'web_events', 'app_errors', 'invoices', 'stores'];
+  const reasons = [null, 'Resend 401: API key is invalid', 'invalid number', `Twilio said 21610 for rory@example.com ${emoji}`, 'x'.repeat(300)];
+  const snapshot = () => {
+    const s = {};
+    if (chance(0.5)) s.now = pick([iso(0), pgIso(0)]);
+    if (chance(0.9)) {
+      s.clock = {};
+      if (chance(0.85)) s.clock.process = { started_at: pick([iso(pick(ages)), pgIso(pick(ages))]), ms: pick([null, 2000]), ok: chance(0.8), failed: chance(0.75) ? [] : pick([['charge winners'], ['status alerts', 'newsletter']]) };
+      if (chance(0.8)) s.clock.send = { started_at: iso(pick(ages)), ms: 1000, ok: true, failed: [] };
+    }
+    if (chance(0.7)) s.clock_unfinished = pick([0, 0, 1, 3, 7]);
+    if (chance(0.6)) s.clock_failed_hour = pick([0, 0, 2]);
+    if (chance(0.4)) s.clock_slow_ms = pick([null, 1500, 199_999, 250_000]);
+    if (chance(0.8)) { s.auctions_overdue = pick([0, 0, 1, 4]); if (s.auctions_overdue && chance(0.7)) s.auctions_overdue_since = iso(pick(ages)); }
+    if (chance(0.7)) s.offers_overdue = pick([0, 1, 2]);
+    if (chance(0.7)) s.charges_waiting = pick([0, 0, 2]);
+    if (chance(0.7)) s.charges_stuck = pick([0, 0, 1]);
+    if (chance(0.7)) { s.invoices_day = pick([0, 2, 5, 12]); s.invoices_failed_day = Math.min(s.invoices_day, pick([0, 1, 2, 5])); }
+    if (chance(0.7)) { s.outbox_late = pick([0, 0, 3, 30]); if (s.outbox_late && chance(0.8)) s.outbox_oldest = iso(pick([12 * 60_000, 45 * 60_000, 3 * 3600_000])); }
+    if (chance(0.8)) {
+      s.outbox_hour = {};
+      for (const chn of ['email', 'sms', 'push']) if (chance(0.6)) s.outbox_hour[chn] = { sent: pick([0, 1, 10, 50, 300, 12345]), failed: pick([0, 0, 1, 4, 30]), retrying: pick([0, 0, 1, 5]), error: pick(reasons) };
+    }
+    if (chance(0.6)) s.outbox_stuck = pick([0, 0, 3]);
+    if (chance(0.7)) { s.db_max_connections = pick([0, 100, 60]); s.db_connections = pick([5, 20, 47, 80, 95, 99]); }
+    if (chance(0.6)) { s.db_long_queries = pick([0, 0, 1, 2]); s.db_longest_s = pick([130, 4000, 90_000]); }
+    if (chance(0.5)) s.db_idle_tx = pick([0, 0, 2]);
+    if (chance(0.7)) s.db_bytes = pick([0, 2 * 1024 ** 3, 6.5 * 1024 ** 3, 7.9 * 1024 ** 3, 300 * 1024 ** 2, 20 * 1024 ** 3]);
+    if (chance(0.5)) s.settings = chance(0.7) ? { db_limit_gb: pick([8, 16, 0.5]) } : {};
+    if (chance(0.7)) s.no_rls = Array.from({ length: pick([0, 0, 1, 7]) }, (_, i) => names[i]);
+    if (chance(0.7)) s.open_views = Array.from({ length: pick([0, 0, 2]) }, (_, i) => names[i]);
+    if (chance(0.7)) s.open_functions = Array.from({ length: pick([0, 0, 1, 8]) }, (_, i) => `fn_${names[i]}`);
+    if (chance(0.7)) {
+      s.errors_recent = pick([0, 3, 12, 25, 200]); s.errors_recent_hours = pick([1, 1.5, 2]); s.errors_base_hourly = pick([0, 0.5, 2, 40]);
+      s.errors_by_source = chance(0.5) ? { web: s.errors_recent } : { server: pick([0, 3, 30]), clock: pick([0, 1]), app: 2 };
+    }
+    if (chance(0.6)) { s.errors_new_hour = pick([0, 0, 1, 3]); s.errors_regressed = pick([0, 0, 1]); }
+    if (chance(0.7)) {
+      s.admin_mfa = chance(0.8); s.admins = pick([1, 2, 5]); s.admins_no_two_step = pick([0, 0, 1, 2]); s.admins_added_day = pick([0, 0, 0, 1]); s.admin_refused_hour = pick([0, 3, 20, 45]);
+    }
+    if (chance(0.6)) s.marks = { ...(chance(0.6) ? { stripe_webhook: { at: iso(pick(ages)), value: {} } } : {}), ...(chance(0.5) ? { stripe_webhook_bad: { at: iso(pick(ages)), value: {} } } : {}) };
+    if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
+    if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
+    if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));
+    return s;
+  };
+  const setupOf = () => ({
+    ...(chance(0.15) ? {} : { host: pick(['vercel', 'cloud', 'cloud']) }),
+    production: chance(0.7), testMode: chance(0.2), siteUrl: pick(['https://tyrebiter.com.au', 'https://tyrebiter.com.au', 'http://localhost:3000', 'http://127.0.0.1:8080']),
+    stripe: pick(['live', 'live', 'test', 'missing']), stripeWebhook: chance(0.8), email: chance(0.85), sms: chance(0.8), smsVerify: chance(0.85), cronSecret: chance(0.85), linkSecret: chance(0.8),
+    ...(chance(0.8) ? { business: pick([[], [], ['The ABN'], ['The legal name', 'The ABN', 'The phone number']]) } : {}),
+    ...(chance(0.6) ? { smsSender: pick(['', '+61400000000', 'Tyrebiter', 'Tyrebiter Australia', 'Tyre-biter', 'Tyrebiter ' + emoji]) } : {}),
+  });
+  const probes = [null, { at: iso(60_000), results: [] },
+    { at: iso(60_000), results: [{ path: '/', status: 200, ms: 420 }, { path: '/api/home', status: 200, ms: 180.6 }] },
+    { at: iso(4 * 60_000), results: [{ path: '/', status: 502, ms: 900 }, { path: '/api/home', status: 0, ms: 10_000, error: 'no answer in 10 seconds' }] },
+    { at: iso(30_000), results: [{ path: '/', status: 200, ms: 4100 }, { path: '/api/home', status: 404, ms: 50 }] },
+    { at: iso(30_000), results: [{ path: '/', status: 0, ms: 3, error: "couldn't connect" }] }];
+  const clocks = [{ day: '2026-12-17', hour: 2, minute: 0 }, { day: '2026-12-17', hour: 5, minute: 10 }, { day: '2026-12-17', hour: 8, minute: 30 }, { day: '2026-12-17', hour: 20, minute: 0 }];
+  for (let i = 0; i < 140; i++) {
+    const s = snapshot(), setup = setupOf(), probe = pick(probes), clock = pick(clocks);
+    const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }) };
+    const checks = evaluate(s, setup, probe, clock, opts);
+    cases.push({ fn: 'evaluate', input: { s, setup, probe, clock, opts }, expect: { checks, overall: overall(checks) } });
+  }
+  for (const ms of [-5, 0, 499, 500, 89_999, 90_000, 5_369_999, 5_370_000, 129_599_999, 129_600_000, 4 * 86400_000, 1e12]) cases.push({ fn: 'ago', input: ms, expect: ago(ms) });
+  for (const c of [
+    { key: 'clock.running', from: 'ok', to: 'fail', title: 'The auction clock has stopped', detail: "Auctions aren't closing." },
+    { key: 'x', from: null, to: 'fail', title: 'Broken' }, { key: 'x', from: null, to: 'fail', title: 'Broken', detail: null }, { key: 'x', from: 'fail', to: 'ok', title: 'Fine again', alerted: true },
+    { key: 'x', from: 'fail', to: 'warn', title: 'Better', alerted: true }, { key: 'x', from: 'fail', to: 'ok', title: 'Fine', alerted: false }, { key: 'x', from: 'ok', to: 'warn', title: 'Hmm' },
+    { key: 'x', from: 'fail', to: 'off', title: 'Off', alerted: true }, { key: 'x', from: 'warn', to: 'ok', title: 'Fine', alerted: true },
+  ]) for (const site of ['https://tyrebiter.com.au', '']) cases.push({ fn: 'alertFor', input: { c, site }, expect: alertFor(c, site) });
+  for (const reason of ['timeout', '<b>x</b> & y', '']) for (const host of [undefined, 'vercel', 'cloud']) cases.push({ fn: 'directAlert', input: { reason, site: 'https://tyrebiter.com.au', host: host ?? null }, expect: directAlert(reason, 'https://tyrebiter.com.au', host) });
+
+  // ---- Claude Code's progress comments
+  const bodies = [
+    '**Claude finished @rory\'s task** —— [View job run](https://github.com/x/y/actions/runs/1)\n\n---\nFixed the null check in `src/lib/x.ts`.\n\n[`claude/issue-12-20261217`](https://github.com/x/y/tree/claude/issue-12-20261217) • [Create PR ➔](https://github.com/x/y/compare/main...claude/issue-12-20261217?quick_pull=1)',
+    'Claude Code is working… <img src="https://github.com/user-attachments/spinner.gif" width="14px" height="14px" style="vertical-align: middle; margin-left: 4px;" />\n\nI\'ll look at the error.\n\n[View job run](https://github.com/x/y/actions/runs/2)',
+    '**Claude encountered an error** —— [View job run](https://github.com/x/y/actions/runs/3)\n\n---\nThe tests failed.',
+    'CLAUDE CODE IS WORKING...\n\nStarting.', 'Claude Code is working.. nearly', 'Some other comment', '', '   **Claude finished**', '**Claude finishedly**',
+    '**Claude finished** the job\n\nsee https://github.com/x/y/compare/main...claude%2Ffix-%E2%9C%93?expand=1',
+    '**Claude finished** the job\n\nsee https://github.com/x/y/tree/claude/fix-it" more',
+    '**Claude finished** bad branch https://github.com/x/y/compare/main...claude-%E0%A4%A?x',
+    `**Claude finished**\n---\n${'s'.repeat(2999)}${emoji}`, `**Claude finished**\n---\na\n---\nb\n\n\n\n\nc`, 'Claude Code is working…\n\n\n\nstep\r\n---\r\nnot a split',
+  ];
+  for (const body of bodies) for (const at of ['2026-12-17T10:00:00Z']) cases.push({ fn: 'parseClaudeComment', input: { body, at }, expect: tryIt(() => parseClaudeComment(body, at)) });
+  const comments = [
+    { body: bodies[1], updated_at: '2026-12-17T10:00:00Z', user: { login: 'claude[bot]' } },
+    { body: bodies[0], updated_at: '2026-12-17T10:05:00Z', user: { login: 'Claude[Bot]' } },
+    { body: bodies[2], updated_at: '2026-12-17T09:00:00.500+00:00', user: { login: 'claude[bot]' } },
+    { body: bodies[0], updated_at: 'not a date', user: { login: 'claude[bot]' } },
+    { body: bodies[0], updated_at: '2026-12-18T00:00:00Z', user: { login: 'someone' } },
+    { body: bodies[5], updated_at: '2026-12-18T00:00:00Z', user: { login: 'claude[bot]' } },
+    { body: bodies[3], updated_at: '2026-12-17T10:05:00Z', user: null },
+  ];
+  for (const set of [[], comments, comments.slice(0, 3), [comments[3], comments[0], comments[2]], [comments[1], comments[0]]])
+    for (const bot of ['claude[bot]', 'tyrebiter-claude[bot]']) cases.push({ fn: 'claudeComments', input: { comments: set, bot }, expect: tryIt(() => claudeComments(set, bot)) });
+  cases.push({ fn: 'claudeComments', input: { comments: [{ body: bodies[11], updated_at: '2026-12-17T10:00:00Z', user: { login: 'claude[bot]' } }], bot: 'claude[bot]' }, expect: tryIt(() => claudeComments([{ body: bodies[11], updated_at: '2026-12-17T10:00:00Z', user: { login: 'claude[bot]' } }], 'claude[bot]')) });
+  const progress = [null, { state: 'working', branch: null, summary: '', at: '2026-12-17T10:00:00Z' }, { state: 'done', branch: 'claude/x', summary: 'done', at: '2026-12-17T10:00:00Z' },
+    { state: 'error', branch: null, summary: 'x', at: '2026-12-17T10:00:00Z' }, { state: 'done', branch: null, summary: '', at: 'nonsense' }];
+  for (const issueOpen of [true, false]) for (const latest of progress) for (const pr of [undefined, null, { state: 'open', merged: false }, { state: 'closed', merged: true }, { state: 'closed', merged: false }])
+    for (const repliedAt of [undefined, null, '2026-12-17T09:00:00+00:00', '2026-12-17T10:00:00.000001+00:00', '2026-12-17T11:00:00Z']) {
+      const o = { issueOpen, latest, ...(pr === undefined ? {} : { pr }), ...(repliedAt === undefined ? {} : { repliedAt }) };
+      cases.push({ fn: 'fixState', input: o, expect: fixState(o) });
+    }
+  return cases;
+}

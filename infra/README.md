@@ -16,10 +16,12 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `jwt-secret`, `stripe-secret-key`,
-   `stripe-webhook-secret`, `twilio-auth-token` and `resend-api-key` (for a service you don't use yet, the word
-   `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test mode and emails
-   go to the log). Terraform makes and fills `database-url`, `edge-secret` and `link-secret` (which signs the links in
-   emails) itself.
+   `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's fixes from Site
+   health) and `anthropic-api-key` (Claude's summary in the weekly briefing). For a service you don't use yet, the word
+   `none`: the API treats it as not set, so card payments stay off, the mobile check runs only in test mode, emails go
+   to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and `link-secret`
+   (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`) go on tax
+   invoices: Site health fails until they're real.
 5. **The database**: run the same files the tests run, in order, through the AlloyDB Auth Proxy:
    `tests/db/supabase_base.sql` (the sign-in schema, until sign-in moves in phase 4), then every file in
    `supabase/migrations`.
@@ -28,8 +30,12 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
 8. **The clock**: the two Cloud Scheduler jobs (`clock`, `sender`) start paused. Resume them once the API sends email
-   (a Resend key in Secret Manager); every step is safe to run twice at once, so they can overlap the website's clock
-   until it's switched off. They call Cloud Run directly with the clock's Google-signed token, which the API checks.
+   (a Resend key in Secret Manager), and switch the website's own clock off at the same time: every step is safe to
+   run twice at once, but Site health should be one clock's (each words the setup checks for where it runs). They call
+   Cloud Run directly with the clock's Google-signed token, which the API checks.
+9. **Google Search Console** (optional): add the API's service account (`terraform output api_service_account`) to
+   the property as a user, then set `search_console_site`. The nightly job copies in what people searched to find us
+   and resubmits the sitemap on Mondays; IndexNow (Bing and others) needs nothing set up.
 
 ## What it costs to run
 

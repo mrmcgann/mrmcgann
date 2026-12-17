@@ -186,6 +186,61 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Cron__Invoker"
         value = google_service_account.clock.email
       }
+      # the business's details, printed on tax invoices and in emails (Site health fails while one is a placeholder)
+      env {
+        name  = "Site__LegalName"
+        value = var.business_legal_name
+      }
+      env {
+        name  = "Site__Abn"
+        value = var.business_abn
+      }
+      env {
+        name  = "Site__Address"
+        value = var.business_address
+      }
+      env {
+        name  = "Site__Phone"
+        value = var.business_phone
+      }
+      env {
+        name  = "Site__SupportEmail"
+        value = var.support_email
+      }
+      # Site health: who's emailed straight away when the database itself isn't answering (nothing can be queued then)
+      env {
+        name  = "Health__AlertEmail"
+        value = var.health_alert_email
+      }
+      # Google Search Console (the API signs in as its own service account, added to the property as a user)
+      env {
+        name  = "Seo__SearchConsoleSite"
+        value = var.search_console_site
+      }
+      # Claude Code's fixes: the repository, and a token for it
+      env {
+        name  = "GitHub__Repo"
+        value = var.github_repo
+      }
+      env {
+        name = "GitHub__Token"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["github-token"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      # Claude's summary of the week in the weekly briefing
+      env {
+        name = "Anthropic__ApiKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["anthropic-api-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # requests without it (anything that didn't come through Fastly) are refused
       env {
         name = "Edge__Secret"

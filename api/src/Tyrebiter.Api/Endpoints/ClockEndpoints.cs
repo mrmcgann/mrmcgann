@@ -13,6 +13,27 @@ public static class ClockEndpoints
     {
         app.MapMethods("/api/cron/process", ["GET", "POST"], Process);
         app.MapMethods("/api/cron/send", ["GET", "POST"], Send);
+        app.MapGet("/api/indexnow-key.txt", IndexNowKey);
+    }
+
+    /// <summary>
+    /// The key IndexNow's engines check before they believe a notice of changed pages (the clock names this copy of it;
+    /// the website keeps its own at /indexnow-key.txt, the same key).
+    /// </summary>
+    internal static IResult IndexNowKey(HttpContext ctx, SeoEngine seo)
+    {
+        string key;
+        try
+        {
+            key = seo.IndexNowKey();
+        }
+        catch (InvalidOperationException)
+        {
+            // no link secret on the live site: no key to show (and the clock sends nothing)
+            return Results.NotFound();
+        }
+        Edge.Public(ctx, 86_400, 86_400);
+        return Results.Text(key, "text/plain; charset=utf-8");
     }
 
     internal static async Task<IResult> Process(HttpContext ctx, CronAuth cron, Clock clock)

@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env, has } from "@/lib/env";
 import { kickOutbox } from "@/lib/notify";
 import { sendEmail } from "@/lib/email";
-import { alertFor, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
+import { alertFor, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
 
 // Runs the site health checks (every minute from the clock, and from the message sender when the clock has
 // stopped), saves them, logs every change and tells admins when something breaks or recovers. The rules
@@ -60,9 +60,7 @@ async function directAlert(reason: string) {
   const to = process.env.HEALTH_ALERT_EMAIL;
   if (!to || Date.now() - lastDirect < 30 * 60_000) return;
   lastDirect = Date.now();
-  await sendEmail({ to, subject: "Tyrebiter problem: the database isn't answering",
-    text: `The site's health check couldn't reach the database: ${reason}\n\nCheck status.supabase.com and your Supabase project. Site health: ${env.siteUrl}/admin/health`,
-    html: `<p>The site's health check couldn't reach the database: ${reason.replace(/[<>&]/g, "")}</p><p>Check status.supabase.com and your Supabase project. <a href="${env.siteUrl}/admin/health">Site health</a></p>` }).catch(() => null);
+  await sendEmail({ to, ...directAlertMail(reason, env.siteUrl) }).catch(() => null);
 }
 
 export type HealthRun = { checks: Check[]; changes: { key: string; from: Status | null; to: Status; title: string }[]; alerts: number; dbMs: number; snapshot: Snapshot };
@@ -79,11 +77,13 @@ export async function runHealth(opts: { probe?: boolean; skipProbe?: boolean; db
     throw new Error(`The database didn't answer the health check: ${error?.message || "no data"}`);
   }
   // Asked separately so health_snapshot() doesn't have to be redefined wholesale for one count. A failure here is
-  // never fatal: the holidays check simply doesn't run.
-  const [{ data: holidays }, { data: business }] = await Promise.all([db.rpc("holidays_ahead"), db.from("settings").select("value").eq("key", "business").maybeSingle()]);
+  // never fatal: the holidays check simply doesn't run. Our motor dealer licence (as sellers' appointment forms print
+  // it) is the agent model's: in the marketplace we hold no licence, so there's nothing to check.
+  const [{ data: holidays }, { data: business }, { data: market }] = await Promise.all([db.rpc("holidays_ahead"),
+    db.from("settings").select("value").eq("key", "business").maybeSingle(), db.rpc("platform_mode")]);
   const biz = (business?.value || {}) as { qld_licence_no?: string; qld_licence_expiry?: string };
   const snap = { ...(data as Snapshot), holidays: (holidays as Snapshot["holidays"]) ?? undefined,
-    form9: { no: String(biz.qld_licence_no || ""), expiry: String(biz.qld_licence_expiry || "") } };
+    ...(market === true ? {} : { form9: { no: String(biz.qld_licence_no || ""), expiry: String(biz.qld_licence_expiry || "") } }) };
   let probe = (snap.marks?.probe?.value as unknown as Probe) || null;
   if (!opts.skipProbe && (opts.probe || !probe || Date.now() - new Date(probe.at).getTime() > 4.5 * 60_000)) probe = await probeSite(db).catch(() => probe);
   const checks = evaluate(snap, setupNow(), probe, brisbaneClock(), { dbMs });

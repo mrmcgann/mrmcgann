@@ -146,10 +146,11 @@ export async function syncSearchConsole(days = 5) {
     });
     if (!r.ok) throw new Error(`Search Console returned ${r.status}.`);
     const j = await r.json();
-    const rows = gscRows(j.rows || []);
+    const got = (j.rows || []) as { keys: string[]; clicks: number; impressions: number; position: number }[];
+    const rows = gscRows(got);
     for (let i = 0; i < rows.length; i += 1000) await db.from("seo_search_daily").upsert(rows.slice(i, i + 1000), { onConflict: "day,query,page" });
     total += rows.length;
-    if (rows.length < 25000) break;
+    if (got.length < 25000) break; // a full page means there may be more (merged rows make fewer)
     startRow += 25000;
   }
   // Resubmit the sitemap once a week (Mondays).

@@ -25,6 +25,12 @@ public sealed partial class SignedLinks(Microsoft.Extensions.Options.IOptions<Si
         return Encoding.UTF8.GetBytes($"supertrucker-dev-{purpose}");
     }
 
+    /// <summary>
+    /// signingSecret(purpose) as text: LINK_SECRET, or (development and tests only) the website's own value for the
+    /// purpose. The live site without one fails rather than sign with something anyone could read.
+    /// </summary>
+    public string SigningSecret(string purpose) => Encoding.UTF8.GetString(Key(purpose));
+
     private static readonly string Fallback = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
     /// <summary>

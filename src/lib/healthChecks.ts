@@ -2,7 +2,10 @@ import { scrub } from "./errorTrack.ts";
 
 // The site health rules: given the database's measurements, the setup and the latest self-test, decide what's
 // fine, what to watch and what's broken, in plain English with what to do about it. Pure (no Node or Next
-// imports), unit-tested in tests/unit/health.test.mjs. The runner is src/lib/health.ts.
+// imports), unit-tested in tests/unit/health.test.mjs. The runner is src/lib/health.ts; the API's clock runs the same
+// rules (api/src/Tyrebiter.Api/Words/HealthChecks.cs, held to these by exported cases), so each fix says where it's done:
+// the website on Vercel and Supabase, or the rebuild on Google Cloud (Cloud Run, Cloud Scheduler, Secret Manager,
+// AlloyDB) behind Fastly.
 
 export type Status = "ok" | "warn" | "fail" | "off";
 export type Check = { key: string; area: string; status: Status; title: string; detail?: string; fix?: string; action?: QuickFix; value?: number };
@@ -56,8 +59,13 @@ export type Snapshot = {
   form9?: { no: string; expiry: string };
 };
 
+/** Where the site runs: the website on Vercel with Supabase, or the API on Google Cloud (Cloud Run, Cloud Scheduler,
+ *  Secret Manager, AlloyDB) behind Fastly. */
+export type Host = "vercel" | "cloud";
+
 export type Setup = {
-  production: boolean;    // the live site (Vercel production)
+  host?: Host;            // the website on Vercel unless it says otherwise
+  production: boolean;    // the live site (Vercel production, or the API on Cloud Run)
   testMode: boolean;
   siteUrl: string;
   stripe: "live" | "test" | "missing";
@@ -66,14 +74,88 @@ export type Setup = {
   sms: boolean;
   smsVerify: boolean;
   cronSecret: boolean;
-  linkSecret: boolean;    // a separate LINK_SECRET (not falling back to CRON_SECRET)
+  linkSecret: boolean;    // a separate LINK_SECRET (not falling back to CRON_SECRET); on Google Cloud, Links__Secret
   business?: string[];    // business details still showing their placeholder ("[ABN]" and so on)
-  smsSender?: string;     // TWILIO_FROM_NUMBER, when it's a name rather than a number
+  smsSender?: string;     // TWILIO_FROM_NUMBER (sms_from on Google Cloud), when it's a name rather than a number
 };
 
 export type Probe = { at: string; results: { path: string; status: number; ms: number; error?: string }[] } | null;
 
 export type Clock = { day: string; hour: number; minute: number }; // Brisbane time now
+
+// Where each fix is done, by host (the rest of each check's words are the same on both). Exported to the API with the
+// other shared lists (api/tools/export-shared.mjs), so it says exactly these.
+export const HOST_WORDS = {
+  vercel: {
+    clockNeverLive: "In Vercel, open the project → Settings → Cron Jobs and check /api/cron/process runs every minute, and that CRON_SECRET is set.",
+    clockNeverHere: "On the live site Vercel runs it every minute. Here, press Run the clock now.",
+    clockStopped: "Press Run the clock now to catch up. Then in Vercel check Settings → Cron Jobs is on for /api/cron/process and look at its logs.",
+    clockUnfinished: "Look at the errors below for the clock, or ask Claude. Vercel's logs for /api/cron/process show the reason.",
+    senderNever: "In Vercel → Settings → Cron Jobs, check /api/cron/send runs every minute.",
+    senderStopped: "In Vercel → Settings → Cron Jobs, check /api/cron/send, and its logs.",
+    charging: "Press Run the clock now. If it stays, check the Stripe key in Vercel and the errors below, or ask Claude.",
+    keyAt: "in Vercel",
+    dbVerySlow: "Check Supabase → Reports for load, and ask Claude to look at the slow queries.",
+    dbSlow: "Usually a busy moment. If it stays, check Supabase → Reports.",
+    connsFull: "New visitors may see errors. Check Supabase → Reports; a bigger compute size raises the limit.",
+    connsFilling: "Keep an eye on it during big auctions. Supabase → Reports shows who's connected.",
+    longQueries: "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
+    rollBack: "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Vercel → Deployments (… → Instant Rollback).",
+    blockNetwork: "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Vercel → Firewall.",
+    siteDown: "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below.",
+    testMode: "Test mode is on: payments, SMS codes and ID checks are fake (NEXT_PUBLIC_TEST_MODE)",
+    stripeTest: "Stripe has a test key: real cards won't be charged (STRIPE_SECRET_KEY starts sk_test)",
+    localSite: "The site address is set to this computer, so links in emails won't work (NEXT_PUBLIC_SITE_URL)",
+    changeSetting: "Change it in Vercel → Settings → Environment Variables, then redeploy.",
+    noStripe: "Stripe (STRIPE_SECRET_KEY): no card payments",
+    noWebhook: "Stripe webhook (STRIPE_WEBHOOK_SECRET): ID checks and some payments won't update",
+    noEmail: "Resend (RESEND_API_KEY): no emails",
+    noVerify: "Twilio Verify (TWILIO_VERIFY_SERVICE_SID): members can't verify their mobile",
+    noSms: "Twilio SMS (TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID): no text alerts",
+    noClock: "CRON_SECRET (at least 32 random characters): the clock can't run",
+    addKeys: "Add the keys in Vercel → Settings → Environment Variables, then redeploy.",
+    webhookSecret: "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Vercel as STRIPE_WEBHOOK_SECRET, then redeploy.",
+    business: "Set NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_ABN, NEXT_PUBLIC_BUSINESS_ADDRESS, NEXT_PUBLIC_SUPPORT_PHONE and the bank details (NEXT_PUBLIC_BANK_NAME, NEXT_PUBLIC_BANK_BSB, NEXT_PUBLIC_BANK_ACCOUNT) in Vercel, then redeploy.",
+    smsFrom: "TWILIO_FROM_NUMBER",
+    database: "Check status.supabase.com and your Supabase project.",
+  },
+  cloud: {
+    clockNeverLive: "In Google Cloud, open Cloud Scheduler and check the clock's job (/api/cron/process) is enabled and runs every minute.",
+    clockNeverHere: "On the live site Cloud Scheduler runs it every minute. Here, press Run the clock now.",
+    clockStopped: "Press Run the clock now to catch up. Then in Google Cloud check Cloud Scheduler's job for /api/cron/process is enabled, and look at its logs.",
+    clockUnfinished: "Look at the errors below for the clock, or ask Claude. The API's logs in Cloud Run show the reason.",
+    senderNever: "In Google Cloud → Cloud Scheduler, check the job for /api/cron/send runs every minute.",
+    senderStopped: "In Google Cloud → Cloud Scheduler, check the job for /api/cron/send, and its logs.",
+    charging: "Press Run the clock now. If it stays, check the Stripe key in Secret Manager (stripe-secret-key) and the errors below, or ask Claude.",
+    keyAt: "in Secret Manager",
+    dbVerySlow: "Check the database's Query insights in Google Cloud (AlloyDB) for load, and ask Claude to look at the slow queries.",
+    dbSlow: "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
+    connsFull: "New visitors may see errors. Check the database's System insights in Google Cloud (AlloyDB); more CPUs for it (database_cpus in Terraform) raise the limit.",
+    connsFilling: "Keep an eye on it at busy times. The database's System insights in Google Cloud (AlloyDB) show who's connected.",
+    longQueries: "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
+    rollBack: "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Google Cloud → Cloud Run (the service's revisions: send all traffic to the one before).",
+    blockNetwork: "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Fastly (the Next-Gen WAF).",
+    siteDown: "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below.",
+    testMode: "Test mode is on: payments, SMS codes and ID checks are fake (Site__TestMode)",
+    stripeTest: "Stripe has a test key: real cards won't be charged (stripe-secret-key in Secret Manager starts sk_test)",
+    localSite: "The site address is set to this computer, so links in emails won't work (Site__SiteUrl)",
+    changeSetting: "Change it in Terraform (infra/) or Secret Manager, then deploy again.",
+    noStripe: "Stripe (stripe-secret-key in Secret Manager): no card payments",
+    noWebhook: "Stripe webhook (stripe-webhook-secret): ID checks and some payments won't update",
+    noEmail: "Resend (resend-api-key): no emails",
+    noVerify: "Twilio Verify (twilio_verify_sid): members can't verify their mobile",
+    noSms: "Twilio SMS (twilio_messaging_service_sid or sms_from): no text alerts",
+    noClock: "The clock's sign-in (Cron__Audience and Cron__Invoker, which Terraform sets): the clock can't run",
+    addKeys: "Add the secrets in Secret Manager and the rest in terraform.tfvars (infra/README.md, step 4), then deploy again.",
+    webhookSecret: "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again.",
+    business: "Set business_legal_name, business_abn, business_address and business_phone in terraform.tfvars (infra/), then apply.",
+    smsFrom: "sms_from in terraform.tfvars",
+    database: "Check the database (AlloyDB) in Google Cloud, and status.cloud.google.com.",
+  },
+} satisfies Record<Host, Record<string, string>>;
+
+/** Where fixes are done for a setup (the website on Vercel unless it says Google Cloud). */
+const whereFor = (setup: Pick<Setup, "host">) => HOST_WORDS[setup.host === "cloud" ? "cloud" : "vercel"];
 
 const MIN = 60_000;
 export const ago = (ms: number) => {
@@ -89,6 +171,8 @@ const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(bytes < 1024 ** 3 ?
 /** Every check, in the order they're shown. */
 export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, opts: { dbMs?: number; now?: number } = {}): Check[] {
   const now = opts.now ?? (s.now ? new Date(s.now).getTime() : Date.now());
+  const w = whereFor(setup);
+  const cloud = setup.host === "cloud";
   const out: Check[] = [];
   const add = (c: Check) => out.push(c);
 
@@ -99,12 +183,12 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   if (procAge == null) {
     add({ key: "clock.running", area: AREA_CLOCK, status: setup.production ? "fail" : "warn", title: "The auction clock hasn't run yet",
       detail: "Nothing closes auctions, charges winners or sends alerts until it runs.",
-      fix: setup.production ? "In Vercel, open the project → Settings → Cron Jobs and check /api/cron/process runs every minute, and that CRON_SECRET is set." : "On the live site Vercel runs it every minute. Here, press Run the clock now.",
+      fix: setup.production ? w.clockNeverLive : w.clockNeverHere,
       action: "run-clock" });
   } else if (procAge > 5 * MIN) {
     add({ key: "clock.running", area: AREA_CLOCK, status: "fail", title: `The auction clock has stopped (last ran ${ago(procAge)} ago)`,
       detail: "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
-      fix: "Press Run the clock now to catch up. Then in Vercel check Settings → Cron Jobs is on for /api/cron/process and look at its logs.",
+      fix: w.clockStopped,
       action: "run-clock", value: Math.round(procAge / 1000) });
   } else if (procAge > 2.5 * MIN) {
     add({ key: "clock.running", area: AREA_CLOCK, status: "warn", title: `The auction clock is late (last ran ${ago(procAge)} ago)`, fix: "It normally catches up by itself. If this stays, press Run the clock now.", action: "run-clock", value: Math.round(procAge / 1000) });
@@ -115,7 +199,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   const unfinished = s.clock_unfinished || 0;
   const lastFailed = proc?.failed || [];
   if (unfinished >= 3) add({ key: "clock.finishing", area: AREA_CLOCK, status: "fail", title: `${plural(unfinished, "clock run")} in the last hour didn't finish`,
-    detail: "They ran out of time or crashed part-way, so some work may be waiting.", fix: "Look at the errors below for the clock, or ask Claude. Vercel's logs for /api/cron/process show the reason." });
+    detail: "They ran out of time or crashed part-way, so some work may be waiting.", fix: w.clockUnfinished });
   else if (unfinished > 0 || lastFailed.length || (s.clock_failed_hour || 0) > 0) add({ key: "clock.finishing", area: AREA_CLOCK, status: "warn",
     title: lastFailed.length ? `Part of the last clock run failed: ${lastFailed.join(", ")}` : unfinished ? `${plural(unfinished, "clock run")} in the last hour didn't finish` : `${plural(s.clock_failed_hour || 0, "clock run")} in the last hour had a step fail`,
     detail: "The rest of the run carried on.", fix: "The error is listed under Errors (source: Clock). Ask Claude about it, or send it to Claude Code to fix." });
@@ -138,9 +222,9 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   const sendAge = since(send?.started_at, now);
   add(sendAge == null
     ? { key: "clock.sender", area: AREA_CLOCK, status: setup.production ? "warn" : "off", title: "The message sender hasn't run yet", detail: "The clock also sends messages, so they still go out, just more slowly.",
-        fix: setup.production ? "In Vercel → Settings → Cron Jobs, check /api/cron/send runs every minute." : undefined }
+        fix: setup.production ? w.senderNever : undefined }
     : sendAge > 5 * MIN
-      ? { key: "clock.sender", area: AREA_CLOCK, status: "warn", title: `The message sender stopped (last ran ${ago(sendAge)} ago)`, detail: "The clock also sends messages, so they still go out, just more slowly.", fix: "In Vercel → Settings → Cron Jobs, check /api/cron/send, and its logs." }
+      ? { key: "clock.sender", area: AREA_CLOCK, status: "warn", title: `The message sender stopped (last ran ${ago(sendAge)} ago)`, detail: "The clock also sends messages, so they still go out, just more slowly.", fix: w.senderStopped }
       : { key: "clock.sender", area: AREA_CLOCK, status: "ok", title: "The message sender is running" });
 
   // ---- Payments
@@ -149,7 +233,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   if (waiting || stuck) add({ key: "payments.charging", area: AREA_PAY, status: "fail",
     title: waiting ? `${plural(waiting, "winner")} not charged yet (waiting over 10 minutes)` : `${plural(stuck, "charge")} stuck part-way for over 20 minutes`,
     detail: "Winners are normally charged within a minute of the auction closing.",
-    fix: "Press Run the clock now. If it stays, check the Stripe key in Vercel and the errors below, or ask Claude.", action: "run-clock", value: waiting + stuck });
+    fix: w.charging, action: "run-clock", value: waiting + stuck });
   else add({ key: "payments.charging", area: AREA_PAY, status: "ok", title: "Winners are being charged straight away", value: 0 });
   const inv = s.invoices_day || 0, declined = s.invoices_failed_day || 0;
   add(inv >= 5 && declined / inv > 0.3
@@ -174,7 +258,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     const label = names[ch];
     const provider = ch === "email" ? "Resend" : ch === "sms" ? "Twilio" : "Expo";
     if (bad >= 5 && bad / Math.max(1, total) > 0.2) add({ key: `messages.${ch}`, area: AREA_MSG, status: "fail", title: `${label} are failing (${bad} of ${total} in the last hour)`,
-      detail: h?.error ? `The latest reason: ${scrub(h.error, 240)}` : undefined, fix: `Check your ${provider} account (and its key in Vercel). Then press Retry failed messages.`, action: (h?.failed || 0) > 0 ? "retry-messages" : undefined, value: bad / Math.max(1, total) });
+      detail: h?.error ? `The latest reason: ${scrub(h.error, 240)}` : undefined, fix: `Check your ${provider} account (and its key ${w.keyAt}). Then press Retry failed messages.`, action: (h?.failed || 0) > 0 ? "retry-messages" : undefined, value: bad / Math.max(1, total) });
     else if (bad > 0 && bad / Math.max(1, total) > 0.05) add({ key: `messages.${ch}`, area: AREA_MSG, status: "warn", title: `Some ${label.toLowerCase()} are failing (${bad} of ${total} in the last hour)`,
       detail: h?.error ? `The latest reason: ${scrub(h.error, 240)}` : undefined, fix: "A few failures are normal (a wrong address or number). Many at once means a problem with the provider.", action: (h?.failed || 0) > 0 ? "retry-messages" : undefined, value: bad / Math.max(1, total) });
     else add({ key: `messages.${ch}`, area: AREA_MSG, status: "ok", title: total ? `${label}: ${(h?.sent || 0).toLocaleString("en-AU")} sent in the last hour` : `${label}: none in the last hour`, value: total ? bad / total : 0 });
@@ -188,28 +272,31 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   const AREA_DB = "Database";
   const dbMs = opts.dbMs;
   if (dbMs != null) add(dbMs > 3000
-    ? { key: "db.speed", area: AREA_DB, status: "fail", title: `The database is very slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: "Check Supabase → Reports for load, and ask Claude to look at the slow queries.", value: dbMs }
+    ? { key: "db.speed", area: AREA_DB, status: "fail", title: `The database is very slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: w.dbVerySlow, value: dbMs }
     : dbMs > 1000
-      ? { key: "db.speed", area: AREA_DB, status: "warn", title: `The database is slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: "Usually a busy moment. If it stays, check Supabase → Reports.", value: dbMs }
+      ? { key: "db.speed", area: AREA_DB, status: "warn", title: `The database is slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: w.dbSlow, value: dbMs }
       : { key: "db.speed", area: AREA_DB, status: "ok", title: `The database answers in ${Math.round(dbMs)} ms`, value: dbMs });
   const conns = s.db_connections || 0, maxConns = s.db_max_connections || 0;
   if (maxConns) {
     const r = conns / maxConns;
     add(r > 0.9
-      ? { key: "db.connections", area: AREA_DB, status: "fail", title: `The database is almost out of connections (${conns} of ${maxConns})`, fix: "New visitors may see errors. Check Supabase → Reports; a bigger compute size raises the limit.", value: r }
+      ? { key: "db.connections", area: AREA_DB, status: "fail", title: `The database is almost out of connections (${conns} of ${maxConns})`, fix: w.connsFull, value: r }
       : r > 0.75
-        ? { key: "db.connections", area: AREA_DB, status: "warn", title: `Database connections are getting full (${conns} of ${maxConns})`, fix: "Keep an eye on it during big auctions. Supabase → Reports shows who's connected.", value: r }
+        ? { key: "db.connections", area: AREA_DB, status: "warn", title: `Database connections are getting full (${conns} of ${maxConns})`, fix: w.connsFilling, value: r }
         : { key: "db.connections", area: AREA_DB, status: "ok", title: `Database connections: ${conns} of ${maxConns} in use`, value: r });
   }
   const longQ = s.db_long_queries || 0, idle = s.db_idle_tx || 0;
   add(longQ || idle
     ? { key: "db.queries", area: AREA_DB, status: "warn", title: longQ ? `${plural(longQ, "database query", "database queries")} running over 2 minutes` : `${plural(idle, "database connection")} left half-way through a change`,
-        detail: longQ ? `The longest has run for ${ago((s.db_longest_s || 0) * 1000)}.` : "They hold locks other work may be waiting on.", fix: "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.", value: longQ + idle }
+        detail: longQ ? `The longest has run for ${ago((s.db_longest_s || 0) * 1000)}.` : "They hold locks other work may be waiting on.", fix: w.longQueries, value: longQ + idle }
     : { key: "db.queries", area: AREA_DB, status: "ok", title: "No long-running database queries", value: 0 });
   const limit = (s.settings?.db_limit_gb || 8) * 1024 ** 3;
   if (s.db_bytes != null) {
     const r = s.db_bytes / limit;
-    add(r > 0.9
+    // Supabase's disk is a fixed size on the plan; AlloyDB adds storage as it needs it, so there's nothing to fill up
+    add(cloud
+      ? { key: "db.size", area: AREA_DB, status: "ok", title: `Database size ${gb(s.db_bytes)}`, detail: "AlloyDB adds storage by itself as it grows.", value: r }
+      : r > 0.9
       ? { key: "db.size", area: AREA_DB, status: "fail", title: `The database is nearly full (${gb(s.db_bytes)} of ${gb(limit)})`, fix: "Upgrade the disk in Supabase → Settings → Compute and disk, or change the limit here if your plan is bigger.", value: r }
       : r > 0.75
         ? { key: "db.size", area: AREA_DB, status: "warn", title: `The database is ${Math.round(r * 100)}% full (${gb(s.db_bytes)} of ${gb(limit)})`, fix: "Plan an upgrade in Supabase → Settings → Compute and disk.", value: r }
@@ -243,7 +330,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     add(added
       ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(added, "new admin")} in the last day (${plural(s.admins || 0, "admin")} now)`, detail: "Every admin was told when it happened.", fix: "If you didn't expect it, remove them in Admin → Members and change your password. The log is in Admin → Security.", value: added }
       : refused >= 20
-        ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(refused, "refused admin request")} in the last hour`, detail: "Someone is trying admin actions without the rights or without two-step.", fix: "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Vercel → Firewall.", value: refused }
+        ? { key: "security.admins", area: AREA_SEC, status: "warn", title: `${plural(refused, "refused admin request")} in the last hour`, detail: "Someone is trying admin actions without the rights or without two-step.", fix: w.blockNetwork, value: refused }
         : { key: "security.admins", area: AREA_SEC, status: "ok", title: `${plural(s.admins || 0, "admin")}, none added in the last day` });
   }
 
@@ -255,7 +342,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   const spike = recent >= 20 && rate > 5 * Math.max(base, 1);
   add(spike && server >= 20
     ? { key: "errors.spike", area: AREA_ERR, status: "fail", title: `Errors jumped: ${plural(recent, "error")} in the last ${hours > 1.5 ? "2 hours" : "hour"}`, detail: `About ${Math.round(rate)} an hour, against ${Math.round(base)} an hour normally. Often a deploy that broke something.`,
-        fix: "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Vercel → Deployments (… → Instant Rollback).", value: rate }
+        fix: w.rollBack, value: rate }
     : spike || (recent >= 10 && rate > 3 * Math.max(base, 1))
       ? { key: "errors.spike", area: AREA_ERR, status: "warn", title: `More errors than usual (${recent} recently, about ${Math.round(base)} an hour normally)`,
           detail: server ? undefined : "All from browsers or the app. Often one visitor's device, but look in case a page broke.", fix: "Look at the newest errors below.", value: rate }
@@ -279,7 +366,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     const age = since(probe.at, now) || 0;
     add(bad.length
       ? { key: "website.up", area: AREA_WEB, status: "fail", title: `${bad.map((r) => r.path).join(" and ")} didn't load (${bad.map((r) => r.error || `error ${r.status}`).join(", ")})`,
-          detail: `Tested ${ago(age)} ago.`, fix: "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below." }
+          detail: `Tested ${ago(age)} ago.`, fix: w.siteDown }
       : slow.length
         ? { key: "website.up", area: AREA_WEB, status: "warn", title: `Pages are slow: ${slow.map((r) => `${r.path} ${(r.ms / 1000).toFixed(1)} s`).join(", ")}`, detail: `Tested ${ago(age)} ago.`, fix: "Usually the database or a slow outside service. Check the database checks above." }
         : { key: "website.up", area: AREA_WEB, status: "ok", title: `The site loads (${probe.results.map((r) => `${r.path} ${Math.round(r.ms)} ms`).join(", ")})`, detail: `Tested ${ago(age)} ago.` });
@@ -291,21 +378,21 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     add({ key: "setup.mode", area: AREA_SET, status: "off", title: "Setup is checked on the live site only", detail: setup.testMode ? "This copy is in test mode (no real payments, SMS or ID checks)." : undefined });
   } else {
     const mode: string[] = [];
-    if (setup.testMode) mode.push("Test mode is on: payments, SMS codes and ID checks are fake (NEXT_PUBLIC_TEST_MODE)");
-    if (setup.stripe === "test") mode.push("Stripe has a test key: real cards won't be charged (STRIPE_SECRET_KEY starts sk_test)");
-    if (/localhost|127\.0\.0\.1/.test(setup.siteUrl)) mode.push("The site address is set to this computer, so links in emails won't work (NEXT_PUBLIC_SITE_URL)");
+    if (setup.testMode) mode.push(w.testMode);
+    if (setup.stripe === "test") mode.push(w.stripeTest);
+    if (/localhost|127\.0\.0\.1/.test(setup.siteUrl)) mode.push(w.localSite);
     add(mode.length
-      ? { key: "setup.mode", area: AREA_SET, status: "fail", title: mode[0].split(":")[0], detail: mode.join(". ") + ".", fix: "Change it in Vercel → Settings → Environment Variables, then redeploy." }
+      ? { key: "setup.mode", area: AREA_SET, status: "fail", title: mode[0].split(":")[0], detail: mode.join(". ") + ".", fix: w.changeSetting }
       : { key: "setup.mode", area: AREA_SET, status: "ok", title: "Live mode, with live payments" });
     const missing: string[] = [];
-    if (setup.stripe === "missing") missing.push("Stripe (STRIPE_SECRET_KEY): no card payments");
-    if (setup.stripe !== "missing" && !setup.stripeWebhook) missing.push("Stripe webhook (STRIPE_WEBHOOK_SECRET): ID checks and some payments won't update");
-    if (!setup.email) missing.push("Resend (RESEND_API_KEY): no emails");
-    if (!setup.smsVerify) missing.push("Twilio Verify (TWILIO_VERIFY_SERVICE_SID): members can't verify their mobile");
-    if (!setup.sms) missing.push("Twilio SMS (TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID): no text alerts");
-    if (!setup.cronSecret) missing.push("CRON_SECRET (at least 32 random characters): the clock can't run");
+    if (setup.stripe === "missing") missing.push(w.noStripe);
+    if (setup.stripe !== "missing" && !setup.stripeWebhook) missing.push(w.noWebhook);
+    if (!setup.email) missing.push(w.noEmail);
+    if (!setup.smsVerify) missing.push(w.noVerify);
+    if (!setup.sms) missing.push(w.noSms);
+    if (!setup.cronSecret) missing.push(w.noClock);
     add(missing.length
-      ? { key: "setup.keys", area: AREA_SET, status: "fail", title: `${plural(missing.length, "service")} not connected`, detail: missing.join(". ") + ".", fix: "Add the keys in Vercel → Settings → Environment Variables, then redeploy." }
+      ? { key: "setup.keys", area: AREA_SET, status: "fail", title: `${plural(missing.length, "service")} not connected`, detail: missing.join(". ") + ".", fix: w.addKeys }
       : { key: "setup.keys", area: AREA_SET, status: "ok", title: "Payments, email and SMS are all connected" });
     const good = s.marks?.stripe_webhook?.at, bad = s.marks?.stripe_webhook_bad?.at;
     const badAge = since(bad, now);
@@ -313,7 +400,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     if (setup.stripe !== "missing" && setup.stripeWebhook) add(rejected
       ? { key: "setup.stripe_webhook", area: AREA_SET, status: "warn", title: "Stripe's messages are being turned away",
           detail: `The last one was ${ago(badAge || 0)} ago and none has been accepted in the last day, so ID checks and some payments won't update.`,
-          fix: "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Vercel as STRIPE_WEBHOOK_SECRET, then redeploy." }
+          fix: w.webhookSecret }
       : { key: "setup.stripe_webhook", area: AREA_SET, status: "ok", title: good ? `Stripe's messages arrive (last ${ago(now - new Date(good).getTime())} ago)` : "No Stripe messages turned away" });
     // The Terms, every invoice and the footer print these. An invoice without the real legal name and ABN isn't a valid
     // tax invoice, and "[1300 XXX XXX]" on the scam warning tells people to call nobody.
@@ -321,7 +408,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     add(placeholders.length
       ? { key: "setup.business", area: AREA_SET, status: "fail", title: "Business details still show placeholders",
           detail: `${placeholders.join(", ")} ${placeholders.length === 1 ? "still shows its" : "still show their"} placeholder in the Terms, invoices, emails and the footer.`,
-          fix: "Set NEXT_PUBLIC_LEGAL_NAME, NEXT_PUBLIC_ABN, NEXT_PUBLIC_BUSINESS_ADDRESS, NEXT_PUBLIC_SUPPORT_PHONE and the bank details (NEXT_PUBLIC_BANK_NAME, NEXT_PUBLIC_BANK_BSB, NEXT_PUBLIC_BANK_ACCOUNT) in Vercel, then redeploy." }
+          fix: w.business }
       : { key: "setup.business", area: AREA_SET, status: "ok", title: "Business details are filled in" });
     // A sender name is at most 11 characters, and since 1 July 2026 it must be on the ACMA's SMS Sender ID Register or
     // phones show "Unverified" (a scam signal, on the very messages that carry release codes).
@@ -329,11 +416,16 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     if (sender && /[A-Za-z]/.test(sender)) add(sender.length > 11 || !/^[A-Za-z0-9 ]+$/.test(sender)
       ? { key: "setup.sms_sender", area: AREA_SET, status: "warn", title: "The SMS sender name won't work",
           detail: `"${sender}" is ${sender.length} characters; a sender name can have at most 11 letters, numbers and spaces.`,
-          fix: "Register a name of 11 characters or fewer (for example Tyrebiter) on the ACMA's SMS Sender ID Register through Twilio, then set it as TWILIO_FROM_NUMBER, or send from a number." }
+          fix: `Register a name of 11 characters or fewer (for example Tyrebiter) on the ACMA's SMS Sender ID Register through Twilio, then set it as ${w.smsFrom}, or send from a number.` }
       : { key: "setup.sms_sender", area: AREA_SET, status: "ok", title: `Texts come from "${sender}"`, detail: "Check it's on the ACMA's SMS Sender ID Register, or phones show \"Unverified\"." });
-    add(!setup.linkSecret
-      ? { key: "setup.secrets", area: AREA_SET, status: "warn", title: "Email links are signed with the clock's secret", fix: "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch." }
-      : { key: "setup.secrets", area: AREA_SET, status: "ok", title: "Email links have their own secret" });
+    // The website falls back to the clock's secret; the API has no fallback on the live site, so without its own
+    // secret an email with an unsubscribe link can't be sent at all.
+    add(setup.linkSecret
+      ? { key: "setup.secrets", area: AREA_SET, status: "ok", title: "Email links have their own secret" }
+      : cloud
+        ? { key: "setup.secrets", area: AREA_SET, status: "fail", title: "Email links can't be signed", detail: "Without the link secret, emails that carry an unsubscribe or alert-settings link can't be sent.",
+            fix: "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy." }
+        : { key: "setup.secrets", area: AREA_SET, status: "warn", title: "Email links are signed with the clock's secret", fix: "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch." });
   }
 
   // ---- Public holidays (business days, and a buyer's cooling-off period after an auction)
@@ -397,6 +489,16 @@ export function overall(checks: { status: Status }[]): { status: Status; title: 
   if (fail) return { status: "fail", title: `${plural(fail, "problem")} ${fail === 1 ? "needs" : "need"} you now` };
   if (warn) return { status: "warn", title: `Running, with ${plural(warn, "thing")} to keep an eye on` };
   return { status: "ok", title: "Everything's running normally" };
+}
+
+/** The one email sent straight out when the database itself can't be reached (then nothing can be queued). */
+export function directAlert(reason: string, siteUrl: string, host?: Host): { subject: string; text: string; html: string } {
+  const w = whereFor({ host });
+  return {
+    subject: "Tyrebiter problem: the database isn't answering",
+    text: `The site's health check couldn't reach the database: ${reason}\n\n${w.database} Site health: ${siteUrl}/admin/health`,
+    html: `<p>The site's health check couldn't reach the database: ${reason.replace(/[<>&]/g, "")}</p><p>${w.database} <a href="${siteUrl}/admin/health">Site health</a></p>`,
+  };
 }
 
 /** What admins are told when a check breaks or recovers (null: no alert). Only failures alert; warnings wait for the page. */

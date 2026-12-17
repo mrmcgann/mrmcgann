@@ -104,3 +104,51 @@ variable "email_from" {
   type        = string
   default     = "Tyrebiter <hello@tyrebiter.com.au>"
 }
+
+variable "business_legal_name" {
+  description = "The company's legal name, as tax invoices print it. The placeholder makes Site health fail until it's set."
+  type        = string
+  default     = "[Company name Pty Ltd]"
+}
+
+variable "business_abn" {
+  description = "The company's ABN (tax invoices need it)."
+  type        = string
+  default     = "[ABN]"
+}
+
+variable "business_address" {
+  description = "The business address on tax invoices and in emails."
+  type        = string
+  default     = "[Business address]"
+}
+
+variable "business_phone" {
+  description = "The support phone number in emails and on the scam warning."
+  type        = string
+  default     = "[1300 XXX XXX]"
+}
+
+variable "support_email" {
+  description = "Where members write to us."
+  type        = string
+  default     = "help@tyrebiter.com.au"
+}
+
+variable "health_alert_email" {
+  description = "Who Site health emails straight away when the database isn't answering. Empty sends none."
+  type        = string
+  default     = ""
+}
+
+variable "search_console_site" {
+  description = "The Google Search Console property (sc-domain:tyrebiter.com.au). Empty leaves Search Console off; add the API's service account to the property as a user first."
+  type        = string
+  default     = ""
+}
+
+variable "github_repo" {
+  description = "The repository Claude Code fixes from Site health go to (owner/name). Empty leaves it off."
+  type        = string
+  default     = ""
+}
