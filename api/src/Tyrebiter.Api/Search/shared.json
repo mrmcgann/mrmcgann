@@ -5321,6 +5321,9 @@
       "wrecked-cars"
     ]
   },
+  "sitemap": {
+    "soldDays": 548
+  },
   "zones": {
     "QLD": {
       "tz": "Australia/Brisbane",
@@ -9176,7 +9179,30 @@
         "imageKind": "Use a JPEG, PNG, WebP or GIF image.",
         "imageSize": "That image is {width} × {height}. This one needs exactly {size} (or {double} for sharper screens).",
         "imageUnreadable": "We couldn't read that image. Save it again as a JPEG, PNG, WebP or GIF and try again.",
-        "imageNotStored": "Couldn't store the image. Please try again."
+        "imageNotStored": "Couldn't store the image. Please try again.",
+        "partnerKind": "Choose what kind of partner they are.",
+        "partnerName": "Enter a name and a short link name (a-z, 0-9, -).",
+        "partnerNumber": "{label} must be a number.",
+        "partnerWhole": "{label} must be a whole number.",
+        "partnerLink": "{label} must start with https://",
+        "partnerComparison": "A finance rate must have its comparison rate (credit law).",
+        "partnerBasis": "Enter the comparison rate example (credit law).",
+        "partnerLicence": "Enter their credit licence or AFSL before switching them on.",
+        "partnerLicenceWarranty": "Enter their AFSL (or the insurer behind the warranty) before switching them on.",
+        "partnerCommission": "Enter the commission note before switching them on (customers must be told).",
+        "partnerEmail": "Check the email address leads go to.",
+        "partnerSlugTaken": "Another partner already uses that short link name.",
+        "listingNumber": "Enter the listing's number.",
+        "withdrawWhy": "Say why, in a few words: the seller is told.",
+        "withdrawn": "Taken down. The seller has been told why{bidders}.",
+        "withdrawnBidders": ", and {count} that nothing was sold",
+        "refundWhy": "Say why, in a few words: the seller is told.",
+        "refunded": "Refunded {amount} to the seller's balance. They've been told.",
+        "correctNothing": "Change something first.",
+        "correctNote": "Say what the seller asked us to correct (it's kept on file).",
+        "correctChoice": "Choose one of the options.",
+        "corrected": "Corrected{extended}. A change to a key fact is shown on the listing and sent to its bidders and watchers.",
+        "correctedExtended": ", and it now closes no earlier than 24 hours from now"
       },
       "leadStatuses": [
         "new",
@@ -9193,7 +9219,192 @@
         "pending",
         "verified",
         "failed"
-      ]
+      ],
+      "partners": {
+        "kinds": [
+          "finance",
+          "insurance",
+          "inspection",
+          "transport",
+          "warranty"
+        ],
+        "texts": [
+          "name",
+          "slug",
+          "licence",
+          "blurb",
+          "comparison_basis",
+          "turnaround",
+          "pds_url",
+          "tmd_url",
+          "privacy_url",
+          "referral_url",
+          "commission_note"
+        ],
+        "numbers": [
+          "rate_from",
+          "comparison_rate",
+          "establishment_fee",
+          "monthly_fee",
+          "min_amount",
+          "max_amount",
+          "min_term_months",
+          "max_term_months",
+          "price_from",
+          "sort"
+        ],
+        "labels": {
+          "name": "Name",
+          "slug": "Short name for links (a-z, 0-9, -)",
+          "licence": "Licence (e.g. ACL 123456 or AFSL 123456)",
+          "blurb": "One line about them",
+          "comparison_basis": "Comparison rate example",
+          "turnaround": "Turnaround (inspections, quotes)",
+          "pds_url": "PDS link",
+          "tmd_url": "TMD link",
+          "privacy_url": "Their privacy policy",
+          "referral_url": "Quote link ({amount} {term} {make} {model} {year} {postcode} {lot})",
+          "commission_note": "Commission note shown to customers (say how much, or how it's worked out)",
+          "rate_from": "Rate from (% p.a.)",
+          "comparison_rate": "Comparison rate (% p.a.)",
+          "establishment_fee": "Establishment fee ($)",
+          "monthly_fee": "Monthly fee ($)",
+          "min_amount": "Min loan ($)",
+          "max_amount": "Max loan ($)",
+          "min_term_months": "Min term (months)",
+          "max_term_months": "Max term (months)",
+          "price_from": "Inspection price from ($)",
+          "sort": "Order on the page"
+        },
+        "features": {
+          "insurance": [
+            [
+              "agreed_value",
+              "Agreed or market value"
+            ],
+            [
+              "new_car_replacement",
+              "New vehicle replacement"
+            ],
+            [
+              "choice_of_repairer",
+              "Choice of repairer"
+            ],
+            [
+              "hire_car",
+              "Hire vehicle"
+            ],
+            [
+              "excess_from",
+              "Basic excess from"
+            ],
+            [
+              "monthly_payments",
+              "Pay monthly"
+            ],
+            [
+              "roadside",
+              "Roadside assistance"
+            ]
+          ],
+          "warranty": [
+            [
+              "terms",
+              "Cover terms"
+            ],
+            [
+              "roadside",
+              "Roadside assistance"
+            ],
+            [
+              "claim_limit",
+              "Claim limit"
+            ],
+            [
+              "excess",
+              "Excess"
+            ],
+            [
+              "age_limit",
+              "Vehicle limits"
+            ]
+          ]
+        }
+      },
+      "correctable": {
+        "title": [
+          "title"
+        ],
+        "subtitle": [
+          "subtitle"
+        ],
+        "description": [
+          "take"
+        ],
+        "condition": [
+          "condition"
+        ],
+        "make": [
+          "make"
+        ],
+        "model": [
+          "model"
+        ],
+        "variant": [
+          "variant"
+        ],
+        "year": [
+          "year"
+        ],
+        "odometer": [
+          "odometer"
+        ],
+        "hours": [
+          "hours"
+        ],
+        "transmission": [
+          "transmission"
+        ],
+        "fuel": [
+          "fuel"
+        ],
+        "colour": [
+          "colour"
+        ],
+        "engine_cc": [
+          "engine_cc"
+        ],
+        "gvm_kg": [
+          "gvm_kg"
+        ],
+        "berths": [
+          "berths"
+        ],
+        "length_m": [
+          "length_m"
+        ],
+        "lams": [
+          "lams"
+        ],
+        "registration": [
+          "registration",
+          "rego_plate",
+          "rego_state",
+          "rego_expiry"
+        ],
+        "rego_plate": [
+          "rego_plate"
+        ],
+        "rego_expiry": [
+          "rego_expiry"
+        ],
+        "suburb": [
+          "suburb"
+        ],
+        "postcode": [
+          "postcode"
+        ]
+      }
     }
   },
   "labels": {

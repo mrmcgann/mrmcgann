@@ -75,3 +75,6 @@ export const INSURANCE_FEATURES: [string, string][] = [
   ["agreed_value", "Agreed or market value"], ["new_car_replacement", "New vehicle replacement"], ["choice_of_repairer", "Choice of repairer"],
   ["hire_car", "Hire vehicle"], ["excess_from", "Basic excess from"], ["monthly_payments", "Pay monthly"], ["roadside", "Roadside assistance"],
 ];
+
+/** What the warranty page compares, as the partner advertises it. */
+export const WARRANTY_FEATURES: [string, string][] = [["terms", "Cover terms"], ["roadside", "Roadside assistance"], ["claim_limit", "Claim limit"], ["excess", "Excess"], ["age_limit", "Vehicle limits"]];

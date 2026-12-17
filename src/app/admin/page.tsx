@@ -2,9 +2,51 @@ import { requireAdmin } from "@/lib/admin";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { money, dateTime } from "@/lib/format";
+import { getSettingsCached } from "@/lib/cache";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { saleState } from "@/lib/adminActions";
+
+type Today = Record<"live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "licences" | "messages" | "leads", number>
+  & { sales: { id: string; ref: string; price: number; status: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null; lot_id: number; title: string }[] };
+
+/** The marketplace's admin home (admin_today, migration 58; the API's GET /api/admin/home answers the same). */
+function MarketToday({ t }: { t: Today }) {
+  const tiles: [string, number, string, string][] = [
+    ["Live listings", t.live, "/admin/listings?status=live", "sky"], ["Closing in 24 hours", t.closing, "/admin/listings?status=live", "tangerine"], ["Listed in 24 hours", t.listed, "/admin/listings", "lime"],
+    ["Joined in 24 hours", t.joined, "/admin/users", "panel"], ["Top-ups to match", t.topups, "/admin/balances", "lilac"], ["Withdrawals to pay", t.withdrawals, "/admin/balances", "lilac"],
+    ["Sales that fell through", t.sales_problems, "/admin/sales-problems", "berry"], ["Open reports", t.reports, "/admin/reports", "coral"], ["Feedback reports", t.feedback, "/admin/feedback", "coral"],
+    ["Store licences to check", t.licences, "/admin/stores", "sun"], ["Contact messages", t.messages, "/admin/messages", "panel"], ["New finance & insurance leads", t.leads, "/admin/leads", "mint"],
+  ];
+  return (
+    <>
+      <h1 className="d2">Today.</h1>
+      <div className="four">
+        {tiles.map(([label, n, href, bg]) => (
+          <Link key={label} href={href} className={`tile ${bg === "panel" ? "" : `bg-${bg}`}`} style={{ padding: 22, background: bg === "panel" ? "var(--panel)" : undefined }}>
+            <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{n}</span><b>{label}</b>
+          </Link>
+        ))}
+      </div>
+      <div className="admin-card" style={{ overflowX: "auto" }}>
+        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>Latest sales</h2>
+        {t.sales.length === 0 ? <p className="muted" style={{ margin: 0 }}>No sales yet.</p> : (
+          <table className="table"><thead><tr><th>Sale</th><th>Listing</th><th>Price</th><th>Where it is</th><th>When</th></tr></thead>
+            <tbody>{t.sales.map((r) => (
+              <tr key={r.id}><td>{r.ref}</td><td><Link className="blue" href={`/admin/listings/${r.lot_id}`}>#{r.lot_id}</Link> {r.title}</td><td>{money(r.price)}</td><td>{saleState(r)}</td><td>{dateTime(r.created_at)}</td></tr>
+            ))}</tbody></table>
+        )}
+      </div>
+      <p className="hint">Buyers pay sellers directly: nothing of the price passes through us. The clock runs every minute: it closes listings and sends alerts.</p>
+    </>
+  );
+}
 
 export default async function AdminHome() {
-  await requireAdmin(); // checked on every page, not just the layout
+  const { supabase } = await requireAdmin(); // checked on every page, not just the layout
+  if (isMarketplace((await getSettingsCached()).selling as SellingSettings)) {
+    const { data } = await supabase.rpc("admin_today");
+    if (data) return <MarketToday t={data as Today} />;
+  }
   const db = supabaseAdmin();
   const now = new Date().toISOString();
   const day = new Date(Date.now() + 86400000).toISOString();

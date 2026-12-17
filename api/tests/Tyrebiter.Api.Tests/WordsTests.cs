@@ -23,7 +23,8 @@ public sealed class WordsTests
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
-                or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
+                or "partnerInput" or "correctionInput" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -111,6 +112,18 @@ public sealed class WordsTests
                 "leadPatch" => AdminActions.LeadPatch(input) is var (lv, le) ? Canon(le is not null ? new JsonObject { ["error"] = le } : new JsonObject { ["value"] = lv }) : null,
                 "reportNotice" => AdminActions.ReportNotice(input!["lot"], (string)input["url"]!) is var (rt, rb) ? Canon(new JsonObject { ["title"] = rt, ["body"] = rb }) : null,
                 "stripGif" => AdminActions.StripGif(Convert.FromBase64String((string)input!)) is { } gif ? Convert.ToBase64String(gif) : null,
+                "partnerInput" => AdminActions.PartnerInput(input) is var (pv, pe)
+                    ? Canon(pe is not null ? new JsonObject { ["error"] = pe } : new JsonObject { ["id"] = pv!.Id, ["row"] = pv.Row.DeepClone(), ["priv"] = pv.Priv.DeepClone() }) : null,
+                "partnerProblem" => AdminActions.PartnerProblem((string)input!),
+                "listingNumber" => AdminActions.ListingNumber(input) is { } ln ? ln.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null",
+                "staffReason" => AdminActions.StaffReason(input, "reason"),
+                "withdrawnNote" => AdminActions.WithdrawnNote(input),
+                "refundedNote" => AdminActions.RefundedNote(input),
+                "correctedNote" => AdminActions.CorrectedNote(input),
+                "correctionInput" => AdminActions.CorrectionInput(input!["lot"]!.AsObject(), input["b"]) is var (crow, cnote, cchanged, cerr)
+                    ? Canon(cerr is not null ? new JsonObject { ["error"] = cerr }
+                        : new JsonObject { ["row"] = crow, ["note"] = cnote, ["changed"] = new JsonArray([.. cchanged!.Select((x) => (JsonNode)x)]) }) : null,
+                "toCsv" => Csv.ToCsv(input!["head"]!.AsArray(), input["rows"]!.AsArray().Select((r) => (IEnumerable<JsonNode?>)r!.AsArray())),
                 "cleanSetting" => Canon(AdminWords.CleanSetting(input!["key"], input["value"]) is var (value, error) && error is not null
                     ? new JsonObject { ["error"] = error } : new JsonObject { ["value"] = value?.DeepClone() }),
                 "runMessage" => AdminWords.RunMessage((double)input!["bad"]!, (double)input["watch"]!),

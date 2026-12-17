@@ -1,55 +1,39 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { INSURANCE_FEATURES } from "@/lib/finance";
-import type { Partner, PartnerKind } from "@/lib/types";
+import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "@/lib/finance";
+import { PARTNER_BASIS, PARTNER_LABELS as LABEL, PARTNER_NUMBERS as NUM, PARTNER_TEXTS as TXT } from "@/lib/adminActions";
+import type { Partner } from "@/lib/types";
 
-const WARRANTY_FEATURES: [string, string][] = [["terms", "Cover terms"], ["roadside", "Roadside assistance"], ["claim_limit", "Claim limit"], ["excess", "Excess"], ["age_limit", "Vehicle limits"]];
 type Priv = { lead_email: string | null; contact_name: string | null; notes: string | null } | null;
-const NUM = ["rate_from", "comparison_rate", "establishment_fee", "monthly_fee", "min_amount", "max_amount", "min_term_months", "max_term_months", "price_from", "sort"] as const;
-const TXT = ["name", "slug", "licence", "blurb", "comparison_basis", "turnaround", "pds_url", "tmd_url", "privacy_url", "referral_url", "commission_note"] as const;
-const LABEL: Record<string, string> = {
-  name: "Name", slug: "Short name for links (a-z, 0-9, -)", licence: "Licence (e.g. ACL 123456 or AFSL 123456)", blurb: "One line about them", comparison_basis: "Comparison rate example", turnaround: "Turnaround (inspections, quotes)",
-  pds_url: "PDS link", tmd_url: "TMD link", privacy_url: "Their privacy policy", referral_url: "Quote link ({amount} {term} {make} {model} {year} {postcode} {lot})", commission_note: "Commission note shown to customers (say how much, or how it's worked out)",
-  rate_from: "Rate from (% p.a.)", comparison_rate: "Comparison rate (% p.a.)", establishment_fee: "Establishment fee ($)", monthly_fee: "Monthly fee ($)", min_amount: "Min loan ($)", max_amount: "Max loan ($)",
-  min_term_months: "Min term (months)", max_term_months: "Max term (months)", price_from: "Inspection price from ($)", sort: "Order on the page",
-};
 
-// Add or edit a partner. Writes with the admin's own session (row level security allows admins).
+// Add or edit a partner. Saved by the server (/api/admin/partner-save), which checks it the same way the API does
+// (partnerInput in src/lib/adminActions.ts): the credit and insurance rules, numbers, secure links.
 export function PartnerEditor({ partner, priv }: { partner: Partner | null; priv: Priv }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<Record<string, string>>(() => {
     const o: Record<string, string> = { kind: partner?.kind || "finance" };
-    for (const k of [...NUM, ...TXT]) o[k] = partner?.[k] != null ? String(partner[k]) : k === "comparison_basis" ? "$30,000 secured loan over 5 years" : "";
+    const p = partner as unknown as Record<string, unknown> | null;
+    for (const k of [...NUM, ...TXT]) o[k] = p?.[k] != null ? String(p[k]) : k === "comparison_basis" ? PARTNER_BASIS : "";
     for (const [k] of [...INSURANCE_FEATURES, ...WARRANTY_FEATURES]) o[`f_${k}`] = partner?.features?.[k] != null ? String(partner.features[k]) : "";
     o.lead_email = priv?.lead_email || ""; o.contact_name = priv?.contact_name || ""; o.notes = priv?.notes || "";
     return o;
   });
   const [flags, setFlags] = useState({ active: partner?.active ?? false, sponsored: partner?.sponsored ?? false, accepts_leads: partner?.accepts_leads ?? true, sample: partner?.sample ?? false });
   const [msg, setMsg] = useState("");
-  const kind = f.kind as PartnerKind;
+  const [busy, setBusy] = useState(false);
+  const kind = f.kind;
 
   async function save() {
-    setMsg("");
-    if (!f.name.trim() || !/^[a-z0-9-]{2,40}$/.test(f.slug)) return setMsg("Enter a name and a short link name (a-z, 0-9, -).");
-    if (kind === "finance" && f.rate_from && !f.comparison_rate) return setMsg("A finance rate must have its comparison rate (credit law).");
-    if (flags.active && ["finance", "insurance", "warranty"].includes(kind) && !f.licence.trim()) return setMsg(kind === "warranty" ? "Enter their AFSL (or the insurer behind the warranty) before switching them on." : "Enter their credit licence or AFSL before switching them on.");
-    if (flags.active && !f.commission_note.trim()) return setMsg("Enter the commission note before switching them on (customers must be told).");
-    const row: Record<string, unknown> = { kind, ...flags, updated_at: new Date().toISOString() };
-    for (const k of TXT) row[k] = f[k].trim() || null;
-    row.name = f.name.trim(); row.slug = f.slug;
-    for (const k of NUM) row[k] = f[k] === "" ? null : Number(f[k]);
-    row.sort = Number(f.sort) || 0;
-    if (kind === "insurance") row.features = Object.fromEntries(INSURANCE_FEATURES.filter(([k]) => f[`f_${k}`] !== "").map(([k]) => [k, k === "excess_from" ? Number(f[`f_${k}`]) : f[`f_${k}`]]));
-    if (kind === "warranty") row.features = Object.fromEntries(WARRANTY_FEATURES.filter(([k]) => f[`f_${k}`] !== "").map(([k]) => [k, f[`f_${k}`]]));
-    const db = supabaseBrowser();
-    const res = partner ? await db.from("partners").update(row).eq("id", partner.id).select("id").single() : await db.from("partners").insert(row).select("id").single();
-    if (res.error) return setMsg(res.error.message);
-    const p = await db.from("partner_private").upsert({ partner_id: res.data.id, lead_email: f.lead_email.trim() || null, contact_name: f.contact_name.trim() || null, notes: f.notes.trim() || null });
-    if (p.error) return setMsg(p.error.message);
-    await fetch("/api/revalidate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ partners: true }) }).catch(() => undefined);
+    setMsg(""); setBusy(true);
+    const features = Object.fromEntries((kind === "insurance" ? INSURANCE_FEATURES : kind === "warranty" ? WARRANTY_FEATURES : []).map(([k]) => [k, f[`f_${k}`]]));
+    const fields = Object.fromEntries([...NUM, ...TXT, "lead_email", "contact_name", "notes"].map((k) => [k, f[k]]));
+    const res = await fetch("/api/admin/partner-save", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ partnerId: partner?.id ?? null, kind, ...fields, features, ...flags }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok) return setMsg(data.error || "Couldn't save. Please try again.");
     setMsg("Saved."); setOpen(false); router.refresh();
   }
 
@@ -74,7 +58,7 @@ export function PartnerEditor({ partner, priv }: { partner: Partner | null; priv
       </div>
       <div className="pill-row">{(Object.keys(flags) as (keyof typeof flags)[]).map((k) => <label key={k} style={{ display: "flex", gap: 6, alignItems: "center", fontWeight: 600 }}><input type="checkbox" checked={flags[k]} onChange={(e) => setFlags({ ...flags, [k]: e.target.checked })} /> {k === "active" ? "Show on the site" : k === "accepts_leads" ? "Takes call-back requests" : k === "sponsored" ? "Sponsored (labelled)" : "Sample data"}</label>)}</div>
       {msg && <span className={msg === "Saved." ? "notice ok" : "notice bad"}>{msg}</span>}
-      <span style={{ display: "flex", gap: 8 }}><button className="btn btn-blue" style={{ height: 42, fontSize: 14 }} onClick={save}>Save</button><button className="btn btn-soft" style={{ height: 42, fontSize: 14 }} onClick={() => setOpen(false)}>Cancel</button></span>
+      <span style={{ display: "flex", gap: 8 }}><button className="btn btn-blue" style={{ height: 42, fontSize: 14 }} onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button><button className="btn btn-soft" style={{ height: 42, fontSize: 14 }} onClick={() => setOpen(false)}>Cancel</button></span>
     </div>
   );
 }

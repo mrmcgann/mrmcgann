@@ -4,8 +4,17 @@ import { CATEGORIES, MAKES, canonicalMake, modelsFor } from "@/lib/vehicles";
 import { photoUrl } from "@/lib/photos";
 import { SOLD_WINDOW_DAYS, slugify } from "@/lib/seo";
 import { env } from "@/lib/env";
+import { getSettingsCached } from "@/lib/cache";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { marketSitemap, type SitemapRows } from "@/lib/sitemap";
 
 export const revalidate = 600;
+
+/** The marketplace's sitemap: the same rows and rules the new website's server uses (sitemap_rows, src/lib/sitemap.ts). */
+async function marketplaceSitemap(): Promise<MetadataRoute.Sitemap> {
+  const { data } = await supabasePublic().rpc("sitemap_rows", { p_sold_days: SOLD_WINDOW_DAYS });
+  return marketSitemap((data || { listings: [], stores: [] }) as SitemapRows, env.siteUrl, photoUrl);
+}
 
 // Everything search engines should know about: the main pages, every vehicle that's live, waiting on the seller,
 // or sold in the last 18 months (with its photo), and the landing pages that have something on them (category, state,
@@ -17,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...CATEGORIES.map((c) => `/for-sale/${c.key}`)]
     .map((p) => ({ url: `${base}${p}`, changeFrequency: "daily" as const, priority: p === "" ? 1 : 0.7 }));
   if (!env.supabaseUrl) return pages;
+  if (isMarketplace((await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>))).selling as SellingSettings)) return marketplaceSitemap();
   const db = supabasePublic();
   const since = new Date(Date.now() - SOLD_WINDOW_DAYS * 86400000).toISOString();
   type Row = { id: number; updated_at: string; category: string; state: string | null; make: string | null; model: string | null; status: string; cover_path: string | null; sold_price: number | null };

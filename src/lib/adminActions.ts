@@ -1,10 +1,13 @@
 // The words and rules of the staff's everyday actions that the website's admin route and the API's (/api/admin) share:
-// balances, members, creators, ads and partner leads. Pure: api/tools/export-shared.mjs exports the words ("admin"
-// "actions") and exported cases hold the API to every rule here (api/tools/admin-cases.mjs).
+// balances, members, creators, ads, partners and their leads, and the staff's tools for listings. Pure:
+// api/tools/export-shared.mjs exports the words ("admin" "actions") and exported cases hold the API to every rule here
+// (api/tools/admin-cases.mjs).
 import { cleanAbn, isAbn } from "./abn.ts";
 import { money } from "./format.ts";
 import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isSize, sizeText, type BannerInput, type ImageInfo } from "./ads.ts";
 import { cutText } from "./askWords.ts";
+import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
+import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
 
 export const ACTION_WORDS = {
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
@@ -48,6 +51,31 @@ export const ACTION_WORDS = {
   imageSize: "That image is {width} × {height}. This one needs exactly {size} (or {double} for sharper screens).",
   imageUnreadable: "We couldn't read that image. Save it again as a JPEG, PNG, WebP or GIF and try again.",
   imageNotStored: "Couldn't store the image. Please try again.",
+  // Partners (finance, insurance, inspections, transport, warranties)
+  partnerKind: "Choose what kind of partner they are.",
+  partnerName: "Enter a name and a short link name (a-z, 0-9, -).",
+  partnerNumber: "{label} must be a number.",
+  partnerWhole: "{label} must be a whole number.",
+  partnerLink: "{label} must start with https://",
+  partnerComparison: "A finance rate must have its comparison rate (credit law).",
+  partnerBasis: "Enter the comparison rate example (credit law).",
+  partnerLicence: "Enter their credit licence or AFSL before switching them on.",
+  partnerLicenceWarranty: "Enter their AFSL (or the insurer behind the warranty) before switching them on.",
+  partnerCommission: "Enter the commission note before switching them on (customers must be told).",
+  partnerEmail: "Check the email address leads go to.",
+  partnerSlugTaken: "Another partner already uses that short link name.",
+  // The staff's tools for listings (migration 58)
+  listingNumber: "Enter the listing's number.",
+  withdrawWhy: "Say why, in a few words: the seller is told.",
+  withdrawn: "Taken down. The seller has been told why{bidders}.",
+  withdrawnBidders: ", and {count} that nothing was sold",
+  refundWhy: "Say why, in a few words: the seller is told.",
+  refunded: "Refunded {amount} to the seller's balance. They've been told.",
+  correctNothing: "Change something first.",
+  correctNote: "Say what the seller asked us to correct (it's kept on file).",
+  correctChoice: "Choose one of the options.",
+  corrected: "Corrected{extended}. A change to a key fact is shown on the listing and sent to its bidders and watchers.",
+  correctedExtended: ", and it now closes no earlier than 24 hours from now",
 } as const;
 
 /** A word with its blanks filled ("{amount}"), once each: what's filled in is never read for more blanks. */
@@ -229,3 +257,155 @@ export function leadPatch(raw: unknown): { error: string } | { value: Record<str
 
 /** What the member is told when a mobile inspection's report is added. */
 export const reportNotice = (lot: unknown, url: string) => ({ title: ACTION_WORDS.reportTitle, body: fill(ACTION_WORDS.reportBody, { lot: String(lot ?? ""), url }) });
+
+// ---- Partners: what shows on the finance, insurance and warranty pages, and where leads go ----
+
+export const PARTNER_KINDS = ["finance", "insurance", "inspection", "transport", "warranty"];
+/** The partner's text fields (blank is none) and number fields, as the editor shows them. */
+export const PARTNER_TEXTS = ["name", "slug", "licence", "blurb", "comparison_basis", "turnaround", "pds_url", "tmd_url", "privacy_url", "referral_url", "commission_note"];
+export const PARTNER_NUMBERS = ["rate_from", "comparison_rate", "establishment_fee", "monthly_fee", "min_amount", "max_amount", "min_term_months", "max_term_months", "price_from", "sort"];
+/** The number fields kept as whole numbers. */
+const PARTNER_WHOLE = ["min_term_months", "max_term_months", "sort"];
+/** Links shown to members: only secure ones. */
+const PARTNER_LINKS = ["pds_url", "tmd_url", "privacy_url", "referral_url"];
+export const PARTNER_LABELS: Record<string, string> = {
+  name: "Name", slug: "Short name for links (a-z, 0-9, -)", licence: "Licence (e.g. ACL 123456 or AFSL 123456)", blurb: "One line about them", comparison_basis: "Comparison rate example", turnaround: "Turnaround (inspections, quotes)",
+  pds_url: "PDS link", tmd_url: "TMD link", privacy_url: "Their privacy policy", referral_url: "Quote link ({amount} {term} {make} {model} {year} {postcode} {lot})", commission_note: "Commission note shown to customers (say how much, or how it's worked out)",
+  rate_from: "Rate from (% p.a.)", comparison_rate: "Comparison rate (% p.a.)", establishment_fee: "Establishment fee ($)", monthly_fee: "Monthly fee ($)", min_amount: "Min loan ($)", max_amount: "Max loan ($)",
+  min_term_months: "Min term (months)", max_term_months: "Max term (months)", price_from: "Inspection price from ($)", sort: "Order on the page",
+};
+/** A new finance partner's comparison rate example, until staff change it. */
+export const PARTNER_BASIS = "$30,000 secured loan over 5 years";
+
+export interface PartnerSave { id: string | null; row: Record<string, unknown>; priv: { lead_email: string | null; contact_name: string | null; notes: string | null } }
+
+/** A partner as staff saved it: the row and its private details (an existing partner keeps its kind, and its features
+ *  unless it's an insurer or a warranty provider), or what's wrong. The credit and insurance rules come first. */
+export function partnerInput(raw: unknown): { error: string } | PartnerSave {
+  const b = body(raw);
+  const str = (k: string) => String(b[k] ?? "").trim();
+  const kind = String(b.kind ?? "");
+  if (!PARTNER_KINDS.includes(kind)) return { error: ACTION_WORDS.partnerKind };
+  const name = cutText(str("name"), 120), slug = str("slug");
+  if (!name || !/^[a-z0-9-]{2,40}$/.test(slug)) return { error: ACTION_WORDS.partnerName };
+  const row: Record<string, unknown> = { kind, name, slug };
+  for (const k of PARTNER_TEXTS) if (k !== "name" && k !== "slug") row[k] = cutText(str(k), 2000) || null;
+  for (const k of PARTNER_NUMBERS) {
+    const v = str(k);
+    if (v === "") { row[k] = k === "sort" ? 0 : null; continue; }
+    const n = Number(v);
+    if (!Number.isFinite(n)) return { error: fill(ACTION_WORDS.partnerNumber, { label: PARTNER_LABELS[k] }) };
+    if (PARTNER_WHOLE.includes(k) && !Number.isSafeInteger(n)) return { error: fill(ACTION_WORDS.partnerWhole, { label: PARTNER_LABELS[k] }) };
+    row[k] = n;
+  }
+  for (const k of PARTNER_LINKS) if (row[k] && !/^https:\/\//.test(String(row[k]))) return { error: fill(ACTION_WORDS.partnerLink, { label: PARTNER_LABELS[k] }) };
+  if (kind === "finance" && row.rate_from !== null && row.comparison_rate === null) return { error: ACTION_WORDS.partnerComparison };
+  if (row.comparison_rate !== null && !row.comparison_basis) return { error: ACTION_WORDS.partnerBasis };
+  row.active = b.active === true; row.sponsored = b.sponsored === true; row.accepts_leads = b.accepts_leads !== false; row.sample = b.sample === true;
+  if (row.active && ["finance", "insurance", "warranty"].includes(kind) && !row.licence) return { error: kind === "warranty" ? ACTION_WORDS.partnerLicenceWarranty : ACTION_WORDS.partnerLicence };
+  if (row.active && !row.commission_note) return { error: ACTION_WORDS.partnerCommission };
+  const list = kind === "insurance" ? INSURANCE_FEATURES : kind === "warranty" ? WARRANTY_FEATURES : null;
+  if (list) {
+    const given = body(b.features), features: Record<string, unknown> = {};
+    for (const [k, label] of list) {
+      const v = String(given[k] ?? "").trim();
+      if (v === "") continue;
+      if (k === "excess_from") {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return { error: fill(ACTION_WORDS.partnerNumber, { label }) };
+        features[k] = n;
+      } else features[k] = cutText(v, 200);
+    }
+    row.features = features;
+  }
+  const email = str("lead_email").toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: ACTION_WORDS.partnerEmail };
+  return {
+    id: typeof b.partnerId === "string" && b.partnerId ? b.partnerId : null, row,
+    priv: { lead_email: email || null, contact_name: cutText(str("contact_name"), 120) || null, notes: cutText(str("notes"), 2000) || null },
+  };
+}
+
+/** What a refusal from saving a partner means (null: the general words). */
+export const partnerProblem = (message: string): string | null => (/partners_slug_key|duplicate key/.test(message) ? ACTION_WORDS.partnerSlugTaken : null);
+
+// ---- The staff's tools for listings (migration 58): take one down, correct it on the seller's word, refund its fee ----
+
+/** A listing's number as staff sent it (null: it isn't one). */
+export function listingNumber(raw: unknown): number | null {
+  const n = Number(body(raw).lotId);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** Why, as staff wrote it for the seller: at least a few words (null: not enough). */
+export function staffReason(raw: unknown, key: string): string | null {
+  const r = cutText(String(body(raw)[key] ?? "").trim(), 500);
+  return r.length >= 5 ? r : null;
+}
+
+/** What staff are told once a listing is taken down (admin_withdraw_listing's answer). */
+export function withdrawnNote(r: unknown): string {
+  const n = Number(body(r).bidders) || 0;
+  return fill(ACTION_WORDS.withdrawn, { bidders: n > 0 ? fill(ACTION_WORDS.withdrawnBidders, { count: `${n} bidder${n === 1 ? "" : "s"}` }) : "" });
+}
+
+/** What staff are told once a fee is refunded (the amount admin_refund_listing_fee put back on the balance). */
+export const refundedNote = (amount: unknown) => fill(ACTION_WORDS.refunded, { amount: money(Number(amount) || 0, true) });
+
+/** What staff are told once a listing is corrected (admin_correct_listing's answer). */
+export const correctedNote = (r: unknown) => fill(ACTION_WORDS.corrected, { extended: body(r).extended === true ? ACTION_WORDS.correctedExtended : "" });
+
+/** The details staff correct on an open listing, as List an item names them, and the columns each one writes. */
+export const CORRECTABLE: Record<string, string[]> = {
+  title: ["title"], subtitle: ["subtitle"], description: ["take"], condition: ["condition"], make: ["make"], model: ["model"], variant: ["variant"],
+  year: ["year"], odometer: ["odometer"], hours: ["hours"], transmission: ["transmission"], fuel: ["fuel"], colour: ["colour"],
+  engine_cc: ["engine_cc"], gvm_kg: ["gvm_kg"], berths: ["berths"], length_m: ["length_m"], lams: ["lams"],
+  registration: ["registration", "rego_plate", "rego_state", "rego_expiry"], rego_plate: ["rego_plate"], rego_expiry: ["rego_expiry"],
+  suburb: ["suburb"], postcode: ["postcode"],
+};
+/** The details with fixed choices, and what each can be ("" is not stated). */
+const CHOICES: Record<string, string[]> = { condition: ["", "new", "used"], lams: ["", "yes", "no"], registration: ["", "registered", "unregistered"] };
+
+/**
+ * A correction to an open listing on the seller's word (the seller terms: "tell us straight away and we correct the
+ * listing"): the listing's details as they are (its lots row), with what staff changed, checked by List an item's own
+ * rules for its details, and the columns that change (only those: nothing else is written). Or what's wrong.
+ */
+export function correctionInput(lot: Record<string, unknown>, raw: unknown): { error: string } | { row: Record<string, unknown>; note: string; changed: string[] } {
+  const b = body(raw), changes = body(b.changes);
+  const before = formFromRow(lot);
+  const after: Record<string, unknown> = { ...before };
+  const changed: string[] = [];
+  for (const k of Object.keys(CORRECTABLE)) {
+    if (!Object.hasOwn(changes, k) || typeof changes[k] !== "string") continue;
+    const v = changes[k] as string;
+    if (Object.hasOwn(CHOICES, k) && !CHOICES[k].includes(v)) return { error: ACTION_WORDS.correctChoice };
+    if (v === before[k as keyof ListingForm]) continue;
+    after[k] = v;
+    changed.push(k);
+  }
+  if (!changed.length) return { error: ACTION_WORDS.correctNothing };
+  const note = cutText(String(b.note ?? "").trim(), 500);
+  if (note.length < 5) return { error: ACTION_WORDS.correctNote };
+  const problem = stepProblem("details", after as unknown as ListingForm);
+  if (problem) return { error: problem };
+  const full = listingRow(after as unknown as ListingForm) as Record<string, unknown>;
+  const row: Record<string, unknown> = {};
+  for (const k of changed) for (const col of CORRECTABLE[k]) row[col] = full[col];
+  return { row, note, changed };
+}
+
+/** A listing's status as staff see it (a listing staff took down says so). */
+export const LISTING_STATUS: Record<string, string> = {
+  draft: "Draft", scheduled: "Scheduled", live: "Live", referred: "With the seller (below the reserve)", offers: "Taking offers", sold: "Sold", passed: "Didn't sell", cancelled: "Cancelled",
+};
+export const listingStatus = (status: string, withdrawnAt?: string | null) => (status === "cancelled" && withdrawnAt ? "Taken down" : Object.hasOwn(LISTING_STATUS, status) ? LISTING_STATUS[status] : status);
+
+/** Where a marketplace sale is: the buyer pays the seller directly, and the seller confirms it. */
+export function saleState(s: { status?: string | null; buyer_says_paid_at?: string | null; seller_paid_at?: string | null } | null | undefined): string {
+  if (!s) return "";
+  if (s.status === "cancelled") return "Cancelled";
+  if (s.status === "paid" || s.seller_paid_at) return "Paid: the seller confirmed it";
+  if (s.buyer_says_paid_at) return "The buyer says they've paid";
+  return "Waiting for the buyer to pay the seller";
+}

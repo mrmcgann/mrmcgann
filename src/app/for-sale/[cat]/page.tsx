@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CAT, type CategoryKey } from "@/lib/vehicles";
+import { marketForSaleDescription } from "@/lib/marketplace";
 import { ForSalePage, forSaleData, forSaleTitle } from "../ForSale";
 
 export const revalidate = 300;
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ cat: stri
   const d = await forSaleData(cat, null);
   return {
     title: forSaleTitle(cat, null),
-    description: `${CAT[cat].label} for sale by online auction. PPSR searched, all-in prices shown.`,
+    description: d.market ? marketForSaleDescription(CAT[cat].label, "Australia") : `${CAT[cat].label} for sale by online auction. PPSR searched, all-in prices shown.`,
     alternates: { canonical: `/for-sale/${cat}` },
     robots: d.live.length || d.sold.length ? undefined : { index: false },
   };

@@ -88,6 +88,67 @@ public sealed class AdminEverydayTests(ApiFactory api)
         Assert.IsType<JsonObject>(page["people"]);
     }
 
+    [Fact]
+    public async Task PartnersAreSavedByTheServerAndLeadsDownloaded()
+    {
+        var (admin, _) = await MemberAsync("desk.partners.admin", admin: true);
+        var (member, email) = await MemberAsync("desk.partners.member");
+        using var staff = Client(api, admin);
+        var slug = $"acme-{Guid.NewGuid().ToString("N")[..8]}";
+        object Acme(params (string Key, object? Value)[] more)
+        {
+            var o = new Dictionary<string, object?>
+            {
+                ["kind"] = "finance", ["name"] = " Acme Finance ", ["slug"] = slug, ["licence"] = "ACL 123456", ["rate_from"] = "7.49", ["comparison_rate"] = "8.12",
+                ["comparison_basis"] = "$30,000 secured loan over 5 years", ["commission_note"] = "We receive up to $1,500 if your loan settles.", ["active"] = true,
+                ["lead_email"] = " Leads@Acme.Example ", ["referral_url"] = "https://acme.example/apply?amount={amount}", ["sort"] = "2",
+            };
+            foreach (var (k, v) in more) o[k] = v;
+            return o;
+        }
+
+        // the credit and insurance rules, and only secure links
+        Assert.Equal(Word("partnerComparison"), Error(await Act(staff, "partner-save", Acme(("comparison_rate", "")))));
+        Assert.Equal(Word("partnerLicence"), Error(await Act(staff, "partner-save", Acme(("licence", " ")))));
+        Assert.Equal("PDS link must start with https://", Error(await Act(staff, "partner-save", Acme(("pds_url", "javascript:alert(1)")))));
+        Assert.Equal("Establishment fee ($) must be a number.", Error(await Act(staff, "partner-save", Acme(("establishment_fee", "$395")))));
+        var (status, body) = await Act(staff, "partner-save", Acme());
+        Assert.Equal(HttpStatusCode.OK, status);
+        var id = (string)body["id"]!;
+        Assert.Equal("finance|Acme Finance|7.49|true|2|leads@acme.example", await Row(
+            "select concat_ws('|', kind, name, rate_from, active::text, sort, (select lead_email from partner_private where partner_id = p.id)) from partners p where id = $1::uuid", id));
+        Assert.Equal($"partner-save|ok", await Row("select concat_ws('|', action, outcome) from admin_audit where actor = $1 order by id desc limit 1", admin));
+
+        // edited: its kind stays, only what's sent changes
+        Assert.Equal(HttpStatusCode.OK, (await Act(staff, "partner-save", Acme(("partnerId", id), ("kind", "insurance"), ("name", "Acme Finance Pty Ltd"), ("active", false)))).Status);
+        Assert.Equal("finance|Acme Finance Pty Ltd|false", await Row("select concat_ws('|', kind, name, active::text) from partners where id = $1::uuid", id));
+        Assert.Equal(Word("partnerSlugTaken"), Error(await Act(staff, "partner-save", new { kind = "inspection", name = "Other", slug })));
+        Assert.Equal(HttpStatusCode.NotFound, (await Act(staff, "partner-save", Acme(("partnerId", Guid.NewGuid().ToString())))).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Act(Client(api, member, email, aal: "aal1"), "partner-save", Acme())).Status);
+
+        // the partners page: every partner with its private details and its numbers
+        var page = await Json(await staff.GetAsync(new Uri("/api/admin/partners", UriKind.Relative)));
+        Assert.Contains(page["partners"]!.AsArray(), (p) => (string?)p!["slug"] == slug);
+        Assert.Contains(page["private"]!.AsArray(), (p) => (string?)p!["lead_email"] == "leads@acme.example");
+        Assert.True(page["last30"] is JsonArray && page["all"] is JsonArray);
+
+        // the leads spreadsheet: formulas never run
+        await api.Database.RunAsync("""
+            insert into partner_leads (partner_id, kind, name, email, phone, consent_text, details, revenue)
+            values ($1::uuid, 'finance', '=HYPERLINK("x")', 'lead@example.com', '+61400000001', 'I agree', '{"amount": 25000}', 150.50)
+            """, id);
+        var csv = await staff.GetAsync(new Uri("/api/admin-export/leads?kind=finance", UriKind.Relative));
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
+        Assert.StartsWith("tyrebiter-leads-", csv.Content.Headers.ContentDisposition?.FileName?.Trim('"'), StringComparison.Ordinal);
+        var bytes = await csv.Content.ReadAsByteArrayAsync();
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+        var text = Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        Assert.StartsWith("ref,created_at,partner,kind,status,name,email,phone,postcode,lot_id,details,price,revenue,sent_at\r\n", text, StringComparison.Ordinal);
+        Assert.Contains(",Acme Finance Pty Ltd,finance,new,\"'=HYPERLINK(\"\"x\"\")\",lead@example.com,'+61400000001,,,\"{\"\"amount\"\": 25000}\",,150.5,", text, StringComparison.Ordinal);
+        Assert.Equal("export leads|ok", await Row("select concat_ws('|', action, outcome) from admin_audit where actor = $1 order by id desc limit 1", admin));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Client(api, member, email, aal: "aal1").GetAsync(new Uri("/api/admin-export/leads", UriKind.Relative))).StatusCode);
+    }
+
     private static (HttpStatusCode, string?) Status((HttpStatusCode Status, JsonObject Body) r) => (r.Status, (string?)r.Body["error"]);
 
     private static string? Error((HttpStatusCode Status, JsonObject Body) r) => (string?)r.Body["error"];

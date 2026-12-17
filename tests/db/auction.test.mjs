@@ -3172,11 +3172,11 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && r.rows[0].t === '19:00' && r.rows[0].d === 14 && r.rows[0].fresh, JSON.stringify(r.rows || r.error));
   r = await as('service', `select fees->>'premium_rate' p, fees->>'admin_fee' a, fees->>'premium_rate_high' h, published_at is not null pa from lots where id = ${P1}`);
   ok('marketplace: no buyer fees locked into it', Number(r.rows?.[0]?.p) === 0 && Number(r.rows[0].a) === 0 && Number(r.rows[0].h) === 0 && r.rows[0].pa, JSON.stringify(r.rows));
-  r = await as('ADM', `select admin_refund_listing_fee(${P1}, 'Changed their mind')`); ok('marketplace: a listing that has gone live keeps its fee', r.error?.includes('listed'), r.error);
+  r = await as('ADM', `select admin_refund_listing_fee(${P1}, 'Changed their mind')`); ok('marketplace: a listing that has gone live keeps its fee', r.error?.includes('refund_live'), r.error);
   const P0 = await mkp(U.PS, { agree: false });
   await pay(P0, U.PS);
   r = await pub(P0); ok('marketplace: the seller confirms the listing and accepts the seller terms first', r.error?.includes('accepted the seller terms'), r.error);
-  r = await as('ADM', `select admin_refund_listing_fee(${P0}, 'We could not check the papers')`); ok('marketplace: a fee is refunded when we don\'t publish the listing', r.rows?.[0]?.admin_refund_listing_fee === true, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_refund_listing_fee(${P0}, 'We could not check the papers')::numeric a`); ok('marketplace: a fee is refunded when we don\'t publish the listing', Number(r.rows?.[0]?.a) > 0, JSON.stringify(r.rows || r.error));
   r = await as('service', `select listing_fee_ok(${P0}) ok`); ok('marketplace: a refunded fee no longer counts', r.rows?.[0]?.ok === false, JSON.stringify(r.rows));
 
   // owners set their own prices; private sellers list 3 vehicles in 12 months
@@ -3759,6 +3759,113 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`insert into outbox (channel, to_addr, kind, title, dedupe_key) values ('sms', '+61400000098', 'health', 'Site health: the clock has stopped', 'sms-check-health') returning id`);
   ok('alerts: an urgent Site health alert still texts the admins', r.rows.length === 1, JSON.stringify(r.rows));
   r = await as('anon', `select member_sms_off('ending')`); ok('alerts: the rule is the server\'s', !!r.error, r.error);
+
+  // ---------- the staff's listing tools (migration 58): find, take down, correct on the seller's word, refund a fee to the balance ----------
+  {
+    const KS = await mkt(U.T1, { title: '2015 Mazda BT-50 XTR', cat: 'cars', kind: 'ute', vt: 'ute', start: 15000, reserve: 20000, rego: 'unregistered', year: 2015 });
+    await c.query(`update lots set model = 'BT-50', odometer = 180000, take = 'Dual cab, towbar, serviced on time. Some scratches on the tray.' where id = ${KS}`);
+    r = await as('T1', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1staff')`);
+    r = await as('T1', `select pay_listing_from_balance(${KS}, '{"package":"basic"}') q`); ok('staff tools: a listing paid for from the balance', !r.error, r.error);
+    r = await live(KS); ok('staff tools: it is live', r.rows?.[0]?.status === 'live', r.error);
+    await c.query(`insert into watchlist (user_id, lot_id) values ('${U.T3}', ${KS}) on conflict do nothing`);
+    r = await as('T2', `select place_bid(${KS}, 15000)`); ok('staff tools: a member bids', !r.error, r.error);
+
+    // finding it, and what staff see
+    for (const who of ['T1', 'ADM_PW', 'anon']) {
+      r = await as(who, `select admin_listings('${KS}', '')`); ok(`staff tools: only an admin with two-step finds listings (${who})`, !!r.error, r.error);
+    }
+    const found = async (q, status = '') => ((await as('ADM', `select admin_listings($1, $2) x`, [q, status])).rows?.[0]?.x?.rows || []).map((x) => x.id);
+    ok('staff tools: found by its number, with or without #', (await found(String(KS))).includes(KS) && (await found(`#${KS}`)).includes(KS) && (await found(` #${KS} `)).length === 1, String(await found(`#${KS}`)));
+    ok("staff tools: found by the title's words, or the seller's email", (await found('bt-50 xtr')).includes(KS) && (await found('tia@x.au')).includes(KS), String(await found('tia@x.au')));
+    ok("staff tools: found by the seller's member name, where % and _ are only themselves", (await found('tia_trades')).includes(KS) && !(await found('t_a@x.au')).includes(KS)
+      && !(await found('%')).includes(KS), String(await found('t_a@x.au')));
+    ok('staff tools: by status', (await found('', 'live')).includes(KS) && !(await found('', 'sold')).includes(KS), '');
+    r = await as('ADM', `select admin_listings('${KS}', '') x`); const LR = r.rows?.[0]?.x?.rows?.[0] || {};
+    ok('staff tools: each row has the seller and its open reports', LR.seller_email === 'tia@x.au' && LR.bid_count === 1 && LR.reports_open === 0 && LR.status === 'live', JSON.stringify(LR));
+    r = await as('ADM', `select admin_listing(${KS}) x`); const LD = r.rows?.[0]?.x || {};
+    ok('staff tools: one listing: its reserve, seller, fees (from the balance), bidder and watchers (a bid watches it too)',
+      LD.lot?.id === KS && Number(LD.private?.reserve_price) === 20000 && LD.seller?.email === 'tia@x.au' && LD.fees?.length === 1 && LD.fees[0].paid_by === 'balance'
+        && LD.bidders?.length === 1 && LD.bidders[0].first_name === 'Tom' && LD.bidders[0].leading === true && LD.watchers === 2 && LD.lot.search === undefined, JSON.stringify(LD).slice(0, 600));
+    r = await as('ADM', `select admin_listing(987654321) x`); ok('staff tools: no such listing is null', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+    r = await as('T1', `select admin_listing(${KS})`); ok("staff tools: the seller can't read the staff's view", r.error?.includes('not_admin'), r.error);
+
+    // correcting it on the seller's word, once there's a bid
+    r = await as('T1', `select admin_correct_listing(${KS}, '{"odometer": 182000}', 'Seller rang about the odometer')`); ok('staff tools: only staff correct a listing', r.error?.includes('not_admin'), r.error);
+    r = await as('ADM', `select admin_correct_listing(${KS}, '{"odometer": 182000}', 'ok')`); ok('staff tools: a correction says what the seller asked', r.error?.includes('reason_needed'), r.error);
+    r = await as('ADM', `select admin_correct_listing(${KS}, '{"odometer": 182000, "status": "sold", "start_price": 1, "category": "trucks", "state": "QLD", "seller_id": "${U.T2}"}', 'Seller rang: the odometer reads 182,000 km') x`);
+    ok('staff tools: corrected', r.rows?.[0]?.x?.ok === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select odometer, status, start_price::int sp, category, state, seller_id from lots where id = ${KS}`);
+    ok('staff tools: only its details change: never its status, prices, category, state or seller', r.rows?.[0]?.odometer === 182000 && r.rows[0].status === 'live' && r.rows[0].sp === 15000
+      && r.rows[0].category === 'cars' && r.rows[0].state === 'NSW' && r.rows[0].seller_id === U.T1, JSON.stringify(r.rows));
+    r = await as('anon', `select field, before, after from lot_corrections where lot_id = ${KS}`);
+    ok('staff tools: the change is shown on the listing', JSON.stringify((r.rows || []).map((x) => [x.field, x.before, x.after])) === JSON.stringify([['odometer', '180,000 km', '182,000 km']]), JSON.stringify(r.rows || r.error));
+    r = await as('service', `select title, body from notifications where user_id = '${U.T2}' and link = '/lot/${KS}#changes' order by created_at desc limit 1`);
+    ok('staff tools: and its bidder is told, in the marketplace\'s words', r.rows?.[0]?.title === 'A listing you bid on has changed: 2015 Mazda BT-50 XTR' && /Odometer: 180,000 km → 182,000 km/.test(r.rows[0].body), JSON.stringify(r.rows));
+    r = await as('ADM', `select admin_correct_listing(10432, '{"odometer": 1}', 'Not a marketplace listing')`); ok("staff tools: the agent model's listings are corrected in its editor", r.error?.includes('not_market'), r.error);
+
+    // removing a bidder: a listing, not a vehicle
+    r = await as('ADM', `select admin_remove_bidder(${KS}, '${U.T2}', 'Bidding for the seller')`); ok('staff tools: a bidder removed', !r.error, r.error);
+    r = await as('service', `select body from notifications where user_id = '${U.T2}' and title = 'Your bids on the 2015 Mazda BT-50 XTR were cancelled'`);
+    ok('staff tools: the bidder is told it was this listing, and why', r.rows?.[0]?.body === "We've cancelled your bids on this listing. Reason: Bidding for the seller", JSON.stringify(r.rows));
+    r = await as('ADM', `select admin_listing(${KS}) x`);
+    ok('staff tools: the removal is on the staff view', r.rows?.[0]?.x?.bidders?.length === 0 && r.rows[0].x.removed?.[0]?.reason === 'Bidding for the seller' && r.rows[0].x.removed[0].first_name === 'Tom', JSON.stringify(r.rows?.[0]?.x?.removed));
+    r = await as('T2', `select place_bid(${KS}, 15500)`); ok('staff tools: a member bids again', !r.error, r.error);
+
+    // taking it down
+    r = await as('T1', `select admin_withdraw_listing(${KS}, 'Breaks the rules')`); ok('staff tools: only staff take a listing down', r.error?.includes('not_admin'), r.error);
+    r = await as('ADM', `select admin_withdraw_listing(${KS}, 'no')`); ok('staff tools: taking one down says why', r.error?.includes('reason_needed'), r.error);
+    r = await as('ADM', `select admin_withdraw_listing(${KS}, 'The seller sold it elsewhere and asked us to take it down') x`);
+    ok('staff tools: taken down, with its one bidder', r.rows?.[0]?.x?.status === 'cancelled' && r.rows[0].x.was === 'live' && r.rows[0].x.bidders === 1, JSON.stringify(r.rows || r.error));
+    r = await as('anon', `select status, withdrawn_at is not null w from lots where id = ${KS}`); ok('staff tools: the listing says it was taken down', r.rows?.[0]?.status === 'cancelled' && r.rows[0].w === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select withdrawn_by, withdrawn_reason from lot_private where lot_id = ${KS}`);
+    ok('staff tools: who took it down and why are kept privately', r.rows?.[0]?.withdrawn_by === U.ADM && r.rows[0].withdrawn_reason === 'The seller sold it elsewhere and asked us to take it down', JSON.stringify(r.rows));
+    r = await as('anon', `select withdrawn_reason from lot_private where lot_id = ${KS}`); ok('staff tools: not publicly', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select title, body, link from notifications where user_id = '${U.T1}' and title like 'We''ve taken down your listing%'`);
+    ok('staff tools: the seller is told why, and that the bidders were told', r.rows?.[0]?.title === "We've taken down your listing: 2015 Mazda BT-50 XTR"
+      && r.rows[0].body === `We've taken down your listing #${KS}. Why: The seller sold it elsewhere and asked us to take it down. Its bids are cancelled and the bidders have been told. If you have a question about it, contact us.`
+      && r.rows[0].link === '/sell/dashboard', JSON.stringify(r.rows));
+    r = await as('service', `select body from notifications where user_id = '${U.T2}' and title = 'A listing you bid on was taken down: 2015 Mazda BT-50 XTR'`);
+    ok('staff tools: the bidder hears nothing was sold (not why)', r.rows?.[0]?.body === "We've taken this listing down, so your bid is cancelled and nothing was sold.", JSON.stringify(r.rows));
+    r = await as('service', `select count(*)::int n from notifications where user_id = '${U.T3}' and title like 'A listing you bid on was taken down%'`); ok('staff tools: a watcher who never bid isn\'t sent it', r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+    r = await as('T2', `select place_bid(${KS}, 16000)`); ok('staff tools: nobody can bid on it', !!r.error, r.error);
+    r = await as('ADM', `select admin_withdraw_listing(${KS}, 'Again, by mistake')`); ok('staff tools: once', r.error?.includes('listing_withdrawn'), r.error);
+    const KSold = await mkt(U.T1, { title: 'Tow bar, used' }); await c.query(`update lots set status = 'sold' where id = ${KSold}`);
+    r = await as('ADM', `select admin_withdraw_listing(${KSold}, 'Trying to take a sold one down')`); ok("staff tools: a sold listing isn't taken down", r.error?.includes('listing_sold'), r.error);
+    r = await as('ADM', `select admin_correct_listing(${KS}, '{"odometer": 183000}', 'Too late to correct this one')`); ok('staff tools: a closed listing isn\'t corrected', r.error?.includes('correct_closed'), r.error);
+
+    // the fee back on the balance (the terms: "When we refund a fee, it goes back on your balance")
+    r = await as('service', `select balance_of('${U.T1}')::numeric b, (select sum(amount) from listing_fees where lot_id = ${KS} and status = 'paid')::numeric f`); const B0 = r.rows?.[0] || {};
+    r = await as('T1', `select admin_refund_listing_fee(${KS}, 'Our mistake')`); ok('staff tools: only staff refund a fee', r.error?.includes('not_admin'), r.error);
+    r = await as('ADM', `select admin_refund_listing_fee(${KS}, 'We took it down by mistake')::numeric a`);
+    ok('staff tools: the fee is refunded', Number(r.rows?.[0]?.a) === Number(B0.f) && Number(B0.f) > 0, JSON.stringify([r.rows || r.error, B0]));
+    r = await as('service', `select balance_of('${U.T1}')::numeric b, (select status from listing_fees where lot_id = ${KS}) s,
+      (select jsonb_agg(jsonb_build_object('kind', kind, 'amount', amount, 'note', note)) from balance_entries where lot_id = ${KS} and kind = 'refund') e`);
+    ok('staff tools: back on the balance, once', Number(r.rows?.[0]?.b) === Number(B0.b) + Number(B0.f) && r.rows[0].s === 'refunded' && r.rows[0].e?.length === 1
+      && r.rows[0].e[0].note === 'Listing fee refunded: 2015 Mazda BT-50 XTR', JSON.stringify([r.rows, B0]));
+    r = await as('service', `select body from notifications where user_id = '${U.T1}' and title = 'We''ve refunded your listing fee' order by created_at desc limit 1`);
+    ok('staff tools: and the seller is told where it went', r.rows?.[0]?.body === `We've put $${Number(B0.f).toFixed(2)} back on your Tyrebiter balance for listing #${KS} (2015 Mazda BT-50 XTR). Why: We took it down by mistake.`, JSON.stringify(r.rows));
+    r = await as('ADM', `select admin_refund_listing_fee(${KS}, 'We took it down by mistake')`); ok('staff tools: a fee is refunded once', r.error?.includes('nothing_to_refund'), r.error);
+
+    // the admin home, the spreadsheets and the sitemap
+    r = await as('ADM', `select admin_today() t`); const AT = r.rows?.[0]?.t || {};
+    ok("staff tools: the admin home's numbers", ['live', 'closing', 'listed', 'joined', 'topups', 'withdrawals', 'sales_problems', 'reports', 'feedback', 'licences', 'messages', 'leads'].every((k) => typeof AT[k] === 'number')
+      && AT.live >= 1 && AT.listed >= 1 && Array.isArray(AT.sales), JSON.stringify(AT));
+    r = await as('T1', `select admin_today()`); ok('staff tools: for staff only', r.error?.includes('not_admin'), r.error);
+    r = await as('T1', `select my_listings_report() x`); const MR = r.rows?.[0]?.x || {};
+    const mrRow = (MR.rows || []).find((x) => x[0] === String(KS)) || [];
+    ok("staff tools: a seller's own report, in the marketplace's words", MR.name === 'tyrebiter-my-listings.csv' && MR.head?.[0] === 'Listing' && MR.head.length === 13
+      && mrRow[1] === '2015 Mazda BT-50 XTR' && mrRow[2] === 'Taken down' && mrRow[3] === '1' && mrRow[4] === '15000' && mrRow[8] === 'Sydney' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(mrRow[7])
+      && mrRow[10] === String(Number(B0.f)) && mrRow[11] === String(Number(B0.f)) && mrRow[12] === null && (MR.rows || []).every((x) => x.length === 13), JSON.stringify([MR.head, mrRow]));
+    r = await as('T2', `select my_listings_report() x`); ok("staff tools: nobody else's listings", !(r.rows?.[0]?.x?.rows || []).some((x) => x[0] === String(KS)), JSON.stringify(r.rows?.[0]?.x?.rows?.length));
+    r = await as('anon', `select my_listings_report()`); ok('staff tools: signed in only', !!r.error, r.error);
+    r = await as('ADM', `select admin_leads_csv(null) x`); const LC = r.rows?.[0]?.x || {};
+    ok('staff tools: the leads spreadsheet', /^tyrebiter-leads-\d{4}-\d{2}-\d{2}\.csv$/.test(LC.name || '') && LC.head?.length === 14 && Array.isArray(LC.rows), JSON.stringify(LC).slice(0, 300));
+    r = await as('T1', `select admin_leads_csv(null)`); ok('staff tools: staff only', r.error?.includes('not_admin'), r.error);
+    r = await as('anon', `select sitemap_rows(548) x`); const SM = r.rows?.[0]?.x || {};
+    ok('sitemap: open listings, not taken-down ones or drafts, and live stores', SM.listings?.some((x) => x.id === KW && x.status === 'live' && x.category === 'car-parts')
+      && !SM.listings.some((x) => x.id === KS) && SM.listings.every((x) => ['live', 'offers', 'referred', 'sold'].includes(x.status)) && Array.isArray(SM.stores), JSON.stringify(SM).slice(0, 300));
+    r = await as('service', `select sitemap_rows(548) x`); ok('sitemap: the same for the server', JSON.stringify(r.rows?.[0]?.x) === JSON.stringify(SM), '');
+  }
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

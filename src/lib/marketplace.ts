@@ -59,6 +59,18 @@ export const MARKET_PASSED_IN_TOP =
 export const marketPassedInTop = (highest?: number | null) =>
   (highest ? `Bidding reached ${money(highest)}. ${MARKET_PASSED_IN_TOP}` : MARKET_PASSED_IN_TOP);
 
+/** A category's landing page ("Cars for sale in New South Wales"), the marketplace's words: what's on it now, and how
+ *  buying here works (no auction estimates, checks or consultants: the owner sells). */
+export const marketForSaleLede = (count: number, one: string, many: string, where: string) =>
+  count
+    ? `${count}${count > 48 ? "+" : ""} ${count === 1 ? one : many} for sale on Tyrebiter in ${where} right now.`
+    : `No ${many} for sale on Tyrebiter in ${where} right now. Save a search and we'll tell you when one is listed.`;
+export const MARKET_FOR_SALE_NOTE =
+  "Every listing is sold by its owner, who sets the price and answers questions on the listing. Bid, or Buy Now where the seller offers it, and pay the seller directly: there are no buyer fees.";
+export const MARKET_SOLD_NOTE = "What each sold for. Past prices don't predict what anything will sell for.";
+export const marketForSaleDescription = (label: string, where: string) =>
+  `${label} for sale in ${where} on Tyrebiter: auctions and Buy Now from owners and stores. No buyer fees.`;
+
 /** Word for word with relist_seller_text() in the marketplace. */
 export const MARKET_RELIST_LINE = "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.";
 

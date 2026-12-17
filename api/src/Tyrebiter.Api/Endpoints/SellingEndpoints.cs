@@ -28,6 +28,18 @@ public static class SellingEndpoints
         app.MapPost("/api/seller/reserve", SetReserve).RequireRateLimiting("member");
         app.MapPost("/api/seller/sale", Sale).RequireRateLimiting("member");
         app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
+        app.MapGet("/api/seller/report", Report);
+    }
+
+    /// <summary>
+    /// GET: the seller's own listings as a spreadsheet (my_listings_report(), migration 58): how each went on its own clock,
+    /// and the fees it paid. Nothing of the price passes through us in the marketplace, so there are no payouts in it.
+    /// </summary>
+    internal static async Task<IResult> Report(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Results.Text("Sign in first", "text/plain; charset=utf-8", statusCode: 401);
+        return Sheets.File(ctx, JsonNode.Parse(await db.ScalarAsync(who, "select my_listings_report()::text", ct: ctx.RequestAborted) ?? "null") as JsonObject);
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Selling");

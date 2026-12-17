@@ -1,8 +1,7 @@
 "use client";
 import { LeadButton } from "@/components/Partners";
 import type { Partner } from "@/lib/types";
-
-const FEATURES: [string, string][] = [["terms", "Cover terms"], ["roadside", "Roadside assistance"], ["claim_limit", "Claim limit"], ["excess", "Excess"], ["age_limit", "Vehicle limits"]];
+import { WARRANTY_FEATURES as FEATURES } from "@/lib/finance";
 
 export function WarrantyList({ providers, lot }: { providers: Partner[]; lot: { id: number; title: string } | null }) {
   if (!providers.length) return <div className="empty"><b style={{ fontSize: 20 }}>Warranty comparisons are coming soon.</b><span className="muted">Ask your insurer or the manufacturer about cover in the meantime.</span></div>;

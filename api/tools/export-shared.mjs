@@ -22,7 +22,9 @@ import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_STATES } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
-import { ACTION_WORDS, ID_STATUSES, LEAD_STATUSES } from '../../src/lib/adminActions.ts';
+import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
+import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
+import { SOLD_WINDOW_DAYS } from '../../src/lib/seo.ts';
 import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
 import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
@@ -124,6 +126,8 @@ const out = {
     // what the search bar suggests as people type (suggest()): every category with its kinds, and every state's name
     categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, short: c.short, kinds: c.kinds })), stateNames: STATE_NAMES, sold: MARKET_CATEGORIES,
   },
+  // what the sitemap lists (src/lib/sitemap.ts; the API's /api/sitemap): sold listings for this many days
+  sitemap: { soldDays: SOLD_WINDOW_DAYS },
   // each state's clock and the name its time goes by ("Perth time"): TZ and ZONE in src/lib/listingPlans.ts
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // the paperwork's characters, their codes in the PDF standard fonts' encoding (WinAnsi) and the fonts' measurements
@@ -150,7 +154,11 @@ const out = {
     insights: { series: INSIGHT_SERIES, periods: INSIGHT_PERIODS },
     auditTargets: AUDIT_TARGETS,
     // the staff's everyday actions (src/lib/adminActions.ts; AdminActions.cs)
-    actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES },
+    actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES,
+      // partners (the editor's fields and the features each kind compares) and the details staff correct on a listing
+      partners: { kinds: PARTNER_KINDS, texts: PARTNER_TEXTS, numbers: PARTNER_NUMBERS, labels: PARTNER_LABELS,
+        features: { insurance: INSURANCE_FEATURES, warranty: WARRANTY_FEATURES } },
+      correctable: CORRECTABLE },
   },
   // the words a saved search is named with (describe() in src/lib/search.ts; Words.Describe in C#)
   labels: {

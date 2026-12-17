@@ -40,6 +40,28 @@ public static class PublicEndpoints
         app.MapGet("/api/lots/cards", Cards);
         app.MapPost("/api/lots/{id:long}/view", View);
         app.MapGet("/api/app/config", AppSettings);
+        app.MapGet("/api/sitemap", Sitemap);
+    }
+
+    /// <summary>How many days a sold listing stays in the sitemap (SOLD_WINDOW_DAYS, through shared.json "sitemap").</summary>
+    private static readonly int SitemapSoldDays = LoadSoldDays();
+
+    private static int LoadSoldDays()
+    {
+        using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return (int?)JsonNode.Parse(stream)?["sitemap"]?["soldDays"] ?? throw new InvalidOperationException("shared.json has no sitemap: run api/tools/export-shared.mjs");
+    }
+
+    /// <summary>
+    /// GET /api/sitemap: what the sitemap lists (sitemap_rows(), migration 58): every listing that's open or sold in the
+    /// last SOLD_WINDOW_DAYS, and every live store. The new website's server turns it into /sitemap.xml with the website's
+    /// own rules (src/lib/sitemap.ts). Read as the public, kept here and at the edge for 10 minutes.
+    /// </summary>
+    internal static async Task<IResult> Sitemap(HttpContext ctx, Db db, PublicCache cache)
+    {
+        var json = await cache.GetAsync("sitemap", TimeSpan.FromMinutes(10), () => db.ScalarAsync(Caller.Anon, "select sitemap_rows($1::int)::text", [SitemapSoldDays]));
+        Edge.Public(ctx, 600, 3600);
+        return Edge.Json(json ?? """{"listings":[],"stores":[]}""");
     }
 
     private static async Task<string> FeesAsync(Db db, PublicCache cache) =>

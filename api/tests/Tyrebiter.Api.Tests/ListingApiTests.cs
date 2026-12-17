@@ -420,6 +420,96 @@ public sealed class ListingApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task StaffFindTakeDownCorrectAndRefundAListing()
+    {
+        var seller = await MemberAsync("staff.tools.seller@example.com");
+        await api.Database.RunAsync("insert into member_names (user_id, name) values ($1, $2)", seller, Letters("tools"));
+        await api.Database.RunAsync("""
+            with t as (insert into balance_topups (user_id, amount, fee, total, method, reference) values ($1, 40, 1, 41, 'bank', 'TU' || lpad((floor(random() * 9999999))::text, 7, '0')) returning id)
+            select record_topup((select id from t), 'pi_test_' || gen_random_uuid(), null)
+            """, seller);
+        var client = api.MemberClient(seller, "staff.tools.seller@example.com");
+        var id = await SaveAsync(client);
+        await api.Database.RunAsync("insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Seller', '{}', '{}')", id, seller);
+        await api.Database.RunAsync("update lot_private set seller_address = 'Sample address, Penrith NSW 2750' where lot_id = $1", id);
+        var listed = await client.PostAsJsonAsync(new Uri("/api/listing-fee", UriKind.Relative), new { lotId = id, plan = new { package = "basic" }, method = "balance", options = new { run_days = 7, end_hour = 19 } });
+        Assert.True((bool)(await Json(listed))["live"]!);
+        var bidder = await MemberAsync("staff.tools.bidder@example.com");
+        var bids = api.MemberClient(bidder, "staff.tools.bidder@example.com");
+        Assert.Equal(HttpStatusCode.OK, (await bids.PostAsJsonAsync(new Uri("/api/bid", UriKind.Relative), new { lotId = id, max = 15000 })).StatusCode);
+
+        var admin = await MemberAsync("staff.tools.admin@example.com");
+        await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", admin);
+        using var staff = api.CreateClient();
+        staff.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(admin, "staff.tools.admin@example.com", aal: "aal2"));
+        Task<HttpResponseMessage> Act(string action, object body) => staff.PostAsJsonAsync(new Uri($"/api/admin/{action}", UriKind.Relative), body);
+
+        // finding it, and what staff see; never the seller
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(new Uri($"/api/admin/listings?q={id}", UriKind.Relative))).StatusCode);
+        var found = await Json(await staff.GetAsync(new Uri($"/api/admin/listings?q=%23{id}", UriKind.Relative)));
+        Assert.Equal($"{id}|staff.tools.seller@example.com|live|1", string.Join('|', found["rows"]!.AsArray().Select((r) => $"{r!["id"]}|{r["seller_email"]}|{r["status"]}|{r["bid_count"]}")));
+        var one = await Json(await staff.GetAsync(new Uri($"/api/admin/listings/{id}", UriKind.Relative)));
+        Assert.Equal($"{id}|balance|1", $"{one["lot"]!["id"]}|{one["fees"]![0]!["paid_by"]}|{one["bidders"]!.AsArray().Count}");
+        Assert.Equal(18000m, (decimal)one["private"]!["reserve_price"]!);
+        Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync(new Uri("/api/admin/listings/987654321", UriKind.Relative))).StatusCode);
+
+        // corrected on the seller's word, with List an item's own checks
+        Assert.Equal(Wording.AdminActions.Word("correctNote"), await ErrorOf(await Act("listing-correct", new { lotId = id, changes = new { odometer = "99000" }, note = "" })));
+        Assert.Equal("Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.",
+            await ErrorOf(await Act("listing-correct", new { lotId = id, changes = new { title = "Call 0400 000 000" }, note = "The seller asked" })));
+        var res = await Act("listing-correct", new { lotId = id, changes = new { odometer = "99000", category = "trucks" }, note = "Seller rang: it reads 99,000 km" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.StartsWith("Corrected", (string?)(await Json(res))["note"], StringComparison.Ordinal);
+        Assert.Equal("99000|cars|odometer", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', odometer, category, (select string_agg(field, ',') from lot_corrections where lot_id = $1)) from lots where id = $1", id));
+
+        // a bidder's bids removed, in the marketplace's words
+        Assert.Equal(HttpStatusCode.OK, (await Act("remove-bidder", new { lotId = id, userId = bidder, reason = "Bidding for the seller" })).StatusCode);
+        Assert.Equal("We've cancelled your bids on this listing. Reason: Bidding for the seller",
+            (string?)await api.Database.RunAsync("select body from notifications where user_id = $1 and title like 'Your bids on the%' order by created_at desc limit 1", bidder));
+        Assert.Equal(Words("no_bids"), await ErrorOf(await Act("remove-bidder", new { lotId = id, userId = bidder, reason = "Again" })));
+        Assert.Equal(HttpStatusCode.OK, (await bids.PostAsJsonAsync(new Uri("/api/bid", UriKind.Relative), new { lotId = id, max = 15500 })).StatusCode);
+
+        // taken down: the seller told why, the bidder that nothing was sold
+        Assert.Equal(Wording.AdminActions.Word("withdrawWhy"), await ErrorOf(await Act("listing-withdraw", new { lotId = id, reason = "no" })));
+        Assert.Equal(Wording.AdminActions.Word("listingNumber"), await ErrorOf(await Act("listing-withdraw", new { lotId = "#1", reason = "Sold elsewhere" })));
+        res = await Act("listing-withdraw", new { lotId = id, reason = "The seller sold it elsewhere" });
+        Assert.Equal("Taken down. The seller has been told why, and 1 bidder that nothing was sold.", (string?)(await Json(res))["note"]);
+        Assert.Equal("cancelled|true", (string?)await api.Database.RunAsync("select status || '|' || (withdrawn_at is not null)::text from lots where id = $1", id));
+        Assert.StartsWith($"We've taken down your listing #{id}. Why: The seller sold it elsewhere.",
+            (string?)await api.Database.RunAsync("select body from notifications where user_id = $1 and title like 'We''ve taken down your listing%'", seller), StringComparison.Ordinal);
+        Assert.Equal(Words("listing_withdrawn"), await ErrorOf(await Act("listing-withdraw", new { lotId = id, reason = "Again, by mistake" })));
+        Assert.Equal(Words("correct_closed"), await ErrorOf(await Act("listing-correct", new { lotId = id, changes = new { odometer = "98000" }, note = "Too late for this one" })));
+
+        // its fee back on the balance, once
+        Assert.Equal("Refunded $39.00 to the seller's balance. They've been told.",
+            (string?)(await Json(await Act("listing-fee-refund", new { lotId = id, reason = "We took it down by mistake" })))["note"]);
+        Assert.Equal(Words("nothing_to_refund"), await ErrorOf(await Act("listing-fee-refund", new { lotId = id, reason = "We took it down by mistake" })));
+        Assert.Equal("40", (string?)await api.Database.RunAsync("select trim_scale(sum(amount))::text from balance_entries where user_id = $1", seller));
+        Assert.Contains(admin.ToString(), (string?)await api.Database.RunAsync("select string_agg(actor::text || ':' || action, ',') from admin_audit where target = $1", $"lotId:{id}"), StringComparison.Ordinal);
+
+        // the seller's own report: the marketplace's columns, each cell as the database wrote it
+        var csv = await client.GetAsync(new Uri("/api/seller/report", UriKind.Relative));
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("tyrebiter-my-listings.csv", csv.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+        var text = await csv.Content.ReadAsStringAsync();
+        Assert.StartsWith("Listing,Title,Status,Bids,Highest bid,Sold for,How it sold,Closes,Time zone,Views,Listing fees,Refunded,Success fee\r\n", text.TrimStart('\uFEFF'), StringComparison.Ordinal);
+        Assert.Contains($"\r\n{id},Toyota HiLux SR5 dual cab,Taken down,1,15000,,,", text, StringComparison.Ordinal);
+        Assert.Contains(",Sydney,", text, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(new Uri("/api/seller/report", UriKind.Relative))).StatusCode);
+
+        // the admin home's numbers, and the sitemap (a taken-down listing isn't in it)
+        var home = await Json(await staff.GetAsync(new Uri("/api/admin/home", UriKind.Relative)));
+        Assert.True((long)home["listed"]! >= 1 && home["sales"] is JsonArray, home.ToJsonString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(new Uri("/api/admin/home", UriKind.Relative))).StatusCode);
+        api.Services.GetRequiredService<Data.PublicCache>().Forget("sitemap");
+        var map = await api.CreateClient().GetAsync(new Uri("/api/sitemap", UriKind.Relative));
+        Assert.Contains("s-maxage=600", map.Headers.CacheControl?.ToString() ?? "", StringComparison.Ordinal);
+        var rows = await Json(map);
+        Assert.True(rows["listings"] is JsonArray l && !l.Any((x) => (long)x!["id"]! == id) && rows["stores"] is JsonArray, rows.ToJsonString()[..Math.Min(300, rows.ToJsonString().Length)]);
+    }
+
+    [Fact]
     public async Task APaidDraftIsKept()
     {
         var seller = await MemberAsync("paid@example.com");

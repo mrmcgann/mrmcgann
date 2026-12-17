@@ -62,7 +62,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     const n = Number(m.split("offer_not_higher:")[1]);
     return say(n ? `Offer more than your last offer of ${money(n)}.` : "Offer more than your last offer.");
   }
-  if (m.includes("lot_not_found")) return say("We couldn't find that vehicle.");
+  if (m.includes("lot_not_found")) return say("We couldn't find that listing.");
   if (m.includes("own_vehicle")) return say("Sellers (and anyone using the seller's mobile number) can't bid on their own vehicle.");
   if (m.includes("terms_outdated")) return say("Our terms have been updated. Please review and accept them to keep bidding.");
   if (m.includes("not_ready:")) return say(`Not ready to publish: ${m.split("not_ready:")[1]?.split("\n")[0]}.`);
@@ -79,7 +79,15 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("unreg_writeoff")) return say("This one is written off, so no permit can be issued for it and it can't be driven at all. It leaves on a truck or a trailer.");
   if (m.includes("offer_not_pending")) return say("That offer is no longer pending.");
   if (m.includes("not_referred")) return say("This vehicle isn't waiting on a referral decision.");
-  if (m.includes("forbidden")) return say("You don't have permission to do that.");
+  if (m.includes("forbidden") || m.includes("not_admin")) return say("You don't have permission to do that.");
+  // the staff's tools for listings (migration 58)
+  if (m.includes("listing_sold")) return say("It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.");
+  if (m.includes("listing_withdrawn")) return say("That listing has already been taken down.");
+  if (m.includes("correct_closed")) return say("Only an open listing can be corrected, and this one has closed.");
+  if (m.includes("not_market")) return say("That isn't a marketplace listing: change it in the listing editor.");
+  if (m.includes("refund_live")) return say("Only the fees of a listing that never went live, or that we took down, can be refunded.");
+  if (m.includes("nothing_to_refund")) return say("There's no fee to refund on that listing.");
+  if (m.includes("reason_needed")) return say("Say why, in a few words.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -96,7 +104,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");
   if (m.includes("member_not_found")) return say("We couldn't find that member.");
-  if (m.includes("no_bids")) return say("That member hasn't bid on this vehicle.");
+  if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");
   if (m.includes("reason_required")) return say("Give a reason. It's sent to the bidder and kept on record.");
   // Anything else wasn't expected (a database change not applied, a bug): record it for Admin → Site health.
   // Not the engine's own answers (codes like "media_limit" or "reserve_locked:…"), and not bad input someone typed or

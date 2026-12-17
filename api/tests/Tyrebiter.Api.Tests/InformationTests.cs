@@ -199,7 +199,7 @@ public sealed class InformationTests(ApiFactory api)
         Assert.True((int)r["sent"]! >= 1, r.ToJsonString());
         var sent = indexNow.Sent.Single();
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("supertrucker-dev-indexnow|indexnow"))).ToLowerInvariant()[..32];
-        Assert.Equal($"tyrebiter.com.au|{key}|https://tyrebiter.com.au/api/indexnow-key.txt",
+        Assert.Equal($"tyrebiter.com.au|{key}|https://tyrebiter.com.au/indexnow-key.txt",
             $"{sent["host"]}|{sent["key"]}|{sent["keyLocation"]}");
         Assert.Contains($"https://tyrebiter.com.au/lot/{lot}", sent["urlList"]!.AsArray().Select((u) => (string)u!));
 

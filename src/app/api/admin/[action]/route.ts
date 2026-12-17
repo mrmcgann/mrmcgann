@@ -1,6 +1,6 @@
 import { publishVideo } from "@/lib/videoPublish";
 import type { RegoVehicle } from "@/lib/rego";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { CAT, unregisteredOnly } from "@/lib/vehicles";
 import { getSession } from "@/lib/auth";
 import { adminApi, audit } from "@/lib/admin";
@@ -18,8 +18,9 @@ import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
 import { bannerProblem } from "@/lib/ads";
-import { ACTION_WORDS, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, creatorInput, creatorMember, creatorPaidNotice, leadPatch, likeExact,
-  memberChange, memberEmail, reportNotice, topupNote, topupProblem, topupReceived, withdrawalProblem } from "@/lib/adminActions";
+import { ACTION_WORDS, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
+  leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem, topupReceived,
+  withdrawalProblem, withdrawnNote } from "@/lib/adminActions";
 import { cutText } from "@/lib/askWords";
 import { ADMIN_WORDS, auditTarget, cleanSetting } from "@/lib/adminWords";
 export const maxDuration = 120; // the SEO audit and insights refresh can take a minute
@@ -562,6 +563,57 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
     }
 
     // ---- Partner leads (finance, insurance, mobile inspections) ----
+    // ---- Partners: saved by the server, checked as the API checks them (migration 58's change: never from the browser) ----
+    case "partner-save": {
+      const p = partnerInput(b);
+      if ("error" in p) return fail(p.error);
+      const { kind, ...rest } = p.row;
+      const now = new Date().toISOString();
+      // an existing partner keeps its kind; written with the admin's own session (row-level security lets admins)
+      const res = p.id
+        ? await supabase.from("partners").update({ ...rest, updated_at: now }).eq("id", p.id).select("id").maybeSingle()
+        : await supabase.from("partners").insert({ kind, ...rest }).select("id").single();
+      if (res.error) return fail(partnerProblem(res.error.message) || friendly(res.error.message));
+      if (!res.data) return fail(ACTION_WORDS.notFound, 404);
+      const priv = await supabase.from("partner_private").upsert({ partner_id: res.data.id, ...p.priv });
+      if (priv.error) return fail(friendly(priv.error.message));
+      revalidateTag("partners"); revalidatePath("/finance"); revalidatePath("/insurance"); revalidatePath("/warranty");
+      return done({ id: res.data.id });
+    }
+
+    // ---- The staff's tools for listings (migration 58): take one down, correct it on the seller's word, refund its fee ----
+    case "listing-withdraw": {
+      const lot = listingNumber(b);
+      if (!lot) return fail(ACTION_WORDS.listingNumber);
+      const reason = staffReason(b, "reason");
+      if (!reason) return fail(ACTION_WORDS.withdrawWhy);
+      const { data, error } = await supabase.rpc("admin_withdraw_listing", { p_lot: lot, p_reason: reason });
+      if (error) return fail(friendly(error.message));
+      revalidateTag(`lot-${lot}`); revalidateTag("lots");
+      return done({ note: withdrawnNote(data) });
+    }
+    case "listing-correct": {
+      const lot = listingNumber(b);
+      if (!lot) return fail(ACTION_WORDS.listingNumber);
+      const { data: row } = await db.from("lots").select("*").eq("id", lot).maybeSingle();
+      if (!row) return fail(ACTION_WORDS.notFound, 404);
+      const c = correctionInput(row, b);
+      if ("error" in c) return fail(c.error);
+      const { data, error } = await supabase.rpc("admin_correct_listing", { p_lot: lot, p_row: c.row, p_note: c.note });
+      if (error) return fail(friendly(error.message));
+      revalidateTag(`lot-${lot}`); revalidateTag("lots");
+      return done({ note: correctedNote(data) });
+    }
+    case "listing-fee-refund": {
+      const lot = listingNumber(b);
+      if (!lot) return fail(ACTION_WORDS.listingNumber);
+      const reason = staffReason(b, "reason");
+      if (!reason) return fail(ACTION_WORDS.refundWhy);
+      const { data, error } = await supabase.rpc("admin_refund_listing_fee", { p_lot: lot, p_reason: reason });
+      if (error) return fail(friendly(error.message));
+      return done({ note: refundedNote(data) });
+    }
+
     case "lead-update": {
       const c = leadPatch(b);
       if ("error" in c) return fail(c.error);

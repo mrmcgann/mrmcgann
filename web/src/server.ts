@@ -4,6 +4,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
+import { marketSitemap, robotsTxt, sitemapXml, type SitemapRows } from '@/lib/sitemap';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -34,6 +35,50 @@ if (edgeSecret.length) {
     res.status(403).end();
   });
 }
+
+// For search engines: robots.txt, the sitemap and IndexNow's key, from the website's own rules (src/lib/sitemap.ts, the
+// first website's too) and the API's data, fetched straight from the API with the edge secret (never through a browser).
+const apiOrigin = (process.env['API_ORIGIN'] || 'http://localhost:3000').replace(/\/$/, '');
+const publicOrigin = (process.env['PUBLIC_ORIGIN'] || 'http://localhost:4000').replace(/\/$/, '');
+const photoBase = (process.env['PHOTO_BASE'] || '').replace(/\/$/, '');
+const photo = (path: string) => (/^https?:\/\//.test(path) || path.startsWith('/') ? path : `${photoBase}/lot-photos/${path}`);
+async function fromApi(path: string): Promise<Response> {
+  const secret = process.env['EDGE_SECRET'];
+  const r = await fetch(`${apiOrigin}${path}`, { headers: secret ? { 'X-Edge-Secret': secret } : {}, signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r;
+}
+/** Fastly keeps it for `seconds` and serves the old copy while it fetches a new one (or while the API is down). */
+const edgeFor = (res: express.Response, seconds: number) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.setHeader('Surrogate-Control', `max-age=${seconds}, stale-while-revalidate=${seconds * 6}, stale-if-error=86400`);
+};
+
+app.get('/robots.txt', (_req, res) => {
+  edgeFor(res, 3600);
+  res.type('text/plain; charset=utf-8').send(robotsTxt(publicOrigin));
+});
+app.get('/sitemap.xml', async (_req, res) => {
+  try {
+    const rows = (await (await fromApi('/api/sitemap')).json()) as SitemapRows;
+    edgeFor(res, 600);
+    res.type('application/xml; charset=utf-8').send(sitemapXml(marketSitemap(rows, publicOrigin, photo)));
+  } catch {
+    res.status(503).setHeader('Cache-Control', 'no-store');
+    res.end();
+  }
+});
+// the key the clock names (the API's SeoEngine.KeyLocation): the API's own, at the site's root
+app.get('/indexnow-key.txt', async (_req, res) => {
+  try {
+    const key = await (await fromApi('/api/indexnow-key.txt')).text();
+    edgeFor(res, 86400);
+    res.type('text/plain; charset=utf-8').send(key);
+  } catch {
+    res.status(404).setHeader('Cache-Control', 'no-store');
+    res.end();
+  }
+});
 
 // Local and preview runs only: /api and the sample photos pass through to the API.
 const proxyTo = process.env['API_PROXY'];

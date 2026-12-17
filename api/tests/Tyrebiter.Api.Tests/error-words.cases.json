@@ -5481,6 +5481,90 @@
  },
  {
   "fn": "friendly",
+  "input": "correct_closed",
+  "expect": "Only an open listing can be corrected, and this one has closed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "correct_closed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "correct_closed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "correct_closed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "correct_closed:123",
+  "expect": "Only an open listing can be corrected, and this one has closed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "correct_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "correct_closed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "correct_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "correct_closed:4500:1200",
+  "expect": "Only an open listing can be corrected, and this one has closed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "correct_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "correct_closed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "correct_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "correct_closed:the seller has until Friday 5pm",
+  "expect": "Only an open listing can be corrected, and this one has closed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "correct_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "correct_closed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "correct_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "corrected_recently",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -12369,6 +12453,174 @@
  },
  {
   "fn": "friendly",
+  "input": "listing_sold",
+  "expect": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_sold",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_sold",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_sold",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_sold:123",
+  "expect": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_sold:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_sold:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_sold:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_sold:4500:1200",
+  "expect": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_sold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_sold:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_sold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_sold:the seller has until Friday 5pm",
+  "expect": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_sold:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_sold:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_sold:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_withdrawn",
+  "expect": "That listing has already been taken down.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_withdrawn",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_withdrawn",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_withdrawn",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_withdrawn:123",
+  "expect": "That listing has already been taken down.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_withdrawn:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_withdrawn:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_withdrawn:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_withdrawn:4500:1200",
+  "expect": "That listing has already been taken down.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_withdrawn:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_withdrawn:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_withdrawn:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_withdrawn:the seller has until Friday 5pm",
+  "expect": "That listing has already been taken down.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_withdrawn:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_withdrawn:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_withdrawn:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "live_lot_open",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -12790,7 +13042,7 @@
  {
   "fn": "friendly",
   "input": "lot_not_found",
-  "expect": "We couldn't find that vehicle.",
+  "expect": "We couldn't find that listing.",
   "unexpected": false
  },
  {
@@ -12811,7 +13063,7 @@
  {
   "fn": "friendly",
   "input": "lot_not_found:123",
-  "expect": "We couldn't find that vehicle.",
+  "expect": "We couldn't find that listing.",
   "unexpected": false
  },
  {
@@ -12832,7 +13084,7 @@
  {
   "fn": "friendly",
   "input": "lot_not_found:4500:1200",
-  "expect": "We couldn't find that vehicle.",
+  "expect": "We couldn't find that listing.",
   "unexpected": false
  },
  {
@@ -12853,7 +13105,7 @@
  {
   "fn": "friendly",
   "input": "lot_not_found:the seller has until Friday 5pm",
-  "expect": "We couldn't find that vehicle.",
+  "expect": "We couldn't find that listing.",
   "unexpected": false
  },
  {
@@ -13546,7 +13798,7 @@
  {
   "fn": "friendly",
   "input": "no_bids",
-  "expect": "That member hasn't bid on this vehicle.",
+  "expect": "That member hasn't bid on this listing.",
   "unexpected": false
  },
  {
@@ -13567,7 +13819,7 @@
  {
   "fn": "friendly",
   "input": "no_bids:123",
-  "expect": "That member hasn't bid on this vehicle.",
+  "expect": "That member hasn't bid on this listing.",
   "unexpected": false
  },
  {
@@ -13588,7 +13840,7 @@
  {
   "fn": "friendly",
   "input": "no_bids:4500:1200",
-  "expect": "That member hasn't bid on this vehicle.",
+  "expect": "That member hasn't bid on this listing.",
   "unexpected": false
  },
  {
@@ -13609,7 +13861,7 @@
  {
   "fn": "friendly",
   "input": "no_bids:the seller has until Friday 5pm",
-  "expect": "That member hasn't bid on this vehicle.",
+  "expect": "That member hasn't bid on this listing.",
   "unexpected": false
  },
  {
@@ -14470,7 +14722,7 @@
  {
   "fn": "friendly",
   "input": "not_admin",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "You don't have permission to do that.",
   "unexpected": false
  },
  {
@@ -14491,7 +14743,7 @@
  {
   "fn": "friendly",
   "input": "not_admin:123",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "You don't have permission to do that.",
   "unexpected": false
  },
  {
@@ -14512,7 +14764,7 @@
  {
   "fn": "friendly",
   "input": "not_admin:4500:1200",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "You don't have permission to do that.",
   "unexpected": false
  },
  {
@@ -14533,7 +14785,7 @@
  {
   "fn": "friendly",
   "input": "not_admin:the seller has until Friday 5pm",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "You don't have permission to do that.",
   "unexpected": false
  },
  {
@@ -15697,6 +15949,90 @@
  },
  {
   "fn": "friendly",
+  "input": "not_market",
+  "expect": "That isn't a marketplace listing: change it in the listing editor.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "not_market",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "not_market",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "not_market",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "not_market:123",
+  "expect": "That isn't a marketplace listing: change it in the listing editor.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "not_market:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "not_market:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "not_market:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "not_market:4500:1200",
+  "expect": "That isn't a marketplace listing: change it in the listing editor.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "not_market:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "not_market:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "not_market:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "not_market:the seller has until Friday 5pm",
+  "expect": "That isn't a marketplace listing: change it in the listing editor.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "not_market:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "not_market:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "not_market:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "not_paid",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -16701,6 +17037,90 @@
  {
   "fn": "balance",
   "input": "nothing_to_lodge:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "nothing_to_refund",
+  "expect": "There's no fee to refund on that listing.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "nothing_to_refund",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "nothing_to_refund",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "nothing_to_refund",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "nothing_to_refund:123",
+  "expect": "There's no fee to refund on that listing.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "nothing_to_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "nothing_to_refund:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "nothing_to_refund:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "nothing_to_refund:4500:1200",
+  "expect": "There's no fee to refund on that listing.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "nothing_to_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "nothing_to_refund:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "nothing_to_refund:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "nothing_to_refund:the seller has until Friday 5pm",
+  "expect": "There's no fee to refund on that listing.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "nothing_to_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "nothing_to_refund:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "nothing_to_refund:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -18638,7 +19058,7 @@
  {
   "fn": "friendly",
   "input": "reason_needed",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "Say why, in a few words.",
   "unexpected": false
  },
  {
@@ -18659,7 +19079,7 @@
  {
   "fn": "friendly",
   "input": "reason_needed:123",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "Say why, in a few words.",
   "unexpected": false
  },
  {
@@ -18680,7 +19100,7 @@
  {
   "fn": "friendly",
   "input": "reason_needed:4500:1200",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "Say why, in a few words.",
   "unexpected": false
  },
  {
@@ -18701,7 +19121,7 @@
  {
   "fn": "friendly",
   "input": "reason_needed:the seller has until Friday 5pm",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "Say why, in a few words.",
   "unexpected": false
  },
  {
@@ -18885,6 +19305,90 @@
  {
   "fn": "balance",
   "input": "referral_expired:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "refund_live",
+  "expect": "Only the fees of a listing that never went live, or that we took down, can be refunded.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "refund_live",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "refund_live",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "refund_live",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "refund_live:123",
+  "expect": "Only the fees of a listing that never went live, or that we took down, can be refunded.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "refund_live:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "refund_live:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "refund_live:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "refund_live:4500:1200",
+  "expect": "Only the fees of a listing that never went live, or that we took down, can be refunded.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "refund_live:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "refund_live:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "refund_live:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "refund_live:the seller has until Friday 5pm",
+  "expect": "Only the fees of a listing that never went live, or that we took down, can be refunded.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "refund_live:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "refund_live:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "refund_live:the seller has until Friday 5pm",
   "expect": null
  },
  {

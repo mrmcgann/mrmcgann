@@ -143,8 +143,12 @@ public sealed class SeoEngine(Db db, IOptions<SiteOptions> site, IOptions<SeoOpt
     public string IndexNowKey() => options.Value.IndexNowKey.Length > 0 ? options.Value.IndexNowKey
         : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{links.SigningSecret("indexnow")}|indexnow"))).ToLowerInvariant()[..32];
 
-    /// <summary>Where IndexNow's engines check the key: this API's own copy of it, on the site's own address.</summary>
-    public string KeyLocation => $"{SiteUrl}/api/indexnow-key.txt";
+    /// <summary>
+    /// Where IndexNow's engines check the key: the site's own root, as the website names it (robots.txt keeps crawlers off
+    /// /api/, and an engine that honours it couldn't fetch the API's copy). The website serves it there: the first
+    /// website from its route, the new one's server from the API's /api/indexnow-key.txt.
+    /// </summary>
+    public string KeyLocation => $"{SiteUrl}/indexnow-key.txt";
 
     /// <summary>audit(): every live listing's checks and a sample of pages; issues not seen this run are closed.</summary>
     public async Task<(int Issues, int Crawled)> AuditAsync(DateTimeOffset now, bool crawl = true, TimeSpan? deadline = null, CancellationToken cancel = default)

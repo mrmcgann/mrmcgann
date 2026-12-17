@@ -372,6 +372,9 @@ export function BidPanel(props: {
     );
   } else if (live.status === "live") {
     body = <div className="soft" style={{ background: "var(--panel)" }}><b>Bidding has closed.</b><span className="muted">Working out the result…</span></div>;
+  } else if (live.status === "cancelled") {
+    // taken down (by us, or at the seller's request) or cancelled: nothing was sold, and any bids are void (migration 58)
+    body = <div className="soft" style={{ background: "var(--panel)" }} data-testid="withdrawn-box"><b>This listing has been withdrawn.</b><span className="muted">Nothing was sold. Save a search to hear about similar listings.</span></div>;
   } else {
     body = <div className="soft" style={{ background: "var(--panel)" }}><b>This auction has ended.</b><span className="muted">Save a search to hear about similar vehicles.</span></div>;
   }

@@ -60,7 +60,7 @@ what's done, and the rules for working on it.
 - **CI** (`.github/workflows/rebuild.yml`): every piece built and tested on each push, the images built as they'll
   run, the iPhone app built on GitHub's Macs, Terraform validated.
 
-## Phase 1, under way: the API
+## Phase 1, done: the API (12 to 18 December 2026)
 
 Done (12 December 2026), each with tests against the real database:
 
@@ -153,8 +153,8 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   agent model's) stay with the website's clock.
 
 - **The information machine** (17 December 2026): the clock's last jobs. Every 10 minutes IndexNow (Bing and the
-  other engines) hears about listings that went live, changed or sold, naming the key the API serves at
-  `/api/indexnow-key.txt` (the same key as the website's own copy); each night the SEO audit checks every live listing
+  other engines) hears about listings that went live, changed or sold, naming the key at the site's own root,
+  `/indexnow-key.txt` (the same key as the website's; the new website's server passes on the API's copy); each night the SEO audit checks every live listing
   and fetches a sample of our pages the way a search engine does, and Google Search Console's numbers are copied in
   (signed in as the API's own service account: no key file), with the sitemap resubmitted on Mondays. Each morning the
   insights engine writes what it noticed, and the briefing goes to admins at its hour (Claude's summary of the week if
@@ -280,10 +280,41 @@ spoke of trucks ("where trucks are bought", "Truck pages", "between the trucks")
 caravans and more. The note to a member that their inspection report is ready named "lot 10432"; it says "listing
 #10432". A banner's name, a creator's details and a lead's note could be cut through an emoji; nothing is.
 
-Still to do in phase 1: the staff tools' last pieces (the partners editor and the staff's listing tools, which wrote
-straight to the database from the browser on the old site, as the new stack never does; the admin home's numbers;
-the CSV downloads); and the website's SEO pages (the sitemap, robots.txt and the key file, which the Angular site
-serves at switch-over).
+- **The staff tools, part 3, and the pages for search engines** (18 December 2026): what the old website wrote straight
+  to the database from the browser, which the new stack never does. The partners editor saves through the server
+  (`partner-save`), checked the same way on both: a finance rate needs its comparison rate and example (credit law), a
+  partner shown on the site needs its licence and commission note, numbers must be numbers (whole ones where they must
+  be), links must be secure, a partner keeps its kind. The staff's tools for a marketplace listing, on its own staff page
+  (Admin → Listings, found by number, title, member name or email): take it down (one that breaks the terms, or one its
+  seller says sold elsewhere or was damaged: the seller is told why and its bidders that nothing was sold, as the terms
+  promise), correct an open one on the seller's word once it has bids (its details only, checked by List an item's own
+  rules, shown on the listing and sent to bidders and watchers as any change is), refund its fees to the seller's
+  balance, remove a bidder's bids. The admin home's numbers (the marketplace's own: live and closing listings, top-ups
+  to match, withdrawals to pay, sales that fell through, reports, store licences, messages, leads, the latest sales).
+  The spreadsheets: partner leads, and a marketplace seller's own listings with the fees they paid; the database writes
+  every cell, so both websites and the API give the same file. And the pages search engines read: the new website's
+  server writes `/robots.txt`, `/sitemap.xml` (from the API's `/api/sitemap`) and `/indexnow-key.txt`, with the same
+  rules the first website now uses (`src/lib/sitemap.ts`). 107 more exported cases hold the API to the website's rules
+  (every partner and correction check, the spreadsheet cells), and 96 more the new refusals' words.
+
+Found on the way: the terms promise that we take down a listing that breaks them, "telling the seller why", and tell
+its bidders, but nothing did that (staff could only change its status in the vehicle editor, which told nobody). The
+seller terms promise that we correct a listing once it has bids, on the seller's word; only the vehicle editor could,
+writing anything at all. The terms say "When we refund a fee, it goes back on your balance", but refunding a listing fee
+only marked it refunded: nothing went back on the balance. Removing a bidder's bids told them it was "this vehicle".
+The marketplace's admin home still counted the agent model's appraisals, payouts, transport quotes and card payments,
+and its menu listed 39 pages, most of them the agent model's. A marketplace seller's report (CSV) had columns for a
+seller fee, paying a lender and "Paid to you", none of which the marketplace has. The sitemap still listed the agent
+model's pages (the auction calendar, fleet sales, "what's it worth"), the old categories' pages and not the stores, and
+the category pages it listed told buyers every listing had "an auction estimate", "a PPSR search", "its all-in price",
+"the vehicle's consultant" and to "collect it from the seller once you've paid us in full". The partners editor saved a
+rate typed as "$7.49" as nothing at all, and took any link (even `javascript:`) for the pages members open. The API's
+IndexNow notices named the key under `/api/`, which robots.txt keeps crawlers off. "We couldn't find that vehicle" and
+"hasn't bid on this vehicle" say listing now.
+
+Phase 1 is done: every route the marketplace uses, its clock and its staff tools run on the API, with the website's
+words and rules. What the new website's admin pages still read from the first website's server (the settings page's
+values, the newsletter's preview) comes with those pages in phase 2.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2): every page in Angular (members' pages, the balance, List an item, the watchlist,

@@ -1,0 +1,70 @@
+// What search engines are told about the marketplace: robots.txt and the sitemap. Pure, so the website (src/app/robots.ts,
+// sitemap.ts) and the new website's server (web/src/server.ts, with the rows from the API's /api/sitemap) say the same.
+// The rows come from the database's sitemap_rows() (migration 58): every listing that's open or sold in the last
+// SOLD_WINDOW_DAYS (newest first, at most 45,000), and every live store.
+import { MARKET_CATEGORIES } from "./marketplace.ts";
+import { STATE_NAMES } from "./vehicles.ts";
+
+/** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. */
+export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/watchlist", "/go/"];
+
+/** robots.txt, pointing at the sitemap. */
+export function robotsTxt(siteUrl: string): string {
+  return ["User-agent: *", "Allow: /", ...ROBOTS_DISALLOW.map((d) => `Disallow: ${d}`), "", `Sitemap: ${siteUrl}/sitemap.xml`, ""].join("\n");
+}
+
+/** The marketplace's own pages: buying, selling, help and the legal pages (members' and staff pages are never listed). */
+export const MARKET_PAGES = ["", "/auctions", "/stores", "/sell", "/help", "/terms", "/website-terms", "/privacy", "/seller-agreement", "/contact",
+  "/advertise", "/finance", "/insurance", "/security-policy", "/delete-account"];
+
+export type ChangeFrequency = "hourly" | "daily" | "weekly" | "monthly";
+export interface SitemapEntry { url: string; lastModified?: string; changeFrequency: ChangeFrequency; priority: number; images?: string[] }
+export interface SitemapRows {
+  listings: { id: number; updated_at: string; status: string; category: string; state: string | null; cover_path: string | null }[];
+  stores: { slug: string; updated_at: string }[];
+}
+
+/**
+ * The marketplace's sitemap: its pages; each category's landing page and each state's within it while something is
+ * open or recently sold there (a page with nothing on it is left out, as the page itself asks not to be indexed); every
+ * live store; and every listing, with its cover photo (photoUrl makes the photo's address from its path).
+ */
+export function marketSitemap(rows: SitemapRows, siteUrl: string, photoUrl: (path: string) => string): SitemapEntry[] {
+  const abs = (u: string) => (/^https?:\/\//.test(u) ? u : `${siteUrl}${u.startsWith("/") ? "" : "/"}${u}`);
+  const listings = Array.isArray(rows?.listings) ? rows.listings : [];
+  const stores = Array.isArray(rows?.stores) ? rows.stores : [];
+  const cats = new Set<string>(), catStates = new Set<string>();
+  for (const l of listings) {
+    if (!MARKET_CATEGORIES.includes(l.category)) continue;
+    cats.add(l.category);
+    if (l.state && Object.hasOwn(STATE_NAMES, l.state)) catStates.add(`${l.category}/${l.state.toLowerCase()}`);
+  }
+  return [
+    ...MARKET_PAGES.map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: p === "" ? 1 : p === "/auctions" ? 0.9 : 0.5 })),
+    ...MARKET_CATEGORIES.filter((c) => cats.has(c)).map((c): SitemapEntry => ({ url: `${siteUrl}/for-sale/${c}`, changeFrequency: "daily", priority: 0.7 })),
+    ...[...catStates].sort().map((p): SitemapEntry => ({ url: `${siteUrl}/for-sale/${p}`, changeFrequency: "daily", priority: 0.6 })),
+    ...stores.map((s): SitemapEntry => ({ url: `${siteUrl}/stores/${encodeURIComponent(s.slug)}`, lastModified: s.updated_at, changeFrequency: "daily", priority: 0.6 })),
+    ...listings.map((l): SitemapEntry => ({
+      url: `${siteUrl}/lot/${l.id}`, lastModified: l.updated_at, changeFrequency: l.status === "sold" ? "monthly" : "hourly", priority: l.status === "sold" ? 0.4 : 0.8,
+      ...(l.cover_path ? { images: [abs(photoUrl(l.cover_path))] } : {}),
+    })),
+  ];
+}
+
+const xml = (s: string) => s.replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" })[c] as string);
+/** A time as the sitemap writes it ("" when it isn't one). */
+const iso = (v: string) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? "" : d.toISOString(); };
+
+/** The sitemap as XML, with each listing's photo (Google's image extension). */
+export function sitemapXml(entries: SitemapEntry[]): string {
+  const urls = entries.map((e) => [
+    "<url>", `<loc>${xml(e.url)}</loc>`,
+    e.lastModified && iso(e.lastModified) ? `<lastmod>${iso(e.lastModified)}</lastmod>` : "",
+    `<changefreq>${e.changeFrequency}</changefreq>`, `<priority>${e.priority}</priority>`,
+    ...(e.images || []).map((i) => `<image:image><image:loc>${xml(i)}</image:loc></image:image>`),
+    "</url>",
+  ].join(""));
+  return ['<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ...urls, "</urlset>", ""].join("\n");
+}

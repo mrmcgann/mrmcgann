@@ -5,9 +5,11 @@ import { auditDetail } from '../../src/lib/redact.ts';
 import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
-import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, creatorInput, creatorMember, creatorPaidNotice, leadPatch, likeExact,
-  memberChange, memberEmail, reportNotice, topupNote, topupProblem, topupReceived, withdrawalProblem } from '../../src/lib/adminActions.ts';
+import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
+  leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem, topupReceived,
+  withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
 import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
+import { toCsv } from '../../src/lib/csv.ts';
 
 const ch = (...codes) => String.fromCharCode(...codes);
 const car = ch(0xd83d, 0xde97);
@@ -20,6 +22,50 @@ const audits = [
   { b: 1, 2: 'two', a: 2, 1: 'one', '01': 'x', 4294967294: 'big', 4294967295: 'not' },
   Object.fromEntries(Array.from({ length: 35 }, (_, i) => [`k${i}`, i])),
   { 'ſecret': 'long s', 'TOKEN_ID': 1, 'K': 'kelvin' },
+];
+
+const partners = [
+  {}, null, { kind: 'bank' }, { kind: 'finance' }, { kind: 'finance', name: 'Acme', slug: 'Acme' }, { kind: 'finance', name: ' ', slug: 'acme' }, { kind: 'finance', name: 'Acme', slug: 'a' },
+  { kind: 'finance', name: ' Acme Finance ', slug: 'acme-finance', licence: ' ACL 123456 ', blurb: 'Car loans', rate_from: '7.49', comparison_rate: '8.12', comparison_basis: '$30,000 secured loan over 5 years',
+    establishment_fee: '395', monthly_fee: '8', min_amount: '5000', max_amount: '150000', min_term_months: '12', max_term_months: '84', sort: '2', referral_url: 'https://acme.example/apply?amount={amount}',
+    commission_note: 'We receive up to $1,500 if your loan settles.', active: true, sponsored: 'true', accepts_leads: false, sample: true, lead_email: ' Leads@Acme.Example ', contact_name: 'Jo', notes: 'Agreement signed' },
+  { kind: 'finance', name: 'Acme', slug: 'acme', rate_from: '7.49' }, { kind: 'finance', name: 'Acme', slug: 'acme', comparison_rate: '8.1' },
+  { kind: 'finance', name: 'Acme', slug: 'acme', rate_from: '$7.49' }, { kind: 'finance', name: 'Acme', slug: 'acme', min_term_months: '12.5' }, { kind: 'finance', name: 'Acme', slug: 'acme', sort: 'first' },
+  { kind: 'finance', name: 'Acme', slug: 'acme', sort: '' }, { kind: 'finance', name: 'Acme', slug: 'acme', sort: 3 }, { kind: 'finance', name: 'Acme', slug: 'acme', max_amount: '1e5', price_from: ' 249 ' },
+  { kind: 'finance', name: 'Acme', slug: 'acme', active: true }, { kind: 'insurance', name: 'Acme', slug: 'acme', active: true, licence: 'AFSL 1' },
+  { kind: 'warranty', name: 'Acme', slug: 'acme', active: true }, { kind: 'inspection', name: 'Acme', slug: 'acme', active: true }, { kind: 'transport', name: 'Acme', slug: 'acme', active: true, commission_note: 'x' },
+  { kind: 'insurance', name: 'Ins', slug: 'ins', features: { excess_from: ' 600 ', roadside: 'Included', hire_car: '', unknown: 'x', agreed_value: car.repeat(120) } },
+  { kind: 'insurance', name: 'Ins', slug: 'ins', features: { excess_from: 'six hundred' } }, { kind: 'insurance', name: 'Ins', slug: 'ins', features: null }, { kind: 'insurance', name: 'Ins', slug: 'ins', features: [1] },
+  { kind: 'warranty', name: 'War', slug: 'war', features: { terms: '3 years', claim_limit: 5000, excess: '', age_limit: ' Under 10 years ' } }, { kind: 'transport', name: 'Tow', slug: 'tow', features: { terms: 'x' } },
+  { kind: 'finance', name: 'Acme', slug: 'acme', pds_url: 'http://acme.example/pds' }, { kind: 'finance', name: 'Acme', slug: 'acme', tmd_url: 'javascript:alert(1)' }, { kind: 'finance', name: 'Acme', slug: 'acme', privacy_url: 'https://acme.example/privacy' },
+  { kind: 'finance', name: 'Acme', slug: 'acme', lead_email: 'not an email' }, { kind: 'finance', name: 'Acme', slug: 'acme', lead_email: '' }, { kind: 'finance', name: car.repeat(70), slug: 'acme', blurb: car.repeat(1100) },
+  { kind: 'finance', name: 'Acme', slug: 'acme', partnerId: '0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11' }, { kind: 'finance', name: 'Acme', slug: 'acme', partnerId: 7 }, { kind: 'finance', name: 'Acme', slug: 'acme', partnerId: '' },
+  { kind: 'finance', name: 7, slug: 'acme', licence: 12, rate_from: 7, comparison_rate: 8, comparison_basis: 9 }, { kind: 'finance', name: 'Acme', slug: 'acme', rate_from: 'Infinity', comparison_rate: '8' },
+];
+
+const LOT = { category: 'cars', kind: 'ute', title: '2015 Mazda BT-50 XTR', take: 'Dual cab, towbar, serviced on time. Some scratches on the tray.', make: 'Mazda', model: 'BT-50', variant: 'XTR', year: 2015,
+  odometer: 180000, transmission: 'Automatic', fuel: 'Diesel', colour: 'White', registration: 'registered', rego_plate: 'ABC123', rego_state: 'NSW', rego_expiry: '2027-03-01', suburb: 'Penrith', state: 'NSW',
+  postcode: '2750', start_price: 15000, run_days: 7, end_hour: 19, pickup: 'allowed', shipping: [], pay_methods: ['bank'] };
+const PART = { category: 'car-parts', kind: 'bull-bars', title: 'Steel bull bar', take: 'Fits a 2018 HiLux. Light scratches, all brackets included.', condition: 'used', make: 'Toyota', model: 'HiLux',
+  suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: 300 };
+const corrections = [
+  [LOT, {}], [LOT, null], [LOT, { changes: { odometer: '182000' } }], [LOT, { changes: { odometer: '182000' }, note: 'Seller rang to say the odometer reads 182,000 km' }],
+  [LOT, { changes: { odometer: '180000', title: '2015 Mazda BT-50 XTR' }, note: 'Nothing really changed' }], [LOT, { changes: { odometer: 182000 }, note: 'A number, not text' }],
+  [LOT, { changes: { title: 'Call 0400 000 000 for a deal' }, note: 'The seller asked for this' }], [LOT, { changes: { title: 'Ute' }, note: 'The seller asked for this' }],
+  [LOT, { changes: { description: 'Dual cab, towbar, serviced on time. New tyres in November.', colour: ' Silver ' }, note: 'Seller emailed about the tyres' }],
+  [LOT, { changes: { registration: 'unregistered' }, note: 'The seller cancelled the registration' }], [LOT, { changes: { registration: 'sold' }, note: 'Not one of the choices' }],
+  [LOT, { changes: { lams: 'maybe' }, note: 'Not one of the choices' }], [LOT, { changes: { rego_plate: ' xyz 789 ' }, note: 'New plates on it now' }],
+  [LOT, { changes: { year: '1850' }, note: 'A typo in the year' }], [LOT, { changes: { odometer: 'lots' }, note: 'A typo in the odometer' }],
+  [LOT, { changes: { suburb: 'Parramatta', postcode: '2150' }, note: 'It moved to their other place' }], [LOT, { changes: { postcode: '215' }, note: 'A short postcode' }],
+  [LOT, { changes: { start_price: '1', category: 'trucks', state: 'QLD', run_days: '30', constructor: 'x' }, note: 'Things staff never correct' }],
+  [LOT, { changes: { subtitle: 'One owner', make: 'Mazda ', variant: '' }, note: 'Seller asked for a subtitle' }],
+  [PART, { changes: { condition: 'new' }, note: 'It was new, not used' }], [PART, { changes: { condition: '' }, note: 'Condition cleared' }],
+  [PART, { changes: { year: '2018', odometer: '5' }, note: 'Parts have no year' }], [{}, { changes: { title: 'Anything at all here' }, note: 'A listing with nothing' }],
+];
+
+const csvs = [
+  [['a', 'b'], []], [['Listing', 'Title'], [['10432', 'Plain'], [null, undefined], ['=SUM(A1)', '+61400000000'], ['-5', '-x'], ['@cmd', '\tTab'], ['say "hi"', 'a,b'], ['line\nbreak', 'cr\rhere'], [7, -2.5], ['-', '1.5.2'], ['-0.5', '-.5']]],
+  [['x'], [["'quoted"], ['\r'], ['==']]], [['emoji'], [[car + ',' + car]]],
 ];
 
 const settings = [
@@ -184,5 +230,19 @@ export function adminCases() {
     ...[[10432, 'https://x.example/r.pdf'], [null, 'u'], ['7', '{lot}']].map(([lot, url]) => ({ fn: 'reportNotice', input: { lot, url }, expect: reportNotice(lot, url) })),
     ...gifs.map((g) => ({ fn: 'stripGif', input: b64(g), expect: (() => { const r = stripGif(new Uint8Array(g)); return r ? b64(r) : null; })() })),
     ...paths.map((input) => ({ fn: 'readablePath', input, expect: readablePath(input) ? 'true' : 'false' })),
+    // partners (the editor, saved through the server)
+    ...partners.map((b) => ({ fn: 'partnerInput', input: b, expect: partnerInput(b) })),
+    ...['duplicate key value violates unique constraint "partners_slug_key"', 'P0001: other', ''].map((m) => ({ fn: 'partnerProblem', input: m, expect: partnerProblem(m) })),
+    // the staff's tools for listings (migration 58)
+    ...[{ lotId: 10432 }, { lotId: '10432' }, { lotId: '#10432' }, { lotId: 0 }, { lotId: -3 }, { lotId: 1.5 }, { lotId: 2 ** 53 }, { lotId: null }, {}, null, { lotId: true }, { lotId: [7] }, { lotId: ' 12 ' }]
+      .map((b) => ({ fn: 'listingNumber', input: b, expect: String(listingNumber(b)) })),
+    ...[{ reason: 'Sold elsewhere' }, { reason: ' four ' }, { reason: 'fiver' }, { reason: car.repeat(300) }, { reason: 7 }, {}, null, { why: 'Something else' }]
+      .map((b) => ({ fn: 'staffReason', input: b, expect: staffReason(b, 'reason') })),
+    ...[{ bidders: 0 }, { bidders: 1 }, { bidders: 3 }, {}, null, { bidders: '2' }, { bidders: -1 }].map((r) => ({ fn: 'withdrawnNote', input: r, expect: withdrawnNote(r) })),
+    ...[49, '19.5', 0, null, 'x', 1234.567].map((a) => ({ fn: 'refundedNote', input: a, expect: refundedNote(a) })),
+    ...[{ extended: true }, { extended: false }, {}, null, { extended: 'true' }].map((r) => ({ fn: 'correctedNote', input: r, expect: correctedNote(r) })),
+    ...corrections.map(([lot, b]) => ({ fn: 'correctionInput', input: { lot, b }, expect: correctionInput(lot, b) })),
+    // the spreadsheets (src/lib/csv.ts): formulas never run, quotes where needed, CRLF, a BOM for Excel
+    ...csvs.map(([head, rows]) => ({ fn: 'toCsv', input: { head, rows }, expect: toCsv(head, rows) })),
   ];
 }

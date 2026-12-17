@@ -43,6 +43,7 @@ public static partial class AdminEndpoints
         app.MapGet("/api/admin/questions", QuestionsPage);
         app.MapGet("/api/admin/leads", LeadsPage);
         app.MapGet("/api/admin/security", SecurityPage);
+        MapListings(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -236,6 +237,10 @@ public static partial class AdminEndpoints
                     if (Guid.TryParse(Js.String(b["questionId"]), out var question))
                         await db.ScalarAsync(Caller.Service, "update lot_questions set status = 'hidden', public = false where id = $1", [question], cancel);
                     return Done();
+
+                // ---- The partners editor and the staff's tools for listings (migration 58; AdminEndpoints.Listings.cs) ----
+                case "partner-save" or "listing-withdraw" or "listing-correct" or "listing-fee-refund" or "remove-bidder":
+                    return await ListingToolsAsync(ctx, db, who, action, b, Friendly);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

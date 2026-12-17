@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isMarketLot, isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { LotEditor, type SellerInfo } from "@/components/LotEditor";
@@ -28,6 +29,9 @@ export default async function EditLot({ params }: { params: Promise<{ id: string
     db.from("lot_videos").select("id, status, public_path, title").eq("lot_id", lotId).in("status", ["pending", "approved"]),
   ]);
   if (!lot) notFound();
+  // the marketplace's listings have their own staff page (migration 58): sellers list them, staff never edit them here
+  const sellingNow = ((selling || []) as { key: string; value: Record<string, unknown> }[]).find((r) => r.key === "selling")?.value as SellingSettings | undefined;
+  if (isMarketLot(lot) || isMarketplace(sellingNow)) redirect(`/admin/listings/${lotId}`);
   // Everyone we introduced to this truck and its owner (viewings, bids, offers), with when: the record section 2 of the
   // seller agreement and section 5 of the Terms rely on if it's sold around us. Read with the admin's own session,
   // because lot_introductions() answers admins only.

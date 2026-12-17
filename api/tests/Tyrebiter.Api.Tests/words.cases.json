@@ -187682,6 +187682,2398 @@
    "fn": "readablePath",
    "input": "supabase/seed.sql",
    "expect": "true"
+  },
+  {
+   "fn": "partnerInput",
+   "input": {},
+   "expect": {
+    "error": "Choose what kind of partner they are."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": null,
+   "expect": {
+    "error": "Choose what kind of partner they are."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "bank"
+   },
+   "expect": {
+    "error": "Choose what kind of partner they are."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance"
+   },
+   "expect": {
+    "error": "Enter a name and a short link name (a-z, 0-9, -)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "Acme"
+   },
+   "expect": {
+    "error": "Enter a name and a short link name (a-z, 0-9, -)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": " ",
+    "slug": "acme"
+   },
+   "expect": {
+    "error": "Enter a name and a short link name (a-z, 0-9, -)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "a"
+   },
+   "expect": {
+    "error": "Enter a name and a short link name (a-z, 0-9, -)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": " Acme Finance ",
+    "slug": "acme-finance",
+    "licence": " ACL 123456 ",
+    "blurb": "Car loans",
+    "rate_from": "7.49",
+    "comparison_rate": "8.12",
+    "comparison_basis": "$30,000 secured loan over 5 years",
+    "establishment_fee": "395",
+    "monthly_fee": "8",
+    "min_amount": "5000",
+    "max_amount": "150000",
+    "min_term_months": "12",
+    "max_term_months": "84",
+    "sort": "2",
+    "referral_url": "https://acme.example/apply?amount={amount}",
+    "commission_note": "We receive up to $1,500 if your loan settles.",
+    "active": true,
+    "sponsored": "true",
+    "accepts_leads": false,
+    "sample": true,
+    "lead_email": " Leads@Acme.Example ",
+    "contact_name": "Jo",
+    "notes": "Agreement signed"
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme Finance",
+     "slug": "acme-finance",
+     "licence": "ACL 123456",
+     "blurb": "Car loans",
+     "comparison_basis": "$30,000 secured loan over 5 years",
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": "https://acme.example/apply?amount={amount}",
+     "commission_note": "We receive up to $1,500 if your loan settles.",
+     "rate_from": 7.49,
+     "comparison_rate": 8.12,
+     "establishment_fee": 395,
+     "monthly_fee": 8,
+     "min_amount": 5000,
+     "max_amount": 150000,
+     "min_term_months": 12,
+     "max_term_months": 84,
+     "price_from": null,
+     "sort": 2,
+     "active": true,
+     "sponsored": false,
+     "accepts_leads": false,
+     "sample": true
+    },
+    "priv": {
+     "lead_email": "leads@acme.example",
+     "contact_name": "Jo",
+     "notes": "Agreement signed"
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "rate_from": "7.49"
+   },
+   "expect": {
+    "error": "A finance rate must have its comparison rate (credit law)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "comparison_rate": "8.1"
+   },
+   "expect": {
+    "error": "Enter the comparison rate example (credit law)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "rate_from": "$7.49"
+   },
+   "expect": {
+    "error": "Rate from (% p.a.) must be a number."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "min_term_months": "12.5"
+   },
+   "expect": {
+    "error": "Min term (months) must be a whole number."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "sort": "first"
+   },
+   "expect": {
+    "error": "Order on the page must be a number."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "sort": ""
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "sort": 3
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 3,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "max_amount": "1e5",
+    "price_from": " 249 "
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": 100000,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": 249,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "active": true
+   },
+   "expect": {
+    "error": "Enter their credit licence or AFSL before switching them on."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "insurance",
+    "name": "Acme",
+    "slug": "acme",
+    "active": true,
+    "licence": "AFSL 1"
+   },
+   "expect": {
+    "error": "Enter the commission note before switching them on (customers must be told)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "warranty",
+    "name": "Acme",
+    "slug": "acme",
+    "active": true
+   },
+   "expect": {
+    "error": "Enter their AFSL (or the insurer behind the warranty) before switching them on."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "inspection",
+    "name": "Acme",
+    "slug": "acme",
+    "active": true
+   },
+   "expect": {
+    "error": "Enter the commission note before switching them on (customers must be told)."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "transport",
+    "name": "Acme",
+    "slug": "acme",
+    "active": true,
+    "commission_note": "x"
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "transport",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": "x",
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": true,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "insurance",
+    "name": "Ins",
+    "slug": "ins",
+    "features": {
+     "excess_from": " 600 ",
+     "roadside": "Included",
+     "hire_car": "",
+     "unknown": "x",
+     "agreed_value": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+    }
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "insurance",
+     "name": "Ins",
+     "slug": "ins",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false,
+     "features": {
+      "agreed_value": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+      "excess_from": 600,
+      "roadside": "Included"
+     }
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "insurance",
+    "name": "Ins",
+    "slug": "ins",
+    "features": {
+     "excess_from": "six hundred"
+    }
+   },
+   "expect": {
+    "error": "Basic excess from must be a number."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "insurance",
+    "name": "Ins",
+    "slug": "ins",
+    "features": null
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "insurance",
+     "name": "Ins",
+     "slug": "ins",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false,
+     "features": {}
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "insurance",
+    "name": "Ins",
+    "slug": "ins",
+    "features": [
+     1
+    ]
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "insurance",
+     "name": "Ins",
+     "slug": "ins",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false,
+     "features": {}
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "warranty",
+    "name": "War",
+    "slug": "war",
+    "features": {
+     "terms": "3 years",
+     "claim_limit": 5000,
+     "excess": "",
+     "age_limit": " Under 10 years "
+    }
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "warranty",
+     "name": "War",
+     "slug": "war",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false,
+     "features": {
+      "terms": "3 years",
+      "claim_limit": "5000",
+      "age_limit": "Under 10 years"
+     }
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "transport",
+    "name": "Tow",
+    "slug": "tow",
+    "features": {
+     "terms": "x"
+    }
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "transport",
+     "name": "Tow",
+     "slug": "tow",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "pds_url": "http://acme.example/pds"
+   },
+   "expect": {
+    "error": "PDS link must start with https://"
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "tmd_url": "javascript:alert(1)"
+   },
+   "expect": {
+    "error": "TMD link must start with https://"
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "privacy_url": "https://acme.example/privacy"
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": "https://acme.example/privacy",
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "lead_email": "not an email"
+   },
+   "expect": {
+    "error": "Check the email address leads go to."
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "lead_email": ""
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+    "slug": "acme",
+    "blurb": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "slug": "acme",
+     "licence": null,
+     "blurb": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "partnerId": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11"
+   },
+   "expect": {
+    "id": "0b9d2a54-5c43-4d5f-8a4e-7b2a1c9d0e11",
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "partnerId": 7
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "partnerId": ""
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "Acme",
+     "slug": "acme",
+     "licence": null,
+     "blurb": null,
+     "comparison_basis": null,
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": null,
+     "comparison_rate": null,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": 7,
+    "slug": "acme",
+    "licence": 12,
+    "rate_from": 7,
+    "comparison_rate": 8,
+    "comparison_basis": 9
+   },
+   "expect": {
+    "id": null,
+    "row": {
+     "kind": "finance",
+     "name": "7",
+     "slug": "acme",
+     "licence": "12",
+     "blurb": null,
+     "comparison_basis": "9",
+     "turnaround": null,
+     "pds_url": null,
+     "tmd_url": null,
+     "privacy_url": null,
+     "referral_url": null,
+     "commission_note": null,
+     "rate_from": 7,
+     "comparison_rate": 8,
+     "establishment_fee": null,
+     "monthly_fee": null,
+     "min_amount": null,
+     "max_amount": null,
+     "min_term_months": null,
+     "max_term_months": null,
+     "price_from": null,
+     "sort": 0,
+     "active": false,
+     "sponsored": false,
+     "accepts_leads": true,
+     "sample": false
+    },
+    "priv": {
+     "lead_email": null,
+     "contact_name": null,
+     "notes": null
+    }
+   }
+  },
+  {
+   "fn": "partnerInput",
+   "input": {
+    "kind": "finance",
+    "name": "Acme",
+    "slug": "acme",
+    "rate_from": "Infinity",
+    "comparison_rate": "8"
+   },
+   "expect": {
+    "error": "Rate from (% p.a.) must be a number."
+   }
+  },
+  {
+   "fn": "partnerProblem",
+   "input": "duplicate key value violates unique constraint \"partners_slug_key\"",
+   "expect": "Another partner already uses that short link name."
+  },
+  {
+   "fn": "partnerProblem",
+   "input": "P0001: other",
+   "expect": null
+  },
+  {
+   "fn": "partnerProblem",
+   "input": "",
+   "expect": null
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": 10432
+   },
+   "expect": "10432"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": "10432"
+   },
+   "expect": "10432"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": "#10432"
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": 0
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": -3
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": 1.5
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": 9007199254740992
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": null
+   },
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {},
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": null,
+   "expect": "null"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": true
+   },
+   "expect": "1"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": [
+     7
+    ]
+   },
+   "expect": "7"
+  },
+  {
+   "fn": "listingNumber",
+   "input": {
+    "lotId": " 12 "
+   },
+   "expect": "12"
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "reason": "Sold elsewhere"
+   },
+   "expect": "Sold elsewhere"
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "reason": " four "
+   },
+   "expect": null
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "reason": "fiver"
+   },
+   "expect": "fiver"
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "reason": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+   },
+   "expect": "🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗"
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "reason": 7
+   },
+   "expect": null
+  },
+  {
+   "fn": "staffReason",
+   "input": {},
+   "expect": null
+  },
+  {
+   "fn": "staffReason",
+   "input": null,
+   "expect": null
+  },
+  {
+   "fn": "staffReason",
+   "input": {
+    "why": "Something else"
+   },
+   "expect": null
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {
+    "bidders": 0
+   },
+   "expect": "Taken down. The seller has been told why."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {
+    "bidders": 1
+   },
+   "expect": "Taken down. The seller has been told why, and 1 bidder that nothing was sold."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {
+    "bidders": 3
+   },
+   "expect": "Taken down. The seller has been told why, and 3 bidders that nothing was sold."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {},
+   "expect": "Taken down. The seller has been told why."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": null,
+   "expect": "Taken down. The seller has been told why."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {
+    "bidders": "2"
+   },
+   "expect": "Taken down. The seller has been told why, and 2 bidders that nothing was sold."
+  },
+  {
+   "fn": "withdrawnNote",
+   "input": {
+    "bidders": -1
+   },
+   "expect": "Taken down. The seller has been told why."
+  },
+  {
+   "fn": "refundedNote",
+   "input": 49,
+   "expect": "Refunded $49.00 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "refundedNote",
+   "input": "19.5",
+   "expect": "Refunded $19.50 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "refundedNote",
+   "input": 0,
+   "expect": "Refunded $0.00 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "refundedNote",
+   "input": null,
+   "expect": "Refunded $0.00 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "refundedNote",
+   "input": "x",
+   "expect": "Refunded $0.00 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "refundedNote",
+   "input": 1234.567,
+   "expect": "Refunded $1,234.57 to the seller's balance. They've been told."
+  },
+  {
+   "fn": "correctedNote",
+   "input": {
+    "extended": true
+   },
+   "expect": "Corrected, and it now closes no earlier than 24 hours from now. A change to a key fact is shown on the listing and sent to its bidders and watchers."
+  },
+  {
+   "fn": "correctedNote",
+   "input": {
+    "extended": false
+   },
+   "expect": "Corrected. A change to a key fact is shown on the listing and sent to its bidders and watchers."
+  },
+  {
+   "fn": "correctedNote",
+   "input": {},
+   "expect": "Corrected. A change to a key fact is shown on the listing and sent to its bidders and watchers."
+  },
+  {
+   "fn": "correctedNote",
+   "input": null,
+   "expect": "Corrected. A change to a key fact is shown on the listing and sent to its bidders and watchers."
+  },
+  {
+   "fn": "correctedNote",
+   "input": {
+    "extended": "true"
+   },
+   "expect": "Corrected. A change to a key fact is shown on the listing and sent to its bidders and watchers."
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {}
+   },
+   "expect": {
+    "error": "Change something first."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": null
+   },
+   "expect": {
+    "error": "Change something first."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "odometer": "182000"
+     }
+    }
+   },
+   "expect": {
+    "error": "Say what the seller asked us to correct (it's kept on file)."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "odometer": "182000"
+     },
+     "note": "Seller rang to say the odometer reads 182,000 km"
+    }
+   },
+   "expect": {
+    "row": {
+     "odometer": 182000
+    },
+    "note": "Seller rang to say the odometer reads 182,000 km",
+    "changed": [
+     "odometer"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "odometer": "180000",
+      "title": "2015 Mazda BT-50 XTR"
+     },
+     "note": "Nothing really changed"
+    }
+   },
+   "expect": {
+    "error": "Change something first."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "odometer": 182000
+     },
+     "note": "A number, not text"
+    }
+   },
+   "expect": {
+    "error": "Change something first."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "title": "Call 0400 000 000 for a deal"
+     },
+     "note": "The seller asked for this"
+    }
+   },
+   "expect": {
+    "error": "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "title": "Ute"
+     },
+     "note": "The seller asked for this"
+    }
+   },
+   "expect": {
+    "error": "The title is 5 to 80 characters."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "description": "Dual cab, towbar, serviced on time. New tyres in November.",
+      "colour": " Silver "
+     },
+     "note": "Seller emailed about the tyres"
+    }
+   },
+   "expect": {
+    "row": {
+     "take": "Dual cab, towbar, serviced on time. New tyres in November.",
+     "colour": "Silver"
+    },
+    "note": "Seller emailed about the tyres",
+    "changed": [
+     "description",
+     "colour"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "registration": "unregistered"
+     },
+     "note": "The seller cancelled the registration"
+    }
+   },
+   "expect": {
+    "row": {
+     "registration": "unregistered",
+     "rego_plate": null,
+     "rego_state": null,
+     "rego_expiry": null
+    },
+    "note": "The seller cancelled the registration",
+    "changed": [
+     "registration"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "registration": "sold"
+     },
+     "note": "Not one of the choices"
+    }
+   },
+   "expect": {
+    "error": "Choose one of the options."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "lams": "maybe"
+     },
+     "note": "Not one of the choices"
+    }
+   },
+   "expect": {
+    "error": "Choose one of the options."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "rego_plate": " xyz 789 "
+     },
+     "note": "New plates on it now"
+    }
+   },
+   "expect": {
+    "row": {
+     "rego_plate": "XYZ 789"
+    },
+    "note": "New plates on it now",
+    "changed": [
+     "rego_plate"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "year": "1850"
+     },
+     "note": "A typo in the year"
+    }
+   },
+   "expect": {
+    "error": "Add the year it was built."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "odometer": "lots"
+     },
+     "note": "A typo in the odometer"
+    }
+   },
+   "expect": {
+    "row": {
+     "odometer": 0
+    },
+    "note": "A typo in the odometer",
+    "changed": [
+     "odometer"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "suburb": "Parramatta",
+      "postcode": "2150"
+     },
+     "note": "It moved to their other place"
+    }
+   },
+   "expect": {
+    "row": {
+     "suburb": "Parramatta",
+     "postcode": "2150"
+    },
+    "note": "It moved to their other place",
+    "changed": [
+     "suburb",
+     "postcode"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "postcode": "215"
+     },
+     "note": "A short postcode"
+    }
+   },
+   "expect": {
+    "error": "Add the suburb, state and postcode where it is."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "start_price": "1",
+      "category": "trucks",
+      "state": "QLD",
+      "run_days": "30",
+      "constructor": "x"
+     },
+     "note": "Things staff never correct"
+    }
+   },
+   "expect": {
+    "error": "Change something first."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "cars",
+     "kind": "ute",
+     "title": "2015 Mazda BT-50 XTR",
+     "take": "Dual cab, towbar, serviced on time. Some scratches on the tray.",
+     "make": "Mazda",
+     "model": "BT-50",
+     "variant": "XTR",
+     "year": 2015,
+     "odometer": 180000,
+     "transmission": "Automatic",
+     "fuel": "Diesel",
+     "colour": "White",
+     "registration": "registered",
+     "rego_plate": "ABC123",
+     "rego_state": "NSW",
+     "rego_expiry": "2027-03-01",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 15000,
+     "run_days": 7,
+     "end_hour": 19,
+     "pickup": "allowed",
+     "shipping": [],
+     "pay_methods": [
+      "bank"
+     ]
+    },
+    "b": {
+     "changes": {
+      "subtitle": "One owner",
+      "make": "Mazda ",
+      "variant": ""
+     },
+     "note": "Seller asked for a subtitle"
+    }
+   },
+   "expect": {
+    "row": {
+     "subtitle": "One owner",
+     "make": "Mazda",
+     "variant": null
+    },
+    "note": "Seller asked for a subtitle",
+    "changed": [
+     "subtitle",
+     "make",
+     "variant"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "car-parts",
+     "kind": "bull-bars",
+     "title": "Steel bull bar",
+     "take": "Fits a 2018 HiLux. Light scratches, all brackets included.",
+     "condition": "used",
+     "make": "Toyota",
+     "model": "HiLux",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 300
+    },
+    "b": {
+     "changes": {
+      "condition": "new"
+     },
+     "note": "It was new, not used"
+    }
+   },
+   "expect": {
+    "row": {
+     "condition": "new"
+    },
+    "note": "It was new, not used",
+    "changed": [
+     "condition"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "car-parts",
+     "kind": "bull-bars",
+     "title": "Steel bull bar",
+     "take": "Fits a 2018 HiLux. Light scratches, all brackets included.",
+     "condition": "used",
+     "make": "Toyota",
+     "model": "HiLux",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 300
+    },
+    "b": {
+     "changes": {
+      "condition": ""
+     },
+     "note": "Condition cleared"
+    }
+   },
+   "expect": {
+    "error": "Say whether it's new or used."
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {
+     "category": "car-parts",
+     "kind": "bull-bars",
+     "title": "Steel bull bar",
+     "take": "Fits a 2018 HiLux. Light scratches, all brackets included.",
+     "condition": "used",
+     "make": "Toyota",
+     "model": "HiLux",
+     "suburb": "Penrith",
+     "state": "NSW",
+     "postcode": "2750",
+     "start_price": 300
+    },
+    "b": {
+     "changes": {
+      "year": "2018",
+      "odometer": "5"
+     },
+     "note": "Parts have no year"
+    }
+   },
+   "expect": {
+    "row": {
+     "year": null,
+     "odometer": null
+    },
+    "note": "Parts have no year",
+    "changed": [
+     "year",
+     "odometer"
+    ]
+   }
+  },
+  {
+   "fn": "correctionInput",
+   "input": {
+    "lot": {},
+    "b": {
+     "changes": {
+      "title": "Anything at all here"
+     },
+     "note": "A listing with nothing"
+    }
+   },
+   "expect": {
+    "error": "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know."
+   }
+  },
+  {
+   "fn": "toCsv",
+   "input": {
+    "head": [
+     "a",
+     "b"
+    ],
+    "rows": []
+   },
+   "expect": "﻿a,b\r\n"
+  },
+  {
+   "fn": "toCsv",
+   "input": {
+    "head": [
+     "Listing",
+     "Title"
+    ],
+    "rows": [
+     [
+      "10432",
+      "Plain"
+     ],
+     [
+      null,
+      null
+     ],
+     [
+      "=SUM(A1)",
+      "+61400000000"
+     ],
+     [
+      "-5",
+      "-x"
+     ],
+     [
+      "@cmd",
+      "\tTab"
+     ],
+     [
+      "say \"hi\"",
+      "a,b"
+     ],
+     [
+      "line\nbreak",
+      "cr\rhere"
+     ],
+     [
+      7,
+      -2.5
+     ],
+     [
+      "-",
+      "1.5.2"
+     ],
+     [
+      "-0.5",
+      "-.5"
+     ]
+    ]
+   },
+   "expect": "﻿Listing,Title\r\n10432,Plain\r\n,\r\n'=SUM(A1),'+61400000000\r\n-5,'-x\r\n'@cmd,'\tTab\r\n\"say \"\"hi\"\"\",\"a,b\"\r\n\"line\nbreak\",\"cr\rhere\"\r\n7,-2.5\r\n'-,1.5.2\r\n-0.5,'-.5\r\n"
+  },
+  {
+   "fn": "toCsv",
+   "input": {
+    "head": [
+     "x"
+    ],
+    "rows": [
+     [
+      "'quoted"
+     ],
+     [
+      "\r"
+     ],
+     [
+      "=="
+     ]
+    ]
+   },
+   "expect": "﻿x\r\n'quoted\r\n\"'\r\"\r\n'==\r\n"
+  },
+  {
+   "fn": "toCsv",
+   "input": {
+    "head": [
+     "emoji"
+    ],
+    "rows": [
+     [
+      "🚗,🚗"
+     ]
+    ]
+   },
+   "expect": "﻿emoji\r\n\"🚗,🚗\"\r\n"
   }
  ]
 }

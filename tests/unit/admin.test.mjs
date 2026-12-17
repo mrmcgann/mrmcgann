@@ -4,7 +4,12 @@
 import fs from 'node:fs';
 import { ADMIN_WORDS, SETTING_KEYS, auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES } from '../../src/lib/metrics.ts';
-import { ACTION_WORDS, adImageProblem, adjustAmount, banNote, bannerInput, bannerSave, creatorInput, creatorMember, leadPatch, likeExact, memberChange, memberEmail, topupNote, topupReceived } from '../../src/lib/adminActions.ts';
+import { ACTION_WORDS, CORRECTABLE, adImageProblem, adjustAmount, banNote, bannerInput, bannerSave, correctionInput, creatorInput, creatorMember, leadPatch, likeExact, listingNumber, listingStatus,
+  memberChange, memberEmail, partnerInput, refundedNote, saleState, staffReason, topupNote, topupReceived, withdrawnNote } from '../../src/lib/adminActions.ts';
+import { MARKET_PAGES, ROBOTS_DISALLOW, marketSitemap, robotsTxt, sitemapXml } from '../../src/lib/sitemap.ts';
+import { MARKET_CATEGORIES, MARKET_FOR_SALE_NOTE, MARKET_SOLD_NOTE, marketForSaleDescription, marketForSaleLede } from '../../src/lib/marketplace.ts';
+import { toCsv } from '../../src/lib/csv.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
 import { ASK_WORDS, askMessages, askSystem, askTools, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { FIX_WORDS, errorFacts, fillWords, issueBody, readablePath, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
 import { HOST_WORDS, QUICK_FIXES } from '../../src/lib/healthChecks.ts';
@@ -105,6 +110,61 @@ ok('ads: an image is checked for its size and weight before it\'s read', adImage
 ok('leads: a fee as a number, a report link that is secure', 'error' in leadPatch({ revenue: 'abc' }) && leadPatch({ revenue: '$1,250' }).value.revenue === 1250 && 'error' in leadPatch({ report: 'http://x' })
   && JSON.stringify(leadPatch({ status: 'gone', note: 'x' }).value) === JSON.stringify({ admin_note: 'x' }));
 ok('the website\'s route uses the shared words', route.includes('fail(ACTION_WORDS.topupAmount)') && !route.includes("That ABN doesn't check out") && route.includes('topupNote(data)') && route.includes('likeExact('));
+
+// partners: saved by the server, the credit and insurance rules first (src/app/admin/partners/PartnerEditor.tsx posts them)
+const fin = { kind: 'finance', name: 'Acme', slug: 'acme' };
+ok('partners: a kind, a name and a link name', partnerInput({}).error === ACTION_WORDS.partnerKind && partnerInput({ ...fin, slug: 'Acme Ltd' }).error === ACTION_WORDS.partnerName
+  && partnerInput({ ...fin, name: ' ' }).error === ACTION_WORDS.partnerName && !('error' in partnerInput(fin)));
+ok('partners: a finance rate needs its comparison rate and example (credit law)', partnerInput({ ...fin, rate_from: '7.49' }).error === ACTION_WORDS.partnerComparison
+  && partnerInput({ ...fin, comparison_rate: '8.1' }).error === ACTION_WORDS.partnerBasis && !('error' in partnerInput({ ...fin, rate_from: '7.49', comparison_rate: '8.1', comparison_basis: '$30,000 over 5 years' })));
+ok('partners: switched on only with a licence and the commission note', partnerInput({ ...fin, active: true }).error === ACTION_WORDS.partnerLicence
+  && partnerInput({ ...fin, kind: 'warranty', active: true }).error === ACTION_WORDS.partnerLicenceWarranty && partnerInput({ ...fin, active: true, licence: 'ACL 1' }).error === ACTION_WORDS.partnerCommission
+  && partnerInput({ ...fin, kind: 'inspection', active: true, commission_note: 'We get $30' }).row.active === true);
+ok('partners: numbers are numbers (never saved as nothing), whole where they must be', /Establishment fee \(\$\) must be a number/.test(partnerInput({ ...fin, establishment_fee: '$395' }).error)
+  && /whole number/.test(partnerInput({ ...fin, max_term_months: '84.5' }).error) && partnerInput({ ...fin, sort: '' }).row.sort === 0 && partnerInput({ ...fin, min_amount: '' }).row.min_amount === null);
+ok('partners: only secure links are shown to members', /must start with https/.test(partnerInput({ ...fin, pds_url: 'javascript:alert(1)' }).error) && /must start with https/.test(partnerInput({ ...fin, referral_url: 'http://x.example' }).error)
+  && partnerInput({ ...fin, referral_url: 'https://x.example/?a={amount}' }).row.referral_url === 'https://x.example/?a={amount}');
+ok("partners: an insurer's and a warranty's features, and nobody else's", JSON.stringify(partnerInput({ ...fin, kind: 'insurance', features: { excess_from: ' 600 ', roadside: 'Yes', x: 'no' } }).row.features) === JSON.stringify({ excess_from: 600, roadside: 'Yes' })
+  && !('features' in partnerInput({ ...fin, features: { roadside: 'Yes' } }).row) && partnerInput({ ...fin, kind: 'insurance', features: { excess_from: 'six' } }).error === 'Basic excess from must be a number.');
+ok('partners: where leads go', partnerInput({ ...fin, lead_email: ' Leads@Acme.Example ' }).priv.lead_email === 'leads@acme.example' && partnerInput({ ...fin, lead_email: 'nope' }).error === ACTION_WORDS.partnerEmail);
+const editor = read('src/app/admin/partners/PartnerEditor.tsx');
+ok('partners: the editor saves through the server, never straight to the database', editor.includes('/api/admin/partner-save') && !editor.includes('supabaseBrowser') && route.includes('partnerInput(b)'));
+
+// the staff's tools for listings (migration 58)
+const LOT = { category: 'cars', kind: 'ute', title: '2015 Mazda BT-50 XTR', take: 'Dual cab, towbar, serviced on time. Some scratches on the tray.', make: 'Mazda', model: 'BT-50', year: 2015, odometer: 180000,
+  registration: 'unregistered', suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: 15000 };
+ok('listings: a number and a reason', listingNumber({ lotId: '10432' }) === 10432 && listingNumber({ lotId: 1.5 }) === null && staffReason({ reason: ' four ' }, 'reason') === null && staffReason({ reason: 'Sold elsewhere' }, 'reason') === 'Sold elsewhere');
+ok("listings: a correction changes only what staff changed, checked by List an item's rules", JSON.stringify(correctionInput(LOT, { changes: { odometer: '182000', title: LOT.title }, note: 'Seller rang' })) === JSON.stringify({ row: { odometer: 182000 }, note: 'Seller rang', changed: ['odometer'] })
+  && /phone numbers/.test(correctionInput(LOT, { changes: { title: 'Call 0400 000 000 now' }, note: 'Seller rang' }).error) && correctionInput(LOT, { changes: { odometer: '180000' }, note: 'Seller rang' }).error === ACTION_WORDS.correctNothing
+  && correctionInput(LOT, { changes: { odometer: '1' }, note: 'ok' }).error === ACTION_WORDS.correctNote && correctionInput(LOT, { changes: { registration: 'sold' }, note: 'Seller rang' }).error === ACTION_WORDS.correctChoice);
+ok('listings: never its category, state, prices or close', JSON.stringify(correctionInput(LOT, { changes: { category: 'trucks', state: 'QLD', start_price: '1', run_days: '30' }, note: 'Seller rang' })) === JSON.stringify({ error: ACTION_WORDS.correctNothing })
+  && !Object.values(CORRECTABLE).flat().some((c) => ['category', 'state', 'start_price', 'buy_now_price', 'run_days', 'end_hour', 'status', 'seller_id'].includes(c)));
+const correctSql = read('supabase/migrations/20261218000058_staff_tools.sql').split('create or replace function public.admin_correct_listing')[1].split('end $$;')[0];
+ok('listings: the database takes the same columns', Object.values(CORRECTABLE).flat().every((c) => correctSql.includes(`'${c}'`)));
+ok('listings: what staff are told', withdrawnNote({ bidders: 2 }) === 'Taken down. The seller has been told why, and 2 bidders that nothing was sold.' && withdrawnNote({}) === 'Taken down. The seller has been told why.'
+  && refundedNote(49) === "Refunded $49.00 to the seller's balance. They've been told.");
+ok('listings: statuses and sales in plain words', listingStatus('cancelled', '2026-12-18') === 'Taken down' && listingStatus('passed') === "Didn't sell" && saleState({ status: 'deposit_paid', buyer_says_paid_at: 'x' }) === "The buyer says they've paid");
+ok('listings: the refusals in words, and a listing (never a vehicle)', ['listing_sold', 'listing_withdrawn', 'correct_closed', 'not_market', 'refund_live', 'nothing_to_refund', 'reason_needed'].every((c) => !/went wrong/.test(errorWords(c).text))
+  && errorWords('lot_not_found').text === "We couldn't find that listing." && errorWords('no_bids').text === "That member hasn't bid on this listing.");
+ok('listings: the website writes the staff tools through the database functions', route.includes('admin_withdraw_listing') && route.includes('admin_correct_listing') && route.includes('admin_refund_listing_fee'));
+
+// the spreadsheets: the database writes the cells, toCsv the file (both websites and the API)
+ok('csv: formulas never run, numbers stay numbers, quotes where needed', toCsv(['a'], [['=1+1'], ['-5'], ['-x'], ['say "hi", ok']]) === '\ufeffa\r\n\'=1+1\r\n-5\r\n\'-x\r\n"say ""hi"", ok"\r\n');
+ok('csv: the leads export and the seller report come from the database', read('src/app/api/admin-export/leads/route.ts').includes('admin_leads_csv') && read('src/app/api/seller/report/route.ts').includes('my_listings_report'));
+
+// search engines: robots.txt and the sitemap (the website and the new website's server)
+const rows = { listings: [{ id: 9, updated_at: '2026-12-18T01:00:00+10:00', status: 'live', category: 'cars', state: 'NSW', cover_path: 'x/y.jpg' }, { id: 8, updated_at: 'bad', status: 'sold', category: 'machinery', state: 'QLD', cover_path: null }],
+  stores: [{ slug: 'acme', updated_at: '2026-12-01T00:00:00Z' }] };
+const sm = marketSitemap(rows, 'https://t.au', (p) => `/media/lot-photos/${p}`);
+ok('sitemap: the pages, categories with something in them, stores and listings', sm.some((e) => e.url === 'https://t.au') && sm.some((e) => e.url === 'https://t.au/for-sale/cars') && sm.some((e) => e.url === 'https://t.au/for-sale/cars/nsw')
+  && !sm.some((e) => e.url.includes('machinery')) && !sm.some((e) => e.url === 'https://t.au/for-sale/trucks') && sm.some((e) => e.url === 'https://t.au/stores/acme')
+  && sm.find((e) => e.url === 'https://t.au/lot/9').images[0] === 'https://t.au/media/lot-photos/x/y.jpg' && MARKET_PAGES.length === sm.filter((e) => !/\/(for-sale|stores|lot)\//.test(e.url)).length);
+const xml = sitemapXml([...sm, { url: 'https://t.au/x?a=1&b=<2>', changeFrequency: 'daily', priority: 0.5 }]);
+ok('sitemap: valid XML, escaped, a bad time left out', xml.startsWith('<?xml') && xml.includes('&amp;b=&lt;2&gt;') && xml.includes('<lastmod>2026-12-17T15:00:00.000Z</lastmod>') && !xml.includes('bad') && xml.includes('<image:loc>'));
+ok('sitemap: never members\' or staff pages', !MARKET_PAGES.some((p) => ROBOTS_DISALLOW.some((d) => p.startsWith(d)) || /^\/(admin|account|members)/.test(p)));
+ok('robots: the same rules on both websites', robotsTxt('https://t.au').includes('Disallow: /admin\n') && robotsTxt('https://t.au').endsWith('Sitemap: https://t.au/sitemap.xml\n') && read('src/app/robots.ts').includes('ROBOTS_DISALLOW'));
+ok('category pages: the marketplace\'s words, never the agent model\'s', MARKET_CATEGORIES.length === 13 && !/PPSR|estimate|consultant|premium|paid us/i.test(MARKET_FOR_SALE_NOTE + MARKET_SOLD_NOTE + marketForSaleLede(2, 'car', 'cars', 'Australia') + marketForSaleDescription('Cars', 'Australia'))
+  && marketForSaleLede(1, 'car', 'cars', 'Queensland') === '1 car for sale on Tyrebiter in Queensland right now.' && marketForSaleLede(49, 'car', 'cars', 'Australia').startsWith('49+ cars'));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

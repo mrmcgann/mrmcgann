@@ -17,8 +17,8 @@ public static class ClockEndpoints
     }
 
     /// <summary>
-    /// The key IndexNow's engines check before they believe a notice of changed pages (the clock names this copy of it;
-    /// the website keeps its own at /indexnow-key.txt, the same key).
+    /// The key IndexNow's engines check before they believe a notice of changed pages. The clock names the site's root,
+    /// /indexnow-key.txt, which the new website's server serves from here (the first website makes the same key itself).
     /// </summary>
     internal static IResult IndexNowKey(HttpContext ctx, SeoEngine seo)
     {

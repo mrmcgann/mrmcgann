@@ -360,6 +360,162 @@ public static partial class AdminActions
         return null;
     }
 
+    // ---- Partners: what shows on the finance, insurance and warranty pages, and where leads go ----
+
+    private static readonly JsonObject PartnerLists = (JsonObject)Actions["partners"]!;
+    private static readonly string[] PartnerKinds = Strings(PartnerLists["kinds"]);
+    private static readonly string[] PartnerTexts = Strings(PartnerLists["texts"]);
+    private static readonly string[] PartnerNumbers = Strings(PartnerLists["numbers"]);
+    private static readonly string[] PartnerWhole = ["min_term_months", "max_term_months", "sort"];
+    private static readonly string[] PartnerLinks = ["pds_url", "tmd_url", "privacy_url", "referral_url"];
+    private static readonly string[] LicensedKinds = ["finance", "insurance", "warranty"];
+    private static readonly Regex PartnerSlug = JsRegex.Create("^[a-z0-9-]{2,40}$");
+    private static readonly Regex LeadEmail = JsRegex.Create(@"^[^\s@]+@[^\s@]+\.[^\s@]+$");
+
+    private static string PartnerLabel(string key) => (string)PartnerLists["labels"]![key]!;
+
+    private static (string Key, string Label)[] PartnerFeatures(string kind) =>
+        PartnerLists["features"]![kind] is JsonArray a ? [.. a.Select((x) => ((string)x![0]!, (string)x[1]!))] : [];
+
+    /// <summary>A partner as staff saved it (partnerInput()): its id (none for a new one), the row and its private details.</summary>
+    public sealed record PartnerSave(string? Id, JsonObject Row, JsonObject Priv);
+
+    /// <summary>
+    /// partnerInput(): a partner as staff saved it, or what's wrong: the credit and insurance rules first, numbers that are
+    /// numbers (whole where they must be), only secure links, an insurer's and a warranty's own features.
+    /// </summary>
+    public static (PartnerSave? Value, string? Error) PartnerInput(JsonNode? raw)
+    {
+        var b = raw as JsonObject ?? [];
+        string S(string k) => Js.Trim(b[k] is null ? "" : Js.String(b[k]));
+        var kind = b["kind"] is null ? "" : Js.String(b["kind"]);
+        if (!PartnerKinds.Contains(kind)) return (null, Word("partnerKind"));
+        var name = AskWords.CutText(S("name"), 120);
+        var slug = S("slug");
+        if (name.Length == 0 || !PartnerSlug.IsMatch(slug)) return (null, Word("partnerName"));
+        var row = new JsonObject { ["kind"] = kind, ["name"] = name, ["slug"] = slug };
+        foreach (var k in PartnerTexts)
+            if (k is not ("name" or "slug")) row[k] = AskWords.CutText(S(k), 2000) is { Length: > 0 } t ? t : null;
+        foreach (var k in PartnerNumbers)
+        {
+            var v = S(k);
+            if (v.Length == 0) { row[k] = k == "sort" ? 0 : null; continue; }
+            var n = Js.StringToNumber(v);
+            if (!double.IsFinite(n)) return (null, Fill("partnerNumber", ("label", PartnerLabel(k))));
+            if (PartnerWhole.Contains(k) && !(Math.Floor(n) == n && Math.Abs(n) <= 9007199254740991)) return (null, Fill("partnerWhole", ("label", PartnerLabel(k))));
+            row[k] = n;
+        }
+        foreach (var k in PartnerLinks)
+            if (Js.Truthy(row[k]) && !Js.String(row[k]).StartsWith("https://", StringComparison.Ordinal)) return (null, Fill("partnerLink", ("label", PartnerLabel(k))));
+        if (kind == "finance" && row["rate_from"] is not null && row["comparison_rate"] is null) return (null, Word("partnerComparison"));
+        if (row["comparison_rate"] is not null && !Js.Truthy(row["comparison_basis"])) return (null, Word("partnerBasis"));
+        var active = IsTrue(b["active"]);
+        row["active"] = active;
+        row["sponsored"] = IsTrue(b["sponsored"]);
+        row["accepts_leads"] = b["accepts_leads"] is not JsonValue a || a.GetValueKind() != JsonValueKind.False;
+        row["sample"] = IsTrue(b["sample"]);
+        if (active && LicensedKinds.Contains(kind) && !Js.Truthy(row["licence"])) return (null, Word(kind == "warranty" ? "partnerLicenceWarranty" : "partnerLicence"));
+        if (active && !Js.Truthy(row["commission_note"])) return (null, Word("partnerCommission"));
+        if (kind is "insurance" or "warranty")
+        {
+            var given = b["features"] as JsonObject ?? [];
+            var features = new JsonObject();
+            foreach (var (k, label) in PartnerFeatures(kind))
+            {
+                var v = Js.Trim(given[k] is null ? "" : Js.String(given[k]));
+                if (v.Length == 0) continue;
+                if (k == "excess_from")
+                {
+                    var n = Js.StringToNumber(v);
+                    if (!double.IsFinite(n)) return (null, Fill("partnerNumber", ("label", label)));
+                    features[k] = n;
+                }
+                else features[k] = AskWords.CutText(v, 200);
+            }
+            row["features"] = features;
+        }
+        var email = Js.Lower(S("lead_email"));
+        if (email.Length > 0 && !LeadEmail.IsMatch(email)) return (null, Word("partnerEmail"));
+        var id = Str(b["partnerId"]) is { Length: > 0 } pid ? pid : null;
+        return (new PartnerSave(id, row, new JsonObject
+        {
+            ["lead_email"] = email.Length > 0 ? email : null,
+            ["contact_name"] = AskWords.CutText(S("contact_name"), 120) is { Length: > 0 } c ? c : null,
+            ["notes"] = AskWords.CutText(S("notes"), 2000) is { Length: > 0 } nt ? nt : null,
+        }), null);
+    }
+
+    /// <summary>partnerProblem(): what a refusal from saving a partner means (null: the general words).</summary>
+    public static string? PartnerProblem(string message) =>
+        message.Contains("partners_slug_key", StringComparison.Ordinal) || message.Contains("duplicate key", StringComparison.Ordinal) ? Word("partnerSlugTaken") : null;
+
+    // ---- The staff's tools for listings (migration 58): take one down, correct it on the seller's word, refund its fee ----
+
+    /// <summary>listingNumber(): a listing's number as staff sent it (null: it isn't one).</summary>
+    public static long? ListingNumber(JsonNode? raw) =>
+        Js.Number((raw as JsonObject)?["lotId"]) is var n && Math.Floor(n) == n && n > 0 && n <= 9007199254740991 ? (long)n : null;
+
+    /// <summary>staffReason(): why, as staff wrote it for the seller: at least a few words (null: not enough).</summary>
+    public static string? StaffReason(JsonNode? raw, string key) =>
+        AskWords.CutText(Js.Trim((raw as JsonObject)?[key] is { } v ? Js.String(v) : ""), 500) is { Length: >= 5 } r ? r : null;
+
+    /// <summary>withdrawnNote(): what staff are told once a listing is taken down.</summary>
+    public static string WithdrawnNote(JsonNode? r)
+    {
+        var n = (r as JsonObject)?["bidders"] is { } v ? Js.Number(v) : double.NaN;
+        if (double.IsNaN(n)) n = 0;
+        return Fill("withdrawn", ("bidders", n > 0 ? Fill("withdrawnBidders", ("count", $"{Js.NumberToString(n)} bidder{(n == 1 ? "" : "s")}")) : ""));
+    }
+
+    /// <summary>refundedNote(): what staff are told once a fee is refunded.</summary>
+    public static string RefundedNote(JsonNode? amount)
+    {
+        var n = amount is null ? 0 : Js.Number(amount);
+        return Fill("refunded", ("amount", ErrorWords.Money(double.IsNaN(n) ? 0 : n, true)));
+    }
+
+    /// <summary>correctedNote(): what staff are told once a listing is corrected.</summary>
+    public static string CorrectedNote(JsonNode? r) =>
+        Fill("corrected", ("extended", IsTrue((r as JsonObject)?["extended"]) ? Word("correctedExtended") : ""));
+
+    private static readonly JsonObject Correctable = (JsonObject)Actions["correctable"]!;
+    private static readonly Dictionary<string, string[]> Choices = new(StringComparer.Ordinal)
+    {
+        ["condition"] = ["", "new", "used"], ["lams"] = ["", "yes", "no"], ["registration"] = ["", "registered", "unregistered"],
+    };
+
+    /// <summary>
+    /// correctionInput(): a correction to an open listing on the seller's word: the listing's details as they are (its
+    /// lots row) with what staff changed, checked by List an item's own rules for its details, and only the columns that
+    /// change. Or what's wrong.
+    /// </summary>
+    public static (JsonObject? Row, string? Note, List<string>? Changed, string? Error) CorrectionInput(JsonObject lot, JsonNode? raw)
+    {
+        var b = raw as JsonObject ?? [];
+        var changes = b["changes"] as JsonObject ?? [];
+        var before = ListItem.FormFromRow(lot);
+        var after = (JsonObject)before.DeepClone();
+        var changed = new List<string>();
+        foreach (var (k, _) in Correctable)
+        {
+            if (!changes.TryGetPropertyValue(k, out var given) || Str(given) is not { } v) continue;
+            if (Choices.TryGetValue(k, out var allowed) && !allowed.Contains(v)) return (null, null, null, Word("correctChoice"));
+            if (v == Str(before[k])) continue;
+            after[k] = v;
+            changed.Add(k);
+        }
+        if (changed.Count == 0) return (null, null, null, Word("correctNothing"));
+        var note = AskWords.CutText(Js.Trim(b["note"] is null ? "" : Js.String(b["note"])), 500);
+        if (note.Length < 5) return (null, null, null, Word("correctNote"));
+        var form = new ListItem.Form(after);
+        if (ListItem.StepProblem("details", form) is { } problem) return (null, null, null, problem);
+        var full = ListItem.ListingRow(form);
+        var row = new JsonObject();
+        foreach (var k in changed)
+            foreach (var col in Strings(Correctable[k])) row[col] = full[col]?.DeepClone();
+        return (row, note, changed, null);
+    }
+
     [GeneratedRegex("[^0-9.]")]
     private static partial Regex NotMoney();
 
