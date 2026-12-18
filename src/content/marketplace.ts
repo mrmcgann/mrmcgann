@@ -88,7 +88,7 @@ export const MARKET_TERMS: Doc = [
     "<b>We don’t take feedback down because it’s negative.</b> We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days.",
   ]],
   ["m-stores", "14. Stores", [
-    "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself, its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on the listing, the business is the seller, and you pay it directly.",
+    "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page and its own pages, such as its opening hours or how it takes payment), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
     "We show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
   ]],
   ["m-privacy", "15. Your information", [
@@ -197,7 +197,7 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
     ["What's a member name?", "The name others see on your listings, profile and feedback. It doesn't have to be your real name. Set it on your account page; you can change it once every 30 days."],
   ]],
   ["h-stores", "Stores", [
-    ["What's a store?", "A business's own page on Tyrebiter, with its name, logo and colours, its contact details and every listing it has live. Buying from a store works the same: you bid or buy on the listing, and pay the business directly."],
+    ["What's a store?", "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up) and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."],
     ["How much is a store?", "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account."],
     ["Can a licensed dealer have a store?", "Yes. You meet your dealer duties on each sale (warranty, cooling-off and notices where your state requires them), and we show your licence once we've checked it on your state's register."],
   ]],

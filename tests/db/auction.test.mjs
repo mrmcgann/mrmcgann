@@ -3377,6 +3377,20 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Call 0412 345 678"}'::jsonb)`); ok('stores: contact details in their own boxes', r.error?.includes('no_contact_details'), r.error);
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
   const ST = Number(r.rows?.[0]?.id); ok('stores: the business sets up its store', ST > 0, JSON.stringify(r.rows || r.error));
+  // its own pages (migration 65; Trade Me Stores' help panel): up to five, each titled and saying something, no two alike
+  const storePages = (pages) => `select store_save('${JSON.stringify({ slug: 'bea-trucks', name: 'Bea Trucks', pages }).replace(/'/g, "''")}'::jsonb) id`;
+  r = await as('BS', storePages(Array.from({ length: 6 }, (_, i) => ({ title: `Page ${i}`, body: 'Yes' })))); ok('stores: up to five pages', r.error?.includes('too_many_pages'), r.error);
+  r = await as('BS', storePages([{ title: 'H', body: 'Open 8 to 5' }])); ok("stores: a page's title is 2 to 40 characters", r.error?.includes('bad_page_title'), r.error);
+  r = await as('BS', storePages([{ title: 'Opening hours', body: ' \n ' }])); ok('stores: a page says something', r.error?.includes('bad_page_body'), r.error);
+  r = await as('BS', storePages([{ title: 'Delivery', body: 'Australia-wide' }, { title: ' delivery ', body: 'Again' }])); ok('stores: no two pages titled alike', r.error?.includes('page_twice'), r.error);
+  r = await as('BS', storePages('Opening hours')); ok('stores: pages come as a list', r.error?.includes('bad_pages'), r.error);
+  r = await as('BS', storePages([{ title: '  Opening hours ', body: '\nMonday to Friday 8 am to 5 pm\nSaturday 8 am to noon\n' }, { title: 'Payment and pick-up', body: 'Bank transfer before pick-up.' }]));
+  r = await as('BS', `select pages from stores where id = ${ST}`);
+  ok('stores: the pages are kept, tidied', (r.rows?.[0]?.pages || []).map((x) => `${x.title}=${x.body}`).join('|') === 'Opening hours=Monday to Friday 8 am to 5 pm\nSaturday 8 am to noon|Payment and pick-up=Bank transfer before pick-up.'
+    && (r.rows?.[0]?.pages || []).every((x) => Object.keys(x).length === 2), JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
+  r = await as('BS', `select jsonb_array_length(pages) n from stores where id = ${ST}`); ok('stores: saved without them, the pages stay', r.rows?.[0]?.n === 2, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_pages_clean('[]'::jsonb)`); ok('stores: the page check is the server\'s', !!r.error, r.error);
   r = await as('anon', `select count(*)::int n from stores where slug = 'bea-trucks'`); ok("stores: it isn't on show until it's paid for", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
   r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: no page yet', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
   r = await as('BS', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month')`); ok('stores: only the server records a payment', !!r.error, r.error);
@@ -3387,6 +3401,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select store_page('Bea-Trucks') p`); let SPG = r.rows?.[0]?.p || {};
   ok('stores: paid for, the page is live with its branding and the owner\'s listings', SPG.store?.name === 'Bea Trucks' && SPG.store.colour === '#0B6E4F' && SPG.store.state === 'QLD'
     && (SPG.listings || []).map(Number).includes(Q[0]) && SPG.store.licence === null && !('owner_id' in SPG.store), JSON.stringify(SPG));
+  ok("stores: the page shows the store's own pages", (SPG.store?.pages || []).map((x) => x.title).join('|') === 'Opening hours|Payment and pick-up', JSON.stringify(SPG.store?.pages));
   r = await as('anon', `select stripe_customer from store_private`); ok('stores: the payment details stay private', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select lot_seller_card(${Q[0]}) c`); ok('stores: beside each of its listings, the store', r.rows?.[0]?.c?.store?.slug === 'bea-trucks' && r.rows[0].c.store.licence === null, JSON.stringify(r.rows));
   r = await as('ADM', `select admin_store(${ST}, 'licence_ok') x`); ok('stores: our team checks the licence on the state register', r.rows?.[0]?.x === true, r.error);

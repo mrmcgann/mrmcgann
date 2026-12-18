@@ -4,7 +4,16 @@
 export interface StoreForm {
   slug: string; name: string; tagline?: string | null; about?: string | null; colour?: string | null; phone?: string | null; website?: string | null;
   suburb?: string | null; state?: string | null; dealer_licence?: string | null; dealer_licence_state?: string | null; logo_path?: string | null; banner_path?: string | null;
+  pages?: StoreInfoPage[] | null;
 }
+/** One of a store's own pages (migration 65; Trade Me Stores' help panel): a title and what it says, as plain text. */
+export interface StoreInfoPage { title: string; body: string }
+/** A store has up to 5 pages, each titled in 2 to 40 characters and saying up to 3,000 (store_pages_clean()). */
+export const STORE_PAGES_MAX = 5;
+export const STORE_PAGE_TITLE_MAX = 40;
+export const STORE_PAGE_BODY_MAX = 3000;
+/** The pages most stores have, offered by name in the editor (a store can title its own). */
+export const STORE_PAGE_IDEAS = ["Opening hours", "Payment and pick-up", "Delivery", "Warranty and returns"];
 export interface StoreCard { slug: string; name: string; logo_path: string | null; colour: string; licence: string | null }
 export interface StorePage {
   store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string };
@@ -28,6 +37,8 @@ export const STORE_PERKS: string[] = [
   "Your own page at tyrebiter.com.au/stores/your-name, with your logo, banner and colour",
   "Every listing you have live, in one place, with your name and logo beside each one",
   "Your phone number, website and where you are, for buyers who want to deal with a business",
+  "Up to 5 pages of your own, such as your opening hours, payment and pick-up, delivery, and warranty and returns",
+  "A search box on your store, so buyers find what they're after among your listings",
   "Your motor dealer licence shown, once we've checked it on your state's register",
 ];
 export const STORE_PAY_LINE = (price: number, setup = 0) =>
@@ -55,6 +66,14 @@ export const STORE_WORDS = {
   tagline: "Tagline",
   taglinePlaceholder: "Used cars and utes, serviced and ready to go",
   about: "About your business",
+  pages: "Your store's pages",
+  pagesHint: "Up to 5 short pages beside your contact details, in your own words: what buyers ask before they buy. Plain text, shown as you write it.",
+  pageIdea: (title: string) => `+ ${title}`,
+  pageOwn: "+ A page of your own",
+  pageTitle: "Title",
+  pageBody: "What it says",
+  pageRemove: "Remove this page",
+  pagesFull: "That's 5 pages, the most a store has.",
   colour: "Colour",
   logo: (has: boolean) => (has ? "Change the logo" : "Add your logo"),
   logoHint: "Square, at least 120 × 120, up to 1 MB.",
@@ -112,6 +131,43 @@ export function textOn(hex: string | null | undefined): "#FFFFFF" | "#1D1D1F" {
   return (1.05) / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#FFFFFF" : "#1D1D1F";
 }
 
+/** A store's pages as given (nothing given leaves them as they are): store_pages_clean()'s rules, in its words. */
+function pagesProblem(pages: unknown): string | null {
+  if (!pages) return null;
+  if (!Array.isArray(pages)) return "Your store's pages didn't come through, so try again.";
+  if (pages.length > STORE_PAGES_MAX) return `A store has up to ${STORE_PAGES_MAX} pages.`;
+  const seen = new Set<string>();
+  for (const p of pages as { title?: unknown; body?: unknown }[]) {
+    const title = typeof p?.title === "string" ? p.title.trim() : "";
+    const body = typeof p?.body === "string" ? p.body.trim() : "";
+    if (title.length < 2 || title.length > STORE_PAGE_TITLE_MAX) return "Each page's title is 2 to 40 characters.";
+    if (!body.length || body.length > STORE_PAGE_BODY_MAX) return "Each page says something, in up to 3,000 characters.";
+    if (seen.has(title.toLowerCase())) return "Two of your pages have the same title.";
+    seen.add(title.toLowerCase());
+  }
+  return null;
+}
+
+/** A listing on a store's page, as much of it as searching the store reads. */
+export interface StoreLot { title?: string | null; make?: string | null; model?: string | null; year?: number | string | null; subtitle?: string | null; category?: string | null }
+/** The search box shows on a store with more than 6 listings live (Trade Me Stores' "search this store"). */
+export const STORE_SEARCH_FROM = 7;
+/** A store's own listings that match: every word typed is in the title, make, model, year or subtitle, in the category picked. */
+export function storeSearch<T extends StoreLot>(lots: T[], text: string, category?: string | null): T[] {
+  const words = String(text || "").toLowerCase().split(/\s+/).filter(Boolean);
+  return lots.filter((l) => {
+    if (category && l.category !== category) return false;
+    const hay = [l.title, l.make, l.model, l.year, l.subtitle].filter((x) => x != null && x !== "").join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+/** The categories a store has live, with how many in each, most first (ties in the order they first appear). */
+export function storeCategories(lots: StoreLot[]): [category: string, count: number][] {
+  const n = new Map<string, number>();
+  for (const l of lots) if (l.category) n.set(l.category, (n.get(l.category) || 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]);
+}
+
 /** Checks a store before it's saved (store_save() checks it again). */
 export function storeProblem(f: StoreForm): string | null {
   const slug = String(f.slug || "").trim().toLowerCase();
@@ -124,6 +180,8 @@ export function storeProblem(f: StoreForm): string | null {
     return "Put your phone number and website in their own boxes, not the tagline.";
   }
   if (String(f.about || "").length > 2000) return "About your business is up to 2,000 characters.";
+  const pages = pagesProblem(f.pages);
+  if (pages) return pages;
   if (f.colour && !/^#[0-9A-Fa-f]{6}$/.test(f.colour)) return "Choose a colour.";
   if (f.phone && !/^[0-9 +()]{8,20}$/.test(f.phone)) return "Check the phone number.";
   if (f.website && !/^https:\/\/\S{4,200}$/.test(f.website)) return "The website starts with https://.";

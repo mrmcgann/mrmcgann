@@ -1474,3 +1474,13 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .fav-btn[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
 .fav-btn:disabled{opacity:.6;cursor:default}
 .fav-btn svg{width:18px;height:18px;flex:none}
+
+/* a store's own pages (migration 65; Trade Me Stores' help panel), each opened in place */
+.store-info{display:flex;flex-direction:column}
+.store-info details{border-top:1px solid #D2D2D7;padding:12px 0}
+.store-info details:last-child{border-bottom:1px solid #D2D2D7}
+.store-info summary{font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.store-info summary::-webkit-details-marker{display:none}
+.store-info summary::after{content:"+";font-weight:500;color:var(--blue);font-size:22px;line-height:1}
+.store-info details[open] summary::after{content:"–"}
+.store-info p{margin:8px 0 0;white-space:pre-line;overflow-wrap:anywhere}

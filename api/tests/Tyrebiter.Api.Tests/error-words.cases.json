@@ -3497,6 +3497,258 @@
  },
  {
   "fn": "friendly",
+  "input": "bad_page_body",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_body",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_body",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_body",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_body:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_body:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_body:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_body:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_body:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_body:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_body:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_body:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_body:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_body:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_body:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_body:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_title",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_title",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_title",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_title",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_title:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_title:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_title:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_title:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_title:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_title:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_title:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_title:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_page_title:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_page_title:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_page_title:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_page_title:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pages",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pages",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pages",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pages",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pages:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pages:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pages:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pages:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pages:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pages:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pages:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pages:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pages:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pages:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pages:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pages:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "bad_rating",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -18973,6 +19225,90 @@
  },
  {
   "fn": "friendly",
+  "input": "page_twice",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "page_twice",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "page_twice",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "page_twice",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "page_twice:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "page_twice:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "page_twice:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "page_twice:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "page_twice:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "page_twice:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "page_twice:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "page_twice:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "page_twice:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "page_twice:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "page_twice:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "page_twice:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "phone_hidden",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -23589,6 +23925,90 @@
  {
   "fn": "balance",
   "input": "too_many_favourites:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "too_many_pages",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "too_many_pages",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "too_many_pages",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "too_many_pages",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "too_many_pages:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "too_many_pages:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "too_many_pages:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "too_many_pages:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "too_many_pages:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "too_many_pages:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "too_many_pages:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "too_many_pages:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "too_many_pages:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "too_many_pages:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "too_many_pages:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "too_many_pages:the seller has until Friday 5pm",
   "expect": null
  },
  {

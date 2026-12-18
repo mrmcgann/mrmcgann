@@ -137,7 +137,17 @@ public sealed class StoreApiTests(ApiFactory api)
         {
             slug, name = "Tia Trades", tagline = "Utes and vans, Penrith", colour = "#0B6E4F", state = "NSW", suburb = "Penrith", logo_path = logo,
             dealer_licence = "MD12345", dealer_licence_state = "NSW",
+            pages = new[] { new { title = " Opening hours ", body = "Monday to Friday 8 am to 5 pm\n" }, new { title = "Payment and pick-up", body = "Bank transfer, then pick it up" } },
         })).StatusCode);
+        // its own pages (migration 65): up to five, each titled, none twice
+        Assert.Equal("Two of your pages have the same title.", await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", pages = new[] { new { title = "Delivery", body = "Yes" }, new { title = "DELIVERY", body = "No" } },
+        })));
+        Assert.Equal("A store has up to 5 pages.", await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", pages = Enumerable.Range(1, 6).Select((i) => new { title = $"Page {i}", body = "Yes" }).ToArray(),
+        })));
         var mineRes = await client.GetAsync(new Uri("/api/account/store", UriKind.Relative));
         Assert.Contains("no-store", mineRes.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var mine = await Json(mineRes);
@@ -150,6 +160,8 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Null(mine["private"]!["licence_checked_at"]);
         Assert.False(mine["private"]!.AsObject().ContainsKey("stripe_customer"));
         Assert.Equal("Tia Trades Pty Ltd|51824753556|verified", $"{mine["business"]!["company_name"]}|{mine["business"]!["abn"]}|{mine["business"]!["id_status"]}");
+        Assert.Equal("Opening hours=Monday to Friday 8 am to 5 pm|Payment and pick-up=Bank transfer, then pick it up",
+            string.Join("|", mine["store"]!["pages"]!.AsArray().Select((x) => $"{x!["title"]}={x["body"]}")));
 
         // not on show until it's paid for
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri($"/api/stores/{slug}", UriKind.Relative))).StatusCode);
@@ -180,6 +192,7 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Contains("s-maxage=60", res.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var page = await Json(res);
         Assert.Equal("Tia Trades|Penrith|NSW", $"{page["store"]!["name"]}|{page["store"]!["suburb"]}|{page["store"]!["state"]}");
+        Assert.Equal("Opening hours|Payment and pick-up", string.Join("|", page["store"]!["pages"]!.AsArray().Select((x) => (string?)x!["title"])));
         Assert.True((bool)page["id_verified"]!);
         Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)page["store"]!["logo_url"]);
         Assert.Equal(new[] { lots[1], lots[0] }, page["lots"]!.AsArray().Select((l) => (long)l!["id"]!));

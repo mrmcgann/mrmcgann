@@ -3,7 +3,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { STORE_PAGE } from '@/lib/pageWords';
-import { textOn, type StorePage as StoreData } from '@/lib/stores';
+import { STORE_SEARCH_FROM, storeCategories, storeSearch, textOn, type StorePage as StoreData } from '@/lib/stores';
+import { CAT } from '@/lib/vehicles';
 import { sinceLine, summaryLine } from '@/lib/feedback';
 import { formatAbn } from '@/lib/abn';
 import { Api, type CardLot } from '../core/api';
@@ -15,8 +16,8 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
- * to reach it and its record, then every listing it has live. What the store says is the business's own; buying works
- * as it does everywhere else.
+ * to reach it, its own pages (migration 65) and its record, then every listing it has live, with a search box and its
+ * categories once it has more than 6. What the store says is the business's own; buying works as it does everywhere else.
  */
 @Component({
   selector: 'tb-store-page',
@@ -51,13 +52,35 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               @if (s.website) { <a class="blue" [href]="s.website" target="_blank" rel="noopener noreferrer nofollow">{{ site() }}</a> }
               <span>{{ summary() }}@if (p.member) {<span> · <a class="blue" [routerLink]="['/members', p.member]">{{ w.feedback }}</a></span>}</span>
               @if (record()) { <span class="muted">{{ record() }}</span> }
+              @if (s.pages?.length) {
+                <div class="store-info" data-testid="store-pages">
+                  @for (pg of s.pages; track pg.title) { <details><summary>{{ pg.title }}</summary><p>{{ pg.body }}</p></details> }
+                </div>
+              }
               <span class="hint" style="margin:0">{{ w.own }}</span>
             </div>
           </div>
           <h2 class="d3">{{ w.selling(p.lots.length) }}</h2>
+          @if (p.lots.length >= searchFrom) {
+            <div style="display:flex;flex-direction:column;gap:12px" data-testid="store-search">
+              <input class="input" type="search" [value]="text()" (input)="text.set($any($event.target).value)" [placeholder]="w.search" [attr.aria-label]="w.search" />
+              @if (cats().length > 1) {
+                <div class="pill-row" role="group" [attr.aria-label]="w.search">
+                  <button type="button" class="pill" [class.pill-dark]="!cat()" [class.pill-soft]="!!cat()" [attr.aria-pressed]="!cat()" (click)="cat.set(null)">{{ w.all(p.lots.length) }}</button>
+                  @for (c of cats(); track c[0]) {
+                    <button type="button" class="pill" [class.pill-dark]="cat() === c[0]" [class.pill-soft]="cat() !== c[0]" [attr.aria-pressed]="cat() === c[0]"
+                      (click)="cat.set(cat() === c[0] ? null : c[0])">{{ w.category(catName(c[0]), c[1]) }}</button>
+                  }
+                </div>
+              }
+            </div>
+          }
           <div class="grid" data-testid="store-lots">
-            @for (l of p.lots; track l.id) { <tb-lot-card [lot]="l" /> }
+            @for (l of shown(); track l.id) { <tb-lot-card [lot]="l" /> }
             @if (!p.lots.length) { <div class="empty"><b>{{ w.nothing }}</b><span class="muted">{{ w.later }}</span></div> }
+            @if (p.lots.length && !shown().length) {
+              <div class="empty"><b>{{ w.noMatch }}</b><button type="button" class="btn btn-soft" (click)="text.set(''); cat.set(null)">{{ w.showAll }}</button></div>
+            }
           </div>
         </div>
       </div>
@@ -100,6 +123,15 @@ export class StorePage {
     return s ? [[s.suburb, s.state].filter(Boolean).join(' '), s.licence, s.abn ? `ABN ${formatAbn(s.abn)}` : null].filter(Boolean).join(' · ') : '';
   });
   readonly site = computed(() => (this.data()?.store.website || '').replace(/^https:\/\//, ''));
+  /** searching the store (with more than 6 live): the words typed and the category picked, on this page only */
+  readonly searchFrom = STORE_SEARCH_FROM;
+  readonly text = signal('');
+  readonly cat = signal<string | null>(null);
+  readonly cats = computed(() => storeCategories(this.data()?.lots || []));
+  readonly shown = computed(() => storeSearch(this.data()?.lots || [], this.text(), this.cat()));
+  catName(key: string): string {
+    return CAT[key]?.short || key;
+  }
   readonly summary = computed(() => summaryLine(this.data()?.summary));
   readonly record = computed(() => { const p = this.data(); return p ? [p.id_verified ? this.w.idVerified : null, sinceLine(p.since)].filter(Boolean).join(' · ') : ''; });
 }

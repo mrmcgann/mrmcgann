@@ -66,10 +66,10 @@ export const marketForSaleLede = (count: number, one: string, many: string, wher
     ? `${count}${count > 48 ? "+" : ""} ${count === 1 ? one : many} for sale on Tyrebiter in ${where} right now.`
     : `No ${many} for sale on Tyrebiter in ${where} right now. Save a search and we'll tell you when one is listed.`;
 export const MARKET_FOR_SALE_NOTE =
-  "Every listing is sold by its owner, who sets the price and answers questions on the listing. Bid, or Buy Now where the seller offers it, and pay the seller directly: there are no buyer fees.";
+  "Every listing is sold by its owner, who sets the price and answers questions on the listing. Bid on an auction (or Buy Now where the seller offers it), or call or email the seller about an asking price, and pay the seller directly: there are no buyer fees.";
 export const MARKET_SOLD_NOTE = "What each sold for. Past prices don't predict what anything will sell for.";
 export const marketForSaleDescription = (label: string, where: string) =>
-  `${label} for sale in ${where} on Tyrebiter: auctions and Buy Now from owners and stores. No buyer fees.`;
+  `${label} for sale in ${where} on Tyrebiter: auctions, Buy Now and asking prices from owners and stores. No buyer fees.`;
 /** A category's page (/for-sale/[cat], and by state): "Utes & 4x4 for sale in Queensland". */
 export const forSaleTitle = (label: string, stateName?: string | null) => `${label} for sale in ${stateName || "Australia"}`;
 /** The words around a category page's listings. */

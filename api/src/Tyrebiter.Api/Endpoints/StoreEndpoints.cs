@@ -142,6 +142,8 @@ public static partial class StoreEndpoints
             ["phone"] = b["phone"]?.DeepClone(), ["website"] = b["website"]?.DeepClone(), ["suburb"] = b["suburb"]?.DeepClone(), ["state"] = b["state"]?.DeepClone(),
             ["dealer_licence"] = b["dealer_licence"]?.DeepClone(), ["dealer_licence_state"] = b["dealer_licence_state"]?.DeepClone(),
         };
+        // the store's own pages, when they come as a list (store_save() keeps them as they are otherwise)
+        if (b["pages"] is JsonArray pages) clean["pages"] = pages.DeepClone();
         // pictures only from our own upload (the path it gave back), or none
         var mine = $"{who.UserId}/";
         foreach (var k in Pictures)

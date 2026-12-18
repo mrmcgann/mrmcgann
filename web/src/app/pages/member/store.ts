@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ID_CHECK, STORE_COLOURS, STORE_PAY_LINE, STORE_PERKS, STORE_STATES, STORE_WORDS, storeProblem, textOn, type StoreForm } from '@/lib/stores';
+import { ID_CHECK, STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_PAY_LINE, STORE_PERKS, STORE_STATES, STORE_WORDS,
+  storeProblem, textOn, type StoreForm, type StoreInfoPage } from '@/lib/stores';
 import { formatAbn } from '@/lib/abn';
 import { dateLong, money } from '@/lib/format';
 import { Api } from '../../core/api';
@@ -22,8 +23,8 @@ interface Mine {
   setup: number;
 }
 
-const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0] };
-const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path'];
+const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
+const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages'];
 
 /**
  * Your store (the first website's /account/store), for a business: its business details and ID first, then the store's
@@ -82,6 +83,25 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                 </div>
                 <label class="field"><span>{{ w.tagline }}</span><input class="input" [value]="f.tagline || ''" maxlength="90" [placeholder]="w.taglinePlaceholder" (input)="set('tagline', $event)" data-testid="store-tagline" /></label>
                 <label class="field"><span>{{ w.about }}</span><textarea class="input" rows="5" [value]="f.about || ''" maxlength="2000" (input)="set('about', $event)"></textarea></label>
+                <div class="field" data-testid="store-pages-editor">
+                  <span>{{ w.pages }}</span>
+                  <span class="hint" style="margin:0">{{ w.pagesHint }}</span>
+                  @for (pg of pages(); track $index) {
+                    <div class="soft" style="gap:8px;padding:16px">
+                      <input class="input" [value]="pg.title" [attr.maxlength]="titleMax" [placeholder]="w.pageTitle" [attr.aria-label]="w.pageTitle" (input)="setPage($index, 'title', $event)" />
+                      <textarea class="input" rows="4" [value]="pg.body" [attr.maxlength]="bodyMax" [placeholder]="w.pageBody" [attr.aria-label]="w.pageBody" (input)="setPage($index, 'body', $event)"></textarea>
+                      <button type="button" class="linkbtn" style="align-self:flex-start" (click)="removePage($index)">{{ w.pageRemove }}</button>
+                    </div>
+                  }
+                  @if (pages().length < pagesMax) {
+                    <div class="pill-row">
+                      @for (t of ideas(); track t) { <button type="button" class="chip" (click)="addPage(t)">{{ w.pageIdea(t) }}</button> }
+                      <button type="button" class="chip" (click)="addPage('')" data-testid="store-page-own">{{ w.pageOwn }}</button>
+                    </div>
+                  } @else {
+                    <span class="hint" style="margin:0">{{ w.pagesFull }}</span>
+                  }
+                </div>
                 <div class="field"><span>{{ w.colour }}</span>
                   <div class="pill-row" role="radiogroup" [attr.aria-label]="w.colour">
                     @for (c of colours; track c[0]) {
@@ -237,6 +257,26 @@ export class YourStorePage {
 
   patch(p: Partial<StoreForm>) {
     this.form.update((f) => ({ ...f, ...p }));
+  }
+
+  /** the store's own pages (migration 65): up to 5, the usual ones offered by name */
+  readonly pagesMax = STORE_PAGES_MAX;
+  readonly titleMax = STORE_PAGE_TITLE_MAX;
+  readonly bodyMax = STORE_PAGE_BODY_MAX;
+  readonly pages = computed<StoreInfoPage[]>(() => { const p = this.form().pages; return Array.isArray(p) ? p : []; });
+  readonly ideas = computed(() => STORE_PAGE_IDEAS.filter((t) => !this.pages().some((p) => p.title.trim().toLowerCase() === t.toLowerCase())));
+
+  addPage(title: string) {
+    this.patch({ pages: [...this.pages(), { title, body: '' }] });
+  }
+
+  removePage(i: number) {
+    this.patch({ pages: this.pages().filter((_, j) => j !== i) });
+  }
+
+  setPage(i: number, k: 'title' | 'body', e: Event) {
+    const v = (e.target as HTMLInputElement).value;
+    this.patch({ pages: this.pages().map((p, j) => (j === i ? { ...p, [k]: v } : p)) });
   }
 
   set(k: keyof StoreForm, e: Event) {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFeesCached, getStoreCached } from "@/lib/cache";
 import { supabasePublic } from "@/lib/supabase/anon";
-import { LotCard } from "@/components/LotCard";
+import { StoreLots } from "./StoreLots";
 import { storeImageUrl } from "@/lib/photos";
 import { textOn } from "@/lib/stores";
 import { STORE_PAGE } from "@/lib/pageWords";
@@ -20,8 +20,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: p.store.name, description: p.store.tagline || `${p.store.name} on Tyrebiter.`, alternates: { canonical: `/stores/${p.store.slug}` } };
 }
 
-// A business's store page (migration 49): its branding, its words and contact details, its record, every listing
-// it has live. What the store says is the business's own (website terms); buying works as it does everywhere else.
+// A business's store page (migration 49): its branding, its words and contact details, its own pages (migration 65), its
+// record, every listing it has live (searchable once there are a few). What the store says is the business's own
+// (website terms); buying works as it does everywhere else.
 export default async function Store({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await getStoreCached(slug);
@@ -53,14 +54,17 @@ export default async function Store({ params }: { params: Promise<{ slug: string
             {s.website && <a className="blue" href={s.website} target="_blank" rel="noopener noreferrer nofollow">{s.website.replace(/^https:\/\//, "")}</a>}
             <span>{summaryLine(p.summary)}{p.member ? <> · <Link className="blue" href={`/members/${encodeURIComponent(p.member)}`}>{STORE_PAGE.feedback}</Link></> : null}</span>
             <span className="muted">{[p.id_verified ? STORE_PAGE.idVerified : null, sinceLine(p.since)].filter(Boolean).join(" · ")}</span>
+            {(s.pages || []).length > 0 && (
+              <div className="store-info" data-testid="store-pages">
+                {(s.pages || []).map((pg) => (
+                  <details key={pg.title}><summary>{pg.title}</summary><p>{pg.body}</p></details>
+                ))}
+              </div>
+            )}
             <span className="hint" style={{ margin: 0 }}>{STORE_PAGE.own}</span>
           </div>
         </div>
-        <h2 className="d3">{STORE_PAGE.selling((lots || []).length)}</h2>
-        <div className="grid">
-          {((lots || []) as Lot[]).map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}
-          {!(lots || []).length && <div className="empty"><b>{STORE_PAGE.nothing}</b><span className="muted">{STORE_PAGE.later}</span></div>}
-        </div>
+        <StoreLots lots={(lots || []) as Lot[]} fees={fees} />
       </div>
     </div>
   );

@@ -19,6 +19,8 @@ export async function POST(req: Request) {
     phone: b.phone ?? null, website: b.website ?? null, suburb: b.suburb ?? null, state: b.state ?? null,
     dealer_licence: b.dealer_licence ?? null, dealer_licence_state: b.dealer_licence_state ?? null,
   };
+  // the store's own pages, when they come as a list (store_save() keeps them as they are otherwise)
+  if (Array.isArray(b.pages)) clean.pages = b.pages;
   // pictures only from our own upload (the path it gave back), or none
   for (const k of ["logo_path", "banner_path"] as const) {
     const v = b[k];

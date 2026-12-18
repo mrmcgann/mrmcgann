@@ -9856,7 +9856,7 @@
           "m-stores",
           "14. Stores",
           [
-            "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself, its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on the listing, the business is the seller, and you pay it directly.",
+            "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page and its own pages, such as its opening hours or how it takes payment), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
             "We show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
           ]
         ],
@@ -10296,7 +10296,7 @@
           [
             [
               "What's a store?",
-              "A business's own page on Tyrebiter, with its name, logo and colours, its contact details and every listing it has live. Buying from a store works the same: you bid or buy on the listing, and pay the business directly."
+              "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up) and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."
             ],
             [
               "How much is a store?",

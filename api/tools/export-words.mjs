@@ -231,10 +231,21 @@ const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Ti
   { ...store, website: 'https://tia.com.au' }, { ...store, website: 'http://tia.com.au' }, { ...store, website: 'https://a b' }, { ...store, website: 'https://ab' + ch(0xa0) + 'cd' },
   { ...store, website: 'https://ab' + ch(0x85) + 'cd' }, { ...store, website: 'https://ab' + ch(0xfeff) + 'cd' }, { ...store, state: 'qld' }, { ...store, state: 'Queensland' },
   { ...store, state: 'n' + ch(0x17f) + 'w' }, { ...store, state: 'w' + ch(0x131) + 'a' }, { ...store, dealer_licence: '1234567' }, { ...store, dealer_licence: '1234567', dealer_licence_state: 'QLD' },
-  { ...store, dealer_licence_state: 'QLD' }, { ...store, dealer_licence: '   ', dealer_licence_state: '' }, { ...store, dealer_licence: 0, dealer_licence_state: false }];
+  { ...store, dealer_licence_state: 'QLD' }, { ...store, dealer_licence: '   ', dealer_licence_state: '' }, { ...store, dealer_licence: 0, dealer_licence_state: false },
+  // the store's own pages (migration 65)
+  { ...store, pages: [] }, { ...store, pages: '' }, { ...store, pages: 'Opening hours' }, { ...store, pages: { title: 'Delivery', body: 'Yes' } },
+  { ...store, pages: [{ title: 'Opening hours', body: 'Monday to Friday 8 am to 5 pm' }, { title: 'Payment and pick-up', body: 'Bank transfer' }] },
+  { ...store, pages: Array.from({ length: 6 }, (_, i) => ({ title: `Page ${i}`, body: 'Yes' })) }, { ...store, pages: Array.from({ length: 5 }, (_, i) => ({ title: `Page ${i}`, body: 'Yes' })) },
+  { ...store, pages: [{ title: 'H', body: 'Open' }] }, { ...store, pages: [{ title: '  H  ', body: 'Open' }] }, { ...store, pages: [{ title: 't'.repeat(40), body: 'Open' }] },
+  { ...store, pages: [{ title: 't'.repeat(41), body: 'Open' }] }, { ...store, pages: [{ title: 'Delivery', body: ' \n\t ' }] }, { ...store, pages: [{ title: 'Delivery', body: 'b'.repeat(3000) }] },
+  { ...store, pages: [{ title: 'Delivery', body: 'b'.repeat(3001) }] }, { ...store, pages: [{ title: 'Delivery', body: 'x' }, { title: ' DELIVERY ', body: 'y' }] },
+  { ...store, pages: [{ title: 12, body: 'x' }] }, { ...store, pages: [{ title: 'Delivery', body: 7 }] }, { ...store, pages: [null] }, { ...store, pages: ['Opening hours'] },
+  { ...store, pages: [[]] }, { ...store, pages: [{ title: ch(0x130) + 'stanbul', body: 'x' }, { title: 'i' + ch(0x307) + 'stanbul', body: 'y' }] },
+  { ...store, pages: [{ title: ch(0xa0) + 'Hours' + ch(0xfeff), body: ch(0x2003) + 'x' }] }];
 const storeMessages = ['not_signed_in', 'account_suspended', 'slug_taken:that web address is taken', 'slug_fixed:the web address can\'t change once the store has gone live',
   'store_suspended', 'bad_name:the store\'s name is 2 to 60 characters', 'not_business:a store is for a business: add its name and ABN to your account first',
-  'not_verified:verify your ID first', 'reserved_slug:that web address is kept for Tyrebiter', ' slug_taken : spaced ', 'code:', 'code: padded reason  ', 'a:b:c', 'weird', '', null];
+  'not_verified:verify your ID first', 'reserved_slug:that web address is kept for Tyrebiter', ' slug_taken : spaced ', 'code:', 'code: padded reason  ', 'a:b:c', 'weird', '', null,
+  'too_many_pages:a store has up to 5 pages', 'page_twice:two of your pages have the same title', 'bad_pages:your store\'s pages didn\'t come through, so try again'];
 const storeSettings = [null, {}, { store_price: 71.5, store_setup: 359.7 }, { store_price: '80' }, { store_price: 0 }, { store_price: -5 }, { store_price: 'abc' }, { store_price: [99] },
   { store_setup: 0 }, { store_setup: '' }, { store_setup: null }, { store_setup: '0' }, { store_setup: 'abc' }, { store_setup: false }, { store_setup: [] }, { store_setup: true },
   { store_setup: -1 }, { store_setup: ' 12.5 ' }, 'selling'];

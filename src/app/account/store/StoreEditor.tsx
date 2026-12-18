@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { STORE_COLOURS, STORE_STATES, STORE_WORDS as W, storeProblem, textOn, type StoreForm } from "@/lib/stores";
+import { STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_STATES, STORE_WORDS as W, storeProblem, textOn,
+  type StoreForm, type StoreInfoPage } from "@/lib/stores";
 import { storeImageUrl } from "@/lib/photos";
 
-/** The business sets up its store page (migration 49): name, web address, branding, contact details, licence. */
+/** The business sets up its store page (migration 49): name, web address, branding, contact details, its own pages
+ *  (migration 65), licence. */
 export function StoreEditor({ initial, live, session }: { initial: StoreForm | null; live: boolean; session?: string | null }) {
   const router = useRouter();
   const [f, setF] = useState<StoreForm>(initial || { slug: "", name: "", colour: STORE_COLOURS[0][0] });
@@ -16,6 +18,9 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
       .then(() => router.replace("/account/store")).catch(() => undefined);
   }, [session, router]);
   const set = (k: keyof StoreForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const pages = f.pages || [];
+  const setPages = (next: StoreInfoPage[]) => setF((x) => ({ ...x, pages: next }));
+  const ideas = STORE_PAGE_IDEAS.filter((t) => !pages.some((p) => p.title.trim().toLowerCase() === t.toLowerCase()));
 
   async function upload(kind: "logo" | "banner", file: File | undefined) {
     if (!file) return;
@@ -58,6 +63,25 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
       </div>
       <label className="field"><span>{W.tagline}</span><input className="input" value={f.tagline || ""} maxLength={90} onChange={set("tagline")} placeholder={W.taglinePlaceholder} /></label>
       <label className="field"><span>{W.about}</span><textarea className="input" rows={5} value={f.about || ""} maxLength={2000} onChange={set("about")} /></label>
+      <div className="field" data-testid="store-pages-editor">
+        <span>{W.pages}</span>
+        <span className="hint" style={{ margin: 0 }}>{W.pagesHint}</span>
+        {pages.map((pg, i) => (
+          <div key={i} className="soft" style={{ gap: 8, padding: 16 }}>
+            <input className="input" value={pg.title} maxLength={STORE_PAGE_TITLE_MAX} placeholder={W.pageTitle} aria-label={W.pageTitle}
+              onChange={(e) => setPages(pages.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
+            <textarea className="input" rows={4} value={pg.body} maxLength={STORE_PAGE_BODY_MAX} placeholder={W.pageBody} aria-label={W.pageBody}
+              onChange={(e) => setPages(pages.map((x, j) => (j === i ? { ...x, body: e.target.value } : x)))} />
+            <button type="button" className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={() => setPages(pages.filter((_, j) => j !== i))}>{W.pageRemove}</button>
+          </div>
+        ))}
+        {pages.length < STORE_PAGES_MAX ? (
+          <div className="pill-row">
+            {ideas.map((t) => <button key={t} type="button" className="chip" onClick={() => setPages([...pages, { title: t, body: "" }])}>{W.pageIdea(t)}</button>)}
+            <button type="button" className="chip" onClick={() => setPages([...pages, { title: "", body: "" }])}>{W.pageOwn}</button>
+          </div>
+        ) : <span className="hint" style={{ margin: 0 }}>{W.pagesFull}</span>}
+      </div>
       <div className="field"><span>{W.colour}</span>
         <div className="pill-row" role="radiogroup" aria-label={W.colour}>
           {STORE_COLOURS.map(([c, n]) => <button key={c} type="button" role="radio" aria-checked={f.colour === c} aria-label={n} title={n} onClick={() => setF({ ...f, colour: c })}

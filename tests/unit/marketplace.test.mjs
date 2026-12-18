@@ -209,6 +209,22 @@ const STO = await import('../../src/lib/stores.ts');
   ok('stores: every brand colour is readable', STO.STORE_COLOURS.every(([c]) => ['#FFFFFF', '#1D1D1F'].includes(STO.textOn(c))) && STO.textOn('#FFC93C') === '#1D1D1F' && STO.textOn('#1D1D1F') === '#FFFFFF');
   const perks = JSON.stringify(STO.STORE_PERKS);
   ok('stores: no promise of views or sales, and the licence only once checked', !/views|more sales|guarantee/i.test(perks) && /once we've checked it/.test(perks) && m49.includes("'licence_ok'"));
+  // its own pages and its search box (migration 65; Trade Me Stores' help panel and "search this store")
+  const m65 = fs.readFileSync(new URL('../../supabase/migrations/20261225000065_store_pages.sql', import.meta.url), 'utf8');
+  const sp = (pages) => STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', pages });
+  ok('stores: the same page rules as the database, in its words', m65.includes('jsonb_array_length(pages) <= 5') && m65.includes('char_length(t) > 40') && m65.includes('char_length(b) > 3000')
+    && STO.STORE_PAGES_MAX === 5 && STO.STORE_PAGE_TITLE_MAX === 40 && STO.STORE_PAGE_BODY_MAX === 3000
+    && !sp(undefined) && !sp([]) && !sp(STO.STORE_PAGE_IDEAS.map((title) => ({ title, body: 'Yes' })))
+    && sp(Array.from({ length: 6 }, (_, i) => ({ title: `Page ${i}`, body: 'x' }))) === 'A store has up to 5 pages.' && m65.includes("'too_many_pages:a store has up to 5 pages'")
+    && sp([{ title: 'H', body: 'x' }]) === "Each page's title is 2 to 40 characters." && m65.includes("'bad_page_title:each page''s title is 2 to 40 characters'")
+    && sp([{ title: 'Hours', body: '  ' }]) === 'Each page says something, in up to 3,000 characters.' && m65.includes("'bad_page_body:each page says something, in up to 3,000 characters'")
+    && sp([{ title: 'Hours', body: 'x' }, { title: ' HOURS', body: 'y' }]) === 'Two of your pages have the same title.' && m65.includes("'page_twice:two of your pages have the same title'")
+    && STO.storeError('too_many_pages:a store has up to 5 pages') === 'A store has up to 5 pages.');
+  const lots = [{ id: 1, title: 'Hilux SR5 dual cab', make: 'Toyota', model: 'Hilux', year: 2019, category: 'cars' }, { id: 2, title: 'Tandem box trailer', category: 'trailers' },
+    { id: 3, title: 'Ranger XLT', make: 'Ford', model: 'Ranger', year: 2021, category: 'cars', subtitle: 'One owner, full service history' }];
+  ok('stores: searching a store reads every word in its listings, in the category picked', STO.storeSearch(lots, '').length === 3 && STO.storeSearch(lots, 'toyota 2019').map((l) => l.id).join() === '1'
+    && STO.storeSearch(lots, '  ONE owner ').map((l) => l.id).join() === '3' && STO.storeSearch(lots, '', 'trailers').map((l) => l.id).join() === '2' && !STO.storeSearch(lots, 'hilux', 'trailers').length
+    && JSON.stringify(STO.storeCategories(lots)) === '[["cars",2],["trailers",1]]' && STO.STORE_SEARCH_FROM === 7);
 }
 
 console.log(`marketplace: ${pass} passed, ${fail} failed`);

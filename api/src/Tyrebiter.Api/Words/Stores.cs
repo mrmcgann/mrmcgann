@@ -35,6 +35,33 @@ public static partial class Stores
     /// <summary>toLowerCase(), where it can end in plain letters: İ is "i" and a combining dot, as in JavaScript.</summary>
     public static string Lower(string s) => Js.Lower(s);
 
+    /// <summary>STORE_PAGES_MAX, STORE_PAGE_TITLE_MAX, STORE_PAGE_BODY_MAX: a store's own pages (migration 65).</summary>
+    public const int PagesMax = 5;
+    private const int PageTitleMax = 40;
+    private const int PageBodyMax = 3000;
+
+    /// <summary>A string as given, else "" (typeof x === "string" ? x : "").</summary>
+    private static string Text(JsonNode? v) => v is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : "";
+
+    /// <summary>pagesProblem(): a store's pages as given (nothing given leaves them as they are), store_pages_clean()'s rules in its words.</summary>
+    private static string? PagesProblem(JsonNode? pages)
+    {
+        if (!Js.Truthy(pages)) return null;
+        if (pages is not JsonArray list) return "Your store's pages didn't come through, so try again.";
+        if (list.Count > PagesMax) return $"A store has up to {PagesMax} pages.";
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in list)
+        {
+            var page = p as JsonObject;
+            var title = Js.Trim(Text(page?["title"]));
+            var body = Js.Trim(Text(page?["body"]));
+            if (title.Length < 2 || title.Length > PageTitleMax) return "Each page's title is 2 to 40 characters.";
+            if (body.Length == 0 || body.Length > PageBodyMax) return "Each page says something, in up to 3,000 characters.";
+            if (!seen.Add(Lower(title))) return "Two of your pages have the same title.";
+        }
+        return null;
+    }
+
     /// <summary>storeProblem(): checks a store before it's saved (store_save() checks it again).</summary>
     public static string? StoreProblem(JsonObject f)
     {
@@ -47,6 +74,7 @@ public static partial class Stores
         if (tagline.Length > 90) return "The tagline is up to 90 characters.";
         if (Words.HasContactDetails(tagline)) return "Put your phone number and website in their own boxes, not the tagline.";
         if (Or(f["about"]).Length > 2000) return "About your business is up to 2,000 characters.";
+        if (PagesProblem(f["pages"]) is { } pages) return pages;
         if (Js.Truthy(f["colour"]) && !Colour().IsMatch(Js.String(f["colour"]))) return "Choose a colour.";
         if (Js.Truthy(f["phone"]) && !Phone().IsMatch(Js.String(f["phone"]))) return "Check the phone number.";
         if (Js.Truthy(f["website"]) && !Website().IsMatch(Js.String(f["website"]))) return "The website starts with https://.";
