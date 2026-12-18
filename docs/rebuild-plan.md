@@ -523,14 +523,31 @@ out the buyer's premium, payments, transfers, collections and appraisals, which 
 SEO buttons said nothing about what they did on the new website; each says it in words (pages checked and things to
 fix, listings sent, or why not).
 
+- **The information machine's own words** (18 December 2026): in the marketplace the insights engine, Site health's
+  checks and the SEO audit now speak the marketplace, on both websites and in the API's clock. What's waiting on the
+  team is the marketplace's own work, counted by the database (`market_ops_facts()`, migration 62, the same counts as
+  Admin's dashboard): cash-outs to pay, PayID and bank top-ups to match, sales that fell through once the buyer's 2
+  business days are up, listing and feedback reports, dealers' licences to check, contact messages, failing messages
+  and listings closing with no bids. What moved, where growth is and the briefing use the marketplace's names
+  (Sales value, Listings sold, Authenticated) and its 13 categories; the drop-off insight asks about the top-up that
+  lets new members bid. Site health no longer checks for winners to charge, and its clock and holiday checks say what
+  the clock does in the marketplace. The SEO audit's fixes say what the seller can do from My listings (staff never
+  change a seller's listing), without the agent model's video and the year parts don't have. Held to each other by
+  the exported cases in both models (5,931 now). Tested end to end in Chrome: 65 checks, and every earlier part again.
+
+Found on the way: the insights engine told staff to "cancel (the deposit is kept and the seller gets half) and offer
+the vehicle to the next bidder", to chase appraisals, pay seller payouts and answer buyers' questions, none of which
+exists or is staff's to do in the marketplace; Site health said the clock "charges winners" and counted winners not
+charged; the audit's fixes sent staff to "the vehicle editor". The new website's home, search and sell pages had no
+canonical address, the home page no structured data, and two descriptions were longer than Google shows (the first
+website's sell page too): each passes the audit now, with the same words on both websites (`MARKET_PAGE_META`). An
+insight's "Open" link with a filter in it ("/admin/listings?status=live") didn't open the filtered page on the new
+website; it does.
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 to 7 done): the information machine's own words for the marketplace. The
-   insights engine's advice ("cancel, the deposit is kept… offer the vehicle to the next bidder", members who haven't
-   "verified their ID", bids per vehicle), Site health's checks ("the auction clock… charges winners", "winners not
-   charged yet") and the SEO audit's fixes ("add photos in the vehicle editor") are still the agent model's, on both
-   websites and in the API's clock (`insightWords.ts`, `healthChecks.ts`, `seoChecks.ts` and their C#, held together by
-   the exported cases). Then the creator's page, once Rory decides what creators earn in the marketplace (the agent
-   model paid half the buyer's premium; the marketplace has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
+2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
+   Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
+   has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

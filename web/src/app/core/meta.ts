@@ -6,6 +6,8 @@ import { Site } from './site';
 /** What a public page tells the browser's tab, search engines and link previews. */
 export interface PageInfo {
   title: string;
+  /** the title is whole, without " · Tyrebiter" after it (the home page's) */
+  titleAsIs?: boolean;
   description?: string | null;
   /** the page's own address on the site (its canonical), e.g. /for-sale/cars */
   path?: string | null;
@@ -32,7 +34,7 @@ export function pageMeta(): (info: PageInfo) => void {
     doc.head.querySelectorAll('script[data-tb-ld]').forEach((s) => s.remove());
   });
   return (info) => {
-    title.setTitle(`${info.title} · Tyrebiter`);
+    title.setTitle(info.titleAsIs ? info.title : `${info.title} · Tyrebiter`);
     meta.updateTag({ property: 'og:title', content: info.title });
     if (info.description) {
       meta.updateTag({ name: 'description', content: info.description });

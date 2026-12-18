@@ -56,7 +56,10 @@ const ORDER: Record<string, number> = { act: 0, watch: 1, good: 2, info: 3 };
               <span class="muted" style="font-size:14px">{{ r.body }}</span>
               @if (r.action) { <span style="font-size:14px"><b>{{ w.whatToDo }}</b>&nbsp;{{ r.action }}</span> }
               @if (r.link) {
-                @if (r.link.startsWith('/')) { <a class="blue" [routerLink]="r.link" style="font-size:14px;font-weight:700">{{ w.open }}</a> }
+                @if (r.link.startsWith('/')) {
+                  @let to = route(r.link);
+                  <a class="blue" [routerLink]="to.path" [queryParams]="to.query" [fragment]="to.fragment" style="font-size:14px;font-weight:700">{{ w.open }}</a>
+                }
                 @else { <a class="blue" [href]="r.link" target="_blank" rel="noreferrer" style="font-size:14px;font-weight:700">{{ w.open }}</a> }
               }
             </div>
@@ -199,6 +202,14 @@ export class AdminInsightsPage {
   }
 
   arrow(dir: string): string { return dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■'; }
+
+  /** One of our own links ("/admin/listings?status=live", "/admin/insights#searches") as the router takes it: the path,
+   *  its query and its fragment apart (a "?" left in the path would be escaped into it). */
+  route(link: string): { path: string; query: Record<string, string> | null; fragment: string | undefined } {
+    const [rest, fragment] = link.split('#', 2);
+    const [path, search] = rest.split('?', 2);
+    return { path, query: search ? Object.fromEntries(new URLSearchParams(search)) : null, fragment: fragment || undefined };
+  }
 
   after(answer: unknown, words: string): void {
     this.notice.set(saidNote(answer) ?? words);

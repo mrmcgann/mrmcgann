@@ -45,7 +45,9 @@ export async function audit(opts: { crawl?: boolean; deadlineMs?: number } = {})
     lots.push(...((data || []) as AuditLot[]));
     if (!data || data.length < 1000) break;
   }
-  for (const l of lots) issues.push(...lotIssues(l));
+  // in the marketplace each fix says what the seller can do (staff never change a seller's listing)
+  const { data: market } = await db.rpc("platform_mode");
+  for (const l of lots) issues.push(...lotIssues(l, market === true));
 
   const crawled: string[] = [];
   if (opts.crawl !== false) {

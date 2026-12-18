@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
 import { catchError, of } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
 import { MARKET_CATEGORIES } from '@/lib/marketplace';
 import { FEATURED_NOTE } from '@/lib/listingPlans';
+import { MARKET_PAGE_META, siteJsonLd } from '@/lib/seo';
 import { Api, type HomeData } from '../core/api';
+import { pageMeta } from '../core/meta';
+import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
 import { CarArt } from '../shared/car-art';
 import { SearchBox } from '../shared/search-box';
@@ -99,7 +101,11 @@ export class HomePage {
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
 
   constructor() {
-    inject(Title).setTitle('Tyrebiter · Buy and sell anything with tyres');
-    inject(Meta).updateTag({ name: 'description', content: 'Cars, trucks, motorbikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.' });
+    // the marketplace's own search details (both websites': src/lib/seo.ts), with who we are and the site's search box
+    // for search engines
+    const site = inject(Site).config;
+    const m = MARKET_PAGE_META.home;
+    pageMeta()({ title: m.title, titleAsIs: true, description: m.description, path: m.path,
+      data: siteJsonLd(site.publicOrigin, { legalName: site.legalName, phone: site.phone, email: site.email }) });
   }
 }

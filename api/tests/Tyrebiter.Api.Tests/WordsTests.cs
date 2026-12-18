@@ -204,7 +204,7 @@ public sealed class WordsTests
 
     // the clock's last jobs (api/tools/clock-cases.mjs): SEO, the numbers, insights and the briefing, Site health, Claude Code
     private static readonly HashSet<string> Clock = ["toFixed", "lotIssues", "pageIssues", "gscRows", "expectedCtr", "kpiValues", "fmtValue", "change", "breakdown",
-        "moverInsights", "opsWords", "growthWords", "seoWords", "safeTerm", "headlineLines", "briefing", "evaluate", "ago", "alertFor", "directAlert",
+        "moverInsights", "opsWords", "marketOpsWords", "growthWords", "seoWords", "safeTerm", "headlineLines", "briefing", "evaluate", "ago", "alertFor", "directAlert",
         "parseClaudeComment", "claudeComments", "fixState"];
 
     private static JsonArray Array<T>(IEnumerable<T> items, Func<T, JsonNode?> json) => new([.. items.Select(json)]);
@@ -222,7 +222,7 @@ public sealed class WordsTests
         switch (fn)
         {
             case "toFixed": return Js.ToFixed((double)input!["v"]!, (int)input["d"]!);
-            case "lotIssues": return Canon(Array(SeoChecks.LotIssues(input!.AsObject()), (i) => i.ToJson()));
+            case "lotIssues": return Canon(Array(SeoChecks.LotIssues(input!["lot"]!.AsObject(), (bool)input["market"]!), (i) => i.ToJson()));
             case "pageIssues":
             {
                 var res = input!["res"]!;
@@ -234,7 +234,7 @@ public sealed class WordsTests
             case "kpiValues":
             {
                 var t = Totals.From(input);
-                var keys = Metrics.Kpis.Keys.Append("nonsense");
+                var keys = Metrics.Kpis.Keys.Concat(Metrics.MarketKpis.Keys).Distinct(StringComparer.Ordinal).Append("nonsense");
                 return Canon(new JsonObject(keys.Select((k) => KeyValuePair.Create(k, Metrics.KpiValue(k, t) is { } v ? (JsonNode?)Js.NumberToString(v) : null))));
             }
             case "fmtValue": return Metrics.FmtValue(NumberOrNull(input!["v"]), (string)input["fmt"]!);
@@ -242,7 +242,7 @@ public sealed class WordsTests
             case "breakdown":
                 return Canon(Array(Metrics.Breakdown(Totals.From(input!["t"]), (string)input["metric"]!, (string)input["prefix"]!, (bool)input["latest"]!),
                     (x) => new JsonArray(x.Label, x.Value)));
-            case "moverInsights": return Canon(Array(InsightWords.MoverInsights(Totals.From(input!["week"]), Totals.From(input["base"])), (i) => i.ToJson()));
+            case "moverInsights": return Canon(Array(InsightWords.MoverInsights(Totals.From(input!["week"]), Totals.From(input["base"]), (bool)input["market"]!), (i) => i.ToJson()));
             case "opsWords":
             {
                 var o = input!.AsObject();
@@ -253,11 +253,19 @@ public sealed class WordsTests
                     o["views"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Js.Number(kv.Value)), Js.Number(o["passedLeft"]));
                 return Canon(Array(InsightWords.OpsWords(facts), (i) => i.ToJson()));
             }
+            case "marketOpsWords":
+            {
+                var o = input!.AsObject();
+                var facts = new MarketOpsFacts(o["cashouts"]!.AsArray().Select((x) => Js.Number(x)).ToList(), Js.Number(o["topups"]), Js.Number(o["problems"]), Js.Number(o["problemsWaiting"]),
+                    Js.Number(o["reports"]), Js.Number(o["feedback"]), Js.Number(o["feedbackDue"]), Js.Number(o["licences"]), Js.Number(o["messages"]), Js.Number(o["sent"]), Js.Number(o["bad"]),
+                    o["ending"]!.AsArray().Select((e) => ((long)e!["id"]!, (string)e["title"]!)).ToList(), o["views"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Js.Number(kv.Value)));
+                return Canon(Array(InsightWords.MarketOpsWords(facts), (i) => i.ToJson()));
+            }
             case "growthWords":
             {
                 var zero = input!["zero"]!.AsArray().Select((z) => ((string)z![0]!, Js.Number(z[1]))).ToList();
                 var gap = input["gap"]!.AsArray().Select((g) => new ReserveGap(Js.Number(g!["lots"]), Js.Number(g["avg_gap"]), (string)g["category"]!)).ToList();
-                return Canon(Array(InsightWords.GrowthWords(Totals.From(input["month"]), Totals.From(input["week"]), zero, gap), (i) => i.ToJson()));
+                return Canon(Array(InsightWords.GrowthWords(Totals.From(input["month"]), Totals.From(input["week"]), zero, gap, (bool)input["market"]!), (i) => i.ToJson()));
             }
             case "seoWords":
             {
@@ -267,7 +275,7 @@ public sealed class WordsTests
             }
             case "safeTerm": return InsightWords.SafeTerm((string)input!) ? "true" : "false";
             case "headlineLines":
-                return Canon(Array(InsightWords.HeadlineLines(Totals.From(input!["now"]), Totals.From(input["before"]), (double)input["days"]!), (l) => l));
+                return Canon(Array(InsightWords.HeadlineLines(Totals.From(input!["now"]), Totals.From(input["before"]), (double)input["days"]!, 4, (bool)input["market"]!), (l) => l));
             case "briefing":
             {
                 var kind = (string)input!["kind"]!;
@@ -276,7 +284,7 @@ public sealed class WordsTests
                 return Canon(new JsonObject
                 {
                     ["title"] = InsightWords.BriefingTitle(kind, lines), ["body"] = InsightWords.BriefingBody(kind, lines, sorted, (string?)input["ai"]),
-                    ["prompt"] = InsightWords.SummaryPrompt(lines, sorted), ["keys"] = Array(sorted, (i) => i.Key),
+                    ["prompt"] = InsightWords.SummaryPrompt(lines, sorted, (bool)input["market"]!), ["keys"] = Array(sorted, (i) => i.Key),
                 });
             }
             case "evaluate":

@@ -8535,6 +8535,218 @@
         "good": "down"
       }
     ],
+    "marketKpis": [
+      {
+        "key": "gmv",
+        "label": "Sales value",
+        "group": "Sales",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "sales",
+        "label": "Listings sold",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "avg_sale",
+        "label": "Average sale price",
+        "group": "Sales",
+        "fmt": "money",
+        "good": "neutral"
+      },
+      {
+        "key": "sell_through",
+        "label": "Sell-through",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "bids_per_lot",
+        "label": "Bids per listing",
+        "group": "Sales",
+        "fmt": "ratio",
+        "good": "up"
+      },
+      {
+        "key": "no_bid_rate",
+        "label": "Closed with no bids",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "reserve_met_rate",
+        "label": "Reserve met",
+        "group": "Sales",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "lots_published",
+        "label": "New listings",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "live_lots",
+        "label": "Live now",
+        "group": "Sales",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "revenue",
+        "label": "Tyrebiter revenue",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "take_rate",
+        "label": "Take rate",
+        "group": "Money",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "listing_fees",
+        "label": "Listing fees and promotions",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "success_fees",
+        "label": "Success fees",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "store_fees",
+        "label": "Store fees",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "balance_fees",
+        "label": "Top-up and cash-out fees",
+        "group": "Money",
+        "fmt": "money",
+        "good": "up"
+      },
+      {
+        "key": "visitors",
+        "label": "Visitors",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "views",
+        "label": "Page views",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "signups",
+        "label": "New members",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "signup_rate",
+        "label": "Visitors who join",
+        "group": "Buyers",
+        "fmt": "pct",
+        "good": "up"
+      },
+      {
+        "key": "id_verified",
+        "label": "Authenticated",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "bidders",
+        "label": "Bidders",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "first_time_bidders",
+        "label": "First-time bidders",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "members_total",
+        "label": "Members",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "members_verified",
+        "label": "Members ready to bid",
+        "group": "Buyers",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "searches",
+        "label": "Searches",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "zero_result_rate",
+        "label": "Searches with no results",
+        "group": "Marketing",
+        "fmt": "pct",
+        "good": "down"
+      },
+      {
+        "key": "watch_adds",
+        "label": "Listings watched",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "partner_clicks",
+        "label": "Partner clicks",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "partner_leads",
+        "label": "Partner enquiries",
+        "group": "Marketing",
+        "fmt": "count",
+        "good": "up"
+      },
+      {
+        "key": "message_failure_rate",
+        "label": "Messages that failed",
+        "group": "Marketing",
+        "fmt": "pct",
+        "good": "down"
+      }
+    ],
     "sources": {
       "google": "Google",
       "bing": "Bing",
@@ -8652,6 +8864,96 @@
         "More searches are finding something."
       ]
     ],
+    "marketMovers": [
+      [
+        "visitors",
+        "visitors",
+        100,
+        0.25,
+        "Check Admin → SEO for problems, share this week's best listings on social media, and make sure the weekly newsletter is on.",
+        "Keep listings coming so they find something: share How selling works, and invite dealers to open a store."
+      ],
+      [
+        "signups",
+        "signups",
+        10,
+        0.3,
+        "Look at where visitors come from (sources below) and whether joining works on a phone.",
+        "Welcome them: the newsletter and saved-search alerts bring new members back."
+      ],
+      [
+        "signup_rate",
+        "visitors",
+        200,
+        0.25,
+        "Try joining on a phone, the mobile check and the top-up included.",
+        "Whatever changed is working: keep it."
+      ],
+      [
+        "sales",
+        "sales",
+        3,
+        0.3,
+        "Check sell-through and the listings closing with no bids below.",
+        "Buyers are keen: a good time to invite more sellers and dealers."
+      ],
+      [
+        "gmv",
+        "sales",
+        3,
+        0.3,
+        "Fewer or cheaper listings sold: check sell-through and what's listed below.",
+        "A bigger week for sellers: share what sold on social media to bring in more."
+      ],
+      [
+        "revenue",
+        "lots_published",
+        3,
+        0.3,
+        "Revenue comes from listing fees and promotions, stores, parts' success fees and balance fees: see new listings and stores.",
+        "Good week for revenue."
+      ],
+      [
+        "sell_through",
+        "lots_closed",
+        5,
+        0.1,
+        "More listings are passing in. Sellers set their own reserves: Help and the make and model pages show them what similar listings sold for.",
+        "Reserves and buyers are in step."
+      ],
+      [
+        "bids_per_lot",
+        "lots_closed",
+        5,
+        0.25,
+        "Less competition per listing: share listings closing soon (newsletter, social media), and check search and saved-search alerts work.",
+        "More competition per listing: a good time to invite more sellers."
+      ],
+      [
+        "no_bid_rate",
+        "lots_closed",
+        5,
+        0.1,
+        "More listings are closing with no bids: share listings closing soon, and check search and saved-search alerts work.",
+        "Fewer listings closing without bids."
+      ],
+      [
+        "lots_published",
+        "lots_published",
+        3,
+        0.3,
+        "Fewer new listings: share How selling works, invite dealers to open a store, and try List an item on a phone.",
+        "More listings going live: keep an eye on reports."
+      ],
+      [
+        "zero_result_rate",
+        "searches",
+        50,
+        0.1,
+        "More searches find nothing: see the searches below. That's what buyers want listed.",
+        "More searches are finding something."
+      ]
+    ],
     "ratio": [
       "sell_through",
       "no_bid_rate",
@@ -8669,6 +8971,21 @@
       "bids_per_lot",
       "lots_published"
     ],
+    "discover": [
+      "cars",
+      "trucks",
+      "motorbikes",
+      "boats",
+      "caravans",
+      "car-parts",
+      "trailers",
+      "buses",
+      "specialist-cars",
+      "wrecked-cars",
+      "car-stereos",
+      "horse-floats",
+      "aircraft"
+    ],
     "hostWords": {
       "vercel": {
         "clockNeverLive": "In Vercel, open the project → Settings → Cron Jobs and check /api/cron/process runs every minute, and that CRON_SECRET is set.",
@@ -8682,7 +8999,7 @@
         "dbVerySlow": "Check Supabase → Reports for load, and ask Claude to look at the slow queries.",
         "dbSlow": "Usually a busy moment. If it stays, check Supabase → Reports.",
         "connsFull": "New visitors may see errors. Check Supabase → Reports; a bigger compute size raises the limit.",
-        "connsFilling": "Keep an eye on it during big auctions. Supabase → Reports shows who's connected.",
+        "connsFilling": "Keep an eye on it at busy times. Supabase → Reports shows who's connected.",
         "longQueries": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
         "rollBack": "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Vercel → Deployments (… → Instant Rollback).",
         "blockNetwork": "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Vercel → Firewall.",

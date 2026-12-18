@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Title } from '@angular/platform-browser';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
 import { MARKET_CATEGORIES } from '@/lib/marketplace';
 import { FILTER_KEYS, SORTS, describeParts, type SearchFilters } from '@/lib/search';
+import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
+import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
 import { SearchBox } from '../shared/search-box';
 import { SearchFilterPanel } from '../shared/search-filters';
@@ -92,7 +93,8 @@ export class SearchPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly title = inject(Title);
+  // every filtered search points search engines at the one search page (both websites: src/lib/seo.ts)
+  private readonly setMeta = pageMeta();
   readonly count = count;
   readonly sorts = SORTS;
   readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
@@ -117,7 +119,7 @@ export class SearchPage {
       this.failed.set(false);
       return this.api.search(q).pipe(catchError(() => { this.failed.set(true); return of(null); }));
     }),
-    tap((r) => this.title.setTitle(`${r ? this.headingFor(r.filters) : 'Search'} · Tyrebiter`)),
+    tap((r) => this.setMeta({ title: r ? this.headingFor(r.filters) : MARKET_PAGE_META.search.title, description: MARKET_PAGE_META.search.description, path: MARKET_PAGE_META.search.path })),
   ), { initialValue: null });
 
   /** what the API understood (it reads plain words into filters), else what's in the address bar */

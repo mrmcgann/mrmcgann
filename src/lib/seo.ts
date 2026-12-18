@@ -124,6 +124,15 @@ export function itemListJsonLd(lots: Pick<Lot, "id" | "title">[], siteUrl: strin
   };
 }
 
+/** The marketplace's home, search and sell pages as search engines see them, on both websites: the title, a description
+ *  of 70 to 160 characters (what the nightly audit asks: seoChecks.ts) and the canonical address (every filtered search
+ *  points to the one search page). The home page's title is whole; the others take " · Tyrebiter". */
+export const MARKET_PAGE_META = {
+  home: { title: "Tyrebiter · Buy and sell anything with tyres", description: "Cars, trucks, bikes, boats, caravans, parts and more, sold by their owners all over Australia. Bid, Buy Now or make an offer. No buyer fees.", path: "/" },
+  search: { title: "Search", description: "Search cars, trucks, motorbikes, boats, caravans, parts and more for sale by their owners all over Australia. Bid, Buy Now or make an offer. No buyer fees.", path: "/auctions" },
+  sell: { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. You set the price and how long it runs, and buyers pay you directly.", path: "/sell" },
+} as const;
+
 export function siteJsonLd(siteUrl: string, opts: { legalName: string; phone?: string; email?: string }) {
   return [
     {

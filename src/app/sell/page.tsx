@@ -12,11 +12,12 @@ import { extrasText, freeRelistDays, packagePrice, pricesText } from "@/lib/list
 import { storePrice } from "@/lib/stores";
 import { MarketSell } from "./MarketSell";
 import type { BalanceSettings } from "@/lib/balance";
+import { MARKET_PAGE_META } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettingsCached().catch(() => ({} as Record<string, Record<string, unknown>>));
   return isMarketplace(settings.selling as SellingSettings)
-    ? { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. You set the price and how long it runs, and buyers pay you directly. Vehicles from $19 to list; parts free." }
+    ? { title: MARKET_PAGE_META.sell.title, description: MARKET_PAGE_META.sell.description, alternates: { canonical: MARKET_PAGE_META.sell.path } }
     : { title: "Sell your truck", description: "Sell your truck in our weekly online auction to verified buyers. One short form, your phone photos and a short video. Buyers view it at your place by appointment, pay us first, then collect it from you." };
 }
 

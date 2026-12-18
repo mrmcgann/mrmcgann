@@ -76,21 +76,26 @@ public static partial class HealthChecks
         var now = nowMs ?? (Js.Truthy(s["now"]) ? Js.DateMs(Js.String(s["now"])) : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         string W(string name) => Word(setup.Host, name);
         var cloud = setup.Host == "cloud";
+        // the site runs as the marketplace (s.market === true): members pay each other, so no winner is charged
+        var market = s["market"] is JsonValue mk && mk.GetValueKind() == System.Text.Json.JsonValueKind.True;
         var output = new List<HealthCheck>();
         void Add(HealthCheck c) => output.Add(c);
 
-        // ---- The auction clock (closes auctions, charges winners, sends alerts; runs every minute)
+        // ---- The auction clock (closes listings, ends offer periods, sends alerts and, in the agent model, charges winners;
+        // runs every minute)
         var proc = (s["clock"] as JsonObject)?["process"] as JsonObject;
         var procAge = Since(proc?["started_at"], now);
         const string AreaClock = "Auction clock";
         if (procAge is not { } pa)
         {
-            Add(new("clock.running", AreaClock, setup.Production ? "fail" : "warn", "The auction clock hasn't run yet", "Nothing closes auctions, charges winners or sends alerts until it runs.",
+            Add(new("clock.running", AreaClock, setup.Production ? "fail" : "warn", "The auction clock hasn't run yet",
+                market ? "Nothing closes listings, ends offer periods or sends alerts until it runs." : "Nothing closes auctions, charges winners or sends alerts until it runs.",
                 setup.Production ? W("clockNeverLive") : W("clockNeverHere"), "run-clock"));
         }
         else if (pa > 5 * Min)
         {
-            Add(new("clock.running", AreaClock, "fail", $"The auction clock has stopped (last ran {Ago(pa)} ago)", "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
+            Add(new("clock.running", AreaClock, "fail", $"The auction clock has stopped (last ran {Ago(pa)} ago)",
+                market ? "Listings aren't closing, offer periods aren't ending and alerts aren't going out." : "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
                 W("clockStopped"), "run-clock", Js.Round(pa / 1000)));
         }
         else if (pa > 2.5 * Min)
@@ -120,7 +125,7 @@ public static partial class HealthChecks
         else if (slow > 200_000)
         {
             Add(new("clock.finishing", AreaClock, "warn", $"Clock runs are slow (up to {S(Js.Round(slow / 1000))} seconds of 300)", null,
-                "Usually a big backlog (many auctions closing or messages at once). If it stays slow, ask Claude to look.", Value: slow));
+                "Usually a big backlog (many listings closing or messages at once). If it stays slow, ask Claude to look.", Value: slow));
         }
         else
         {
@@ -135,7 +140,7 @@ public static partial class HealthChecks
             : new("auctions.closing", AreaClock, "ok", "Auctions are closing on time", Value: 0));
         var offers = Num(s["offers_overdue"]);
         Add(offers > 0
-            ? new("offers.closing", AreaClock, "warn", $"{Plural(offers, "vehicle")} still in offers after {(offers == 1 ? "its" : "their")} decision time", null, "Press Run the clock now.", "run-clock", offers)
+            ? new("offers.closing", AreaClock, "warn", $"{Plural(offers, "listing")} still in offers after {(offers == 1 ? "its" : "their")} decision time", null, "Press Run the clock now.", "run-clock", offers)
             : new("offers.closing", AreaClock, "ok", "Offer periods are ending on time", Value: 0));
 
         var sendAge = Since(((s["clock"] as JsonObject)?["send"] as JsonObject)?["started_at"], now);
@@ -146,25 +151,29 @@ public static partial class HealthChecks
                 ? new("clock.sender", AreaClock, "warn", $"The message sender stopped (last ran {Ago(sa)} ago)", "The clock also sends messages, so they still go out, just more slowly.", W("senderStopped"))
                 : new("clock.sender", AreaClock, "ok", "The message sender is running"));
 
-        // ---- Payments
+        // ---- Payments: winners' cards charged by the clock (the agent model's; in the marketplace buyers pay sellers directly,
+        // and members' own card payments go through Stripe's checkout, which the webhook check below watches)
         const string AreaPay = "Payments";
-        var waiting = Num(s["charges_waiting"]);
-        var stuck = Num(s["charges_stuck"]);
-        if (waiting != 0 || stuck != 0)
+        if (!market)
         {
-            Add(new("payments.charging", AreaPay, "fail", waiting != 0 ? $"{Plural(waiting, "winner")} not charged yet (waiting over 10 minutes)" : $"{Plural(stuck, "charge")} stuck part-way for over 20 minutes",
-                "Winners are normally charged within a minute of the auction closing.", W("charging"), "run-clock", waiting + stuck));
+            var waiting = Num(s["charges_waiting"]);
+            var stuck = Num(s["charges_stuck"]);
+            if (waiting != 0 || stuck != 0)
+            {
+                Add(new("payments.charging", AreaPay, "fail", waiting != 0 ? $"{Plural(waiting, "winner")} not charged yet (waiting over 10 minutes)" : $"{Plural(stuck, "charge")} stuck part-way for over 20 minutes",
+                    "Winners are normally charged within a minute of the auction closing.", W("charging"), "run-clock", waiting + stuck));
+            }
+            else
+            {
+                Add(new("payments.charging", AreaPay, "ok", "Winners are being charged straight away", Value: 0));
+            }
+            var inv = Num(s["invoices_day"]);
+            var declined = Num(s["invoices_failed_day"]);
+            Add(inv >= 5 && declined / inv > 0.3
+                ? new("payments.declines", AreaPay, "warn", $"{S(declined)} of {S(inv)} charges in the last day were declined",
+                    "More than usual. It can be buyers' cards, but a lot at once can mean a Stripe setting.", "Open Invoices to see the reasons, and check the Stripe dashboard → Payments.", Value: declined / inv)
+                : new("payments.declines", AreaPay, "ok", inv != 0 ? $"{S(declined)} of {Plural(inv, "charge")} declined in the last day" : "No charges in the last day", Value: inv != 0 ? declined / inv : 0));
         }
-        else
-        {
-            Add(new("payments.charging", AreaPay, "ok", "Winners are being charged straight away", Value: 0));
-        }
-        var inv = Num(s["invoices_day"]);
-        var declined = Num(s["invoices_failed_day"]);
-        Add(inv >= 5 && declined / inv > 0.3
-            ? new("payments.declines", AreaPay, "warn", $"{S(declined)} of {S(inv)} charges in the last day were declined",
-                "More than usual. It can be buyers' cards, but a lot at once can mean a Stripe setting.", "Open Invoices to see the reasons, and check the Stripe dashboard → Payments.", Value: declined / inv)
-            : new("payments.declines", AreaPay, "ok", inv != 0 ? $"{S(declined)} of {Plural(inv, "charge")} declined in the last day" : "No charges in the last day", Value: inv != 0 ? declined / inv : 0));
 
         // ---- Messages (email, SMS, app notifications)
         const string AreaMsg = "Messages";
@@ -400,7 +409,8 @@ public static partial class HealthChecks
                         : new("setup.signin", AreaSet, "ok", "Sign-ins count each member's own address", "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."));
         }
 
-        // ---- Public holidays (business days, and a buyer's cooling-off period after an auction): running out is
+        // ---- Public holidays (business days: a sale's pay-by date, a buyer's 2 business days to answer when a sale falls
+        // through and, in the agent model, a buyer's cooling-off period after an auction): running out is
         // silent, so it's a check
         if (s["holidays"] is JsonObject hol)
         {
@@ -411,14 +421,16 @@ public static partial class HealthChecks
             var states = hol.ContainsKey("states") ? Js.Number(hol["states"]) : double.NaN;
             Add(daysLeft < 0
                 ? new("setup.holidays", AreaSet, "fail", "No public holidays are listed",
-                    "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
+                    market
+                        ? "The date a buyer pays the seller by, and a buyer's 2 business days to answer when a sale falls through, count business days. With nothing listed, both count public holidays as ordinary working days."
+                        : "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
                     "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state.")
                 : daysLeft < 90
                     ? new("setup.holidays", AreaSet, "warn", $"Public holidays run out in {Plural(daysLeft, "day")}",
-                        $"The last one listed is {Js.String(hol["until"])}. After that, business days and cooling-off periods stop skipping holidays.",
+                        $"The last one listed is {Js.String(hol["until"])}. After that, business days{(market ? "" : " and cooling-off periods")} stop skipping holidays.",
                         "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state.")
                     : new("setup.holidays", AreaSet, "ok", $"Public holidays listed to {Js.String(hol["until"])}",
-                        states < 5 ? $"Only {Plural(states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state." : null));
+                        !market && states < 5 ? $"Only {Plural(states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state." : null));
         }
 
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number

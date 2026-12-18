@@ -30,8 +30,8 @@ import { OPTIONAL } from '../../src/lib/outboxWords.ts';
 import { SOURCES, SEARCH, SOCIAL, WEBMAIL, TABLET, MOBILE, BOT, LOT_PATH, PAGES, PRIVATE, APP_AGENT, AU_REGIONS, BROWSERS, LINK_BOT, PREFETCH } from '../../src/lib/traffic.ts';
 import { URL_QUERY, OWN_ASSETS, EMAIL, JWT, BEARER, SECRET, UUID, IS_UUID, LONG_TOKEN, NUMBER, NORMALISE, NOISE, DIGITS } from '../../src/lib/errorTrack.ts';
 import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
-import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
-import { MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
+import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, MARKET_KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
+import { MOVERS, MARKET_MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
 import { AUTH_WORDS, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
@@ -132,12 +132,14 @@ const out = {
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
   // the paperwork's characters, their codes in the PDF standard fonts' encoding (WinAnsi) and the fonts' measurements
   paper: { chars: PAPER_CHARS, codes: chars.map((c) => glyphOf(PAPER_FONTS.regular, c).code), regular: metricsOf(PAPER_FONTS.regular), bold: metricsOf(PAPER_FONTS.bold) },
-  // the clock's own words: each KPI's name and how it reads (src/lib/metrics.ts; Metrics.cs works each one out), where new
-  // members come from, the KPIs the insights engine watches and the briefing's headline (src/lib/insightWords.ts), and
-  // where each of Site health's fixes is done on each host (src/lib/healthChecks.ts)
+  // the clock's own words: each KPI's name and how it reads (src/lib/metrics.ts; Metrics.cs works each one out), the
+  // marketplace's own (MARKET_KPIS), where new members come from, the KPIs the insights engine watches in each model and
+  // the briefing's headline (src/lib/insightWords.ts), the marketplace's categories in their order, and where each of
+  // Site health's fixes is done on each host (src/lib/healthChecks.ts)
   clock: {
-    kpis: KPIS.map(({ key, label, group, fmt, good }) => ({ key, label, group, fmt, good })), sources: SOURCE_LABELS,
-    movers: MOVERS, ratio: RATIO_KPIS, headline: HEADLINE, hostWords: HOST_WORDS,
+    kpis: KPIS.map(({ key, label, group, fmt, good }) => ({ key, label, group, fmt, good })),
+    marketKpis: MARKET_KPIS.map(({ key, label, group, fmt, good }) => ({ key, label, group, fmt, good })), sources: SOURCE_LABELS,
+    movers: MOVERS, marketMovers: MARKET_MOVERS, ratio: RATIO_KPIS, headline: HEADLINE, discover: DISCOVER_ORDER, hostWords: HOST_WORDS,
   },
   // signing in, joining and the admins' two-step sign-in (src/lib/authWords.ts; AuthWords.cs): the words /api/auth
   // answers with, the shortest password, and the email and creator code checks

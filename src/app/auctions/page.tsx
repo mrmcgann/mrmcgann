@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { MARKET_PAGE_META } from "@/lib/seo";
 import { AuctionsClient } from "./AuctionsClient";
 
 // Every filtered version of this page points search engines at the one main page (filter combinations
 // would otherwise make thousands of near-identical pages); the landing pages cover popular searches.
 export const metadata: Metadata = {
-  title: "Search", description: "Search cars, trucks, motorbikes, boats, caravans, parts and more for sale by their owners all over Australia. Bid, Buy Now or make an offer. No buyer fees.",
-  alternates: { canonical: "/auctions" },
+  title: MARKET_PAGE_META.search.title, description: MARKET_PAGE_META.search.description,
+  alternates: { canonical: MARKET_PAGE_META.search.path },
 };
 
 // Static page: the results load from the edge-cached search API.

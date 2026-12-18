@@ -5,8 +5,8 @@
 // ClaudeProgress.cs). Random inputs come from a fixed seed, so the file only changes when the words do.
 import { lotIssues, pageIssues, gscRows } from '../../src/lib/seoChecks.ts';
 import { expectedCtr } from '../../src/lib/seo.ts';
-import { KPIS, kpiValue, change, fmtValue, breakdown } from '../../src/lib/metrics.ts';
-import { moverInsights, opsWords, growthWords, seoWords, headlineLines, briefingBody, briefingTitle, bySeverity, summaryPrompt, safeTerm } from '../../src/lib/insightWords.ts';
+import { KPIS, MARKET_KPIS, kpiValue, change, fmtValue, breakdown } from '../../src/lib/metrics.ts';
+import { moverInsights, opsWords, marketOpsWords, growthWords, seoWords, headlineLines, briefingBody, briefingTitle, bySeverity, summaryPrompt, safeTerm } from '../../src/lib/insightWords.ts';
 import { evaluate, overall, alertFor, ago, directAlert } from '../../src/lib/healthChecks.ts';
 import { parseClaudeComment, claudeComments, fixState } from '../../src/lib/claudeBrief.ts';
 
@@ -44,7 +44,7 @@ export function clockCases() {
       odometer: pick([null, 0, 85000]), hours: pick([null, 120]), take_len: pick([0, 1, 50, 199, 200, 1200]), subtitle: pick([null, 'One owner']),
       cover_path: pick([null, '', 'lots/1/a.jpg']), photos: pick([0, 1, 2, 7, 8, 20]), videos: pick([0, 1]), suburb: pick([null, 'Paddington']), state: pick([null, 'QLD']),
     };
-    cases.push({ fn: 'lotIssues', input: lot, expect: lotIssues(lot) });
+    for (const market of [false, true]) cases.push({ fn: 'lotIssues', input: { lot, market }, expect: lotIssues(lot, market) });
   }
   const goodHead = '<title>2019 Toyota HiLux · 85,000 km · Tyrebiter</title><meta name="description" content="Online auction: 2019 Toyota HiLux SR5, 85,000 km, automatic, diesel, in Paddington QLD. Current bid $24,500.">';
   const pages = [
@@ -89,7 +89,7 @@ export function clockCases() {
     for (const m of metrics) if (chance(0.85)) t.sum[m] = chance(0.1) ? 0 : Math.round(r() * scale * (m.includes('hours') ? 40 : m === 'gmv' || m.endsWith('amount') || m === 'revenue' ? 20000 : 1));
     for (const s of sources) if (chance(0.6)) t.sum[`signups|src:${s}`] = int(0, Math.ceil(scale / 3));
     for (const s of sources) if (chance(0.5)) t.sum[`visitors|src:${s}`] = int(0, scale * 30);
-    for (const c of ['cars', 'trucks', 'boats', 'machinery', 'aircraft']) if (chance(0.7)) {
+    for (const c of ['cars', 'trucks', 'boats', 'machinery', 'aircraft', 'car-parts', 'horse-floats']) if (chance(0.7)) {
       const closed = int(0, Math.ceil(scale / 2));
       t.sum[`lots_closed|cat:${c}`] = closed; t.sum[`sales|cat:${c}`] = int(0, closed); t.sum[`bids_on_closed|cat:${c}`] = int(0, closed * 9);
     }
@@ -100,7 +100,8 @@ export function clockCases() {
   const sets = Array.from({ length: 24 }, (_, i) => totals(pick([3, 12, 40, 150, 600]), i % 2 === 0));
   sets.push({ sum: {}, latest: {} }, { sum: { sales: 3, lots_closed: 2, gmv: 50000, visitors: 0, signups: 5 }, latest: { live_lots: 0 } });
   // every KPI of each set of totals in one case (a missing KPI, and one that can't be worked out, are null)
-  for (const t of sets) cases.push({ fn: 'kpiValues', input: t, expect: Object.fromEntries([...KPIS.map((k) => k.key), 'nonsense'].map((key) => { const v = kpiValue(key, t); return [key, v == null ? null : String(v)]; })) });
+  const kpiKeys = [...new Set([...KPIS, ...MARKET_KPIS].map((k) => k.key)), 'nonsense'];
+  for (const t of sets) cases.push({ fn: 'kpiValues', input: t, expect: Object.fromEntries(kpiKeys.map((key) => { const v = kpiValue(key, t); return [key, v == null ? null : String(v)]; })) });
   const values = [null, 0, 0.004, 0.05, 0.0999, 0.1, 0.125, 0.5, 0.999, 1, 1.5, 9.95, 9.99, 10, 12.5, 47.9, 48, 49.5, 1234.5, 1e6 + 0.5, NaN, Infinity, -3.25];
   for (const v of values) for (const fmt of ['count', 'money', 'pct', 'hours', 'days', 'ratio']) cases.push({ fn: 'fmtValue', input: { v: Number.isNaN(v) ? 'NaN' : v === Infinity ? 'Infinity' : v, fmt }, expect: fmtValue(v, fmt) });
   for (const [a, b] of [[null, 1], [1, null], [0, 0], [5, 0], [0, 5], [5, 4], [3, -6], [1.5, 2.25]]) cases.push({ fn: 'change', input: { now: a, before: b }, expect: change(a, b) == null ? null : String(change(a, b)) });
@@ -108,14 +109,14 @@ export function clockCases() {
     cases.push({ fn: 'breakdown', input: { t, metric, prefix, latest }, expect: breakdown(t, metric, prefix, latest) });
 
   // ---- what the insights engine notices, and the briefing
-  for (let i = 0; i + 1 < sets.length; i += 1) cases.push({ fn: 'moverInsights', input: { week: sets[i], base: sets[(i * 7 + 3) % sets.length] }, expect: null });
+  for (let i = 0; i + 1 < sets.length; i += 1) for (const market of [false, true]) cases.push({ fn: 'moverInsights', input: { week: sets[i], base: sets[(i * 7 + 3) % sets.length], market }, expect: null });
   // weeks built to move: each mover's volume over its minimum, the base a quarter or four times as busy
   for (let i = 0; i < 16; i++) {
     const week = totals(600, true), base = { sum: {}, latest: {} };
     for (const [k, v] of Object.entries(week.sum)) base.sum[k] = Math.round(v * 4 * pick([0.25, 0.5, 0.8, 1, 1.3, 2, 4]));
-    cases.push({ fn: 'moverInsights', input: { week, base }, expect: null });
+    for (const market of [false, true]) cases.push({ fn: 'moverInsights', input: { week, base, market }, expect: null });
   }
-  for (const c of cases) if (c.fn === 'moverInsights' && c.expect === null) c.expect = moverInsights(c.input.week, c.input.base);
+  for (const c of cases) if (c.fn === 'moverInsights' && c.expect === null) c.expect = moverInsights(c.input.week, c.input.base, c.input.market);
   const listingTitles = ['2015 Isuzu NPR 200', 'Alloy bull bar', `Tinny ${emoji}`, '2019 Toyota HiLux SR5', 'Horse float, 2 horse', 'Cessna 172'];
   for (let i = 0; i < 30; i++) {
     const ending = chance(0.6) ? Array.from({ length: pick([1, 2, 5, 6, 12]) }, () => ({ id: int(1, 9999), title: pick(listingTitles) })) : [];
@@ -128,13 +129,25 @@ export function clockCases() {
     };
     cases.push({ fn: 'opsWords', input: o, expect: opsWords(o) });
   }
+  for (let i = 0; i < 30; i++) {
+    const ending = chance(0.6) ? Array.from({ length: pick([1, 2, 5, 6, 12]) }, () => ({ id: int(1, 9999), title: pick(listingTitles) })) : [];
+    const views = {};
+    for (const e of ending) if (chance(0.7)) views[String(e.id)] = int(0, 2500);
+    const o = {
+      cashouts: chance(0.4) ? Array.from({ length: int(1, 4) }, () => Math.round(r() * 2e5) / 100) : [], topups: pick([0, 0, 1, 3]), problems: pick([0, 0, 1, 2]), problemsWaiting: pick([0, 1, 3]),
+      reports: pick([0, 0, 1, 5]), feedback: pick([0, 0, 1, 4]), feedbackDue: 0, licences: pick([0, 0, 1]), messages: pick([0, 0, 2]),
+      sent: pick([0, 3, 95, 1000, 5000]), bad: pick([0, 4, 5, 6, 60, 1200]), ending, views,
+    };
+    o.feedbackDue = Math.min(o.feedback, pick([0, 0, 1, 3]));
+    cases.push({ fn: 'marketOpsWords', input: o, expect: marketOpsWords(o) });
+  }
   const zeroSearches = [['hilux', 9], ['<script>', 50], ['x', 2], ['Toyota HiLux under $30,000', 4], ['bull bar & tow bar (new)', 3], ['ute/van', 3], ['café', 7], ['𝒜𝒷𝒸', 5],
     ['x'.repeat(81), 9], ['a'.repeat(80), 3], ['tab\there', 3], ['em—dash', 3], [`emoji ${emoji}`, 3], ['2.5 tonne', 3], ['50%', 3]];
   for (let i = 0; i < 24; i++) {
     const month = sets[i % sets.length], week = sets[(i + 5) % sets.length];
     const zero = Array.from({ length: int(0, 10) }, () => pick(zeroSearches));
     const gap = chance(0.7) ? [{ lots: pick([2, 3, 9]), avg_gap: pick([0.05, 0.08, 0.125, 0.3]), category: '' }, { lots: 2, avg_gap: 0.5, category: 'cars' }] : [];
-    cases.push({ fn: 'growthWords', input: { month, week, zero, gap }, expect: growthWords({ month, week, zero, gap }) });
+    for (const market of [false, true]) cases.push({ fn: 'growthWords', input: { month, week, zero, gap, market }, expect: growthWords({ month, week, zero, gap }, market) });
   }
   const queries = ['ute auction', 'boat trailer qld', 'toyota hilux sr5 for sale', `"quoted"`, 'café racer'];
   for (let i = 0; i < 16; i++) {
@@ -147,15 +160,18 @@ export function clockCases() {
     cases.push({ fn: 'safeTerm', input: v, expect: String(safeTerm(v)) });
   for (let i = 0; i < 20; i++) {
     const now = sets[i % sets.length], before = sets[(i * 3 + 1) % sets.length], days = pick([1, 7]);
-    const lines = headlineLines(now, before, days);
-    cases.push({ fn: 'headlineLines', input: { now, before, days }, expect: lines });
-    const ins = ([...opsWords({ overdue: [], failed: i % 3, appraisals: 0, questions: 1, transfers: 0, payouts: [], claims: i % 2, referrals: 0, sent: 10, bad: i % 7, ending: [], views: {}, passedLeft: i % 4 }),
-      ...moverInsights(now, before), ...seoWords({ act: i % 2, watch: 6, opp: [] })]);
+    const market = i % 2 === 1;
+    const lines = headlineLines(now, before, days, 4, market);
+    cases.push({ fn: 'headlineLines', input: { now, before, days, market }, expect: lines });
+    const ins = ([...(market
+      ? marketOpsWords({ cashouts: i % 3 ? [] : [96.9], topups: i % 4, problems: i % 3, problemsWaiting: 1, reports: i % 2, feedback: i % 3, feedbackDue: i % 3 ? 1 : 0, licences: 0, messages: i % 2, sent: 10, bad: i % 7, ending: [], views: {} })
+      : opsWords({ overdue: [], failed: i % 3, appraisals: 0, questions: 1, transfers: 0, payouts: [], claims: i % 2, referrals: 0, sent: 10, bad: i % 7, ending: [], views: {}, passedLeft: i % 4 })),
+      ...moverInsights(now, before, market), ...seoWords({ act: i % 2, watch: 6, opp: [] })]);
     const kind = days === 1 ? 'daily' : 'weekly';
     const ai = pick([null, null, 'A good week. Sales were up.']);
     // the rules' order goes in; the briefing puts the most urgent first
     const sorted = bySeverity(ins);
-    cases.push({ fn: 'briefing', input: { kind, lines, insights: ins, ai }, expect: { title: briefingTitle(kind, lines), body: briefingBody(kind, lines, sorted, ai), prompt: summaryPrompt(lines, sorted), keys: sorted.map((x) => x.key) } });
+    cases.push({ fn: 'briefing', input: { kind, lines, insights: ins, ai, market }, expect: { title: briefingTitle(kind, lines), body: briefingBody(kind, lines, sorted, ai), prompt: summaryPrompt(lines, sorted, market), keys: sorted.map((x) => x.key) } });
   }
 
   // ---- Site health, on the website's host and on Google Cloud
@@ -207,6 +223,7 @@ export function clockCases() {
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
     if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));
+    if (chance(0.45)) s.market = pick([true, true, false]);
     return s;
   };
   const setupOf = () => ({

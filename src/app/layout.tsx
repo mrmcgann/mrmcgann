@@ -5,6 +5,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { env } from "@/lib/env";
+import { MARKET_PAGE_META } from "@/lib/seo";
 import { ViewerProvider } from "@/components/Viewer";
 import { Tracker } from "@/components/Tracker";
 import { ErrorReporter } from "@/components/ErrorReporter";
@@ -20,8 +21,8 @@ const APP_STORE_ID = /id(\d{6,12})/.exec(process.env.NEXT_PUBLIC_APP_STORE_URL |
 const fraunces = Fraunces({ subsets: ["latin"], style: ["italic"], weight: ["500", "600"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: { default: "Tyrebiter · Buy and sell anything with tyres", template: "%s · Tyrebiter" },
-  description: "Cars, trucks, motorbikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.",
+  title: { default: MARKET_PAGE_META.home.title, template: "%s · Tyrebiter" },
+  description: MARKET_PAGE_META.home.description,
   metadataBase: new URL(env.siteUrl),
   // iPhone Safari shows an "Open in the app" banner once the app is on the App Store.
   ...(APP_STORE_ID ? { itunes: { appId: APP_STORE_ID } } : {}),

@@ -49,9 +49,17 @@ public static class Metrics
     /// <summary>The clock's shared words (Search/shared.json, "clock"): the KPIs, the sources, the insights' lists, the hosts' fixes.</summary>
     internal static readonly JsonObject Shared = Load();
 
-    public static readonly IReadOnlyDictionary<string, Kpi> Kpis = Shared["kpis"]!.AsArray()
+    public static readonly IReadOnlyDictionary<string, Kpi> Kpis = KpisOf("kpis");
+
+    /// <summary>The marketplace's KPIs (MARKET_KPIS): its own names and hints, and Tyrebiter's own fees.</summary>
+    public static readonly IReadOnlyDictionary<string, Kpi> MarketKpis = KpisOf("marketKpis");
+
+    private static Dictionary<string, Kpi> KpisOf(string list) => Shared[list]!.AsArray()
         .Select((k) => new Kpi((string)k!["key"]!, (string)k["label"]!, (string)k["group"]!, (string)k["fmt"]!, (string)k["good"]!))
         .ToDictionary((k) => k.Key, StringComparer.Ordinal);
+
+    /// <summary>A KPI in the marketplace's words (where it has its own), else the agent model's.</summary>
+    public static Kpi KpiOf(string key, bool market) => market && MarketKpis.TryGetValue(key, out var k) ? k : Kpis[key];
 
     public static readonly IReadOnlyDictionary<string, string> SourceLabels = Shared["sources"]!.AsObject()
         .ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!, StringComparer.Ordinal);
@@ -111,13 +119,18 @@ public static class Metrics
         ["partner_clicks"] = (t) => t.G("partner_clicks"),
         ["partner_leads"] = (t) => t.G("partner_leads"),
         ["message_failure_rate"] = (t) => Div(t.G("messages_failed"), t.G("messages_sent") + t.G("messages_failed")),
+        // the marketplace's own fees (migration 61)
+        ["listing_fees"] = (t) => t.G("listing_fees"),
+        ["success_fees"] = (t) => t.G("success_fees"),
+        ["store_fees"] = (t) => t.G("store_fees"),
+        ["balance_fees"] = (t) => t.G("balance_fees"),
     };
 
     /// <summary>kpiValue(): the KPI over the totals, or null (an unknown KPI, nothing to divide by, or not a finite number).</summary>
     public static double? KpiValue(string key, Totals t)
     {
         ArgumentNullException.ThrowIfNull(t);
-        if (!Kpis.ContainsKey(key) || !Calcs.TryGetValue(key, out var calc)) return null;
+        if (!(Kpis.ContainsKey(key) || MarketKpis.ContainsKey(key)) || !Calcs.TryGetValue(key, out var calc)) return null;
         var v = calc(t);
         return v is { } x && double.IsFinite(x) ? x : null;
     }

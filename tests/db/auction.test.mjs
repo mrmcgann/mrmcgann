@@ -3554,6 +3554,18 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('metrics: authenticated by a top-up counts as ready to bid', Number(MM.id_verified) >= 2, JSON.stringify(MM));
   r = await as('A', `select * from market_daily_money(current_date)`); ok("metrics: members can't read the money", r.error?.includes('permission denied'), r.error);
   r = await as('A', `select compute_daily_metrics_core(current_date)`); ok("metrics: nor run the agent model's half", r.error?.includes('permission denied'), r.error);
+  // migration 62: new members counted by whether they can bid (a first top-up), and what the team has waiting
+  r = await as('service', `select (select value from metric_values where day = ${TODAY} and metric = 'signups_verified' and dim = '')::int v,
+    (select count(*) from profiles where created_at >= ${TODAY}::timestamp at time zone 'Australia/Brisbane' and authenticated_at is not null)::int n`);
+  ok('metrics: of today\'s new members, how many are authenticated (the marketplace\'s step to bid)', r.rows?.[0]?.v === r.rows?.[0]?.n, JSON.stringify(r.rows));
+  r = await as('service', `select market_ops_facts() f, (select count(*) from balance_withdrawals where status = 'requested')::int w, (select count(*) from reports where status = 'open')::int rp,
+    (select count(*) from sale_problems where status = 'open')::int sp, (select count(*) from member_feedback where reported_at is not null and report_done_at is null)::int fb`);
+  const OF = r.rows?.[0]?.f || {};
+  ok('team: the marketplace\'s waiting work, as the dashboard counts it', OF.cashouts?.length === r.rows[0].w && OF.reports === r.rows[0].rp && OF.problems + OF.problemsWaiting === r.rows[0].sp
+    && OF.feedback === r.rows[0].fb && OF.feedbackDue <= OF.feedback && Array.isArray(OF.ending) && typeof OF.sent === 'number', JSON.stringify([OF, r.rows?.[0]]).slice(0, 400));
+  r = await as('service', `select market_ops_facts(now() + interval '30 days') f`);
+  ok("team: a sale that fell through waits on the buyer's 2 business days, then it's staff's to decide", (r.rows?.[0]?.f?.problemsWaiting ?? 1) === 0 && r.rows[0].f.problems === OF.problems + OF.problemsWaiting, JSON.stringify(r.rows));
+  r = await as('A', `select market_ops_facts()`); ok("team: members can't read it", r.error?.includes('permission denied'), r.error);
 
   // monthly GST receipts (migration 56): the fees with no tax invoice of their own, once the month has ended
   r = await as('T1', `select my_gst_receipts() m, my_gst_receipt(to_char(now() at time zone 'Australia/Brisbane', 'YYYY-MM')) now_r`);

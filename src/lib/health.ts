@@ -79,12 +79,13 @@ export async function runHealth(opts: { probe?: boolean; skipProbe?: boolean; db
   }
   // Asked separately so health_snapshot() doesn't have to be redefined wholesale for one count. A failure here is
   // never fatal: the holidays check simply doesn't run. Our motor dealer licence (as sellers' appointment forms print
-  // it) is the agent model's: in the marketplace we hold no licence, so there's nothing to check.
+  // it) is the agent model's: in the marketplace we hold no licence, so there's nothing to check, and the checks speak
+  // the marketplace (market: no winners charged).
   const [{ data: holidays }, { data: business }, { data: market }] = await Promise.all([db.rpc("holidays_ahead"),
     db.from("settings").select("value").eq("key", "business").maybeSingle(), db.rpc("platform_mode")]);
   const biz = (business?.value || {}) as { qld_licence_no?: string; qld_licence_expiry?: string };
   const snap = { ...(data as Snapshot), holidays: (holidays as Snapshot["holidays"]) ?? undefined,
-    ...(market === true ? {} : { form9: { no: String(biz.qld_licence_no || ""), expiry: String(biz.qld_licence_expiry || "") } }) };
+    ...(market === true ? { market: true } : { form9: { no: String(biz.qld_licence_no || ""), expiry: String(biz.qld_licence_expiry || "") } }) };
   let probe = (snap.marks?.probe?.value as unknown as Probe) || null;
   if (!opts.skipProbe && (opts.probe || !probe || Date.now() - new Date(probe.at).getTime() > 4.5 * 60_000)) probe = await probeSite(db).catch(() => probe);
   const checks = evaluate(snap, setupNow(), probe, brisbaneClock(), { dbMs });

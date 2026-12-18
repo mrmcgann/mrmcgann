@@ -126,14 +126,16 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
             throw new InvalidOperationException($"The database didn't answer the health check: {e.Message}", e);
         }
         // Asked separately, and never fatal: the holidays check, and our motor dealer licence as sellers' appointment
-        // forms print it (the agent model's: in the marketplace we hold no licence, so there's nothing to check)
+        // forms print it (the agent model's: in the marketplace we hold no licence, so there's nothing to check, and the
+        // checks speak the marketplace: market, no winners charged)
         try
         {
             var extra = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
                 select jsonb_build_object('holidays', holidays_ahead(), 'business', (select value from settings where key = 'business'), 'market', platform_mode())::text
                 """, ct: cancel) ?? "{}") as JsonObject ?? [];
             if (extra["holidays"] is JsonObject holidays) snapshot["holidays"] = holidays.DeepClone();
-            if (!Js.Truthy(extra["market"]))
+            if (Js.Truthy(extra["market"])) snapshot["market"] = true;
+            else
             {
                 var biz = extra["business"] as JsonObject ?? [];
                 snapshot["form9"] = new JsonObject

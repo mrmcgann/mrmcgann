@@ -95,14 +95,34 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
             Count(o["claims"]), Count(o["referrals"]), Count(o["sent"]), Count(o["bad"]), ending, views, Count(o["passedLeft"])));
     }
 
-    private async Task<List<Insight>> GrowthAsync(DateTimeOffset now, Totals month, Totals week, CancellationToken cancel)
+    /// <summary>The marketplace's waiting work, as the database counts it (market_ops_facts(), migration 62).</summary>
+    private async Task<List<Insight>> MarketOpsAsync(DateTimeOffset now, CancellationToken cancel)
+    {
+        var o = await JsonAsync("select market_ops_facts($1)::text", [now], cancel) as JsonObject ?? [];
+        var ending = (o["ending"] as JsonArray ?? []).OfType<JsonObject>().Select((e) => ((long)Js.Number(e["id"]), Js.String(e["title"]))).ToList();
+        var views = new Dictionary<string, double>(StringComparer.Ordinal);
+        if (ending.Count > 0)
+        {
+            var v = await JsonAsync("select coalesce(jsonb_object_agg(x.lot_id::text, x.views), '{}')::text from lot_recent_views($1, 7) x", [ending.Select((e) => e.Item1).ToArray()], cancel);
+            foreach (var (k, n) in v as JsonObject ?? []) views[k] = Js.Number(n);
+        }
+        return InsightWords.MarketOpsWords(new MarketOpsFacts((o["cashouts"] as JsonArray ?? []).Select(Js.Number).ToList(), Count(o["topups"]), Count(o["problems"]),
+            Count(o["problemsWaiting"]), Count(o["reports"]), Count(o["feedback"]), Count(o["feedbackDue"]), Count(o["licences"]), Count(o["messages"]),
+            Count(o["sent"]), Count(o["bad"]), ending, views));
+    }
+
+    /// <summary>Whether the site runs as the marketplace (the insights speak its words).</summary>
+    private async Task<bool> MarketAsync(CancellationToken cancel) =>
+        await db.ScalarAsync(Caller.Service, "select platform_mode()::text", ct: cancel) == "true";
+
+    private async Task<List<Insight>> GrowthAsync(DateTimeOffset now, Totals month, Totals week, bool market, CancellationToken cancel)
     {
         var zero = (await JsonAsync("select search_terms_top($1::date, $2::date, 'search_terms_zero', 10)::text",
             [Metrics.BrisbaneDay(-30, now), Metrics.BrisbaneDay(0, now)], cancel) as JsonArray ?? []).OfType<JsonArray>()
             .Select((t) => (t[0] is { } q ? Js.String(q) : "", Js.Number(t[1]))).ToList();
         var gap = (await JsonAsync("select coalesce(jsonb_agg(to_jsonb(x)), '[]')::text from reserve_gap(30) x", cancel: cancel) as JsonArray ?? []).OfType<JsonObject>()
             .Select((r) => new ReserveGap(Js.Number(r["lots"]), Js.Number(r["avg_gap"]), r["category"] is { } c ? Js.String(c) : "")).ToList();
-        return InsightWords.GrowthWords(month, week, zero, gap);
+        return InsightWords.GrowthWords(month, week, zero, gap, market);
     }
 
     private async Task<List<Insight>> SeoAsync(CancellationToken cancel)
@@ -126,6 +146,7 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
         var week = await LoadTotalsAsync(Metrics.BrisbaneDay(-7, now), Metrics.BrisbaneDay(-1, now), cancel);
         var @base = await LoadTotalsAsync(Metrics.BrisbaneDay(-35, now), Metrics.BrisbaneDay(-8, now), cancel);
         var month = await LoadTotalsAsync(Metrics.BrisbaneDay(-30, now), today, cancel);
+        var market = await MarketAsync(cancel);
         // each group on its own: one that can't be read leaves the others standing
         async Task<List<Insight>> Settled(string name, Func<Task<List<Insight>>> rules)
         {
@@ -140,9 +161,9 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
             }
         }
         var all = new List<Insight>();
-        all.AddRange(await Settled("team", () => OpsAsync(now, cancel)));
-        all.AddRange(InsightWords.MoverInsights(week, @base));
-        all.AddRange(await Settled("growth", () => GrowthAsync(now, month, week, cancel)));
+        all.AddRange(await Settled("team", () => market ? MarketOpsAsync(now, cancel) : OpsAsync(now, cancel)));
+        all.AddRange(InsightWords.MoverInsights(week, @base, market));
+        all.AddRange(await Settled("growth", () => GrowthAsync(now, month, week, market, cancel)));
         all.AddRange(await Settled("SEO", () => SeoAsync(cancel)));
         var quiet = (await JsonAsync("select coalesce(jsonb_agg(key), '[]')::text from insights where status in ('done', 'dismissed') and day >= $1::date",
             [Metrics.BrisbaneDay(-7, now)], cancel) as JsonArray ?? []).Select((k) => Js.String(k)).ToHashSet(StringComparer.Ordinal);
@@ -167,9 +188,10 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
         var days = kind == "daily" ? 1 : 7;
         var cur = await LoadTotalsAsync(Metrics.BrisbaneDay(-days, now), Metrics.BrisbaneDay(-1, now), cancel);
         var @base = await LoadTotalsAsync(Metrics.BrisbaneDay(-35, now), Metrics.BrisbaneDay(-8, now), cancel);
-        var lines = InsightWords.HeadlineLines(cur, @base, days);
+        var market = await MarketAsync(cancel);
+        var lines = InsightWords.HeadlineLines(cur, @base, days, 4, market);
         var sorted = InsightWords.BySeverity(insights);
-        var ai = kind == "weekly" ? await summary.WriteAsync(InsightWords.SummaryPrompt(lines, sorted), cancel) : null;
+        var ai = kind == "weekly" ? await summary.WriteAsync(InsightWords.SummaryPrompt(lines, sorted, market), cancel) : null;
         if (ai is not null)
         {
             await db.ScalarAsync(Caller.Service, """

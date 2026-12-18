@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
 import { catchError, of } from 'rxjs';
 import { PACKAGES, PACKAGE_KEYS } from '@/lib/listingPlans';
 import { SELL_PAGE, SELL_SAFE, SELL_STEPS, marketFees, type MarketBalance, type MarketPrices } from '@/lib/sellWords';
+import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api } from '../../core/api';
+import { pageMeta } from '../../core/meta';
 import { CarArt } from '../../shared/car-art';
 
 /** The public settings the sell page needs (GET /api/app/config). */
@@ -121,7 +122,7 @@ export class SellPage {
   });
 
   constructor() {
-    inject(Title).setTitle('Sell on Tyrebiter · Tyrebiter');
-    inject(Meta).updateTag({ name: 'description', content: SELL_PAGE.lede.slice(0, 160) });
+    const m = MARKET_PAGE_META.sell;
+    pageMeta()({ title: m.title, description: m.description, path: m.path });
   }
 }

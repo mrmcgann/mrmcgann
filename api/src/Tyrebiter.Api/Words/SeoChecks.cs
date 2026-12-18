@@ -52,8 +52,10 @@ public static partial class SeoChecks
     private static readonly Regex JsonLd = JsRegex.Create(@"application\/ld\+json", ignoreCase: true);
     private static readonly Regex H1 = JsRegex.Create(@"<h1[\s>]", ignoreCase: true);
 
-    /// <summary>lotIssues(): what a live listing lacks, from seo_lot_audit()'s row.</summary>
-    public static List<SeoIssue> LotIssues(JsonObject l)
+    /// <summary>lotIssues(): what a live listing lacks, from seo_lot_audit()'s row. In the marketplace the listing is its
+    /// seller's, so each fix says what the seller can do from My listings; parts and stereos have no year, and there's no
+    /// video to add.</summary>
+    public static List<SeoIssue> LotIssues(JsonObject l, bool market = false)
     {
         ArgumentNullException.ThrowIfNull(l);
         var id = (long)Js.Number(l["id"]);
@@ -61,25 +63,26 @@ public static partial class SeoChecks
         var output = new List<SeoIssue>();
         void Add(string kind, string severity, string message, string fix) => output.Add(new($"{kind}:{target}", kind, target, id, severity, message, fix));
         var photos = Js.Number(l["photos"]);
-        if (!Js.Truthy(l["cover_path"])) Add("lot_no_photo", "act", "No main photo. It shows as a blank card in search results and Google Images.", "Add photos in the vehicle editor.");
-        else if (photos < 8) Add("lot_few_photos", "watch", $"Only {Js.NumberToString(photos)} photo{(photos == 1 ? "" : "s")}. Listings with 8 or more get more clicks and more bids.", "Add photos of every side, the interior, the dash and any damage.");
+        if (!Js.Truthy(l["cover_path"])) Add("lot_no_photo", "act", "No main photo. It shows as a blank card in search results and Google Images.", market ? "The seller can add photos from My listings." : "Add photos in the vehicle editor.");
+        else if (photos < 8) Add("lot_few_photos", "watch", $"Only {Js.NumberToString(photos)} photo{(photos == 1 ? "" : "s")}. Listings with 8 or more get more clicks and more bids.", market ? "The seller can add more from My listings: every side, close-ups and any damage." : "Add photos of every side, the interior, the dash and any damage.");
         var make = Js.Truthy(l["make"]) ? Js.String(l["make"]) : null;
         var model = Js.Truthy(l["model"]) ? Js.String(l["model"]) : null;
-        if (!Js.Truthy(l["year"]) || make is null || model is null)
+        var category = Js.Truthy(l["category"]) ? Js.String(l["category"]) : null;
+        var parts = market && category is "car-parts" or "car-stereos";
+        if (!parts && (!Js.Truthy(l["year"]) || make is null || model is null))
         {
             var missing = new List<string>();
             if (!Js.Truthy(l["year"])) missing.Add("year");
             if (make is null) missing.Add("make");
             if (model is null) missing.Add("model");
-            Add("lot_missing_facts", "watch", $"Missing {string.Join(", ", missing)}. Search engines can't match it to searches like \"{make ?? "Toyota"} {model ?? "HiLux"}\".", "Fill in year, make and model.");
+            Add("lot_missing_facts", "watch", $"Missing {string.Join(", ", missing)}. Search engines can't match it to searches like \"{make ?? "Toyota"} {model ?? "HiLux"}\".", market ? "The seller can fill in the year, make and model from My listings, until the first bid." : "Fill in year, make and model.");
         }
         var take = Js.Number(l["take_len"]);
-        if (take < 200) Add("lot_short_description", "watch", $"Description is {(Js.Truthy(l["take_len"]) ? $"only {Js.NumberToString(take)} characters" : "empty")}. Pages with a real description rank better and convert better.", "Write 2 to 4 sentences: history, condition, what it's good for.");
-        var category = Js.Truthy(l["category"]) ? Js.String(l["category"]) : null;
+        if (take < 200) Add("lot_short_description", "watch", $"Description is {(Js.Truthy(l["take_len"]) ? $"only {Js.NumberToString(take)} characters" : "empty")}. Pages with a real description rank better and convert better.", market ? "The seller can add 2 to 4 sentences from My listings, until the first bid: history, condition, what it's good for." : "Write 2 to 4 sentences: history, condition, what it's good for.");
         var usage = category is not null && Usage.TryGetValue(category, out var u) ? u : null;
-        if (usage == "km" && l["odometer"] is null) Add("lot_no_odometer", "info", "No odometer reading, so it can't appear in kilometre searches or in Google's vehicle details.", "Add the odometer reading.");
-        if (make is not null && !Js.Lower(Js.String(l["title"])).Contains(Js.Lower(make), StringComparison.Ordinal)) Add("lot_title_no_make", "info", $"The title doesn't mention {make}. People search by make and model.", "Start the title with the year, make and model.");
-        if (!Js.Truthy(l["videos"])) Add("lot_no_video", "info", "No walkaround video. Videos keep buyers on the page longer.", "Add a short walkaround video.");
+        if (usage == "km" && l["odometer"] is null) Add("lot_no_odometer", "info", "No odometer reading, so it can't appear in kilometre searches or in Google's vehicle details.", market ? "The seller can add the odometer reading from My listings, until the first bid." : "Add the odometer reading.");
+        if (make is not null && !Js.Lower(Js.String(l["title"])).Contains(Js.Lower(make), StringComparison.Ordinal)) Add("lot_title_no_make", "info", $"The title doesn't mention {make}. People search by make and model.", market ? "The seller can start the title with the year, make and model, from My listings until the first bid." : "Start the title with the year, make and model.");
+        if (!market && !Js.Truthy(l["videos"])) Add("lot_no_video", "info", "No walkaround video. Videos keep buyers on the page longer.", "Add a short walkaround video.");
         return output;
     }
 
@@ -104,13 +107,13 @@ public static partial class SeoChecks
         var ld = JsonLd.Count(h);
         var h1 = H1.Count(h);
         if (res.Ms > 2500) Add("page_slow", "watch", $"Took {Js.ToFixed(res.Ms / 1000, 1)} s to load. Google ranks slow pages lower, and people leave.", "Check the hosting region and the database; look for slow queries on this page.");
-        if (title.Length == 0) Add("page_no_title", "act", "No page title.", "Set a title in the page's metadata.");
+        if (title.Length == 0) Add("page_no_title", "act", "No page title.", "Give the page a title.");
         else if (title.Length > 75 || title.Length < 15) Add("page_title_length", "info", $"Title is {title.Length} characters (\"{Js.Cut(title, 80)}\"). Google shows about 60.", "Keep titles between 30 and 65 characters, most important words first.");
         if (desc.Length == 0) Add("page_no_description", "watch", "No meta description, so Google picks any text from the page.", "Add a description.");
         else if (desc.Length > 170 || desc.Length < 60) Add("page_description_length", "info", $"Description is {desc.Length} characters. Google shows about 155.", "Keep descriptions between 70 and 160 characters.");
-        if (indexable && !canonical) Add("page_no_canonical", "watch", "No canonical link, so copies with tracking codes can split the page's ranking.", "Add alternates.canonical to the page's metadata.");
+        if (indexable && !canonical) Add("page_no_canonical", "watch", "No canonical link, so copies with tracking codes can split the page's ranking.", "Give the page its canonical address: its own address, without tracking codes.");
         if (indexable && noindex) Add("page_noindex", "act", "Tells search engines not to index it.", "Remove the noindex unless the page is meant to be hidden.");
-        if (structured && ld == 0) Add("page_no_structured_data", "watch", "No structured data, so it can't show rich results.", "Add the JSON-LD for this page type.");
+        if (structured && ld == 0) Add("page_no_structured_data", "watch", "No structured data, so it can't show rich results.", "Add the structured data (JSON-LD) for this kind of page.");
         if (h1 != 1) Add("page_h1", "info", $"Has {h1} main headings (h1). One is best.", "Use one h1 per page.");
         if (res.Bytes > 600_000) Add("page_heavy", "info", $"The HTML is {Js.NumberToString(Js.Round(res.Bytes / 1024.0))} KB.", "Load less on the first render (lazy-load lists and images).");
         return output;

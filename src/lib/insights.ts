@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { kickOutbox } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { brisbaneDay, type Totals } from "@/lib/metrics";
-import { briefingBody, briefingTitle, bySeverity, growthWords, headlineLines, moverInsights, opsWords, seoWords, summaryPrompt, type Insight } from "@/lib/insightWords";
+import { briefingBody, briefingTitle, bySeverity, growthWords, headlineLines, marketOpsWords, moverInsights, opsWords, seoWords, summaryPrompt, type Insight, type MarketOpsFacts } from "@/lib/insightWords";
 
 // The insights engine. Every morning (and whenever an admin presses Refresh) it compares the last 7 days
 // with the 4 weeks before, checks what's waiting on the team, and writes what it noticed, each with what
@@ -82,10 +82,36 @@ async function opsInsights(db: Db): Promise<Insight[]> {
   });
 }
 
-async function growthInsights(db: Db, month: Totals, week: Totals): Promise<Insight[]> {
+/** The marketplace's waiting work, as the database counts it (market_ops_facts(), migration 62). */
+async function marketOpsInsights(db: Db): Promise<Insight[]> {
+  const { data, error } = await db.rpc("market_ops_facts", { p_now: new Date().toISOString() });
+  if (error) throw error;
+  const o = (data || {}) as Record<string, unknown>;
+  const num = (v: unknown) => Number(v) || 0;
+  const ending = ((o.ending || []) as { id: number; title: string }[]).map((x) => ({ id: Number(x.id), title: String(x.title) }));
+  const views: Record<string, number> = {};
+  if (ending.length) {
+    const { data: v } = await db.rpc("lot_recent_views", { p_ids: ending.map((x) => x.id), p_days: 7 });
+    for (const r of (v || []) as { lot_id: number; views: number }[]) views[String(Number(r.lot_id))] = Number(r.views);
+  }
+  const facts: MarketOpsFacts = {
+    cashouts: ((o.cashouts || []) as unknown[]).map(num), topups: num(o.topups), problems: num(o.problems), problemsWaiting: num(o.problemsWaiting),
+    reports: num(o.reports), feedback: num(o.feedback), feedbackDue: num(o.feedbackDue), licences: num(o.licences), messages: num(o.messages),
+    sent: num(o.sent), bad: num(o.bad), ending, views,
+  };
+  return marketOpsWords(facts);
+}
+
+async function growthInsights(db: Db, month: Totals, week: Totals, market: boolean): Promise<Insight[]> {
   const zero = await topSearches(db, brisbaneDay(-30), brisbaneDay(0), true, 10);
   const { data: gap } = await db.rpc("reserve_gap", { p_days: 30 });
-  return growthWords({ month, week, zero, gap: ((gap || []) as { lots: number; avg_gap: number; category: string }[]).map((r) => ({ lots: Number(r.lots), avg_gap: Number(r.avg_gap), category: r.category })) });
+  return growthWords({ month, week, zero, gap: ((gap || []) as { lots: number; avg_gap: number; category: string }[]).map((r) => ({ lots: Number(r.lots), avg_gap: Number(r.avg_gap), category: r.category })) }, market);
+}
+
+/** Whether the site runs as the marketplace (the insights speak its words). */
+async function isMarketplaceDb(db: Db): Promise<boolean> {
+  const { data } = await db.rpc("platform_mode");
+  return data === true;
 }
 
 async function seoInsights(db: Db): Promise<Insight[]> {
@@ -104,10 +130,10 @@ export async function runInsights(): Promise<{ insights: Insight[] }> {
   const db = supabaseAdmin();
   await db.rpc("refresh_metrics", { p_days: 0 });
   const today = brisbaneDay(0);
-  const [week, base, month] = await Promise.all([
-    loadTotals(db, brisbaneDay(-7), brisbaneDay(-1)), loadTotals(db, brisbaneDay(-35), brisbaneDay(-8)), loadTotals(db, brisbaneDay(-30), today),
+  const [week, base, month, market] = await Promise.all([
+    loadTotals(db, brisbaneDay(-7), brisbaneDay(-1)), loadTotals(db, brisbaneDay(-35), brisbaneDay(-8)), loadTotals(db, brisbaneDay(-30), today), isMarketplaceDb(db),
   ]);
-  const settled = await Promise.allSettled([opsInsights(db), Promise.resolve(moverInsights(week, base)), growthInsights(db, month, week), seoInsights(db)]);
+  const settled = await Promise.allSettled([market ? marketOpsInsights(db) : opsInsights(db), Promise.resolve(moverInsights(week, base, market)), growthInsights(db, month, week, market), seoInsights(db)]);
   const all = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const { data: quiet } = await db.from("insights").select("key").in("status", ["done", "dismissed"]).gte("day", brisbaneDay(-7));
   const skip = new Set(((quiet || []) as { key: string }[]).map((r) => r.key));
@@ -122,14 +148,14 @@ export async function runInsights(): Promise<{ insights: Insight[] }> {
 // ---------------------------------------------------------------------------
 
 /** A short plain-English summary of the numbers, if ANTHROPIC_API_KEY is set (summaryPrompt() says what's sent). */
-export async function aiSummary(lines: string[], insights: Insight[]): Promise<string | null> {
+export async function aiSummary(lines: string[], insights: Insight[], market = false): Promise<string | null> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return null;
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: AbortSignal.timeout(25000),
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.INSIGHTS_AI_MODEL || "claude-haiku-4-5-20251001", max_tokens: 400, messages: [{ role: "user", content: summaryPrompt(lines, insights) }] }),
+      body: JSON.stringify({ model: process.env.INSIGHTS_AI_MODEL || "claude-haiku-4-5-20251001", max_tokens: 400, messages: [{ role: "user", content: summaryPrompt(lines, insights, market) }] }),
     });
     if (!r.ok) return null;
     const j = await r.json();
@@ -151,12 +177,12 @@ export async function sendBriefing(kind: "daily" | "weekly", opts: { force?: boo
   }
   const { insights } = await runInsights();
   const days = kind === "daily" ? 1 : 7;
-  const [cur, base] = await Promise.all([
-    loadTotals(db, brisbaneDay(-days, now), brisbaneDay(-1, now)), loadTotals(db, brisbaneDay(-35, now), brisbaneDay(-8, now)),
+  const [cur, base, market] = await Promise.all([
+    loadTotals(db, brisbaneDay(-days, now), brisbaneDay(-1, now)), loadTotals(db, brisbaneDay(-35, now), brisbaneDay(-8, now)), isMarketplaceDb(db),
   ]);
-  const lines = headlineLines(cur, base, days);
+  const lines = headlineLines(cur, base, days, 4, market);
   const sorted = bySeverity(insights);
-  const ai = kind === "weekly" ? await aiSummary(lines, sorted) : null;
+  const ai = kind === "weekly" ? await aiSummary(lines, sorted, market) : null;
   if (ai) await db.from("insights").upsert({ key: "summary", day: brisbaneDay(0, now), severity: "info", area: "Summary", title: "This week in a paragraph", body: ai, data: {} }, { onConflict: "key,day" });
   const body = briefingBody(kind, lines, sorted, ai);
   const { data: admins } = await db.from("profiles").select("id").eq("role", "admin").limit(50);

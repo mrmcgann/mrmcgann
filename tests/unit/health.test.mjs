@@ -221,6 +221,19 @@ ok('cloud: sign-in through the API counts each member\'s own address', get(run({
 ok('sign-in: the website signs in its own way (no check there)', !run({}, live).some((x) => x.key === 'setup.signin'));
 ok('sign-in: the fix says what to do (a secret key, IP forwarding)', /sb_secret_/.test(get(run({}, { ...cloud, signIn: 'shared' }), 'setup.signin').fix)
   && /Enable IP address forwarding/.test(get(run({}, { ...cloud, signIn: 'shared' }), 'setup.signin').fix) && /terraform apply/.test(get(run({}, { ...cloud, signIn: 'missing' }), 'setup.signin').fix));
+// ---------- the marketplace (members pay each other: the clock never charges a winner) ----------
+const marketWords = (checks) => checks.map((x) => `${x.title} ${x.detail || ''} ${x.fix || ''}`).join(' ');
+const mAll = evaluate({ ...healthy, ...broken, market: true, offers_overdue: 2, clock_slow_ms: 250_000, clock_unfinished: 0, holidays: { days: 3, until: '2026-11-01', states: 2 } },
+  cloudSetup, { at: iso(60_000), results: [{ path: '/', status: 502, ms: 100 }] }, clock, { dbMs: 4000, now: NOW });
+const mw = marketWords(mAll);
+ok('market: no winner charged, so no payments checks', !mAll.some((x) => x.area === 'Payments') && run({ charges_waiting: 3 }).some((x) => x.key === 'payments.charging' && x.status === 'fail'));
+ok('market: never the agent model\'s words', !/winners?\b|charg|\bvehicles?\b|cooling-off|deposit|premium/i.test(mw), mw.match(/.{30}(winners?\b|charg|\bvehicles?\b|cooling-off|deposit|premium).{20}/gi));
+ok('market: the stopped clock, in the marketplace\'s words', get(evaluate({ ...healthy, market: true, clock: { process: { started_at: iso(8 * 60_000), ms: 2000, ok: true, failed: [] } } }, live, probe, clock, { now: NOW }), 'clock.running').detail
+  === "Listings aren't closing, offer periods aren't ending and alerts aren't going out.");
+ok('market: listings still in offers', get(mAll, 'offers.closing').title === '2 listings still in offers after their decision time');
+ok('market: public holidays count a sale\'s pay-by date and the 2 business days', /pays the seller by/.test(get(evaluate({ ...healthy, market: true, holidays: { days: 0, until: null, states: 0 } }, live, probe, clock, { now: NOW }), 'setup.holidays').detail)
+  && get(evaluate({ ...healthy, market: true, holidays: { days: 40, until: '2027-12-31', states: 2 } }, live, probe, clock, { now: NOW }), 'setup.holidays').detail === undefined);
+ok('market: the same checks otherwise, in the same order', run({ market: true }).map((x) => x.key).join() === run({}).map((x) => x.key).filter((k) => !k.startsWith('payments.')).join());
 ok('database down email: where to look, by host', /Supabase/.test(directAlert('timeout', 'https://t.au').text) && /AlloyDB/.test(directAlert('timeout', 'https://t.au', 'cloud').text)
   && directAlert('<b>x</b>', 'https://t.au').html.includes('bx/b') && directAlert('x', 'https://t.au').text.endsWith('Site health: https://t.au/admin/health'));
 

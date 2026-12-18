@@ -63,6 +63,8 @@ export type Snapshot = {
   holidays?: { days: number; until: string | null; states: number };
   /** our Queensland motor dealer licence as sellers' appointment forms print it (settings 'business'), asked separately */
   form9?: { no: string; expiry: string };
+  /** the site runs as the marketplace (platform_mode()): members pay each other, so no winner is charged */
+  market?: boolean;
 };
 
 /** Where the site runs: the website on Vercel with Supabase, or the API on Google Cloud (Cloud Run, Cloud Scheduler,
@@ -107,7 +109,7 @@ export const HOST_WORDS = {
     dbVerySlow: "Check Supabase → Reports for load, and ask Claude to look at the slow queries.",
     dbSlow: "Usually a busy moment. If it stays, check Supabase → Reports.",
     connsFull: "New visitors may see errors. Check Supabase → Reports; a bigger compute size raises the limit.",
-    connsFilling: "Keep an eye on it during big auctions. Supabase → Reports shows who's connected.",
+    connsFilling: "Keep an eye on it at busy times. Supabase → Reports shows who's connected.",
     longQueries: "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
     rollBack: "Look at the newest errors below and ask Claude. If a deploy caused it, roll back in Vercel → Deployments (… → Instant Rollback).",
     blockNetwork: "Look at Admin → Security (the log shows the network). If it's not a staff member, block the network in Vercel → Firewall.",
@@ -196,21 +198,23 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
   const now = opts.now ?? (s.now ? new Date(s.now).getTime() : Date.now());
   const w = whereFor(setup);
   const cloud = setup.host === "cloud";
+  const market = s.market === true;
   const out: Check[] = [];
   const add = (c: Check) => out.push(c);
 
-  // ---- The auction clock (closes auctions, charges winners, sends alerts; runs every minute)
+  // ---- The auction clock (closes listings, ends offer periods, sends alerts and, in the agent model, charges winners;
+  // runs every minute)
   const proc = s.clock?.process;
   const procAge = since(proc?.started_at, now);
   const AREA_CLOCK = "Auction clock";
   if (procAge == null) {
     add({ key: "clock.running", area: AREA_CLOCK, status: setup.production ? "fail" : "warn", title: "The auction clock hasn't run yet",
-      detail: "Nothing closes auctions, charges winners or sends alerts until it runs.",
+      detail: market ? "Nothing closes listings, ends offer periods or sends alerts until it runs." : "Nothing closes auctions, charges winners or sends alerts until it runs.",
       fix: setup.production ? w.clockNeverLive : w.clockNeverHere,
       action: "run-clock" });
   } else if (procAge > 5 * MIN) {
     add({ key: "clock.running", area: AREA_CLOCK, status: "fail", title: `The auction clock has stopped (last ran ${ago(procAge)} ago)`,
-      detail: "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
+      detail: market ? "Listings aren't closing, offer periods aren't ending and alerts aren't going out." : "Auctions aren't closing, winners aren't being charged and alerts aren't going out.",
       fix: w.clockStopped,
       action: "run-clock", value: Math.round(procAge / 1000) });
   } else if (procAge > 2.5 * MIN) {
@@ -227,7 +231,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     title: lastFailed.length ? `Part of the last clock run failed: ${lastFailed.join(", ")}` : unfinished ? `${plural(unfinished, "clock run")} in the last hour didn't finish` : `${plural(s.clock_failed_hour || 0, "clock run")} in the last hour had a step fail`,
     detail: "The rest of the run carried on.", fix: "The error is listed under Errors (source: Clock). Ask Claude about it, or send it to Claude Code to fix." });
   else if ((s.clock_slow_ms || 0) > 200_000) add({ key: "clock.finishing", area: AREA_CLOCK, status: "warn", title: `Clock runs are slow (up to ${Math.round((s.clock_slow_ms || 0) / 1000)} seconds of 300)`,
-    fix: "Usually a big backlog (many auctions closing or messages at once). If it stays slow, ask Claude to look.", value: s.clock_slow_ms || 0 });
+    fix: "Usually a big backlog (many listings closing or messages at once). If it stays slow, ask Claude to look.", value: s.clock_slow_ms || 0 });
   else add({ key: "clock.finishing", area: AREA_CLOCK, status: procAge == null ? "off" : "ok", title: procAge == null ? "No clock runs yet" : "Every clock run in the last hour finished" });
 
   const overdue = s.auctions_overdue || 0;
@@ -238,7 +242,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     : { key: "auctions.closing", area: AREA_CLOCK, status: "ok", title: "Auctions are closing on time", value: 0 });
   const offers = s.offers_overdue || 0;
   add(offers > 0
-    ? { key: "offers.closing", area: AREA_CLOCK, status: "warn", title: `${plural(offers, "vehicle")} still in offers after ${offers === 1 ? "its" : "their"} decision time`, fix: "Press Run the clock now.", action: "run-clock", value: offers }
+    ? { key: "offers.closing", area: AREA_CLOCK, status: "warn", title: `${plural(offers, "listing")} still in offers after ${offers === 1 ? "its" : "their"} decision time`, fix: "Press Run the clock now.", action: "run-clock", value: offers }
     : { key: "offers.closing", area: AREA_CLOCK, status: "ok", title: "Offer periods are ending on time", value: 0 });
 
   const send = s.clock?.send;
@@ -250,19 +254,22 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       ? { key: "clock.sender", area: AREA_CLOCK, status: "warn", title: `The message sender stopped (last ran ${ago(sendAge)} ago)`, detail: "The clock also sends messages, so they still go out, just more slowly.", fix: w.senderStopped }
       : { key: "clock.sender", area: AREA_CLOCK, status: "ok", title: "The message sender is running" });
 
-  // ---- Payments
+  // ---- Payments: winners' cards charged by the clock (the agent model's; in the marketplace buyers pay sellers directly,
+  // and members' own card payments go through Stripe's checkout, which the webhook check below watches)
   const AREA_PAY = "Payments";
-  const waiting = s.charges_waiting || 0, stuck = s.charges_stuck || 0;
-  if (waiting || stuck) add({ key: "payments.charging", area: AREA_PAY, status: "fail",
-    title: waiting ? `${plural(waiting, "winner")} not charged yet (waiting over 10 minutes)` : `${plural(stuck, "charge")} stuck part-way for over 20 minutes`,
-    detail: "Winners are normally charged within a minute of the auction closing.",
-    fix: w.charging, action: "run-clock", value: waiting + stuck });
-  else add({ key: "payments.charging", area: AREA_PAY, status: "ok", title: "Winners are being charged straight away", value: 0 });
-  const inv = s.invoices_day || 0, declined = s.invoices_failed_day || 0;
-  add(inv >= 5 && declined / inv > 0.3
-    ? { key: "payments.declines", area: AREA_PAY, status: "warn", title: `${declined} of ${inv} charges in the last day were declined`,
-        detail: "More than usual. It can be buyers' cards, but a lot at once can mean a Stripe setting.", fix: "Open Invoices to see the reasons, and check the Stripe dashboard → Payments.", value: declined / inv }
-    : { key: "payments.declines", area: AREA_PAY, status: "ok", title: inv ? `${declined} of ${plural(inv, "charge")} declined in the last day` : "No charges in the last day", value: inv ? declined / inv : 0 });
+  if (!market) {
+    const waiting = s.charges_waiting || 0, stuck = s.charges_stuck || 0;
+    if (waiting || stuck) add({ key: "payments.charging", area: AREA_PAY, status: "fail",
+      title: waiting ? `${plural(waiting, "winner")} not charged yet (waiting over 10 minutes)` : `${plural(stuck, "charge")} stuck part-way for over 20 minutes`,
+      detail: "Winners are normally charged within a minute of the auction closing.",
+      fix: w.charging, action: "run-clock", value: waiting + stuck });
+    else add({ key: "payments.charging", area: AREA_PAY, status: "ok", title: "Winners are being charged straight away", value: 0 });
+    const inv = s.invoices_day || 0, declined = s.invoices_failed_day || 0;
+    add(inv >= 5 && declined / inv > 0.3
+      ? { key: "payments.declines", area: AREA_PAY, status: "warn", title: `${declined} of ${inv} charges in the last day were declined`,
+          detail: "More than usual. It can be buyers' cards, but a lot at once can mean a Stripe setting.", fix: "Open Invoices to see the reasons, and check the Stripe dashboard → Payments.", value: declined / inv }
+      : { key: "payments.declines", area: AREA_PAY, status: "ok", title: inv ? `${declined} of ${plural(inv, "charge")} declined in the last day` : "No charges in the last day", value: inv ? declined / inv : 0 });
+  }
 
   // ---- Messages (email, SMS, app notifications)
   const AREA_MSG = "Messages";
@@ -461,7 +468,8 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
         : { key: "setup.signin", area: AREA_SET, status: "ok", title: "Sign-ins count each member's own address", detail: "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase." });
   }
 
-  // ---- Public holidays (business days, and a buyer's cooling-off period after an auction)
+  // ---- Public holidays (business days: a sale's pay-by date, a buyer's 2 business days to answer when a sale falls through
+  // and, in the agent model, a buyer's cooling-off period after an auction)
   // The table has to be topped up each year, and running out is silent: business days simply stop skipping
   // holidays, so a cooling-off period ends a day or two early and a sale could be made before the buyer's right to
   // cancel has run out. So it's a check, not a note in a document.
@@ -471,14 +479,16 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     const daysLeft = until == null ? -1 : Math.round((until - now) / (24 * 60 * MIN));
     add(daysLeft < 0
       ? { key: "setup.holidays", area: AREA_SET, status: "fail", title: "No public holidays are listed",
-          detail: "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
+          detail: market
+            ? "The date a buyer pays the seller by, and a buyer's 2 business days to answer when a sale falls through, count business days. With nothing listed, both count public holidays as ordinary working days."
+            : "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
           fix: "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state." }
       : daysLeft < 90
       ? { key: "setup.holidays", area: AREA_SET, status: "warn", title: `Public holidays run out in ${plural(daysLeft, "day")}`,
-          detail: `The last one listed is ${hol.until}. After that, business days and cooling-off periods stop skipping holidays.`,
+          detail: `The last one listed is ${hol.until}. After that, business days${market ? "" : " and cooling-off periods"} stop skipping holidays.`,
           fix: "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state." }
       : { key: "setup.holidays", area: AREA_SET, status: "ok", title: `Public holidays listed to ${hol.until}`,
-          detail: hol.states < 5 ? `Only ${plural(hol.states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state.` : undefined });
+          detail: !market && hol.states < 5 ? `Only ${plural(hol.states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state.` : undefined });
   }
 
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.

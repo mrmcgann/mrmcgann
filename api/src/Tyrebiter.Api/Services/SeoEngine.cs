@@ -166,7 +166,9 @@ public sealed class SeoEngine(Db db, IOptions<SiteOptions> site, IOptions<SeoOpt
             throw new InvalidOperationException("Couldn't read the listings for the audit.", e);
         }
         var listings = lots.OfType<JsonObject>().ToList();
-        var issues = listings.SelectMany(SeoChecks.LotIssues).ToList();
+        // in the marketplace each fix says what the seller can do (staff never change a seller's listing)
+        var market = await db.ScalarAsync(Caller.Service, "select platform_mode()::text", ct: cancel) == "true";
+        var issues = listings.SelectMany((l) => SeoChecks.LotIssues(l, market)).ToList();
 
         var crawled = new List<string>();
         if (crawl)
