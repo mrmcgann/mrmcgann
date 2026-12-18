@@ -6,8 +6,8 @@ import Link from "next/link";
 import { moneyAuto as money } from "@/lib/format";
 import {
   EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
-  closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore,
-  planPrice, type ExtraKey, type ListingPlan, type PackageKey,
+  classifiedDays, closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas,
+  planMore, planPrice, renewLine, type ExtraKey, type ListingPlan, type PackageKey,
 } from "@/lib/listingPlans";
 
 type Prices = Parameters<typeof packagePrice>[2];
@@ -16,11 +16,13 @@ type Prices = Parameters<typeof packagePrice>[2];
  *  47) from their Tyrebiter balance or by card (migration 50), and it goes live straight away. Before it goes live:
  *  everything. Once it's live: a better package or more extras, paying only the difference. Back from Stripe, the page
  *  carries ?session=…, which this confirms (the webhook records it too; it counts once). */
-export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session, balance = 0, authenticated = false, hideRun = false }: {
+export function ListingPlanPicker({ lotId, status, state, band, bandText, prices, current, paid, hasPaid, runDays, endHour, subtitle, session, balance = 0, authenticated = false, hideRun = false, asking = false }: {
   lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number; hasPaid: boolean;
   runDays: number | null; endHour: number | null; subtitle: string | null; session?: string | null; balance?: number; authenticated?: boolean;
   /** how long it runs was chosen already (List an item's price step) */
   hideRun?: boolean;
+  /** an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown */
+  asking?: boolean;
 }) {
   const router = useRouter();
   const live = status === "live";
@@ -55,7 +57,8 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
   }
 
   async function go() {
-    const options = live ? (subChanged ? { subtitle: sub } : null) : { run_days: Number(days), end_hour: Number(hour), subtitle: showSub ? sub : null };
+    const options = live ? (subChanged ? { subtitle: sub } : null)
+      : asking ? { subtitle: showSub ? sub : null } : { run_days: Number(days), end_hour: Number(hour), subtitle: showSub ? sub : null };
     const problem = options ? optionsProblem(options) : null;
     if (problem) { setErr(problem); return; }
     if (live && !more && !subChanged) { setErr(P.nothingNew); return; }
@@ -81,7 +84,8 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }} data-testid={`plan-${lotId}`}>
-      {!live && !hideRun && (
+      {!live && asking && <span className="hint" style={{ margin: 0 }} data-testid="plan-asking">{P.askingLine(classifiedDays(prices))}</span>}
+      {!live && !hideRun && !asking && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <b>{P.runs}</b>
           <div className="runpick">
@@ -144,7 +148,7 @@ export function ListingPlanPicker({ lotId, status, state, band, bandText, prices
         {plan.extras.map((e) => <div key={e} className="row"><span>{EXTRAS[e].name}</span><span>{money(extraPrice(e, prices, band))}</span></div>)}
         {paid > 0 && <div className="row"><span>{P.paid}</span><span>−{money(Math.min(paid, price))}</span></div>}
         <div className="row total"><span>{P.due(due)}</span><span data-testid="plan-due">{money(due)}</span></div>
-        <span className="muted" style={{ fontSize: 13 }}>{P.gst} {!live && freeRelistLine(freeRelistDays(prices))}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{P.gst} {!live && (asking ? renewLine(prices) : freeRelistLine(freeRelistDays(prices)))}</span>
       </div>
 
       {!authenticated && !live && (

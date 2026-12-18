@@ -8,7 +8,7 @@ import { nextBid } from '@/lib/live';
 import { summaryLine, type FeedbackSummary } from '@/lib/feedback';
 import { FAVOURITE_HINT } from '@/lib/reminders';
 import {
-  SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
+  ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
   quickBidResult, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
 import { Api, type CardLot } from '../../core/api';
@@ -131,11 +131,18 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                       <div class="wl-chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: i }" /></div>
                       @if (i.watched) { <tb-watch-note [lotId]="i.id" [initial]="i.note || ''" (saved)="setNote(i, $event)" /> }
                     </div>
-                    <div class="wl-time">
-                      <span class="muted" style="font-size:13px;font-weight:600">Ends in</span>
-                      <span class="wl-clock-sm" [class.soon]="endsMs(i) - now() < 3600000"><tb-countdown [endsAt]="i.ends_at" /></span>
-                      <span class="muted" style="font-size:13px">{{ dateTime(i.ends_at) }}</span>
-                    </div>
+                    @if (i.method === 'classified') {
+                      <div class="wl-time">
+                        <span class="muted" style="font-size:13px;font-weight:600">Listed until</span>
+                        <span style="font-weight:700">{{ dateTime(i.ends_at) }}</span>
+                      </div>
+                    } @else {
+                      <div class="wl-time">
+                        <span class="muted" style="font-size:13px;font-weight:600">Ends in</span>
+                        <span class="wl-clock-sm" [class.soon]="endsMs(i) - now() < 3600000"><tb-countdown [endsAt]="i.ends_at" /></span>
+                        <span class="muted" style="font-size:13px">{{ dateTime(i.ends_at) }}</span>
+                      </div>
+                    }
                     <ng-container *ngTemplateOutlet="priceBlock; context: { $implicit: i, big: false }" />
                     <div class="wl-act">
                       @if (status(i).k === 'winning' && canBid(i)) {
@@ -251,17 +258,25 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
     </div>
 
     <ng-template #priceBlock let-i let-big="big">
-      <div class="wl-price" [class.big]="big">
-        <span class="muted">{{ i.status === 'sold' ? 'Sold for' : i.bid_count ? 'Current bid' : 'Opening bid' }}</span>
-        <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
-        <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · your max {{ money(i.my_max) }}}</span>
-      </div>
+      @if (i.method === 'classified') {
+        <div class="wl-price" [class.big]="big">
+          <span class="muted">{{ askingWords.label }}</span>
+          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.asking_price ?? i.start_price) }}</b></span>
+          @if (i.near_offer) { <span class="muted" style="font-size:13px">{{ askingWords.nearOffer }}</span> }
+        </div>
+      } @else {
+        <div class="wl-price" [class.big]="big">
+          <span class="muted">{{ i.status === 'sold' ? 'Sold for' : i.bid_count ? 'Current bid' : 'Opening bid' }}</span>
+          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
+          <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · your max {{ money(i.my_max) }}}</span>
+        </div>
+      }
     </ng-template>
 
     <ng-template #chips let-i>
       @let s = status(i);
       <span class="tag" [style.background]="s.tone" [style.color]="s.k === 'outbid' ? '#FFFFFF' : null" [attr.data-testid]="'wl-status-' + i.id">{{ s.t }}</span>
-      @if (i.status === 'live') {
+      @if (i.status === 'live' && i.method !== 'classified') {
         @let r = reserve(i);
         <span class="tag" [style.background]="r.tone">{{ r.t }}</span>
         @if (i.buy_now_price && i.current_bid < i.buy_now_price) { <span class="tag" style="background:var(--lime)">Buy now {{ money(i.buy_now_price) }}</span> }
@@ -271,6 +286,8 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
     <ng-template #bidButton let-i let-small="small">
       @if (i.is_seller) {
         <span class="hint">Your listing</span>
+      } @else if (i.method === 'classified') {
+        <a class="btn btn-blue" [style.height.px]="small ? 40 : 48" [style.font-size.px]="small ? 14 : 15" [routerLink]="['/lot', i.id]" fragment="bid" [attr.data-testid]="'wl-contact-' + i.id">{{ askingWords.contact }}</a>
       } @else if (!canBid(i)) {
         <a class="btn btn-blue" [style.height.px]="small ? 40 : 48" [style.font-size.px]="small ? 14 : 15" [routerLink]="['/lot', i.id]">Place bid</a>
       } @else {
@@ -291,13 +308,13 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               }
             </tr></thead>
             <tbody>
-              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
+              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? askingWords.label + ' ' + money(i.asking_price ?? i.start_price) : money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
               <tr><th scope="row">Buyer fees</th>@for (i of comparing(); track i.id) { <td>None</td> }</tr>
               <tr><th scope="row">Ends</th>@for (i of comparing(); track i.id) { <td>@if (isLive(i)) { <tb-countdown [endsAt]="i.ends_at" /><br /><span class="muted">{{ dateTime(i.ends_at) }}</span> } @else { Ended }</td> }</tr>
               <tr><th scope="row">Details</th>@for (i of comparing(); track i.id) { <td>{{ spec(i) || '–' }}</td> }</tr>
               <tr><th scope="row">Year</th>@for (i of comparing(); track i.id) { <td>{{ i.year || '–' }}</td> }</tr>
               <tr><th scope="row">Location</th>@for (i of comparing(); track i.id) { <td>{{ place(i) || '–' }}</td> }</tr>
-              <tr><th scope="row">Reserve</th>@for (i of comparing(); track i.id) { <td>{{ reserve(i).t }}</td> }</tr>
+              <tr><th scope="row">Reserve</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? '–' : reserve(i).t }}</td> }</tr>
               <tr><th scope="row">Bids</th>@for (i of comparing(); track i.id) { <td>{{ i.bid_count }}</td> }</tr>
               <tr><th scope="row">You</th>@for (i of comparing(); track i.id) { <td>{{ status(i).t }}</td> }</tr>
             </tbody>
@@ -356,6 +373,7 @@ export class WatchlistPage {
   readonly quickHint = quickBidHint;
   readonly result = watchResult;
   readonly reserve = reserveTag;
+  readonly askingWords = ASKING_WORDS;
   readonly endsMs = endsMs;
   readonly nextBid = (i: WatchItem) => nextBid({ current_bid: Number(i.current_bid) || 0, bid_count: i.bid_count, start_price: Number(i.start_price) || 0 });
 
@@ -394,8 +412,9 @@ export class WatchlistPage {
     return this.visible().filter((i) => tab === 'all' || (tab === 'soon' ? this.soon(i) : this.status(i).k === tab));
   });
   private readonly live = computed(() => this.shown().filter((i) => this.isLive(i)).sort((a, b) => this.order(a, b)));
-  readonly next = computed(() => ((this.tab() === 'all' || this.tab() === 'soon') && this.sort() === 'ending' ? this.live()[0] : undefined));
-  readonly rest = computed(() => (this.next() ? this.live().slice(1) : this.live()));
+  // what's closing next is an auction (an asking price runs its days, and nobody bids on it)
+  readonly next = computed(() => ((this.tab() === 'all' || this.tab() === 'soon') && this.sort() === 'ending' ? this.live().find((i) => i.method !== 'classified') : undefined));
+  readonly rest = computed(() => { const n = this.next(); return n ? this.live().filter((i) => i !== n) : this.live(); });
   readonly finished = computed(() => this.shown().filter((i) => !this.isLive(i))
     .sort((a, b) => (this.sort() === 'ending' ? endsMs(b) - endsMs(a) : this.order(a, b))));
   readonly outbid = computed(() => (this.tab() === 'all' ? this.visible().filter((i) => this.status(i).k === 'outbid').sort((a, b) => endsMs(a) - endsMs(b)) : []));
@@ -451,7 +470,9 @@ export class WatchlistPage {
   isLive(i: WatchItem) { return i.status === 'live' && (!i.ends_at || endsMs(i) > this.now()); }
   private soon(i: WatchItem) { return this.isLive(i) && endsMs(i) - this.now() < 86_400_000; }
   status(i: WatchItem): Status { return watchState(i, this.userId(), this.now()); }
-  private price(i: WatchItem) { return i.status === 'sold' ? Number(i.sold_price || 0) : Number(i.current_bid || 0); }
+  private price(i: WatchItem) {
+    return i.status === 'sold' ? Number(i.sold_price || 0) : i.method === 'classified' ? Number(i.asking_price ?? i.start_price ?? 0) : Number(i.current_bid || 0);
+  }
   private order(a: WatchItem, b: WatchItem) {
     const s = this.sort();
     return s === 'added' ? String(b.added_at || '').localeCompare(String(a.added_at || ''))

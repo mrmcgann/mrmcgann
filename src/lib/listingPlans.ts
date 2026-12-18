@@ -1,7 +1,9 @@
 // How a marketplace listing runs and how it's shown (migration 47; register section 26), the way Trade Me Motors
 // prices its listings: three packages priced by the vehicle's price band, extras paid for one by one, and the seller
-// choosing when their auction closes. The database says the same (listing_price(), listing_band(), listing_included(),
-// listing_close_at()); tests/unit/marketplace.test.mjs holds the two together. Pure: website, server and app.
+// choosing when their auction closes. An asking-price listing (migration 64; register section 28) is priced by its
+// asking price in bands 4 to 6, $10 less than an auction's, runs 90 days and is renewed free on Basic for 30. The
+// database says the same (listing_price(), listing_band(), listing_included(), listing_close_at()); tests/unit/
+// marketplace.test.mjs holds the two together. Pure: website, server and app.
 //
 // Never a number of extra views: each package and extra says what it does, not how many more people will see it.
 
@@ -11,7 +13,8 @@ export type PackageKey = "basic" | "standard" | "premium";
 export type ExtraKey = "subtitle" | "highlight" | "feature";
 export interface ListingPlan { package: PackageKey; extras: ExtraKey[] }
 export interface PlanChoice extends ListingPlan { run_days?: number | null; end_hour?: number | null; subtitle?: string | null }
-type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown } | null | undefined;
+type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown;
+  classified_packages?: unknown; classified_days?: unknown; renew_days?: unknown; renew_window_days?: unknown } | null | undefined;
 
 export const PACKAGE_KEYS: PackageKey[] = ["basic", "standard", "premium"];
 export const EXTRA_KEYS: ExtraKey[] = ["subtitle", "highlight", "feature"];
@@ -35,6 +38,12 @@ export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: [
 
 export const DEFAULT_BANDS = [5000, 20000];
 const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
+// An asking price (migration 64): $10 less than an auction in each band, as Trade Me prices its car classifieds below its
+// auctions; bands 4 to 6 are the same price bands, on the asking price
+export const CLASSIFIED_BAND = 4;
+const DEFAULT_CLASSIFIED_PRICES: Record<PackageKey, number[]> = { basic: [9, 29, 39], standard: [29, 59, 79], premium: [59, 99, 139] };
+/** Is this band an asking price's (4 to 6)? */
+export const isClassifiedBand = (band: number) => band >= CLASSIFIED_BAND && band <= CLASSIFIED_BAND + 2;
 const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
 // Car parts and car stereos (migration 50): free to list, promotions at Trade Me's general-item prices in Australian
 // dollars (Gallery NZ$0.99, Feature Combo NZ$3.95, Subtitle NZ$0.55, Feature NZ$3.45 at about A$0.82 each)
@@ -57,6 +66,10 @@ export const DEFAULT_RUN_DAYS = 14;
 export const DEFAULT_END_HOUR = 19;
 export const SUBTITLE_MAX = 70;
 export const freeRelistDays = (s: SellingPrices) => Number(s?.free_relist_days) > 0 ? Number(s?.free_relist_days) : 90;
+/** How long an asking-price listing runs (90 days), a free renewal (30), and how long after it ends it can be renewed (45). */
+export const classifiedDays = (s?: SellingPrices) => Number(s?.classified_days) > 0 ? Number(s?.classified_days) : 90;
+export const renewDays = (s?: SellingPrices) => Number(s?.renew_days) > 0 ? Number(s?.renew_days) : 30;
+export const renewWindowDays = (s?: SellingPrices) => Number(s?.renew_window_days) > 0 ? Number(s?.renew_window_days) : 45;
 
 const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
@@ -66,9 +79,11 @@ export function bands(s: SellingPrices): [number, number] {
   return [num(b[0], DEFAULT_BANDS[0]), num(b[1], DEFAULT_BANDS[1])];
 }
 
-/** A listing's band: parts are band 3, anything else by its reserve or Buy Now price (listing_lot_band()). */
-export function lotBand(category: string | null | undefined, basis: number | null | undefined, s?: SellingPrices): number {
-  return isParts(category, s) ? PARTS_BAND : bandFor(basis, s);
+/** A listing's band: parts are band 3, an asking price 4 to 6 by the asking price, anything else by its reserve or Buy Now
+ *  price (listing_lot_band()). */
+export function lotBand(category: string | null | undefined, basis: number | null | undefined, s?: SellingPrices, method?: string | null): number {
+  if (isParts(category, s)) return PARTS_BAND;
+  return method === "classified" ? CLASSIFIED_BAND + bandFor(basis, s) : bandFor(basis, s);
 }
 
 /** The price band from the reserve (else the Buy Now price, else nothing): 0, 1 or 2 (listing_band()). */
@@ -78,16 +93,21 @@ export function bandFor(basis: number | null | undefined, s?: SellingPrices): nu
   return v >= hi ? 2 : v >= lo ? 1 : 0;
 }
 
-/** "Under $5,000", "$5,000 to $19,999", "$20,000 and over". */
+/** "Under $5,000", "$5,000 to $19,999", "$20,000 and over" (an asking price's bands say the same). */
 export function bandLabel(band: number, s?: SellingPrices): string {
   const [lo, hi] = bands(s);
   if (band === PARTS_BAND) return "Parts and accessories";
-  return band >= 2 ? `${money(hi)} and over` : band === 1 ? `${money(lo)} to ${money(hi - 1)}` : `Under ${money(lo)}`;
+  const b = isClassifiedBand(band) ? band - CLASSIFIED_BAND : band;
+  return b >= 2 ? `${money(hi)} and over` : b === 1 ? `${money(lo)} to ${money(hi - 1)}` : `Under ${money(lo)}`;
 }
 
 /** A package's price in a band, GST included. */
 export function packagePrice(pkg: PackageKey, band: number, s?: SellingPrices): number {
   if (band === PARTS_BAND) return num(partsOf(s)?.packages?.[pkg], DEFAULT_PARTS_PRICES[pkg]);
+  if (isClassifiedBand(band)) {
+    const c = (s?.classified_packages as Record<string, unknown[]> | undefined)?.[pkg];
+    return num(Array.isArray(c) ? c[band - CLASSIFIED_BAND] : undefined, DEFAULT_CLASSIFIED_PRICES[pkg][band - CLASSIFIED_BAND]);
+  }
   const p = (s?.packages as Record<string, unknown[]> | undefined)?.[pkg];
   const b = Math.min(Math.max(Math.trunc(band) || 0, 0), 2);
   return num(Array.isArray(p) ? p[b] : undefined, DEFAULT_PRICES[pkg][b]);
@@ -213,6 +233,13 @@ export function planName(plan: { package?: unknown; extras?: unknown }): string 
 /** The free relist, as the seller is told it (relist_seller_text() in the marketplace says the same). */
 export const freeRelistLine = (days: number) => `If it doesn't sell, list it again free within ${days} days of when it first went live.`;
 
+/** An asking price's own run and renewal, as the seller is told it (lot_classified_ended() in the database says the same). */
+/** The cheapest way to list a vehicle: Basic, in the lowest price band, by auction or with an asking price. */
+export const listingFrom = (s?: SellingPrices) => Math.min(packagePrice("basic", 0, s), packagePrice("basic", CLASSIFIED_BAND, s));
+
+export const renewLine = (s?: SellingPrices) =>
+  `It runs ${classifiedDays(s)} days. If it's still for sale after that, renew it free on Basic within ${renewWindowDays(s)} days: it runs another ${renewDays(s)} days.`;
+
 /** Checks the seller's own choices before they're sent (seller_listing_options() checks them again). */
 export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subtitle?: unknown }): string | null {
   const d = o.run_days == null || o.run_days === "" ? null : Number(o.run_days);
@@ -232,6 +259,13 @@ export function pricesText(s?: SellingPrices): string {
   const list = (k: PackageKey) => { const p = [0, 1, 2].map((b) => moneyAuto(packagePrice(k, b, s))); return `${p[0]}, ${p[1]} or ${p[2]}`; };
   const [lo, hi] = bands(s);
   return `Basic ${list("basic")}; Standard ${list("standard")}; Premium ${list("premium")} (for a vehicle under ${money(lo)}, from ${money(lo)} to ${money(hi - 1)}, and from ${money(hi)}, going by the reserve, or the Buy Now price if there's no reserve)`;
+}
+
+/** An asking price's prices in words: "Basic $9, $29 or $39; Standard …; Premium …" (by the asking price). */
+export function askingPricesText(s?: SellingPrices): string {
+  const list = (k: PackageKey) => { const p = [0, 1, 2].map((b) => moneyAuto(packagePrice(k, CLASSIFIED_BAND + b, s))); return `${p[0]}, ${p[1]} or ${p[2]}`; };
+  const [lo, hi] = bands(s);
+  return `Basic ${list("basic")}; Standard ${list("standard")}; Premium ${list("premium")} (for an asking price under ${money(lo)}, from ${money(lo)} to ${money(hi - 1)}, and from ${money(hi)})`;
 }
 
 /** The extras in words: "a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29". */

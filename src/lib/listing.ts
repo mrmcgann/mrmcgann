@@ -77,7 +77,7 @@ export function consumerRights(path: SalePath, seller: SellerType | null | undef
     if (seller === "business") {
       return "Sold by a business through Tyrebiter (we don't sell it or act for the seller), so the consumer guarantees under the Australian Consumer Law, including acceptable quality, apply where you're buying as a consumer. If it isn't as described, you can still make a claim against the seller.";
     }
-    return "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid. If it isn't as described, you can still make a claim against the seller.";
+    return "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid or buy. If it isn't as described, you can still make a claim against the seller.";
   }
   if (path === "auction") {
     return "Sold by auction, with Tyrebiter acting as the seller's agent. The consumer guarantees of clear title, undisturbed possession and no undisclosed securities apply. The guarantees about acceptable quality, fitness for purpose and matching the description don't apply to auction sales. " + misdescribed;
@@ -96,7 +96,7 @@ export function consumerRights(path: SalePath, seller: SellerType | null | undef
 
 /** One line for the confirm step. */
 export function rightsLine(path: SalePath, seller: SellerType | null | undefined) {
-  if (path === "market") return seller === "business" ? "Business seller · the consumer guarantees apply" : "Private seller · inspect before you bid · your rights against the seller aren't affected";
+  if (path === "market") return seller === "business" ? "Business seller · the consumer guarantees apply" : "Private seller · inspect before you bid or buy · your rights against the seller aren't affected";
   if (path === "auction") return "Auction sale · as is, where is · your consumer law rights aren't affected";
   if (path === "after") return `${seller === "business" ? "Business seller" : "Private seller"} · sold after the auction · your consumer law rights aren't affected`;
   return `${seller === "business" ? "Business seller" : "Private seller"} · as is, where is · your consumer law rights aren't affected`;

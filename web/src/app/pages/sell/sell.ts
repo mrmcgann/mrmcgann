@@ -53,10 +53,19 @@ interface SellConfig {
           <div class="msell-fees">
             <div class="msell-card plain">
               <h3>{{ w.vehicles }}</h3>
+              <h4 class="msell-sub">{{ w.auctionPrices }}</h4>
               <p class="muted">{{ w.vehiclesLine(f.relistDays) }}</p>
-              <div class="msell-table" role="table" aria-label="Vehicle listing fees">
+              <div class="msell-table" role="table" aria-label="Vehicle listing fees, by auction">
                 <div role="row" class="h"><span role="columnheader">{{ w.worth }}</span>@for (k of packageKeys; track k) { <span role="columnheader">{{ packages[k].name }}</span> }</div>
                 @for (row of f.bands; track row.label) {
+                  <div role="row"><span role="cell">{{ row.label }}</span>@for (p of row.prices; track $index) { <span role="cell"><b>{{ p }}</b></span> }</div>
+                }
+              </div>
+              <h4 class="msell-sub">{{ w.askingPrices }}</h4>
+              <p class="muted">{{ w.askingLine(f.askingDays, f.renewWindow, f.renewDays) }}</p>
+              <div class="msell-table" role="table" aria-label="Vehicle listing fees, with an asking price" data-testid="sell-asking-fees">
+                <div role="row" class="h"><span role="columnheader">{{ w.worth }}</span>@for (k of packageKeys; track k) { <span role="columnheader">{{ packages[k].name }}</span> }</div>
+                @for (row of f.askingBands; track row.label) {
                   <div role="row"><span role="cell">{{ row.label }}</span>@for (p of row.prices; track $index) { <span role="cell"><b>{{ p }}</b></span> }</div>
                 }
               </div>

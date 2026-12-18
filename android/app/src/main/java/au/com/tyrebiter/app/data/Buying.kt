@@ -259,6 +259,10 @@ data class FavouriteState(val on: Boolean = false, @SerialName("self") val isSel
 @Serializable
 data class FavouriteAnswer(val state: FavouriteState? = null)
 
+/** An asking-price listing's seller's number (migration 64): as it's shown, and the number to ring. */
+@Serializable
+data class PhoneAnswer(val phone: String? = null, val tel: String? = null)
+
 /** A card top-up started for the app's card sheet: the payment's secret, or paid already (test mode, without Stripe). */
 @Serializable
 data class CardTopup(val topup: Topup = Topup(), val clientSecret: String? = null, val paid: Boolean = false) {
@@ -269,6 +273,24 @@ data class CardTopup(val topup: Topup = Topup(), val clientSecret: String? = nul
 /** Buying's sums and sentences, the website's word for word (src/lib/buyWords.ts, live.ts, listItem.ts, feedback.ts). */
 object BuyLines {
     private fun money(n: Double?) = MemberWords.money(n, cents = false)
+
+    // ---- an asking price (migration 64): contacted, not bid on
+
+    /** "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer"). */
+    fun askingLine(price: Double, near: Boolean, nearOffer: String): String = money(price) + if (near) " $nearOffer" else ""
+
+    /** When an asking-price listing went up, as a card says it (listedAgo()), on Brisbane days (UTC+10 all year). */
+    fun listedAgo(iso: String?, now: java.time.Instant): String {
+        val t = Words.instant(iso) ?: return ""
+        fun day(i: java.time.Instant) = Math.floorDiv(i.toEpochMilli() + 10 * 3_600_000L, 86_400_000L)
+        val d = day(now) - day(t)
+        return when {
+            d <= 0 -> "Listed today"
+            d == 1L -> "Listed yesterday"
+            d <= 30 -> "Listed $d days ago"
+            else -> "Listed more than a month ago"
+        }
+    }
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
 

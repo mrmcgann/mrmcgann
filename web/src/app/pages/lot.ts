@@ -13,7 +13,7 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { LOT_WORDS, QUESTION } from '@/lib/buyWords';
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { money } from '@/lib/format';
@@ -23,6 +23,7 @@ import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
+import { AskingBox } from '../shared/asking-box';
 import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
@@ -63,7 +64,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, Gallery, BidPanel, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
+  imports: [RouterLink, LotCard, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -72,7 +73,7 @@ function details(lot: Lot): [string, string][] {
         <span class="n">{{ lot.title }}</span>
         <span style="display:flex;gap:18px;align-items:center;font-size:14px;flex-shrink:0">
           <span class="muted hide-sm">#{{ lot.id }}</span>
-          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status === 'live' ? 'Place bid' : 'Details' }}</a>
+          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' ? 'Details' : asking() ? askingWords.contactSeller : 'Place bid' }}</a>
         </span>
       </div></div>
       <div class="wrap mlot">
@@ -86,7 +87,8 @@ function details(lot: Lot): [string, string][] {
           @if (lot.subtitle) { <p class="mlot-sub">{{ lot.subtitle }}</p> }
           <div class="mlot-meta" data-testid="lot-meta">
             @if (where()) { <span>{{ where() }}</span> }
-            @if (open() && lot.ends_at) { <span>Closes {{ closes() }}</span> }
+            @if (open() && lot.ends_at && !asking()) { <span>Closes {{ closes() }}</span> }
+            @if (open() && listed()) { <span data-testid="lot-listed">{{ listed() }}</span> }
             <span>{{ b.watchers }} {{ b.watchers === 1 ? 'watcher' : 'watchers' }}</span>
             @if (!parts()) { <tb-compare-tick [id]="lot.id" [title]="lot.title" /> }
           </div>
@@ -121,7 +123,7 @@ function details(lot: Lot): [string, string][] {
             @if (b.corrections.length) {
               <div class="lotsec mlot-sec" id="changes" data-testid="corrections">
                 <h2 class="mlot-h">Changes to this listing</h2>
-                <p class="muted" style="margin:0">Everyone bidding on or watching it was told about each change.</p>
+                <p class="muted" style="margin:0">{{ asking() ? askingWords.changes : 'Everyone bidding on or watching it was told about each change.' }}</p>
                 <div class="rows">@for (c of b.corrections; track $index) { <div><span class="muted">{{ c.label }}</span><b style="text-align:right"><s style="color:var(--muted);font-weight:500">{{ c.before }}</s> → {{ c.after }}</b></div> }</div>
               </div>
             }
@@ -135,7 +137,7 @@ function details(lot: Lot): [string, string][] {
             <div class="lotsec mlot-sec" id="payment" data-testid="lot-payment">
               <h2 class="mlot-h">Payment</h2>
               <ul class="mlot-list">@for (l of payment(); track l) { <li>{{ l }}</li> }</ul>
-              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status) }}</span>
+              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status, asking()) }}</span>
               <span class="hint" style="margin:0" data-testid="lot-rights">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" style="font-weight:700">Your rights ›</a></span>
             </div>
 
@@ -165,7 +167,7 @@ function details(lot: Lot): [string, string][] {
 
             <div id="questions" class="lotsec mlot-sec">
               <h2 class="mlot-h">Questions and answers</h2>
-              @if (!b.questions.length) { <p class="muted" style="margin:0">{{ noQuestions }}</p> }
+              @if (!b.questions.length) { <p class="muted" style="margin:0">{{ asking() ? noQuestionsAsking : noQuestions }}</p> }
               @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
@@ -173,7 +175,11 @@ function details(lot: Lot): [string, string][] {
           </div>
 
           <aside class="bidcard" id="bid">
-            <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
+            @if (asking()) {
+              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" (changed)="onChanged()" />
+            } @else {
+              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
+            }
             @if (open() && !parts()) {
               <div class="soft finbox" data-testid="lot-finance">
                 <b style="font-size:17px">{{ fin.title }}</b>
@@ -182,7 +188,7 @@ function details(lot: Lot): [string, string][] {
                     <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }}/wk*</b></div>
                     <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
                   </div>
-                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price) }}</span>
+                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking()) }}</span>
                 } @else {
                   <span class="muted" style="font-size:15px">{{ fin.none }}</span>
                 }
@@ -190,11 +196,13 @@ function details(lot: Lot): [string, string][] {
                 <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
               </div>
             }
-            <div class="soft" style="gap:6px">
-              <b style="font-size:17px">Buying safely.</b>
-              <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
-              <tb-report-button [lotId]="lot.id" />
-            </div>
+            @if (!asking()) {
+              <div class="soft" style="gap:6px">
+                <b style="font-size:17px">Buying safely.</b>
+                <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
+                <tb-report-button [lotId]="lot.id" />
+              </div>
+            }
           </aside>
         </div>
 
@@ -226,9 +234,14 @@ export class LotPage {
   readonly session = inject(Session);
   readonly safeLine = MARKET_SAFE_LINE;
   readonly noQuestions = QUESTION.none;
+  readonly noQuestionsAsking = QUESTION.noneAsking;
   readonly lotWords = LOT_WORDS;
+  readonly askingWords = ASKING_WORDS;
   /** No buyer fees, and the GST line for a GST-registered seller. */
-  payLine(gst: string | null | undefined) { return gst === 'inc' ? `${LOT_WORDS.noFees} ${LOT_WORDS.gstInc}` : LOT_WORDS.noFees; }
+  payLine(gst: string | null | undefined, asking = false) {
+    const fees = asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees;
+    return gst === 'inc' ? `${fees} ${LOT_WORDS.gstInc}` : fees;
+  }
   readonly textOn = textOn;
   /** the member's own side of this listing (their bid, watch, questions), asked for in the browser */
   readonly me = signal<LotMe | null>(null);
@@ -251,7 +264,7 @@ export class LotPage {
       // what search engines and link previews show: the first website's words and structured data, the marketplace's way
       const l = b.lot;
       const market = isMarketLot(l);
-      const price = Math.max(l.current_bid || 0, l.start_price || 0);
+      const price = l.method === 'classified' ? Number(l.asking_price ?? l.start_price ?? 0) : Math.max(l.current_bid || 0, l.start_price || 0);
       const total = (n: number) => priceBreakdown(n, lotFees(b.fees, l)).total;
       const origin = this.site.config.publicOrigin;
       this.setMeta({
@@ -274,6 +287,9 @@ export class LotPage {
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
   readonly closes = computed(() => (this.lot()?.ends_at ? closeLabel(this.lot().ends_at!, this.lot().state) : ''));
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
+  /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */
+  readonly asking = computed(() => this.lot()?.method === 'classified');
+  readonly listed = computed(() => (this.asking() ? listedAgo(this.lot()?.starts_at) : ''));
   readonly fin = FINANCE_BOX;
   readonly money = money;
   readonly facts = computed(() => (this.lot() ? details(this.lot()) : []));

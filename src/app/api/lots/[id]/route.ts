@@ -32,7 +32,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     videos: bundle.videos.map((v) => ({ ...v, url: videoUrl(v.public_path) })),
     consultant: bundle.consultant ? { ...bundle.consultant, photo_url: bundle.consultant.photo_path ? abs(photoUrl(bundle.consultant.photo_path)) : null } : null,
     // Lender-neutral estimate on the all-in price (no lender is named or recommended).
-    finance: est ? { weekly: Math.round(est.weekly), amount: est.amount, months: est.months, rate: est.rate, comparison_rate: est.comparison, basis: est.basis, buyNow: !!lot.buy_now_price } : null,
+    finance: est ? { weekly: Math.round(est.weekly), amount: est.amount, months: est.months, rate: est.rate, comparison_rate: est.comparison, basis: est.basis, buyNow: !!lot.buy_now_price,
+      asking: lot.method === "classified" } : null,
     inspector,
     insurers: partners.some((p) => p.kind === "insurance"),
     warranty: partners.some((p) => p.kind === "warranty"),

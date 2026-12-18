@@ -115,11 +115,16 @@ public static class Plans
         return (Num(0, Shared.DefaultBands[0]), Num(1, Shared.DefaultBands[1]));
     }
 
-    /// <summary>bandLabel(): "Under $5,000", "$5,000 to $19,999", "$20,000 and over", "Parts and accessories".</summary>
+    /// <summary>CLASSIFIED_BAND: an asking price's bands are 4 to 6 (migration 64), the same price bands as an auction's 0 to 2.</summary>
+    public const int ClassifiedBand = 4;
+
+    /// <summary>bandLabel(): "Under $5,000", "$5,000 to $19,999", "$20,000 and over", "Parts and accessories" (an asking
+    /// price's bands say the same).</summary>
     public static string BandLabel(int band, JsonNode? selling)
     {
         var (lo, hi) = Bands(selling);
         if (band == Shared.PartsBand) return "Parts and accessories";
-        return band >= 2 ? $"{ErrorWords.Money(hi)} and over" : band == 1 ? $"{ErrorWords.Money(lo)} to {ErrorWords.Money(hi - 1)}" : $"Under {ErrorWords.Money(lo)}";
+        var b = band >= ClassifiedBand && band <= ClassifiedBand + 2 ? band - ClassifiedBand : band;
+        return b >= 2 ? $"{ErrorWords.Money(hi)} and over" : b == 1 ? $"{ErrorWords.Money(lo)} to {ErrorWords.Money(hi - 1)}" : $"Under {ErrorWords.Money(lo)}";
     }
 }

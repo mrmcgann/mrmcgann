@@ -13,6 +13,65 @@ export const BID_GATE = {
   steps: { 2: "Your details", 3: "Verify mobile", 4: "Get authenticated: top up your balance with $10 or more" } as Record<number, string>,
 };
 
+// ---------------------------------------------------------------------------------------------------------------------
+// An asking price (migration 64; register section 28), the Trade Me Motors way: no bidding here. Buyers ring the seller
+// (signed-in members only, if the seller shows their number) or email them through Tyrebiter, and sort out the price,
+// the payment and the pick-up between them, off the site.
+// ---------------------------------------------------------------------------------------------------------------------
+export const ASKING_WORDS = {
+  label: "Asking price",
+  nearOffer: "or near offer",
+  contact: "Contact the seller",
+  phone: "Show phone number",
+  phoneSignIn: "Sign in to see the phone number",
+  phoneNote: "Only signed-in members see it.",
+  emailOnly: "The seller would like you to email them.",
+  email: "Email the seller",
+  emailLead: "We send your message, your name and your email address to the seller, who replies to you direct.",
+  emailHint: "Ask about it, or a time to see it",
+  emailSignIn: "Sign in to email the seller",
+  send: "Send",
+  sent: "Sent. The seller will reply to your email.",
+  own: "This is your listing. Buyers ring or email you, and you take it down once it's sold.",
+  /** the listing page's button to the box, and the changes section's line (nobody bids on it) */
+  contactSeller: "Contact seller",
+  changes: "Everyone watching it was told about each change.",
+  safeTitle: "Buying safely.",
+  closed: "This listing has ended.",
+  buying: "There's no bidding on this listing. Agree the price with the seller, see it before you pay, and pay them and pick it up between you: Tyrebiter isn't part of the sale.",
+  safety: [
+    "See it, and check it's theirs to sell, before you pay anything: run a PPSR check on its VIN.",
+    "Never pay a deposit to hold it unseen, or pay anyone but the seller.",
+    "Meet somewhere safe, and take someone with you.",
+  ],
+} as const;
+
+/** "$12,500" or "$12,500 or near offer". */
+export const askingLine = (price: number, near: boolean) => `${money(price)}${near ? ` ${ASKING_WORDS.nearOffer}` : ""}`;
+
+/** When an asking-price listing went up, as a card says it (Trade Me: "Listed more than a month ago"), on Brisbane days. */
+export function listedAgo(iso: string | null | undefined, now = Date.now()): string {
+  const t = new Date(String(iso || "")).getTime();
+  if (!Number.isFinite(t)) return "";
+  const day = (ms: number) => Math.floor((ms + 10 * 3_600_000) / 86_400_000);   // Brisbane is UTC+10 all year
+  const d = day(now) - day(t);
+  if (d <= 0) return "Listed today";
+  if (d === 1) return "Listed yesterday";
+  if (d <= 30) return `Listed ${d} days ago`;
+  return "Listed more than a month ago";
+}
+
+/** The seller's number as it's shown: "0477 000 013" (a mobile), else as it was given; and the number to ring. */
+export const phoneShown = (raw: string) => {
+  const d = String(raw || "").replace(/\D/g, "");
+  const local = d.startsWith("61") && d.length === 11 ? `0${d.slice(2)}` : d;
+  return local.length === 10 && local.startsWith("04") ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : String(raw || "").trim();
+};
+export const phoneTel = (raw: string) => {
+  const d = String(raw || "").replace(/\D/g, "");
+  return d.startsWith("61") ? `+${d}` : d.startsWith("0") ? `+61${d.slice(1)}` : d ? `+${d}` : "";
+};
+
 /** The bid box's words. */
 export const BID_WORDS = {
   own: "This is your listing, so you can't bid on it.",
@@ -106,6 +165,7 @@ export const QUESTION = {
   waiting: "Waiting for the seller",
   mine: "Your questions",
   none: "No questions yet. Ask the seller anything before you bid.",
+  noneAsking: "No questions yet. Ask the seller anything.",
   authenticate: "Get authenticated to ask questions.",
 };
 
@@ -114,8 +174,14 @@ export type WatchState = "winning" | "outbid" | "watch" | "won" | "lost" | "sold
 export type WatchLot = {
   status: string; ends_at: string | null; my_max: number | null; leader_id: string | null; winner_id: string | null;
   current_bid: number; sold_price: number | null;
+  /** an asking price (migration 64): nobody bids, so it's listed, then it ends or its seller takes it down */
+  method?: string | null;
 };
 export function watchState(i: WatchLot, userId: string, now: number): { k: WatchState; t: string; tone: string } {
+  if (i.method === "classified") {
+    const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
+    return listed ? { k: "watch", t: ASKING_WORDS.label, tone: "#FFFFFF" } : { k: "passed", t: i.status === "cancelled" ? "Taken down" : "Ended", tone: "var(--panel2)" };
+  }
   const bid = i.my_max != null;
   if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You won", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
   if (i.status === "referred") return i.leader_id === userId ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
@@ -127,7 +193,8 @@ export function watchState(i: WatchLot, userId: string, now: number): { k: Watch
   return i.leader_id === userId ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
 }
 export const watchResult = (i: WatchLot, k: WatchState) =>
-  k === "won" ? `You won it for ${money(i.sold_price || 0)}`
+  i.method === "classified" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? "Listed with an asking price" : "Its listing ran its time")
+    : k === "won" ? `You won it for ${money(i.sold_price || 0)}`
     : i.status === "sold" ? `Sold for ${money(i.sold_price || 0)}`
     : i.status === "referred" ? `Highest bid ${money(i.current_bid)}, with the seller`
     : i.status === "offers" ? `Highest bid ${money(i.current_bid)}. Offers are open`
@@ -190,6 +257,7 @@ export const PURCHASE = {
 export const LOT_WORDS = {
   unregistered: "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
   noFees: "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+  noFeesAsking: "No buyer fees. You pay the seller directly, the way you agree with them.",
   gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
 };
 

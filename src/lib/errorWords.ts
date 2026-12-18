@@ -99,13 +99,18 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // the buyer's sale contract (migrations 29 to 31)
     "sign_draw", "wrong_contract",
     // the seller's appointment of us on Form 9 (migration 39)
-    "appointment_ended", "appointment"]) {
+    "appointment_ended", "appointment",
+    // asking-price listings (migration 64): how it's sold stays, no bidding, the seller's number, emailing the seller,
+    // and the seller taking it down
+    "method_locked", "classified_listing", "phone_hidden", "phone_limit", "enquiry_closed", "enquiry_own", "enquiry_short", "enquiry_long",
+    "enquiry_email", "enquiry_limit", "end_bids", "end_closed"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");
   if (m.includes("member_not_found")) return say("We couldn't find that member.");
   if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");
   if (m.includes("reason_required")) return say("Give a reason. It's sent to the bidder and kept on record.");
+  if (m.includes("end_reason")) return say("Say whether it's sold or no longer for sale.");
   // Anything else wasn't expected (a database change not applied, a bug): record it for Admin → Site health.
   // Not the engine's own answers (codes like "media_limit" or "reserve_locked:…"), and not bad input someone typed or
   // sent (a word where a number goes): those are expected, not the site breaking.

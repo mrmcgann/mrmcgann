@@ -141,8 +141,12 @@ async function finishBankInvoice(inv: Invoice & { lots?: { title: string } }) {
   }
   if (inv.pay_method === "direct") {
     // the marketplace: the buyer pays the seller, and nothing passes through us, so there's no tax invoice of ours to
-    // attach (its page is a purchase record: MarketPurchase)
-    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`, { dedupe: `won:${inv.id}` });
+    // attach (its page is a purchase record: MarketPurchase). Its email (only) carries the seller's name, mobile and email,
+    // and a reply goes straight to them (migration 64: Trade Me's sale emails)
+    const { data: lot } = await db.from("lots").select("seller_id").eq("id", inv.lot_id).maybeSingle();
+    const { data: meta } = lot?.seller_id ? await db.rpc("sale_contact_meta", { p_user: lot.seller_id, p_role: "seller" }) : { data: null };
+    await notify(inv.buyer_id, "won", `You won the ${title}`, buyerWonDirectLine(title, Number(inv.price), inv.due_at), `/account/invoices/${inv.id}`,
+      { dedupe: `won:${inv.id}`, meta: (meta || null) as Record<string, unknown> | null });
     return "paid";
   }
   const body = full

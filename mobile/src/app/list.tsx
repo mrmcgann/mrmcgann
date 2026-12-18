@@ -7,10 +7,12 @@ import { CAT, type CategoryKey } from "@/lib/vehicles";
 import { FUELS, TRANSMISSIONS } from "@/lib/sellForm";
 import { MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import {
-  BLANK_LISTING, EDIT_NOTE, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem, stepProblem,
-  suggestTitle, type ListingForm, type PayMethod,
+  BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem, isPartsCategory,
+  listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod,
 } from "@/lib/listItem";
-import { RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
+import { RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
+import { LIST_WORDS as W } from "@/lib/sellWords";
+import { phoneShown } from "@/lib/buyWords";
 import { moneyAuto } from "@/lib/format";
 import { MEMBER_NAME_HINT } from "@/lib/feedback";
 import { ApiError, api, errText } from "~/lib/api";
@@ -45,12 +47,40 @@ function Chips({ children }: { children: React.ReactNode }) {
   return <View style={s.chips}>{children}</View>;
 }
 
+/** How it's sold (migration 64): an auction, or an asking price (never for parts). It stays once it's live. */
+const isAsking = (f: ListingForm) => f.sale === "classified" && !isPartsCategory(f.category);
+function SaleKind({ f, set, locked = false }: { f: ListingForm; set: SetField; locked?: boolean }) {
+  const parts = isPartsCategory(f.category);
+  const now = isAsking(f) ? "classified" : "auction";
+  return (
+    <View style={{ gap: 8 }} testID="li-sale">
+      <T v="label">{W.saleHow}</T>
+      <Chips>{SALE_KINDS.map(([k, label]) => <Chip key={k} label={label} on={now === k} disabled={locked || (k === "classified" && parts)} onPress={() => set("sale", k)} testID={`li-sale-${k}`} />)}</Chips>
+      <T v="small">{locked ? W.saleStays : parts ? W.partsAuction : SALE_KINDS.find(([k]) => k === now)![2]}</T>
+    </View>
+  );
+}
+/** An asking price, "or near offer", and whether the listing shows the seller's mobile to signed-in members. */
+function AskingFields({ f, set, mobile, days }: { f: ListingForm; set: SetField; mobile: string; days: number | null }) {
+  return (
+    <>
+      <MoneyField testID="li-asking" label={W.asking} value={f.asking_price} onChange={(v) => set("asking_price", v)} hint={W.askingHint} />
+      <Check checked={f.near_offer} onChange={(v) => set("near_offer", v)} testID="li-near-offer">{W.nearOffer}</Check>
+      <Check checked={f.show_phone} onChange={(v) => set("show_phone", v)} testID="li-show-phone">{W.showPhone}</Check>
+      <T v="small">{W.showPhoneHint(mobile)}</T>
+      {days ? <T v="small" testID="li-asking-runs">{W.askingRuns(days)}</T> : null}
+    </>
+  );
+}
+
 /** List an item, the Trade Me way (migration 52), in the app: a category, the details, photos, the price and how long
  *  it runs, pick-up and payment, then the seller's promises, how it's shown and paying from the balance. It goes live
  *  straight away. The same steps and checks as the website (src/lib/listItem.ts); the server checks them again. */
 export default function ListAnItem() {
   const params = useLocalSearchParams<{ id?: string; step?: string }>();
-  const { signedIn, me, refresh } = useSession();
+  const { signedIn, me, refresh, config } = useSession();
+  // the seller's checked mobile, as an asking-price listing shows it (migration 64)
+  const mobile = me?.profile?.mobile ? phoneShown(String(me.profile.mobile)) : "";
   const [id, setId] = useState<number | null>(Number(params.id) || null);
   const [f, setF] = useState<ListingForm>(BLANK_LISTING);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -194,9 +224,18 @@ export default function ListAnItem() {
     );
     const buyNowLocked = edit.locks.includes("buy_now");
     const editBody = step === "photos" ? <Photos lotId={id} photos={photos} setPhotos={setPhotos} nav={editNav} />
+      : step === "price" && isAsking(f) ? (
+        <>
+          <T v="d3">Your price.</T>
+          <SaleKind f={f} set={set} locked />
+          <AskingFields f={f} set={set} mobile={mobile} days={null} />
+          {editNav}
+        </>
+      )
       : step === "price" ? (
         <>
           <T v="d3">Your price.</T>
+          <SaleKind f={f} set={set} locked />
           <MoneyField testID="li-start" label="Starting price" value={f.start_price} onChange={(v) => set("start_price", v)} hint="Bidding starts here. Low starting prices draw more bidders." />
           <MoneyField testID="li-reserve" label="Reserve (optional)" value={f.reserve} onChange={(v) => set("reserve", v)} hint="The least you'll take. Buyers don't see it, only whether it's met. A reserve in a higher price band costs the difference to list." />
           <MoneyField testID="li-buynow" label="Buy Now price (optional)" value={f.buy_now} onChange={(v) => set("buy_now", v)} editable={!buyNowLocked}
@@ -210,7 +249,7 @@ export default function ListAnItem() {
     return (
       <Screen keyboard testID={`list-edit-${step}`}>
         <T v="d2">Edit your listing.</T>
-        <T v="muted">{EDIT_NOTE}</T>
+        <T v="muted">{edit.initial.sale === "classified" ? EDIT_NOTE_ASKING : EDIT_NOTE}</T>
         <Segmented options={EDIT_TABS} value={step} onChange={(k) => go(k)} testID="li-tab" />
         {editBody}
       </Screen>
@@ -270,11 +309,21 @@ export default function ListAnItem() {
     body = <Details f={f} set={set} nav={nav(() => { void save("photos"); })} />;
   } else if (step === "photos") {
     body = <Photos lotId={id!} photos={photos} setPhotos={setPhotos} nav={nav(() => go("price"))} />;
+  } else if (step === "price" && isAsking(f)) {
+    body = (
+      <>
+        <T v="d3">Your price.</T>
+        <SaleKind f={f} set={set} />
+        <AskingFields f={f} set={set} mobile={mobile} days={classifiedDays(config?.prices as Parameters<typeof classifiedDays>[0])} />
+        {nav(() => { void save("delivery"); })}
+      </>
+    );
   } else if (step === "price") {
     const closes = closeAt(new Date(), Number(f.run_days), Number(f.end_hour), f.state || null);
     body = (
       <>
         <T v="d3">Your price.</T>
+        <SaleKind f={f} set={set} />
         <MoneyField testID="li-start" label="Starting price" value={f.start_price} onChange={(v) => set("start_price", v)} hint="Bidding starts here. Low starting prices draw more bidders." />
         <MoneyField testID="li-reserve" label="Reserve (optional)" value={f.reserve} onChange={(v) => set("reserve", v)} hint="The least you'll take. Buyers don't see it, only whether it's met. Leave it blank for no reserve." />
         <MoneyField testID="li-buynow" label="Buy Now price (optional)" value={f.buy_now} onChange={(v) => set("buy_now", v)} hint="A buyer can end the auction straight away at this price, until bidding passes it." />
@@ -491,7 +540,9 @@ function Confirm({ id, f, address, addressNotes, memberName, fullName, bank, onD
   id: number; f: ListingForm; address: string; addressNotes: string; memberName: string | null; fullName: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null; onDone: () => void; back: () => void;
 }) {
-  const needsBank = f.pay_methods.some((m) => m === "bank" || m === "payid");
+  // an asking price (migration 64): the seller gives a buyer their address and account themselves, so we keep neither
+  const asking = isAsking(f);
+  const needsBank = !asking && f.pay_methods.some((m) => m === "bank" || m === "payid");
   const [v, setV] = useState({ memberName: "", address, addressNotes, bankName: bank?.name || fullName, bsb: bank?.bsb || "", account: bank?.account || "", payid: bank?.payid || "", business: false, gst: false, abn: "" });
   const [acks, setAcks] = useState<string[]>([]);
   const [agree, setAgree] = useState(false);
@@ -513,8 +564,12 @@ function Confirm({ id, f, address, addressNotes, memberName, fullName, bank, onD
     <View style={{ gap: 14 }} testID="li-confirm">
       <T v="d3">Nearly there.</T>
       {!memberName ? <Field testID="li-member" label="Your member name" value={v.memberName} onChangeText={(x) => set("memberName", x)} maxLength={20} autoCapitalize="none" autoCorrect={false} hint={MEMBER_NAME_HINT} /> : null}
-      <Field testID="li-address" label="Street address where it is" value={v.address} onChangeText={(x) => set("address", x)} autoComplete="street-address" hint="Private: only your buyer gets it, once you've confirmed their payment." />
-      <Field label="Directions for pick-up (optional)" value={v.addressNotes} onChangeText={(x) => set("addressNotes", x)} maxLength={300} placeholder="e.g. side gate, ring first" />
+      {asking ? <T v="muted" testID="li-asking-private">{W.askingPrivate}</T> : (
+        <>
+          <Field testID="li-address" label="Street address where it is" value={v.address} onChangeText={(x) => set("address", x)} autoComplete="street-address" hint="Private: only your buyer gets it, once you've confirmed their payment." />
+          <Field label="Directions for pick-up (optional)" value={v.addressNotes} onChangeText={(x) => set("addressNotes", x)} maxLength={300} placeholder="e.g. side gate, ring first" />
+        </>
+      )}
       {needsBank ? (
         <Soft style={{ gap: 10 }}>
           <T v="strong">The account your buyer pays into</T>

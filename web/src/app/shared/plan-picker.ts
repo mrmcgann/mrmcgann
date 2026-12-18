@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { moneyAuto as money } from '@/lib/format';
 import {
-  DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, cleanPlan, closeAt,
-  closeLabel, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice,
+  DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, classifiedDays, cleanPlan,
+  closeAt, closeLabel, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice, renewLine,
   type ExtraKey, type ListingPlan, type PackageKey,
 } from '@/lib/listingPlans';
 import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
@@ -16,6 +16,8 @@ type Prices = Parameters<typeof packagePrice>[2];
 export interface PlanView {
   lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number;
   hasPaid: boolean; runDays: number | null; endHour: number | null; subtitle: string | null; balance: number; authenticated: boolean;
+  /** an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown */
+  asking?: boolean;
 }
 
 /**
@@ -32,7 +34,8 @@ export interface PlanView {
   template: `
     @if (view(); as v) {
       <div style="display:flex;flex-direction:column;gap:18px" [attr.data-testid]="'plan-' + v.lotId">
-        @if (!live() && !hideRun()) {
+        @if (!live() && v.asking) { <span class="hint" style="margin:0" data-testid="plan-asking">{{ w.askingLine(askingDays()) }}</span> }
+        @if (!live() && !hideRun() && !v.asking) {
           <div style="display:flex;flex-direction:column;gap:10px">
             <b>{{ w.runs }}</b>
             <div class="runpick">
@@ -172,7 +175,8 @@ export class PlanPicker {
   readonly showSub = computed(() => planHas(this.plan(), 'subtitle'));
   readonly subChanged = computed(() => this.showSub() && this.sub().trim() !== (this.view()?.subtitle || '').trim());
   readonly fromBalance = computed(() => this.how() === 'balance' && (this.view()?.balance || 0) >= this.due());
-  readonly relistLine = computed(() => freeRelistLine(freeRelistDays(this.view()?.prices)));
+  readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
+  readonly askingDays = computed(() => classifiedDays(this.view()?.prices));
 
   constructor() {
     afterNextRender(() => void this.load());
@@ -206,6 +210,7 @@ export class PlanPicker {
     if (!v) return;
     const live = this.live();
     const options = live ? (this.subChanged() ? { subtitle: this.sub() } : null)
+      : v.asking ? { subtitle: this.showSub() ? this.sub() : null }
       : { run_days: Number(this.days()), end_hour: Number(this.hour()), subtitle: this.showSub() ? this.sub() : null };
     const problem = options ? optionsProblem(options) : null;
     if (problem) { this.err.set(problem); return; }

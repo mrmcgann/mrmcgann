@@ -5,7 +5,8 @@ import { catchError, of } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
 import { MARKET_CATEGORIES } from '@/lib/marketplace';
 import { FEATURED_NOTE } from '@/lib/listingPlans';
-import { MARKET_PAGE_META, siteJsonLd } from '@/lib/seo';
+
+import { HOME_WORDS, MARKET_PAGE_META, siteJsonLd } from '@/lib/seo';
 import { Api, type HomeData } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
@@ -27,7 +28,7 @@ import { AdSlot } from '../shared/ad-slot';
     <div class="wrap">
       <div class="center hero mh-hero">
         <h1 class="d1">Anything with tyres.<br />Bought and <span class="serif" style="color:var(--blue)">sold.</span></h1>
-        <p class="lede">Cars, trucks, bikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, then pay the seller directly. No buyer fees.</p>
+        <p class="lede">{{ words.lede }}</p>
         <div style="width:min(780px,100%);margin-top:8px"><tb-search-box variant="hero" /></div>
         <div class="ctas"><a class="more" routerLink="/sell/new">List an item ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a></div>
       </div>
@@ -81,11 +82,11 @@ import { AdSlot } from '../shared/ad-slot';
     <section class="wrap">
       <div class="mh-sell bg-sun" data-testid="home-sell">
         <div class="copy">
-          <h2 class="d2">Sell it yourself.</h2>
-          <p class="lede" style="margin:0">List in a few minutes from your phone. Parts and stereos are free to list (a small success fee when they sell). Buyers pay you directly, and you choose how long it runs.</p>
+          <h2 class="d2">{{ words.sell }}</h2>
+          <p class="lede" style="margin:0">{{ words.sellLine(null) }}</p>
           <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <a class="btn btn-dark" routerLink="/sell/new">List an item</a>
-            <a class="btn btn-soft" style="background:rgba(255,255,255,.7)" routerLink="/sell" fragment="fees">See the fees</a>
+            <a class="btn btn-dark" routerLink="/sell/new">{{ words.list }}</a>
+            <a class="btn btn-soft" style="background:rgba(255,255,255,.7)" routerLink="/sell" fragment="fees">{{ words.fees }}</a>
           </div>
         </div>
         <div class="mh-sell-art" aria-hidden="true"><tb-car-art type="ute" /></div>
@@ -96,6 +97,7 @@ import { AdSlot } from '../shared/ad-slot';
 export class HomePage {
   readonly count = count;
   readonly featuredNote = FEATURED_NOTE;
+  readonly words = HOME_WORDS;
   readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly failed = signal(false);
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });

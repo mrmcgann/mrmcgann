@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MY_STATUS, MY_WORDS } from "@/lib/sellWords";
+import { MY_STATUS, MY_STATUS_ASKING, MY_WORDS } from "@/lib/sellWords";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -21,12 +21,12 @@ import { SellerAppointment, type SellerAppointmentView } from "./SellerAppointme
 import { getSettingsCached } from "@/lib/cache";
 import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
-import { MarketSale, MarketRelist, type SaleView } from "./MarketSale";
+import { EndListing, MarketSale, MarketRelist, type SaleView } from "./MarketSale";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
 import { SellerQuestions, type SellerQuestion } from "@/components/seller/SellerQuestions";
 import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
 import { planPickerProps } from "@/lib/listingPlanProps";
-import { planName, runLine } from "@/lib/listingPlans";
+import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from "@/lib/listingPlans";
 import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
 
@@ -104,7 +104,10 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
     // feedback both ways (migration 48): once the buyer has paid, or after a sale that fell through
     const { data: fb } = market && ["sold", "passed"].includes(l.status) ? await supabase.rpc("seller_lot_feedback", { p_lot: l.id }) : { data: null };
     const fbv = fb as { invoice: string; view: SaleFeedbackView } | null;
-    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan, feedback: fbv?.view ? { invoice: fbv.invoice, view: fbv.view } : null };
+    // a listing that came down (migration 64): its seller marked it sold or took it down, or our team did
+    const { data: endedBy } = market && l.status === "cancelled" ? await supabase.rpc("seller_lot_ended", { p_lot: l.id }) : { data: null };
+    const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan, feedback: fbv?.view ? { invoice: fbv.invoice, view: fbv.view } : null,
+      ended: (endedBy || null) as "sold" | "taken" | "staff" | null };
     return { mk, offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
   }));
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
@@ -136,7 +139,9 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
         const vessel = isVessel(l.category) ? vesselFor(transfer?.rego_state || l.rego_state || l.state) : null;
         const authority = vessel ? vessel.authority : rules.authority;
         const p = payoutFor(l.id);
-        const [label, colour] = (market ? MY_STATUS : STATUS)[l.status] || [l.status, "var(--panel)"];
+        // an asking price (migration 64): its price instead of bids, taken down by its seller, renewed when it runs its time
+        const asking = market && l.method === "classified";
+        const [label, colour] = (asking && MY_STATUS_ASKING[l.status]) || (market ? MY_STATUS : STATUS)[l.status] || [l.status, "var(--panel)"];
         const pending = offers.filter((o) => o.status === "pending");
         return (
           <div className="soft" key={l.id} style={{ background: "#FFFFFF", border: "1px solid var(--line)", gap: 14 }}>
@@ -144,6 +149,14 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <Link href={`/lot/${l.id}`} style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }}>{l.title}</Link>
               <span className="tag" style={{ background: colour }}>{label}</span>
             </div>
+            {asking ? (
+              <div className="facts" data-testid={`asking-facts-${l.id}`}>
+                <div className="fact"><span className="k">{MY_WORDS.asking}</span><span className="v">{money(l.asking_price ?? l.start_price)}</span></div>
+                <div className="fact"><span className="k">Watching</span><span className="v">{watchers}</span></div>
+                <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
+                <div className="fact"><span className="k">{l.status === "live" ? MY_WORDS.runsUntil : MY_WORDS.endedOn}</span><span className="v">{dateTime(l.status === "cancelled" ? l.withdrawn_at || l.ends_at : l.ends_at)}</span></div>
+              </div>
+            ) : (
             <div className="facts">
               <div className="fact"><span className="k">{l.status === "sold" ? "Sold for" : l.bid_count || !market ? "Current bid" : "Starting price"}</span><span className="v">{money(l.status === "sold" ? l.sold_price : l.bid_count || !market ? l.current_bid : l.start_price)}</span></div>
               <div className="fact"><span className="k">Bids</span><span className="v">{l.bid_count}</span></div>
@@ -151,10 +164,27 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
               <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
               <div className="fact"><span className="k">{l.status === "live" ? (l.live_state === "waiting" ? "Offered about" : l.live_state === "open" ? "Selling" : "Ends") : "Reserve"}</span><span className="v">{l.status === "live" ? (l.live_state === "open" ? "Now" : dateTime(l.ends_at)) : l.has_reserve ? (l.reserve_met ? "Met" : "Not met") : "None"}</span></div>
             </div>
+            )}
+
             {market && feesOf(l.id).map((f, k) => <a key={f.id} className="blue" style={{ fontSize: 14, fontWeight: 700 }} href={`/api/listing-fee/${f.id}`} target="_blank" rel="noreferrer" data-testid={`fee-invoice-${l.id}${k ? `-${k}` : ""}`}>{MY_WORDS.feeInvoice(f.plan?.raised === true, k > 0, f.status === "refunded")}</a>)}
             {appointment && <SellerAppointment lotId={l.id} view={appointment} canEnd={["draft", "scheduled", "live", "passed"].includes(l.status)} />}
             {["live", "scheduled"].includes(l.status) && l.has_reserve && <SellerReserve lotId={l.id} currentBid={Number(l.current_bid) || 0} bidCount={l.bid_count} upNow={l.live_state === "open"} market={market} />}
-            {market && l.status === "passed" && (() => {
+            {asking && l.status === "passed" && (() => {
+              const again = relistOf(l.id);
+              const window = renewWindowDays(siteSettings.selling as Parameters<typeof renewWindowDays>[0]);
+              const inTime = !!l.ends_at && Date.parse(l.ends_at) > Date.now() - window * 86_400_000;
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="asking-ended">
+                  {again ? <span>{MY_WORDS.listedAgain[0]}<Link className="blue" href={again.status === "draft" ? "/sell/dashboard?tab=pending" : `/lot/${again.id}`}>{MY_WORDS.listedAgain[1]}</Link>{MY_WORDS.listedAgain[2]}</span>
+                    : <>
+                        <span className="muted">{inTime ? MY_WORDS.ended(window, renewDays(siteSettings.selling as Parameters<typeof renewDays>[0])) : MY_WORDS.endedLate}</span>
+                        <MarketRelist lotId={l.id} renew={inTime} />
+                      </>}
+                </div>
+              );
+            })()}
+            {market && l.status === "cancelled" && mk.ended && <span className="muted" data-testid={`ended-by-${l.id}`}>{mk.ended === "sold" ? MY_WORDS.endedSold : mk.ended === "taken" ? MY_WORDS.endedTaken : MY_WORDS.endedStaff}</span>}
+            {market && !asking && l.status === "passed" && (() => {
               const again = relistOf(l.id);
               return (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="passed-next">
@@ -188,7 +218,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {market && l.status === "scheduled" && mk.plan && (
               mk.feePaid
                 ? <details data-testid="fee-paid">
-                    <summary style={{ cursor: "pointer" }}><span className="muted">{MY_WORDS.paidFor(planName(mk.plan.current), runLine(l.run_days, l.end_hour))}</span> <span className="blue" style={{ fontWeight: 700 }}>{MY_WORDS.change}</span></summary>
+                    <summary style={{ cursor: "pointer" }}><span className="muted">{MY_WORDS.paidFor(planName(mk.plan.current), asking ? MY_WORDS.listedFor(classifiedDays(siteSettings.selling as Parameters<typeof classifiedDays>[0])) : runLine(l.run_days, l.end_hour))}</span> <span className="blue" style={{ fontWeight: 700 }}>{MY_WORDS.change}</span></summary>
                     <div style={{ marginTop: 12 }}><ListingPlanPicker {...mk.plan} session={feeSession} /></div>
                   </details>
                 : <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid="fee-due">
@@ -200,6 +230,8 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {market && l.status === "live" && (editState(l) === "open"
               ? <Link className="btn btn-soft" style={{ alignSelf: "flex-start", height: 44 }} href={`/sell/new?id=${l.id}&step=details`} data-testid={`edit-${l.id}`}>{MY_WORDS.edit}</Link>
               : editState(l) === "bids" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS.edit_bids}</span> : null)}
+            {asking && l.status === "live" && <span className="muted" data-testid={`enquiries-${l.id}`}>{MY_WORDS.enquiriesNote}</span>}
+            {market && l.status === "live" && (asking || !l.bid_count) && <EndListing lotId={l.id} asking={asking} />}
             {market && l.status === "live" && mk.plan && (
               <details data-testid="promote">
                 <summary style={{ cursor: "pointer" }}><span className="muted">{planName(mk.plan.current)}.</span> <span className="blue" style={{ fontWeight: 700 }}>{MY_WORDS.promote}</span></summary>

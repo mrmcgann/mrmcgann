@@ -335,7 +335,13 @@ struct WatchCard: View {
                         TagView(label: state.t, colour: Palette.tone(state.tone), ink: Palette.onTone(state.tone))
                             .overlay(Capsule().stroke(state.tone == "#FFFFFF" ? Palette.line : Color.clear, lineWidth: 1))
                         Text(lot.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
-                        if live {
+                        if live && lot.isAsking {
+                            // an asking price (migration 64): its price, and how long it's listed
+                            let w = app.words.buy?.asking ?? WordSet()
+                            Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
+                            Text(lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]).font(Txt.small).foregroundStyle(Palette.muted)
+                            Text("Listed until \(Words.dateTime(lot.endsAt))").font(Txt.small).foregroundStyle(Palette.muted)
+                        } else if live {
                             HStack(spacing: 6) {
                                 Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
                                 if let max = item.myMax { Text("your max \(Words.money(max))").font(Txt.small).foregroundStyle(Palette.muted) }
@@ -354,7 +360,7 @@ struct WatchCard: View {
                 }
             }
             .buttonStyle(.plain)
-            if live {
+            if live && !lot.isAsking {
                 let tag = Words.reserveTag(hasReserve: lot.hasReserve, reserveMet: lot.reserveMet)
                 TagView(label: tag.t, colour: Palette.tone(tag.tone))
             }
@@ -363,7 +369,7 @@ struct WatchCard: View {
             } else {
                 finishedActions(state)
             }
-            if item.watched && live { reminder }
+            if item.watched && live && !lot.isAsking { reminder }
             HStack(spacing: 16) {
                 if item.watched {
                     Button(action: note) {
@@ -396,6 +402,12 @@ struct WatchCard: View {
     private func actions(_ state: (k: String, t: String, tone: String)) -> some View {
         if item.isSeller {
             Text("Your listing").font(Txt.small).foregroundStyle(Palette.muted)
+        } else if item.lot.isAsking {
+            NavigationLink(value: Route.listing(id: item.id)) {
+                Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
+                    .background(Palette.blue, in: Capsule())
+            }
+            .buttonStyle(.plain)
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
                 Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blue, in: Capsule())

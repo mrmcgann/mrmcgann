@@ -1,7 +1,9 @@
 # The API's own answers, saved
 
 `home.json` (`GET /api/home`) and `lot.json` (`GET /api/lots/10716`), saved from the API running on the seed data
-(trimmed to a few listings). Both native apps read them in their tests and screenshots, so a change to the API's
+(trimmed to a few listings). `lot-asking.json` is `lot.json` as the API answers for the same listing put up with an asking
+price instead (migration 64): `method` "classified", `asking_price` (with `start_price` the same), `near_offer`,
+`show_phone`, no reserve, Buy Now, bids or run days, and 90 days from when it went up. Both native apps read them in their tests and screenshots, so a change to the API's
 shape that would break an app shows up there first. Save them again when the shape changes on purpose.
 
 A member's own answers, as the apps get them (no `Origin` header, so the session comes in the answer), saved from the

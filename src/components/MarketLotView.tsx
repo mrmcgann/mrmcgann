@@ -7,6 +7,7 @@ import type { Fees, FinanceSettings, Lot, Partner } from "@/lib/types";
 import { Gallery } from "@/components/Gallery";
 import { ShareButton, ViewBeacon } from "@/components/LotBits";
 import { LotInteractive, LotQuestions } from "@/components/LotInteractive";
+import { AskingBox } from "@/components/AskingBox";
 import { CompareToggle } from "@/components/Compare";
 import { LotCard } from "@/components/LotCard";
 import { km, money } from "@/lib/format";
@@ -16,7 +17,7 @@ import { env } from "@/lib/env";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
-import { LOT_WORDS } from "@/lib/buyWords";
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from "@/lib/buyWords";
 import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
 
@@ -59,7 +60,10 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
   const where = [lot.suburb, lot.state].filter(Boolean).join(", ");
   const isTruck = lot.category === "trucks";
   const parts = isPartsCategory(lot.category);
-  const price = lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0);
+  // an asking price (migration 64): contacted, not bid on; it runs its days, and the seller takes it down once it's sold
+  const asking = lot.method === "classified";
+  const listed = asking ? listedAgo(lot.starts_at) : "";
+  const price = asking ? Number(lot.asking_price ?? lot.start_price ?? 0) : lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0);
   const est = open && !parts ? listingEstimate(price, partners, finance) : null;
   const facts = details(lot).filter(([, v]) => v !== null && v !== undefined && v !== "");
 
@@ -70,7 +74,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
         <span className="n">{lot.title}</span>
         <span style={{ display: "flex", gap: 18, alignItems: "center", fontSize: 14, flexShrink: 0 }}>
           <span className="muted hide-sm">#{lot.id}</span>
-          <a className="pill" href="#bid" style={{ background: "var(--blue)", color: "#FFFFFF", height: 34 }}>{lot.status === "live" ? "Place bid" : "Details"}</a>
+          <a className="pill" href="#bid" style={{ background: "var(--blue)", color: "#FFFFFF", height: 34 }}>{lot.status !== "live" ? "Details" : asking ? ASKING_WORDS.contactSeller : "Place bid"}</a>
         </span>
       </div></div>
       <div className="wrap mlot">
@@ -81,7 +85,8 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
           {lot.subtitle && <p className="mlot-sub">{lot.subtitle}</p>}
           <div className="mlot-meta" data-testid="lot-meta">
             {where && <span>{where}</span>}
-            {open && lot.ends_at && <span>Closes {closeLabel(lot.ends_at, lot.state)}</span>}
+            {open && lot.ends_at && !asking && <span>Closes {closeLabel(lot.ends_at, lot.state)}</span>}
+            {open && listed && <span data-testid="lot-listed">{listed}</span>}
             <span>{watchers} {watchers === 1 ? "watcher" : "watchers"}</span>
             <ShareButton title={lot.title} />
             {!preview && !parts && <CompareToggle id={lot.id} title={lot.title} />}
@@ -116,7 +121,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
             {corrections.length > 0 && (
               <div className="lotsec mlot-sec" id="changes" data-testid="corrections">
                 <h2 className="mlot-h">Changes to this listing</h2>
-                <p className="muted" style={{ margin: 0 }}>Everyone bidding on or watching it was told about each change.</p>
+                <p className="muted" style={{ margin: 0 }}>{asking ? ASKING_WORDS.changes : "Everyone bidding on or watching it was told about each change."}</p>
                 <div className="rows">{corrections.map((c, i) => <div key={i}><span className="muted">{c.label} · {new Date(c.created_at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span><b style={{ textAlign: "right" }}><s style={{ color: "var(--muted)", fontWeight: 500 }}>{c.before}</s> → {c.after}</b></div>)}</div>
               </div>
             )}
@@ -130,7 +135,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
             <div className="lotsec mlot-sec" id="payment" data-testid="lot-payment">
               <h2 className="mlot-h">Payment</h2>
               <ul className="mlot-list">{paymentLines(lot).map((l) => <li key={l}>{l}</li>)}</ul>
-              <span className="muted" style={{ fontSize: 15 }}>{LOT_WORDS.noFees} {lot.gst_status === "inc" ? LOT_WORDS.gstInc : ""}</span>
+              <span className="muted" style={{ fontSize: 15 }}>{asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees} {lot.gst_status === "inc" ? LOT_WORDS.gstInc : ""}</span>
               <span className="hint" style={{ margin: 0 }} data-testid="lot-rights">{consumerRights("market", lot.seller_type)} <Link className="blue" href="/terms#m-rights" style={{ fontWeight: 700 }}>Your rights ›</Link></span>
             </div>
 
@@ -144,7 +149,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
 
             <div id="questions" className="lotsec mlot-sec">
               <h2 className="mlot-h">Questions and answers</h2>
-              {questions.length === 0 && <p className="muted" style={{ margin: 0 }}>No questions yet. Ask the seller anything before you bid.</p>}
+              {questions.length === 0 && <p className="muted" style={{ margin: 0 }}>{asking ? QUESTION.noneAsking : QUESTION.none}</p>}
               {questions.map((q, i) => <div className="qa" key={i}><b>{q.question}</b><span>{q.answer}</span></div>)}
               <LotQuestions lotId={lot.id} open={open && !preview} market />
             </div>
@@ -152,7 +157,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
           </div>
 
           <aside className="bidcard" id="bid">
-            <LotInteractive lot={lot} fees={fees} history={history} phone={env.phone} />
+            {asking ? <AskingBox lot={lot} listed={listed} /> : <LotInteractive lot={lot} fees={fees} history={history} phone={env.phone} />}
             {open && !parts && (
               <div className="soft finbox" data-testid="lot-finance">
                 <b style={{ fontSize: 17 }}>{FINANCE_BOX.title}</b>
@@ -162,7 +167,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
                       <div className="fig"><span>{FINANCE_BOX.repayments}</span><b>{money(Math.round(est.weekly))}/wk*</b></div>
                       <div className="fig"><span>{FINANCE_BOX.comparisonFrom}</span><b>{est.comparison}% p.a.*</b></div>
                     </div>
-                    <span className="hint">{FINANCE_BOX.note(est, !!lot.buy_now_price)}</span>
+                    <span className="hint">{FINANCE_BOX.note(est, !!lot.buy_now_price, asking)}</span>
                   </>
                 ) : <span className="muted" style={{ fontSize: 15 }}>{FINANCE_BOX.none}</span>}
                 <Link className="btn btn-dark" style={{ height: 46, fontSize: 15 }} href={`/finance?lot=${lot.id}`}>{FINANCE_BOX.compare}</Link>

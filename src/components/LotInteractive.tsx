@@ -17,7 +17,7 @@ type Hist = { amount: number; created_at: string; bidder_tag: string; bidder_mas
 
 // One request per page view for signed-in members, shared by every box on the page.
 const cache = new Map<number, Promise<MyState | null>>();
-function useLotMe(lotId: number, userId: string | null) {
+export function useLotMe(lotId: number, userId: string | null) {
   const [state, setState] = useState<MyState | null>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {

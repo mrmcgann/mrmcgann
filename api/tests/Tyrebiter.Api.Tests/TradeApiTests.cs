@@ -130,8 +130,13 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.Equal("deposit_paid", (string?)(await api.Database.RunAsync("select status::text from invoices where id = $1::uuid", invoice)));
         var due = (DateTime?)(await api.Database.RunAsync("select due_at from invoices where id = $1::uuid", invoice));
         var told = (string?)(await api.Database.RunAsync("select body from notifications where user_id = $1 and kind = 'won' and title = 'You won the Test Piper Cub'", bea));
-        // and no tax invoice of ours attached: nothing of the price passes through us
-        Assert.Equal("{}", (string?)(await api.Database.RunAsync("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)));
+        // and no tax invoice of ours attached: nothing of the price passes through us. The email (only) carries the seller's
+        // name, mobile and email, and a reply goes straight to them (migration 64: Trade Me's sale emails)
+        var wonMeta = JsonNode.Parse((string?)(await api.Database.RunAsync("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)) ?? "{}")!.AsObject();
+        Assert.Null(wonMeta["invoice_id"]);
+        Assert.Equal("sam.sells@example.com", (string?)wonMeta["reply_to"]);
+        Assert.StartsWith("The seller, to sort out the payment and the pick-up:\nTia Trader\nMobile: 0477 ", (string?)wonMeta["email_extra"], StringComparison.Ordinal);
+        Assert.EndsWith("\nEmail: sam.sells@example.com\nReply to this email and it goes straight to them.", (string?)wonMeta["email_extra"], StringComparison.Ordinal);
         Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from outbox where user_id = $1 and channel = 'sms'", bea))!);
         Assert.Equal(Wording.Words.BuyerWonDirectLine("Test Piper Cub", 45000, due is null ? null : new DateTimeOffset(DateTime.SpecifyKind(due.Value, DateTimeKind.Utc))), told);
         res = await Send(client, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
@@ -306,6 +311,54 @@ public sealed class TradeApiTests(ApiFactory api)
         var body = await Json(res);
         Assert.True((bool)body["ok"]! && (bool)body["toSeller"]!);
         Assert.Equal("Is the logbook up to date?", (string?)(await api.Database.RunAsync("select question from lot_questions where lot_id = $1 and user_id = $2", lot, amy)));
+    }
+
+    [Fact]
+    public async Task AnAskingPriceListingIsContactedNotBought()
+    {
+        // an asking-price listing (migration 64): the seller's number to signed-in members, "Email the seller", no bidding,
+        // and the seller takes it down once it's sold
+        var seller = await MemberAsync("sam.asks@example.com");
+        var mobile = (string?)await api.Database.RunAsync("select mobile from profiles where id = $1", seller);
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, method, asking_price, near_offer, starts_at, ends_at, seller_id)
+            values ('live', 'Test Cessna 172', 'aircraft', 'QLD', 'classified', 85000, true, now() - interval '1 hour', now() + interval '89 days', $1) returning id
+            """, seller))!;
+        Assert.Equal("85000|t|85000.00", (string?)await api.Database.RunAsync("select concat_ws('|', asking_price::int, near_offer, start_price) from lots where id = $1", lot));
+        var anon = api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(new Uri($"/api/lots/{lot}/phone", UriKind.Relative))).StatusCode);
+        var buyer = await MemberAsync("bo.asks@example.com");
+        var client = api.MemberClient(buyer);
+        var res = await client.GetAsync(new Uri($"/api/lots/{lot}/phone", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var phone = await Json(res);
+        Assert.Equal(Wording.Words.PhoneShown(mobile!), (string?)phone["phone"]);
+        Assert.Equal("+61" + mobile![1..], (string?)phone["tel"]);
+        Assert.Contains("private", res.Headers.CacheControl?.ToString() ?? "", StringComparison.Ordinal);
+        // never in the listing itself
+        var listing = await anon.GetStringAsync(new Uri($"/api/lots/{lot}", UriKind.Relative));
+        Assert.DoesNotContain(mobile!, listing, StringComparison.Ordinal);
+        Assert.Contains("\"method\":\"classified\"", listing, StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(anon, HttpMethod.Post, $"/api/lots/{lot}/enquiry", new { message = "Is it still for sale?" })).StatusCode);
+        Assert.Equal(Words("enquiry_short:write a little more (at least 10 characters)"), await ErrorOf(await Send(client, HttpMethod.Post, $"/api/lots/{lot}/enquiry", new { message = "Hi" })));
+        res = await Send(client, HttpMethod.Post, $"/api/lots/{lot}/enquiry", new { message = "Is it still for sale? Could I see it Saturday?" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("bo.asks@example.com|seller", (string?)await api.Database.RunAsync("""
+            select concat_ws('|', o.meta->>'reply_to', o.kind) from outbox o where o.user_id = $1 and o.channel = 'email' and o.title = 'Message about your Test Cessna 172'
+            """, seller));
+        // nobody bids
+        res = await Send(client, HttpMethod.Post, "/api/bid", new { lotId = lot, max = 90000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        // the seller marks it sold: it comes down, and its number with it
+        var sellerClient = api.MemberClient(seller);
+        Assert.Equal(HttpStatusCode.OK, (await Send(sellerClient, HttpMethod.Post, "/api/seller/sale", new { action = "end", lotId = lot, reason = "sold" })).StatusCode);
+        Assert.Equal("cancelled", (string?)await api.Database.RunAsync("select status from lots where id = $1", lot));
+        res = await client.GetAsync(new Uri($"/api/lots/{lot}/phone", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(Words("phone_hidden:the seller's number isn't shown on this listing. Email them instead"), await ErrorOf(res));
+        var mine = JsonNode.Parse(await sellerClient.GetStringAsync(new Uri("/api/seller/listings", UriKind.Relative)))!["listings"]!.AsArray();
+        Assert.Equal("sold", (string?)mine.Single((x) => (long)x!["id"]! == lot)!["ended"]);
     }
 
     [Fact]

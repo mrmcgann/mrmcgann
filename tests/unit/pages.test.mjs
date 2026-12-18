@@ -43,8 +43,9 @@ ok('legal: the API has the documents as the website writes them (api/tools/expor
   return LEGAL_DOC_NAMES.every((k) => JSON.stringify(shared[k]) === JSON.stringify({ version: LEGAL_DOCS[k].version, html: LEGAL_DOCS[k].html, content: LEGAL_DOCS[k].content }));
 })());
 ok('legal: the help prices show cents where they have them', pricesText({ packages: { basic: [19.5, 39, 49] } }).startsWith('Basic $19.50, $39 or $49;') && extrasText({ extras: { subtitle: 0.5 } }).includes('search card $0.50,'));
-const helpSell = legalDoc('help', S, site).sections.find(([id]) => id === 'h-selling')[2][0][1];
-ok('legal: Help says what selling costs from the settings', helpSell.startsWith('Vehicles, boats and aircraft from $19 including GST') && helpSell.includes('success fee of 9.9% (at most $409)'), helpSell);
+const helpSell = legalDoc('help', S, site).sections.find(([id]) => id === 'h-selling')[2].find(([q]) => q === 'What does it cost to sell?')[1];
+ok('legal: Help says what selling costs from the settings', helpSell.startsWith('Vehicles, boats and aircraft from $9 including GST') && helpSell.includes('By auction: Basic $19, $39 or $49;')
+  && helpSell.includes('With an asking price: Basic $9, $29 or $39;') && helpSell.includes('success fee of 9.9% (at most $409)'), helpSell);
 
 // ----- the marketplace's website terms -----
 const W = JSON.stringify(MARKET_WEBSITE_TERMS);

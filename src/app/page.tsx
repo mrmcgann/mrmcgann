@@ -19,7 +19,7 @@ import { CATEGORIES, sellCategories, sellNoun } from "@/lib/vehicles";
 import { legalValues } from "@/content/legal";
 import { jsonLd, siteJsonLd } from "@/lib/seo";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
-import { FEATURED_NOTE, packagePrice } from "@/lib/listingPlans";
+import { FEATURED_NOTE, listingFrom, packagePrice } from "@/lib/listingPlans";
 import { env } from "@/lib/env";
 import { AdSlot } from "@/components/ads/AdSlot";
 
@@ -49,7 +49,7 @@ export default async function Home() {
   // the marketplace (migrations 44 and 47): owners everywhere, each listing its own auction, buyers pay the seller
   const market = isMarketplace(settings.selling as SellingSettings);
   const where = market ? "All of Australia" : legalValues(settings).SELL_STATES;
-  const fromPrice = packagePrice("basic", 0, settings.selling as Parameters<typeof packagePrice>[2]);
+  const fromPrice = market ? listingFrom(settings.selling as Parameters<typeof listingFrom>[0]) : packagePrice("basic", 0, settings.selling as Parameters<typeof packagePrice>[2]);
   const T_KINDS: [string, string][] = [["prime-mover", "Prime movers"], ["tipper", "Tippers"], ["curtainsider", "Curtainsiders"], ["tray", "Tray trucks"], ["pantech", "Pantechs"], ["refrigerated", "Refrigerated"], ["tilt-tray", "Tilt trays"], ["crane", "Crane trucks"], ["cab-chassis", "Cab chassis"], ["light", "Light trucks"]];
   const kindHref = (k: string) => `/auctions?cat=trucks${k ? `&type=${k}` : ""}`;
 

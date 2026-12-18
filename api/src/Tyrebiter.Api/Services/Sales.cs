@@ -91,7 +91,11 @@ public sealed class Sales(Db db, Notices notices)
         var link = $"/account/invoices/{id}";
         if ((string?)inv["pay_method"] == "direct")
         {
-            await notices.QueueAsync(Guid.Parse(buyer), "won", $"You won the {title}", Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"])), link, $"won:{id}");
+            // its email (only) carries the seller's name, mobile and email, and a reply goes straight to them (migration 64)
+            var meta = await db.ScalarAsync(Caller.Service, """
+                select sale_contact_meta(l.seller_id, 'seller')::text from invoices i join lots l on l.id = i.lot_id where i.id = $1::uuid and l.seller_id is not null
+                """, [id]);
+            await notices.QueueAsync(Guid.Parse(buyer), "won", $"You won the {title}", Words.BuyerWonDirectLine(title, Js.Number(inv["price"]), When(inv["due_at"])), link, $"won:{id}", meta: meta);
             return "paid";
         }
         var deposit = Js.Number(inv["deposit_applied"] ?? 0);

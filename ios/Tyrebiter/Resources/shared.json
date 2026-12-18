@@ -676,6 +676,7 @@
         "waiting": "Waiting for the seller",
         "mine": "Your questions",
         "none": "No questions yet. Ask the seller anything before you bid.",
+        "noneAsking": "No questions yet. Ask the seller anything.",
         "authenticate": "Get authenticated to ask questions."
       },
       "report": {
@@ -702,7 +703,34 @@
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
         "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+        "noFeesAsking": "No buyer fees. You pay the seller directly, the way you agree with them.",
         "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice."
+      },
+      "asking": {
+        "label": "Asking price",
+        "nearOffer": "or near offer",
+        "contact": "Contact the seller",
+        "phone": "Show phone number",
+        "phoneSignIn": "Sign in to see the phone number",
+        "phoneNote": "Only signed-in members see it.",
+        "emailOnly": "The seller would like you to email them.",
+        "email": "Email the seller",
+        "emailLead": "We send your message, your name and your email address to the seller, who replies to you direct.",
+        "emailHint": "Ask about it, or a time to see it",
+        "emailSignIn": "Sign in to email the seller",
+        "send": "Send",
+        "sent": "Sent. The seller will reply to your email.",
+        "own": "This is your listing. Buyers ring or email you, and you take it down once it's sold.",
+        "contactSeller": "Contact seller",
+        "changes": "Everyone watching it was told about each change.",
+        "safeTitle": "Buying safely.",
+        "closed": "This listing has ended.",
+        "buying": "There's no bidding on this listing. Agree the price with the seller, see it before you pay, and pay them and pick it up between you: Tyrebiter isn't part of the sale.",
+        "safety": [
+          "See it, and check it's theirs to sell, before you pay anything: run a PPSR check on its VIN.",
+          "Never pay a deposit to hold it unseen, or pay anyone but the seller.",
+          "Meet somewhere safe, and take someone with you."
+        ]
       },
       "seePurchase": "See your purchase",
       "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
@@ -715,11 +743,11 @@
       ],
       "payWarning": "Pay only into the account shown here, in the seller's name. If anyone asks you to pay somewhere else, or sends new bank details by email, text or phone, don't pay: it's a scam. Tell us straight away.",
       "rights": {
-        "private": "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid. If it isn't as described, you can still make a claim against the seller.",
+        "private": "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid or buy. If it isn't as described, you can still make a claim against the seller.",
         "business": "Sold by a business through Tyrebiter (we don't sell it or act for the seller), so the consumer guarantees under the Australian Consumer Law, including acceptable quality, apply where you're buying as a consumer. If it isn't as described, you can still make a claim against the seller."
       },
       "rightsLine": {
-        "private": "Private seller · inspect before you bid · your rights against the seller aren't affected",
+        "private": "Private seller · inspect before you bid or buy · your rights against the seller aren't affected",
         "business": "Business seller · the consumer guarantees apply"
       }
     },

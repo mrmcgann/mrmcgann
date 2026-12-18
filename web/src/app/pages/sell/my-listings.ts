@@ -5,8 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
 import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState } from '@/lib/listItem';
-import { planName, runLine } from '@/lib/listingPlans';
-import { DECIDE, MY_STATUS, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
+import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
+import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
 import { Api, type CardLot } from '../../core/api';
 import { Session } from '../../core/session';
 import { Site } from '../../core/site';
@@ -22,14 +22,18 @@ export type MyListing = CardLot & {
   offers: { id: string; amount: number; status: string; created_at: string }[] | null; sale: SaleView | null; fee_paid: boolean;
   fees: { id: number; status: string; raised: boolean }[]; feedback: { invoice: string; view: SaleFeedbackView } | null;
   relist: { id: number; status: string } | null;
+  /** a listing that came down (migration 64): its seller marked it sold or took it down, or our team did */
+  ended?: 'sold' | 'taken' | 'staff' | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
+type Prices = Parameters<typeof classifiedDays>[0];
 
 /**
  * My listings, the Trade Me way (the first website's seller dashboard, marketplace branch): questions to answer, then the
  * seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each with what it needs next:
  * finishing or paying to list, editing until the first bid, promoting, the reserve, the bids, a decision below the
- * reserve, the sale and the buyer's details, feedback, listing it again. Read and changed through the API.
+ * reserve, the sale and the buyer's details, feedback, listing it again. An asking price (migration 64) shows its price,
+ * is marked sold or taken down by its seller, and is renewed when it runs its time. Read and changed through the API.
  */
 @Component({
   selector: 'tb-my-listings-page',
@@ -62,6 +66,14 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
               <a [routerLink]="['/lot', l.id]" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">{{ l.title }}</a>
               <span class="tag" [style.background]="st[1]" [attr.data-testid]="'mine-status-' + l.id">{{ st[0] }}</span>
             </div>
+            @if (asking(l)) {
+              <div class="facts" [attr.data-testid]="'asking-facts-' + l.id">
+                <div class="fact"><span class="k">{{ w.asking }}</span><span class="v">{{ money(l.asking_price ?? l.start_price) }}</span></div>
+                <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
+                <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
+                <div class="fact"><span class="k">{{ l.status === 'live' ? w.runsUntil : w.endedOn }}</span><span class="v">{{ dateTime(l.status === 'cancelled' ? l.withdrawn_at || l.ends_at : l.ends_at) }}</span></div>
+              </div>
+            } @else {
             <div class="facts">
               <div class="fact"><span class="k">{{ l.status === 'sold' ? w.soldFor : l.bid_count ? w.currentBid : w.startingPrice }}</span><span class="v">{{ money(l.status === 'sold' ? l.sold_price : l.bid_count ? l.current_bid : l.start_price) }}</span></div>
               <div class="fact"><span class="k">{{ w.bids }}</span><span class="v">{{ l.bid_count }}</span></div>
@@ -69,6 +81,7 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
               <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
               <div class="fact"><span class="k">{{ l.status === 'live' ? w.ends : w.reserve }}</span><span class="v">{{ l.status === 'live' ? dateTime(l.ends_at) : w.reserveMet(l.has_reserve ? !!l.reserve_met : null) }}</span></div>
             </div>
+            }
             @for (f of l.fees; track f.id; let k = $index) {
               <a class="blue" style="font-size:14px;font-weight:700" [href]="'/api/listing-fee/' + f.id" target="_blank" rel="noreferrer" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ w.feeInvoice(f.raised, k > 0, f.status === 'refunded') }}</a>
             }
@@ -120,6 +133,23 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
                   <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
                   @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" (done)="load()" /></div> }
                 </div>
+                @if (asking(l)) { <span class="muted" [attr.data-testid]="'enquiries-' + l.id">{{ w.enquiriesNote }}</span> }
+                @if (asking(l) || !l.bid_count) {
+                  @if (ending()?.lot === l.id) {
+                    <div class="notice" style="display:flex;flex-direction:column;gap:10px" [attr.data-testid]="'end-ask-' + l.id">
+                      <span>{{ ending()!.reason === 'sold' ? w.soldAsk : asking(l) ? w.takeDownAsk : w.takeDownAuction }}</span>
+                      <span style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button type="button" class="btn btn-blue" style="height:44px" [disabled]="busy()" (click)="end(l, ending()!.reason)" [attr.data-testid]="'end-yes-' + l.id">{{ busy() ? '…' : ending()!.reason === 'sold' ? w.soldIt : w.takeDown }}</button>
+                        <button type="button" class="btn btn-soft" style="height:44px" [disabled]="busy()" (click)="ending.set(null)">{{ decideWords.no }}</button>
+                      </span>
+                    </div>
+                  } @else {
+                    <span style="display:flex;gap:10px;flex-wrap:wrap">
+                      @if (asking(l)) { <button type="button" class="btn btn-blue" style="height:44px" (click)="ending.set({ lot: l.id, reason: 'sold' })" [attr.data-testid]="'sold-it-' + l.id">{{ w.soldIt }}</button> }
+                      <button type="button" class="btn btn-soft" style="height:44px" (click)="ending.set({ lot: l.id, reason: 'not_selling' })" [attr.data-testid]="'take-down-' + l.id">{{ w.takeDown }}</button>
+                    </span>
+                  }
+                }
               }
               @case ('referred') {
                 <div class="notice" style="display:flex;flex-direction:column;gap:10px">
@@ -138,6 +168,16 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
                 </div>
               }
               @case ('passed') {
+                @if (asking(l)) {
+                  <div style="display:flex;flex-direction:column;gap:8px" data-testid="asking-ended">
+                    @if (l.relist; as again) {
+                      <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
+                    } @else {
+                      <span class="muted">{{ inTime(l) ? w.ended(renewWindow(), renewFor()) : w.endedLate }}</span>
+                      <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="relist(l)" [attr.data-testid]="'list-again-' + l.id">{{ inTime(l) ? w.renew : w.listAgain }}</button>
+                    }
+                  </div>
+                } @else {
                 <div style="display:flex;flex-direction:column;gap:8px" data-testid="passed-next">
                   <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span>
                   @if (l.relist; as again) {
@@ -146,6 +186,10 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
                     <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="relist(l)" [attr.data-testid]="'list-again-' + l.id">{{ w.listAgain }}</button>
                   }
                 </div>
+                }
+              }
+              @case ('cancelled') {
+                @if (l.ended; as by) { <span class="muted" [attr.data-testid]="'ended-by-' + l.id">{{ by === 'sold' ? w.endedSold : by === 'taken' ? w.endedTaken : w.endedStaff }}</span> }
               }
               @case ('sold') {
                 @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
@@ -217,6 +261,12 @@ export class MyListingsPage {
   readonly ask = signal<Ask | null>(null);
   readonly open = signal<number[]>([]);
   readonly paidNote = signal('');
+  /** taking a live listing down (migration 64), asked on the page */
+  readonly ending = signal<{ lot: number; reason: 'sold' | 'not_selling' } | null>(null);
+  /** the listing prices (/api/app/config): how long an asking price runs and its free renewal */
+  private readonly prices = signal<Prices>(null);
+  readonly renewWindow = computed(() => renewWindowDays(this.prices()));
+  readonly renewFor = computed(() => renewDays(this.prices()));
 
   readonly counts = computed(() => {
     const all = this.listings() || [];
@@ -246,7 +296,12 @@ export class MyListingsPage {
       this.asked.set('active');
       this.paidNote.set(this.w.paidNote);
     }
-    await Promise.all([this.load(), this.loadQuestions()]);
+    await Promise.all([this.load(), this.loadQuestions(), this.loadPrices()]);
+  }
+
+  private async loadPrices() {
+    const d = await firstValueFrom(this.api.get<{ prices?: Prices }>('/api/app/config')).catch(() => null);
+    this.prices.set(d?.prices ?? null);
   }
 
   async load() {
@@ -269,11 +324,18 @@ export class MyListingsPage {
     this.location.replaceState('/sell/dashboard', `tab=${k}`);
   }
 
-  status(l: MyListing) { return MY_STATUS[l.status] || [l.status, 'var(--panel)']; }
+  status(l: MyListing) { return (this.asking(l) && MY_STATUS_ASKING[l.status]) || MY_STATUS[l.status] || [l.status, 'var(--panel)']; }
+  asking(l: MyListing) { return l.method === 'classified'; }
+  /** an asking price that ran its time is renewed free within the window */
+  inTime(l: MyListing) { return !!l.ends_at && Date.parse(l.ends_at) > Date.now() - this.renewWindow() * 86_400_000; }
   views(l: MyListing) { return Number((l as { views?: number }).views || 0).toLocaleString('en-AU'); }
   edit(l: MyListing) { return editState(l as Parameters<typeof editState>[0]); }
   plan(l: MyListing) { const x = l as { package?: unknown; extras?: unknown }; return planName({ package: x.package, extras: x.extras }); }
-  run(l: MyListing) { const x = l as { run_days?: number | null; end_hour?: number | null }; return runLine(x.run_days, x.end_hour); }
+  run(l: MyListing) {
+    if (this.asking(l)) return MY_WORDS.listedFor(classifiedDays(this.prices()));
+    const x = l as { run_days?: number | null; end_hour?: number | null };
+    return runLine(x.run_days, x.end_hour);
+  }
   pending(l: MyListing) { return (l.offers || []).filter((o) => o.status === 'pending'); }
   flip(id: number) { this.open.update((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id])); }
 
@@ -294,6 +356,13 @@ export class MyListingsPage {
     return this.act(l.id, async () => {
       await firstValueFrom(this.api.post('/api/listings', { op: 'delete', id: l.id }));
       this.deleting.set(null);
+    });
+  }
+
+  end(l: MyListing, reason: 'sold' | 'not_selling') {
+    return this.act(l.id, async () => {
+      await firstValueFrom(this.api.post('/api/seller/sale', { action: 'end', lotId: l.id, reason }));
+      this.ending.set(null);
     });
   }
 

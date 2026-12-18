@@ -11,10 +11,10 @@ export type NotifyKind = "outbid" | "ending" | "won" | "searches" | "marketing" 
 // then sends it straight after the response. If sending fails or the function
 // stops, the every-minute sender picks it up, so nothing is lost.
 export async function notify(userId: string, kind: NotifyKind, title: string, body: string, link?: string,
-  opts: { dedupe?: string; invoiceId?: string } = {}) {
+  opts: { dedupe?: string; invoiceId?: string; meta?: Record<string, unknown> | null } = {}) {
   await supabaseAdmin().rpc("queue_notice", {
     p_user: userId, p_kind: kind, p_title: title, p_body: body, p_link: link || null,
-    p_dedupe: opts.dedupe || null, p_meta: opts.invoiceId ? { invoice_id: opts.invoiceId } : {}, p_expires: null,
+    p_dedupe: opts.dedupe || null, p_meta: { ...(opts.meta || {}), ...(opts.invoiceId ? { invoice_id: opts.invoiceId } : {}) }, p_expires: null,
   });
   kickOutbox();
 }

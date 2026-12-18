@@ -7,8 +7,8 @@ import { CAT, CATEGORIES, makesFor, modelsFor } from "@/lib/vehicles";
 import { FUELS, TRANSMISSIONS } from "@/lib/sellForm";
 import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from "@/lib/marketplace";
 import {
-  BLANK_LISTING, EDIT_NOTE, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem, stepProblem,
-  suggestTitle, type ListingForm, type PayMethod, type ShipOption,
+  BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem, isPartsCategory,
+  listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type ShipOption,
 } from "@/lib/listItem";
 import { moneyAuto } from "@/lib/format";
 import { LIST_WORDS as W } from "@/lib/sellWords";
@@ -25,6 +25,8 @@ export interface ListItemProps {
   mediaMax: number;
   /** A live listing being changed (migration 57): what stays as it is, and when it closes. */
   edit?: { locks: string[]; closes: string | null } | null;
+  /** The seller's checked mobile, as an asking-price listing shows it (migration 64), and how long one runs. */
+  mobile?: string; askingDays?: number;
 }
 
 type SetField = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void;
@@ -90,7 +92,7 @@ export function ListItem(p: ListItemProps) {
   if (p.edit && id) {
     return (
       <div className="li" data-testid="list-item-edit">
-        <p className="muted" style={{ margin: 0 }}>{EDIT_NOTE}</p>
+        <p className="muted" style={{ margin: 0 }}>{p.form?.sale === "classified" ? EDIT_NOTE_ASKING : EDIT_NOTE}</p>
         <nav className="seg" aria-label="Your listing" style={{ alignSelf: "flex-start" }}>
           {EDIT_STEPS.map((k) => (
             <button key={k} type="button" className={k === step ? "on" : ""} aria-current={k === step ? "step" : undefined} onClick={() => show(k)} data-testid={`li-tab-${k}`}>
@@ -100,7 +102,7 @@ export function ListItem(p: ListItemProps) {
         </nav>
         {step === "details" && <Details f={f} set={set} locks={locks} editing />}
         {step === "photos" && <Photos lotId={id} initial={p.photos} max={p.mediaMax} category={f.category} />}
-        {step === "price" && <Price f={f} set={set} locks={locks} closes={p.edit.closes} />}
+        {step === "price" && <Price f={f} set={set} locks={locks} closes={p.edit.closes} mobile={p.mobile} askingDays={p.askingDays} />}
         {step === "delivery" && <Delivery f={f} set={set} />}
         {err && <div className="notice bad" role="alert" data-testid="li-error">{err}</div>}
         {fee && (
@@ -161,7 +163,7 @@ export function ListItem(p: ListItemProps) {
 
       {step === "photos" && (id ? <Photos lotId={id} initial={p.photos} max={p.mediaMax} category={f.category} /> : <p className="muted">{W.photosFirst}</p>)}
 
-      {step === "price" && <Price f={f} set={set} />}
+      {step === "price" && <Price f={f} set={set} mobile={p.mobile} askingDays={p.askingDays} />}
 
       {step === "delivery" && <Delivery f={f} set={set} />}
 
@@ -344,8 +346,44 @@ function Photos({ lotId, initial, max, category }: { lotId: number; initial: Pho
   );
 }
 
-function Price({ f, set, locks = [], closes: live = null }: { f: ListingForm; set: SetField; locks?: Locks; closes?: string | null }) {
+function Price({ f, set, locks = [], closes: live = null, mobile = "", askingDays = 90 }: { f: ListingForm; set: SetField; locks?: Locks; closes?: string | null; mobile?: string; askingDays?: number }) {
   const closes = closeAt(new Date(), Number(f.run_days), Number(f.end_hour), f.state);
+  // how it's sold (migration 64): an auction, or an asking price (never for parts); it stays once it's live
+  const parts = isPartsCategory(f.category);
+  const asking = f.sale === "classified" && !parts;
+  const how = (
+    <div className="field"><span>{W.saleHow}</span>
+      <div className="chips" role="group" aria-label={W.saleHow}>
+        {SALE_KINDS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={(asking ? "classified" : "auction") === k} disabled={locks.includes("sale") || (k === "classified" && parts)}
+            onClick={() => set("sale", k)} data-testid={`li-sale-${k}`}>{label}</button>
+        ))}
+      </div>
+      <span className="hint">{locks.includes("sale") ? W.saleStays : parts ? W.partsAuction : SALE_KINDS.find(([k]) => k === (asking ? "classified" : "auction"))![2]}</span>
+    </div>
+  );
+  if (asking) {
+    return (
+      <div className="li-sec">
+        <h2 className="d3">{live ? W.priceLive : W.price}</h2>
+        {how}
+        <div className="li-grid">
+          <label className="field"><span>{W.asking}</span>
+            <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f.asking_price} onChange={(e) => set("asking_price", e.target.value.replace(/[^0-9]/g, ""))} data-testid="li-asking" /></span>
+            <span className="hint">{W.askingHint}</span>
+          </label>
+        </div>
+        <label style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <input type="checkbox" checked={f.near_offer} onChange={(e) => set("near_offer", e.target.checked)} style={{ width: 20, height: 20 }} data-testid="li-near-offer" /><span>{W.nearOffer}</span>
+        </label>
+        <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={f.show_phone} onChange={(e) => set("show_phone", e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} data-testid="li-show-phone" />
+          <span style={{ display: "flex", flexDirection: "column", gap: 2 }}><span>{W.showPhone}</span><span className="hint" style={{ margin: 0 }}>{W.showPhoneHint(mobile)}</span></span>
+        </label>
+        {!live && <span className="hint" style={{ marginTop: -6 }} data-testid="li-asking-runs">{W.askingRuns(askingDays)}</span>}
+      </div>
+    );
+  }
   const moneyIn = (k: "start_price" | "reserve" | "buy_now", label: string, hint: string, id: string) => (
     <label className="field"><span>{label}</span>
       <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f[k]} onChange={(e) => set(k, e.target.value.replace(/[^0-9]/g, ""))} disabled={locks.includes(k)} data-testid={id} /></span>
@@ -356,6 +394,7 @@ function Price({ f, set, locks = [], closes: live = null }: { f: ListingForm; se
     return (
       <div className="li-sec">
         <h2 className="d3">{W.priceLive}</h2>
+        {how}
         <div className="li-grid">
           {moneyIn("start_price", W.start, W.startHint, "li-start")}
           {moneyIn("reserve", W.reserve, W.reserveHintLive, "li-reserve")}
@@ -368,6 +407,7 @@ function Price({ f, set, locks = [], closes: live = null }: { f: ListingForm; se
   return (
     <div className="li-sec">
       <h2 className="d3">{W.price}</h2>
+      {how}
       <div className="li-grid">
         {moneyIn("start_price", W.start, W.startHint, "li-start")}
         {moneyIn("reserve", W.reserve, W.reserveHint, "li-reserve")}
@@ -415,7 +455,7 @@ function Delivery({ f, set }: { f: ListingForm; set: SetField }) {
           {PAY_METHODS.map(([k, l]) => <button key={k} type="button" aria-pressed={f.pay_methods.includes(k)} onClick={() => toggle(k)} data-testid={`li-pay-${k}`}>{l}</button>)}
         </div>
         {f.pay_methods.includes("other") && <input className="input" value={f.pay_note} maxLength={200} onChange={(e) => set("pay_note", e.target.value)} placeholder={W.payElse} style={{ marginTop: 8 }} />}
-        <span className="hint">{W.payHint}</span>
+        <span className="hint">{f.sale === "classified" && !isPartsCategory(f.category) ? W.payHintAsking : W.payHint}</span>
       </div>
     </div>
   );
@@ -425,7 +465,9 @@ function Confirm({ id, f, address, addressNotes, memberName, fullName, bank }: {
   id: number; f: ListingForm; address: string; addressNotes: string; memberName: string | null; fullName: string; bank: ListItemProps["bank"];
 }) {
   const router = useRouter();
-  const needsBank = f.pay_methods.some((m) => m === "bank" || m === "payid");
+  // an asking price (migration 64): the seller gives a buyer their address and account themselves, so we keep neither
+  const asking = f.sale === "classified" && !isPartsCategory(f.category);
+  const needsBank = !asking && f.pay_methods.some((m) => m === "bank" || m === "payid");
   const [v, setV] = useState({ memberName: "", address, addressNotes, bankName: bank?.name || fullName, bsb: bank?.bsb || "", account: bank?.account || "", payid: bank?.payid || "", business: false, gst: false, abn: "" });
   const [acks, setAcks] = useState<string[]>([]);
   const [agree, setAgree] = useState(false);
@@ -452,10 +494,14 @@ function Confirm({ id, f, address, addressNotes, memberName, fullName, bank }: {
           <input className="input" value={v.memberName} maxLength={20} onChange={(e) => set("memberName", e.target.value)} autoComplete="off" data-testid="li-member" />
         </Field>
       )}
-      <Field label={W.address} hint={W.addressHint}>
-        <input className="input" value={v.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" data-testid="li-address" />
-      </Field>
-      <Field label={W.directions}><input className="input" value={v.addressNotes} maxLength={300} onChange={(e) => set("addressNotes", e.target.value)} placeholder={W.directionsExample} /></Field>
+      {asking ? <p className="muted" style={{ margin: 0 }} data-testid="li-asking-private">{W.askingPrivate}</p> : (
+        <>
+          <Field label={W.address} hint={W.addressHint}>
+            <input className="input" value={v.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" data-testid="li-address" />
+          </Field>
+          <Field label={W.directions}><input className="input" value={v.addressNotes} maxLength={300} onChange={(e) => set("addressNotes", e.target.value)} placeholder={W.directionsExample} /></Field>
+        </>
+      )}
       {needsBank && (
         <div className="soft" style={{ gap: 12 }}>
           <b>{W.account}</b>

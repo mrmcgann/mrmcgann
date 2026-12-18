@@ -3,7 +3,7 @@
 // seller lists it themselves and the buyer pays them directly; a listing can be anything with tyres, so it's never
 // "vehicle", and the marketplace never texts. Pure: no Next or Node imports.
 import { dateLong, dateTime, money, moneyAuto } from "./format.ts";
-import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, extraPrice, freeRelistDays, packagePrice } from "./listingPlans.ts";
+import { CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, packagePrice, renewDays, renewWindowDays } from "./listingPlans.ts";
 import { storePrice, storeSetup } from "./stores.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -11,7 +11,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** The sell page (/sell). */
 export const SELL_PAGE = {
   title: ["Sell it ", "yourself."] as const,
-  lede: "List anything with tyres in a few minutes. You set the price, the reserve and how long it runs. Buyers bid, buy it now or make an offer, then pay you directly. No commission on vehicles.",
+  lede: "List anything with tyres in a few minutes. Sell it by auction (you set the start, the reserve and how long it runs) or with an asking price that buyers ring or email you about. Either way, buyers pay you directly. No commission on vehicles.",
   list: "List an item",
   fees: "See the fees ›",
   how: "How it works.",
@@ -20,6 +20,10 @@ export const SELL_PAGE = {
   vehicles: "Vehicles",
   vehiclesLine: (days: number) => `Pay once to list, by how it's shown and what it's worth (your reserve, or your Buy Now price). Nothing comes off the price when it sells. If it doesn't sell, relist it free within ${days} days.`,
   worth: "Worth",
+  auctionPrices: "By auction",
+  askingPrices: "With an asking price",
+  askingLine: (days: number, window: number, renew: number) =>
+    `Priced by your asking price. It runs ${days} days; still for sale then, renew it free on Basic within ${window} days, for ${renew} more.`,
   extrasLine: (list: string) => `Extras one by one: ${list}.`,
   parts: "Car parts and stereos",
   partsFree: "Free to list.",
@@ -40,14 +44,14 @@ export const SELL_PAGE = {
 export const SELL_STEPS: [title: string, line: string, colour: string][] = [
   ["Pick the category", "Cars, trucks, bikes, boats, caravans, parts: anything with tyres, and things for it.", "tangerine"],
   ["Describe it and add photos", "The details, an honest description and up to 20 photos, straight from your phone.", "sun"],
-  ["Set your price", "A starting price, a secret reserve if you want one, a Buy Now price, and 2 to 30 days, closing at the hour you choose.", "lime"],
+  ["Set your price", "An auction (a starting price, a secret reserve if you want one, a Buy Now price, and 2 to 30 days, closing at the hour you choose), or an asking price buyers ring or email you about.", "lime"],
   ["Choose how it's shown", "Basic, Standard or Premium, and any extras. Pay from your balance or by card, and it goes live straight away.", "sky"],
-  ["Sold: you're paid directly", "The winner gets your details and pays you. Hand it over or send it once the money's in, then leave each other feedback.", "grape"],
+  ["Sold: you're paid directly", "The winner gets your details and pays you, or you agree a deal with a buyer who rang or emailed. Hand it over once the money's in.", "grape"],
 ];
 export const SELL_SAFE: string[] = [
   "Check the money is in your account (not just a screenshot or an email) before you hand anything over.",
   "Never refund an overpayment or send money back for any reason: it's a scam.",
-  "Buyers and sellers deal through Tyrebiter's questions and the purchase page. Be careful of anyone who wants to move off Tyrebiter early.",
+  "On an auction, buyers and sellers deal through Tyrebiter's questions and the purchase page: be careful of anyone who wants to move off Tyrebiter early. With an asking price, buyers ring or email you: never take a deposit to hold it for someone you haven't met.",
   "Meet at your place or somewhere public in daylight, with someone else there if you can.",
   "Tyrebiter never asks you to pay to release a buyer's money, and never sends payment confirmations.",
 ];
@@ -120,6 +124,16 @@ export const LIST_WORDS = {
   photosPrivacy: "We redraw each photo before it's stored, which leaves out where and when it was taken. Don't include people's faces or number plates you don't want shown.",
   price: "Set your price.",
   priceLive: "Your price.",
+  // how it's sold (migration 64): by auction, or with an asking price, the Trade Me Motors way
+  saleHow: "How do you want to sell it?",
+  saleStays: "How it's sold can't change once it's live.",
+  partsAuction: "Parts and accessories sell by auction (add Buy Now if you like).",
+  asking: "Asking price",
+  askingHint: "What you'd like for it. Buyers ring or email you to agree the price.",
+  nearOffer: "Or near offer: I'm open to offers",
+  showPhone: "Show my mobile number on the listing",
+  showPhoneHint: (mobile: string) => `${mobile ? `${mobile}. ` : ""}Only signed-in members see it. Buyers can always email you through Tyrebiter instead.`,
+  askingRuns: (days: number) => `It runs ${days} days from when you list it. Take it down from My listings as soon as it's sold.`,
   start: "Starting price",
   startHint: "Bidding starts here. A low start gets more people bidding.",
   reserve: "Reserve (optional)",
@@ -144,11 +158,13 @@ export const LIST_WORDS = {
   payHow: "How buyers can pay you",
   payElse: "How else?",
   payHint: "Buyers pay you directly, never Tyrebiter. You add the account they pay into on the next step; they see it only once they've won.",
+  payHintAsking: "Buyers pay you directly, never Tyrebiter: you agree how with them.",
   confirm: "Nearly there.",
   memberName: "Your member name",
   memberNameHint: "Shown on your listing and with your feedback, instead of your real name. 3 to 20 letters or numbers. You can change it once a month.",
   address: "Street address where it is",
   addressHint: "Private: only your buyer gets it, once you've confirmed their payment.",
+  askingPrivate: "Your street address and bank account stay with you: give them only to the buyer you agree a sale with.",
   directions: "Directions for pick-up (optional)",
   directionsExample: "e.g. side gate, ring first",
   account: "The account your buyer pays into",
@@ -164,6 +180,7 @@ export const LIST_WORDS = {
   promises: "Your promises as the seller",
   terms: ["I accept the ", "seller terms", "."] as const,
   confirmGo: "Confirm and choose how it's shown",
+  savedAsking: (paid: string | null) => `Saved: your listing shows the changes now.${paid ? ` ${paid} came off your balance; the tax invoice is in My listings.` : ""}`,
   saving: "Saving…",
   back: "Back",
   next: "Save and continue",
@@ -184,6 +201,7 @@ export const PLAN_WORDS = {
   days: "Days",
   closesAt: "It closes at",
   closesLine: (when: string) => `It goes live as soon as you list it. Listed now, it closes ${when}. A bid in the last minutes pushes the close back, so nobody is sniped.`,
+  askingLine: (days: number) => `It goes live as soon as you list it, with your asking price, for ${days} days. Buyers ring or email you; take it down once it's sold.`,
   shown: "How it's shown",
   pricedFor: (band: string) => `(priced for ${band})`,
   yours: "Yours now",
@@ -225,6 +243,10 @@ export const MY_STATUS: Record<string, [label: string, colour: string]> = {
   draft: ["Getting ready", "var(--panel)"], scheduled: ["Ready to list", "var(--sky)"], live: ["Live", "var(--mint)"],
   referred: ["Decision needed", "var(--sun)"], offers: ["Taking offers", "var(--sun)"], sold: ["Sold", "var(--lime)"],
   passed: ["Didn't sell", "var(--panel)"], cancelled: ["Withdrawn", "var(--panel)"],
+};
+/** An asking-price listing's own labels where they differ (migration 64): it ends rather than selling here. */
+export const MY_STATUS_ASKING: Record<string, [label: string, colour: string]> = {
+  passed: ["Ended", "var(--panel)"], cancelled: ["Taken down", "var(--panel)"],
 };
 export const MY_WORDS = {
   eyebrow: "Selling",
@@ -276,6 +298,25 @@ export const MY_WORDS = {
   paidNote: "Paid, thanks. Your listing shows below, with its tax invoice.",
   help: (phone: string) => `Questions? Call ${phone}.`,
   terms: "Read the seller terms ›",
+  // an asking price (migration 64): taken down by its seller, renewed when it runs its time
+  asking: "Asking price",
+  runsUntil: "Runs until",
+  endedOn: "Ended",
+  listedFor: (days: number) => `Listed for ${days} days`,
+  endsOn: (when: string) => `Runs until ${when}`,
+  soldIt: "Mark as sold",
+  takeDown: "Take it down",
+  soldAsk: "Mark it sold? It comes down straight away, and buyers can't ring or email you about it any more.",
+  takeDownAsk: "Take it down? It comes down straight away.",
+  takeDownAuction: "Take it down? It comes down straight away, before anyone bids.",
+  takenDown: (sold: boolean) => (sold ? "Marked as sold. Congratulations." : "Taken down."),
+  endedSold: "Sold. You took it down.",
+  endedTaken: "You took it down.",
+  endedStaff: "Our team took it down, and emailed you why.",
+  ended: (window: number, days: number) => `It's run its time. Still for sale? Renew it free on Basic within ${window} days of ending: it runs another ${days} days.`,
+  endedLate: "It's run its time. List it again with a new listing fee.",
+  renew: "Renew it",
+  enquiriesNote: "Buyers' emails come straight to your email: reply to them from there.",
 };
 /** Accepting or declining the highest bid below the reserve, or an offer (asked on the page, never a pop-up). */
 export const DECIDE = {
@@ -347,6 +388,9 @@ export function marketFees(p: MarketPrices, balance: MarketBalance) {
   const ex = (n: number) => moneyAuto(Math.round((n / 1.1) * 100) / 100);
   return {
     relistDays: freeRelistDays(p),
+    // an asking price (migration 64): its own prices in the same bands, how long it runs and its free renewal
+    askingBands: [0, 1, 2].map((b) => ({ label: bandLabel(b, p), prices: PACKAGE_KEYS.map((k) => moneyAuto(packagePrice(k, CLASSIFIED_BAND + b, p))) })),
+    askingDays: classifiedDays(p), renewDays: renewDays(p), renewWindow: renewWindowDays(p),
     privateLimit: Number(p?.private_limit) > 0 ? Number(p?.private_limit) : 3,
     bands: [0, 1, 2].map((b) => ({ label: bandLabel(b, p), prices: PACKAGE_KEYS.map((k) => moneyAuto(packagePrice(k, b, p))) })),
     extras: EXTRA_KEYS.map((e) => `${EXTRAS[e].name.toLowerCase()} ${moneyAuto(extraPrice(e, p))}`).join(", "),

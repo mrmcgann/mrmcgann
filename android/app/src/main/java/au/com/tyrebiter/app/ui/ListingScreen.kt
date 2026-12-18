@@ -99,7 +99,8 @@ private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav
     val now = LocalNow.current
     val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, now) }
     LaunchedEffect(listing) { bid.seed(listing) }
-    LaunchedEffect(bid) { bid.run() }
+    // an asking price (migration 64) has no bidding to keep current
+    LaunchedEffect(bid) { if (!listing.bundle.lot.isAsking) bid.run() }
     LaunchedEffect(bid, member.signedIn) { bid.loadMe(member.signedIn) }
     // it closed, sold or changed state: the listing read again (the edge keeps it 15 seconds)
     var status by remember(bid) { mutableStateOf(bid.box.live.status) }
@@ -142,8 +143,13 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             if (!lot.subtitle.isNullOrBlank()) Text(lot.subtitle, style = T.body.copy(color = C.ink2))
         }
 
-        BidPanel(listing, bid, shared, nav, pad)
-        BidHistory(bid.history, shared, pad)
+        if (lot.isAsking) {
+            // an asking price (migration 64): contacted, not bid on
+            AskingBox(listing, bid.me, shared, nav, pad)
+        } else {
+            BidPanel(listing, bid, shared, nav, pad)
+            BidHistory(bid.history, shared, pad)
+        }
 
         // the details
         val rows = listOfNotNull(
@@ -171,14 +177,15 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
         // how the buyer pays the seller, no buyer fees, and their rights for this kind of seller
         Section("Payment", pad) {
             Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
-            Text(if (listing.trade.gstStatus == "inc") "${buy.lot["noFees"]} ${buy.lot["gstInc"]}" else buy.lot["noFees"], style = T.muted)
+            val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else "noFees"]
+            Text(if (listing.trade.gstStatus == "inc") "$fees ${buy.lot["gstInc"]}" else fees, style = T.muted)
             Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
         }
 
         listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad) }
 
         Section("Questions and answers", pad) {
-            if (listing.bundle.questions.isEmpty()) Text(buy.question["none"], style = T.muted)
+            if (listing.bundle.questions.isEmpty()) Text(buy.question[if (lot.isAsking) "noneAsking" else "none"], style = T.muted)
             listing.bundle.questions.forEach { q ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(q.question, style = T.strong)
@@ -191,10 +198,14 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             }
         }
 
-        Column(pad.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Buying safely.", style = T.title)
-            Text(buy.safe, style = T.small)
-            ReportButton(lot.id, shared, nav)
+        if (lot.isAsking) {
+            AskingSafe(lot.id, shared, nav, pad)
+        } else {
+            Column(pad.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Buying safely.", style = T.title)
+                Text(buy.safe, style = T.small)
+                ReportButton(lot.id, shared, nav)
+            }
         }
 
         if (listing.bundle.similar.isNotEmpty()) {

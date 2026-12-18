@@ -7,7 +7,7 @@ import type { Lot } from "@/lib/types";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
-import { LOT_WORDS } from "@/lib/buyWords";
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from "@/lib/buyWords";
 import { MARKET_SAFE_LINE } from "@/lib/marketplace";
 import { sinceLine, summaryLine } from "@/lib/feedback";
 import { SITE } from "~/lib/env";
@@ -15,6 +15,7 @@ import type { LotBundle, MyLotState } from "~/lib/types";
 import { useWatch } from "./useWatch";
 import { Gallery } from "./Gallery";
 import { BidPanel } from "./BidPanel";
+import { AskingBox, AskingSafe } from "./AskingBox";
 import { QuestionBox, ReportLink } from "./LotExtras";
 import { FavouriteSellerButton } from "./Favourites";
 import { LotCard } from "./LotCard";
@@ -60,6 +61,8 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
   const open = ["live", "scheduled", "referred", "offers"].includes(lot.status);
   const where = [lot.suburb, lot.state].filter(Boolean).join(", ");
   const parts = isPartsCategory(lot.category);
+  // an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold
+  const asking = lot.method === "classified";
   const facts = details(lot).filter(([, v]) => v !== null && v !== undefined && v !== "");
   const path = `/lot/${lot.id}`;
   return (
@@ -69,11 +72,13 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
         <T v="eyebrow" style={{ color: C.urgent }}>{[where, `#${lot.id}`].filter(Boolean).join(" · ")}</T>
         <T v="d2">{lot.title}.</T>
         {lot.subtitle ? <T v="muted" style={{ fontSize: 17, lineHeight: 24 }}>{lot.subtitle}</T> : null}
-        <T v="small" testID="lot-meta">{[open && lot.ends_at ? `Closes ${closeLabel(lot.ends_at, lot.state)}` : null, `${watchers} ${watchers === 1 ? "watcher" : "watchers"}`].filter(Boolean).join(" · ")}</T>
+        <T v="small" testID="lot-meta">{[open && lot.ends_at && !asking ? `Closes ${closeLabel(lot.ends_at, lot.state)}` : null, open && asking ? listedAgo(lot.starts_at) : null,
+          `${watchers} ${watchers === 1 ? "watcher" : "watchers"}`].filter(Boolean).join(" · ")}</T>
       </View>
 
       <View style={s.pad}>
-        <BidPanel lot={lot} fees={fees} mine={mine} history={history} sale={null} onStatusChange={onStatusChange} onMineChange={onMineChange} />
+        {asking ? <AskingBox lot={lot} mine={mine} />
+          : <BidPanel lot={lot} fees={fees} mine={mine} history={history} sale={null} onStatusChange={onStatusChange} onMineChange={onMineChange} />}
       </View>
 
       <View style={s.pad} testID="lot-details">
@@ -103,7 +108,7 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
       {corrections.length ? (
         <View style={s.pad} testID="corrections">
           <T v="d3">Changes to this listing.</T>
-          <T v="muted">Everyone bidding on or watching it was told about each change.</T>
+          <T v="muted">{asking ? ASKING_WORDS.changes : "Everyone bidding on or watching it was told about each change."}</T>
           <View>{corrections.map((c, i) => <View key={i} style={s.spec}><T v="muted">{c.label}</T><T v="strong" style={{ flexShrink: 1, textAlign: "right" }}>{`${c.before} → ${c.after}`}</T></View>)}</View>
         </View>
       ) : null}
@@ -117,7 +122,7 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
       <View style={s.pad} testID="lot-payment">
         <T v="d3">Payment.</T>
         {paymentLines(lot).map((l) => <T key={l} v="body">{`• ${l}`}</T>)}
-        <T v="muted">{`${LOT_WORDS.noFees}${lot.gst_status === "inc" ? ` ${LOT_WORDS.gstInc}` : ""}`}</T>
+        <T v="muted">{`${asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees}${lot.gst_status === "inc" ? ` ${LOT_WORDS.gstInc}` : ""}`}</T>
         <Soft testID="lot-rights">
           <T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{consumerRights("market", lot.seller_type)}</T>
           <LinkText title="Your rights ›" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#m-rights`)} style={{ fontSize: 15 }} />
@@ -139,14 +144,15 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
 
       <View style={s.pad} testID="questions">
         <T v="d3">Questions and answers.</T>
-        {questions.length === 0 ? <T v="muted">No questions yet. Ask the seller anything before you bid.</T> : questions.map((q, i) => (
+        {questions.length === 0 ? <T v="muted">{asking ? QUESTION.noneAsking : QUESTION.none}</T> : questions.map((q, i) => (
           <View key={i} style={s.qa}><T v="strong">{q.question}</T><T v="body">{q.answer}</T></View>
         ))}
         <QuestionBox lotId={lot.id} mine={mine} open={open} path={path} market />
       </View>
 
       <View style={s.pad}>
-        <Soft><T v="strong">Buying safely.</T><T v="muted">{MARKET_SAFE_LINE}</T><ReportLink lotId={lot.id} path={path} /></Soft>
+        {asking ? <AskingSafe /> : null}
+        <Soft><T v="strong">{asking ? "Report a concern." : "Buying safely."}</T>{asking ? null : <T v="muted">{MARKET_SAFE_LINE}</T>}<ReportLink lotId={lot.id} path={path} /></Soft>
       </View>
 
       {similar.length ? (

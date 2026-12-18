@@ -585,6 +585,11 @@ website's way now.
   a number or a name in it is the website's, held by `tests/fixtures/words/app.json` (both apps' tests), and the
   listing page's own lines are shared now (`LOT_WORDS` in `src/lib/buyWords.ts`, on both websites and every app).
 
+Asking-price listings and the sale emails (18 December 2026, migration 64; register section 28), on both stacks at
+once: the database, both APIs (the seller's number, "Email the seller", taking a listing down, the sale emails' details),
+both websites, the Expo app, and the buyer's side in both native apps (the listing's asking-price box, cards, the
+watchlist), with the selling side in the native apps to come with part 3.
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace

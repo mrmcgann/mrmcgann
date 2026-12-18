@@ -29,11 +29,13 @@ const agentLine = (l: NewsletterLot, fees: Fees, siteUrl: string) =>
   `${l.title} · ${place(l)} · ${l.bid_count ? "current bid" : "bids from"} ${money(priceOf(l))} (${money(priceBreakdown(priceOf(l), lotFees(fees, l as Lot)).total, true)} all-in) · ends ${ends(l.ends_at)}\n${siteUrl}/lot/${l.id}`;
 
 // the marketplace's: where it is, the current bid or the starting price, Buy Now if there is one, and when it closes on
-// the listing's own clock (anything it doesn't have is left out)
-const marketLine = (l: NewsletterLot, siteUrl: string) => [
+// the listing's own clock (anything it doesn't have is left out); an asking price (migration 64) as just that
+const marketLine = (l: NewsletterLot, siteUrl: string) => (l.method === "classified" ? [
+  l.title, [l.suburb, l.state].filter(Boolean).join(", "), `asking price ${money(Number(l.asking_price ?? l.start_price) || 0)}${l.near_offer ? " or near offer" : ""}`,
+] : [
   l.title, [l.suburb, l.state].filter(Boolean).join(", "), `${l.bid_count ? "current bid" : "starting price"} ${money(priceOf(l))}`,
   l.buy_now_price ? `Buy Now ${money(l.buy_now_price)}` : "", l.ends_at ? `closes ${closeLabel(l.ends_at, l.state)}` : "",
-].filter(Boolean).join(" · ") + `\n${siteUrl}/lot/${l.id}`;
+]).filter(Boolean).join(" · ") + `\n${siteUrl}/lot/${l.id}`;
 
 /** The subject: how many are new this week, or what's closing soon when nothing is. */
 export const newsletterTitle = (fresh: number, market: boolean) => fresh

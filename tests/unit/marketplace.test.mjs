@@ -65,10 +65,12 @@ ok('terms: never "no warranty" or "non-refundable", and no agent words', !/no wa
 const filled = JSON.stringify(marketLegal([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP], S)) + JSON.stringify(marketLegal(MARKET_PRIVACY, S, { text: true }));
 const T0 = JSON.stringify(MARKET_TERMS);
 ok('terms: every token filled', !/\{\{\w+\}\}/.test(filled), (filled.match(/\{\{\w+\}\}/g) || []).join());
-ok('terms: the prices, the free relist, the store and the private limit from the settings', filled.includes('from $19 including GST') && filled.includes('Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149')
+ok('terms: the prices, the free relist, the store and the private limit from the settings', filled.includes('from $9 including GST') && filled.includes('Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149')
+  && filled.includes('with an asking price, Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000)')
+  && filled.includes('runs up to 90 days') && filled.includes('renewed free on Basic within 45 days of ending, for 30 more days')
   && filled.includes('a highlighted card $9') && filled.includes('free within 90 days') && filled.includes('$71.50 a month and $359.70 once to set it up, including GST') && filled.includes('A private seller can list 3 vehicles in any 12 months')
   && filled.includes('at least $10') && filled.includes('2.5% of the top-up, at least $1') && filled.includes('less a $4.10 fee') && filled.includes('a success fee of 9.9% of the price, at most $409'));
-ok('terms: each listing is its own auction, closing when its seller chose (no weekly auction)', /Each listing is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
+ok('terms: each auction listing is its own auction, closing when its seller chose (no weekly auction)', /Each auction listing is its own online auction/.test(T0) && /2 to 30 days/.test(T0) && !/weekly/i.test(T0), '');
 ok('terms: paid placement is called what it is', /That’s paid placement, not our recommendation/.test(T0) && /marked “Featured”/.test(T0));
 ok('terms: feedback is never taken down for being negative, and reports are decided within 7 days', /We don’t take feedback down because it’s negative/.test(T0) && /decide within 7 days/.test(T0) && /used to pressure someone/.test(T0));
 ok('terms: a store is the business’s own words, and not our recommendation', /What a store says is the business’s own/.test(T0) && /isn’t our recommendation of the business/.test(T0));
@@ -82,7 +84,7 @@ const T = JSON.stringify(MARKET_TERMS);
 ok("terms: we don't sell, buy or act for either side, and the contract is theirs", /We don’t sell or buy anything listed, and we don’t act for the seller or the buyer/.test(T) && /the contract for the item is between them/.test(T));
 ok('terms: the balance pays only our own fees, never another member, and comes back less the fee', /It never pays another member/.test(T) && /isn’t a bank account or a deposit, it earns no interest/.test(T)
   && /take what’s left back to a bank account in your name at any time/.test(T) && /the same whichever way you pay/.test(T));
-ok('terms: authenticated by a top-up to bid, buy, offer, ask or list; browsing and the watchlist free', /get authenticated by topping up your Tyrebiter balance/.test(T) && /keep a watchlist and save searches/.test(T));
+ok('terms: authenticated by a top-up to bid, buy, offer, ask or list; browsing, the watchlist and contacting an asking-price seller free', /get authenticated by topping up your Tyrebiter balance/.test(T) && /keep a watchlist, save searches, and see the phone number on an asking-price listing or email its seller/.test(T));
 ok('terms: listings go live without a staff check, and say so', /we don’t check them first/.test(T) && /without our checking it first/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('terms: no photo ID check or mobile mechanic any more', !/photo ID|mobile mechanic|MECHANIC_FEE/.test(JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP, MARKET_PRIVACY])));
 ok('terms: no buyer fees, the buyer pays the seller directly, and never anywhere else', /Buyers pay no fees/.test(T) && /The money never comes to us/.test(T) && /Never pay anywhere else/.test(T));
@@ -92,7 +94,17 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-17' && /"buyer_version": "2026-12-17", "seller_version": "2026-12-17"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261217000057_edit_live_listing.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-18' && /"buyer_version": "2026-12-18", "seller_version": "2026-12-18"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261224000064_asking_price.sql', import.meta.url), 'utf8')));
+// asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
+const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
+ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)
+  && /signed-in members see their number, if they show it/.test(T) && /the seller takes the listing down once it’s sold/.test(T));
+ok('terms: never a deposit for something unseen, and the consumer guarantees from a business apply to it', /never pay a deposit to hold something you haven’t seen/.test(T) && /and to a sale from an asking-price listing/.test(T));
+ok('seller terms: with an asking price the deal is the seller\'s own, off Tyrebiter, and they take it down once it\'s sold', /With an asking price, there’s no bidding on Tyrebiter/.test(SL2) && /take the listing down from My listings as soon as it’s sold/.test(SL2)
+  && /your mobile number shows in its own place, to signed-in members, if you choose/.test(SL2));
+ok('seller terms: a seller takes their own listing down (an auction before its first bid)', /You take your listing down yourself, from My listings: an asking-price listing at any time/.test(SL2) && /an auction before any bid is made/.test(SL2));
+ok('help and privacy: who sees the phone number, and what emailing a seller sends', /Who sees my phone number\?/.test(H2) && /What's an asking-price listing\?/.test(H2) && /Auction or asking price\?/.test(H2)
+  && /signed-in members see the seller's mobile number if the seller chooses to show it/.test(P2) && /we send them your message, your first name, your member name and your email address/.test(P2));
 ok('rights: a private owner gives title, possession and no hidden debts; a business the consumer guarantees', /clear title, undisturbed possession and no undisclosed securities/.test(consumerRights('market', 'private'))
   && /consumer guarantees under the Australian Consumer Law, including acceptable quality, apply/.test(consumerRights('market', 'business')) && !/auction sales/.test(consumerRights('market', 'business'))
   && rightsLine('market', 'business') === 'Business seller · the consumer guarantees apply');
@@ -116,6 +128,19 @@ const LP = await import('../../src/lib/listingPlans.ts');
   const inc = (k) => ((m47.match(new RegExp(`when '${k}' then array\\[([^\\]]*)\\]`)) || [, ''])[1]).replace(/'/g, '').split(',').map((x) => x.trim()).filter(Boolean);
   ok('plans: what each package includes, the same in both', JSON.stringify(inc('premium')) === JSON.stringify(LP.INCLUDED.premium) && JSON.stringify(inc('standard')) === JSON.stringify(LP.INCLUDED.standard)
     && LP.INCLUDED.basic.length === 0, JSON.stringify([inc('premium'), inc('standard')]));
+  {
+    const m64 = fs.readFileSync(new URL('../../supabase/migrations/20261224000064_asking_price.sql', import.meta.url), 'utf8');
+    const cpk = JSON.parse((m64.match(/'(\{"basic": \[9, 29, 39\], "standard": \[29, 59, 79\], "premium": \[59, 99, 139\]\})'::jsonb cpk/) || [, '{}'])[1]);
+    ok('asking price: the database\'s default prices are the website\'s (bands 4 to 6)', ['basic', 'standard', 'premium'].every((k) => [0, 1, 2].every((b) => LP.packagePrice(k, LP.CLASSIFIED_BAND + b) === cpk[k][b])), JSON.stringify(cpk));
+    ok('asking price: the settings say the same, $10 less than an auction in each band', /'classified_packages', jsonb_build_object\('basic', jsonb_build_array\(9, 29, 39\), 'standard', jsonb_build_array\(29, 59, 79\),\s+'premium', jsonb_build_array\(59, 99, 139\)\)/.test(m64)
+      && ['basic', 'standard', 'premium'].every((k) => [0, 1, 2].every((b) => LP.packagePrice(k, b) - LP.packagePrice(k, LP.CLASSIFIED_BAND + b) === 10))
+      && /'classified_days', 90, 'renew_days', 30, 'renew_window_days', 45/.test(m64));
+    ok('asking price: its band is its asking price\'s (parts stay parts)', LP.lotBand('cars', 12500, undefined, 'classified') === 5 && LP.lotBand('cars', 12500) === 1 && LP.lotBand('car-parts', 150, undefined, 'classified') === 3
+      && LP.lotBand('boats', 25000, undefined, 'classified') === 6 && LP.bandLabel(5) === '$5,000 to $19,999' && LP.bandLabel(4) === 'Under $5,000');
+    ok('asking price: an extra costs what it does on an auction', LP.planPrice({ package: 'basic', extras: ['highlight'] }, 4) === 18 && LP.planPrice({ package: 'standard', extras: ['feature'] }, 6) === 108);
+    ok('asking price: its run and renewal', LP.classifiedDays() === 90 && LP.renewDays() === 30 && LP.renewWindowDays() === 45 && LP.classifiedDays({ classified_days: '60' }) === 60
+      && LP.renewLine() === "It runs 90 days. If it's still for sale after that, renew it free on Basic within 45 days: it runs another 30 days.");
+  }
   ok('plans: the bands', LP.bandFor(0) === 0 && LP.bandFor(4999) === 0 && LP.bandFor(5000) === 1 && LP.bandFor(19999) === 1 && LP.bandFor(20000) === 2 && LP.bandFor(null) === 0
     && LP.bandLabel(0) === 'Under $5,000' && LP.bandLabel(1) === '$5,000 to $19,999' && LP.bandLabel(2) === '$20,000 and over');
   ok('plans: a plan is tidied (known extras, once, not ones its package includes)', JSON.stringify(LP.cleanPlan({ package: 'standard', extras: ['subtitle', 'feature', 'bogus', 'feature'] })) === JSON.stringify({ package: 'standard', extras: ['feature'] })

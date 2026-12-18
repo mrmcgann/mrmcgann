@@ -12,6 +12,7 @@ import { CAT, kindLabel, specLine } from "@/lib/vehicles";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { FEATURED_LABEL, cardLook } from "@/lib/listingPlans";
+import { ASKING_WORDS, listedAgo } from "@/lib/buyWords";
 import type { AppLot } from "~/lib/types";
 import { photoUrl } from "~/lib/env";
 import { CarArt, Icon } from "./art";
@@ -25,6 +26,8 @@ function TimeChip({ lot }: { lot: AppLot }) {
   const live = lot.status === "live";
   const now = useNow(live);
   const market = isMarketLot(lot);
+  // an asking price (migration 64): when it was listed, never a countdown
+  if (live && lot.method === "classified") return <View style={s.time}><Text style={s.timeText}>{listedAgo(lot.starts_at, now)}</Text></View>;
   const label = live ? (lot.live_state === "waiting" ? `Live auction · ${dayShort(lot.ends_at)}` : lot.live_state === "open" ? "Up now, live" : (lot.method === "tender" ? "Tender · " : "") + countdown(new Date(lot.ends_at || 0).getTime() - now)) : lot.status === "sold" ? "Sold" : lot.status === "offers" ? "Make an offer" : lot.status === "referred" ? (market ? "With the seller" : "Under offer") : lot.status === "passed" ? (market ? "Closed" : "Passed in") : market ? "Closed" : "Ended";
   const soon = live && (lot.live_state === "open" || (!lot.live_state && new Date(lot.ends_at || 0).getTime() - now < 300000));
   return <View style={[s.time, soon && { backgroundColor: C.urgent }]}><Text style={[s.timeText, soon && { color: "#FFFFFF" }]}>{label}</Text></View>;
@@ -37,13 +40,16 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
   const cover = lot.cover_url || photoUrl(lot.cover_path);
   const live = lot.status === "live";
   const look = live ? cardLook(lot) : { featured: false, highlighted: false, subtitle: false };
-  const bid = Math.max(Number(lot.current_bid) || 0, Number(lot.start_price) || 0);
-  const bn = live && lot.buy_now_price && (Number(lot.current_bid) || 0) < Number(lot.buy_now_price) ? Number(lot.buy_now_price) : null;
-  const reserve = !live ? null : !lot.has_reserve ? "No reserve" : lot.reserve_met ? "Reserve met" : null;
+  // an asking price (migration 64): its price, never bids, a reserve or Buy Now
+  const asking = lot.method === "classified";
+  const bid = asking ? Number(lot.asking_price ?? lot.start_price) || 0 : Math.max(Number(lot.current_bid) || 0, Number(lot.start_price) || 0);
+  const bn = !asking && live && lot.buy_now_price && (Number(lot.current_bid) || 0) < Number(lot.buy_now_price) ? Number(lot.buy_now_price) : null;
+  const reserve = !live || asking ? null : !lot.has_reserve ? "No reserve" : lot.reserve_met ? "Reserve met" : null;
   const parts = isPartsCategory(lot.category);
   const spec = parts ? [lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null, kindLabel(lot.category, lot.kind)].filter(Boolean).join(" · ")
     : [specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ");
-  const label = lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
+  const label = asking ? (lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label)
+    : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
   return (
     <Pressable testID={`lot-${lot.id}`} accessibilityRole="button" accessibilityLabel={`${lot.title}, ${label.toLowerCase()} ${money(lot.status === "sold" ? lot.sold_price : bid)}${bn ? `, Buy Now ${money(bn)}` : ""}`}
       onPress={() => router.push(`/lot/${lot.id}`)} style={[{ gap: 12 }, look.highlighted && s.hl]}>
@@ -69,7 +75,7 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
         <T v="title" numberOfLines={2} style={{ fontSize: compact ? 17 : 19, lineHeight: compact ? 21 : 23 }}>{lot.title}</T>
         {look.subtitle && lot.subtitle ? <T v="body" numberOfLines={1} style={{ fontSize: 15, color: C.ink2, fontFamily: F.semibold }}>{lot.subtitle}</T> : null}
         {spec ? <T v="small" numberOfLines={1}>{spec}</T> : null}
-        <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{money(lot.status === "sold" ? lot.sold_price : bid)}</Text></View>
+        <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{money(lot.status === "sold" && !asking ? lot.sold_price : bid)}</Text></View>
         {bn ? <View style={s.row}><T v="small">Buy Now</T><Text style={s.price2} testID={`card-buynow-${lot.id}`}>{money(bn)}</Text></View> : null}
       </View>
     </Pressable>

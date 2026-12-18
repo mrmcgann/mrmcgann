@@ -52,14 +52,16 @@ struct MemberWordsTests {
     }
 
     @Test func watchlist() throws {
-        #expect(Self.list("watchState").count > 100)
+        let asking = try #require(try Fixture.shared().words.buy).asking
+        #expect(Self.list("watchState").count > 100 && Self.list("watchState").contains { $0["lot"]?["method"]?.string == "classified" })
         for c in Self.list("watchState") {
             let l = c["lot"]
             let s = Words.watchState(status: l?["status"]?.string ?? "", endsAt: l?["ends_at"]?.string, myMax: Self.num(l?["my_max"]),
-                                     leaderId: l?["leader_id"]?.string, winnerId: l?["winner_id"]?.string, userId: "me", now: Self.now)
+                                     leaderId: l?["leader_id"]?.string, winnerId: l?["winner_id"]?.string, userId: "me", now: Self.now,
+                                     method: l?["method"]?.string, askingLabel: asking["label"])
             #expect(s.k == c["k"]?.string && s.t == c["t"]?.string && s.tone == c["tone"]?.string, "\(l ?? .null)")
-            #expect(Words.watchResult(status: l?["status"]?.string ?? "", k: s.k, soldPrice: Self.num(l?["sold_price"]), currentBid: Self.num(l?["current_bid"]))
-                == c["result"]?.string)
+            #expect(Words.watchResult(status: l?["status"]?.string ?? "", k: s.k, soldPrice: Self.num(l?["sold_price"]), currentBid: Self.num(l?["current_bid"]),
+                                      method: l?["method"]?.string) == c["result"]?.string)
         }
         for c in Self.list("watchSummary") {
             let n = c["counts"]

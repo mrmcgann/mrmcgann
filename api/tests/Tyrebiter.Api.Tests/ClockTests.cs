@@ -132,8 +132,13 @@ public sealed class ClockTests(ApiFactory api) : IDisposable
         var invoice = await Row("select id::text from invoices where lot_id = $1", lot);
         Assert.Equal("deposit_paid|direct", await Row("select status::text || '|' || pay_method from invoices where id = $1::uuid", invoice));
         Assert.Equal("You won the Clock Test Tinnie", await Row("select title from notifications where user_id = $1 and kind = 'won'", buyer));
-        // the marketplace's won email: no tax invoice of ours attached
-        Assert.Equal("{}", await Row("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", buyer));
+        // the marketplace's won email: no tax invoice of ours attached; the seller's details to sort out the payment and the
+        // pick-up, and a reply goes straight to them (migration 64)
+        Assert.Equal("false|true|true", await Row("""
+            select (meta ? 'invoice_id')::text || '|' || (meta->>'email_extra' like 'The seller, to sort out the payment and the pick-up:%')::text
+              || '|' || (meta->>'reply_to' = (select email from auth.users where id = $2))::text
+            from outbox where user_id = $1 and kind = 'won' and channel = 'email'
+            """, buyer, seller));
         Assert.Equal("process|true", await Row("select job || '|' || ok::text from clock_runs where id = (select max(id) from clock_runs where job = 'process')"));
 
         // payment reminders are for payments to us, never a marketplace sale

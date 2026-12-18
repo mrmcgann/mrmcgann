@@ -57,8 +57,9 @@ export function appConfig(raw: Settings, env: AppEnv) {
     balance: balanceRules(settings.balance as Parameters<typeof balanceRules>[0]),
     // what listing costs (packages by price band, extras, parts) and a store, for the app's List an item and the new
     // website's sell page: the same public settings the first website's sell page reads (listingPlans.ts and stores.ts
-    // work the prices out from them)
-    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup }) => ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup }))(
+    // work the prices out from them); an asking price's own (migration 64): its prices, how long it runs, its renewal
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days }) =>
+      ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days }))(
       (settings.selling || {}) as Record<string, unknown>),
   };
 }

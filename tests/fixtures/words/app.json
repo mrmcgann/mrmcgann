@@ -2659,6 +2659,150 @@
       "t": "Closing",
       "tone": "var(--panel2)",
       "result": "Closed at $650. Working out the result"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "watch",
+      "t": "Asking price",
+      "tone": "#FFFFFF",
+      "result": "Listed with an asking price"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Listed with an asking price"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "watch",
+      "t": "Asking price",
+      "tone": "#FFFFFF",
+      "result": "Listed with an asking price"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "classified"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
     }
   ],
   "watchSummary": [
@@ -5257,6 +5401,80 @@
         "var(--sun)",
         "Pay the seller"
       ]
+    }
+  ],
+  "askingLine": [
+    {
+      "price": 12500,
+      "near": true,
+      "out": "$12,500 or near offer"
+    },
+    {
+      "price": 12500,
+      "near": false,
+      "out": "$12,500"
+    },
+    {
+      "price": 9,
+      "near": false,
+      "out": "$9"
+    },
+    {
+      "price": 1250000,
+      "near": true,
+      "out": "$1,250,000 or near offer"
+    }
+  ],
+  "listedAgo": [
+    {
+      "iso": "2026-12-18T01:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed today"
+    },
+    {
+      "iso": "2026-12-17T13:59:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed yesterday"
+    },
+    {
+      "iso": "2026-12-17T14:01:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed today"
+    },
+    {
+      "iso": "2026-12-16T05:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed 2 days ago"
+    },
+    {
+      "iso": "2026-11-18T05:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed 30 days ago"
+    },
+    {
+      "iso": "2026-11-17T05:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed more than a month ago"
+    },
+    {
+      "iso": "2026-10-01T00:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed more than a month ago"
+    },
+    {
+      "iso": "2026-12-19T00:00:00Z",
+      "now": "2026-12-18T05:00:00Z",
+      "out": "Listed today"
+    },
+    {
+      "iso": null,
+      "now": "2026-12-18T05:00:00Z",
+      "out": ""
+    },
+    {
+      "iso": "not a date",
+      "now": "2026-12-18T05:00:00Z",
+      "out": ""
     }
   ],
   "textOn": [

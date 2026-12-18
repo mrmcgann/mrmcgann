@@ -65,6 +65,9 @@ public static partial class ListItem
         public JsonNode? this[string key] => Values[key];
 
         public IReadOnlyList<string> PayMethods => Values["pay_methods"] is JsonArray a ? a.Select((x) => Js.String(x)).ToList() : [];
+
+        /// <summary>Sold with an asking price (migration 64), as the form says it: <c>form.sale === "classified"</c>.</summary>
+        public bool Asking => Values["sale"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == "classified";
     }
 
     public static bool IsParts(string c) => c is "car-parts" or "car-stereos";
@@ -161,6 +164,15 @@ public static partial class ListItem
             }
             case "price":
             {
+                // an asking price (migration 64): that and nothing else; never for parts
+                if (IsText(f["sale"], "classified"))
+                {
+                    if (category.Length == 0 || IsParts(category)) return "Parts and accessories sell by auction (or Buy Now), not with an asking price.";
+                    var asking = Whole(f.S("asking_price"));
+                    if (asking is null || asking < 1) return "Set the asking price.";
+                    if (asking > 10_000_000) return "Check the asking price.";
+                    return null;
+                }
                 var start = Whole(f.S("start_price"));
                 var reserve = Whole(f.S("reserve"));
                 var buyNow = Whole(f.S("buy_now"));
@@ -199,11 +211,12 @@ public static partial class ListItem
 
     private static string? OrNull(string s) => s.Length == 0 ? null : s;
 
-    /// <summary>listingRow(): the form as the lots row it becomes (the server adds the seller, status and method).</summary>
+    /// <summary>listingRow(): the form as the lots row it becomes (the server adds the seller and status).</summary>
     public static JsonObject ListingRow(Form f)
     {
         var category = f.S("category");
         var parts = IsParts(category);
+        var asking = IsText(f["sale"], "classified") && !parts;
         Shared.Categories.TryGetValue(category, out var c);
         var reg = !parts && IsRoad(category) ? OrNull(f.S("registration")) : null;
         var registered = reg == "registered";
@@ -212,6 +225,9 @@ public static partial class ListItem
         var payNote = Js.Trim(f.S("pay_note"));
         return new JsonObject
         {
+            ["method"] = asking ? "classified" : "auction",
+            ["asking_price"] = asking ? Number(Whole(f.S("asking_price"))) : null, ["near_offer"] = asking && Js.Truthy(f["near_offer"]),
+            ["show_phone"] = !IsFalse(f["show_phone"]),
             ["category"] = f["category"]?.DeepClone(), ["kind"] = Js.Truthy(f["kind"]) ? f["kind"]!.DeepClone() : null,
             ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
             ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
@@ -226,8 +242,8 @@ public static partial class ListItem
             ["rego_state"] = registered ? f["state"]?.DeepClone() : null,
             ["rego_expiry"] = registered && IsoDate().IsMatch(f.S("rego_expiry")) ? f.S("rego_expiry") : null,
             ["suburb"] = Js.Trim(f.S("suburb")), ["state"] = f["state"]?.DeepClone(), ["postcode"] = Js.Trim(f.S("postcode")),
-            ["start_price"] = Number(Whole(f.S("start_price")) ?? 1), ["buy_now_price"] = Number(Whole(f.S("buy_now"))),
-            ["run_days"] = Number(Whole(f.S("run_days"))), ["end_hour"] = Number(Whole(f.S("end_hour"))),
+            ["start_price"] = Number((asking ? Whole(f.S("asking_price")) : Whole(f.S("start_price"))) ?? 1), ["buy_now_price"] = asking ? null : Number(Whole(f.S("buy_now"))),
+            ["run_days"] = asking ? null : Number(Whole(f.S("run_days"))), ["end_hour"] = asking ? null : Number(Whole(f.S("end_hour"))),
             ["pickup"] = f["pickup"]?.DeepClone(), ["shipping"] = CleanShipping(f["shipping"]), ["ship_arrange"] = Js.Truthy(f["ship_arrange"]),
             ["pay_methods"] = payMethods.Count > 0 ? f["pay_methods"]!.DeepClone() : new JsonArray("bank"),
             ["pay_note"] = payMethods.Contains("other") ? OrNull(payNote.Length > 200 ? payNote[..200] : payNote) : null,
@@ -243,8 +259,13 @@ public static partial class ListItem
             ("condition", "condition"), ("make", "make"), ("model", "model"), ("variant", "variant"), ("year", "year"), ("odometer", "odometer"), ("hours", "hours"),
             ("transmission", "transmission"), ("fuel", "fuel"), ("colour", "colour"), ("engine_cc", "engine_cc"), ("gvm_kg", "gvm_kg"), ("berths", "berths"),
             ("length_m", "length_m"), ("registration", "registration"), ("rego_plate", "rego_plate"), ("suburb", "suburb"), ("state", "state"),
-            ("postcode", "postcode"), ("start_price", "start_price"), ("buy_now", "buy_now_price"), ("pay_note", "pay_note") })
+            ("postcode", "postcode"), ("start_price", "start_price"), ("buy_now", "buy_now_price"), ("pay_note", "pay_note"), ("asking_price", "asking_price") })
             f[key] = S(from);
+        var classified = IsText(l["method"], "classified");
+        f["sale"] = classified ? "classified" : "auction";
+        f["near_offer"] = Js.Truthy(l["near_offer"]);
+        f["show_phone"] = !IsFalse(l["show_phone"]);
+        if (classified) f["start_price"] = "";
         f["lams"] = l["lams"] is null ? "" : Js.Truthy(l["lams"]) ? "yes" : "no";
         var expiry = S("rego_expiry");
         f["rego_expiry"] = expiry.Length > 10 ? expiry[..10] : expiry;
@@ -272,6 +293,9 @@ public static partial class ListItem
 
     private static bool IsText(JsonNode? n, string text) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == text;
 
+    /// <summary>x === false: exactly the value false (not null, not missing, not "false").</summary>
+    private static bool IsFalse(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.False;
+
     /// <summary>new Date(x).getTime() for a listing's time: its text, or a number of milliseconds.</summary>
     private static double TimeOf(JsonNode? n) => n switch
     {
@@ -290,8 +314,8 @@ public static partial class ListItem
     /// <summary>editLocks(): what a live listing's seller can't change.</summary>
     public static List<string> EditLocks(JsonObject l, double now)
     {
-        var locks = new List<string> { "category", "state", "run_days", "end_hour" };
-        if (l["buy_now_price"] is null || IsText(l["buy_now_price"], "")) locks.Add("buy_now");
+        var locks = new List<string> { "category", "state", "sale", "run_days", "end_hour" };
+        if (!IsText(l["method"], "classified") && (l["buy_now_price"] is null || IsText(l["buy_now_price"], ""))) locks.Add("buy_now");
         // new Date(String(l.published_at || l.starts_at || "")).getTime()
         var since = Js.Truthy(l["published_at"]) ? Js.DateMs(Js.String(l["published_at"]))
             : Js.Truthy(l["starts_at"]) ? Js.DateMs(Js.String(l["starts_at"])) : double.NaN;
@@ -307,6 +331,7 @@ public static partial class ListItem
         var b = ListingRow(after);
         bool Changed(string k) => (a[k]?.ToJsonString() ?? "null") != (b[k]?.ToJsonString() ?? "null");
         if (locks.Contains("category") && Changed("category")) return EditWords("edit_category");
+        if (locks.Contains("sale") && Changed("method")) return EditWords("edit_method");
         if (locks.Contains("state") && Changed("state")) return EditWords("edit_state");
         if ((locks.Contains("run_days") && Changed("run_days")) || (locks.Contains("end_hour") && Changed("end_hour"))) return EditWords("edit_close");
         if (locks.Contains("buy_now") && a["buy_now_price"] is null && b["buy_now_price"] is not null) return EditWords("edit_buy_now");

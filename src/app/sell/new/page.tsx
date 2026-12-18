@@ -7,6 +7,8 @@ import { getSettingsCached } from "@/lib/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { EDIT_WORDS, editLocks, editState, formFromRow, LIST_STEPS } from "@/lib/listItem";
 import { isMarketLot } from "@/lib/marketplace";
+import { classifiedDays } from "@/lib/listingPlans";
+import { phoneShown } from "@/lib/buyWords";
 import { planPickerProps } from "@/lib/listingPlanProps";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
 import { ListItem } from "./ListItem";
@@ -86,7 +88,7 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
           address={String(priv?.seller_address || "")} addressNotes={String(priv?.pickup_notes || "")} memberName={handle}
           fullName={[profile.first_name, profile.last_name].filter(Boolean).join(" ")}
           bank={bank ? { name: String(bank.account_name || ""), bsb: String(bank.bsb || ""), account: String(bank.account_number || ""), payid: String(bank.payid || "") } : null}
-          mediaMax={Number(media) || 10}
+          mediaMax={Number(media) || 10} mobile={profile.mobile ? phoneShown(String(profile.mobile)) : ""} askingDays={classifiedDays(settings.selling as Parameters<typeof classifiedDays>[0])}
           edit={editing && lot ? { locks: editLocks(lot), closes: (lot.ends_at as string | null) ?? null } : null} />
       )}
     </div>

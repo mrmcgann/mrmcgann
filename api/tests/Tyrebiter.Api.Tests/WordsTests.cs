@@ -65,6 +65,8 @@ public sealed class WordsTests
                 "formFromRow" => Canon(ListItem.FormFromRow(input!["row"]!.AsObject(), input["reserve"] is { } r ? (double)r : null)),
                 "isAbn" => ListItem.IsAbn(input is null ? "" : Js.String(input)) ? "true" : "false",
                 "cleanAbn" => ListItem.CleanAbn(input is null ? "" : Js.String(input)),
+                "phoneShown" => Words.PhoneShown((string)input!),
+                "phoneTel" => Words.PhoneTel((string)input!),
                 "stripImage" => Services.ImageMetadata.Strip(Convert.FromBase64String((string)input!)) is { } img
                     ? $"{img.Kind.ToString().ToLowerInvariant()}:{Convert.ToBase64String(img.Bytes)}" : null,
                 "dateMs" => Js.NumberToString(Js.DateMs((string)input!)),

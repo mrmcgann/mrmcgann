@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Words
@@ -49,12 +50,15 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     val featured = live && lot.featured
     val highlighted = live && lot.highlighted
     val price = lot.shownPrice
+    // "Asking price, or near offer" (migration 64), else the bidding's own label
+    val asking = shared.words.buy.asking
+    val label = if (lot.isAsking) (if (lot.nearOffer) "${asking["label"]}, ${asking["nearOffer"]}" else asking["label"]) else lot.priceLabel
     Column(
         modifier
             .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
             .clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
-                contentDescription = "${lot.title}, ${lot.priceLabel.lowercase()} ${Words.money(price)}" + (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
+                contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -73,7 +77,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
                 Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            PriceRow(lot.priceLabel, Words.money(price))
+            PriceRow(label, Words.money(price))
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
         }
     }
@@ -87,11 +91,18 @@ private fun PriceRow(label: String, value: String) {
     }
 }
 
-/** The time left on a white chip, urgent orange in the last hour. */
+/** The time left on a white chip, urgent orange in the last hour; an asking price (migration 64) says when it was listed. */
 @Composable
 fun TimeChip(lot: CardLot, modifier: Modifier = Modifier) {
-    val left = rememberCountdown(lot.endsAt)
     val now = LocalNow.current
+    if (lot.isAsking) {
+        Text(
+            BuyLines.listedAgo(lot.startsAt, now()), style = T.label.copy(fontSize = 12.sp, lineHeight = 15.sp, color = C.ink),
+            modifier = modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+        return
+    }
+    val left = rememberCountdown(lot.endsAt)
     val urgent = Words.instant(lot.endsAt)?.let { java.time.Duration.between(now(), it).toMinutes() < 60 } ?: false
     Row(
         modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -105,11 +116,14 @@ fun TimeChip(lot: CardLot, modifier: Modifier = Modifier) {
 /** A small card for the rows on Discover (featured, just listed, similar). */
 @Composable
 fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boolean = false) {
-    val bid = lot.bidCount > 0
-    val buyNowOnly = lot.buyNowPrice != null && !bid
+    val bid = lot.bidCount > 0 && !lot.isAsking
+    val buyNowOnly = lot.buyNowPrice != null && !bid && !lot.isAsking
+    val askingLabel = shared.words.buy.asking["label"]
     Column(
         Modifier.width(220.dp).clickable(role = Role.Button) { onOpen(lot.id) }
-            .semantics(mergeDescendants = true) { contentDescription = "${lot.title}, ${if (bid) "current bid" else "starting price"} ${Words.money(lot.shownPrice)}" },
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${lot.title}, ${if (lot.isAsking) askingLabel.lowercase() else if (bid) "current bid" else "starting price"} ${Words.money(lot.shownPrice)}"
+            },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(Modifier.padding(bottom = 6.dp)) {
@@ -118,7 +132,7 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
         }
         Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(Words.money(if (buyNowOnly) lot.buyNowPrice else lot.shownPrice), style = T.price)
-        val what = if (buyNowOnly) "Buy Now" else if (bid) "${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}" else "Starting price"
+        val what = if (lot.isAsking) askingLabel else if (buyNowOnly) "Buy Now" else if (bid) "${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}" else "Starting price"
         Text("$what · ${lot.suburb ?: lot.state ?: ""}", style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

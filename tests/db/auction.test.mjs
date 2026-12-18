@@ -3140,7 +3140,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (17 December 2026: sellers edit their own listing until the first bid), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-17' && TERMS_REAL.seller_version === '2026-12-17', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (18 December 2026: asking-price listings, the Trade Me Motors way), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-18' && TERMS_REAL.seller_version === '2026-12-18', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -3286,6 +3286,16 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `select queue_status_notices()`);
   r = await as('service', `select body from outbox where dedupe_key like 'seller-sold:${P1}%' limit 1`);
   ok('marketplace: the seller is told the buyer pays them directly, and to hand over only once the money is in their account', /pays you the \$/.test(r.rows?.[0]?.body || '') && /never on a screenshot/.test(r.rows[0].body), r.rows?.[0]?.body);
+  // Trade Me's sale emails (migration 64): the email (only) carries the other side's name, mobile and email, and a reply goes to them
+  r = await as('service', `select o.meta, (select string_agg(body, ' ') from notifications where user_id = '${U.PS}') n, (select email from profiles where id = '${U.B2}') e
+    from outbox o where o.dedupe_key like 'seller-sold:${P1}%' and o.channel = 'email' limit 1`);
+  let SM = r.rows?.[0] || {};
+  ok("marketplace: the seller's sold email carries the buyer's name, mobile and email, and a reply goes to them", (SM.meta?.email_extra || '').startsWith('Your buyer, to sort out the payment and the pick-up:\nBel Bidder\nMobile: 0477 000 004\nEmail: ')
+    && SM.meta.email_extra.endsWith('\nReply to this email and it goes straight to them.') && SM.meta.reply_to && SM.meta.email_extra.includes(SM.meta.reply_to), JSON.stringify(SM));
+  ok("marketplace: only the email: the notification (what a push shows) has none of it", !/0477 000 004|0477000004/.test(SM.n || '') && !(SM.n || '').includes(SM.meta?.reply_to || '@@'), SM.n);
+  r = await as('service', `select sale_contact_meta('${U.PS}', 'seller') m`);
+  ok("marketplace: the buyer's won email carries the seller's", (r.rows?.[0]?.m?.email_extra || '').startsWith('The seller, to sort out the payment and the pick-up:\nPip Private\nMobile: 0477 000 001\nEmail: pip@x.au'), JSON.stringify(r.rows || r.error));
+  r = await as('B2', `select sale_contact_meta('${U.PS}', 'seller') m`); ok('marketplace: only the server reads anyone\'s details that way', !!r.error, JSON.stringify(r.rows || r.error));
 
   // each other's details
   await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number, payid) values ('${U.PS}', 'Pip Private', '062-000', '12345678', 'pip@x.au')`);
@@ -3824,6 +3834,143 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     await c.query(`insert into auth.users (id, email) values ($1, 'fresh.reminders@x.au') on conflict do nothing`, [fresh]);
     const n = (await c.query(`select notify from profiles where id = $1`, [fresh])).rows[0]?.notify;
     ok('alerts: a new member gets watchlist reminders by email', n?.ending?.email === true && n?.outbid?.email === true, JSON.stringify(n));
+  }
+
+  // ---------- asking-price listings, the Trade Me Motors way (migration 64): phone and email, sold off the site ----------
+  {
+    // the seller is T3 (T1 has listed its three vehicles for the year), the buyer T2
+    r = await as('T3', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t3_ask')`);
+    const KA = await mkt(U.T3, { title: '2015 Mazda 3 Maxx', cat: 'cars', kind: 'hatch', vt: 'car', start: 1, rego: 'unregistered', year: 2015 });
+    r = await as('service', `update lots set method = 'classified', asking_price = 12500, near_offer = true, buy_now_price = 15000, run_days = 7, end_hour = 19
+      where id = ${KA} returning start_price::numeric s, buy_now_price, run_days, end_hour, has_reserve`);
+    const A0 = r.rows?.[0] || {};
+    ok('asking price: search reads the asking price (the starting price mirrors it), and an auction\'s choices go',
+      Number(A0.s) === 12500 && A0.buy_now_price === null && A0.run_days === null && A0.end_hour === null && A0.has_reserve === false, JSON.stringify(r.rows || r.error));
+    r = await as('T3', `select listing_quote(${KA}, '{"package":"basic"}') b, listing_quote(${KA}, '{"package":"standard"}') s, listing_quote(${KA}, '{"package":"premium"}') p`);
+    const AQ = r.rows?.[0] || {};
+    ok('asking price: priced by its asking price, $10 less than an auction in its band ($29, $59 or $99 from $5,000 to $19,999)',
+      AQ.b?.band === 5 && Number(AQ.b.price) === 29 && Number(AQ.s?.price) === 59 && Number(AQ.p?.price) === 99, JSON.stringify(AQ));
+    r = await as('anon', `select listing_price('{"package":"basic"}', 4)::numeric a, listing_price('{"package":"basic"}', 6)::numeric b, listing_price('{"package":"premium","extras":[]}', 6)::numeric c,
+      listing_price('{"package":"basic","extras":["highlight"]}', 4)::numeric d`);
+    const AP = r.rows?.[0] || {};
+    ok('asking price: $9 under $5,000 and $39 from $20,000 on Basic, $139 on Premium; the extras cost what they do on an auction',
+      Number(AP.a) === 9 && Number(AP.b) === 39 && Number(AP.c) === 139 && Number(AP.d) === 18, JSON.stringify(AP));
+    r = await as('T3', `select pay_listing_from_balance(${KA}, '{"package":"basic"}') q`);
+    ok('asking price: paid from the balance', !r.error && Number(r.rows?.[0]?.q?.paid) === 29, JSON.stringify(r.rows || r.error));
+    r = await live(KA); ok('asking price: it goes live', r.rows?.[0]?.status === 'live', r.error);
+    r = await as('anon', `select ends_at - published_at d, method, asking_price::numeric a, near_offer, show_phone from lots where id = ${KA}`);
+    ok('asking price: it runs 90 days, on show to everyone', r.rows?.[0]?.d?.days === 90 && r.rows[0].method === 'classified' && Number(r.rows[0].a) === 12500 && r.rows[0].near_offer === true && r.rows[0].show_phone === true,
+      JSON.stringify(r.rows || r.error));
+    r = await as('service', `select title, body, kind from notifications where user_id = '${U.T3}' and link = '/sell/dashboard' and title = 'Your 2015 Mazda 3 Maxx is live'`);
+    ok('asking price: the seller hears it\'s live, in the marketplace\'s words',
+      r.rows?.length === 1 && /^It's listed at \$12,500 or near offer until \w+ \d+ \w+, \d+:\d\d [ap]m \(Sydney time\)\. Buyers can ring you, or email you through Tyrebiter: their messages come to your email, and you reply to them direct\. Once it's sold, take it down from My listings\.$/.test(r.rows[0].body),
+      JSON.stringify(r.rows || r.error));
+    // nothing is bought here
+    r = await c.query(`insert into max_bids (lot_id, bidder_id, max_amount) values (${KA}, '${U.T2}', 13000)`).catch((e) => ({ error: e.message }));
+    ok('asking price: nobody bids', r.error?.includes('classified_listing'), r.error);
+    r = await c.query(`insert into bids (lot_id, bidder_id, amount) values (${KA}, '${U.T2}', 12500)`).catch((e) => ({ error: e.message }));
+    ok('asking price: or buys it on the site', r.error?.includes('classified_listing'), r.error);
+    r = await c.query(`insert into offers (lot_id, user_id, amount) values (${KA}, '${U.T2}', 11000)`).catch((e) => ({ error: e.message }));
+    ok('asking price: or makes an offer on the site', r.error?.includes('classified_listing'), r.error);
+    r = await as('service', `update lots set method = 'auction' where id = ${KA}`); ok('asking price: once listed, it stays an asking price', r.error?.includes('method_locked'), r.error);
+    // the seller's number: signed-in members only, if they chose to show it
+    r = await as('anon', `select lot_phone(${KA})`); ok('phone: never to anyone signed out', !!r.error, r.error);
+    r = await as('T2', `select lot_phone(${KA}) p`); ok('phone: a signed-in member sees the seller\'s verified mobile', r.rows?.[0]?.p?.phone === '0477000013', JSON.stringify(r.rows || r.error));
+    r = await as('anon', `select to_jsonb(l) ? 'phone' p, to_jsonb(l)::text like '%0477000013%' n from lots l where id = ${KA}`);
+    ok('phone: it is never in the listing itself', r.rows?.[0]?.p === false && r.rows[0].n === false, JSON.stringify(r.rows || r.error));
+    const KB = await mkt(U.T3, { title: 'Snorkel kit', start: 200 });
+    r = await as('T3', `select pay_listing_from_balance(${KB}, '{"package":"basic"}')`); await live(KB);
+    r = await as('T2', `select lot_phone(${KB})`); ok("phone: an auction's seller isn't rung (questions go on the listing)", r.error?.includes('phone_hidden'), r.error);
+    await c.query(`update lots set show_phone = false where id = ${KA}`);
+    r = await as('T2', `select lot_phone(${KA})`); ok('phone: hidden when the seller chose email only', r.error?.includes('phone_hidden'), r.error);
+    await c.query(`update lots set show_phone = true where id = ${KA}`);
+    let lim = null;
+    for (let i = 0; i < 31 && !lim; i++) { r = await as('T1', `select lot_phone(${KA})`); if (r.error) lim = r.error; }
+    ok('phone: 30 an hour for each member', lim?.includes('phone_limit'), lim);
+    // "Email the seller"
+    r = await as('anon', `select send_enquiry(${KA}, 'Is it still for sale?')`); ok('email: never anyone signed out', !!r.error, r.error);
+    r = await as('T2', `select send_enquiry(${KA}, 'For sale?')`); ok('email: a little more than that', r.error?.includes('enquiry_short'), r.error);
+    r = await as('T3', `select send_enquiry(${KA}, 'Testing my own listing here')`); ok('email: not your own listing', r.error?.includes('enquiry_own'), r.error);
+    r = await as('T2', `select send_enquiry(${KB}, 'Is the snorkel still for sale?')`); ok('email: an auction\'s questions go on the listing', r.error?.includes('enquiry_closed'), r.error);
+    r = await as('T2', `select send_enquiry(${KA}, E'Is it still for sale?\\r\\n\\n\\n\\nCould I see it on Saturday morning?') x`);
+    ok('email: a member emails the seller', r.rows?.[0]?.x?.ok === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select n.kind, n.title, n.body, o.to_addr, o.meta from notifications n join outbox o on o.user_id = n.user_id and o.channel = 'email' and o.title = n.title
+      where n.user_id = '${U.T3}' and n.title = 'Message about your 2015 Mazda 3 Maxx' order by n.created_at desc limit 1`);
+    const EQ = r.rows?.[0] || {};
+    ok('email: the seller gets the message, the member\'s name and email, and replies to them direct',
+      EQ.kind === 'seller' && EQ.to_addr === 'tess@x.au' && EQ.meta?.reply_to === 'tom@x.au'
+        && EQ.body === "Tom sent you a message about your 2015 Mazda 3 Maxx (listing " + KA + "):\n\nIs it still for sale?\n\nCould I see it on Saturday morning?\n\nReply to this email to answer: it goes straight to tom@x.au, and Tyrebiter doesn't see it. Meet somewhere safe to show it, and hand it over only once the money is in your account.",
+      JSON.stringify(EQ));
+    r = await as('T2', `select count(*)::int n from lot_enquiries`); ok('email: nobody reads who emailed whom', r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+    await as('T2', `select send_enquiry(${KA}, 'One more question about the tyres.')`); await as('T2', `select send_enquiry(${KA}, 'And one about the service books.')`);
+    r = await as('T2', `select send_enquiry(${KA}, 'And another thing about the keys.')`); ok('email: three a day to each seller', r.error?.includes('enquiry_limit'), r.error);
+    // watching it: no reminders before it runs out, and a lower asking price is news
+    r = await as('T2', `insert into watchlist (user_id, lot_id, remind, remind_hours) values ('${U.T2}', ${KA}, true, 24) returning remind`);
+    ok('watching: an asking price never reminds before it runs out', r.rows?.[0]?.remind === false, JSON.stringify(r.rows || r.error));
+    const AROW = { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', take: 'Tidy Mazda with books.', make: 'Toyota', model: 'HiLux', year: 2015, registration: 'unregistered',
+      state: 'NSW', suburb: 'Penrith', postcode: '2750', start_price: 12500, asking_price: 11000, near_offer: false, show_phone: true, buy_now_price: null, run_days: null, end_hour: null,
+      pickup: 'allowed', shipping: [], ship_arrange: false, pay_methods: ['bank'], pay_note: null };
+    const aedit = (o = {}, pay = null) => as('service', `select seller_edit_listing(${KA}, '${U.T3}', '${JSON.stringify({ ...AROW, ...o })}'::jsonb, null, ${pay ?? 'null'}) x`);
+    r = await aedit(); ok('asking price: the seller changes it while it\'s listed', r.rows?.[0]?.x?.ok === true && Number(r.rows[0].x.paid) === 0, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select title, body from notifications where user_id = '${U.T2}' and kind = 'price_drop' order by created_at desc limit 1`);
+    ok('asking price: everyone watching hears the price dropped', r.rows?.[0]?.title === 'Price drop: 2015 Mazda 3 Maxx' && r.rows[0].body === 'The asking price is down to $11,000, from $12,500.', JSON.stringify(r.rows || r.error));
+    r = await as('anon', `select asking_price::numeric a, start_price::numeric s, near_offer from lots where id = ${KA}`);
+    ok('asking price: the new price shows (and search reads it)', Number(r.rows?.[0]?.a) === 11000 && Number(r.rows[0].s) === 11000 && r.rows[0].near_offer === false, JSON.stringify(r.rows || r.error));
+    r = await aedit({ asking_price: 21000 }); ok('asking price: a higher band costs the difference ($39 less the $29 paid)', r.error?.includes('edit_fee:10'), r.error);
+    r = await aedit({ method: 'auction' }); ok('asking price: how it\'s sold stays', r.error?.includes('edit_method'), r.error);
+    r = await aedit({ asking_price: 0 }); ok('asking price: at least $1', r.error?.includes('invalid_amount'), r.error);
+    r = await as('anon', `select lot_price_line('classified', 9500, true, 0, 0, 9500) a, lot_price_line('auction', null, false, 2, 650, 300) b, lot_price_line('auction', null, false, 0, 0, 300) c`);
+    ok('words: a listing\'s price in a line', r.rows?.[0]?.a === 'Asking price $9,500 or near offer.' && r.rows[0].b === 'Current bid $650.' && r.rows[0].c === 'Starting price $300.', JSON.stringify(r.rows || r.error));
+    // the team's dashboard: "closing with no bids" is an auction's
+    await c.query(`update lots set ends_at = now() + interval '2 hours' where id in (${KA}, ${KB})`);
+    r = await as('service', `select market_ops_facts() f`); const OE = (r.rows?.[0]?.f?.ending || []).map((x) => Number(x.id));
+    ok('ops: an asking price never "closes with no bids"', OE.includes(KB) && !OE.includes(KA), JSON.stringify(OE));
+    // the end of its time: the seller hears how to renew it, nobody hears it "didn't sell"
+    await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${KA}`);
+    await as('service', `select close_due_lots(500)`);
+    await as('service', `select queue_status_notices(500)`);
+    r = await as('service', `select status, notified_status from lots where id = ${KA}`);
+    ok('ended: it closes when its time is up', r.rows?.[0]?.status === 'passed' && r.rows[0].notified_status === 'passed', JSON.stringify(r.rows || r.error));
+    r = await as('service', `select title, body from notifications where user_id = '${U.T3}' and (title like '%Mazda%' and title not like 'Message%' and title not like 'Your 2015%is live') order by created_at`);
+    ok('ended: the seller hears how to renew it, and nothing about bids',
+      r.rows?.length === 1 && r.rows[0].title === 'Your listing has ended: 2015 Mazda 3 Maxx'
+        && r.rows[0].body === "It's run its time. If it's still for sale, renew it from My listings within 45 days: it's free on Basic, and runs another 30 days. If it's sold, there's nothing more to do.",
+      JSON.stringify(r.rows || r.error));
+    // renewed free on Basic for 30 days, within 45 days of ending (Trade Me's renewal)
+    r = await as('T3', `select seller_relist(${KA}) id`); const KR = Number(r.rows?.[0]?.id);
+    ok('renewal: the seller renews it', KR > KA, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select package, method, asking_price::numeric a, withdrawn_at, (select jsonb_agg(jsonb_build_object('kind', kind, 'amount', amount, 'plan', plan)) from listing_fees where lot_id = ${KR}) f from lots where id = ${KR}`);
+    const RN = r.rows?.[0] || {};
+    ok('renewal: free on Basic (a $29 credit in its band), still an asking price',
+      RN.package === 'basic' && RN.method === 'classified' && Number(RN.a) === 11000 && RN.f?.length === 1 && RN.f[0].kind === 'credit' && Number(RN.f[0].amount) === 29
+        && RN.f[0].plan?.renewal === true && RN.f[0].plan?.band === 5, JSON.stringify(RN));
+    r = await as('T3', `select listing_quote(${KR}, '{"package":"standard"}') q`); ok('renewal: Standard for the difference ($59 less $29)', Number(r.rows?.[0]?.q?.due) === 30, JSON.stringify(r.rows || r.error));
+    r = await as('T3', `select pay_listing_from_balance(${KR}, '{"package":"basic"}') q`); ok('renewal: nothing to pay on Basic', !r.error && Number(r.rows?.[0]?.q?.due) === 0, JSON.stringify(r.rows || r.error));
+    r = await live(KR); ok('renewal: it goes live', r.rows?.[0]?.status === 'live', r.error);
+    r = await as('anon', `select (ends_at - published_at) d from lots where id = ${KR}`); ok('renewal: for 30 days', r.rows?.[0]?.d?.days === 30, JSON.stringify(r.rows || r.error));
+    // the seller takes it down once it's sold
+    r = await as('T2', `select seller_end_listing(${KR}, 'sold')`); ok("ending: not someone else's", r.error?.includes('not_found'), r.error);
+    await c.query(`update lots set bid_count = 1 where id = ${KB}`);
+    r = await as('T3', `select seller_end_listing(${KB}, 'not_selling')`); ok('ending: an auction with a bid stays up until bidding closes', r.error?.includes('end_bids'), r.error);
+    await c.query(`update lots set bid_count = 0 where id = ${KB}`);
+    r = await as('T3', `select seller_end_listing(${KB}, 'not_selling') x`); ok('ending: before its first bid, its seller takes an auction down', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select l.status, p.withdrawn_reason from lots l join lot_private p on p.lot_id = l.id where l.id = ${KB}`);
+    ok('ending: no longer for sale', r.rows?.[0]?.status === 'cancelled' && r.rows[0].withdrawn_reason === 'No longer for sale', JSON.stringify(r.rows || r.error));
+    r = await as('T3', `select seller_lot_ended(${KB}) e`); ok('ending: My listings says the seller took it down', r.rows?.[0]?.e === 'taken', JSON.stringify(r.rows || r.error));
+    r = await as('T2', `select seller_lot_ended(${KB}) e`); ok('ending: and only to its seller', r.rows?.[0]?.e === null, JSON.stringify(r.rows || r.error));
+    r = await as('T3', `select seller_end_listing(${KR}, 'gone')`); ok('ending: sold, or no longer for sale', r.error?.includes('end_reason'), r.error);
+    r = await as('T3', `select seller_end_listing(${KR}, 'sold') x`); ok('ending: the seller marks it sold', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select l.status, l.withdrawn_at is not null w, p.withdrawn_reason, p.withdrawn_by from lots l join lot_private p on p.lot_id = l.id where l.id = ${KR}`);
+    ok('ending: it comes down, marked sold by the seller', r.rows?.[0]?.status === 'cancelled' && r.rows[0].w === true && r.rows[0].withdrawn_reason === 'Sold' && r.rows[0].withdrawn_by === U.T3, JSON.stringify(r.rows || r.error));
+    r = await as('T2', `select lot_phone(${KR})`); ok('ending: its number goes with it', r.error?.includes('phone_hidden'), r.error);
+    r = await as('T3', `select seller_lot_ended(${KR}) e`); ok('ending: My listings says the seller sold it', r.rows?.[0]?.e === 'sold', JSON.stringify(r.rows || r.error));
+    r = await as('T3', `select seller_end_listing(${KR}, 'sold')`); ok("ending: once only", r.error?.includes('end_closed'), r.error);
+    // parts are auctions, as Trade Me's general items are
+    const KP = await mkt(U.T3, { title: 'Roof racks, pair', start: 1 });
+    await c.query(`update lots set method = 'classified', asking_price = 150 where id = ${KP}`);
+    await as('T3', `select pay_listing_from_balance(${KP}, '{"package":"basic"}')`);
+    r = await live(KP); ok('parts: sold by auction or Buy Now, not with an asking price', r.error?.includes('parts and accessories are sold by auction'), r.error);
+    await c.query(`delete from watchlist where lot_id in (${KA}, ${KB}, ${KR})`); await c.query(`update lots set status = 'cancelled' where id in (${KB}, ${KP})`);
   }
 
   // ---------- the staff's listing tools (migration 58): find, take down, correct on the seller's word, refund a fee to the balance ----------

@@ -113,7 +113,8 @@ export function facetsCached(f: SearchFilters) {
 export const getHomeCached = unstable_cache(async () => {
   const db = supabasePublic();
   const [{ data: ending }, { data: feat }, { data: fresh }, { data: promo }] = await Promise.all([
-    db.from("lots").select("*").eq("status", "live").order("ends_at").limit(8),
+    // closing soon is an auction's (an asking-price listing just runs out: migration 64)
+    db.from("lots").select("*").eq("status", "live").neq("method", "classified").order("ends_at").limit(8),
     db.from("lots").select("*").eq("status", "live").eq("featured", true).order("ends_at").limit(1),
     db.from("lots").select("*").eq("status", "live").order("published_at", { ascending: false, nullsFirst: false }).limit(4),
     // listings whose sellers paid for a home page spot (Premium, or the extra; migration 47): they take turns, hour by hour

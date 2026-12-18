@@ -166,6 +166,20 @@ class BuyingTest {
         assertTrue(buy.rightsLineFor("private") != buy.rightsLineFor("business"))
         assertTrue(buy.seePurchase == "See your purchase" && buy.purchase["iPaid"] == "I've paid the seller")
         assertTrue(buy.lot["noFees"].startsWith("No buyer fees.") && buy.lot["unregistered"].contains("unregistered") && buy.lot["gstInc"].contains("GST"))
+        // an asking price (migration 64): the website's own lines, word for word
+        assertTrue(buy.asking["label"] == "Asking price" && buy.asking.list("safety").size == 3 && buy.lot["noFeesAsking"].startsWith("No buyer fees."))
+        assertTrue(list("askingLine").size >= 3 && list("listedAgo").size >= 8)
+        for (c in list("askingLine")) assertEquals("$c", c.str("out"), BuyLines.askingLine(c.num("price")!!, c.bool("near"), buy.asking["nearOffer"]))
+        for (c in list("listedAgo")) assertEquals("$c", c.str("out"), BuyLines.listedAgo(c.str("iso"), Instant.parse(c.str("now"))))
+    }
+
+    @Test fun anAskingPriceListing() {
+        // migration 64: contacted, not bid on (the same listing as lot.json, put up with an asking price)
+        val lot = TyrebiterApi.parseListing(fixture("lot-asking.json")).bundle.lot
+        assertTrue(lot.isAsking && lot.askingPrice == 32500.0 && lot.price == 32500.0 && lot.nearOffer && lot.showPhone && lot.startsAt != null)
+        assertTrue(lot.reserveLabel == null && lot.buyNow == null && lot.shownPrice == 32500.0)
+        val auction = TyrebiterApi.parseListing(fixture("lot.json")).bundle.lot
+        assertTrue(!auction.isAsking && auction.askingPrice == null && !auction.nearOffer && auction.showPhone)
     }
 
     @Test fun aListingsBiddingParts() {
@@ -252,6 +266,9 @@ class BuyingTest {
                 "POST" to "/api/offer" -> 409 to """{"error":"Please accept the current terms first."}"""
                 "GET" to "/api/favourites?name=wanda_wings" -> 200 to """{"state":{"on":true,"self":false}}"""
                 "GET" to "/api/purchases/inv-1" -> 404 to """{"error":"Not found."}"""
+                "GET" to "/api/lots/10600/phone" -> 200 to """{"phone":"0477 000 013","tel":"+61477000013"}"""
+                "GET" to "/api/lots/10601/phone" -> 400 to """{"error":"The seller's number isn't shown on this listing. Email them instead."}"""
+                "POST" to "/api/lots/10600/enquiry" -> 200 to """{"ok":true}"""
                 "POST" to "/api/balance" -> if (r.str("op") == "topup") {
                     200 to """{"topup":{"id":1,"reference":"TU100","amount":20,"fee":1,"total":21,"method":"card"},"clientSecret":"pi_1_secret_1"}"""
                 } else {
@@ -276,6 +293,10 @@ class BuyingTest {
         api.report(10599, "Something else", "Looks odd")
         api.leaveFeedback("inv-1", "positive", "Great")
         api.replyFeedback(101, "Thanks")
+        // an asking price (migration 64): the seller's number, and emailing them
+        assertEquals("0477 000 013" to "+61477000013", api.sellerPhone(10600))
+        assertEquals(400, failure { api.sellerPhone(10601) }.status)
+        api.emailSeller(10600, "Is it still for sale?")
 
         val sent = fake.requests
         assertEquals("""{"lotId":10599,"max":8000.0}""", sent.first { it.path == "/api/bid" && it.method == "POST" }.body)
@@ -289,6 +310,7 @@ class BuyingTest {
             listOf("""{"invoiceId":"inv-1","rating":"positive","comment":"Great"}""", """{"id":101,"reply":"Thanks"}"""),
             sent.filter { it.path == "/api/feedback" }.map { it.body },
         )
+        assertEquals("""{"message":"Is it still for sale?"}""", sent.first { it.path == "/api/lots/10600/enquiry" }.body)
     }
 
     @Test fun linksToBuying() {

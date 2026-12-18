@@ -4,6 +4,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from "@/lib/marketplace";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
+import { MY_WORDS } from "@/lib/sellWords";
+import { renewDays, renewWindowDays } from "@/lib/listingPlans";
 import { countdown, dateLong, dateTime, money } from "@/lib/format";
 import { CAT } from "@/lib/vehicles";
 import { api, errText } from "~/lib/api";
@@ -32,7 +34,7 @@ type Bid = { amount: number; created_at: string; bidder_mask: string; is_auto: b
 export default function MyListing() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const lotId = Number(id);
-  const { me } = useSession();
+  const { me, config } = useSession();
   const [lot, setLot] = useState<MyLot | null | undefined>(undefined);
   const [watchers, setWatchers] = useState(0);
   const [bids, setBids] = useState<Bid[]>([]);
@@ -82,6 +84,10 @@ export default function MyListing() {
   const open = questions.filter((q) => q.status === "open");
   const left = lot.status === "live" && lot.ends_at ? new Date(lot.ends_at).getTime() - Date.now() : 0;
   const pending = offers.filter((o) => o.status === "pending");
+  // an asking price (migration 64): its price, taken down by its seller, renewed free within the window when it runs its time
+  const asking = lot.method === "classified";
+  const prices = config?.prices as Parameters<typeof renewWindowDays>[0];
+  const inTime = !!lot.ends_at && Date.parse(lot.ends_at) > Date.now() - renewWindowDays(prices) * 86_400_000;
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} keyboard testID="mylisting">
       <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
@@ -94,7 +100,14 @@ export default function MyListing() {
         </View>
       </View>
       {lot.status !== "draft" ? <LinkText title="See it as buyers do ›" onPress={() => router.push(`/lot/${lot.id}`)} /> : null}
-      {lot.status !== "draft" ? (
+      {lot.status !== "draft" && asking ? (
+        <View style={s.facts} testID="asking-facts">
+          <Fact k={MY_WORDS.asking} v={money(lot.asking_price ?? lot.start_price)} />
+          <Fact k="Watching" v={String(watchers)} />
+          <Fact k="Views" v={String(lot.views || 0)} />
+          <Fact k={lot.status === "live" ? MY_WORDS.runsUntil : MY_WORDS.endedOn} v={dateTime(lot.ends_at)} />
+        </View>
+      ) : lot.status !== "draft" ? (
         <View style={s.facts}>
           <Fact k={lot.status === "sold" ? "Sold for" : lot.bid_count ? "Current bid" : "Starting price"} v={money(lot.status === "sold" ? lot.sold_price : lot.bid_count ? lot.current_bid : lot.start_price)} />
           <Fact k="Bids" v={String(lot.bid_count)} />
@@ -128,6 +141,8 @@ export default function MyListing() {
           {promote ? <PlanPicker lotId={lot.id} onDone={(r) => { setPromote(false); setMsg({ ok: true, text: r.message }); void load(); }} />
             : <Button kind="soft" testID="promote" title="Promote it or change the subtitle" onPress={() => setPromote(true)} />}
           {lot.has_reserve ? <ReserveBox lotId={lot.id} currentBid={Number(lot.current_bid) || 0} bidCount={lot.bid_count} onDone={load} /> : null}
+          {asking ? <T v="muted" testID="enquiries-note">{MY_WORDS.enquiriesNote}</T> : null}
+          {asking || !lot.bid_count ? <EndBox asking={asking} busy={busy} onEnd={(reason) => act("/api/seller/sale", { action: "end", lotId: lot.id, reason }, MY_WORDS.takenDown(reason === "sold"), () => router.replace("/sell"))} /> : null}
         </View>
       ) : null}
 
@@ -162,7 +177,17 @@ export default function MyListing() {
 
       {lot.status === "sold" && sale ? <SaleBox sale={sale} busy={busy} act={act} /> : null}
 
-      {lot.status === "passed" ? (
+      {lot.status === "passed" && asking ? (
+        <Soft style={{ gap: 10 }} testID="asking-ended">
+          {again ? <LinkText title="It's listed again: see it ›" onPress={() => router.push(again.status === "live" ? `/lot/${again.id}` : `/mylisting/${again.id}`)} /> : (
+            <>
+              <T v="body">{inTime ? MY_WORDS.ended(renewWindowDays(prices), renewDays(prices)) : MY_WORDS.endedLate}</T>
+              <Button testID={`list-again-${lot.id}`} title={inTime ? MY_WORDS.renew : MY_WORDS.listAgain} busy={busy}
+                onPress={() => act("/api/seller/sale", { action: "relist", lotId: lot.id }, "It's ready to list again.", (d) => { if (d.lotId) router.replace(`/mylisting/${d.lotId}`); })} />
+            </>
+          )}
+        </Soft>
+      ) : lot.status === "passed" ? (
         <Soft style={{ gap: 10 }} testID="passed-next">
           <T v="body">{lot.bid_count ? `Closed at ${money(lot.current_bid)}, below your reserve: it didn't sell.` : "Nobody bid this time."} {again ? "" : MARKET_RELIST_LINE}</T>
           {again ? <LinkText title="It's listed again: see it ›" onPress={() => router.push(again.status === "live" ? `/lot/${again.id}` : `/mylisting/${again.id}`)} />
@@ -269,3 +294,24 @@ const s = StyleSheet.create({
   bidAmt: { fontFamily: F.heavy, fontSize: 16, color: C.ink, fontVariant: ["tabular-nums"] },
   link: { fontFamily: F.bold, fontSize: 15, color: C.blue, paddingVertical: 4 },
 });
+
+/** Taking a live listing down (migration 64): an asking price once it's sold (or isn't for sale any more), or an auction
+ *  before its first bid. Asked on the screen first; it comes down straight away. */
+function EndBox({ asking, busy, onEnd }: { asking: boolean; busy: boolean; onEnd: (reason: "sold" | "not_selling") => void }) {
+  const [ask, setAsk] = useState<"sold" | "not_selling" | null>(null);
+  if (ask) {
+    return (
+      <Soft style={{ gap: 10 }} testID="end-ask">
+        <T v="body">{ask === "sold" ? MY_WORDS.soldAsk : asking ? MY_WORDS.takeDownAsk : MY_WORDS.takeDownAuction}</T>
+        <Button testID="end-yes" kind="dark" title={ask === "sold" ? MY_WORDS.soldIt : MY_WORDS.takeDown} busy={busy} onPress={() => onEnd(ask)} />
+        <Button kind="soft" title="No" onPress={() => setAsk(null)} />
+      </Soft>
+    );
+  }
+  return (
+    <View style={{ gap: 10 }}>
+      {asking ? <Button testID="sold-it" title={MY_WORDS.soldIt} onPress={() => setAsk("sold")} /> : null}
+      <Button testID="take-down" kind="soft" title={MY_WORDS.takeDown} onPress={() => setAsk("not_selling")} />
+    </View>
+  );
+}

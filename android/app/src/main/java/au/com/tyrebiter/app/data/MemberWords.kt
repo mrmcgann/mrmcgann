@@ -182,7 +182,15 @@ object MemberWords {
     data class State(val k: String, val t: String, val tone: String)
 
     /** Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour. */
-    fun watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Instant): State {
+    fun watchState(
+        status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Instant,
+        method: String? = null, askingLabel: String = "Asking price",
+    ): State {
+        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
+        if (method == "classified") {
+            val listed = status == "live" && (endsAt == null || (Words.instant(endsAt)?.isAfter(now) ?: false))
+            return if (listed) State("watch", askingLabel, "#FFFFFF") else State("passed", if (status == "cancelled") "Taken down" else "Ended", "var(--panel2)")
+        }
         val bid = myMax != null
         val me = userId ?: "\u0000"
         when (status) {
@@ -199,7 +207,10 @@ object MemberWords {
     }
 
     /** A closed listing's result on the watchlist (watchResult()). */
-    fun watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?): String {
+    fun watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = null): String {
+        if (method == "classified") {
+            return if (status == "cancelled") "Its seller took it down" else if (status == "live") "Listed with an asking price" else "Its listing ran its time"
+        }
         val bid = Words.money(currentBid ?: 0.0)
         if (k == "won") return "You won it for ${Words.money(soldPrice ?: 0.0)}"
         return when (status) {
@@ -328,9 +339,9 @@ class WatchBoard(val items: List<WatchItem>, private val userId: String?, val no
     /** Closing within a day. */
     fun soon(i: WatchItem) = isLive(i) && ends(i) - now.toEpochMilli() < 86_400_000
 
-    fun state(i: WatchItem) = MemberWords.watchState(i.lot.status, i.lot.endsAt, i.side.myMax, i.side.leaderId, i.side.winnerId, userId, now)
+    fun state(i: WatchItem) = MemberWords.watchState(i.lot.status, i.lot.endsAt, i.side.myMax, i.side.leaderId, i.side.winnerId, userId, now, method = i.lot.method)
 
-    fun result(i: WatchItem) = MemberWords.watchResult(i.lot.status, state(i).k, i.lot.soldPrice, i.lot.currentBid)
+    fun result(i: WatchItem) = MemberWords.watchResult(i.lot.status, state(i).k, i.lot.soldPrice, i.lot.currentBid, method = i.lot.method)
 
     /** Each tab's count: all, ending today, winning, outbid, won and didn't win. */
     val counts: Map<String, Int> get() {
@@ -348,7 +359,7 @@ class WatchBoard(val items: List<WatchItem>, private val userId: String?, val no
 
     fun shown(tab: String) = visible.filter { tab == "all" || (if (tab == "soon") soon(it) else state(it).k == tab) }
 
-    private fun price(i: WatchItem) = if (i.lot.status == "sold") i.lot.soldPrice ?: 0.0 else i.lot.currentBid ?: 0.0
+    private fun price(i: WatchItem) = if (i.lot.status == "sold") i.lot.soldPrice ?: 0.0 else if (i.lot.isAsking) i.lot.price else i.lot.currentBid ?: 0.0
 
     private fun order(sort: String): Comparator<WatchItem> = when (sort) {
         "added" -> compareByDescending { it.side.addedAt ?: "" }

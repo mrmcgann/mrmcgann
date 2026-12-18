@@ -471,7 +471,7 @@ public sealed class SiteApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Contains("s-maxage=300", res.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var terms = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
-        Assert.Equal("terms|Version 17 December 2026|true|16", $"{terms["doc"]}|{terms["version"]}|{terms["html"]}|{terms["sections"]!.AsArray().Count}");
+        Assert.Equal("terms|Version 18 December 2026|true|16", $"{terms["doc"]}|{terms["version"]}|{terms["html"]}|{terms["sections"]!.AsArray().Count}");
         Assert.Equal("m-about", (string?)terms["sections"]![0]![0]);
         var text = terms.ToJsonString();
         Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
@@ -487,7 +487,9 @@ public sealed class SiteApiTests(ApiFactory api)
         Assert.False((bool)help["html"]!);
         Assert.Null(help["version"]);
         var selling = help["sections"]!.AsArray().Single((x) => (string?)x![0] == "h-selling")!;
-        Assert.StartsWith("Vehicles, boats and aircraft from $19 including GST", (string?)selling[2]![0]![1], StringComparison.Ordinal);
+        var cost = selling[2]!.AsArray().Single((x) => (string?)x![0] == "What does it cost to sell?")!;
+        Assert.StartsWith("Vehicles, boats and aircraft from $9 including GST", (string?)cost[1], StringComparison.Ordinal);
+        Assert.Contains("With an asking price: Basic $9, $29 or $39;", (string?)cost[1], StringComparison.Ordinal);
         var privacy = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/privacy", UriKind.Relative)))!;
         Assert.Equal("Who we are", (string?)privacy["sections"]![0]![0]);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(new Uri("/api/legal/seller-terms", UriKind.Relative))).StatusCode);

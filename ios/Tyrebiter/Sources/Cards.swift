@@ -31,14 +31,26 @@ struct Stage: View {
     }
 }
 
-/// The time left on a white chip, urgent orange in the last hour.
+/// The time left on a white chip, urgent orange in the last hour; an asking price (migration 64) says when it was listed.
 struct TimeChip: View {
     @Environment(AppModel.self) private var app
     let lot: CardLot
 
     var body: some View {
+        if lot.isAsking {
+            Text(Words.listedAgo(lot.startsAt, now: app.now())).font(Txt.jakarta("Bold", 12, .caption))
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.white, in: Capsule())
+        } else {
+            countdown
+        }
+    }
+
+    private var countdown: some View {
         let clock = app.now
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
+        return TimelineView(.periodic(from: .now, by: 1)) { _ in
             let now = clock()
             let urgent = Words.instant(lot.endsAt).map { $0.timeIntervalSince(now) < 3_600 } ?? false
             HStack(spacing: 5) {
@@ -81,7 +93,7 @@ struct LotCardView: View {
                     Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
                 }
                 if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
-                PriceRow(label: lot.priceLabel, value: Words.money(lot.shownPrice))
+                PriceRow(label: priceLabel, value: Words.money(lot.shownPrice))
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
             }
             .padding(.horizontal, 4)
@@ -90,6 +102,12 @@ struct LotCardView: View {
         .background(live && lot.highlighted ? Palette.sun.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// "Asking price, or near offer" (migration 64), else the bidding's own label.
+    private var priceLabel: String {
+        guard lot.isAsking, let w = app.words.buy?.asking else { return lot.priceLabel }
+        return lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]
     }
 }
 
@@ -112,12 +130,14 @@ struct MiniCardView: View {
     let lot: CardLot
     var featured = false
 
-    private var buyNowOnly: Bool { lot.buyNowPrice != nil && lot.bidCount == 0 }
+    private var buyNowOnly: Bool { !lot.isAsking && lot.buyNowPrice != nil && lot.bidCount == 0 }
 
-    /// "Buy Now", "3 bids" or "Starting price", then where.
+    /// "Buy Now", "3 bids", "Starting price" or "Asking price", then where.
     private var line: String {
         let what: String
-        if buyNowOnly {
+        if lot.isAsking {
+            what = app.words.buy?.asking["label"] ?? ""
+        } else if buyNowOnly {
             what = "Buy Now"
         } else if lot.bidCount > 0 {
             what = lot.bidCount == 1 ? "1 bid" : "\(lot.bidCount) bids"

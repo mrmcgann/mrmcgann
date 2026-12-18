@@ -83,7 +83,8 @@ export async function POST(req: Request) {
     // a new draft: at most 20 drafts at a time
     const { count } = await admin.from("lots").select("id", { count: "exact", head: true }).eq("seller_id", user.id).eq("status", "draft");
     if ((count || 0) >= 20) return fail("You have 20 listings you haven't finished. Finish or delete some first.");
-    const { data: made, error } = await admin.from("lots").insert({ ...row, status: "draft", seller_id: user.id, method: "auction" }).select("id").single();
+    // how it's sold comes from the form (an auction, or an asking price: migration 64)
+    const { data: made, error } = await admin.from("lots").insert({ ...row, status: "draft", seller_id: user.id }).select("id").single();
     if (error || !made) return fail(friendly(error?.message) || "We couldn't start your listing. Try again.");
     await admin.from("lot_private").upsert({ lot_id: made.id, reserve_price: reserve });
     return json({ ok: true, id: Number(made.id) });
@@ -102,13 +103,15 @@ export async function POST(req: Request) {
     const acks = MARKET_SELLER_ACKS.map(([k]) => k).filter((k) => Array.isArray(b.acknowledgements) && b.acknowledgements.includes(k));
     if (acks.length < MARKET_SELLER_ACKS.length) return fail("Tick each box to agree to it.");
     if (!b.agree) return fail("Tick the box to accept the seller terms.");
-    const address = txt(b.address, 200);
-    if (address.length < 8) return fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
+    // an asking price (migration 64): the seller gives a buyer their address and account themselves, so we keep neither
+    const asking = form.sale === "classified";
+    const address = asking ? "" : txt(b.address, 200);
+    if (!asking && address.length < 8) return fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
     const bsb = String(b.bank?.bsb || "").replace(/\D/g, ""), acct = String(b.bank?.account || "").replace(/\D/g, ""), bankName = txt(b.bank?.name, 120);
     const payid = txt(b.bank?.payid, 120);
-    const needsBank = (form.pay_methods || []).some((m) => m === "bank" || m === "payid");
+    const needsBank = !asking && (form.pay_methods || []).some((m) => m === "bank" || m === "payid");
     if (needsBank && (!/^\d{6}$/.test(bsb) || !/^\d{5,10}$/.test(acct) || bankName.length < 2)) return fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
-    if (form.pay_methods.includes("payid") && payid.length < 5) return fail("Add your PayID (an email address, mobile number or ABN).");
+    if (needsBank && form.pay_methods.includes("payid") && payid.length < 5) return fail("Add your PayID (an email address, mobile number or ABN).");
     const business = b.business === true;
     const abn = business && b.abn ? cleanAbn(String(b.abn)) : null;
     if (business && b.gst && (!abn || !isAbn(abn))) return fail("Check the ABN.");
@@ -133,7 +136,7 @@ export async function POST(req: Request) {
     if (error) return fail("We couldn't save that. Try again.");
     await Promise.all([
       admin.from("lots").update({ disclosures: { ...((lot.disclosures as Record<string, unknown>) || {}), business: business ? "yes" : "no" }, gst_status: business && b.gst ? "inc" : "private" }).eq("id", id),
-      admin.from("lot_private").upsert({ lot_id: id, seller_address: address, pickup_notes: txt(b.addressNotes, 300) || null }),
+      asking ? Promise.resolve(null) : admin.from("lot_private").upsert({ lot_id: id, seller_address: address, pickup_notes: txt(b.addressNotes, 300) || null }),
       needsBank ? admin.from("seller_bank").upsert({ seller_id: user.id, account_name: bankName, bsb: `${bsb.slice(0, 3)}-${bsb.slice(3)}`, account_number: acct, payid: payid || null,
         confirmed_at: null, updated_at: new Date().toISOString() }) : Promise.resolve(null),
     ]);

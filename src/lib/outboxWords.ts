@@ -39,7 +39,7 @@ ${paras}
 ${link ? `<p style="margin:22px 0 6px"><a href="${esc(link)}" style="display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px">${esc(linkLabel)}</a></p>` : ""}
 </td></tr></table>
 <p style="max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0">${esc(b.legalName)} · ABN ${esc(b.abn)} · ${esc(b.address)}<br>
-We will never ask you to pay a seller directly or change our bank details by email. Call ${esc(b.phone)} if in doubt.${footer ? `<br>${footer}` : ""}</p>
+Tyrebiter never sends bank details by email or text. If anyone asks you to pay somewhere new, call ${esc(b.phone)} first.${footer ? `<br>${footer}` : ""}</p>
 </td></tr></table></body></html>`;
 }
 
@@ -51,19 +51,40 @@ export function smsText(b: Business, r: OutboxRow, sign: (payload: string) => st
   return t;
 }
 
-/** A queued email as it's sent: text and HTML, and for alerts people can turn off, the manage link and one-click headers. */
+/** Who a reply goes to (meta.reply_to): an asking-price seller replies straight to the member who emailed them (migration
+ *  64). One plain address, or none (the message still says who it's from). */
+export function replyTo(meta: Record<string, string> | null | undefined): string | null {
+  const v = String(meta?.reply_to ?? "").trim();
+  return v.length <= 254 && /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) ? v : null;
+}
+
+/** What only the email says (meta.email_extra), never a push or a text: after a sale, the other side's name, mobile and
+ *  email to sort out the payment and the pick-up (sale_contact_meta(), migration 64). */
+export function emailExtra(meta: Record<string, string> | null | undefined): string | null {
+  const v = String(meta?.email_extra ?? "").trim();
+  return v ? v.slice(0, 1000) : null;
+}
+
+/** A queued email as it's sent: text and HTML, for alerts people can turn off the manage link and one-click headers, and a
+ *  reply address when there is one. */
 export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => string): Mail {
   const url = r.link ? b.siteUrl + r.link : b.siteUrl;
   const optional = OPTIONAL.has(r.kind) && r.user_id;
   const token = optional ? sign(`u:${r.user_id}`) : null;
+  const reply = replyTo(r.meta);
   const manage = token ? `${b.siteUrl}/u/${token}` : null;
-  const text = `${r.body}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
+  const extra = emailExtra(r.meta);
+  const body = extra ? `${r.body}\n\n${extra}` : r.body;
+  const text = `${body}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
   return {
     to: r.to_addr,
     subject: r.title,
     text,
-    html: mailHtmlFor(b, r.title, r.body, url, r.kind === "won" ? "View invoice and collection" : "Open Tyrebiter",
+    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : "Open Tyrebiter",
       manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
-    headers: token ? { "List-Unsubscribe": `<${b.siteUrl}/api/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
+    headers: token || reply ? {
+      ...(reply ? { "Reply-To": reply } : {}),
+      ...(token ? { "List-Unsubscribe": `<${b.siteUrl}/api/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {}),
+    } : undefined,
   };
 }

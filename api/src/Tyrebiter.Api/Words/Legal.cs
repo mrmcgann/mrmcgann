@@ -136,6 +136,12 @@ public static partial class Legal
     };
     private static readonly Dictionary<string, double> DefaultExtras = new(StringComparer.Ordinal) { ["subtitle"] = 5, ["highlight"] = 9, ["feature"] = 29 };
 
+    /// <summary>An asking price's packages (migration 64): $10 less than an auction's in each band.</summary>
+    private static readonly Dictionary<string, double[]> DefaultClassified = new(StringComparer.Ordinal)
+    {
+        ["basic"] = [9, 29, 39], ["standard"] = [29, 59, 79], ["premium"] = [59, 99, 139],
+    };
+
     /// <summary>num(v, d) in listingPlans.ts and balance.ts: Number(v) when it's finite and v isn't null or "", else d.</summary>
     private static double Num(JsonNode? v, double d)
     {
@@ -151,6 +157,23 @@ public static partial class Legal
     {
         var p = (sel?["packages"] as JsonObject)?[pkg];
         return Num(p is JsonArray a && band < a.Count ? a[band] : null, DefaultPrices[pkg][band]);
+    }
+
+    /// <summary>packagePrice() in an asking price's band (4 to 6), b being 0 to 2.</summary>
+    private static double AskingPrice(JsonObject? sel, string pkg, int b)
+    {
+        var p = (sel?["classified_packages"] as JsonObject)?[pkg];
+        return Num(p is JsonArray a && b < a.Count ? a[b] : null, DefaultClassified[pkg][b]);
+    }
+
+    /// <summary>askingPricesText(): "Basic $9, $29 or $39; Standard …; Premium … (for an asking price under $5,000, …)".</summary>
+    internal static string AskingPricesText(JsonObject? sel)
+    {
+        string List(string k) => $"{MoneyAuto(AskingPrice(sel, k, 0))}, {MoneyAuto(AskingPrice(sel, k, 1))} or {MoneyAuto(AskingPrice(sel, k, 2))}";
+        var b = sel?["package_bands"] as JsonArray;
+        var lo = Num(b is { Count: > 0 } ? b[0] : null, 5000);
+        var hi = Num(b is { Count: > 1 } ? b[1] : null, 20000);
+        return $"Basic {List("basic")}; Standard {List("standard")}; Premium {List("premium")} (for an asking price under {ErrorWords.Money(lo)}, from {ErrorWords.Money(lo)} to {ErrorWords.Money(hi - 1)}, and from {ErrorWords.Money(hi)})";
     }
 
     private static double ExtraPrice(JsonObject? sel, string e) => Num((sel?["extras"] as JsonObject)?[e], DefaultExtras[e]);
@@ -178,6 +201,8 @@ public static partial class Legal
         var fee = Js.Number(Of("listing_fee") ?? JsonValue.Create(49));
         var limit = Js.Number(Of("private_limit") ?? JsonValue.Create(3));
         var relist = Js.Number(Of("free_relist_days"));
+        // classifiedDays(), renewDays() and renewWindowDays(): Number(x) > 0 ? Number(x) : d
+        string Days(string key, double d) { var n = Js.Number(Of(key)); return Js.NumberToString(n > 0 ? n : d); }
         var bal = s["balance"] as JsonObject;
         double B(string key, double d) => Num(bal?[key], d);
         var parts = Of("parts") is JsonObject po ? po : null;
@@ -190,8 +215,12 @@ public static partial class Legal
         {
             ["LISTING_FEE"] = "$" + Js.Locale(double.IsNaN(fee) || fee == 0 ? 0 : fee),
             ["PRIVATE_LIMIT"] = Js.NumberToString(double.IsNaN(limit) || limit == 0 ? 3 : limit),
-            ["LISTING_FROM"] = "$" + Js.Locale(PackagePrice(sel, "basic", 0)),
+            ["LISTING_FROM"] = "$" + Js.Locale(Math.Min(PackagePrice(sel, "basic", 0), AskingPrice(sel, "basic", 0))),
             ["LISTING_PRICES"] = PricesText(sel),
+            ["ASKING_PRICES"] = AskingPricesText(sel),
+            ["CLASSIFIED_DAYS"] = Days("classified_days", 90),
+            ["RENEW_WINDOW"] = Days("renew_window_days", 45),
+            ["RENEW_DAYS"] = Days("renew_days", 30),
             ["LISTING_EXTRAS"] = ExtrasText(sel),
             ["FREE_RELIST_DAYS"] = Js.NumberToString(relist > 0 ? relist : 90),
             ["STORE_PRICE"] = MoneyAuto(Stores.StorePrice(selNode)),
@@ -207,6 +236,6 @@ public static partial class Legal
     [GeneratedRegex(@"^(?:\[\[[a-z|]+\]\])+")] private static partial Regex Tags();
     [GeneratedRegex(@"\[\[([a-z|]+)\]\]")] private static partial Regex Tag();
     [GeneratedRegex(@"\{\{([A-Za-z0-9_]+)\}\}")] private static partial Regex Token();
-    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
+    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
     private static partial Regex MarketToken();
 }

@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { moneyAuto as money } from "@/lib/format";
 import {
   EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
-  closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore,
+  classifiedDays, closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore,
+  renewLine,
   planPrice, type ExtraKey, type ListingPlan, type PackageKey,
 } from "@/lib/listingPlans";
 import { api, errText } from "~/lib/api";
@@ -12,10 +13,14 @@ import { Button, Check, Field, Loading, Notice, Soft, T } from "./kit";
 import { TopUp } from "./Balance";
 import { C, F } from "./theme";
 
+import { PLAN_WORDS } from "@/lib/sellWords";
+
 type Prices = Parameters<typeof packagePrice>[2];
 export interface PlanView {
   lotId: number; status: string; state: string | null; band: number; bandText: string; prices: Prices; current: ListingPlan; paid: number; hasPaid: boolean;
   runDays: number | null; endHour: number | null; subtitle: string | null; balance: number; authenticated: boolean;
+  /** an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown */
+  asking?: boolean;
 }
 
 const DAY_CHIPS = [3, 5, 7, 10, 14, 21, 30].filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
@@ -67,7 +72,7 @@ function Picker({ v, hideRun, reload, onDone }: { v: PlanView; hideRun?: boolean
   const toggle = (e: ExtraKey) => setExtras((x) => (x.includes(e) ? x.filter((y) => y !== e) : [...x, e]));
 
   async function go() {
-    const options = live ? (subChanged ? { subtitle: sub } : null) : { run_days: days, end_hour: hour, subtitle: showSub ? sub : null };
+    const options = live ? (subChanged ? { subtitle: sub } : null) : v.asking ? { subtitle: showSub ? sub : null } : { run_days: days, end_hour: hour, subtitle: showSub ? sub : null };
     const problem = options ? optionsProblem(options) : null;
     if (problem) { setErr(problem); return; }
     if (live && !more && !subChanged) { setErr("Choose a package or an extra your listing doesn't have yet."); return; }
@@ -87,7 +92,8 @@ function Picker({ v, hideRun, reload, onDone }: { v: PlanView; hideRun?: boolean
 
   return (
     <View style={{ gap: 18 }} testID={`plan-${lotId}`}>
-      {!live && !hideRun ? (
+      {!live && v.asking ? <T v="small" testID="plan-asking">{PLAN_WORDS.askingLine(classifiedDays(prices))}</T> : null}
+      {!live && !hideRun && !v.asking ? (
         <View style={{ gap: 10 }}>
           <T v="strong" style={{ fontSize: 17 }}>How long it runs</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -147,7 +153,7 @@ function Picker({ v, hideRun, reload, onDone }: { v: PlanView; hideRun?: boolean
         {plan.extras.map((e) => <View key={e} style={s.row}><Text style={s.k}>{EXTRAS[e].name}</Text><Text style={s.v}>{money(extraPrice(e, prices, band))}</Text></View>)}
         {paid > 0 ? <View style={s.row}><Text style={s.k}>Already paid</Text><Text style={s.v}>{`−${money(Math.min(paid, price))}`}</Text></View> : null}
         <View style={[s.row, s.total]}><Text style={[s.k, { color: C.ink, fontFamily: F.heavy }]}>{due > 0 ? "To pay now" : "Nothing to pay"}</Text><Text style={[s.v, { fontSize: 20 }]} testID="plan-due">{money(due)}</Text></View>
-        <T v="small">{`Including GST, from your Tyrebiter balance (${money(balance)}). Your tax invoice is on the website's seller dashboard. ${!live ? freeRelistLine(freeRelistDays(prices)) : ""}`}</T>
+        <T v="small">{`Including GST, from your Tyrebiter balance (${money(balance)}). Your tax invoice is on the website's seller dashboard. ${!live ? (v.asking ? renewLine(prices) : freeRelistLine(freeRelistDays(prices))) : ""}`}</T>
       </Soft>
 
       {!authenticated && !live ? <Notice testID="plan-authenticate">Before it can go live, get authenticated: top up your Tyrebiter balance with at least $10.</Notice> : null}

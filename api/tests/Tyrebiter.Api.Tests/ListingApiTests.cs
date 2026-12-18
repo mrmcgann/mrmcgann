@@ -232,7 +232,7 @@ public sealed class ListingApiTests(ApiFactory api)
         });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.True((bool)(await Json(ok))["ok"]!);
-        Assert.Equal("signed|market-2026-12-17|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
+        Assert.Equal("signed|market-2026-12-18|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
             select concat_ws('|', status, version, signed_name, fees->>'listing_fee', disclosures->>'business', gst_registered, abn, owner_type, acknowledgements, ip is not null)
             from seller_agreements where lot_id = $1
             """, id));
@@ -372,7 +372,7 @@ public sealed class ListingApiTests(ApiFactory api)
         // what the edit page gets: it can be changed, what stays, and when it closes
         var got = await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative)));
         Assert.Equal("live", (string?)got["status"]);
-        Assert.Equal("open|category,state,run_days,end_hour", $"{got["edit"]!["state"]}|{string.Join(',', got["edit"]!["locks"]!.AsArray().Select((x) => (string?)x))}");
+        Assert.Equal("open|category,state,sale,run_days,end_hour", $"{got["edit"]!["state"]}|{string.Join(',', got["edit"]!["locks"]!.AsArray().Select((x) => (string?)x))}");
         Assert.Equal((string?)await api.Database.RunAsync("select to_jsonb(ends_at) #>> '{}' from lots where id = $1", id), (string?)got["edit"]!["closes"]);
         var form = got["form"]!.AsObject();
         Assert.Equal("7|19|18000", $"{form["run_days"]}|{form["end_hour"]}|{form["reserve"]}");

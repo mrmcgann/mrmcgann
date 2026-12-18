@@ -1460,6 +1460,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .msell-card.plain{background:var(--panel)}
 .msell-card h3{margin:0;font-size:clamp(24px,2.4vw,30px);font-weight:800;letter-spacing:-0.03em}
 .msell-card p{margin:0;font-size:16px;line-height:1.55}
+.msell-sub{margin:6px 0 0;font-size:18px;font-weight:800;letter-spacing:-0.01em}
 .msell-big{font-size:clamp(34px,4vw,48px);letter-spacing:-0.04em}
 .msell-table{display:flex;flex-direction:column;border-top:1px solid var(--line);overflow-x:auto}
 .msell-table > div{display:grid;grid-template-columns:minmax(120px,1.4fr) repeat(3,minmax(70px,1fr));gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}

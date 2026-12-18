@@ -16,6 +16,7 @@ import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { watchNote, WATCH_NOTE_MAX } from '../../src/lib/reminders.ts';
 import { cleanPlan, planName, optionsProblem, bandLabel, planFromMeta } from '../../src/lib/listingPlans.ts';
 import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanShipping, editState, editLocks, editProblem } from '../../src/lib/listItem.ts';
+import { phoneShown, phoneTel } from '../../src/lib/buyWords.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
@@ -131,7 +132,13 @@ const forms = [car, part, boat, bike, registered,
   { ...car, shipping: [{ label: 'A', cost: 5 }] }, { ...car, pickup: 'none' }, { ...car, pickup: 'none', ship_arrange: true }, { ...car, pay_methods: [] },
   { ...car, pay_methods: ['other'], pay_note: 'ok' }, { ...car, pay_methods: ['other', 'cash'], pay_note: 'Crypto at pick-up' }, { ...car, pay_note: 'ring 0412 345 678' },
   { ...car, shipping: Array.from({ length: 7 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 10 })) }, { ...car, shipping: 'x' },
-  { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] }];
+  { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] },
+  // an asking price (migration 64): that alone, never on parts, the number shown or not
+  { ...car, sale: 'classified', asking_price: '$27,500', near_offer: true }, { ...car, sale: 'classified', asking_price: '' }, { ...car, sale: 'classified', asking_price: '0' },
+  { ...car, sale: 'classified', asking_price: '10000001' }, { ...car, sale: 'classified', asking_price: '9999.5', near_offer: 'yes', show_phone: false },
+  { ...car, sale: 'classified', asking_price: '12000', start_price: '', reserve: '', buy_now: '', run_days: '', end_hour: '' }, { ...part, sale: 'classified', asking_price: '300' },
+  { ...car, sale: 'classified', asking_price: 15000, show_phone: 'false' }, { ...car, sale: 'Classified', asking_price: '15000' }, { ...car, category: '', sale: 'classified', asking_price: '5' },
+  { ...boat, sale: 'classified', asking_price: '42000', show_phone: null }];
 const steps = LIST_STEPS.map(([k]) => k);
 // editing a live listing (migration 57): which state it's in, what stays, and what a change trips
 const EDIT_NOW = Date.parse('2026-12-17T06:00:00Z'), H = 3_600_000;
@@ -143,7 +150,9 @@ const liveLots = [liveCar, { ...liveCar, bid_count: 1 }, { ...liveCar, bid_count
   { ...liveCar, published_at: at(-7 * 24) }, { ...liveCar, published_at: at(-7 * 24 + 0.001) }, { ...liveCar, published_at: null, starts_at: at(-8 * 24) },
   { ...liveCar, published_at: '', starts_at: null }, { ...liveCar, published_at: 'soon' }, { ...liveCar, category: 'car-parts', published_at: at(-30 * 24) },
   { ...liveCar, category: 'car-stereos', published_at: at(-30 * 24) }, { ...liveCar, category: null, published_at: at(-30 * 24) }, { ...liveCar, category: 'trucks', published_at: at(-9 * 24) },
-  { ...liveCar, published_at: '2026-12-01T00:00:00.123456+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00.001+00:00' }];
+  { ...liveCar, published_at: '2026-12-01T00:00:00.123456+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00.001+00:00' },
+  { ...liveCar, method: 'classified' }, { ...liveCar, method: 'classified', buy_now_price: 25000 }, { ...liveCar, method: 'auction', buy_now_price: '' }, { ...liveCar, method: 'Classified' },
+  { ...liveCar, method: 'classified', published_at: at(-9 * 24) }];
 const allLocks = ['category', 'state', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'];
 const someLocks = ['category', 'state', 'run_days', 'end_hour'];
 const edits = [{}, { odometer: '125000', title: '2018 Toyota Camry Ascent, one owner' }, { category: 'trucks' }, { category: 'cars' }, { state: 'QLD' }, { run_days: '10' },
@@ -153,7 +162,12 @@ const edits = [{}, { odometer: '125000', title: '2018 Toyota Camry Ascent, one o
 const editPairs = [
   ...edits.flatMap((o) => [[car, { ...car, ...o }, allLocks], [car, { ...car, ...o }, someLocks], [{ ...car, buy_now: '15000' }, { ...car, buy_now: '15000', ...o }, someLocks]]),
   [part, { ...part, make: 'Ford', model: 'Ranger' }, someLocks], [part, { ...part, condition: 'new' }, allLocks], [boat, { ...boat, hours: '460', make: 'Stacer' }, allLocks],
-  [registered, { ...registered, state: 'VIC' }, someLocks], [car, { ...car, state: 'QLD', category: 'trucks' }, allLocks], [car, { ...car, make: 'Mazda', run_days: '9' }, allLocks]];
+  [registered, { ...registered, state: 'VIC' }, someLocks], [car, { ...car, state: 'QLD', category: 'trucks' }, allLocks], [car, { ...car, make: 'Mazda', run_days: '9' }, allLocks],
+  // an asking price (migration 64): how it's sold stays
+  [{ ...car, sale: 'classified', asking_price: '20000' }, { ...car, sale: 'auction', asking_price: '20000' }, [...someLocks, 'sale']],
+  [{ ...car, sale: 'classified', asking_price: '20000' }, { ...car, sale: 'classified', asking_price: '18000', near_offer: true }, [...someLocks, 'sale']],
+  [car, { ...car, sale: 'classified', asking_price: '20000' }, [...someLocks, 'sale']], [car, { ...car, sale: 'classified', asking_price: '20000' }, someLocks],
+  [{ ...part, sale: 'classified', asking_price: '300' }, { ...part, sale: 'auction' }, [...allLocks, 'sale']]];
 const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
   'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }]];
 const rows = [
@@ -163,7 +177,11 @@ const rows = [
     run_days: null, end_hour: 19, pickup: null, shipping: [{ label: 'Sydney metro', cost: 50 }], ship_arrange: true, pay_methods: ['bank', 'cash'], pay_note: null },
   { category: 'boats', kind: 'tinny', title: 'Quintrex', take: 'Tidy.', length_m: 4.2, lams: false, start_price: 3000.5, buy_now_price: 4500, run_days: 10, end_hour: 0, pickup: 'must',
     shipping: null, ship_arrange: false, pay_methods: [], pay_note: 'Cash only' },
-  { category: 'motorbikes', lams: true, engine_cc: 471, rego_expiry: '2027-05-01T00:00:00+00:00', pay_methods: null }, {}];
+  { category: 'motorbikes', lams: true, engine_cc: 471, rego_expiry: '2027-05-01T00:00:00+00:00', pay_methods: null }, {},
+  // an asking price (migration 64)
+  { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', method: 'classified', asking_price: 12500, near_offer: true, show_phone: true, start_price: 12500, run_days: null, end_hour: null },
+  { category: 'cars', method: 'classified', asking_price: null, near_offer: null, show_phone: false, start_price: 1 }, { category: 'trucks', method: 'auction', asking_price: 9000, show_phone: null },
+  { category: 'boats', method: 'Classified', asking_price: '42000', near_offer: 'yes' }];
 const abns = ['51 824 753 556', '51-824-753-556', '51824753557', '01824753556', '5182475355', '', 'abc', 51824753556, ' 51 824 753 556 ', '53 004 085 616'];
 
 // photos: JPEG, PNG and WebP with their metadata, broken ones, and things that aren't photos (bytes as base64)
@@ -381,7 +399,20 @@ const htmlCases = bodies.flatMap((body, i) => [
 const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won', 'u3', '/account/invoices/9'], ['account', 'u4', '/account'], ['question', null, '/lot/5'],
   ['marketing', 'u5', ''], ['price_drop', 'u6', '/lot/7?x=1'], ['lead', null, null], ['favourites', 'u7', '/members/abc']].map(([kind, user, link], i) => ({
   id: i + 1, user_id: user, channel: 'email', to_addr: 'member' + i + '@example.com', kind, title: 'Title ' + i + (i % 2 ? ' <&>' : ''), body: bodies[i % bodies.length], link, meta: null,
-}));
+})).concat(
+  // a seller's reply goes to the member who emailed them (migration 64): a good address, padded, odd and bad ones
+  [' tom@x.au ', 'Tom.O\'Neil+cars@mail.example.com.au', 'not an email', 'a@b', 'x@y.z', 'Tom <tom@x.au>', 42, null].map((reply_to, i) => ({
+    id: 100 + i, user_id: i % 2 ? 'u9' : null, channel: 'email', to_addr: 'seller@example.com', kind: i % 3 ? 'seller' : 'question', title: 'Message about your 2015 Mazda 3',
+    body: bodies[0], link: '/lot/10599', meta: reply_to === null ? {} : { reply_to },
+  })), [
+  // after a sale (migration 64): only the email carries the other side's details (sale_contact_meta()), a reply goes to them
+  ['Your buyer, to sort out the payment and the pick-up:\nTom Tester (Tester Haulage)\nMobile: 0477 000 013\nEmail: tom@x.au\nReply to this email and it goes straight to them.', 'tom@x.au', 'seller'],
+  ['The seller, to sort out the payment and the pick-up:\nTess <Seller> & "Co"\nMobile: 0411 222 333', null, 'won'],
+  ['   ', 'tess@x.au', 'won'], ['x'.repeat(1200), null, 'seller'], [7, null, 'won'],
+].map(([email_extra, reply_to, kind], i) => ({
+  id: 200 + i, user_id: 'u' + i, channel: 'email', to_addr: 'trader@example.com', kind, title: 'Sold: your 2015 Mazda 3 for $12,500', body: bodies[i % bodies.length],
+  link: kind === 'won' ? '/account/invoices/9' : '/sell/dashboard', meta: { email_extra, ...(reply_to ? { reply_to } : {}) },
+})));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,
 // and the marketplace's tax invoices from sample rows, page by page
@@ -562,7 +593,7 @@ const cases = [
   ...plans.map((input) => ({ fn: 'cleanPlan', input, expect: JSON.stringify(cleanPlan(input)) })),
   ...plans.map((input) => ({ fn: 'planName', input, expect: planName(input) })),
   ...options.map((input) => ({ fn: 'optionsProblem', input, expect: optionsProblem(input) })),
-  ...sellings.flatMap((selling) => [0, 1, 2, 3, 5].map((band) => ({ fn: 'bandLabel', input: { band, selling }, expect: bandLabel(band, selling) }))),
+  ...sellings.flatMap((selling) => [0, 1, 2, 3, 4, 5, 6, 7].map((band) => ({ fn: 'bandLabel', input: { band, selling }, expect: bandLabel(band, selling) }))),
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
   ...forms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
@@ -571,6 +602,9 @@ const cases = [
   ...editPairs.map(([before, after, locks]) => ({ fn: 'editProblem', input: { before, after, locks }, expect: editProblem(before, after, locks) })),
   ...shippings.map((input) => ({ fn: 'cleanShipping', input, expect: cleanShipping(input) })),
   ...rows.flatMap((row) => [null, 12000, 12000.5].map((reserve) => ({ fn: 'formFromRow', input: { row, reserve }, expect: formFromRow(row, reserve) }))),
+  // an asking-price listing's number (migration 64): as it's shown, and the number to ring
+  ...['0477000013', '+61477000013', '61477000013', '04 7700 0013', '07 3000 0000', '0412345678 ', '', '1300 897 324', '+61 2 9999 0000', '٠٤٧٧'].flatMap((raw) =>
+    [{ fn: 'phoneShown', input: raw, expect: phoneShown(raw) }, { fn: 'phoneTel', input: raw, expect: phoneTel(raw) }]),
   ...abns.map((input) => ({ fn: 'isAbn', input, expect: String(isAbn(input)) })),
   ...abns.map((input) => ({ fn: 'cleanAbn', input, expect: cleanAbn(input) })),
   ...images.map((a) => { const r = stripImageMetadata(Uint8Array.from(a)); return { fn: 'stripImage', input: b64(a), expect: r ? `${r.kind}:${b64(r.bytes)}` : null }; }),

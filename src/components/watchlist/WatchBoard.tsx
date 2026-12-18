@@ -18,7 +18,7 @@ import { RemindPicker, WatchNote } from "@/components/WatchRowControls";
 import { useViewer } from "@/components/Viewer";
 import { useAuctionFormat, useLiveOnly } from "@/components/SiteSettings";
 import {
-  SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
+  ASKING_WORDS, SEE_PURCHASE, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, quickBidHint, quickBidResult, reserveTag, watchResult, watchState, watchSummary,
   type WatchState,
 } from "@/lib/buyWords";
 
@@ -35,8 +35,10 @@ export type WatchItem = {
   my_max: number | null; watched: boolean; remind: boolean; note: string | null; added_at: string | null;
   /** how long before it closes the reminder comes (1, 12 or 24 hours), while `remind` is on (migration 54) */
   remind_hours?: number | null;
-  /** a tender (sealed offers) or an auction; in a live auction, waiting its turn or up now */
-  method?: "auction" | "tender"; live_state?: "waiting" | "open" | "closed" | null;
+  /** a tender (sealed offers), an auction, or an asking price (migration 64: nobody bids, so no quick bid); in a live
+   *  auction, waiting its turn or up now */
+  method?: "auction" | "tender" | "classified"; live_state?: "waiting" | "open" | "closed" | null;
+  asking_price?: number | null; near_offer?: boolean | null;
   /** the auction estimate (whole dollars), shown with its all-in amount */
   estimate_low?: number | null; estimate_high?: number | null;
 };
@@ -134,15 +136,17 @@ export function WatchBoard({ items, fees, userId, initialTab, initialSort, marke
   const inTab = (i: WatchItem) => tab === "all" || (tab === "soon" ? soon(i) : st(i).k === tab);
   const counts: Record<string, number> = { all: visible.length, soon: visible.filter(soon).length };
   for (const k of ["winning", "outbid", "won", "lost"]) counts[k] = visible.filter((i) => st(i).k === k).length;
-  const price = (i: WatchItem) => (i.status === "sold" ? Number(i.sold_price || 0) : i.current_bid);
+  const price = (i: WatchItem) => (i.status === "sold" ? Number(i.sold_price || 0) : i.method === "classified" ? Number(i.asking_price ?? i.start_price ?? 0) : i.current_bid);
   const order = (a: WatchItem, b: WatchItem) =>
     sort === "added" ? String(b.added_at || "").localeCompare(String(a.added_at || ""))
       : sort === "low" ? price(a) - price(b) : sort === "high" ? price(b) - price(a) : endsMs(a) - endsMs(b);
   const shown = visible.filter(inTab);
   const live = shown.filter((i) => isLive(i, now)).sort(order);
   const finished = shown.filter((i) => !isLive(i, now)).sort((a, b) => (sort === "ending" ? endsMs(b) - endsMs(a) : order(a, b)));
-  const next = (tab === "all" || tab === "soon") && sort === "ending" ? live[0] : undefined;
-  const rest = next ? live.slice(1) : live;
+  // what's closing next is an auction (an asking price runs its days, and nobody bids on it)
+  const first = live.find((i) => i.method !== "classified");
+  const next = (tab === "all" || tab === "soon") && sort === "ending" ? first : undefined;
+  const rest = next ? live.filter((i) => i !== next) : live;
   const outbid = tab === "all" ? visible.filter((i) => st(i).k === "outbid").sort((a, b) => endsMs(a) - endsMs(b)) : [];
   const liveCount = visible.filter((i) => isLive(i, now)).length;
 
@@ -284,6 +288,15 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
   const fl = lotFees(fees, i);
   const allIn = priceBreakdown(base, fl).total;
   const waiting = i.live_state === "waiting" && i.status === "live";
+  if (i.method === "classified") {
+    return (
+      <div className={`wl-price${big ? " big" : ""}`}>
+        <span className="muted">{ASKING_WORDS.label}</span>
+        <span className="wl-pair"><b data-testid={`wl-bid-${i.id}`}>{money(i.asking_price ?? i.start_price)}</b></span>
+        {i.near_offer && <span className="muted" style={{ fontSize: 13 }}>{ASKING_WORDS.nearOffer}</span>}
+      </div>
+    );
+  }
   return (
     <div className={`wl-price${big ? " big" : ""}`}>
       <span className="muted">{sold ? "Sold for" : i.bid_count ? (waiting ? "Early bid" : "Current bid") : "Opening bid"}</span>
@@ -299,10 +312,11 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
 
 function Chips({ i, status }: { i: WatchItem; status: Status }) {
   const r = reserveChip(i);
+  const asking = i.method === "classified";
   return (
     <>
       <span className="tag" style={{ background: status.tone, color: status.k === "outbid" ? "#FFFFFF" : undefined }} data-testid={`wl-status-${i.id}`}>{status.t}</span>
-      {i.status === "live" && <span className="tag" style={{ background: r.tone }}>{r.t}</span>}
+      {i.status === "live" && !asking && <span className="tag" style={{ background: r.tone }}>{r.t}</span>}
       {i.status === "live" && i.buy_now_price && i.current_bid < i.buy_now_price && <span className="tag" style={{ background: "var(--lime)" }}>Buy now {money(i.buy_now_price)}</span>}
     </>
   );
@@ -312,6 +326,7 @@ function BidButton({ i, can, onOpen, small }: { i: WatchItem; can: boolean; onOp
   const n = nextBid(i);
   const style = small ? { height: 40, fontSize: 14, padding: "0 16px" } : { height: 48, fontSize: 15 };
   if (i.is_seller) return <span className="hint">{i.fees?.pay_mode === "direct" ? "Your listing" : "Your vehicle"}</span>;
+  if (i.method === "classified") return <Link className="btn btn-blue" style={style} href={`/lot/${i.id}#bid`} data-testid={`wl-contact-${i.id}`}>{ASKING_WORDS.contact}</Link>;
   if (i.method === "tender") return <Link className="btn btn-blue" style={style} href={`/lot/${i.id}#bid`}>{i.my_max != null ? "Change tender" : "Put in a tender"}</Link>;
   if (i.live_state === "open") return <Link className="btn btn-dark" style={style} href={`/lot/${i.id}`}>Up now: bid live</Link>;
   if (!can) return <Link className="btn btn-blue" style={style} href={`/lot/${i.id}`}>Place bid</Link>;
@@ -335,11 +350,18 @@ function Row({ i, fees, status, now, can, onBid, onRemove, comparing, onCompare,
         <div className="wl-chips"><Chips i={i} status={status} /></div>
         {i.watched && <WatchNote lotId={i.id} initial={i.note || ""} />}
       </div>
-      <div className="wl-time">
-        <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Ends in</span>
-        <Countdown endsAt={i.ends_at} className={`wl-clock-sm${lastHour ? " soon" : ""}`} />
-        <span className="muted" style={{ fontSize: 13 }}>{dateTime(i.ends_at)}</span>
-      </div>
+      {i.method === "classified" ? (
+        <div className="wl-time">
+          <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Listed until</span>
+          <span style={{ fontWeight: 700 }}>{dateTime(i.ends_at)}</span>
+        </div>
+      ) : (
+        <div className="wl-time">
+          <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Ends in</span>
+          <Countdown endsAt={i.ends_at} className={`wl-clock-sm${lastHour ? " soon" : ""}`} />
+          <span className="muted" style={{ fontSize: 13 }}>{dateTime(i.ends_at)}</span>
+        </div>
+      )}
       <PriceBlock i={i} fees={fees} />
       <div className="wl-act">
         {winning && can ? <button className="btn btn-white" style={{ height: 46, fontSize: 15 }} onClick={onBid}>Raise max</button> : <BidButton i={i} can={can} onOpen={onBid} />}
@@ -429,15 +451,15 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
 
 function Compare({ items, fees, userId, now, onClose }: { items: WatchItem[]; fees: Fees; userId: string; now: number; onClose: () => void }) {
   const rows: [string, (i: WatchItem) => React.ReactNode][] = [
-    ["Current bid", (i) => money(i.status === "sold" ? i.sold_price : i.current_bid)],
+    ["Current bid", (i) => (i.method === "classified" ? `${ASKING_WORDS.label} ${money(i.asking_price ?? i.start_price)}` : money(i.status === "sold" ? i.sold_price : i.current_bid))],
     ["All-in with fees", (i) => (i.fees?.pay_mode === "direct" ? "No buyer fees" : money(priceBreakdown(Math.max(i.current_bid || 0, i.start_price || 0), lotFees(fees, i)).total, true))],
     ["Ends", (i) => (isLive(i, now) ? <><Countdown endsAt={i.ends_at} /><br /><span className="muted">{dateTime(i.ends_at)}</span></> : "Ended")],
     ["Details", (i) => i.spec || "–"],
     ["Year", (i) => i.year || "–"],
     ["Location", (i) => i.place || "–"],
     ["Visual grade", (i) => i.grade || "–"],
-    ["Reserve", (i) => reserveChip(i).t],
-    ["Bids", (i) => i.bid_count],
+    ["Reserve", (i) => (i.method === "classified" ? "–" : reserveChip(i).t)],
+    ["Bids", (i) => (i.method === "classified" ? "–" : i.bid_count)],
     ["You", (i) => statusOf(i, userId, now).t],
   ];
   return (

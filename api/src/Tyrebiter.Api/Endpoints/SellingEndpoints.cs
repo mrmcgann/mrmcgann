@@ -76,6 +76,7 @@ public static class SellingEndpoints
                 'fees', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'status', f.status, 'raised', coalesce(f.plan->'raised' = 'true'::jsonb, false)) order by f.id), '[]'::jsonb)
                            from listing_fees f where f.lot_id = l.id and f.seller_id = auth.uid() and f.kind = 'fee'),
                 'feedback', case when l.status in ('sold', 'passed') then seller_lot_feedback(l.id) end,
+                'ended', case when l.status = 'cancelled' then seller_lot_ended(l.id) end,
                 'relist', (select jsonb_build_object('id', x.id, 'status', x.status) from lots x
                              where x.relisted_from = l.id and x.status <> 'cancelled' order by x.id desc limit 1))
                 order by l.created_at desc) from mine l), '[]'::jsonb))::text
@@ -98,7 +99,7 @@ public static class SellingEndpoints
         var me = JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null");
         var q = await fees.QuoteAsync(lotId, null);
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
-            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle)::text from lots where id = $1", [lotId]) ?? "null");
+            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified')::text from lots where id = $1", [lotId]) ?? "null");
         if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
         var selling = AppConfig.Overlay(await settings.AllAsync())["selling"];
         var balance = Js.Number(me?["balance"] ?? JsonValue.Create(0));
@@ -109,6 +110,8 @@ public static class SellingEndpoints
             ["paid"] = q.Paid, ["hasPaid"] = q.HasPaid, ["runDays"] = lot["run_days"]?.DeepClone(), ["endHour"] = lot["end_hour"]?.DeepClone(),
             ["subtitle"] = lot["subtitle"]?.DeepClone(), ["balance"] = double.IsFinite(balance) && balance != 0 ? balance : 0,
             ["authenticated"] = Js.Truthy(me?["authenticated"]),
+            // an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown
+            ["asking"] = lot["asking"] is JsonValue a && a.GetValueKind() == JsonValueKind.True,
         }.ToJsonString());
     }
 
@@ -283,7 +286,8 @@ public static class SellingEndpoints
 
     /// <summary>
     /// The seller's side of a marketplace sale: { action: "confirm_paid", invoiceId } (the money is in their account),
-    /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again).
+    /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again),
+    /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid).
     /// </summary>
     internal static async Task<IResult> Sale(HttpContext ctx, Db db, Limits limits)
     {
@@ -302,6 +306,9 @@ public static class SellingEndpoints
                     var note = b.TextOrEmpty("note");
                     var id = await db.ScalarAsync(who, "select seller_report_failed_sale($1::uuid, $2, $3)", [b.TextOrEmpty("invoiceId"), b.TextOrEmpty("reason"), note.Length > 1000 ? note[..1000] : note]);
                     return Edge.Json($"{{\"ok\":true,\"id\":{id ?? "null"}}}");
+                case "end":
+                    await db.ScalarAsync(who, "select seller_end_listing($1, $2)::text", [Js.Id(b.Number("lotId")), b.TextOrEmpty("reason")]);
+                    return Results.Json(new { ok = true });
                 case "relist":
                     var lot = await db.ScalarAsync(who, "select seller_relist($1)", [Js.Id(b.Number("lotId"))]);
                     return Edge.Json($"{{\"ok\":true,\"lotId\":{lot ?? "null"}}}");

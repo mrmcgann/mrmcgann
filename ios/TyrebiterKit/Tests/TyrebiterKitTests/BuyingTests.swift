@@ -138,6 +138,24 @@ struct BuyingTests {
         #expect(buy.rightsLine("private") != buy.rightsLine("business"))
         #expect(buy.seePurchase == "See your purchase" && buy.purchase["iPaid"] == "I've paid the seller")
         #expect(buy.lot["noFees"].hasPrefix("No buyer fees.") && buy.lot["unregistered"].contains("unregistered") && buy.lot["gstInc"].contains("GST"))
+        // an asking price (migration 64): the website's own lines, word for word
+        #expect(buy.asking["label"] == "Asking price" && buy.asking.list("safety").count == 3 && buy.lot["noFeesAsking"].hasPrefix("No buyer fees."))
+        #expect(Self.list("askingLine").count >= 3 && Self.list("listedAgo").count >= 8)
+        for c in Self.list("askingLine") {
+            #expect(Words.askingLine(Self.num(c["price"])!, near: c["near"] == true, nearOffer: buy.asking["nearOffer"]) == c["out"]?.string)
+        }
+        for c in Self.list("listedAgo") {
+            #expect(Words.listedAgo(c["iso"]?.string, now: Words.instant(c["now"]?.string)!) == c["out"]?.string, "\(c["iso"] ?? .null)")
+        }
+    }
+
+    @Test func anAskingPriceListing() throws {
+        // migration 64: contacted, not bid on (the same listing as lot.json, put up with an asking price)
+        let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-asking.json"))
+        #expect(l.lot.isAsking && l.lot.askingPrice == 32500 && l.lot.price == 32500 && l.lot.nearOffer && l.lot.showPhone)
+        #expect(l.lot.reserveLabel == nil && l.lot.buyNow == nil && l.lot.shownPrice == 32500 && l.lot.startsAt != nil && l.history.isEmpty)
+        let auction = try TyrebiterAPI.parseListing(try Fixture.api("lot.json"))
+        #expect(!auction.lot.isAsking && auction.lot.askingPrice == nil && !auction.lot.nearOffer && auction.lot.showPhone)
     }
 
     @Test func aListingsBiddingParts() throws {
@@ -233,6 +251,9 @@ struct BuyingTests {
             case ("POST", "/api/offer"): return (409, #"{"error":"Please accept the current terms first."}"#)
             case ("GET", "/api/favourites?name=wanda_wings"): return (200, #"{"state":{"on":true,"self":false}}"#)
             case ("GET", "/api/purchases/inv-1"): return (404, #"{"error":"Not found."}"#)
+            case ("GET", "/api/lots/10600/phone"): return (200, #"{"phone":"0477 000 013","tel":"+61477000013"}"#)
+            case ("GET", "/api/lots/10601/phone"): return (400, #"{"error":"The seller's number isn't shown on this listing. Email them instead."}"#)
+            case ("POST", "/api/lots/10600/enquiry"): return (200, #"{"ok":true}"#)
             case ("POST", "/api/balance"):
                 return request.json?["op"] == "topup"
                     ? (200, #"{"topup":{"id":"t1","reference":"TU100","amount":20,"fee":1,"total":21,"method":"card","status":"pending"},"clientSecret":"pi_1_secret_1"}"#)
@@ -256,6 +277,11 @@ struct BuyingTests {
         try await api.report(10599, kind: "Something else", details: "Looks odd")
         try await api.leaveFeedback("inv-1", rating: "positive", comment: "Great")
         try await api.replyFeedback(101, reply: "Thanks")
+        // an asking price (migration 64): the seller's number, and emailing them
+        let phone = try await api.sellerPhone(10600)
+        #expect(phone.phone == "0477 000 013" && phone.tel == "+61477000013")
+        await #expect(throws: APIFailure.self) { try await api.sellerPhone(10601) }
+        try await api.emailSeller(10600, message: "Is it still for sale?")
 
         let sent = fake.requests
         #expect(sent.first { $0.path == "/api/bid" && $0.method == "POST" }?.json == ["lotId": 10599, "max": 8000])
@@ -266,6 +292,7 @@ struct BuyingTests {
         #expect(sent.first { $0.path == "/api/questions" }?.json == ["lotId": 10599, "question": "Is there a spare key?"])
         #expect(sent.first { $0.path == "/api/reports" }?.json == ["lotId": 10599, "type": "Something else", "details": "Looks odd"])
         #expect(sent.filter { $0.path == "/api/feedback" }.map { $0.json } == [["invoiceId": "inv-1", "rating": "positive", "comment": "Great"], ["id": 101, "reply": "Thanks"]])
+        #expect(sent.first { $0.path == "/api/lots/10600/enquiry" }?.json == ["message": "Is it still for sale?"])
     }
 
     @Test func linksToBuying() {

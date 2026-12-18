@@ -6,11 +6,12 @@ import { CAT, CATEGORIES, makesFor, modelsFor } from '@/lib/vehicles';
 import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
 import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
-  BLANK_LISTING, EDIT_NOTE, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, STATES, detailFields, editLockHint, editProblem, isPartsCategory, listingProblem,
-  stepProblem, suggestTitle, type ListingForm, type PayMethod, type ShipOption,
+  BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
+  isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
-import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
+import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
+import { phoneShown } from '@/lib/buyWords';
 import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
@@ -76,7 +77,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
           </div>
         } @else if (editing()) {
           <div class="li" data-testid="list-item-edit">
-            <p class="muted" style="margin:0">{{ editNote }}</p>
+            <p class="muted" style="margin:0">{{ editNote() }}</p>
             <nav class="seg" aria-label="Your listing" style="align-self:flex-start">
               @for (k of editSteps; track k) {
                 <button type="button" [class.on]="k === step()" [attr.aria-current]="k === step() ? 'step' : null" (click)="show(k)" [attr.data-testid]="'li-tab-' + k">{{ label(k) }}</button>
@@ -258,6 +259,28 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
         @case ('price') {
           <div class="li-sec">
             <h2 class="d3">{{ editing() ? w.priceLive : w.price }}</h2>
+            <div class="field"><span>{{ w.saleHow }}</span>
+              <div class="chips" role="group" [attr.aria-label]="w.saleHow">
+                @for (k of saleKinds; track k[0]) {
+                  <button type="button" [attr.aria-pressed]="sale() === k[0]" [disabled]="isLocked('sale') || (k[0] === 'classified' && parts())" (click)="set('sale', k[0])" [attr.data-testid]="'li-sale-' + k[0]">{{ k[1] }}</button>
+                }
+              </div>
+              <span class="hint">{{ isLocked('sale') ? w.saleStays : parts() ? w.partsAuction : saleLine() }}</span>
+            </div>
+            @if (asking()) {
+              <div class="li-grid">
+                <label class="field"><span>{{ w.asking }}</span>
+                  <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="f().asking_price" (input)="set('asking_price', digits($any($event.target).value))" data-testid="li-asking" /></span>
+                  <span class="hint">{{ w.askingHint }}</span>
+                </label>
+              </div>
+              <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" [checked]="f().near_offer" (change)="set('near_offer', $any($event.target).checked)" style="width:20px;height:20px" data-testid="li-near-offer" /><span>{{ w.nearOffer }}</span></label>
+              <label style="display:flex;gap:10px;align-items:flex-start">
+                <input type="checkbox" [checked]="f().show_phone" (change)="set('show_phone', $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="li-show-phone" />
+                <span style="display:flex;flex-direction:column;gap:2px"><span>{{ w.showPhone }}</span><span class="hint" style="margin:0">{{ w.showPhoneHint(mobile()) }}</span></span>
+              </label>
+              @if (!editing()) { <span class="hint" style="margin-top:-6px" data-testid="li-asking-runs">{{ w.askingRuns(askingDays) }}</span> }
+            } @else {
             <div class="li-grid">
               <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'start_price', label: w.start, hint: w.startHint, id: 'li-start' }" />
               <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'reserve', label: w.reserve, hint: editing() ? w.reserveHintLive : w.reserveHint, id: 'li-reserve' }" />
@@ -279,6 +302,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 </label>
               </div>
               <span class="hint" style="margin-top:-6px">{{ w.closesLine(closes()) }}</span>
+            }
             }
           </div>
         }
@@ -307,7 +331,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 @for (p of payMethods; track p[0]) { <button type="button" [attr.aria-pressed]="f().pay_methods.includes(p[0])" (click)="togglePay(p[0])" [attr.data-testid]="'li-pay-' + p[0]">{{ p[1] }}</button> }
               </div>
               @if (f().pay_methods.includes('other')) { <input class="input" [value]="f().pay_note" maxlength="200" (input)="set('pay_note', $any($event.target).value)" [placeholder]="w.payElse" style="margin-top:8px" /> }
-              <span class="hint">{{ w.payHint }}</span>
+              <span class="hint">{{ asking() ? w.payHintAsking : w.payHint }}</span>
             </div>
           </div>
         }
@@ -321,11 +345,15 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                   <span class="hint">{{ w.memberNameHint }}</span>
                 </label>
               }
-              <label class="field"><span>{{ w.address }}</span>
-                <input class="input" [value]="c().address" (input)="setC('address', $any($event.target).value)" autocomplete="street-address" data-testid="li-address" />
-                <span class="hint">{{ w.addressHint }}</span>
-              </label>
-              <label class="field"><span>{{ w.directions }}</span><input class="input" [value]="c().addressNotes" maxlength="300" (input)="setC('addressNotes', $any($event.target).value)" [placeholder]="w.directionsExample" /></label>
+              @if (asking()) {
+                <p class="muted" style="margin:0" data-testid="li-asking-private">{{ w.askingPrivate }}</p>
+              } @else {
+                <label class="field"><span>{{ w.address }}</span>
+                  <input class="input" [value]="c().address" (input)="setC('address', $any($event.target).value)" autocomplete="street-address" data-testid="li-address" />
+                  <span class="hint">{{ w.addressHint }}</span>
+                </label>
+                <label class="field"><span>{{ w.directions }}</span><input class="input" [value]="c().addressNotes" maxlength="300" (input)="setC('addressNotes', $any($event.target).value)" [placeholder]="w.directionsExample" /></label>
+              }
               @if (needsBank()) {
                 <div class="soft" style="gap:12px">
                   <b>{{ w.account }}</b>
@@ -390,7 +418,9 @@ export class ListItemPage {
 
   readonly w = LIST_WORDS;
   readonly page = LIST_PAGE;
-  readonly editNote = EDIT_NOTE;
+  readonly editNote = computed(() => (this.before()?.sale === 'classified' ? EDIT_NOTE_ASKING : EDIT_NOTE));
+  readonly saleKinds = SALE_KINDS;
+  readonly askingDays = classifiedDays();
   readonly mineLabel = LIST_PAGE.mine.replace(' ›', '');
   readonly steps = LIST_STEPS;
   readonly editSteps = EDIT_STEPS;
@@ -437,7 +467,13 @@ export class ListItemPage {
   readonly models = computed(() => (this.f().make ? modelsOf(this.f().make, this.f().category) : []));
   readonly closes = computed(() => closeLabel(closeAt(new Date(), Number(this.f().run_days), Number(this.f().end_hour), this.f().state), this.f().state || null));
   readonly liveCloses = computed(() => { const c = this.edit()?.closes; return c ? closeLabel(c, this.f().state || null) : ''; });
-  readonly needsBank = computed(() => this.f().pay_methods.some((m) => m === 'bank' || m === 'payid'));
+  /** how it's sold (migration 64): an auction, or an asking price (never for parts); the seller gives a buyer their address
+   *  and account themselves on an asking price, so neither is asked for */
+  readonly asking = computed(() => this.f().sale === 'classified' && !this.parts());
+  readonly sale = computed<SaleKind>(() => (this.asking() ? 'classified' : 'auction'));
+  readonly saleLine = computed(() => SALE_KINDS.find(([k]) => k === this.sale())?.[2] ?? '');
+  readonly mobile = computed(() => { const m = this.me()?.profile?.mobile; return m ? phoneShown(String(m)) : ''; });
+  readonly needsBank = computed(() => !this.asking() && this.f().pay_methods.some((m) => m === 'bank' || m === 'payid'));
   readonly here = computed(() => `/sell/new${this.id() ? `?id=${this.id()}&step=confirm` : ''}`);
 
   constructor() {

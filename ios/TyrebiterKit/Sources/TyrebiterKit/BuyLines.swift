@@ -4,6 +4,22 @@ import Foundation
 /// held to it word for word by the cases in tests/fixtures/words/app.json, which the Android app's tests read too. The
 /// words that stand alone come from the shared lists (BuyWords); these are the ones with a number or a name in them.
 extension Words {
+    // ---- an asking price (migration 64): contacted, not bid on
+
+    /// "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer").
+    public static func askingLine(_ price: Double, near: Bool, nearOffer: String) -> String { "\(money(price))\(near ? " \(nearOffer)" : "")" }
+
+    /// When an asking-price listing went up, as a card says it (listedAgo()), on Brisbane days (UTC+10 all year).
+    public static func listedAgo(_ iso: String?, now: Date) -> String {
+        guard let t = instant(iso) else { return "" }
+        func day(_ d: Date) -> Int { Int(((d.timeIntervalSince1970 * 1000 + 10 * 3_600_000) / 86_400_000).rounded(.down)) }
+        let d = day(now) - day(t)
+        if d <= 0 { return "Listed today" }
+        if d == 1 { return "Listed yesterday" }
+        if d <= 30 { return "Listed \(d) days ago" }
+        return "Listed more than a month ago"
+    }
+
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
     /// The step between bids: $100 under $5,000, $250 under $20,000, then $500.

@@ -198,8 +198,13 @@ extension Words {
     // MARK: the watchlist
 
     /// Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour.
-    public static func watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Date)
-        -> (k: String, t: String, tone: String) {
+    public static func watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Date,
+                                  method: String? = nil, askingLabel: String = "Asking price") -> (k: String, t: String, tone: String) {
+        // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
+        if method == "classified" {
+            let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
+            return listed ? ("watch", askingLabel, "#FFFFFF") : ("passed", status == "cancelled" ? "Taken down" : "Ended", "var(--panel2)")
+        }
         let bid = myMax != nil
         let me = userId ?? "\u{0}"
         switch status {
@@ -221,7 +226,10 @@ extension Words {
     }
 
     /// A closed listing's result on the watchlist (watchResult()).
-    public static func watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?) -> String {
+    public static func watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = nil) -> String {
+        if method == "classified" {
+            return status == "cancelled" ? "Its seller took it down" : status == "live" ? "Listed with an asking price" : "Its listing ran its time"
+        }
         let bid = money(currentBid ?? 0)
         if k == "won" { return "You won it for \(money(soldPrice ?? 0))" }
         switch status {

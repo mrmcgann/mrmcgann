@@ -72,7 +72,7 @@ public static class PublicEndpoints
     {
         var json = await cache.GetAsync("home", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon, $"""
             select jsonb_build_object(
-              'ending', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' order by ends_at limit 8) l),
+              'ending', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' and method <> 'classified' order by ends_at limit 8) l),
               'featured', (select {Card("l")} from (select * from lots where status = 'live' and featured order by ends_at limit 1) l),
               'fresh', (select coalesce(jsonb_agg({Card("l")} order by l.published_at desc nulls last), '[]') from (select * from lots where status = 'live' order by published_at desc nulls last limit 4) l),
               'promo', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' and home_feature order by ends_at limit 48) l),
@@ -201,6 +201,8 @@ public static class PublicEndpoints
             var allIn = price != 0 && !double.IsNaN(price)
                 ? Js.StringToNumber(await db.ScalarAsync(Caller.Service, "select (lot_price_breakdown($1, $2::numeric)->>'total')", [id, price]) ?? "0") : 0;
             estimate = Finance.ListingEstimate(allIn, all, await settings.GetAsync("finance") as JsonObject, Js.Truthy(lot["buy_now_price"]));
+            // on an asking price (migration 64), the price it's worked out on is the asking price
+            if (estimate is not null) estimate["asking"] = (string?)lot["method"] == "classified";
         }
         body["finance"] = estimate;
         body["inspector"] = Kind("inspection", true)?.DeepClone();

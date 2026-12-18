@@ -329,7 +329,13 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Tag(state.t, Tone.of(state.tone), Modifier.then(if (state.tone == "#FFFFFF") Modifier.border(1.dp, C.line, RoundedCornerShape(50)) else Modifier), ink = Tone.on(state.tone))
                 Text(lot.title, style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (live) {
+                if (live && lot.isAsking) {
+                    // an asking price (migration 64): its price, and how long it's listed
+                    val w = shared.words.buy.asking
+                    Text(Words.money(lot.shownPrice), style = T.price)
+                    Text(if (lot.nearOffer) "${w["label"]}, ${w["nearOffer"]}" else w["label"], style = T.small)
+                    Text("Listed until ${MemberWords.dateTime(lot.endsAt)}", style = T.small)
+                } else if (live) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Words.money(lot.shownPrice), style = T.price)
                         item.side.myMax?.let { Text("your max ${Words.money(it)}", style = T.small) }
@@ -344,7 +350,10 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                 }
             }
         }
-        if (live) {
+        if (live && lot.isAsking) {
+            if (item.side.isSeller) Text("Your listing", style = T.small)
+            else PillButton(shared.words.buy.asking["contact"], { nav.go(Route.Listing(item.id)) }, height = 44.dp)
+        } else if (live) {
             val (label, tone) = MemberWords.reserveTag(lot.hasReserve, lot.reserveMet)
             Tag(label, Tone.of(tone))
             when {
@@ -358,7 +367,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
         } else if (state.k == "offers") {
             PillButton("Make an offer", { nav.go(Route.Listing(item.id)) }, height = 42.dp)
         }
-        if (item.side.watched && live) {
+        if (item.side.watched && live && !lot.isAsking) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ChipRow(shared.words.remind.short.map { (it.hours ?: 0) to it.label }, item.reminder ?: 0, colour = C.sky, onColour = C.ink) { h ->
                     actions.remind(item, if (h == 0) null else h, false)

@@ -104,8 +104,15 @@ export interface Lot {
   not_offered?: boolean;
   corrected_at?: string | null;
   sale_id?: number | null;
-  /** "auction" (timed or live) or "tender" (sealed, revealed at close) */
-  method?: "auction" | "tender";
+  /** "auction" (timed or live), "tender" (sealed, revealed at close) or "classified" (an asking price, migration 64:
+   *  buyers ring or email the seller, and nothing is bought on Tyrebiter) */
+  method?: "auction" | "tender" | "classified";
+  /** an asking-price listing's price, whether the seller is open to offers, and whether their number shows */
+  asking_price?: number | null;
+  /** when it was taken down (migration 58: by our team; migration 64: by its seller too) */
+  withdrawn_at?: string | null;
+  near_offer?: boolean;
+  show_phone?: boolean;
   /** in a live auction: waiting its turn, up now, or done */
   live_state?: "waiting" | "open" | "closed" | null;
   sale_order?: number | null;

@@ -80,6 +80,22 @@ public static partial class Words
     /// <summary>A phone number, email or website in the text (the website's check, and has_contact_details() in the database).</summary>
     public static bool HasContactDetails(string s) => Contact().IsMatch(s) || EightDigits().IsMatch(PhoneMarks().Replace(s, ""));
 
+    /// <summary>phoneShown() in buyWords.ts: a seller's number as an asking-price listing shows it ("0477 000 013" for a
+    /// mobile, else as it was given).</summary>
+    public static string PhoneShown(string raw)
+    {
+        var d = NotDigits().Replace(raw, "");
+        var local = d.StartsWith("61", StringComparison.Ordinal) && d.Length == 11 ? "0" + d[2..] : d;
+        return local.Length == 10 && local.StartsWith("04", StringComparison.Ordinal) ? $"{local[..4]} {local[4..7]} {local[7..]}" : Js.Trim(raw);
+    }
+
+    /// <summary>phoneTel() in buyWords.ts: the number to ring, "+61477000013".</summary>
+    public static string PhoneTel(string raw)
+    {
+        var d = NotDigits().Replace(raw, "");
+        return d.StartsWith("61", StringComparison.Ordinal) ? "+" + d : d.StartsWith('0') ? "+61" + d[1..] : d.Length > 0 ? "+" + d : "";
+    }
+
     /// <summary>describe(): a search's name ("Toyota HiLux · Under $30,000"), from its filters.</summary>
     public static string Describe(IReadOnlyDictionary<string, string> f) => string.Join(" · ", DescribeParts(f));
 

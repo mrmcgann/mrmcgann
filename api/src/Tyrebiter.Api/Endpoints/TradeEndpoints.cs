@@ -9,8 +9,9 @@ namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
 /// Bidding, buying and talking to sellers: the same routes, bodies, answers and words as the website's (src/app/api/bid,
-/// offer, buy-now, purchase, questions, feedback, member-name). Every rule is the database's: each call runs as the
-/// member, and the alerts it queues are sent by the outbox (nudged here, so they go straight away).
+/// offer, buy-now, purchase, questions, feedback, member-name, and an asking-price listing's lots/[id]/phone and
+/// lots/[id]/enquiry). Every rule is the database's: each call runs as the member, and the alerts it queues are sent by
+/// the outbox (nudged here, so they go straight away).
 /// </summary>
 public static partial class TradeEndpoints
 {
@@ -26,6 +27,52 @@ public static partial class TradeEndpoints
         app.MapPost("/api/questions", Ask).RequireRateLimiting("member");
         app.MapPost("/api/feedback", Feedback).RequireRateLimiting("member");
         app.MapPost("/api/member-name", MemberName).RequireRateLimiting("member");
+        app.MapGet("/api/lots/{id:long}/phone", Phone).RequireRateLimiting("member");
+        app.MapPost("/api/lots/{id:long}/enquiry", Enquiry).RequireRateLimiting("member");
+    }
+
+    /// <summary>
+    /// GET /api/lots/{id}/phone: an asking-price listing's seller's number (migration 64), the Trade Me Motors way: only
+    /// to a signed-in member, only if the seller chose to show it, and never in the listing itself (so it's never cached
+    /// or crawled). { phone: "0477 000 013", tel: "+61477000013" }.
+    /// </summary>
+    internal static async Task<IResult> Phone(long id, HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.Fail("Sign in to see the phone number.", 401);
+        if (id <= 0) return Members.Fail("Which listing?");
+        try
+        {
+            var raw = (string?)JsonNode.Parse(await db.ScalarAsync(who, "select lot_phone($1)::text", [id]) ?? "{}")?["phone"] ?? "";
+            return Results.Json(new { phone = Words.PhoneShown(raw), tel = Words.PhoneTel(raw) });
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("phone_limit", StringComparison.Ordinal) ? 429 : 400);
+        }
+    }
+
+    /// <summary>
+    /// POST /api/lots/{id}/enquiry { message }: "Email the seller" on an asking-price listing (migration 64). The database
+    /// sends the seller the message with the member's name and email address, and the seller replies to them direct.
+    /// </summary>
+    internal static async Task<IResult> Enquiry(long id, HttpContext ctx, Db db, Outbox outbox)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.Fail("Sign in to email the seller.", 401);
+        if (id <= 0) return Members.Fail("Which listing?");
+        var message = b.TextOrEmpty("message");
+        try
+        {
+            await db.ScalarAsync(who, "select send_enquiry($1, $2)::text", [id, message.Length > 4000 ? message[..4000] : message]);
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("enquiry_limit", StringComparison.Ordinal) ? 429 : 400);
+        }
+        outbox.Kick(ctx);
+        return Results.Json(new { ok = true });
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Trade");

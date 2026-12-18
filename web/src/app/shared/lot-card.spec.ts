@@ -30,4 +30,18 @@ describe('LotCard', () => {
     await f.whenStable();
     expect((f.nativeElement as HTMLElement).querySelector('[data-testid="card-reserve"]')?.textContent).toBe('No reserve');
   });
+  it('shows an asking price and when it was listed, never bids, a reserve or a countdown (migration 64)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), method: 'classified', asking_price: 18500, near_offer: true, start_price: 18500, current_bid: 0, bid_count: 0,
+      buy_now_price: null, has_reserve: false, starts_at: new Date(Date.now() - 86_400_000 * 3).toISOString(), ends_at: new Date(Date.now() + 86_400_000 * 87).toISOString() });
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="card-asking"]')?.textContent).toContain('Asking price, or near offer');
+    expect(el.querySelector('[data-testid="card-asking"]')?.textContent).toContain('$18,500');
+    expect(el.querySelector('[data-testid="card-listed"]')?.textContent).toMatch(/^Listed (\d days ago|yesterday)$/);
+    expect(el.querySelector('[data-testid="card-reserve"]')).toBeNull();
+    expect(el.textContent).not.toContain('Buy Now');
+    expect(el.querySelector('tb-countdown')).toBeNull();
+  });
 });

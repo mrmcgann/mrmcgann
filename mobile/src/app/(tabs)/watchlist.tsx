@@ -15,6 +15,7 @@ import { useMarket, useNoun, useSession } from "~/lib/session";
 import { isMarketLot } from "@/lib/marketplace";
 import { sinceLine, summaryLine } from "@/lib/feedback";
 import { isRemindHours, REMIND_SHORT, type RemindHours } from "@/lib/reminders";
+import { ASKING_WORDS } from "@/lib/buyWords";
 import * as WebBrowser from "expo-web-browser";
 import { SITE } from "~/lib/env";
 import type { AppLot, FavouriteSeller, Fees } from "~/lib/types";
@@ -82,6 +83,8 @@ export default function Watchlist() {
 
   const status = (l: AppLot): Status => {
     const mx = maxes.get(l.id);
+    // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
+    if (l.method === "classified") return l.status === "live" ? { k: "watch", t: ASKING_WORDS.label, c: C.panel } : { k: "ended", t: l.status === "cancelled" ? "Taken down" : "Ended", c: C.panel2 };
     if (l.status === "sold") return l.winner_id === uid ? { k: "won", t: "Won", c: C.mint } : { k: "ended", t: mx != null ? "Didn't win" : "Sold", c: C.panel2 };
     if (l.status === "referred") return l.leader_id === uid ? { k: "winning", t: "With the seller", c: C.sun } : { k: "ended", t: isMarketLot(l) ? "With the seller" : "Referred", c: C.panel2 };
     if (l.status === "offers") return { k: "ended", t: "Make an offer open", c: C.sun };
@@ -192,7 +195,8 @@ function ScrollRow({ children }: { children: React.ReactNode }) {
 
 function WatchRow({ row, st: status, fees, myMax, onRemind, onHours, onRemove, watchedRow }: { row: Row; st: Status; fees: Fees | null; myMax: number | null; onRemind: (v: boolean) => void; onHours: (h: RemindHours | null, always?: boolean) => Promise<void>; onRemove: () => void; watchedRow: boolean }) {
   const l = row.lots;
-  const price = shownPrice(l);
+  const asking = l.method === "classified";
+  const price = asking ? Number(l.asking_price ?? l.start_price ?? 0) : shownPrice(l);
   // Every price shows the all-in amount beside it (premium, GST and admin fee, as locked on this vehicle).
   const market = isMarketLot(l);
   const allIn = fees && l.status !== "sold" && !market ? priceBreakdown(Number(price) || 0, lotFees(fees, l)).total : null;
@@ -214,15 +218,18 @@ function WatchRow({ row, st: status, fees, myMax, onRemind, onHours, onRemove, w
             {allIn != null ? <Text style={st.price} testID={`wl-allin-${l.id}`}>{allInMoney(allIn)} all-in</Text> : null}
           </View>
           {l.status !== "sold" && fees && hasEstimate(l) && !market ? <Text style={st.bids} testID={`wl-est-${l.id}`}>Estimate {estimateText(l)} · {estimateAllInText(l, lotFees(fees, l))} all-in</Text> : null}
-          <Text style={st.bids}>{l.bid_count === 1 ? `1 ${waiting ? "early " : ""}bid` : `${l.bid_count || 0} ${waiting ? "early " : ""}bids`}{myMax != null && l.status !== "sold" ? ` · your max ${money(myMax)}` : ""}</Text>
+          {asking ? <Text style={st.bids}>{l.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label}</Text>
+            : <Text style={st.bids}>{l.bid_count === 1 ? `1 ${waiting ? "early " : ""}bid` : `${l.bid_count || 0} ${waiting ? "early " : ""}bids`}{myMax != null && l.status !== "sold" ? ` · your max ${money(myMax)}` : ""}</Text>}
           <Tag label={status.t} color={status.c} />
         </View>
       </Pressable>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-        <Text style={[st.when, live && !waiting && left < 3600000 ? { color: C.urgent } : null]}>{waiting ? `Live auction · ${dateTime(l.ends_at)}` : live && l.live_state === "open" ? "Up now, live" : live ? `${market ? "Closes" : "Ends"} in ${countdown(left)}` : l.status === "sold" ? "Sold" : l.status === "passed" && !market ? "Passed in" : "Closed"}</Text>
-        {live ? <Button small kind={status.k === "watch" ? "soft" : "blue"} title={status.k === "outbid" ? "Bid again" : status.k === "winning" ? "Raise max" : "Bid"} onPress={() => router.push(`/lot/${l.id}`)} /> : null}
+        <Text style={[st.when, live && !waiting && !asking && left < 3600000 ? { color: C.urgent } : null]}>{asking ? (live ? `Listed until ${dateTime(l.ends_at)}` : status.t) : waiting ? `Live auction · ${dateTime(l.ends_at)}` : live && l.live_state === "open" ? "Up now, live" : live ? `${market ? "Closes" : "Ends"} in ${countdown(left)}` : l.status === "sold" ? "Sold" : l.status === "passed" && !market ? "Passed in" : "Closed"}</Text>
+        {live && asking ? <Button small kind="blue" title={ASKING_WORDS.contact} onPress={() => router.push(`/lot/${l.id}`)} testID={`wl-contact-${l.id}`} />
+          : live ? <Button small kind={status.k === "watch" ? "soft" : "blue"} title={status.k === "outbid" ? "Bid again" : status.k === "winning" ? "Raise max" : "Bid"} onPress={() => router.push(`/lot/${l.id}`)} /> : null}
       </View>
-      {row.watched && live && market && !l.live_state ? (
+      {asking ? (watchedRow ? <Text accessibilityRole="button" onPress={onRemove} style={[st.remove, { alignSelf: "flex-end" }]}>Remove</Text> : null)
+      : row.watched && live && market && !l.live_state ? (
         <RemindChips lotId={l.id} hours={row.remind && isRemindHours(row.remind_hours) ? row.remind_hours : null} onHours={onHours} onRemove={watchedRow ? onRemove : null} />
       ) : watchedRow && live ? (
         <View style={st.remind}>

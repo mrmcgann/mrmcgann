@@ -2,7 +2,7 @@
 
 Rory's decision (11 December 2026): Tyrebiter works exactly like Trade Me Motors, with our own design. This file is the
 working spec: what Trade Me does, what we have, what's left, and how the site and app keep up with Trade Me's traffic.
-The legal positions are in `docs/legal-basis.md` section 27.
+The legal positions are in `docs/legal-basis.md` sections 27 and 28.
 
 ## What Trade Me does, and where we are
 
@@ -21,6 +21,8 @@ The legal positions are in `docs/legal-basis.md` section 27.
 | My Trade Me: watchlist, won, lost, selling, sold, unsold, balance, favourites | My Tyrebiter: the same, from the account menu | `AccountNav`, `/sell/dashboard`, `/account` |
 | App: Discover, Notifications, Watchlists, My Trade Me | Discover, Notifications, Watchlists, My Tyrebiter; List an item, the balance, purchases and my listings in the app | `mobile/src/app/(tabs)`, `/list`, `/balance`, `/sell` |
 | Push: watchlist reminders (1, 12 or 24 hours before), outbid, questions, favourite searches and sellers, won | Same (migration 54): each watched listing reminds 1, 12 or 24 hours before it closes, or not at all, and again in its last hour; "Always use this" keeps the choice; favourite sellers, an alert when they list (once a day per seller); push, email and SMS per kind | `queue_ending_reminders`, `favourite_seller`, `notifications_push`, `push_wanted`, `src/lib/push.ts`, `src/lib/reminders.ts` |
+| Motors listings by auction or with an asking price ("or near offer"): an asking price shows the seller's number to logged-in members and "Email the seller", runs 90 days, is renewed within 45 days of ending (Basic free), costs less to list than an auction, and the seller withdraws it once it's sold | Same (migration 64, 18 December 2026): the seller picks on the price step; the number only to a signed-in member who asks (if the seller shows it), the email straight to the seller with a reply to the buyer; 90 days, renewed free on Basic within 45 days for 30 more; $10 less than an auction in each band; "Mark as sold" or "Take it down" on My listings (an auction too, before its first bid); parts by auction only | `lots.method` 'classified', `lot_phone`, `send_enquiry`, `seller_end_listing`, `seller_relist`; `AskingBox` (every website and app); register section 28 |
+| After an auction: the purchase confirmation email gives each trader the other's details to arrange payment and delivery | Same: the buyer's "You won" and the seller's "Sold" emails carry the other's name, mobile and email, and a reply goes straight to them (only the email: never a push, a text or bank details) | `sale_contact_meta`, `emailExtra` (both senders) |
 | Edit a live listing until the first bid (photos any time, the reserve only down once there are bids); category and duration stay; after 7 days a car's make, model, body and year stay; a higher asking price may cost more | Same (migration 57): the category, state and close stay; a Buy Now can be changed or taken off but not added; a higher price band costs the difference from the balance, once agreed; key-fact changes logged on the listing and sent to watchers | `seller_edit_listing`, `editLocks` (`src/lib/listItem.ts`), `/api/listings` op `edit`, `/sell/new?id=` (Edit listing on My listings), the app's `/list?id=` |
 
 ## Still to build

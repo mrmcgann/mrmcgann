@@ -50,6 +50,7 @@ import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
+  ASKING_WORDS, askingLine, listedAgo,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -127,7 +128,7 @@ const apps = {
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
-      lot: LOT_WORDS, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
+      lot: LOT_WORDS, asking: ASKING_WORDS, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
     },
@@ -159,6 +160,12 @@ for (const status of ['live', 'sold', 'referred', 'offers', 'passed', 'cancelled
     for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
       watchLots.push({ status, ends_at: ends, my_max: mine, leader_id: lead, winner_id: win, current_bid: 650, sold_price: status === 'sold' ? 720 : null });
     }
+  }
+}
+// an asking price (migration 64): listed, ended, or taken down by its seller
+for (const status of ['live', 'passed', 'cancelled']) {
+  for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
+    watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: null, method: 'classified' });
   }
 }
 const appCases = {
@@ -241,6 +248,10 @@ const appCases = {
   // a purchase's state on the buyer's list: [colour, words]
   purchaseTag: [{ status: 'paid' }, { status: 'cancelled' }, { status: 'payment_failed' }, { status: 'deposit_paid', buyer_says_paid_at: '2026-12-18T07:00:00Z' },
     { status: 'deposit_paid', buyer_says_paid_at: null }, { status: 'pending' }].map((p) => ({ ...p, out: purchaseTag(p) })),
+  // an asking-price listing (migration 64): its price in a line, and when it went up (the API gives the seller's number ready to show)
+  askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
+  listedAgo: ['2026-12-18T01:00:00Z', '2026-12-17T13:59:00Z', '2026-12-17T14:01:00Z', '2026-12-16T05:00:00Z', '2026-11-18T05:00:00Z', '2026-11-17T05:00:00Z',
+    '2026-10-01T00:00:00Z', '2026-12-19T00:00:00Z', null, 'not a date'].map((iso) => ({ iso, now: '2026-12-18T05:00:00Z', out: listedAgo(iso, Date.parse('2026-12-18T05:00:00Z')) })),
   // white or dark words on a store's own colour
   textOn: ['#FFFFFF', '#1D1D1F', '#FF7A2F', '#3558F0', '#B8E62E', '#7a42e0', 'FFC93C', '#777777', '#767676', null, 'nope', '#FFF'].map((hex) => ({ hex, out: textOn(hex) })),
 };

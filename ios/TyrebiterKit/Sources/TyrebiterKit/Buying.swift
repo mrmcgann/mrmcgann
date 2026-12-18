@@ -585,6 +585,19 @@ extension TyrebiterAPI {
         _ = try await call("POST", "/api/questions", body: ["lotId": .number(Double(lotId)), "question": .string(question)])
     }
 
+    /// An asking-price listing's seller's number (migration 64), to a signed-in member: "0477 000 013" and the number to ring.
+    public func sellerPhone(_ lotId: Int64) async throws -> (phone: String, tel: String) {
+        struct Answer: Decodable { var phone: String?; var tel: String? }
+        let a = try decode(Answer.self, try await call("GET", "/api/lots/\(lotId)/phone"))
+        guard let phone = a.phone, !phone.isEmpty else { throw APIFailure(status: 200, message: APIFailure.fallback) }
+        return (phone, a.tel ?? "")
+    }
+
+    /// "Email the seller" (migration 64): the message, the member's name and email go to the seller, who replies direct.
+    public func emailSeller(_ lotId: Int64, message: String) async throws {
+        _ = try await call("POST", "/api/lots/\(lotId)/enquiry", body: ["message": .string(message)])
+    }
+
     /// A concern about a listing, for our team.
     public func report(_ lotId: Int64, kind: String, details: String) async throws {
         _ = try await call("POST", "/api/reports", body: ["lotId": .number(Double(lotId)), "type": .string(kind), "details": .string(details)])

@@ -17,7 +17,8 @@ const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)
 export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-");
 
 type SeoLot = Pick<Lot, "id" | "title" | "status" | "year" | "make" | "model" | "variant" | "odometer" | "hours" | "transmission" | "fuel" | "suburb" | "state" | "current_bid" | "start_price" | "ends_at" | "sold_price" | "category" | "bid_count"> &
-  Partial<Pick<Lot, "body" | "colour" | "drive" | "engine" | "seats" | "registration" | "runs" | "take" | "subtitle" | "verified" | "ppsr_checked_at" | "buy_now_price" | "condition">>;
+  Partial<Pick<Lot, "body" | "colour" | "drive" | "engine" | "seats" | "registration" | "runs" | "take" | "subtitle" | "verified" | "ppsr_checked_at" | "buy_now_price" | "condition">>
+  & { method?: string | null; asking_price?: number | null; near_offer?: boolean | null };
 
 /** What we can truthfully say this listing was checked for (only what's recorded on it). */
 export function checkedClaim(l: Pick<SeoLot, "verified" | "ppsr_checked_at">): string {
@@ -48,7 +49,10 @@ export function lotSeoDescription(l: SeoLot, allIn: number | null, market = fals
   const price = Math.max(l.current_bid || 0, l.start_price || 0);
   const ends = l.status === "live" && l.ends_at ? `, ends ${new Date(l.ends_at).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short" })}` : "";
   let money = "";
-  if (market) {
+  if (market && l.method === "classified") {
+    // an asking price (migration 64): just that, with no close (it's an advertisement, not an auction)
+    if (l.status === "live" && Number(l.asking_price ?? l.start_price) > 0) money = `Asking ${aud(Number(l.asking_price ?? l.start_price))}${l.near_offer ? " or near offer" : ""}.`;
+  } else if (market) {
     const buyNow = l.status === "live" && Number(l.buy_now_price) > 0 ? `, Buy Now ${aud(Number(l.buy_now_price))}` : "";
     if (l.status === "sold" && l.sold_price) money = `Sold for ${aud(l.sold_price)}.`;
     else if (l.status === "live" && price) money = `${l.bid_count ? "Current bid" : "Bids from"} ${aud(price)}${buyNow}${ends}.`;
@@ -70,9 +74,9 @@ const schemaType = (cat: string | null | undefined) => (["cars", "utes", "vans",
   : cat === "motorbikes" ? "Motorcycle" : cat === "buses" ? "BusOrCoach" : cat === "car-parts" || cat === "car-stereos" ? "Product" : "Vehicle");
 
 /** schema.org Vehicle/Car. An Offer only where there's a fixed price someone can actually pay: Buy Now, at its
- *  all-in amount. Auctions (the price changes with every bid) and sold vehicles get no offer, so search engines
- *  never show a price as if it could be bought for that. In the marketplace (`market`) the member sells, never
- *  Tyrebiter, so the offer names no seller, and a part listed as new is new. */
+ *  all-in amount, or (the marketplace) an asking price. Auctions (the price changes with every bid) and sold vehicles
+ *  get no offer, so search engines never show a price as if it could be bought for that. In the marketplace (`market`)
+ *  the member sells, never Tyrebiter, so the offer names no seller, and a part listed as new is new. */
 export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyNowAllIn: number | null; siteUrl: string; market?: boolean }) {
   const name = [l.year, l.make, l.model, l.variant].filter(Boolean).join(" ") || l.title;
   const doc: Record<string, unknown> = {
@@ -94,14 +98,15 @@ export function lotJsonLd(l: SeoLot, opts: { url: string; images: string[]; buyN
     ...(l.seats ? { seatingCapacity: l.seats } : {}),
     itemCondition: opts.market && l.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
   };
-  if (l.status === "live" && l.buy_now_price && opts.buyNowAllIn) {
+  const asking = opts.market && l.method === "classified" ? Number(l.asking_price ?? l.start_price) || 0 : 0;
+  if (l.status === "live" && ((l.buy_now_price && opts.buyNowAllIn) || asking > 0)) {
     doc.offers = {
       "@type": "Offer",
       url: opts.url,
       priceCurrency: "AUD",
-      price: Math.round(opts.buyNowAllIn),
+      price: Math.round(asking || Number(opts.buyNowAllIn)),
       availability: "https://schema.org/InStock",
-      ...(l.ends_at ? { priceValidUntil: l.ends_at.slice(0, 10), availabilityEnds: l.ends_at } : {}),
+      ...(l.ends_at && !asking ? { priceValidUntil: l.ends_at.slice(0, 10), availabilityEnds: l.ends_at } : {}),
       itemCondition: opts.market && l.condition === "new" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
       ...(opts.market ? {} : { seller: { "@type": "Organization", name: SITE_NAME, url: opts.siteUrl } }),
       ...(l.state ? { areaServed: { "@type": "State", name: STATE_NAMES[l.state] || l.state } } : {}),
@@ -128,10 +133,22 @@ export function itemListJsonLd(lots: Pick<Lot, "id" | "title">[], siteUrl: strin
  *  of 70 to 160 characters (what the nightly audit asks: seoChecks.ts) and the canonical address (every filtered search
  *  points to the one search page). The home page's title is whole; the others take " · Tyrebiter". */
 export const MARKET_PAGE_META = {
-  home: { title: "Tyrebiter · Buy and sell anything with tyres", description: "Cars, trucks, bikes, boats, caravans, parts and more, sold by their owners all over Australia. Bid, Buy Now or make an offer. No buyer fees.", path: "/" },
-  search: { title: "Search", description: "Search cars, trucks, motorbikes, boats, caravans, parts and more for sale by their owners all over Australia. Bid, Buy Now or make an offer. No buyer fees.", path: "/auctions" },
-  sell: { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. You set the price and how long it runs, and buyers pay you directly.", path: "/sell" },
+  home: { title: "Tyrebiter · Buy and sell anything with tyres", description: "Cars, trucks, bikes, boats, caravans, parts and more, sold by their owners all over Australia. Bid, Buy Now, make an offer or ring the seller. No buyer fees.", path: "/" },
+  search: { title: "Search", description: "Search cars, trucks, motorbikes, boats, caravans, parts and more for sale by their owners all over Australia. Bid, Buy Now or ring the seller. No buyer fees.", path: "/auctions" },
+  sell: { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. By auction or with an asking price, and buyers pay you directly.", path: "/sell" },
 } as const;
+
+/** The home page's own words, both websites' (Trade Me Motors' layout): what's on Tyrebiter, and selling (beside its
+ *  title and description above, so the page and what search engines show say the same). */
+export const HOME_WORDS = {
+  lede: "Cars, trucks, bikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, or ring the seller about an asking price, then pay them directly. No buyer fees.",
+  sell: "Sell it yourself.",
+  /** with the cheapest listing ("$9"), once the prices are known */
+  sellLine: (from: string | null) =>
+    `List in a few minutes from your phone, by auction or with an asking price.${from ? ` Vehicles from ${from} to list, parts and stereos free` : " Parts and stereos are free to list"} (a small success fee when they sell). Buyers pay you directly.`,
+  list: "List an item",
+  fees: "See the fees",
+};
 
 export function siteJsonLd(siteUrl: string, opts: { legalName: string; phone?: string; email?: string }) {
   return [

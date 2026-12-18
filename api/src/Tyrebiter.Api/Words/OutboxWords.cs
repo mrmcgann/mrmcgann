@@ -18,7 +18,7 @@ public sealed record Mail(string To, string Subject, string Text, string? Html =
 /// and one-click headers, and a text message's words. Held to the website's word for word by exported cases; the
 /// alerts people can turn off are the website's own list (Search/shared.json, "outbox").
 /// </summary>
-public static class OutboxWords
+public static partial class OutboxWords
 {
     public static readonly HashSet<string> Optional = Load();
 
@@ -55,7 +55,7 @@ public static class OutboxWords
             + button + "\n"
             + "</td></tr></table>\n"
             + $"<p style=\"max-width:560px;font-size:12px;line-height:1.5;color:#6E6E73;margin:18px auto 0\">{Esc(b.LegalName)} · ABN {Esc(b.Abn)} · {Esc(b.Address)}<br>\n"
-            + $"We will never ask you to pay a seller directly or change our bank details by email. Call {Esc(b.Phone)} if in doubt.{(string.IsNullOrEmpty(footer) ? "" : $"<br>{footer}")}</p>\n"
+            + $"Tyrebiter never sends bank details by email or text. If anyone asks you to pay somewhere new, call {Esc(b.Phone)} first.{(string.IsNullOrEmpty(footer) ? "" : $"<br>{footer}")}</p>\n"
             + "</td></tr></table></body></html>";
     }
 
@@ -69,19 +69,51 @@ public static class OutboxWords
         return t;
     }
 
-    /// <summary>mailFor(): text and HTML, and for alerts people can turn off, the manage link and the one-click headers.</summary>
+    /// <summary>replyTo(): who a reply goes to (meta.reply_to), one plain address or none (migration 64: an asking-price
+    /// seller replies straight to the member who emailed them).</summary>
+    public static string? ReplyTo(JsonObject? meta)
+    {
+        var v = Js.Trim(meta?["reply_to"] is { } n ? Js.String(n) : "");
+        return v.Length <= 254 && ReplyAddress().IsMatch(v) ? v : null;
+    }
+
+    /// <summary>mailFor(): text and HTML, for alerts people can turn off the manage link and the one-click headers, and a
+    /// reply address when there is one.</summary>
+    /// <summary>
+    /// emailExtra(): what only the email says (meta.email_extra), never a push or a text: after a sale, the other side's
+    /// name, mobile and email to sort out the payment and the pick-up (sale_contact_meta(), migration 64).
+    /// </summary>
+    public static string? EmailExtra(JsonObject? meta)
+    {
+        var v = meta?["email_extra"] is JsonNode n ? Js.Trim(Js.String(n)) : "";
+        return v.Length == 0 ? null : Js.Slice(v, 1000);
+    }
+
     public static Mail MailFor(Business b, OutboxRow r, Func<string, string> sign)
     {
         var url = Url(b, r);
         var token = Optional.Contains(r.Kind) && !string.IsNullOrEmpty(r.UserId) ? sign($"u:{r.UserId}") : null;
         var manage = token is null ? null : $"{b.SiteUrl}/u/{token}";
-        var text = $"{r.Body}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
-        var html = MailHtml(b, r.Title, r.Body, url, r.Kind == "won" ? "View invoice and collection" : "Open Tyrebiter",
+        var extra = EmailExtra(r.Meta);
+        var body = extra is null ? r.Body : $"{r.Body}\n\n{extra}";
+        var text = $"{body}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
+        var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : "Open Tyrebiter",
             manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>");
-        var headers = token is null ? null : new Dictionary<string, string>
+        var reply = ReplyTo(r.Meta);
+        Dictionary<string, string>? headers = null;
+        if (token is not null || reply is not null)
         {
-            ["List-Unsubscribe"] = $"<{b.SiteUrl}/api/unsubscribe?t={token}>", ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
-        };
+            headers = new Dictionary<string, string>();
+            if (reply is not null) headers["Reply-To"] = reply;
+            if (token is not null)
+            {
+                headers["List-Unsubscribe"] = $"<{b.SiteUrl}/api/unsubscribe?t={token}>";
+                headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+            }
+        }
         return new Mail(r.To, r.Title, text, html, headers);
     }
+
+    [GeneratedRegex(@"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\z")]
+    private static partial Regex ReplyAddress();
 }

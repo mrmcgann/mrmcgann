@@ -19,7 +19,7 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
 /**
  * Finance (the first website's /finance): a repayment calculator, then the lenders we compare side by side, each with its
  * comparison rate beside its rate, a link to check your rate and "Ask them to call me". From a listing (?lot=) it starts
- * at that listing's Buy Now price or current bid; else at ?price= or $25,000. The partners are the API's (/api/partners).
+ * at that listing's asking price, Buy Now price or current bid; else at ?price= or $25,000. The partners are the API's (/api/partners).
  */
 @Component({
   selector: 'tb-finance-page',
@@ -33,7 +33,7 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
         <p class="lede" style="margin:0">{{ w.lede }}</p>
       </div>
       @if (lot(); as l) {
-        <div class="notice" data-testid="finance-listing"><b>{{ w.listingLabel }}</b> <a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id, !!l.buy_now_price) }}</div>
+        <div class="notice" data-testid="finance-listing"><b>{{ w.listingLabel }}</b> <a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id, !!l.buy_now_price, l.method === 'classified') }}</div>
       }
 
       <div class="fintool">
@@ -165,7 +165,9 @@ export class FinancePage {
     effect(() => {
       const l = this.lot();
       const q = Number(this.query().get('price'));
-      untracked(() => this.price.set(String(Math.round(l ? l.buy_now_price || Math.max(l.current_bid || 0, l.start_price || 0) : Math.min(Math.max(q || 25000, 1000), 2000000)))));
+      // an asking price (migration 64) is the price; an auction's is its Buy Now, else the bid
+      untracked(() => this.price.set(String(Math.round(l ? (l.method === 'classified' ? Number(l.asking_price ?? l.start_price ?? 0) : l.buy_now_price || Math.max(l.current_bid || 0, l.start_price || 0))
+        : Math.min(Math.max(q || 25000, 1000), 2000000)))));
     });
     // the rate to start from: the lowest advertised one
     effect(() => {

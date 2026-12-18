@@ -54,13 +54,23 @@ data class CardLot(
     val featured: Boolean = false,
     val highlighted: Boolean = false,
     val registration: String? = null,
+    /** An asking price (migration 64): "classified", with its price, "or near offer", whether the seller shows their mobile,
+     *  and when it went up (nobody bids on it). */
+    val method: String? = null,
+    @SerialName("asking_price") val askingPrice: Double? = null,
+    @SerialName("near_offer") val nearOffer: Boolean = false,
+    @SerialName("show_phone") val showPhone: Boolean = true,
+    @SerialName("starts_at") val startsAt: String? = null,
 ) {
-    /** What it's at now: the current bid, or the starting price before anyone bids. */
-    val price: Double get() = maxOf(currentBid ?: 0.0, startPrice ?: 0.0)
-    val reserveLabel: String? get() = if (status != "live") null else if (!hasReserve) "No reserve" else if (reserveMet) "Reserve met" else null
+    /** Sold with an asking price (migration 64): contacted, not bid on. */
+    val isAsking: Boolean get() = method == "classified"
+
+    /** What it's at now: the asking price; else the current bid, or the starting price before anyone bids. */
+    val price: Double get() = if (isAsking) askingPrice ?: startPrice ?: 0.0 else maxOf(currentBid ?: 0.0, startPrice ?: 0.0)
+    val reserveLabel: String? get() = if (status != "live" || isAsking) null else if (!hasReserve) "No reserve" else if (reserveMet) "Reserve met" else null
 
     /** Buy Now while it's live and the bidding hasn't passed it. */
-    val buyNow: Double? get() = if (status == "live" && buyNowPrice != null && (currentBid ?: 0.0) < buyNowPrice) buyNowPrice else null
+    val buyNow: Double? get() = if (status == "live" && !isAsking && buyNowPrice != null && (currentBid ?: 0.0) < buyNowPrice) buyNowPrice else null
 
     /** "Current bid · 3 bids", "Starting price" or "Sold for", as the website's cards say it. */
     val priceLabel: String get() = when {
@@ -69,7 +79,7 @@ data class CardLot(
         else -> "Starting price"
     }
 
-    val shownPrice: Double? get() = if (status == "sold") soldPrice else price
+    val shownPrice: Double? get() = if (status == "sold" && !isAsking) soldPrice else price
     val place: String get() = listOfNotNull(suburb, state).joinToString(" ")
 }
 
@@ -214,6 +224,8 @@ data class BuyWords(
     val purchase: WordSet = WordSet(),
     /** The listing page's own lines: unregistered, no buyer fees, GST included. */
     val lot: WordSet = WordSet(),
+    /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
+    val asking: WordSet = WordSet(),
     val seePurchase: String = "",
     val reserveNote: String = "",
     val safe: String = "",

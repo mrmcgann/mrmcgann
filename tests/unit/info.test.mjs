@@ -92,7 +92,8 @@ ok('advertise: the page, booked direct with us', ADVERTISE_PAGE.need.length === 
 // ----- a listing's finance box -----
 const est = { amount: 25000, months: 60, rate: 6.99, basis: 'a $30,000 secured loan over 5 years' };
 ok('finance box: the estimate always with its comparison rate example and the warning', FINANCE_BOX.note(est, true).startsWith('*Estimate only, not an offer of credit. $25,000 (the Buy Now price) over 5 years at 6.99% p.a.')
-  && FINANCE_BOX.note(est, false).includes('(the current price)') && FINANCE_BOX.note(est, true).includes('WARNING: This comparison rate is true only for the examples given'));
+  && FINANCE_BOX.note(est, false).includes('(the current price)') && FINANCE_BOX.note(est, true).includes('WARNING: This comparison rate is true only for the examples given')
+  && FINANCE_BOX.note(est, false, true).includes('(the asking price)'));
 
 // ----- the make pages: their addresses, the hub and the sitemap -----
 ok('makes: a page\'s make and model from its address', makeFromSlug('toyota') === 'Toyota' && modelFromSlug('Toyota', 'hilux') === 'HiLux' && makeFromSlug('nobody') === null && modelFromSlug('Toyota', 'x') === null

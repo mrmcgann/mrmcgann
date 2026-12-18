@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MY_WORDS, SALE_WORDS } from "@/lib/sellWords";
+import { DECIDE, MY_WORDS, SALE_WORDS } from "@/lib/sellWords";
 import { useRouter } from "next/navigation";
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from "@/lib/marketplace";
 
@@ -60,7 +60,7 @@ export function MarketSale({ sale }: { sale: SaleView }) {
 }
 
 /** List it again after it didn't sell (free within the relist window, else a new listing fee). */
-export function MarketRelist({ lotId }: { lotId: number }) {
+export function MarketRelist({ lotId, renew = false }: { lotId: number; renew?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -68,8 +68,49 @@ export function MarketRelist({ lotId }: { lotId: number }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <button type="button" className="btn btn-blue" style={{ alignSelf: "flex-start" }} disabled={busy} data-testid={`list-again-${lotId}`}
         onClick={async () => { setBusy(true); setErr(""); const e = await post("/api/seller/sale", { action: "relist", lotId }); setBusy(false); if (e) setErr(e); else router.push("/sell/dashboard?tab=pending"); }}>
-        {MY_WORDS.listAgain}
+        {renew ? MY_WORDS.renew : MY_WORDS.listAgain}
       </button>
+      {err && <div className="notice bad" role="alert">{err}</div>}
+    </div>
+  );
+}
+
+/** Taking a live listing down (migration 64): an asking price once it's sold (or isn't for sale any more), or an auction
+ *  before its first bid. Asked on the page, never a pop-up; it comes down straight away. */
+export function EndListing({ lotId, asking }: { lotId: number; asking: boolean }) {
+  const router = useRouter();
+  const [ask, setAsk] = useState<"sold" | "not_selling" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  async function end(reason: "sold" | "not_selling") {
+    setBusy(true); setErr("");
+    const e = await post("/api/seller/sale", { action: "end", lotId, reason });
+    setBusy(false);
+    if (e) { setErr(e); return; }
+    setAsk(null);
+    setDone(MY_WORDS.takenDown(reason === "sold"));
+    router.refresh();
+  }
+  if (done) return <div className="notice ok" role="status" data-testid={`ended-${lotId}`}>{done}</div>;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-testid={`end-${lotId}`}>
+      {ask ? (
+        <div className="notice" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <span>{ask === "sold" ? MY_WORDS.soldAsk : asking ? MY_WORDS.takeDownAsk : MY_WORDS.takeDownAuction}</span>
+          <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-blue" style={{ height: 44 }} disabled={busy} onClick={() => end(ask)} data-testid={`end-yes-${lotId}`}>
+              {busy ? "…" : ask === "sold" ? MY_WORDS.soldIt : MY_WORDS.takeDown}
+            </button>
+            <button type="button" className="btn btn-soft" style={{ height: 44 }} disabled={busy} onClick={() => setAsk(null)}>{DECIDE.no}</button>
+          </span>
+        </div>
+      ) : (
+        <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {asking && <button type="button" className="btn btn-blue" style={{ height: 44 }} onClick={() => setAsk("sold")} data-testid={`sold-it-${lotId}`}>{MY_WORDS.soldIt}</button>}
+          <button type="button" className="btn btn-soft" style={{ height: 44 }} onClick={() => setAsk("not_selling")} data-testid={`take-down-${lotId}`}>{MY_WORDS.takeDown}</button>
+        </span>
+      )}
       {err && <div className="notice bad" role="alert">{err}</div>}
     </div>
   );

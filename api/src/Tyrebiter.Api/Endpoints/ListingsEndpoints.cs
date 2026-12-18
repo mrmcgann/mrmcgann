@@ -175,7 +175,7 @@ public static partial class ListingsEndpoints
         if (long.Parse(await db.ScalarAsync(Caller.Service, "select count(*) from lots where seller_id = $1 and status = 'draft'", [userId]) ?? "0", CultureInfo.InvariantCulture) >= 20)
             return Members.Fail("You have 20 listings you haven't finished. Finish or delete some first.");
         var made = long.Parse((await db.ScalarAsync(Caller.Service,
-            $"insert into lots ({cols}, status, seller_id, method) select {cols}, 'draft', $2, 'auction' from jsonb_populate_record(null::lots, $1) returning id",
+            $"insert into lots ({cols}, status, seller_id) select {cols}, 'draft', $2 from jsonb_populate_record(null::lots, $1) returning id",
             [Db.Json(row.ToJsonString()), userId]))!, CultureInfo.InvariantCulture);
         await SaveReserveAsync(ctx, db, made, reserve);
         return Results.Json(new { ok = true, id = made });
@@ -226,6 +226,7 @@ public static partial class ListingsEndpoints
     /// <summary>
     /// { op: "confirm", id, … }: the seller terms and declarations (each ticked), the street address (the buyer gets it
     /// only once they've paid), the account the buyer pays, a business's ABN, and their member name if they haven't one.
+    /// With an asking price (migration 64) the seller gives a buyer their address and account themselves: we keep neither.
     /// </summary>
     private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me)
     {
@@ -241,18 +242,19 @@ public static partial class ListingsEndpoints
             .Where((k) => ticked?.Any((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == k) == true).ToArray();
         if (acks.Length < ListItem.SellerAcks.Count) return Members.Fail("Tick each box to agree to it.");
         if (!b.Truthy("agree")) return Members.Fail("Tick the box to accept the seller terms.");
-        var address = Txt(b["address"]);
-        if (address.Length < 8) return Members.Fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
+        var asking = form.Asking;
+        var address = asking ? "" : Txt(b["address"]);
+        if (!asking && address.Length < 8) return Members.Fail("Add the street address where it is. Buyers get it only once you've confirmed their payment.");
         var bank = b["bank"] as JsonObject;
         string Digits(string key) => NotDigit().Replace(Js.Truthy(bank?[key]) ? Js.String(bank![key]) : "", "");
         var bsb = Digits("bsb");
         var account = Digits("account");
         var bankName = Txt(bank?["name"], 120);
         var payid = Txt(bank?["payid"], 120);
-        var needsBank = form.PayMethods.Any((m) => m is "bank" or "payid");
+        var needsBank = !asking && form.PayMethods.Any((m) => m is "bank" or "payid");
         if (needsBank && (!SixDigits().IsMatch(bsb) || !AccountDigits().IsMatch(account) || bankName.Length < 2))
             return Members.Fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
-        if (form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
+        if (needsBank && form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
         var business = b["business"] is JsonValue bv && bv.GetValueKind() == JsonValueKind.True;
         var abn = business && b.Truthy("abn") ? ListItem.CleanAbn(Js.String(b["abn"])) : null;
         if (business && b.Truthy("gst") && (string.IsNullOrEmpty(abn) || !ListItem.IsAbn(abn))) return Members.Fail("Check the ABN.");
@@ -293,10 +295,11 @@ public static partial class ListingsEndpoints
         await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
             update lots set disclosures = coalesce(disclosures, '{}'::jsonb) || jsonb_build_object('business', $2::text), gst_status = $3 where id = $1
             """, [id, business ? "yes" : "no", gst ? "inc" : "private"]));
-        await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
-            insert into lot_private (lot_id, seller_address, pickup_notes) values ($1, $2, $3)
-            on conflict (lot_id) do update set seller_address = excluded.seller_address, pickup_notes = excluded.pickup_notes
-            """, [id, address, notes.Length > 0 ? notes : null]));
+        if (!asking)
+            await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
+                insert into lot_private (lot_id, seller_address, pickup_notes) values ($1, $2, $3)
+                on conflict (lot_id) do update set seller_address = excluded.seller_address, pickup_notes = excluded.pickup_notes
+                """, [id, address, notes.Length > 0 ? notes : null]));
         if (needsBank)
             await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
                 insert into seller_bank (seller_id, account_name, bsb, account_number, payid, confirmed_at, updated_at) values ($1, $2, $3, $4, $5, null, now())

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { SELL_PAGE, SELL_SAFE, SELL_STEPS } from "@/lib/sellWords";
 import { CarArt } from "@/components/CarArt";
-import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, extraPrice, freeRelistDays, packagePrice } from "@/lib/listingPlans";
+import {
+  CLASSIFIED_BAND, EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, classifiedDays, extraPrice, freeRelistDays, packagePrice, renewDays, renewWindowDays,
+} from "@/lib/listingPlans";
 import { balanceRules, type BalanceSettings } from "@/lib/balance";
 import { storePrice, storeSetup } from "@/lib/stores";
 import { moneyAuto as money } from "@/lib/format";
@@ -44,11 +46,21 @@ export function MarketSell({ selling, balance, faq }: { selling: Selling; balanc
         <div className="msell-fees">
           <div className="msell-card plain">
             <h3>{SELL_PAGE.vehicles}</h3>
+            <h4 className="msell-sub">{SELL_PAGE.auctionPrices}</h4>
             <p className="muted">{SELL_PAGE.vehiclesLine(freeRelistDays(selling))}</p>
-            <div className="msell-table" role="table" aria-label="Vehicle listing fees">
+            <div className="msell-table" role="table" aria-label="Vehicle listing fees, by auction">
               <div role="row" className="h"><span role="columnheader">{SELL_PAGE.worth}</span>{PACKAGE_KEYS.map((k) => <span role="columnheader" key={k}>{PACKAGES[k].name}</span>)}</div>
               {[0, 1, 2].map((b) => (
                 <div role="row" key={b}><span role="cell">{bandLabel(b, selling)}</span>{PACKAGE_KEYS.map((k) => <span role="cell" key={k}><b>{money(packagePrice(k, b, selling))}</b></span>)}</div>
+              ))}
+            </div>
+            {/* an asking price (migration 64): its own prices in the same bands, and how long it runs */}
+            <h4 className="msell-sub">{SELL_PAGE.askingPrices}</h4>
+            <p className="muted">{SELL_PAGE.askingLine(classifiedDays(selling), renewWindowDays(selling), renewDays(selling))}</p>
+            <div className="msell-table" role="table" aria-label="Vehicle listing fees, with an asking price" data-testid="sell-asking-fees">
+              <div role="row" className="h"><span role="columnheader">{SELL_PAGE.worth}</span>{PACKAGE_KEYS.map((k) => <span role="columnheader" key={k}>{PACKAGES[k].name}</span>)}</div>
+              {[0, 1, 2].map((b) => (
+                <div role="row" key={b}><span role="cell">{bandLabel(b, selling)}</span>{PACKAGE_KEYS.map((k) => <span role="cell" key={k}><b>{money(packagePrice(k, CLASSIFIED_BAND + b, selling))}</b></span>)}</div>
               ))}
             </div>
             <ul className="msell-does">{PACKAGE_KEYS.map((k) => <li key={k}><b>{PACKAGES[k].name}:</b> {PACKAGES[k].does.join("; ")}.</li>)}</ul>

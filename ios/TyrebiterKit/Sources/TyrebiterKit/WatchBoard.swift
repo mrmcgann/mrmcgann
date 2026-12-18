@@ -28,11 +28,12 @@ public struct WatchBoard: Sendable {
     public func soon(_ i: WatchItem) -> Bool { isLive(i) && Self.ends(i) - now.timeIntervalSince1970 < 86_400 }
 
     public func state(_ i: WatchItem) -> (k: String, t: String, tone: String) {
-        Words.watchState(status: i.lot.status, endsAt: i.lot.endsAt, myMax: i.myMax, leaderId: i.leaderId, winnerId: i.winnerId, userId: userId, now: now)
+        Words.watchState(status: i.lot.status, endsAt: i.lot.endsAt, myMax: i.myMax, leaderId: i.leaderId, winnerId: i.winnerId, userId: userId, now: now,
+                         method: i.lot.method)
     }
 
     public func result(_ i: WatchItem) -> String {
-        Words.watchResult(status: i.lot.status, k: state(i).k, soldPrice: i.lot.soldPrice, currentBid: i.lot.currentBid)
+        Words.watchResult(status: i.lot.status, k: state(i).k, soldPrice: i.lot.soldPrice, currentBid: i.lot.currentBid, method: i.lot.method)
     }
 
     /// Each tab's count: all, ending today, winning, outbid, won and didn't win.
@@ -54,7 +55,9 @@ public struct WatchBoard: Sendable {
         visible.filter { tab == "all" || (tab == "soon" ? soon($0) : state($0).k == tab) }
     }
 
-    private func price(_ i: WatchItem) -> Double { i.lot.status == "sold" ? (i.lot.soldPrice ?? 0) : (i.lot.currentBid ?? 0) }
+    private func price(_ i: WatchItem) -> Double {
+        i.lot.status == "sold" ? (i.lot.soldPrice ?? 0) : i.lot.isAsking ? i.lot.price : (i.lot.currentBid ?? 0)
+    }
 
     /// Whether a comes before b in this order: ending soonest, recently added, lowest or highest price.
     private func before(_ a: WatchItem, _ b: WatchItem, _ sort: String) -> Bool {

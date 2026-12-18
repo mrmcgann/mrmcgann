@@ -49,9 +49,11 @@
    "edit_category": "The category can't change once it's live. If it's in the wrong one, tell us.",
    "edit_close": "How long it runs and when it closes can't change once it's live.",
    "edit_closed": "It isn't live now, so it can't be changed.",
+   "edit_method": "How it's sold (by auction or with an asking price) can't change once it's live.",
    "edit_not_yours": "We couldn't find that listing in your account.",
    "edit_state": "The state can't change once it's live: it closes on that state's clock.",
    "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
+   "end_reason": "Say whether it's sold or no longer for sale.",
    "forbidden": "You don't have permission to do that.",
    "inspection_ack": "Tick the box to agree to how the inspection works first.",
    "inspection_action": "That isn't a step a booking can take.",
@@ -232,6 +234,12 @@
     "punct": true,
     "trim": true
    },
+   "classified_listing": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "consultant_needed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -247,6 +255,54 @@
    "corrected_recently": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "end_bids": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "end_closed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_closed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_email": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_limit": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_long": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_own": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_short": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },
@@ -288,7 +344,7 @@
    },
    "method_locked": {
     "bare": "Something went wrong. Please try again.",
-    "empty": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },
@@ -365,6 +421,18 @@
     "trim": true
    },
    "offer_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "phone_hidden": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "phone_limit": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

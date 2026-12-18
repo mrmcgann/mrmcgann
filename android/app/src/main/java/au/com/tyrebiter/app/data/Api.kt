@@ -257,6 +257,16 @@ class TyrebiterApi(
     /** A question for the seller: the answer shows on the listing for everyone. */
     suspend fun ask(lotId: Long, question: String) { call("POST", "/api/questions", buildJsonObject { put("lotId", lotId); put("question", question) }) }
 
+    /** An asking-price listing's seller's number (migration 64), to a signed-in member: "0477 000 013" and the number to ring. */
+    suspend fun sellerPhone(lotId: Long): Pair<String, String> {
+        val a = decode(PhoneAnswer.serializer(), call("GET", "/api/lots/$lotId/phone"))
+        if (a.phone.isNullOrEmpty()) throw ApiFailure(200, ApiFailure.FALLBACK)
+        return a.phone to (a.tel ?: "")
+    }
+
+    /** "Email the seller" (migration 64): the message, the member's name and email go to the seller, who replies direct. */
+    suspend fun emailSeller(lotId: Long, message: String) { call("POST", "/api/lots/$lotId/enquiry", buildJsonObject { put("message", message) }) }
+
     /** A concern about a listing, for our team. */
     suspend fun report(lotId: Long, kind: String, details: String) {
         call("POST", "/api/reports", buildJsonObject { put("lotId", lotId); put("type", kind); put("details", details) })

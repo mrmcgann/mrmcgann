@@ -89,8 +89,13 @@ struct ListingBody: View {
                     Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
                 }
-                BidPanel(listing: listing, model: bid)
-                BidHistoryView(rows: bid.history)
+                if lot.isAsking {
+                    // an asking price (migration 64): contacted, not bid on
+                    AskingBox(listing: listing, me: bid.me, now: app.now())
+                } else {
+                    BidPanel(listing: listing, model: bid)
+                    BidHistoryView(rows: bid.history)
+                }
                 Group {
                     details
                     if let take = listing.facts.take, !take.isEmpty {
@@ -101,7 +106,7 @@ struct ListingBody: View {
                     if let seller = listing.seller { sellerBox(seller) }
                 }
                 section("Questions and answers") {
-                    if listing.questions.isEmpty { Text(buy?.question["none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
+                    if listing.questions.isEmpty { Text(buy?.question[lot.isAsking ? "noneAsking" : "none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
                     ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -114,20 +119,24 @@ struct ListingBody: View {
                         await bid.loadMe(app.api, signedIn: member.signedIn)
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Buying safely.").font(Txt.title).foregroundStyle(Palette.ink)
-                    Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                    ReportButton(lotId: lot.id)
+                if lot.isAsking {
+                    AskingSafe(lotId: lot.id)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Buying safely.").font(Txt.title).foregroundStyle(Palette.ink)
+                        Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                        ReportButton(lotId: lot.id)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 if !listing.similar.isEmpty { similar }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 32)
         }
-        .task(id: lot.id) { await bid.run(app.api, clock: app.now) }
+        .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
         .task(id: member.signedIn) { await bid.loadMe(app.api, signedIn: member.signedIn) }
         .onChange(of: listing.lot) { _, _ in bid.seed(listing) }
         .onChange(of: bid.box.live.status) { before, now in
@@ -201,7 +210,8 @@ struct ListingBody: View {
     /// How the buyer pays the seller, no buyer fees, and their rights for this kind of seller.
     private var payment: some View {
         let words = buy?.lot ?? WordSet()
-        let pay = listing.trade.gstStatus == "inc" ? "\(words["noFees"]) \(words["gstInc"])" : words["noFees"]
+        let fees = words[lot.isAsking ? "noFeesAsking" : "noFees"]
+        let pay = listing.trade.gstStatus == "inc" ? "\(fees) \(words["gstInc"])" : fees
         return section("Payment") {
             Bullets(lines: Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay))
             Text(pay).font(Txt.muted).foregroundStyle(Palette.muted)

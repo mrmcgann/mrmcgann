@@ -12,20 +12,25 @@ import { Button, Empty, Field, Loading, Notice, Pill, Screen, Soft, T, Tag } fro
 import { CarArt, Icon } from "./art";
 import { listPath } from "./MarketDiscover";
 import { C, backdrop } from "./theme";
+import { MY_STATUS_ASKING, MY_WORDS } from "@/lib/sellWords";
 
 export type MyLot = {
   id: number; title: string; status: string; category: string; backdrop: string; cover_path: string | null; vehicle_type: string | null;
   current_bid: number; start_price: number | null; sold_price: number | null; bid_count: number; ends_at: string | null; views: number | null;
   has_reserve: boolean; reserve_met: boolean; buy_now_price: number | null; relisted_from: number | null; created_at: string; decision_by: string | null; live_state: string | null;
+  /** an asking price (migration 64): its price, "or near offer", and whether it shows the seller's mobile */
+  method?: string | null; asking_price?: number | null; near_offer?: boolean | null; show_phone?: boolean | null;
 };
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
 type Tab = "selling" | "sold" | "unsold" | "drafts" | "questions";
 
 const GROUP: Record<Exclude<Tab, "questions">, string[]> = { selling: ["live", "scheduled", "referred", "offers"], sold: ["sold"], unsold: ["passed"], drafts: ["draft"] };
-export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by, live_state";
+export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by, live_state, method, asking_price, near_offer, show_phone";
 
 /** Where a listing is, in a word and a colour. */
-export function statusTag(l: Pick<MyLot, "status" | "has_reserve" | "reserve_met" | "bid_count">): [string, string] {
+export function statusTag(l: Pick<MyLot, "status" | "has_reserve" | "reserve_met" | "bid_count" | "method">): [string, string] {
+  // an asking price (migration 64) ends rather than selling here
+  if (l.method === "classified" && MY_STATUS_ASKING[l.status]) return [MY_STATUS_ASKING[l.status][0], C.panel2];
   switch (l.status) {
     case "live": return [l.bid_count ? (l.has_reserve && !l.reserve_met ? "Live · reserve not met" : "Live · bids in") : "Live", C.lime];
     case "scheduled": return ["Paid, not live yet", C.sun];
@@ -125,8 +130,9 @@ export function MarketListings() {
 function ListingRow({ l }: { l: MyLot }) {
   const [label, colour] = statusTag(l);
   const cover = photoUrl(l.cover_path);
-  const price = l.status === "sold" ? Number(l.sold_price) : l.bid_count ? Number(l.current_bid) : Number(l.start_price || 0);
-  const left = l.status === "live" && l.ends_at ? new Date(l.ends_at).getTime() - Date.now() : 0;
+  const asking = l.method === "classified";
+  const price = asking ? Number(l.asking_price ?? l.start_price ?? 0) : l.status === "sold" ? Number(l.sold_price) : l.bid_count ? Number(l.current_bid) : Number(l.start_price || 0);
+  const left = l.status === "live" && l.ends_at && !asking ? new Date(l.ends_at).getTime() - Date.now() : 0;
   return (
     <Pressable testID={`mylot-${l.id}`} accessibilityRole="button" accessibilityLabel={`${l.title}, ${label}`} onPress={() => router.push(`/mylisting/${l.id}`)} style={s.row}>
       <View style={[s.thumb, { backgroundColor: backdrop(l.backdrop) }]}>
@@ -134,8 +140,8 @@ function ListingRow({ l }: { l: MyLot }) {
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <T v="strong" numberOfLines={2}>{l.title}</T>
-        <T v="small">{[l.status === "draft" ? null : `${l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${money(price)}`,
-          l.status === "live" ? `${l.bid_count} bid${l.bid_count === 1 ? "" : "s"}` : null, left > 0 ? `closes in ${countdown(left)}` : null].filter(Boolean).join(" · ") || "Pick up where you left off"}</T>
+        <T v="small">{[l.status === "draft" ? null : `${asking ? MY_WORDS.asking : l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${money(price)}`,
+          l.status === "live" && !asking ? `${l.bid_count} bid${l.bid_count === 1 ? "" : "s"}` : null, left > 0 ? `closes in ${countdown(left)}` : null].filter(Boolean).join(" · ") || "Pick up where you left off"}</T>
         <Tag label={label} color={colour} />
       </View>
       <Icon name="chevron" size={18} color={C.muted} />

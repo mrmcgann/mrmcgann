@@ -218,6 +218,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var purchase: WordSet
     /// The listing page's own lines: unregistered, no buyer fees, GST included.
     public var lot: WordSet
+    /// An asking-price listing's (migration 64): its price, contacting the seller, buying safely.
+    public var asking: WordSet
     public var seePurchase: String
     public var reserveNote: String
     public var safe: String
@@ -228,7 +230,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var rightsLine: [String: String]
 
     enum CodingKeys: String, CodingKey {
-        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
     }
 
     public init(from decoder: Decoder) throws {
@@ -243,6 +245,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         report = c.or(.report, WordSet())
         purchase = c.or(.purchase, WordSet())
         lot = c.or(.lot, WordSet())
+        asking = c.or(.asking, WordSet())
         seePurchase = c.or(.seePurchase, "")
         reserveNote = c.or(.reserveNote, "")
         safe = c.or(.safe, "")
