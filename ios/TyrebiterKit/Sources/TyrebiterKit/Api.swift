@@ -9,20 +9,86 @@ public enum APIError: Error, Equatable, Sendable {
     case http(Int)
 }
 
-/// How the app reaches the API: the network in the app, saved answers in the tests.
-public protocol Transport: Sendable {
-    func get(_ url: URL, token: String?) async throws -> (Data, Int)
+/// What the API said when it refused something, in its own words (the website's), or that it couldn't be reached.
+public struct APIFailure: Error, Equatable, Sendable {
+    /// 0 when the API couldn't be reached.
+    public var status: Int
+    public var message: String
+    /// The API's code for what happened ("signed_out", "confirm_email", "two_step"…), when it gave one.
+    public var code: String?
+    /// Each field's problem, as the form shows it ({ errors } from joining and the details form).
+    public var fields: [String: String]
+    /// What has to finish first (deleting an account).
+    public var blockers: [String]
+
+    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = []) {
+        self.status = status
+        self.message = message
+        self.code = code
+        self.fields = fields
+        self.blockers = blockers
+    }
+
+    public static let offline = APIFailure(status: 0, message: "You're offline. Check your connection and try again.")
+    public static let signedOut = APIFailure(status: 401, message: "Sign in again.", code: "signed_out")
+    static let fallback = "Something went wrong. Please try again."
+
+    public var isOffline: Bool { status == 0 }
+    /// Not signed in (or not any more): the member signs in again.
+    public var isSignedOut: Bool { status == 401 && code != "two_step" }
+
+    /// The API's refusal as it sent it: { error, code, errors, blockers }.
+    static func from(_ data: Data, status: Int) -> APIFailure {
+        struct Answer: Decodable {
+            var error: String?
+            var code: String?
+            var errors: [String: String]?
+            var blockers: [String]?
+        }
+        let a = try? JSONDecoder().decode(Answer.self, from: data)
+        let fields = a?.errors ?? [:]
+        let message = a?.error ?? fields.values.sorted().first ?? fallback
+        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [])
+    }
 }
 
+/// One call to the API.
+public struct APIRequest: Sendable, Equatable {
+    public var method: String
+    public var url: URL
+    /// The member's access token, when it's their call.
+    public var token: String?
+    public var body: Data?
+
+    public init(method: String, url: URL, token: String? = nil, body: Data? = nil) {
+        self.method = method
+        self.url = url
+        self.token = token
+        self.body = body
+    }
+}
+
+/// How the app reaches the API: the network in the app, saved answers in the tests.
+public protocol Transport: Sendable {
+    func send(_ request: APIRequest) async throws -> (Data, Int)
+}
+
+/// The network. No Origin header, so the API treats it as an app: a session comes back in the answer, never as cookies.
 public struct URLSessionTransport: Transport {
     public init() {}
 
-    public func get(_ url: URL, token: String?) async throws -> (Data, Int) {
-        var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+    public func send(_ request: APIRequest) async throws -> (Data, Int) {
+        var r = URLRequest(url: request.url, timeoutInterval: 20)
+        r.httpMethod = request.method
+        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body = request.body {
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = body
+        }
+        let ready = r
         return try await withCheckedThrowingContinuation { done in
-            URLSession.shared.dataTask(with: request) { data, response, error in
+            URLSession.shared.dataTask(with: ready) { data, response, error in
                 if let error { done.resume(throwing: error); return }
                 done.resume(returning: (data ?? Data(), (response as? HTTPURLResponse)?.statusCode ?? 0))
             }.resume()
@@ -31,22 +97,71 @@ public struct URLSessionTransport: Transport {
 }
 
 /// The Tyrebiter API: one contract for the website, this app and the Android app. Public reads are cached at the edge
-/// (Fastly) for a few seconds; a member's own calls send their token.
+/// (Fastly) for a few seconds and go without a token; a member's own calls send theirs, refreshed once when it's run out.
 public struct TyrebiterAPI: Sendable {
     public let site: URL
     let transport: any Transport
+    public let auth: Auth
 
-    public init(site: URL, transport: any Transport = URLSessionTransport()) {
+    public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore())) {
         self.site = site
         self.transport = transport
+        self.auth = auth
     }
 
-    func get(_ path: String) async throws -> Data {
+    func url(_ path: String) throws -> URL {
         guard let url = URL(string: site.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path) else { throw APIError.http(0) }
-        let (data, status) = try await transport.get(url, token: nil)
+        return url
+    }
+
+    /// A public read: no token, so the edge can keep it.
+    func get(_ path: String) async throws -> Data {
+        let (data, status) = try await transport.send(APIRequest(method: "GET", url: try url(path)))
         if status == 404 { throw APIError.notFound }
         guard (200..<300).contains(status) else { throw APIError.http(status) }
         return data
+    }
+
+    /// One request as it is: what came back, or offline.
+    func raw(_ method: String, _ path: String, body: JSON?, token: String?) async throws -> (Data, Int) {
+        let data = try body.map { try JSONEncoder().encode($0) }
+        do {
+            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data))
+        } catch {
+            throw APIFailure.offline
+        }
+    }
+
+    /// A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
+    /// token that's run out is refreshed once and the call made again; a session that's over signs the member out.
+    public func call(_ method: String, _ path: String, body: JSON? = nil) async throws -> Data {
+        let token = await auth.access
+        var (data, status) = try await raw(method, path, body: body, token: token)
+        if status == 401, let token {
+            switch await auth.refresh(failed: token, using: { refresh in await self.refreshed(refresh) }) {
+            case let .fresh(t): (data, status) = try await raw(method, path, body: body, token: t.access)
+            case .signedOut: throw APIFailure.signedOut
+            case .offline: throw APIFailure.offline
+            }
+        }
+        guard (200..<300).contains(status) else { throw APIFailure.from(data, status: status) }
+        return data
+    }
+
+    /// POST /api/auth/refresh with the refresh token: a new session, signed out, or not now.
+    func refreshed(_ refresh: String) async -> RefreshAnswer {
+        guard let (data, status) = try? await raw("POST", "/api/auth/refresh", body: ["refresh_token": .string(refresh)], token: nil) else { return .offline }
+        if status == 401 { return .signedOut }
+        guard (200..<300).contains(status), let tokens = (try? JSONDecoder().decode(SessionAnswer.self, from: data))?.session else { return .offline }
+        return .fresh(tokens)
+    }
+
+    func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw APIFailure(status: 200, message: APIFailure.fallback)
+        }
     }
 
     public func home() async throws -> Home { try Self.parseHome(try await get("/api/home")) }

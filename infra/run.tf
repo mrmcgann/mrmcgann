@@ -12,7 +12,8 @@ resource "google_service_account" "web" {
 }
 
 resource "google_project_iam_member" "api" {
-  for_each = toset(["roles/alloydb.client", "roles/pubsub.publisher", "roles/cloudtrace.agent", "roles/monitoring.metricWriter"])
+  # the database, Pub/Sub, tracing and metrics, and sending the Android app's alerts through Firebase Cloud Messaging
+  for_each = toset(["roles/alloydb.client", "roles/pubsub.publisher", "roles/cloudtrace.agent", "roles/monitoring.metricWriter", "roles/firebasecloudmessaging.admin"])
   project  = var.project_id
   role     = each.value
   member   = "serviceAccount:${google_service_account.api.email}"
@@ -261,6 +262,29 @@ resource "google_cloud_run_v2_service" "api" {
             version = "latest"
           }
         }
+      }
+      # the apps' alerts: the iPhone app's through Apple's push service (its key in Secret Manager), the Android app's
+      # through Google's (Firebase Cloud Messaging, signed in as this service's own account)
+      env {
+        name  = "Apns__KeyId"
+        value = var.apns_key_id
+      }
+      env {
+        name  = "Apns__TeamId"
+        value = var.apple_team_id
+      }
+      env {
+        name = "Apns__PrivateKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["apns-private-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "Fcm__ProjectId"
+        value = var.fcm_project_id != "" ? var.fcm_project_id : var.project_id
       }
       # Claude's summary of the week in the weekly briefing
       env {

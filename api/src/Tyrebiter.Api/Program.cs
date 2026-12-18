@@ -73,18 +73,30 @@ var messages = new MessageOptions
     TwilioAccountSid = Set(config["Twilio:AccountSid"]), TwilioAuthToken = Set(config["Twilio:AuthToken"]), TwilioVerifySid = Set(config["Twilio:VerifySid"]),
     TwilioMessagingServiceSid = Set(config["Twilio:MessagingServiceSid"]), TwilioFrom = Set(config["Twilio:From"]),
     ExpoAccessToken = Set(config["Push:ExpoAccessToken"]), PushDisabled = config.GetValue<bool>("Push:Disabled"),
+    ApnsKeyId = config["Apns:KeyId"] ?? "", ApnsTeamId = config["Apns:TeamId"] ?? "", ApnsPrivateKey = Set(config["Apns:PrivateKey"]),
+    ApnsTopic = config["Apns:Topic"] is { Length: > 0 } topic ? topic : "au.com.tyrebiter.app",
+    FcmProjectId = config["Fcm:ProjectId"] ?? "", FcmServiceAccount = Set(config["Fcm:ServiceAccount"]),
 };
 builder.Services.AddSingleton(messages);
 builder.Services.AddHttpClient("messages", (c) => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<IEmail>((sp) => messages.ResendApiKey.Length > 0
     ? new ResendEmail(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages, sp.GetRequiredService<ILogger<ResendEmail>>())
     : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>()));
-// texts (staff alerts only: members are never texted) through Twilio's Messaging; pushes through Expo; and the sender
+// texts (staff alerts only: members are never texted) through Twilio's Messaging, and the sender
 builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0
     && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0)
     ? new TwilioSms(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>()));
-builder.Services.AddSingleton<IPush>((sp) => new ExpoPush(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), sp.GetRequiredService<Db>(), messages));
+// pushes: the iPhone app's through Apple's own service (HTTP/2), the Android app's through Google's, the first app's
+// through Expo's until it's retired
+builder.Services.AddHttpClient("apns", (c) => c.Timeout = TimeSpan.FromSeconds(20))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { EnableMultipleHttp2Connections = true, PooledConnectionLifetime = TimeSpan.FromMinutes(30) });
+builder.Services.AddSingleton<IPush>((sp) =>
+{
+    var http = sp.GetRequiredService<IHttpClientFactory>();
+    return new Pushes(sp.GetRequiredService<Db>(), messages,
+        [new ExpoPush(http.CreateClient("messages"), messages), new ApplePush(http.CreateClient("apns"), messages), new GooglePush(http.CreateClient("messages"), messages)]);
+});
 builder.Services.AddSingleton<Sender>();
 // the clock: Cloud Scheduler's Google-signed token (or the cron secret), and every minute's steps
 builder.Services.Configure<CronOptions>((o) =>

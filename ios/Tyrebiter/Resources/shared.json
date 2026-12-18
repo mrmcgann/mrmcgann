@@ -273,6 +273,331 @@
       "other": "Other (say how)"
     },
     "authFree": "Browsing, your watchlist and saved searches need only a free account.",
-    "featured": "Featured"
+    "featured": "Featured",
+    "auth": {
+      "enterBoth": "Enter your email and password.",
+      "badLogin": "That email and password don't match. Try again or reset your password.",
+      "confirmFirst": "Confirm your email first, using the code or the link we sent you.",
+      "badEmail": "Enter a valid email.",
+      "shortPassword": "Use at least 10 characters.",
+      "breached": "That password has turned up in a data breach on another website, so it isn't safe here. Choose a different one.",
+      "emailTaken": "That email already has an account. Sign in instead.",
+      "creatorCode": "Check the code: letters, numbers and hyphens only.",
+      "terms": "Tick the box to confirm you’re 18 or over and agree to the terms.",
+      "sixDigits": "Enter all 6 digits.",
+      "badCode": "That code doesn't match or has expired. Check your email or send a new one.",
+      "newCode": "New code sent.",
+      "resetSent": "If an account exists for {email}, we've emailed a code to reset your password.",
+      "resetLinkSent": "If an account exists for {email}, we've emailed a link to reset your password.",
+      "resetExpired": "That reset link has expired. Request a new one.",
+      "linkElsewhere": "That link was opened in a different browser, or has expired. Sign in here, or ask for a new code.",
+      "passwordChanged": "Password changed.",
+      "samePassword": "That's the password you have now. Choose a different one.",
+      "emailCheck": "Check {email} (and {old}) for a confirmation link.",
+      "emailInUse": "That email is already used by another account.",
+      "totpEnter": "Enter the 6-digit code from your authenticator app.",
+      "totpWrong": "That code didn't match. Codes change every 30 seconds: use the one showing now.",
+      "totpSetupFailed": "Two-step sign-in couldn't be set up. Try again in a minute.",
+      "totpSignInAgain": "Sign in again, then come back to this page.",
+      "totpAdmins": "Two-step sign-in is for admin accounts.",
+      "signInAgain": "Sign in again.",
+      "signInFresh": "Sign in again first: it's been a while since you did.",
+      "tooMany": "Too many tries. Wait a few minutes, then try again.",
+      "down": "Signing in isn't working right now. Try again in a minute.",
+      "crossSite": "This request didn't come from the Tyrebiter site."
+    },
+    "passwordMin": 10,
+    "emailPattern": "^\\S+@\\S+\\.\\S+$",
+    "join": {
+      "accountTitle": "Create your account.",
+      "emailTitle": "Check your email.",
+      "emailSub": "We sent a 6-digit code to {email}. You can also tap the link in the email.",
+      "detailsTitle": "Your details.",
+      "detailsSub": "Use your real name. When you buy or sell, the other member gets your name and mobile so you can arrange payment and pickup.",
+      "intent": "I'm here to",
+      "mobileTitle": "Check your phone.",
+      "mobileSub": "We sent a 6-digit code to {mobile}.",
+      "testCode": "Test mode: no SMS is sent. Use code 123456.",
+      "topupTitle": "Get authenticated.",
+      "topupSub": "Top up your Tyrebiter balance with {min} or more. It's how we know every bidder and seller is real, and the money stays yours to spend on listing fees, or take back.",
+      "readyTitle": "You're ready to bid.",
+      "readySub": "Your mobile is checked and you're authenticated. Bid, buy, ask questions and list anything with tyres.",
+      "agree": {
+        "before": "I'm 18 or over and agree to the ",
+        "terms": "Terms",
+        "between": " and the ",
+        "privacy": "Privacy policy",
+        "after": ". My rights under the Australian Consumer Law aren't affected."
+      },
+      "perks": [
+        "A watchlist that reminds you before things close",
+        "Saved searches that tell you when something new is listed",
+        "Bid on anything with tyres, from a bull bar to a B-double",
+        "Sell your own: buyers pay you directly"
+      ],
+      "note": "Joining is free. Browsing, your watchlist and saved searches cost nothing.",
+      "side": {
+        "join": [
+          "Buy and sell",
+          "anything with tyres."
+        ],
+        "signin": [
+          "Welcome",
+          "back."
+        ],
+        "forgot": [
+          "Happens to",
+          "everyone."
+        ],
+        "reset": [
+          "Fresh",
+          "start."
+        ]
+      },
+      "intents": [
+        {
+          "value": "buy",
+          "label": "Buy"
+        },
+        {
+          "value": "sell",
+          "label": "Sell"
+        },
+        {
+          "value": "both",
+          "label": "Both"
+        }
+      ]
+    },
+    "account": {
+      "rows": {
+        "details": {
+          "label": "Your details",
+          "todo": "Name, date of birth and address"
+        },
+        "mobile": {
+          "label": "Mobile",
+          "todo": "Verify with a 6-digit SMS code",
+          "done": "{mobile} verified"
+        },
+        "authenticated": {
+          "label": "Authenticated",
+          "todo": "Top up your balance with {min} or more",
+          "done": "By your top-up. It's how other members know you're real."
+        }
+      },
+      "settings": {
+        "businessSaved": "Business details saved. They'll appear on your tax invoices.",
+        "deleteBlocked": "We can't delete your account yet. {blockers} Call us if you need help.",
+        "deleteConfirm": "Delete your account? This can't be undone. We keep records of purchases and sales only as long as tax law requires, and delete everything else.",
+        "deleteType": "Type DELETE to confirm."
+      },
+      "purchasesTitle": "What you've won and bought.",
+      "purchasesEmpty": "Nothing yet. When you win or buy something, it appears here with the seller's details and how to pay them.",
+      "sellingLine": "Your listings, questions from buyers and what you've sold are in My listings."
+    },
+    "notifications": {
+      "line": "Everything we've sent you, in one place.",
+      "empty": "Nothing yet. Outbid alerts, wins, questions and reminders will appear here."
+    },
+    "alerts": {
+      "kinds": [
+        "outbid",
+        "ending",
+        "won",
+        "question",
+        "searches",
+        "favourites",
+        "price_drop",
+        "marketing"
+      ],
+      "rows": [
+        {
+          "kind": "outbid",
+          "label": "You've been outbid"
+        },
+        {
+          "kind": "ending",
+          "label": "Watchlist reminders: something you're watching closes soon"
+        },
+        {
+          "kind": "won",
+          "label": "You've won or bought something"
+        },
+        {
+          "kind": "question",
+          "label": "Questions: a new one on your listing, or an answer to yours"
+        },
+        {
+          "kind": "searches",
+          "label": "New match for a saved search"
+        },
+        {
+          "kind": "favourites",
+          "label": "A favourite seller lists something new"
+        },
+        {
+          "kind": "price_drop",
+          "label": "Price drop on a watched listing"
+        },
+        {
+          "kind": "marketing",
+          "label": "News and featured listings"
+        }
+      ],
+      "note": "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want."
+    },
+    "remind": {
+      "choices": [
+        {
+          "hours": null,
+          "label": "No reminder"
+        },
+        {
+          "hours": 1,
+          "label": "1 hour before"
+        },
+        {
+          "hours": 12,
+          "label": "12 hours before"
+        },
+        {
+          "hours": 24,
+          "label": "24 hours before"
+        }
+      ],
+      "short": [
+        {
+          "hours": null,
+          "label": "Off"
+        },
+        {
+          "hours": 1,
+          "label": "1 hr"
+        },
+        {
+          "hours": 12,
+          "label": "12 hrs"
+        },
+        {
+          "hours": 24,
+          "label": "24 hrs"
+        }
+      ],
+      "always": "Always use this",
+      "alwaysSaved": "Saved for everything you watch from now on.",
+      "failed": "Couldn't save that. Try again.",
+      "hint": "We remind you this long before something on your watchlist closes, and again in its last hour. Anything you bid on is added to your watchlist.",
+      "favouriteHint": "Save a seller and we'll tell you when they list something new, at most once a day for each seller.",
+      "noteMax": 500
+    },
+    "watch": {
+      "tabs": [
+        {
+          "key": "all",
+          "label": "All"
+        },
+        {
+          "key": "soon",
+          "label": "Ending today"
+        },
+        {
+          "key": "winning",
+          "label": "Winning"
+        },
+        {
+          "key": "outbid",
+          "label": "Outbid"
+        },
+        {
+          "key": "won",
+          "label": "Won"
+        },
+        {
+          "key": "lost",
+          "label": "Didn't win"
+        }
+      ],
+      "sorts": [
+        {
+          "key": "ending",
+          "label": "Ending soonest"
+        },
+        {
+          "key": "added",
+          "label": "Recently added"
+        },
+        {
+          "key": "low",
+          "label": "Lowest price"
+        },
+        {
+          "key": "high",
+          "label": "Highest price"
+        }
+      ],
+      "empty": [
+        "Your watchlist is empty.",
+        "Tap the heart on any listing to follow it here. Its price and time left update as bids come in."
+      ],
+      "searchesEmpty": "No saved searches yet. Search or filter the listings, then tap Save this search.",
+      "sellersEmpty": "No favourite sellers yet. On a listing, go to About the seller and tap Add to favourite sellers.",
+      "noteHint": {
+        "idle": "Only you can see this.",
+        "saving": "Saving…",
+        "saved": "Saved. Only you can see this.",
+        "error": "Couldn't save the note."
+      },
+      "noteAdd": "Add a private note",
+      "notePlaceholder": "Only you can see this, e.g. ask about the tow bar",
+      "back": "Back on your watchlist.",
+      "failed": "Couldn't remove it. Try again."
+    },
+    "balance": {
+      "unlocks": [
+        "Bid on auctions",
+        "Buy Now and make offers",
+        "Ask sellers questions",
+        "List anything for sale"
+      ],
+      "pays": "Your balance pays Tyrebiter's fees: listing fees, promotions and success fees. It never pays another member: you pay a seller directly, the way the listing says.",
+      "entries": {
+        "topup": "Top-up",
+        "listing_fee": "Listing fee",
+        "success_fee": "Success fee",
+        "withdrawal": "Withdrawal",
+        "withdrawal_reversed": "Withdrawal cancelled",
+        "refund": "Refund",
+        "adjustment": "Adjustment"
+      },
+      "methods": {
+        "card": "Card",
+        "payid": "PayID",
+        "bank": "Bank transfer"
+      },
+      "check": [
+        "Always check before you pay.",
+        " These are Tyrebiter's own details, for your balance only. We never change them by email, text or phone. Unsure? Call us first."
+      ],
+      "arrives": "It's on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We'll let you know.",
+      "gstLine": "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own."
+    },
+    "deleteAccount": {
+      "confirm": "Type DELETE to confirm. You’re signed out on every device.",
+      "waitTitle": "Something still in progress?",
+      "wait": "We can’t delete an account while it has a bid on a listing that’s still open, an offer or bid waiting on a seller, a sale that isn’t finished (the seller hasn’t confirmed the buyer’s payment), a listing that’s still open, a cash-out on its way, a store still being paid for, or money on its balance or owed on it. Cash out what’s on your balance first (if it’s too little to cash out, ask us and we’ll pay it back), or contact us and we’ll help.",
+      "keepTitle": "What we delete and what we keep.",
+      "keep": "We delete your name, contact details and address, your watchlist, saved searches and favourite sellers, your alerts and app notification settings, any listing you hadn’t finished, and the bank account your buyers paid you into. A store you had comes down. We keep the records of what you bought, sold and paid us (your listings and sales, tax invoices, and your balance, with the account we paid your cash-outs into) for as long as Australian tax law requires, then delete them. Feedback you’ve left or received stays, under your member name."
+    },
+    "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "NT",
+      "ACT"
+    ]
   }
 }

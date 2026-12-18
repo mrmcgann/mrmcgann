@@ -1,0 +1,444 @@
+import SwiftUI
+import TyrebiterKit
+
+@MainActor
+@Observable
+final class WatchlistModel {
+    var data: Watchlist?
+    var failed = false
+
+    func load(_ api: TyrebiterAPI, _ member: MemberSession) async {
+        do {
+            data = try await api.watchlist()
+            failed = false
+        } catch {
+            if data == nil { failed = true }
+            _ = member.words(error)
+        }
+    }
+
+    /// Off the list on screen straight away (and back if the API says no).
+    func remove(_ id: Int64) -> WatchItem? {
+        guard let i = data?.items.firstIndex(where: { $0.id == id }) else { return nil }
+        let item = data?.items[i]
+        if item?.myMax == nil { data?.items.remove(at: i) } else { data?.items[i].watched = false }
+        return item
+    }
+
+    func put(back item: WatchItem) {
+        if let i = data?.items.firstIndex(where: { $0.id == item.id }) { data?.items[i] = item } else { data?.items.insert(item, at: 0) }
+    }
+
+    func update(_ id: Int64, _ change: (inout WatchItem) -> Void) {
+        guard let i = data?.items.firstIndex(where: { $0.id == id }) else { return }
+        if var item = data?.items[i] {
+            change(&item)
+            data?.items[i] = item
+        }
+    }
+}
+
+/// Watchlists, the Trade Me way: the watchlist (what they watch and everything they've bid on, with each listing's state,
+/// its reminder and a private note), their saved searches and their favourite sellers.
+struct WatchlistsView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    @State private var model = WatchlistModel()
+    @State private var part = 0
+    @State private var tab = "all"
+    @State private var sort = "ending"
+    @State private var toast: String?
+    @State private var undo: WatchItem?
+    @State private var noting: WatchItem?
+
+    private var words: WatchWords? { app.words.watch }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Watchlists.").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Picker("Show", selection: $part) {
+                    Text("Watchlist").tag(0)
+                    Text("Searches").tag(1)
+                    Text("Sellers").tag(2)
+                }
+                .pickerStyle(.segmented)
+                if let data = model.data {
+                    switch part {
+                    case 1: searches(data.searches)
+                    case 2: sellers(data.sellers)
+                    default: watchlist(data)
+                    }
+                } else if model.failed {
+                    CantReach { Task { await model.load(app.api, member) } }
+                } else {
+                    LoadingView()
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .background(Palette.bg)
+        .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .bottom) { toastView }
+        .refreshable { await model.load(app.api, member) }
+        .task { await model.load(app.api, member) }
+        .sheet(item: $noting) { item in
+            NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
+        }
+    }
+
+    // MARK: the watchlist
+
+    @ViewBuilder
+    private func watchlist(_ data: Watchlist) -> some View {
+        let board = WatchBoard(items: data.items, userId: member.me?.user?.id, now: app.now())
+        let counts = board.counts
+        Text(board.summary).font(Txt.muted).foregroundStyle(Palette.muted)
+        if tab == "all" && !board.outbid.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(Words.outbidOn(board.outbid.count)).font(Txt.title).foregroundStyle(.white)
+                ForEach(board.outbid.prefix(3)) { i in
+                    NavigationLink(value: Route.listing(id: i.id)) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(i.lot.title).font(Txt.strong).foregroundStyle(.white).lineLimit(1)
+                            HStack(spacing: 4) {
+                                Text("Now \(Words.money(i.lot.currentBid)) · your max \(Words.money(i.myMax)) ·")
+                                Countdown(endsAt: i.lot.endsAt)
+                            }
+                            .font(Txt.small).foregroundStyle(.white.opacity(0.9))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(Palette.berry, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        }
+        ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab) { tab = $0 }
+        HStack {
+            Spacer()
+            Menu {
+                ForEach(words?.sorts ?? [], id: \.value) { s in
+                    Button(s.label) { sort = s.value }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label)
+                    Glyph(ico: .filter, size: 16)
+                }
+                .foregroundStyle(Palette.blue)
+            }
+        }
+        let live = board.live(tab, sort: sort)
+        let finished = board.finished(tab, sort: sort)
+        if live.isEmpty && finished.isEmpty {
+            if tab == "all" {
+                EmptyBox(title: words?.empty.first ?? "", sub: words?.empty.dropFirst().first ?? "") {
+                    PillButton(title: "Browse listings") { nav.tab = .discover }
+                }
+            } else {
+                EmptyBox(title: "Nothing here right now.", sub: "Try another tab.")
+            }
+        }
+        ForEach(live + finished) { i in
+            WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i }
+                .environment(model)
+        }
+    }
+
+    private func remove(_ i: WatchItem) {
+        guard let item = model.remove(i.id) else { return }
+        member.unwatched(i.id)
+        Task {
+            do {
+                try await app.api.watch(i.id, on: false)
+                undo = item
+                say(Words.removed(item.lot.title))
+            } catch {
+                model.put(back: item)
+                say(words?.failed ?? member.words(error))
+            }
+        }
+    }
+
+    private func putBack() {
+        guard let item = undo else { return }
+        undo = nil
+        model.put(back: item)
+        Task {
+            if await member.toggleWatch(item.id) == nil { say(words?.back ?? "") }
+        }
+    }
+
+    private func say(_ text: String) {
+        toast = text
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if toast == text {
+                toast = nil
+                undo = nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var toastView: some View {
+        if let toast {
+            HStack(spacing: 12) {
+                Text(toast).font(Txt.label).foregroundStyle(.white).lineLimit(2)
+                Spacer(minLength: 8)
+                if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun) }
+            }
+            .padding(16)
+            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, 12)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    // MARK: saved searches
+
+    @ViewBuilder
+    private func searches(_ list: [SavedSearch]) -> some View {
+        if list.isEmpty {
+            EmptyBox(title: "No saved searches.", sub: words?.searchesEmpty ?? "")
+        }
+        ForEach(list) { s in
+            HStack(spacing: 12) {
+                NavigationLink(value: Route.results(query: s.queryString, title: s.label)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                        Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                Button {
+                    Task {
+                        do {
+                            try await app.api.deleteSearch(s.id)
+                            model.data?.searches.removeAll { $0.id == s.id }
+                        } catch {
+                            say(member.words(error))
+                        }
+                    }
+                } label: { Glyph(ico: .close, size: 18).foregroundStyle(Palette.muted).frame(width: 44, height: 44) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete the saved search \(s.label)")
+            }
+            .padding(.vertical, 6)
+            .overlay(alignment: .bottom) { Divider() }
+        }
+    }
+
+    // MARK: favourite sellers
+
+    @ViewBuilder
+    private func sellers(_ list: [FavouriteSeller]) -> some View {
+        Text(app.words.remind?.favouriteHint ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+        if list.isEmpty {
+            EmptyBox(title: "No favourite sellers.", sub: words?.sellersEmpty ?? "")
+        }
+        ForEach(list) { s in
+            HStack(spacing: 12) {
+                Button { openURL(app.web("/members/\(TyrebiterAPI.enc(s.name))")) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.name).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(Words.feedbackLine(s.summary)).font(Txt.small).foregroundStyle(Palette.muted)
+                        Text("\(Words.count(s.live)) listed now").font(Txt.small).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                Button {
+                    Task {
+                        do {
+                            try await app.api.favourite(s.name, on: false)
+                            model.data?.sellers.removeAll { $0.name == s.name }
+                        } catch {
+                            say(member.words(error))
+                        }
+                    }
+                } label: { Text("Remove").font(Txt.label).foregroundStyle(Palette.blue) }
+                .buttonStyle(.plain)
+            }
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) { Divider() }
+        }
+    }
+}
+
+/// A listing on the watchlist: its picture, where it stands for this member, the price and time left (or its result),
+/// its reminder, their private note, and taking it off the list.
+struct WatchCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(WatchlistModel.self) private var model
+    let item: WatchItem
+    let board: WatchBoard
+    let toast: (String) -> Void
+    let remove: () -> Void
+    let note: () -> Void
+
+    var body: some View {
+        let state = board.state(item)
+        let live = board.isLive(item)
+        let lot = item.lot
+        VStack(alignment: .leading, spacing: 10) {
+            NavigationLink(value: Route.listing(id: item.id)) {
+                HStack(alignment: .top, spacing: 14) {
+                    Stage(lot: lot, artWidth: 0.85)
+                        .frame(width: 112, height: 84)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    VStack(alignment: .leading, spacing: 4) {
+                        TagView(label: state.t, colour: Palette.tone(state.tone), ink: Palette.onTone(state.tone))
+                            .overlay(Capsule().stroke(state.tone == "#FFFFFF" ? Palette.line : Color.clear, lineWidth: 1))
+                        Text(lot.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
+                        if live {
+                            HStack(spacing: 6) {
+                                Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
+                                if let max = item.myMax { Text("your max \(Words.money(max))").font(Txt.small).foregroundStyle(Palette.muted) }
+                            }
+                            HStack(spacing: 4) {
+                                Glyph(ico: .clock, size: 14)
+                                Countdown(endsAt: lot.endsAt)
+                            }
+                            .font(Txt.small)
+                            .foregroundStyle(Words.instant(lot.endsAt).map { $0.timeIntervalSince(app.now()) < 3_600 } ?? false ? Palette.urgent : Palette.muted)
+                        } else {
+                            Text(board.result(item)).font(Txt.small).foregroundStyle(Palette.muted)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .buttonStyle(.plain)
+            if live {
+                let tag = Words.reserveTag(hasReserve: lot.hasReserve, reserveMet: lot.reserveMet)
+                TagView(label: tag.t, colour: Palette.tone(tag.tone))
+            }
+            if item.watched && live { reminder }
+            HStack(spacing: 16) {
+                if item.watched {
+                    Button(action: note) {
+                        Label { Text(item.note == nil ? (app.words.watch?.noteAdd ?? "") : "Edit note").font(Txt.label) } icon: { Glyph(ico: .doc, size: 16) }
+                    }
+                    .foregroundStyle(Palette.blue)
+                }
+                Spacer()
+                if item.watched {
+                    Button(action: remove) {
+                        Label { Text("Remove").font(Txt.label) } icon: { Glyph(ico: .heartOn, size: 16) }
+                    }
+                    .foregroundStyle(Palette.muted)
+                }
+            }
+            .buttonStyle(.plain)
+            if let text = item.note, item.watched {
+                Text(text).font(Txt.small).foregroundStyle(Palette.ink2)
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Palette.sun.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+        .padding(14)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
+    }
+
+    /// The reminder before it closes: off, 1, 12 or 24 hours; and "Always use this" for every new watch.
+    private var reminder: some View {
+        let w = app.words.remind
+        let current = item.reminder ?? 0
+        return VStack(alignment: .leading, spacing: 6) {
+            ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.ink) { h in
+                set(h == 0 ? nil : h, always: false)
+            }
+            Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue)
+        }
+    }
+
+    private func set(_ hours: Int?, always: Bool) {
+        let before = item
+        model.update(item.id) {
+            $0.remind = hours != nil
+            if let hours { $0.remindHours = hours }
+        }
+        Task {
+            do {
+                try await app.api.remind(item.id, hours: hours, always: always)
+                if always { toast(app.words.remind?.alwaysSaved ?? "") }
+            } catch {
+                model.put(back: before)
+                toast(app.words.remind?.failed ?? member.words(error))
+            }
+        }
+    }
+}
+
+/// A private note on a watched listing: only they see it.
+struct NoteSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(\.dismiss) private var dismiss
+    let item: WatchItem
+    let saved: (String) -> Void
+    @State private var text: String
+    @State private var error: String?
+    @State private var busy = false
+
+    init(item: WatchItem, saved: @escaping (String) -> Void) {
+        self.item = item
+        self.saved = saved
+        _text = State(initialValue: item.note ?? "")
+    }
+
+    var body: some View {
+        let max = app.words.remind?.noteMax ?? 500
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(item.lot.title).font(Txt.title).foregroundStyle(Palette.ink)
+                TextEditor(text: $text)
+                    .font(Txt.body)
+                    .frame(minHeight: 140)
+                    .padding(8)
+                    .scrollContentBackground(.hidden)
+                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text(app.words.watch?.notePlaceholder ?? "").font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
+                        }
+                    }
+                    .onChange(of: text) { _, now in if now.count > max { text = String(now.prefix(max)) } }
+                Text(app.words.watch?.noteHint["idle"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                if let error { NoticeBox(text: error) }
+                PillButton(title: busy ? (app.words.watch?.noteHint["saving"] ?? "Saving…") : "Save note", wide: true) {
+                    Task { await save() }
+                }
+                .disabled(busy)
+                Spacer()
+            }
+            .padding(Metrics.gutter)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func save() async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await app.api.note(item.id, text)
+            saved(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            dismiss()
+        } catch {
+            self.error = app.words.watch?.noteHint["error"] ?? member.words(error)
+        }
+    }
+}

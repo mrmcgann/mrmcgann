@@ -75,6 +75,24 @@ variable "stripe_publishable_key" {
   default     = ""
 }
 
+variable "apns_key_id" {
+  description = "The id of the Apple Push Notifications key (developer.apple.com > Keys; 10 characters). Not a secret (the key itself is, in Secret Manager). Empty keeps the iPhone app's alerts off."
+  type        = string
+  default     = ""
+}
+
+variable "apple_team_id" {
+  description = "The Apple Developer team id (developer.apple.com > Membership; 10 characters): the iPhone app's push key belongs to it."
+  type        = string
+  default     = ""
+}
+
+variable "fcm_project_id" {
+  description = "The Firebase project the Android app's alerts go through. Empty: this Google Cloud project, with Firebase added to it."
+  type        = string
+  default     = ""
+}
+
 variable "twilio_account_sid" {
   description = "Twilio's account SID (AC…), for the mobile check. Not a secret (the auth token is, in Secret Manager). Empty keeps the mobile check off."
   type        = string

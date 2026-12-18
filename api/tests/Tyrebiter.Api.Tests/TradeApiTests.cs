@@ -365,6 +365,26 @@ public sealed class TradeApiTests(ApiFactory api)
         res = await Send(client, HttpMethod.Delete, "/api/push", new { token });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Equal(0L, (long)(await api.Database.RunAsync("select count(*) from push_devices where token = $1", token))!);
+
+        // the native apps: an iPhone's token for Apple's push service (a development build's for its sandbox), an Android
+        // phone's for Google's; each fits only its own phone
+        var apple = string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+        var appleDev = string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+        var google = $"d{Guid.NewGuid():N}:APA91bH{new string('q', 120)}_-x";
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = apple, platform = "android", service = "apns" })));
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = google, platform = "ios", service = "fcm" })));
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = apple, platform = "ios", service = "pigeon" })));
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = apple, platform = "ios" })));
+        Assert.Equal("That isn't a valid push token.", await ErrorOf(await Send(client, HttpMethod.Post, "/api/push", new { token = "not hex at all, sorry, not even close!", platform = "ios", service = "apns" })));
+        foreach (var (t, platform, service) in new[] { (apple, "ios", "apns"), (appleDev, "ios", "apns_sandbox"), (google, "android", "fcm") })
+        {
+            res = await Send(client, HttpMethod.Post, "/api/push", new { token = t, platform, service, version = "2.0.0" });
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal($"{platform}|{service}|2.0.0", (string?)(await api.Database.RunAsync("select platform || '|' || service || '|' || app_version from push_devices where token = $1 and user_id = $2", t, id)));
+        }
+        res = await Send(client, HttpMethod.Delete, "/api/push", new { token = google });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(2L, (long)(await api.Database.RunAsync("select count(*) from push_devices where user_id = $1", id))!);
     }
 
     /// <summary>A "manage alerts" link, signed the way the website signs it (src/lib/links.ts), with the development key.</summary>

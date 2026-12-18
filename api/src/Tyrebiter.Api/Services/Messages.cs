@@ -21,6 +21,19 @@ public sealed class MessageOptions
     /// <summary>Expo's push service: an access token when "enhanced push security" is on; Disabled marks pushes sent without sending.</summary>
     public string ExpoAccessToken { get; set; } = "";
     public bool PushDisabled { get; set; }
+
+    /// <summary>
+    /// Apple's push service (the iPhone app): the key's id and the team's from developer.apple.com, the key itself (the .p8
+    /// file, in Secret Manager) and the app's bundle id the alerts are for.
+    /// </summary>
+    public string ApnsKeyId { get; set; } = "";
+    public string ApnsTeamId { get; set; } = "";
+    public string ApnsPrivateKey { get; set; } = "";
+    public string ApnsTopic { get; set; } = "au.com.tyrebiter.app";
+
+    /// <summary>Google's push service (the Android app): the Firebase project, and a service account key when the API's own isn't used.</summary>
+    public string FcmProjectId { get; set; } = "";
+    public string FcmServiceAccount { get; set; } = "";
 }
 
 /// <summary>What a provider said to a message (sendEmail()'s result).</summary>

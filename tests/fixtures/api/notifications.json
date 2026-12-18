@@ -1,0 +1,38 @@
+[
+  {
+    "id": "373155a4-e08b-433d-9b61-7c6f0a19ac25",
+    "body": "",
+    "kind": "searches",
+    "link": "/auctions?cat=cars&make=Toyota&max=30000",
+    "title": "3 new listings match Toyota under $30,000",
+    "read_at": null,
+    "channels": [
+      "email"
+    ],
+    "created_at": "2026-12-18T15:17:26.827316+10:00"
+  },
+  {
+    "id": "ee3fd83b-b32a-4d67-a9e0-e54ea8b53f03",
+    "body": "The current bid is now $31,500. Bid again before it closes.",
+    "kind": "outbid",
+    "link": "/lot/10432",
+    "title": "You've been outbid on 2018 Toyota HiLux SR5",
+    "read_at": null,
+    "channels": [
+      "email"
+    ],
+    "created_at": "2026-12-18T15:17:26.799314+10:00"
+  },
+  {
+    "id": "acbcbd8f-1cc8-4089-b8de-5bd2d6bd668b",
+    "body": "$20.00 is on your Tyrebiter balance. You can now bid, buy, make offers, ask questions and list.",
+    "kind": "account",
+    "link": "/account/balance",
+    "title": "You're authenticated",
+    "read_at": null,
+    "channels": [
+      "email"
+    ],
+    "created_at": "2026-12-18T15:17:26.625419+10:00"
+  }
+]

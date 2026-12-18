@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import TyrebiterKit
+import UIKit
 
 /// What every screen needs: the API, the shared lists and words, the website's address, and the clock.
 @MainActor
@@ -19,7 +20,8 @@ final class AppModel {
         self.now = now
     }
 
-    /// The app as it runs: the website's address from Info.plist, the shared lists from the app's own resources.
+    /// The app as it runs: the website's address from Info.plist, the shared lists from the app's own resources, and
+    /// the member's session in the Keychain.
     static func live() -> AppModel {
         let address = Bundle.main.object(forInfoDictionaryKey: "TyrebiterSiteURL") as? String ?? "https://tyrebiter.com.au"
         let site = URL(string: address) ?? URL(string: "https://tyrebiter.com.au")!
@@ -27,13 +29,28 @@ final class AppModel {
               let data = try? Data(contentsOf: file), let shared = try? Shared.load(data) else {
             fatalError("shared.json is missing from the app: run node --experimental-strip-types api/tools/export-shared.mjs")
         }
-        return AppModel(api: TyrebiterAPI(site: site), shared: shared, site: site)
+        return AppModel(api: TyrebiterAPI(site: site, auth: Auth(store: KeychainTokenStore())), shared: shared, site: site)
     }
 
     /// A page on the website ("/signin?next=/watchlist").
     func web(_ path: String) -> URL {
         let base = site.absoluteString.hasSuffix("/") ? String(site.absoluteString.dropLast()) : site.absoluteString
         return URL(string: base + path) ?? site
+    }
+
+    var words: SharedWords { shared.words }
+}
+
+/// Signing in, joining and a forgotten password: shown over whatever's on screen, the way Trade Me's app does.
+enum AuthSheet: Identifiable, Hashable {
+    case signIn, join(step: Int), forgot
+
+    var id: String {
+        switch self {
+        case .signIn: "signin"
+        case let .join(step): "join\(step)"
+        case .forgot: "forgot"
+        }
     }
 }
 
@@ -46,9 +63,44 @@ final class Navigator {
     var notifications: [Route] = []
     var watchlists: [Route] = []
     var account: [Route] = []
+    /// Signing in or joining, over the top.
+    var sheet: AuthSheet?
+    /// Where signing in leads once it's done (a listing they were watching, say).
+    var afterSignIn: Route?
+    /// The website's address, for a page the app doesn't have yet.
+    var site = URL(string: "https://tyrebiter.com.au")!
 
-    /// Opens a screen on top of the tab you're on.
+    /// Opens a screen on top of the tab you're on (or its own tab, for a member's screens; or over the top, to sign in).
     func go(_ route: Route) {
+        switch route {
+        case .signIn: sheet = .signIn
+        case let .join(step): sheet = .join(step: step)
+        case .forgot: sheet = .forgot
+        default:
+            if let home = route.home {
+                tab = home
+                set(home, route == home.root ? [] : [route])
+            } else {
+                append(route)
+            }
+        }
+    }
+
+    func signIn(then route: Route? = nil) {
+        afterSignIn = route
+        sheet = .signIn
+    }
+
+    /// Signed in: the sheet goes, and on to where they were going.
+    func signedIn() {
+        sheet = nil
+        if let next = afterSignIn {
+            afterSignIn = nil
+            go(next)
+        }
+    }
+
+    private func append(_ route: Route) {
         switch tab {
         case .discover: discover.append(route)
         case .notifications: notifications.append(route)
@@ -57,10 +109,29 @@ final class Navigator {
         }
     }
 
-    /// A link to a listing opens it on Discover.
-    func open(link url: URL) {
-        guard let route = Route.fromLink(url.path) else { return }
-        tab = .discover
-        discover.append(route)
+    private func set(_ tab: AppTab, _ stack: [Route]) {
+        switch tab {
+        case .discover: discover = stack
+        case .notifications: notifications = stack
+        case .watchlists: watchlists = stack
+        case .account: account = stack
+        }
     }
+
+    /// A link to the website (a universal link, or one in an alert): its screen in the app, else the page on the website.
+    func open(link: String) {
+        if let route = Route.fromLink(link) {
+            if case .listing = route, sheet == nil {
+                // a listing opens on Discover, as a link to one always has
+                if tab != .discover && tab != .watchlists && tab != .notifications { tab = .discover }
+            }
+            go(route)
+            return
+        }
+        let base = site.absoluteString.hasSuffix("/") ? String(site.absoluteString.dropLast()) : site.absoluteString
+        guard link.hasPrefix("/"), !link.hasPrefix("//"), let url = URL(string: base + link) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    func open(link url: URL) { open(link: url.absoluteString) }
 }

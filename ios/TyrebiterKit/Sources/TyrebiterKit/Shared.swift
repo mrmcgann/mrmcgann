@@ -34,20 +34,218 @@ public struct Zone: Decodable, Sendable, Hashable {
     public init(tz: String, name: String) { self.tz = tz; self.name = name }
 }
 
+/// A value and its words ("buy", "Buy"; 12, "12 hours before").
+public struct Choice<Value: Decodable & Sendable & Hashable>: Decodable, Sendable, Hashable {
+    public var value: Value
+    public var label: String
+
+    enum CodingKeys: String, CodingKey { case value, key, kind, hours, label }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        label = try c.decode(String.self, forKey: .label)
+        if let v = try? c.decode(Value.self, forKey: .value) { value = v }
+        else if let v = try? c.decode(Value.self, forKey: .key) { value = v }
+        else if let v = try? c.decode(Value.self, forKey: .kind) { value = v }
+        else { value = try c.decode(Value.self, forKey: .hours) }
+    }
+}
+
+/// Joining (src/lib/memberWords.ts JOIN_WORDS and the rest): each step's heading and line, the box ticked to join, what
+/// a free account gives, and why someone's here.
+public struct JoinWords: Decodable, Sendable, Hashable {
+    public var text: [String: String]
+    public var agree: [String: String]
+    public var perks: [String]
+    public var note: String
+    public var side: [String: [String]]
+    public var intents: [Choice<String>]
+
+    enum CodingKeys: String, CodingKey { case agree, perks, note, side, intents }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        agree = c.or(.agree, [:])
+        perks = c.or(.perks, [])
+        note = c.or(.note, "")
+        side = c.or(.side, [:])
+        intents = c.or(.intents, [])
+        // the steps' words are the rest of the object's text
+        text = ((try? decoder.singleValueContainer().decode([String: JSON].self)) ?? [:]).compactMapValues(\.string)
+    }
+
+    public subscript(_ key: String) -> String { text[key] ?? "" }
+}
+
+/// My Tyrebiter's rows and the settings' words.
+public struct AccountWords: Decodable, Sendable, Hashable {
+    public var rows: [String: [String: String]]
+    public var settings: [String: String]
+    public var purchasesTitle: String
+    public var purchasesEmpty: String
+    public var sellingLine: String
+
+    enum CodingKeys: String, CodingKey { case rows, settings, purchasesTitle, purchasesEmpty, sellingLine }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rows = c.or(.rows, [:])
+        settings = c.or(.settings, [:])
+        purchasesTitle = c.or(.purchasesTitle, "")
+        purchasesEmpty = c.or(.purchasesEmpty, "")
+        sellingLine = c.or(.sellingLine, "")
+    }
+}
+
+/// The alerts a member chooses, in the order the settings list them, and what always goes out.
+public struct AlertWords: Decodable, Sendable, Hashable {
+    public var kinds: [String]
+    public var rows: [Choice<String>]
+    public var note: String
+
+    enum CodingKeys: String, CodingKey { case kinds, rows, note }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kinds = c.or(.kinds, [])
+        rows = c.or(.rows, [])
+        note = c.or(.note, "")
+    }
+}
+
+/// A reminder's choice: the hours, or none.
+public struct RemindChoice: Decodable, Sendable, Hashable {
+    public var hours: Int?
+    public var label: String
+}
+
+/// Watchlist reminders and favourite sellers (src/lib/reminders.ts).
+public struct RemindWords: Decodable, Sendable, Hashable {
+    public var choices: [RemindChoice]
+    public var short: [RemindChoice]
+    public var always: String
+    public var alwaysSaved: String
+    public var failed: String
+    public var hint: String
+    public var favouriteHint: String
+    public var noteMax: Int
+
+    enum CodingKeys: String, CodingKey { case choices, short, always, alwaysSaved, failed, hint, favouriteHint, noteMax }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        choices = c.or(.choices, [])
+        short = c.or(.short, [])
+        always = c.or(.always, "")
+        alwaysSaved = c.or(.alwaysSaved, "")
+        failed = c.or(.failed, "")
+        hint = c.or(.hint, "")
+        favouriteHint = c.or(.favouriteHint, "")
+        noteMax = c.or(.noteMax, 500)
+    }
+}
+
+/// The watchlist (src/lib/buyWords.ts): its tabs and sorts, and what each part says when it's empty.
+public struct WatchWords: Decodable, Sendable, Hashable {
+    public var tabs: [Choice<String>]
+    public var sorts: [Choice<String>]
+    public var empty: [String]
+    public var searchesEmpty: String
+    public var sellersEmpty: String
+    public var noteHint: [String: String]
+    public var noteAdd: String
+    public var notePlaceholder: String
+    public var back: String
+    public var failed: String
+
+    enum CodingKeys: String, CodingKey { case tabs, sorts, empty, searchesEmpty, sellersEmpty, noteHint, noteAdd, notePlaceholder, back, failed }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tabs = c.or(.tabs, [])
+        sorts = c.or(.sorts, [])
+        empty = c.or(.empty, [])
+        searchesEmpty = c.or(.searchesEmpty, "")
+        sellersEmpty = c.or(.sellersEmpty, "")
+        noteHint = c.or(.noteHint, [:])
+        noteAdd = c.or(.noteAdd, "")
+        notePlaceholder = c.or(.notePlaceholder, "")
+        back = c.or(.back, "")
+        failed = c.or(.failed, "")
+    }
+}
+
+/// The balance (src/lib/balance.ts): what authentication unlocks, what it pays, its lines and how a top-up is paid.
+public struct BalanceWords: Decodable, Sendable, Hashable {
+    public var unlocks: [String]
+    public var pays: String
+    public var entries: [String: String]
+    public var methods: [String: String]
+    public var check: [String]
+    public var arrives: String
+    public var gstLine: String
+
+    enum CodingKeys: String, CodingKey { case unlocks, pays, entries, methods, check, arrives, gstLine }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        unlocks = c.or(.unlocks, [])
+        pays = c.or(.pays, "")
+        entries = c.or(.entries, [:])
+        methods = c.or(.methods, [:])
+        check = c.or(.check, [])
+        arrives = c.or(.arrives, "")
+        gstLine = c.or(.gstLine, "")
+    }
+}
+
 public struct SharedWords: Decodable, Sendable, Hashable {
     public var pickup: [String: String]
     public var pay: [String: String]
     public var authFree: String
     public var featured: String
+    /// Signing in and joining's words (src/lib/authWords.ts): the API answers in them too.
+    public var auth: [String: String]
+    public var passwordMin: Int
+    public var emailPattern: String
+    public var join: JoinWords?
+    public var account: AccountWords?
+    public var notifications: [String: String]
+    public var alerts: AlertWords?
+    public var remind: RemindWords?
+    public var watch: WatchWords?
+    public var balance: BalanceWords?
+    public var deleteAccount: [String: String]
+    /// The states a member's address can be in.
+    public var states: [String]
 
-    enum CodingKeys: String, CodingKey { case pickup, pay, authFree, featured }
+    enum CodingKeys: String, CodingKey {
+        case pickup, pay, authFree, featured, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        pickup = try c.decodeIfPresent([String: String].self, forKey: .pickup) ?? [:]
-        pay = try c.decodeIfPresent([String: String].self, forKey: .pay) ?? [:]
-        authFree = try c.decodeIfPresent(String.self, forKey: .authFree) ?? ""
-        featured = try c.decodeIfPresent(String.self, forKey: .featured) ?? "Featured"
+        pickup = c.or(.pickup, [:])
+        pay = c.or(.pay, [:])
+        authFree = c.or(.authFree, "")
+        featured = c.or(.featured, "Featured")
+        auth = c.or(.auth, [:])
+        passwordMin = c.or(.passwordMin, 10)
+        emailPattern = c.or(.emailPattern, #"^\S+@\S+\.\S+$"#)
+        join = c.maybe(.join)
+        account = c.maybe(.account)
+        notifications = c.or(.notifications, [:])
+        alerts = c.maybe(.alerts)
+        remind = c.maybe(.remind)
+        watch = c.maybe(.watch)
+        balance = c.maybe(.balance)
+        deleteAccount = c.or(.deleteAccount, [:])
+        states = c.or(.states, ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"])
+    }
+
+    /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").
+    public func auth(_ key: String, _ blanks: [String: String] = [:]) -> String {
+        Words.fill(auth[key] ?? "", blanks)
     }
 }
 

@@ -1,19 +1,25 @@
 import SwiftUI
 import TyrebiterKit
 
-/// The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own stack of screens.
+/// The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own stack of screens, and
+/// signing in or joining over the top.
 struct RootView: View {
     @Environment(Navigator.self) private var nav
+    @Environment(MemberSession.self) private var member
 
     var body: some View {
         @Bindable var nav = nav
         TabView(selection: $nav.tab) {
             stack(.discover, path: $nav.discover)
             stack(.notifications, path: $nav.notifications)
+                .badge(member.unread > 0 ? member.unread : 0)
             stack(.watchlists, path: $nav.watchlists)
             stack(.account, path: $nav.account)
         }
         .onOpenURL { nav.open(link: $0) }
+        .sheet(item: $nav.sheet) { sheet in
+            AuthFlow(start: sheet)
+        }
     }
 
     private func stack(_ tab: AppTab, path: Binding<[Route]>) -> some View {
@@ -39,9 +45,10 @@ extension AppTab {
     }
 }
 
-/// The screen for a route.
+/// The screen for a route. A member's screens need someone signed in: until then, what they're for and how to join.
 struct Screen: View {
     @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
     let route: Route
 
     var body: some View {
@@ -56,24 +63,32 @@ struct Screen: View {
             ResultsView(query: query, title: title)
         case let .listing(id):
             ListingView(id: id)
+        case .signIn, .join, .forgot:
+            // these open over the top (Navigator.go); a restored stack lands here
+            SignedOutView(kind: .account)
         case .notifications:
-            SignedOutView(
-                heading: "Notifications.", title: "Never miss a moment.",
-                sub: "Sign in for alerts when you're outbid, when something you're watching is about to close, when a seller answers your question, and when your saved searches find something new.",
-                next: "/account/notifications"
-            )
+            members(.notifications) { NotificationsView() }
         case .watchlists:
-            SignedOutView(
-                heading: "Watchlists.", title: "Keep an eye on listings.",
-                sub: "Tap the heart on any listing to watch it. We'll remind you before it closes, everything you bid on shows here, and your saved searches live here too. All you need is a free account.",
-                next: "/watchlist"
-            )
+            members(.watchlists) { WatchlistsView() }
         case .account:
-            SignedOutView(
-                heading: "My Tyrebiter.", title: "Buy and sell anything with tyres.",
-                sub: "Join free to watch listings, save searches and get alerts. \(app.shared.words.authFree) To bid, buy, ask sellers questions or list your own, top up once to get authenticated.",
-                next: "/account"
-            )
+            members(.account) { MyTyrebiterView() }
+        case .details:
+            members(.account) { DetailsView() }
+        case .alerts:
+            members(.account) { AlertsView() }
+        case .balance:
+            members(.account) { BalanceView() }
+        case .deleteAccount:
+            members(.account) { DeleteAccountView() }
+        }
+    }
+
+    @ViewBuilder
+    private func members<Content: View>(_ kind: SignedOutView.Kind, @ViewBuilder content: () -> Content) -> some View {
+        switch member.state {
+        case .unknown: LoadingView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Palette.bg)
+        case .signedOut: SignedOutView(kind: kind)
+        case .signedIn: content()
         }
     }
 }

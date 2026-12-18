@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "user": {
+    "id": "00000000-0000-4000-8000-00000000f1a5",
+    "email": "tia.tester@example.com"
+  },
+  "twoStep": false,
+  "session": {
+    "access_token": "test-access-token",
+    "refresh_token": "test-refresh-token",
+    "expires_at": 1766040000,
+    "expires_in": 3600,
+    "token_type": "bearer"
+  }
+}

@@ -135,7 +135,7 @@ public sealed class SenderTests(ApiFactory api)
             })).ToArray());
             return (HttpStatusCode.OK, new JsonObject { ["data"] = tickets }.ToJsonString());
         });
-        var push = new ExpoPush(new HttpClient(expo), api.Services.GetRequiredService<Db>(), new MessageOptions());
+        var push = new Pushes(api.Services.GetRequiredService<Db>(), new MessageOptions(), [new ExpoPush(new HttpClient(expo), new MessageOptions())]);
         var rows = new List<OutboxRow>
         {
             new(1, member.ToString(), "push", member.ToString(), "outbid", "You've been outbid on the " + new string('x', 120), "Bid again", "/lot/12", null),
@@ -154,5 +154,150 @@ public sealed class SenderTests(ApiFactory api)
         Assert.Equal("high|bids|/lot/12|outbid", $"{m["priority"]}|{m["channelId"]}|{m["data"]!["link"]}|{m["data"]!["kind"]}");
         Assert.Equal("default|updates|", $"{first.First((x) => (string)x!["to"]! == flaky)!["priority"]}|{first.First((x) => (string)x!["to"]! == flaky)!["channelId"]}|{first.First((x) => (string)x!["to"]! == flaky)!["data"]!["link"]}");
         Assert.Equal("true|false", await Row("select (select (disabled_at is not null)::text from push_devices where token = $1) || '|' || (select (disabled_at is not null)::text from push_devices where token = $2)", gone, live));
+    }
+
+    /// <summary>A request as a push service got it: where, which HTTP, its headers and body.</summary>
+    private sealed class Service(Func<HttpRequestMessage, string, (HttpStatusCode Status, string Body)> answer) : HttpMessageHandler
+    {
+        public List<(Uri Uri, Version Version, Dictionary<string, string> Headers, string Body)> Got { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            var headers = request.Headers.ToDictionary((h) => h.Key.ToLowerInvariant(), (h) => string.Join(",", h.Value));
+            lock (Got) Got.Add((request.RequestUri!, request.Version, headers, body));
+            var (status, text) = answer(request, body);
+            return new HttpResponseMessage(status) { Content = new System.Net.Http.StringContent(text, System.Text.Encoding.UTF8, "application/json") };
+        }
+    }
+
+    /// <summary>A clock the test moves on by hand.</summary>
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
+    public async Task TheNativeAppsPushThroughApplesAndGooglesOwnServices()
+    {
+        var db = api.Services.GetRequiredService<Db>();
+        var (phone, gone, droid, flaky) = (await MemberAsync(), await MemberAsync(), await MemberAsync(), await MemberAsync());
+        var tag = Letters("");
+        // each device's token is its own (unique across members)
+        static string AppleToken() => string.Concat(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+        var (apple, appleDev, appleGone) = (AppleToken(), AppleToken(), AppleToken());
+        var (google, googleGone, googleFlaky) = ($"fcm{tag}:APA91b{new string('x', 120)}", $"fcm{tag}:gone{new string('y', 120)}", $"fcm{tag}:flaky{new string('z', 120)}");
+        var expoToken = Letters("ExponentPushToken[native");
+        foreach (var (user, token, platform, service) in new[]
+        {
+            (phone, apple, "ios", "apns"), (phone, appleDev, "ios", "apns_sandbox"), (phone, google, "android", "fcm"), (phone, expoToken, "ios", "expo"),
+            (gone, appleGone, "ios", "apns"), (droid, googleGone, "android", "fcm"), (flaky, googleFlaky, "android", "fcm"),
+        })
+            await api.Database.RunAsync("select register_push_device($1, $2, $3, '2.0.0', $4)", user, token, platform, service);
+        // two unread notifications: the number on the app's icon
+        await api.Database.RunAsync("insert into notifications (user_id, kind, title) values ($1, 'account', 'One'), ($1, 'account', 'Two')", phone);
+
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var options = new MessageOptions { ApnsKeyId = "ABC123DEFG", ApnsTeamId = "TEAM456789", ApnsPrivateKey = key.ExportPkcs8PrivateKeyPem(), FcmProjectId = "tyrebiter-prod" };
+        var appleService = new Service((req, _) => req.RequestUri!.AbsolutePath.EndsWith(appleGone, StringComparison.Ordinal)
+            ? (HttpStatusCode.Gone, """{"reason":"Unregistered","timestamp":1766037600000}""") : (HttpStatusCode.OK, ""));
+        var googleService = new Service((_, body) => (string)JsonNode.Parse(body)!["message"]!["token"]! switch
+        {
+            var t when t == googleGone => (HttpStatusCode.NotFound, """{"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}"""),
+            var t when t == googleFlaky => (HttpStatusCode.ServiceUnavailable, """{"error":{"code":503,"message":"The service is currently unavailable.","status":"UNAVAILABLE"}}"""),
+            _ => (HttpStatusCode.OK, """{"name":"projects/tyrebiter-prod/messages/0:1"}"""),
+        });
+        var expoService = new Responder((req) => (HttpStatusCode.OK, new JsonObject { ["data"] = new JsonArray(new JsonObject { ["status"] = "ok", ["id"] = "ticket" }) }.ToJsonString()));
+        var push = new Pushes(db, options, [
+            new ExpoPush(new HttpClient(expoService), options), new ApplePush(new HttpClient(appleService), options),
+            new GooglePush(new HttpClient(googleService), options, (_) => Task.FromResult("ya29.test-token")),
+        ]);
+        var rows = new List<OutboxRow>
+        {
+            new(11, phone.ToString(), "push", phone.ToString(), "outbid", "You've been outbid", "Bid again before it closes", "/lot/12", null),
+            new(12, gone.ToString(), "push", gone.ToString(), "searches", "New match", "A HiLux", "/lot/13", null),
+            new(13, droid.ToString(), "push", droid.ToString(), "won", "You won", "Pay the seller", "/account/invoices/9", null),
+            new(14, flaky.ToString(), "push", flaky.ToString(), "searches", "New match", "", null, null),
+        };
+        var (ok, bad) = await push.SendAsync(rows);
+        // a gone device has nothing to try again; one Google couldn't take now goes back to the queue
+        Assert.Equal([11L, 12L, 13L], ok.Order());
+        Assert.Equal((14L, "503 UNAVAILABLE The service is currently unavailable."), Assert.Single(bad));
+        Assert.Equal("true|true|false", await Row("""
+            select (select (disabled_at is not null)::text from push_devices where token = $1) || '|' || (select (disabled_at is not null)::text from push_devices where token = $2)
+              || '|' || (select (disabled_at is not null)::text from push_devices where token = $3)
+            """, appleGone, googleGone, apple));
+
+        // Apple: HTTP/2 to the live service (the development build's to the sandbox), signed with our key, for our app
+        var live = appleService.Got.Single((g) => g.Uri.AbsolutePath == $"/3/device/{apple}");
+        Assert.Equal("https://api.push.apple.com/3/device/" + apple, live.Uri.ToString());
+        Assert.Equal(System.Net.HttpVersion.Version20, live.Version);
+        Assert.Equal("au.com.tyrebiter.app|alert|10", $"{live.Headers["apns-topic"]}|{live.Headers["apns-push-type"]}|{live.Headers["apns-priority"]}");
+        Assert.Equal("https://api.sandbox.push.apple.com/3/device/" + appleDev, appleService.Got.Single((g) => g.Uri.AbsolutePath.EndsWith(appleDev, StringComparison.Ordinal)).Uri.ToString());
+        Assert.Equal("5", appleService.Got.Single((g) => g.Uri.AbsolutePath.EndsWith(appleGone, StringComparison.Ordinal)).Headers["apns-priority"]);
+        var payload = JsonNode.Parse(live.Body)!;
+        Assert.Equal("You've been outbid|Bid again before it closes|default|2|outbid|/lot/12|outbid",
+            $"{payload["aps"]!["alert"]!["title"]}|{payload["aps"]!["alert"]!["body"]}|{payload["aps"]!["sound"]}|{payload["aps"]!["badge"]}|{payload["aps"]!["thread-id"]}|{payload["link"]}|{payload["kind"]}");
+        var jwt = live.Headers["authorization"];
+        Assert.StartsWith("bearer ", jwt, StringComparison.Ordinal);
+        var parts = jwt["bearer ".Length..].Split('.');
+        static byte[] Unb64(string s) => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight(s.Length + ((4 - (s.Length % 4)) % 4), '='));
+        var head = JsonNode.Parse(Unb64(parts[0]))!;
+        var claims = JsonNode.Parse(Unb64(parts[1]))!;
+        Assert.Equal("ES256|ABC123DEFG|TEAM456789", $"{head["alg"]}|{head["kid"]}|{claims["iss"]}");
+        Assert.InRange((long)claims["iat"]!, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60, DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 5);
+        Assert.True(key.VerifyData(System.Text.Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Unb64(parts[2]), System.Security.Cryptography.HashAlgorithmName.SHA256));
+        // one token for every message, kept until it's 50 minutes old
+        Assert.Single(appleService.Got.Select((g) => g.Headers["authorization"]).Distinct());
+
+        // Google: Firebase's HTTP v1 API, signed in, in the app's channel with the unread count
+        var android = googleService.Got.Single((g) => JsonNode.Parse(g.Body)!["message"]!["token"]!.ToString() == google);
+        Assert.Equal("https://fcm.googleapis.com/v1/projects/tyrebiter-prod/messages:send", android.Uri.ToString());
+        Assert.Equal("Bearer ya29.test-token", android.Headers["authorization"]);
+        var m = JsonNode.Parse(android.Body)!["message"]!;
+        Assert.Equal("You've been outbid|Bid again before it closes|/lot/12|outbid|HIGH|bids|default|2",
+            $"{m["notification"]!["title"]}|{m["notification"]!["body"]}|{m["data"]!["link"]}|{m["data"]!["kind"]}|{m["android"]!["priority"]}|{m["android"]!["notification"]!["channel_id"]}|{m["android"]!["notification"]!["sound"]}|{m["android"]!["notification"]!["notification_count"]}");
+        var won = JsonNode.Parse(googleService.Got.Single((g) => JsonNode.Parse(g.Body)!["message"]!["token"]!.ToString() == googleGone).Body)!["message"]!;
+        Assert.Equal("HIGH|updates|", $"{won["android"]!["priority"]}|{won["android"]!["notification"]!["channel_id"]}|{JsonNode.Parse(googleService.Got.Single((g) => JsonNode.Parse(g.Body)!["message"]!["token"]!.ToString() == googleFlaky).Body)!["message"]!["data"]!["link"]}");
+        // the first app's device still goes through Expo's
+        Assert.Equal(expoToken, (string)JsonNode.Parse(expoService.Requests.Single().Body)!.AsArray().Single()!["to"]!);
+
+        // a service that isn't set up here says so, and its pushes go back to the queue
+        var notSetUp = new Pushes(db, new MessageOptions(), [new ApplePush(new HttpClient(appleService), new MessageOptions()), new GooglePush(new HttpClient(googleService), new MessageOptions())]);
+        (ok, bad) = await notSetUp.SendAsync([rows[3]]);
+        Assert.Empty(ok);
+        Assert.Equal((14L, "Google's push service isn't set up here (Fcm__ProjectId, with the API's service account allowed to send)"), Assert.Single(bad));
+        var lonely = await MemberAsync();
+        await api.Database.RunAsync("select register_push_device($1, $2, 'ios', '2.0.0', 'apns')", lonely, AppleToken());
+        (ok, bad) = await new Pushes(db, new MessageOptions(), []).SendAsync([new(15, lonely.ToString(), "push", lonely.ToString(), "won", "You won", "", null, null)]);
+        Assert.Equal((15L, "nothing sends apns pushes"), Assert.Single(bad));
+        (ok, bad) = await new Pushes(db, new MessageOptions { PushDisabled = true }, []).SendAsync(rows);
+        Assert.Equal(4, ok.Count);
+        Assert.Equal("Apple's push service isn't set up here (Apns__KeyId, Apns__TeamId and Apns__PrivateKey)", new ApplePush(new HttpClient(appleService), new MessageOptions()).NotSetUp);
+    }
+
+    [Fact]
+    public void ApplesKeyIsReadAsTheFileOrItsBase64()
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var pem = key.ExportPkcs8PrivateKeyPem();
+        foreach (var given in new[] { pem, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(pem)), Convert.ToBase64String(key.ExportPkcs8PrivateKey()) })
+        {
+            using var ec = System.Security.Cryptography.ECDsa.Create();
+            ApplePush.ImportKey(ec, given);
+            Assert.Equal(key.ExportParameters(false).Q.X, ec.ExportParameters(false).Q.X);
+        }
+        // a token is made again after 50 minutes, and a refused one at most every 20
+        var clock = new Clock { Now = DateTimeOffset.Parse("2026-12-18T06:00:00Z", System.Globalization.CultureInfo.InvariantCulture) };
+        var apple = new ApplePush(new HttpClient(), new MessageOptions { ApnsKeyId = "K", ApnsTeamId = "T", ApnsPrivateKey = pem }, clock);
+        var first = apple.ProviderToken();
+        clock.Now += TimeSpan.FromMinutes(10);
+        Assert.Equal(first, apple.ProviderToken(fresh: true));
+        clock.Now += TimeSpan.FromMinutes(39);
+        Assert.Equal(first, apple.ProviderToken());
+        clock.Now += TimeSpan.FromMinutes(2);
+        Assert.NotEqual(first, apple.ProviderToken());
     }
 }

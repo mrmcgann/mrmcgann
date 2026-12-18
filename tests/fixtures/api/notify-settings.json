@@ -1,0 +1,41 @@
+{
+  "email": "tia.tester@example.com",
+  "notify": {
+    "won": {
+      "sms": false,
+      "email": false
+    },
+    "ending": {
+      "sms": false,
+      "push": true,
+      "email": false
+    },
+    "outbid": {
+      "sms": false,
+      "push": true,
+      "email": true
+    },
+    "question": {
+      "sms": false,
+      "email": false
+    },
+    "searches": {
+      "sms": false,
+      "email": false
+    },
+    "marketing": {
+      "sms": false,
+      "push": false,
+      "email": false
+    },
+    "favourites": {
+      "sms": false,
+      "email": false
+    },
+    "price_drop": {
+      "sms": false,
+      "email": false
+    }
+  },
+  "remind_default": 12
+}

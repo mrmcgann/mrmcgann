@@ -58,8 +58,11 @@ struct ListingView: View {
 
 struct ListingBody: View {
     @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
     let listing: Listing
+    @State private var watchError: String?
 
     private var lot: CardLot { listing.lot }
     private var photos: [URL] { listing.photos.compactMap { $0.url.flatMap(URL.init(string:)) } }
@@ -135,14 +138,35 @@ struct ListingBody: View {
                 }
                 .foregroundStyle(Palette.ink)
             }
-            if live {
-                PillButton(title: "Sign in to bid", wide: true) { openURL(app.web("/signin?next=/lot/\(lot.id)")) }
-                PillButton(title: "Add to Watchlist", kind: .soft, icon: .heart, wide: true) { openURL(app.web("/signin?next=/lot/\(lot.id)")) }
-                Text(app.shared.words.authFree).font(Txt.small).foregroundStyle(Palette.muted)
-            }
+            if live { memberButtons }
         }
         .padding(20)
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
+    }
+
+    /// Bidding (in the app with buying, next; on the website until then) and the watchlist: signing in first, then
+    /// joining's steps, for a member who hasn't finished them.
+    @ViewBuilder
+    private var memberButtons: some View {
+        let watching = member.watched.contains(lot.id)
+        if member.signedIn, let me = member.me {
+            if let step = me.missing.first {
+                PillButton(title: "Get authenticated to bid", wide: true) { nav.go(.join(step: step)) }
+            } else {
+                PillButton(title: "Bid on the website", wide: true) { openURL(app.web("/lot/\(lot.id)")) }
+            }
+        } else {
+            PillButton(title: "Sign in to bid", wide: true) { nav.signIn(then: .listing(id: lot.id)) }
+        }
+        PillButton(title: watching ? "Watching" : "Add to Watchlist", kind: .soft, icon: watching ? .heartOn : .heart, wide: true) {
+            guard member.signedIn else {
+                nav.signIn(then: .listing(id: lot.id))
+                return
+            }
+            Task { watchError = await member.toggleWatch(lot.id) }
+        }
+        if let watchError { NoticeBox(text: watchError) }
+        if !member.signedIn { Text(app.shared.words.authFree).font(Txt.small).foregroundStyle(Palette.muted) }
     }
 
     private struct Fact: Identifiable {

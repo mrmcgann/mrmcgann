@@ -71,6 +71,8 @@ public sealed class MemberApiTests(ApiFactory api)
         }
     }
 
+    private static StringContent Raw(string json) => new(json, System.Text.Encoding.UTF8, "application/json");
+
     [Fact]
     public async Task WatchingWithTheMembersOwnReminder()
     {
@@ -86,6 +88,24 @@ public sealed class MemberApiTests(ApiFactory api)
         Assert.Equal("Choose 1, 12 or 24 hours, or no reminder.", (string?)(await Json(bad))["error"]);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/watch", new { lotId = lot, remindHours = 12, always = true })).StatusCode);
         Assert.Equal(12, (short)(await api.Database.RunAsync("select remind_default from profiles where id = $1", id))!);
+        // null is no reminder (a field that isn't there is no change), and a note comes and goes the same way
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}},"remindHours":null}"""))).StatusCode);
+        Assert.Equal("false", await api.Database.RunAsync("select remind::text from watchlist where user_id = $1 and lot_id = $2", id, lot));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":"{{lot}}","note":"  Ask about the tow bar  "}"""))).StatusCode);
+        Assert.Equal("Ask about the tow bar", await api.Database.RunAsync("select note from watchlist where user_id = $1 and lot_id = $2", id, lot));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}},"note":null}"""))).StatusCode);
+        Assert.Equal("-", await api.Database.RunAsync("select coalesce(note, '-') from watchlist where user_id = $1 and lot_id = $2", id, lot));
+        Assert.Equal("A note is words.", (string?)(await Json(await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}},"note":5}"""))))["error"]);
+        Assert.Equal("Choose 1, 12 or 24 hours, or no reminder.", (string?)(await Json(await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}},"remindHours":"12"}"""))))["error"]);
+        Assert.Equal("Nothing to change.", (string?)(await Json(await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}}}"""))))["error"]);
+        Assert.Equal("Which listing?", (string?)(await Json(await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw("""{"lotId":1.5,"on":true}"""))))["error"]);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{lot}},"remindHours":null,"always":true}"""))).StatusCode);
+        Assert.Equal("-", await api.Database.RunAsync("select coalesce(remind_default::text, '-') from profiles where id = $1", id));
+        // watching with no reminder at all
+        var other2 = (long)(await api.Database.RunAsync("select id from lots where status = 'live' order by ends_at offset 1 limit 1"))!;
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(new Uri("/api/watch", UriKind.Relative), Raw($$"""{"lotId":{{other2}},"on":true,"remindHours":null}"""))).StatusCode);
+        Assert.Equal("false", await api.Database.RunAsync("select remind::text from watchlist where user_id = $1 and lot_id = $2", id, other2));
+        await client.PostAsJsonAsync("/api/watch", new { lotId = other2, on = false });
         var watched = (await Json(await client.GetAsync(new Uri("/api/me?watched=1", UriKind.Relative))))["watched"]!.AsArray();
         Assert.Contains(watched, (n) => (long)n! == lot);
         // nobody else sees it

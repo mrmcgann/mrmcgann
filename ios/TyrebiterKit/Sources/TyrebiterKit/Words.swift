@@ -14,10 +14,7 @@ public enum Words {
     }
 
     /// Whole dollars: $20,000.
-    public static func money(_ n: Double?) -> String {
-        guard let n else { return "–" }
-        return "$" + grouped(Int64(n.rounded(.toNearestOrAwayFromZero)))
-    }
+    public static func money(_ n: Double?) -> String { money(n, cents: false) }
 
     public static func count(_ n: Int) -> String { grouped(Int64(n)) }
 

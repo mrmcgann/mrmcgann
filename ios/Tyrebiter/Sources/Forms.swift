@@ -1,0 +1,235 @@
+import SwiftUI
+import UIKit
+import TyrebiterKit
+
+/// A labelled text box with its problem under it, in the website's style (a soft grey box, a red line when it's wrong).
+struct FieldBox: View {
+    let label: String
+    @Binding var text: String
+    var error: String?
+    var hint: String?
+    var kind: Kind = .text
+    var placeholder = ""
+
+    enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(Txt.label).foregroundStyle(Palette.ink)
+            field
+                .font(kind == .code ? Txt.jakarta("ExtraBold", 26, .title2) : Txt.body)
+                .tracking(kind == .code ? 8 : 0)
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: kind == .code ? 60 : 52)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(error == nil ? Color.clear : Palette.badInk, lineWidth: 1.5))
+            if let error, !error.isEmpty {
+                Text(error).font(Txt.small).foregroundStyle(Palette.badInk)
+            } else if let hint, !hint.isEmpty {
+                Text(hint).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        switch kind {
+        case .password, .newPassword:
+            SecureField(placeholder, text: $text)
+                .textContentType(kind == .password ? .password : .newPassword)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityLabel(label)
+        default:
+            TextField(placeholder, text: $text)
+                .textContentType(contentType)
+                .keyboardType(keyboard)
+                .textInputAutocapitalization(capitals)
+                .autocorrectionDisabled(kind != .text && kind != .street && kind != .suburb)
+                .accessibilityLabel(label)
+        }
+    }
+
+    private var contentType: UITextContentType? {
+        switch kind {
+        case .email: .emailAddress
+        case .phone: .telephoneNumber
+        case .code: .oneTimeCode
+        case .name: .name
+        case .givenName: .givenName
+        case .familyName: .familyName
+        case .street: .fullStreetAddress
+        case .suburb: .addressCity
+        case .postcode: .postalCode
+        default: nil
+        }
+    }
+
+    private var keyboard: UIKeyboardType {
+        switch kind {
+        case .email: .emailAddress
+        case .phone: .phonePad
+        case .number, .code, .postcode: .numberPad
+        case .decimal: .decimalPad
+        default: .default
+        }
+    }
+
+    private var capitals: TextInputAutocapitalization {
+        switch kind {
+        case .email, .password, .newPassword, .code: .never
+        case .name, .givenName, .familyName, .street, .suburb: .words
+        default: .sentences
+        }
+    }
+}
+
+/// A message under a form: done (green) or a problem (red).
+struct NoticeBox: View {
+    let text: String
+    var ok = false
+
+    var body: some View {
+        Text(text)
+            .font(Txt.muted)
+            .foregroundStyle(ok ? Palette.okInk : Palette.badInk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(ok ? Palette.okBg : Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here.
+struct ChipRow<Value: Hashable>: View {
+    let choices: [(value: Value, label: String)]
+    let selected: Value
+    var colour: Color = Palette.ink
+    var onColour: Color = .white
+    let pick: (Value) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(choices.indices, id: \.self) { i in
+                    let on = choices[i].value == selected
+                    Button { pick(choices[i].value) } label: {
+                        Text(choices[i].label)
+                            .font(Txt.label)
+                            .foregroundStyle(on ? onColour : Palette.ink)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 40)
+                            .background(on ? colour : Palette.panel, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
+/// A big heading, then its line, as each member's screen starts.
+struct ScreenHead: View {
+    let title: String
+    var sub: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if let sub, !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A white box with a soft grey edge, around a part of a screen.
+struct Panel<Content: View>: View {
+    var fill: Color = .white
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .background(fill, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(fill == .white ? Palette.line : Color.clear, lineWidth: 1))
+    }
+}
+
+/// A row in a menu: its words, maybe a line under them and a count, and a chevron.
+struct MenuRow: View {
+    let title: String
+    var sub: String?
+    var icon: Ico?
+    var badge: Int?
+    var tint: Color = Palette.ink
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let icon { Glyph(ico: icon, size: 22).foregroundStyle(tint) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Txt.strong).foregroundStyle(tint)
+                if let sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
+            }
+            Spacer(minLength: 8)
+            if let badge, badge > 0 {
+                Text(Words.count(badge)).font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.berry, in: Capsule())
+            }
+            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+        }
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Copies a value (an amount, a reference, our BSB) and says so for a moment.
+struct CopyButton: View {
+    let value: String
+    let label: String
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = value
+            copied = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.8))
+                copied = false
+            }
+        } label: {
+            Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue)
+                .padding(.horizontal, 12).frame(minHeight: 34)
+                .background(copied ? Palette.okBg : Palette.panel, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(copied ? "Copied" : "Copy \(label.lowercased())")
+    }
+}
+
+extension Palette {
+    static var okBg: Color { Color(hex: 0xDDF7EA) }
+    static var okInk: Color { Color(hex: 0x0B6B43) }
+    static var badBg: Color { Color(hex: 0xFFE3EA) }
+    static var badInk: Color { Color(hex: 0xB4123E) }
+
+    /// The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them.
+    static func tone(_ css: String) -> Color {
+        switch css {
+        case "var(--mint)": mint
+        case "var(--sun)": sun
+        case "var(--berry)": berry
+        case "var(--lilac)": lilac
+        case "var(--sky)": sky
+        case "var(--panel2)": panel2
+        case "#FFFFFF": .white
+        default: panel
+        }
+    }
+
+    /// Words on that colour.
+    static func onTone(_ css: String) -> Color { css == "var(--berry)" ? .white : ink }
+}

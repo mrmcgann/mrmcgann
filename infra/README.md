@@ -17,9 +17,9 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
-   fixes from Site health) and `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
-   health). For a service you don't use yet, the word `none`: the API treats it as not set, so card payments stay off,
-   the mobile check runs only in test mode, emails go to the log and the other two stay off. Terraform makes and fills `database-url`, `edge-secret` and
+   fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
+   health) and `apns-private-key` (step 10). For a service you don't use yet, the word `none`: the API treats it as not
+   set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret` and
    `link-secret` (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
 
@@ -46,6 +46,18 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
 9. **Google Search Console** (optional): add the API's service account (`terraform output api_service_account`) to
    the property as a user, then set `search_console_site`. The nightly job copies in what people searched to find us
    and resubmits the sitemap on Mondays; IndexNow (Bing and others) needs nothing set up.
+10. **The apps' alerts** (push, the way Trade Me's apps get theirs, straight from Apple and Google):
+    - **iPhone**: at developer.apple.com → Certificates, IDs & Profiles → Keys, make a key with **Apple Push
+      Notifications service (APNs)** ticked and download its `.p8` file (it can be downloaded once). Put the file's
+      text in `apns-private-key` (`gcloud secrets versions add apns-private-key --data-file=AuthKey_XXXXXXXXXX.p8`),
+      and set `apns_key_id` (the key's 10-character id) and `apple_team_id` (Membership → Team ID) in
+      `terraform.tfvars`. One key sends to every Apple app on the team, to the live service and the sandbox both.
+    - **Android**: in the Firebase console, add Firebase to this same Google Cloud project, then add an Android app
+      with the package name `au.com.tyrebiter.app`. Its four public settings (the app id, the API key, the project id
+      and the sender id, all in the `google-services.json` it offers) go into the Android build (`android/README.md`).
+      The API sends as its own service account, which Terraform has already allowed to (`roles/firebasecloudmessaging.admin`);
+      `fcm_project_id` is only for a Firebase project of its own.
+    Until they're set, alerts to the apps wait in the outbox and Site health shows them failing, with what's missing.
 
 ## What it costs to run
 

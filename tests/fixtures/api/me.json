@@ -1,0 +1,125 @@
+{
+  "user": {
+    "id": "00000000-0000-4000-8000-00000000f1a5",
+    "email": "tia.tester@example.com"
+  },
+  "profile": {
+    "id": "00000000-0000-4000-8000-00000000f1a5",
+    "abn": null,
+    "dob": "1990-05-04",
+    "role": "buyer",
+    "email": "tia.tester@example.com",
+    "state": "QLD",
+    "intent": "both",
+    "mobile": "0412345678",
+    "notify": {
+      "won": {
+        "sms": false,
+        "email": false
+      },
+      "ending": {
+        "sms": false,
+        "push": true,
+        "email": false
+      },
+      "outbid": {
+        "sms": false,
+        "push": true,
+        "email": true
+      },
+      "question": {
+        "sms": false,
+        "email": false
+      },
+      "searches": {
+        "sms": false,
+        "email": false
+      },
+      "marketing": {
+        "sms": false,
+        "push": false,
+        "email": false
+      },
+      "favourites": {
+        "sms": false,
+        "email": false
+      },
+      "price_drop": {
+        "sms": false,
+        "email": false
+      }
+    },
+    "street": "1 Test Street",
+    "suburb": "Fortitude Valley",
+    "unread": 3,
+    "balance": 20,
+    "deposit": null,
+    "bpay_crn": "100002310",
+    "pay_mode": "direct",
+    "postcode": "4006",
+    "id_status": "none",
+    "is_seller": false,
+    "last_name": "Tester",
+    "suspended": false,
+    "card_brand": null,
+    "card_last4": null,
+    "created_at": "2026-12-18T15:17:26.591414+10:00",
+    "deleted_at": null,
+    "first_name": "Tia",
+    "is_creator": false,
+    "payment_ok": true,
+    "dealer_note": null,
+    "deposit_ref": "BIDW6V5N3",
+    "marketplace": true,
+    "watch_count": 3,
+    "card_expired": false,
+    "card_funding": null,
+    "company_name": null,
+    "details_done": true,
+    "suspended_at": null,
+    "authenticated": true,
+    "card_added_at": null,
+    "card_exp_year": null,
+    "dealer_status": "none",
+    "id_session_id": null,
+    "terms_current": true,
+    "terms_version": "2026-12-17",
+    "card_exp_month": null,
+    "dealer_licence": null,
+    "gst_registered": false,
+    "id_verified_at": null,
+    "remind_default": 12,
+    "mobile_verified": true,
+    "authenticated_at": "2026-12-18T15:17:26.625419+10:00",
+    "suspended_reason": null,
+    "dealer_applied_at": null,
+    "payment_method_id": null,
+    "terms_accepted_at": "2026-12-18T15:17:26.601609+10:00",
+    "stripe_customer_id": null
+  },
+  "memberName": "tia_46555",
+  "missing": [],
+  "watched": [
+    10633,
+    10611,
+    10432
+  ],
+  "config": {
+    "stripe": false,
+    "testMode": true,
+    "sms": false,
+    "payId": false,
+    "payMode": "direct",
+    "hold": {
+      "hold_amount": 1000,
+      "hold_high": 5000,
+      "hold_high_from": 100000
+    },
+    "bank": {
+      "name": "Tyrebiter Pty Ltd",
+      "bsb": "064-000",
+      "account": "12345678",
+      "payId": "pay@tyrebiter.com.au"
+    }
+  }
+}

@@ -23,6 +23,9 @@ locals {
     # on the week in the weekly briefing; "none" leaves either off
     "github-token"      = "api"
     "anthropic-api-key" = "api"
+    # the iPhone app's alerts: the key from developer.apple.com > Keys (Apple Push Notifications service), the .p8 file
+    # as it comes; "none" until the Apple Developer membership is in place
+    "apns-private-key" = "api"
   }
 }
 

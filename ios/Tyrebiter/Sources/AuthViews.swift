@@ -1,0 +1,631 @@
+import SwiftUI
+import TyrebiterKit
+
+extension SharedWords {
+    /// One of joining's words ("accountTitle"), with its blanks filled.
+    func join(_ key: String, _ blanks: [String: String] = [:]) -> String { Words.fill(join?[key] ?? "", blanks) }
+
+    /// A screen's heading beside its form: the plain words, then the words in the serif.
+    func side(_ key: String) -> (String, String) {
+        let s = join?.side[key] ?? []
+        return (s.first ?? "", s.count > 1 ? s[1] : "")
+    }
+}
+
+/// Signing in, joining and a forgotten password, over whatever's on screen, each leading to the others.
+struct AuthFlow: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var screen: AuthSheet
+    /// An email to carry from one to the next (signing in to the code that confirms it, say).
+    @State private var email = ""
+    @State private var confirming = false
+
+    init(start: AuthSheet) { _screen = State(initialValue: start) }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch screen {
+                case .signIn:
+                    SignInForm(email: $email) { next, confirm in
+                        confirming = confirm
+                        screen = next
+                    }
+                case let .join(step):
+                    JoinFlow(step: step, email: $email, confirming: confirming)
+                case .forgot:
+                    ForgotForm(email: $email) { screen = $0 }
+                }
+            }
+            .background(Palette.bg)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }.font(Txt.strong)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .tint(Palette.blue)
+    }
+}
+
+/// The heading beside a form: "Welcome" and, in the serif, "back."
+struct SideHeading: View {
+    let words: (String, String)
+
+    var body: some View {
+        (Text(words.0 + " ").font(Txt.d2) + Text(words.1).font(.custom("Fraunces-SemiBoldItalic", size: 38, relativeTo: .largeTitle)).foregroundColor(Palette.blue))
+            .tracking(-1.2)
+            .foregroundStyle(Palette.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Signing in: email and password. An account whose email isn't confirmed yet goes to the code we emailed.
+struct SignInForm: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Binding var email: String
+    /// Somewhere else in the flow: joining (with the email's code to enter), or a forgotten password.
+    let go: (AuthSheet, Bool) -> Void
+    @State private var password = ""
+    @State private var error: String?
+    @State private var busy = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                SideHeading(words: app.words.side("signin"))
+                FieldBox(label: "Email", text: $email, kind: .email)
+                FieldBox(label: "Password", text: $password, kind: .password)
+                Button("Forgot your password?") { go(.forgot, false) }
+                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                if let error { NoticeBox(text: error) }
+                PillButton(title: busy ? "Signing in…" : "Sign in", wide: true, height: 58) { Task { await submit() } }
+                    .disabled(busy)
+                HStack(spacing: 6) {
+                    Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
+                    Button("Join free ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+                Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            .padding(Metrics.gutter)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func submit() async {
+        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !e.isEmpty, !password.isEmpty else {
+            error = app.words.auth("enterBoth")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await app.api.signIn(email: e, password: password)
+            error = nil
+            await member.signedInNow()
+            nav.signedIn()
+        } catch let f as APIFailure where f.code == "confirm_email" {
+            email = e
+            go(.join(step: 1), true)
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+}
+
+/// Joining, the Trade Me way: an account (and the code we email), the member's details, their mobile (a code by SMS),
+/// then authentication by a top-up, which can wait. Each step is the API's; My Tyrebiter's "Finish" comes back to one.
+struct JoinFlow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    @Binding var email: String
+    /// 1 the account, 2 details, 3 the mobile, 4 the top-up, 5 ready.
+    @State private var step: Int
+    /// The email's code is next (we've sent it).
+    @State private var confirming: Bool
+    @State private var password = ""
+    @State private var creator = ""
+    @State private var terms = false
+    @State private var code = ""
+    @State private var details = Details()
+    @State private var dob = Date()
+    @State private var dobChosen = false
+    @State private var errors: [String: String] = [:]
+    @State private var notice: String?
+    @State private var busy = false
+    @State private var started = false
+
+    init(step: Int, email: Binding<String>, confirming: Bool) {
+        _step = State(initialValue: step)
+        _email = email
+        _confirming = State(initialValue: confirming)
+    }
+
+    private var words: SharedWords { app.words }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if step <= 4 { StepDots(step: step) }
+                switch step {
+                case 1: if confirming { emailCode } else { account }
+                case 2: detailsForm
+                case 3: mobile
+                case 4: topUp
+                default: ready
+                }
+            }
+            .padding(Metrics.gutter)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .task {
+            guard !started else { return }
+            started = true
+            // signed in already: the first step left to do
+            if member.signedIn, let me = await member.load() {
+                details = Details(me.profile)
+                if let d = Self.date(details.dob) { dob = d; dobChosen = true }
+                if step <= 1 || !me.missing.contains(step) { step = me.missing.first ?? 5 }
+                if step == 3 { await sendCode(silent: true) }
+            }
+        }
+    }
+
+    // MARK: step 1, the account
+
+    private var account: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(words.join("accountTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 6) {
+                Text("Free to join. Already a member?").font(Txt.muted).foregroundStyle(Palette.muted)
+                Button("Sign in ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            FieldBox(label: "Email", text: $email, error: errors["email"], kind: .email)
+            FieldBox(label: "Password", text: $password, error: errors["password"], hint: "At least \(words.passwordMin) characters.", kind: .newPassword)
+            FieldBox(label: "Creator code (optional)", text: $creator, error: errors["creator"], kind: .email, placeholder: "If a creator gave you one")
+            Toggle(isOn: $terms) { agreeText }
+                .toggleStyle(TickStyle())
+            if let e = errors["terms"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            PillButton(title: busy ? "Creating…" : "Continue", wide: true, height: 58) { Task { await submitAccount() } }
+                .disabled(busy)
+            ForEach(words.join?.perks ?? [], id: \.self) { perk in
+                Label { Text(perk).font(Txt.small).foregroundStyle(Palette.ink2) } icon: { Glyph(ico: .check, size: 16).foregroundStyle(Palette.blue) }
+            }
+        }
+    }
+
+    /// "I'm 18 or over and agree to the Terms and the Privacy policy…", the two documents opening on the website.
+    private var agreeText: some View {
+        let a = words.join?.agree ?? [:]
+        return VStack(alignment: .leading, spacing: 6) {
+            Text((a["before"] ?? "") + (a["terms"] ?? "") + (a["between"] ?? "") + (a["privacy"] ?? "") + (a["after"] ?? ""))
+                .font(Txt.small).foregroundStyle(Palette.ink2)
+            HStack(spacing: 14) {
+                Button(a["terms"] ?? "Terms") { openURL(app.web("/terms")) }.font(Txt.label).foregroundStyle(Palette.blue)
+                Button(a["privacy"] ?? "Privacy policy") { openURL(app.web("/privacy")) }.font(Txt.label).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
+    private func submitAccount() async {
+        var problems: [String: String] = [:]
+        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if e.range(of: words.emailPattern, options: .regularExpression) == nil { problems["email"] = words.auth("badEmail") }
+        if password.count < words.passwordMin { problems["password"] = words.auth("shortPassword") }
+        if !terms { problems["terms"] = words.auth("terms") }
+        errors = problems
+        guard problems.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let a = try await app.api.join(email: e, password: password, creator: creator.trimmingCharacters(in: .whitespaces), terms: true)
+            email = e
+            if a.session != nil {
+                await member.signedInNow()
+                step = 2
+            } else {
+                notice = nil
+                code = ""
+                confirming = true
+            }
+        } catch let f as APIFailure where !f.fields.isEmpty {
+            errors = f.fields
+        } catch {
+            errors = ["email": member.words(error)]
+        }
+    }
+
+    // MARK: step 1, then: the code we emailed
+
+    private var emailCode: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(words.join("emailTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(words.join("emailSub", ["email": email])).font(Txt.muted).foregroundStyle(Palette.muted)
+            FieldBox(label: "Email code", text: $code, error: errors["emailcode"], kind: .code, placeholder: "••••••")
+            if let notice { NoticeBox(text: notice, ok: true) }
+            PillButton(title: busy ? "Checking…" : "Verify email", wide: true, height: 58) { Task { await submitEmailCode() } }
+                .disabled(busy)
+            Button("Send a new code") { Task { await resend() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            Button("Use a different email") {
+                confirming = false
+                notice = nil
+            }
+            .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+        }
+    }
+
+    private func submitEmailCode() async {
+        let digits = code.filter(\.isNumber)
+        guard digits.count == 6 else {
+            errors = ["emailcode": words.auth("sixDigits")]
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await app.api.joinCode(email: email, code: digits)
+            errors = [:]
+            confirming = false
+            await member.signedInNow()
+            details = Details(member.profile)
+            step = member.me?.missing.first ?? 5
+        } catch {
+            errors = ["emailcode": member.words(error)]
+        }
+    }
+
+    private func resend() async {
+        do {
+            let said = try await app.api.joinResend(email: email)
+            notice = said.isEmpty ? words.auth("newCode") : said
+        } catch {
+            notice = member.words(error)
+        }
+    }
+
+    // MARK: step 2, their details
+
+    private var detailsForm: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(words.join("detailsTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(words.join("detailsSub")).font(Txt.muted).foregroundStyle(Palette.muted)
+            DetailsFields(details: $details, dob: $dob, dobChosen: $dobChosen, errors: errors)
+            Text(words.join("intent")).font(Txt.label).foregroundStyle(Palette.ink)
+            ChipRow(choices: (words.join?.intents ?? []).map { (value: $0.value, label: $0.label) }, selected: details.intent, colour: Palette.sun, onColour: Palette.ink) {
+                details.intent = $0
+            }
+            if let e = errors["form"] { NoticeBox(text: e) }
+            PillButton(title: busy ? "Saving…" : "Send my verification code", wide: true, height: 58) { Task { await submitDetails() } }
+                .disabled(busy)
+        }
+    }
+
+    private func submitDetails() async {
+        details.dob = dobChosen ? Self.text(dob) : ""
+        busy = true
+        defer { busy = false }
+        do {
+            try await app.api.saveDetails(details)
+            errors = [:]
+            let me = await member.load()
+            let missing = me?.missing ?? []
+            if missing.contains(3) {
+                step = 3
+                await sendCode(silent: true)
+            } else {
+                step = missing.first ?? 5
+            }
+        } catch let f as APIFailure where !f.fields.isEmpty {
+            errors = f.fields
+        } catch {
+            errors = ["form": member.words(error)]
+        }
+    }
+
+    // MARK: step 3, their mobile
+
+    private var mobile: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(words.join("mobileTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(words.join("mobileSub", ["mobile": Words.maskMobile(member.profile?.mobile)])).font(Txt.muted).foregroundStyle(Palette.muted)
+            Button("Change number") { step = 2 }.font(Txt.strong).foregroundStyle(Palette.blue)
+            FieldBox(label: "Verification code", text: $code, error: errors["code"], kind: .code, placeholder: "••••••")
+            if member.me?.config?.testMode == true && member.me?.config?.sms != true { NoticeBox(text: words.join("testCode"), ok: true) }
+            if let notice { NoticeBox(text: notice, ok: true) }
+            PillButton(title: busy ? "Checking…" : "Verify mobile", wide: true, height: 58) { Task { await submitMobile() } }
+                .disabled(busy)
+            Button("Resend code") { Task { await sendCode(silent: false) } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+        }
+    }
+
+    private func sendCode(silent: Bool) async {
+        do {
+            try await app.api.sendMobileCode()
+            if !silent { notice = words.auth("newCode") }
+        } catch {
+            errors = ["code": member.words(error)]
+        }
+    }
+
+    private func submitMobile() async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await app.api.checkMobileCode(code.filter(\.isNumber))
+            errors = [:]
+            notice = nil
+            code = ""
+            let me = await member.load()
+            step = me?.missing.first ?? 5
+        } catch {
+            errors = ["code": member.words(error)]
+        }
+    }
+
+    // MARK: step 4, authenticated by a top-up (it can wait)
+
+    private var topUp: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(words.join("topupTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(words.join("topupSub", ["min": Words.moneyAuto(member.minTopup)])).font(Txt.muted).foregroundStyle(Palette.muted)
+            Unlocks()
+            TopUpBox(compact: true) { paid in
+                if paid { Task { await finishTopUp() } }
+            }
+            Button("Do it later: \(laterWords)") { finish() }
+                .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+        }
+    }
+
+    private var laterWords: String {
+        let free = words.authFree
+        return free.prefix(1).lowercased() + free.dropFirst()
+    }
+
+    private func finishTopUp() async {
+        let me = await member.load()
+        step = me?.missing.first ?? 5
+    }
+
+    // MARK: ready
+
+    private var ready: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(words.join("readyTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(words.join("readySub")).font(Txt.muted).foregroundStyle(Palette.muted)
+            PillButton(title: "Continue", wide: true, height: 58) { finish() }
+        }
+    }
+
+    private func finish() {
+        nav.signedIn()
+        if nav.afterSignIn == nil && nav.tab != .discover { nav.tab = .account }
+    }
+
+    // MARK: dates as the API takes them (yyyy-mm-dd)
+
+    static func text(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_AU_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
+    }
+
+    static func date(_ s: String) -> Date? {
+        guard !s.isEmpty else { return nil }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_AU_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: String(s.prefix(10)))
+    }
+}
+
+/// The joining steps as dots, the one they're on filled.
+struct StepDots: View {
+    let step: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(1...4, id: \.self) { n in
+                Capsule().fill(n <= step ? Palette.blue : Palette.line).frame(width: n == step ? 28 : 14, height: 6)
+            }
+            Text("Step \(step) of 4").font(Txt.small).foregroundStyle(Palette.muted).padding(.leading, 6)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(step) of 4")
+    }
+}
+
+/// A tick box, the website's way: the box, then its words.
+struct TickStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(alignment: .top, spacing: 12) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(configuration.isOn ? Palette.blue : Color.white)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(configuration.isOn ? Palette.blue : Palette.muted, lineWidth: 1.5))
+                    .overlay { if configuration.isOn { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
+                    .frame(width: 24, height: 24)
+                configuration.label
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+    }
+}
+
+/// The details form's fields: name, date of birth, mobile, address. Each field's problem from the API sits under it.
+struct DetailsFields: View {
+    @Environment(AppModel.self) private var app
+    @Binding var details: Details
+    @Binding var dob: Date
+    @Binding var dobChosen: Bool
+    let errors: [String: String]
+
+    private var latest: Date { Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                FieldBox(label: "First name", text: $details.firstName, error: errors["first_name"], kind: .givenName)
+                FieldBox(label: "Last name", text: $details.lastName, error: errors["last_name"], kind: .familyName)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Date of birth").font(Txt.label).foregroundStyle(Palette.ink)
+                if dobChosen {
+                    DatePicker("Date of birth", selection: $dob, in: ...latest, displayedComponents: .date)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                        .environment(\.locale, Locale(identifier: "en_AU"))
+                } else {
+                    Button {
+                        dob = Calendar.current.date(from: DateComponents(year: 1990, month: 1, day: 1)) ?? latest
+                        dobChosen = true
+                    } label: {
+                        Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
+                            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            }
+            FieldBox(label: "Mobile", text: $details.mobile, error: errors["mobile"], kind: .phone, placeholder: "04xx xxx xxx")
+            FieldBox(label: "Street address", text: $details.street, error: errors["street"], kind: .street)
+            HStack(alignment: .top, spacing: 12) {
+                FieldBox(label: "Suburb", text: $details.suburb, error: errors["suburb"], kind: .suburb)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("State").font(Txt.label).foregroundStyle(Palette.ink)
+                    Picker("State", selection: $details.state) {
+                        ForEach(app.words.states, id: \.self) { Text($0).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(minHeight: 52)
+                    .padding(.horizontal, 6)
+                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    if let e = errors["state"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+                }
+                .frame(width: 104)
+            }
+            FieldBox(label: "Postcode", text: $details.postcode, error: errors["postcode"], kind: .postcode)
+        }
+    }
+}
+
+/// What authentication unlocks, ticked.
+struct Unlocks: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(app.words.balance?.unlocks ?? [], id: \.self) { u in
+                Label { Text(u).font(Txt.body).foregroundStyle(Palette.ink) } icon: { Glyph(ico: .check, size: 18).foregroundStyle(Palette.okInk) }
+            }
+        }
+    }
+}
+
+/// A forgotten password: the email, the code we email to it, then a new password.
+struct ForgotForm: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Binding var email: String
+    let go: (AuthSheet) -> Void
+    /// 1 the email, 2 the code, 3 the new password.
+    @State private var stage = 1
+    @State private var code = ""
+    @State private var password = ""
+    @State private var error: String?
+    @State private var notice: String?
+    @State private var busy = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                SideHeading(words: app.words.side(stage == 3 ? "reset" : "forgot"))
+                switch stage {
+                case 1:
+                    Text("Enter your email and we'll send you a code to choose a new password.").font(Txt.muted).foregroundStyle(Palette.muted)
+                    FieldBox(label: "Email", text: $email, kind: .email)
+                    if let error { NoticeBox(text: error) }
+                    PillButton(title: busy ? "Sending…" : "Send the code", wide: true, height: 58) { Task { await send() } }.disabled(busy)
+                case 2:
+                    if let notice { NoticeBox(text: notice, ok: true) }
+                    FieldBox(label: "Code", text: $code, kind: .code, placeholder: "••••••")
+                    if let error { NoticeBox(text: error) }
+                    PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
+                    Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                default:
+                    Text("Choose a new password: at least \(app.words.passwordMin) characters.").font(Txt.muted).foregroundStyle(Palette.muted)
+                    FieldBox(label: "New password", text: $password, kind: .newPassword)
+                    if let error { NoticeBox(text: error) }
+                    PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
+                }
+                Button("Back to sign in") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+            }
+            .padding(Metrics.gutter)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func send() async {
+        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard e.range(of: app.words.emailPattern, options: .regularExpression) != nil else {
+            error = app.words.auth("badEmail")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            let said = try await app.api.forgot(email: e)
+            email = e
+            error = nil
+            notice = said.isEmpty ? app.words.auth("resetSent", ["email": e]) : said
+            stage = 2
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+
+    private func check() async {
+        let digits = code.filter(\.isNumber)
+        guard digits.count == 6 else {
+            error = app.words.auth("sixDigits")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await app.api.forgotCode(email: email, code: digits)
+            error = nil
+            stage = 3
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+
+    private func save() async {
+        guard password.count >= app.words.passwordMin else {
+            error = app.words.auth("shortPassword")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await app.api.setPassword(password)
+            await member.signedInNow()
+            nav.signedIn()
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+}

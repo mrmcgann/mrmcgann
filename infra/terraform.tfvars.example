@@ -21,3 +21,6 @@ project_id = "tyrebiter-prod"
 # health_alert_email  = "rory@..."             # emailed straight away if the database stops answering
 # search_console_site = "sc-domain:tyrebiter.com.au"   # add the API's service account (terraform output) to it as a user
 # github_repo         = "owner/name"           # Claude Code's fixes from Site health; its token goes into github-token
+# apns_key_id         = "ABC123DEFG"           # the iPhone app's alerts: the Apple push key's id (the .p8 goes into apns-private-key)
+# apple_team_id       = "TEAM456789"           # developer.apple.com > Membership
+# fcm_project_id      = ""                     # the Android app's alerts: empty for Firebase on this same project

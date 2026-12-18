@@ -33,6 +33,8 @@ targets:
         com.apple.developer.associated-domains:
           - applinks:tyrebiter.com.au
           - webcredentials:tyrebiter.com.au
+        # alerts through Apple's push service (an App Store build's profile makes it "production")
+        aps-environment: development
     info:
       path: Tyrebiter/Info.plist
       properties:

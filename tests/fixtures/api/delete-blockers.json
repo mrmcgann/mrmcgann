@@ -1,0 +1,6 @@
+{
+  "blockers": [
+    "You have bids on listings that are still open. Withdraw them, or wait until they close.",
+    "You have $20 on your balance. Cash it out first, or if it's less than $10, ask us and we'll pay it back."
+  ]
+}

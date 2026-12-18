@@ -1,0 +1,329 @@
+import SwiftUI
+import TyrebiterKit
+
+/// My Tyrebiter, the Trade Me way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
+/// joining), the balance, buying and selling, alerts, the account's settings, signing out.
+struct MyTyrebiterView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    @State private var signingOut = false
+
+    private struct Row: Identifiable {
+        let n: Int
+        let label: String
+        let ok: Bool
+        let detail: String
+        let action: String
+        let route: Route
+        var id: Int { n }
+    }
+
+    private func rows(_ me: Me, _ p: Profile) -> [Row] {
+        let w = app.words.account?.rows ?? [:]
+        let place = [p.suburb, p.state, p.postcode].compactMap { $0 }.joined(separator: " ")
+        return [
+            Row(n: 2, label: w["details"]?["label"] ?? "", ok: p.detailsDone,
+                detail: p.detailsDone ? "\(p.fullName) · \(place)" : w["details"]?["todo"] ?? "", action: p.detailsDone ? "Update" : "Finish",
+                route: p.detailsDone ? .details : .join(step: 2)),
+            Row(n: 3, label: w["mobile"]?["label"] ?? "", ok: p.mobileVerified,
+                detail: p.mobileVerified ? Words.fill(w["mobile"]?["done"] ?? "", ["mobile": Words.maskMobile(p.mobile)]) : w["mobile"]?["todo"] ?? "",
+                action: p.mobileVerified ? "Update" : "Finish", route: .join(step: p.mobileVerified ? 2 : 3)),
+            Row(n: 4, label: w["authenticated"]?["label"] ?? "", ok: p.authenticated,
+                detail: p.authenticated ? w["authenticated"]?["done"] ?? "" : Words.fill(w["authenticated"]?["todo"] ?? "", ["min": Words.money(member.minTopup)]),
+                action: p.authenticated ? "Balance" : "Top up", route: .balance),
+        ]
+    }
+
+    var body: some View {
+        ScrollView {
+            if let me = member.me, let p = me.profile {
+                VStack(alignment: .leading, spacing: 28) {
+                    HStack {
+                        Text("Hi\(p.firstName.map { ", " + $0 } ?? "").").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                    }
+                    if let name = me.memberName { Text("Member name: \(name)").font(Txt.muted).foregroundStyle(Palette.muted) }
+                    status(me, p)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Your account.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        ForEach(rows(me, p)) { r in
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(r.ok ? Palette.mint : Palette.panel2).frame(width: 30, height: 30)
+                                    if r.ok { Glyph(ico: .check, size: 16).foregroundStyle(Palette.ink) } else { Text("\(r.n)").font(Txt.label).foregroundStyle(Palette.ink) }
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(r.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                                    Text(r.detail).font(Txt.small).foregroundStyle(Palette.muted)
+                                }
+                                Spacer(minLength: 8)
+                                PillButton(title: r.action, kind: r.ok ? .soft : .blue, height: 40) { nav.go(r.route) }
+                            }
+                            .padding(.vertical, 10)
+                        }
+                    }
+                    VStack(spacing: 0) {
+                        menu("Balance", sub: Words.moneyAuto(p.balance), icon: .wallet) { nav.go(.balance) }
+                        menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
+                        menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
+                        menu("Alerts", sub: "Choose what we send, and how", icon: .chat) { nav.go(.alerts) }
+                        menu("Your details", sub: "Name, address, member name, password", icon: .user) { nav.go(.details) }
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Selling.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        Text(app.words.account?.sellingLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+                        HStack(spacing: 10) {
+                            PillButton(title: "List an item", icon: .plus, height: 46) { openURL(app.web("/sell/new")) }
+                            PillButton(title: "My listings", kind: .soft, height: 46) { openURL(app.web("/sell/dashboard")) }
+                        }
+                    }
+                    VStack(spacing: 0) {
+                        menu("Help", icon: .doc) { openURL(app.web("/help")) }
+                        menu(signingOut ? "Signing out…" : "Sign out", icon: .back) {
+                            signingOut = true
+                            Task {
+                                await member.signOut()
+                                signingOut = false
+                                nav.tab = .discover
+                            }
+                        }
+                        menu("Delete my account", icon: .close, tint: Palette.badInk) { nav.go(.deleteAccount) }
+                    }
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.vertical, 20)
+            } else {
+                LoadingView()
+            }
+        }
+        .background(Palette.bg)
+        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await member.load() }
+        .task { await member.load() }
+    }
+
+    private func status(_ me: Me, _ p: Profile) -> some View {
+        let s = Words.accountStatus(detailsDone: p.detailsDone, mobileVerified: p.mobileVerified, balance: p.balance, missing: me.missing.count, min: member.minTopup)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(s.title).font(Txt.h).foregroundStyle(Palette.ink)
+            Text(s.body).font(Txt.body).foregroundStyle(Palette.ink)
+            if p.suspended { NoticeBox(text: Words.suspendedLine(p.suspendedReason)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24)
+        .background(me.missing.isEmpty ? Palette.mint : Palette.sun, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+    }
+
+    private func menu(_ title: String, sub: String? = nil, icon: Ico, badge: Int? = nil, tint: Color = Palette.ink, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            MenuRow(title: title, sub: sub, icon: icon, badge: badge, tint: tint)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+/// The member's details and the account's settings: name and address, their member name, a business's name and ABN,
+/// a new password and a new email.
+struct DetailsView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @State private var details = Details()
+    @State private var dob = Date()
+    @State private var dobChosen = false
+    @State private var errors: [String: String] = [:]
+    @State private var memberName = ""
+    @State private var company = ""
+    @State private var abn = ""
+    @State private var password = ""
+    @State private var email = ""
+    @State private var message: (text: String, ok: Bool)?
+    @State private var busy = false
+    @State private var filled = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                ScreenHead(title: "Your details.", sub: app.words.join("detailsSub"))
+                if let message { NoticeBox(text: message.text, ok: message.ok) }
+                VStack(alignment: .leading, spacing: 16) {
+                    DetailsFields(details: $details, dob: $dob, dobChosen: $dobChosen, errors: errors)
+                    PillButton(title: busy ? "Saving…" : "Save my details", wide: true) { Task { await saveDetails() } }.disabled(busy)
+                    Text("A new mobile number needs its code again before you can bid.").font(Txt.small).foregroundStyle(Palette.muted)
+                }
+                settingsPanel("Member name.") {
+                    Text("Shown on your listings, your profile and your feedback. You can change it once every 30 days.").font(Txt.small).foregroundStyle(Palette.muted)
+                    FieldBox(label: "Member name", text: $memberName, kind: .email)
+                    PillButton(title: "Save member name", kind: .soft) { Task { await act { try await app.api.setMemberName(memberName.trimmingCharacters(in: .whitespaces)); return "Member name saved." } } }
+                }
+                settingsPanel("Buying or selling as a business?") {
+                    FieldBox(label: "Company name", text: $company, kind: .text)
+                    FieldBox(label: "ABN", text: $abn, kind: .number)
+                    PillButton(title: "Save business details", kind: .soft) {
+                        Task { await act { try await app.api.saveBusiness(company: company, abn: abn); return app.words.account?.settings["businessSaved"] ?? "" } }
+                    }
+                }
+                settingsPanel("Change password") {
+                    FieldBox(label: "New password (\(app.words.passwordMin)+ characters)", text: $password, kind: .newPassword)
+                    PillButton(title: "Change password", kind: .soft) {
+                        guard password.count >= app.words.passwordMin else {
+                            message = (app.words.auth("shortPassword"), false)
+                            return
+                        }
+                        Task {
+                            await act {
+                                let said = try await app.api.setPassword(password)
+                                password = ""
+                                return said.isEmpty ? app.words.auth("passwordChanged") : said
+                            }
+                        }
+                    }
+                }
+                settingsPanel("Change email") {
+                    FieldBox(label: "New email", text: $email, kind: .email)
+                    PillButton(title: "Change email", kind: .soft) {
+                        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard e.range(of: app.words.emailPattern, options: .regularExpression) != nil else {
+                            message = (app.words.auth("badEmail"), false)
+                            return
+                        }
+                        Task {
+                            await act {
+                                let said = try await app.api.changeEmail(e)
+                                return said.isEmpty ? app.words.auth("emailCheck", ["email": e, "old": member.me?.user?.email ?? ""]) : said
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Palette.bg)
+        .navigationTitle("Your details")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard !filled else { return }
+            filled = true
+            let me = await member.load()
+            details = Details(me?.profile)
+            if let d = JoinFlow.date(details.dob) { dob = d; dobChosen = true }
+            memberName = me?.memberName ?? ""
+            company = me?.profile?.companyName ?? ""
+            abn = me?.profile?.abn ?? ""
+        }
+    }
+
+    private func settingsPanel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        Panel(fill: Palette.panel) {
+            Text(title).font(Txt.title).foregroundStyle(Palette.ink)
+            content()
+        }
+    }
+
+    private func saveDetails() async {
+        details.dob = dobChosen ? JoinFlow.text(dob) : ""
+        busy = true
+        defer { busy = false }
+        do {
+            try await app.api.saveDetails(details)
+            errors = [:]
+            message = ("Your details are saved.", true)
+            await member.load()
+        } catch let f as APIFailure where !f.fields.isEmpty {
+            errors = f.fields
+            message = nil
+        } catch {
+            message = (member.words(error), false)
+        }
+    }
+
+    private func act(_ work: @escaping () async throws -> String) async {
+        busy = true
+        defer { busy = false }
+        do {
+            message = (try await work(), true)
+            await member.load()
+        } catch {
+            message = (member.words(error), false)
+        }
+    }
+}
+
+/// Deleting the account (the App Store requires it in the app): what has to finish first, what we delete and keep, then
+/// DELETE typed to confirm.
+struct DeleteAccountView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @State private var blockers: [String]?
+    @State private var typed = ""
+    @State private var error: String?
+    @State private var busy = false
+
+    var body: some View {
+        let w = app.words.deleteAccount
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                ScreenHead(title: "Delete your account.")
+                if let blockers {
+                    if blockers.isEmpty {
+                        Text(app.words.account?.settings["deleteConfirm"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                        FieldBox(label: app.words.account?.settings["deleteType"] ?? "Type DELETE to confirm.", text: $typed, kind: .email)
+                        Text(w["confirm"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                        if let error { NoticeBox(text: error) }
+                        PillButton(title: busy ? "Deleting…" : "Delete my account", kind: .danger, wide: true) { Task { await delete() } }
+                            .disabled(busy)
+                    } else {
+                        NoticeBox(text: Words.fill(app.words.account?.settings["deleteBlocked"] ?? "", ["blockers": blockers.joined(separator: " ")]))
+                    }
+                } else {
+                    LoadingView()
+                }
+                Panel(fill: Palette.panel) {
+                    Text(w["waitTitle"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+                    Text(w["wait"] ?? "").font(Txt.small).foregroundStyle(Palette.ink2)
+                }
+                Panel(fill: Palette.panel) {
+                    Text(w["keepTitle"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+                    Text(w["keep"] ?? "").font(Txt.small).foregroundStyle(Palette.ink2)
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .background(Palette.bg)
+        .navigationTitle("Delete account")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            do {
+                blockers = try await app.api.deletionBlockers()
+            } catch {
+                self.error = member.words(error)
+                blockers = []
+            }
+        }
+    }
+
+    private func delete() async {
+        guard typed.trimmingCharacters(in: .whitespaces) == "DELETE" else {
+            error = app.words.account?.settings["deleteType"] ?? "Type DELETE to confirm."
+            return
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            try await app.api.deleteAccount()
+            member.forget()
+            nav.account = []
+            nav.tab = .discover
+        } catch let f as APIFailure where !f.blockers.isEmpty {
+            blockers = f.blockers
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+}

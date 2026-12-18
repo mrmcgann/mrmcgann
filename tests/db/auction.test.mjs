@@ -594,6 +594,34 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select user_id from push_devices where token='${T1}'`); ok('push: a phone moves to whoever signs in on it', r.rows?.[0]?.user_id === U.B);
   r = await as('service', `select count(*)::int n from claim_outbox(500) where channel = 'push'`); ok('push: the sender claims push rows', r.rows?.[0]?.n >= 3, JSON.stringify(r));
   r = await as('service', `insert into outbox (channel, to_addr, kind, title) values ('fax', 'x', 'account', 'x')`); ok('push: unknown channels are refused', !!r.error);
+
+  // migration 63: the native apps' tokens go to Apple's and Google's own services from the API; the first website's
+  // sender (Expo's) is given only Expo's
+  const APPLE = 'a'.repeat(64), APPLE_DEV = 'b'.repeat(64), GOOGLE = 'fcm' + 'x'.repeat(150) + ':APA91b';
+  r = await as('service', `select service from push_devices where token = '${T1}'`); ok('native push: the first app\'s devices are Expo\'s', r.rows?.[0]?.service === 'expo', JSON.stringify(r));
+  r = await as('A', `select register_push_device('${U.A}', '${APPLE}', 'ios', '2.0.0', 'apns')`); ok('native push: members cannot register directly', !!r.error);
+  r = await as('service', `select register_push_device('${U.A}', '${APPLE}', 'ios', '2.0.0', 'apns')`); ok('native push: an iPhone on Apple\'s service', !r.error, r.error);
+  await as('service', `select register_push_device('${U.A}', '${APPLE_DEV}', 'ios', '2.0.0', 'apns_sandbox')`);
+  await as('service', `select register_push_device('${U.A}', '${GOOGLE}', 'android', '2.0.0', 'fcm')`);
+  r = await as('service', `select register_push_device('${U.A}', '${'c'.repeat(64)}', 'android', '2.0.0', 'apns')`); ok('native push: an Apple token is an iPhone\'s', !!r.error);
+  r = await as('service', `select register_push_device('${U.A}', '${'d'.repeat(64)}', 'ios', '2.0.0', 'fcm')`); ok('native push: a Google token is an Android phone\'s', !!r.error);
+  r = await as('service', `select register_push_device('${U.A}', '${'e'.repeat(64)}', 'ios', '2.0.0', 'pigeon')`); ok('native push: only the services we send through', !!r.error);
+  await as('service', `select register_push_device('${U.A}', '${T2}', 'android', '1.0.2')`);
+  r = await as('service', `select token from push_targets(array['${U.A}']::uuid[])`);
+  ok('native push: the website\'s sender gets only Expo\'s tokens', r.rows?.length === 1 && r.rows[0].token === T2, JSON.stringify(r));
+  await as('service', `select queue_notice('${U.A}', 'won', 'Native unread', 'x', null, 'np1')`);
+  r = await as('service', `select token, service, unread from push_device_targets(array['${U.A}','${U.B}']::uuid[])`);
+  const unread = Number((await as('service', `select count(*)::int n from notifications where user_id = '${U.A}' and read_at is null`)).rows?.[0]?.n);
+  ok('native push: the API\'s sender gets every device with its service', r.rows?.length === 5 && r.rows.some((x) => x.token === APPLE && x.service === 'apns')
+    && r.rows.some((x) => x.token === APPLE_DEV && x.service === 'apns_sandbox') && r.rows.some((x) => x.token === GOOGLE && x.service === 'fcm'), JSON.stringify(r.rows));
+  ok('native push: with the badge\'s number', unread > 0 && r.rows.filter((x) => x.token !== T1).every((x) => x.unread === unread), `${unread} ${JSON.stringify(r.rows)}`);
+  r = await as('A', `select * from push_device_targets(array['${U.A}']::uuid[])`); ok('native push: members cannot list devices', !!r.error);
+  await as('service', `select register_push_device('${U.B}', '${APPLE}', 'ios', '2.0.1', 'apns_sandbox')`);
+  r = await as('service', `select user_id, service from push_devices where token = '${APPLE}'`);
+  ok('native push: a phone moves to whoever signs in, on the service it says', r.rows?.[0]?.user_id === U.B && r.rows[0].service === 'apns_sandbox', JSON.stringify(r));
+  await as('service', `select disable_push_tokens(array['${GOOGLE}'])`);
+  r = await as('service', `select count(*)::int n from push_device_targets(array['${U.A}']::uuid[]) where service = 'fcm'`); ok('native push: a token Google says is gone is switched off', r.rows?.[0]?.n === 0);
+  await as('service', `delete from push_devices where token in ('${APPLE}', '${APPLE_DEV}', '${GOOGLE}')`);
 }
 
 // ---------- apps: delete my account ----------

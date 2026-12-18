@@ -40,6 +40,22 @@ import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords
 import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeBrief.ts';
 import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
 import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
+import {
+  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
+  SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, suspendedLine,
+} from '../../src/lib/memberWords.ts';
+import { MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
+import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
+import {
+  NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
+  watchState, watchSummary,
+} from '../../src/lib/buyWords.ts';
+import {
+  AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
+  minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
+} from '../../src/lib/balance.ts';
+import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
+import { ago, dateLong, dateTime, maskMobile, money, moneyAuto } from '../../src/lib/format.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -61,7 +77,103 @@ const apps = {
     parts: isPartsCategory(k), kinds: Object.fromEntries(CAT[k].kinds),
   })),
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
-  words: { pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL },
+  words: {
+    pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL,
+    // signing in and joining (src/lib/authWords.ts, memberWords.ts): the API answers in these words too
+    auth: AUTH_WORDS, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
+    join: {
+      ...JOIN_WORDS, agree: JOIN_AGREE, perks: JOIN_PERKS, note: JOIN_NOTE, side: SIDE_HEADINGS,
+      intents: INTENTS.map(([value, label]) => ({ value, label })),
+    },
+    // My Tyrebiter (memberWords.ts): the rows under "Your account." and the settings' words
+    account: { rows: ACCOUNT_ROWS, settings: SETTINGS_WORDS, purchasesTitle: PURCHASES_TITLE, purchasesEmpty: PURCHASES_EMPTY, sellingLine: SELLING_LINE },
+    notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
+    // the alerts a member chooses (alerts.ts): email and push only in the marketplace
+    alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE },
+    // watchlist reminders and favourite sellers (reminders.ts)
+    remind: {
+      choices: REMIND_CHOICES.map(([hours, label]) => ({ hours, label })), short: REMIND_SHORT.map(([hours, label]) => ({ hours, label })),
+      ...REMIND_WORDS, hint: REMIND_HINT, favouriteHint: FAVOURITE_HINT, noteMax: WATCH_NOTE_MAX,
+    },
+    // the watchlist (buyWords.ts)
+    watch: {
+      tabs: WATCH_TABS.map(([key, label]) => ({ key, label })), sorts: WATCH_SORTS.map(([key, label]) => ({ key, label })), empty: WATCH_EMPTY,
+      searchesEmpty: SEARCHES_EMPTY, sellersEmpty: SELLERS_EMPTY, noteHint: NOTE_HINT, noteAdd: NOTE_ADD, notePlaceholder: NOTE_PLACEHOLDER,
+      back: WATCH_TOAST.back, failed: WATCH_TOAST.failed,
+    },
+    // the balance (balance.ts): what authentication unlocks, what it pays, its entries and how a top-up is paid
+    balance: {
+      unlocks: AUTH_UNLOCKS, pays: BALANCE_PAYS, entries: ENTRY_LABEL, methods: METHOD_LABEL, check: TOPUP_CHECK, arrives: TOPUP_ARRIVES,
+      gstLine: GST_RECEIPTS_LINE,
+    },
+    // deleting an account (pageWords.ts): what has to finish first, and what we keep
+    deleteAccount: { confirm: DELETE_PAGE.confirm, waitTitle: DELETE_PAGE.waitTitle, wait: DELETE_PAGE.wait, keepTitle: DELETE_PAGE.keepTitle, keep: DELETE_PAGE.keep },
+    // the states a member's address can be in (grades.ts; /api/profile checks the same)
+    states: [...PROFILE_STATES],
+  },
+};
+
+// the website's sums and sentences the apps write their own way (Words.swift, Words.kt), as cases both apps' tests
+// check word for word (tests/fixtures/words/app.json): money, times, the account's status, the watchlist's states, the
+// reminders and the balance. A change to one of these in src/lib changes the cases, and the apps' tests say so.
+const at = (s) => new Date(s).toISOString();
+const NOW = '2026-12-18T06:00:00.000Z';
+const nowMs = Date.parse(NOW);
+const ago_s = (seconds) => new Date(nowMs - seconds * 1000).toISOString();
+const instants = [
+  ...Array.from({ length: 12 }, (_, m) => at(Date.UTC(2026, m, 15, m * 2, m * 5))),
+  '2026-12-18T13:29:56.605914+10:00', '2026-12-18T00:00:00+10:00', '2026-12-17T14:00:00Z', '2026-12-18T02:00:00Z', '2026-12-31T23:59:00+10:00',
+  '2027-01-01T00:00:00+10:00', '2026-12-18 09:15:00+00', '2026-02-28T13:00:00Z', '2026-06-01T01:01:00Z',
+];
+const settingsVariants = [null, {}, { min_topup: 20, topup_fee_rate: 0.03, topup_fee_min: 2, withdrawal_fee: 5, min_withdrawal: 15, max_topup: 5000 },
+  { min_topup: '12.5', withdrawal_fee: '4.10' }, { min_topup: '', topup_fee_rate: null, withdrawal_fee: 'nope' }, { min_withdrawal: 2, withdrawal_fee: 4.1 }];
+const watchLots = [];
+for (const status of ['live', 'sold', 'referred', 'offers', 'passed', 'cancelled', 'draft']) {
+  for (const [mine, lead, win] of [[null, null, null], [500, 'me', null], [500, 'them', null], [700, 'me', 'me'], [700, 'them', 'them'], [null, 'them', 'them']]) {
+    for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
+      watchLots.push({ status, ends_at: ends, my_max: mine, leader_id: lead, winner_id: win, current_bid: 650, sold_price: status === 'sold' ? 720 : null });
+    }
+  }
+}
+const appCases = {
+  now: NOW,
+  money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [
+    { n, cents: false, out: money(n, false) }, { n, cents: true, out: money(n, true) }, { n, auto: true, out: moneyAuto(n) },
+  ]),
+  ago: [0, 5, 59, 60, 61, 3599, 3600, 3601, 7200, 86399, 86400, 129600, 172799, 172800, 30 * 86400, 200 * 86400, -30].map((s) => ({ iso: ago_s(s), out: ago(ago_s(s), nowMs) }))
+    .concat([{ iso: '', out: ago('', nowMs) }, { iso: 'nope', out: ago('nope', nowMs) }]),
+  dateTime: instants.map((iso) => ({ iso, out: dateTime(iso) })),
+  dateLong: instants.map((iso) => ({ iso, out: dateLong(iso) })),
+  // the balance page's dates ("18 Dec 2026", Brisbane time)
+  day: instants.map((iso) => ({ iso, out: new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Brisbane' }) })),
+  maskMobile: ['0412345678', '0412 345 678', '+61412345678', '041234', '', null, 'ring me'].map((m) => ({ m, out: maskMobile(m) })),
+  accountStatus: [
+    [{ details_done: false, mobile_verified: false, balance: 0 }, 3, 10], [{}, 1, 10], [{ details_done: true, mobile_verified: true }, 1, 10],
+    [{ details_done: true, mobile_verified: false }, 2, 10], [{ balance: '12.5' }, 0, 10], [{ balance: 0 }, 0, 10], [{ balance: -3.25 }, 0, 10],
+    [{ balance: 1234.5 }, 0, 20], [{ balance: null }, 0, 12.5], [{ details_done: true, mobile_verified: true, balance: 5 }, 1, 12.5],
+  ].map(([p, missing, min]) => ({ profile: p, missing, min, ...accountStatus(p, missing, min) })),
+  suspended: [null, '', 'unpaid sale', 'Didn’t pay for listing #10432'].map((reason) => ({ reason, out: suspendedLine(reason) })),
+  joinSteps: [10, 12.5, 20].map((min) => ({ min, steps: joinStepList(min).map(([n, title, detail]) => ({ n, title, detail })) })),
+  watchState: watchLots.map((l) => ({ lot: l, ...watchState(l, 'me', nowMs) })).map((c) => ({ ...c, result: watchResult(c.lot, c.k) })),
+  watchSummary: [
+    { total: 0, live: 0, soon: 0, winning: 0, outbid: 0 }, { total: 1, live: 1, soon: 0, winning: 0, outbid: 0 }, { total: 5, live: 3, soon: 2, winning: 1, outbid: 1 },
+    { total: 12, live: 0, soon: 0, winning: 0, outbid: 0 }, { total: 0, live: 0, soon: 1, winning: 0, outbid: 2 },
+  ].map((c) => ({ counts: c, out: watchSummary(c) })),
+  outbidOn: [1, 2, 10].map((n) => ({ n, out: outbidOn(n) })),
+  reserveTag: [[false, false], [true, false], [true, true], [false, true]].map(([has, met]) => ({ has_reserve: has, reserve_met: met, out: reserveTag({ has_reserve: has, reserve_met: met }).t })),
+  removed: ['2018 Toyota HiLux SR5', ''].map((title) => ({ title, out: WATCH_TOAST.removed(title) })),
+  remind: [null, 1, 12, 24, 6, undefined].map((h) => ({ hours: h ?? null, label: remindLabel(h) }))
+    .concat(REMIND_CHOICES.map(([h, label]) => ({ hours: h, option: remindOption(h, label), label }))),
+  alertOn: (() => {
+    const prefs = { outbid: { push: false, email: true }, marketing: { email: true }, searches: { sms: true, push: true } };
+    return ALERT_KINDS.flatMap((kind) => ['push', 'email', 'sms'].flatMap((ch) => [true, false].flatMap((market) =>
+      [prefs, null].map((p) => ({ prefs: p, kind, ch, market, out: alertOn(p, kind, ch, market) })))));
+  })(),
+  balance: settingsVariants.map((s) => ({
+    settings: s, rules: balanceRules(s), minWithdrawal: minWithdrawal(s), authenticate: authenticateLine(s), feeLine: topUpFeeLine(s), withdraw: withdrawLine(s),
+    fees: [0, 10, 39.99, 40, 40.01, 100, 333.33, 10000].map((amount) => ({ amount, fee: topUpFee(amount, s), payout: withdrawalPayout(amount, s) })),
+  })),
+  gstMonth: ['2026-12', '2027-01', '2026-9', 'nope', '2026-13'].map((m) => ({ month: m, out: gstMonthName(m) })),
 };
 
 const out = {
@@ -177,6 +289,7 @@ const files = [
   [new URL('../src/Tyrebiter.Api/Search/shared.json', import.meta.url), out],
   [new URL('../../android/app/src/main/assets/shared.json', import.meta.url), apps],
   [new URL('../../ios/Tyrebiter/Resources/shared.json', import.meta.url), apps],
+  [new URL('../../tests/fixtures/words/app.json', import.meta.url), appCases],
 ];
 let stale = false;
 for (const [file, data] of files) {

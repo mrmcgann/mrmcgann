@@ -6,13 +6,44 @@ public enum Route: Hashable, Codable, Sendable {
     /// Results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending").
     case results(query: String, title: String)
     case listing(id: Int64)
+    /// Signing in, joining (at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up) and a forgotten password.
+    case signIn, join(step: Int), forgot
+    /// My Tyrebiter's own screens.
+    case details, alerts, balance, deleteAccount
 
-    /// A link to the website that the app can open itself (universal links): a listing, for now.
-    public static func fromLink(_ path: String?) -> Route? {
-        guard let path else { return nil }
-        let parts = path.split(separator: "/", omittingEmptySubsequences: true)
-        guard parts.count == 2, parts[0] == "lot", let id = Int64(parts[1]), id > 0 else { return nil }
-        return .listing(id: id)
+    /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
+    public var home: AppTab? {
+        switch self {
+        case .notifications: .notifications
+        case .watchlists: .watchlists
+        case .account, .details, .alerts, .balance, .deleteAccount: .account
+        default: nil
+        }
+    }
+
+    /// A link to the website that the app can open itself (universal links, and the links in alerts): a listing, a
+    /// search, or one of the member's own pages. Anything else opens on the website.
+    public static func fromLink(_ link: String?) -> Route? {
+        guard let link, link.hasPrefix("/") || link.hasPrefix("http") else { return nil }
+        let url = URL(string: link.hasPrefix("/") ? "https://tyrebiter.com.au" + link : link)
+        guard let path = url?.path else { return nil }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        switch parts {
+        case let p where p.count == 2 && p[0] == "lot":
+            guard let id = Int64(p[1]), id > 0 else { return nil }
+            return .listing(id: id)
+        case ["auctions"]:
+            let query = url?.query ?? ""
+            return .results(query: query, title: query.isEmpty ? "All listings" : "Search results")
+        case ["watchlist"]: return .watchlists
+        case ["account"]: return .account
+        case ["account", "notifications"]: return .notifications
+        case ["account", "balance"]: return .balance
+        case ["signin"]: return .signIn
+        case ["join"]: return .join(step: 1)
+        case ["forgot"]: return .forgot
+        default: return nil
+        }
     }
 }
 

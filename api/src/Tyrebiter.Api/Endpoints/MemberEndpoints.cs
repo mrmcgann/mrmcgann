@@ -111,18 +111,25 @@ public static partial class MemberEndpoints
         return Results.Json(new { ok = true });
     }
 
-    /// <summary>The app's push token, registered after sign-in and on each launch (so it stays fresh).</summary>
+    /// <summary>
+    /// The app's push token, registered after sign-in and on each launch (so it stays fresh): the iPhone app's for
+    /// Apple's push service ({ service: "apns" }, or "apns_sandbox" from a development build), the Android app's for
+    /// Google's ({ service: "fcm" }), the first app's for Expo's (no service).
+    /// </summary>
     internal static async Task<IResult> RegisterPush(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        if (b.Text("token") is not { } token || !PushToken().IsMatch(token)) return Members.Fail("That isn't a valid push token.");
-        if (b.Text("platform") is not ("ios" or "android")) return Members.Fail("Unknown platform.");
+        var platform = b.Text("platform");
+        if (b.Text("token") is not { } token || !AnyPushToken(token)) return Members.Fail("That isn't a valid push token.");
+        if (platform is not ("ios" or "android")) return Members.Fail("Unknown platform.");
+        if (PushService(token, platform, b.Text("service")) is not { } service) return Members.Fail("That isn't a valid push token.");
         var version = b.TextOrEmpty("version");
         try
         {
-            await db.ScalarAsync(Caller.Service, "select register_push_device($1, $2, $3, $4)::text", [who.UserId, token, b.Text("platform"), version.Length > 20 ? version[..20] : version]);
+            await db.ScalarAsync(Caller.Service, "select register_push_device($1, $2, $3, $4, $5)::text",
+                [who.UserId, token, platform, version.Length > 20 ? version[..20] : version, service]);
             return Results.Json(new { ok = true });
         }
         catch (PostgresException)
@@ -131,13 +138,25 @@ public static partial class MemberEndpoints
         }
     }
 
+    /// <summary>A token any of our push services takes: Expo's, Apple's (hexadecimal) or Google's.</summary>
+    internal static bool AnyPushToken(string token) => ExpoToken().IsMatch(token) || AppleToken().IsMatch(token) || GoogleToken().IsMatch(token);
+
+    /// <summary>The service a device's token is for, when it's one of ours and fits the phone; null when it doesn't.</summary>
+    internal static string? PushService(string token, string platform, string? service) => service switch
+    {
+        null or "" or "expo" => ExpoToken().IsMatch(token) ? "expo" : null,
+        "apns" or "apns_sandbox" => platform == "ios" && AppleToken().IsMatch(token) ? service : null,
+        "fcm" => platform == "android" && GoogleToken().IsMatch(token) ? "fcm" : null,
+        _ => null,
+    };
+
     /// <summary>Signing out of the app stops alerts to that phone.</summary>
     internal static async Task<IResult> RemovePush(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        if (b.Text("token") is { } token && PushToken().IsMatch(token))
+        if (b.Text("token") is { } token && AnyPushToken(token))
             await db.ScalarAsync(Caller.Service, "delete from push_devices where token = $1 and user_id = $2", [token, who.UserId]);
         return Results.Json(new { ok = true });
     }
@@ -204,7 +223,9 @@ public static partial class MemberEndpoints
         return Results.Json(new { ok = true });
     }
 
-    [GeneratedRegex(@"^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]\z")] private static partial Regex PushToken();
+    [GeneratedRegex(@"^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]\z")] private static partial Regex ExpoToken();
+    [GeneratedRegex(@"^[0-9a-fA-F]{64,200}\z")] private static partial Regex AppleToken();
+    [GeneratedRegex(@"^[A-Za-z0-9_:-]{20,300}\z")] private static partial Regex GoogleToken();
 
     private static readonly string[] TwilioVerify = ["Twilio:AccountSid", "Twilio:AuthToken", "Twilio:VerifyServiceSid"];
     private static readonly string[] HoldKeys = ["hold_amount", "hold_high", "hold_high_from"];
@@ -310,46 +331,51 @@ public static partial class MemberEndpoints
         return [.. m];
     }
 
-    public sealed record WatchBody(long LotId, bool? On, bool? Remind, JsonElement? RemindHours, bool? Always, JsonElement? Note);
-
-    /// <summary>The longest private note on a watched listing.</summary>
+    /// <summary>A JSON true or false (anything else is neither: the website checks on === true, on === false).</summary>
+    private static bool? Bool(JsonNode? n) => n is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? v.GetValueKind() == JsonValueKind.True : null;
 
     /// <summary>
     /// Watch or stop watching a listing, and its reminder: 1, 12 or 24 hours before it closes, or none (null). "Always"
     /// keeps the choice for the next listing they watch. A watch that doesn't say takes the member's own choice. A note
-    /// (only they see it; null or nothing clears it) goes with a watch, or on its own.
+    /// (only they see it; null or nothing clears it) goes with a watch, or on its own. As the website's route reads its
+    /// body: a field that's there as null (no reminder, no note) isn't the same as one that isn't there (no change).
     /// </summary>
-    internal static async Task<IResult> Watch(HttpContext ctx, Db db, WatchBody body)
+    internal static async Task<IResult> Watch(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        // Number(lotId): a whole number above nothing
+        var lotNumber = b.Has("lotId") ? Js.Number(b["lotId"]) : double.NaN;
+        var lotId = double.IsFinite(lotNumber) && lotNumber == Math.Floor(lotNumber) && lotNumber > 0 && lotNumber <= long.MaxValue ? (long)lotNumber : 0;
+        if (lotId <= 0) return Members.Fail("Which listing?");
         if (ctx.Member() is not { } who) return Members.SignInFirst("Sign in to use your watchlist.");
-        if (body.LotId <= 0) return Members.Fail("Which listing?");
-        // remindHours: absent (no change), null (no reminder) or 1, 12 or 24
-        var hoursGiven = body.RemindHours is { } rh;
+        var on = Bool(b["on"]);
+        // remindHours: absent (no change), null (no reminder) or exactly 1, 12 or 24
+        var hoursGiven = b.Has("remindHours");
         int? hours = null;
-        if (hoursGiven && body.RemindHours!.Value.ValueKind != JsonValueKind.Null)
+        if (b["remindHours"] is { } given)
         {
-            if (body.RemindHours.Value.ValueKind != JsonValueKind.Number || !body.RemindHours.Value.TryGetInt32(out var h) || !RemindHours.Contains(h))
-                return Members.Fail("Choose 1, 12 or 24 hours, or no reminder.");
-            hours = h;
+            var h = given is JsonValue hv && hv.GetValueKind() == JsonValueKind.Number ? Js.Double(hv) : double.NaN;
+            if (!RemindHours.Any((x) => x == h)) return Members.Fail("Choose 1, 12 or 24 hours, or no reminder.");
+            hours = (int)h;
         }
         // note: absent (no change), null or text (trimmed, at most 500 characters; nothing at all clears it)
-        var noteGiven = body.Note is { } ng && ng.ValueKind != JsonValueKind.Undefined;
+        var noteGiven = b.Has("note");
         string? note = null;
-        if (noteGiven)
+        if (b["note"] is { } noteNode)
         {
-            if (body.Note!.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)) return Members.Fail("A note is words.");
+            if (noteNode is not JsonValue nv || nv.GetValueKind() != JsonValueKind.String) return Members.Fail("A note is words.");
             // never cut through a character (a stray half of an emoji can't be saved)
-            note = body.Note.Value.ValueKind == JsonValueKind.String ? Words.WatchNote(body.Note.Value.GetString() ?? "") : null;
+            note = Words.WatchNote(nv.GetValue<string>());
         }
         try
         {
-            if (body.On == false)
+            if (on == false)
             {
-                await db.ScalarAsync(who, "delete from watchlist where user_id = auth.uid() and lot_id = $1", [body.LotId]);
+                await db.ScalarAsync(who, "delete from watchlist where user_id = auth.uid() and lot_id = $1", [lotId]);
                 return Results.Json(new { ok = true });
             }
-            if (body.On == true)
+            if (on == true)
             {
                 // a new choice resets the early reminder, so a 12-hour one still comes after a 24-hour one was sent
                 await db.ScalarAsync(who, hoursGiven
@@ -358,22 +384,22 @@ public static partial class MemberEndpoints
                       on conflict (user_id, lot_id) do update set remind = excluded.remind, remind_hours = excluded.remind_hours, reminded_early_at = null
                       """
                     : "insert into watchlist (user_id, lot_id) values (auth.uid(), $1) on conflict (user_id, lot_id) do nothing",
-                    hoursGiven ? [body.LotId, hours is not null, (object?)hours] : [body.LotId]);
+                    hoursGiven ? [lotId, hours is not null, (object?)hours] : [lotId]);
             }
             else if (hoursGiven)
             {
                 await db.ScalarAsync(who, hours is null
                     ? "update watchlist set remind = false where user_id = auth.uid() and lot_id = $1"
                     : "update watchlist set remind = true, remind_hours = $2, reminded_early_at = null where user_id = auth.uid() and lot_id = $1",
-                    hours is null ? [body.LotId] : [body.LotId, (object?)hours]);
+                    hours is null ? [lotId] : [lotId, (object?)hours]);
             }
-            else if (body.Remind is { } remind)
+            else if (Bool(b["remind"]) is { } remind)
             {
-                await db.ScalarAsync(who, "update watchlist set remind = $2 where user_id = auth.uid() and lot_id = $1", [body.LotId, remind]);
+                await db.ScalarAsync(who, "update watchlist set remind = $2 where user_id = auth.uid() and lot_id = $1", [lotId, remind]);
             }
             else if (!noteGiven) return Members.Fail("Nothing to change.");
-            if (noteGiven) await db.ScalarAsync(who, "update watchlist set note = $2 where user_id = auth.uid() and lot_id = $1", [body.LotId, (object?)note ?? DBNull.Value]);
-            if (body.Always == true && hoursGiven)
+            if (noteGiven) await db.ScalarAsync(who, "update watchlist set note = $2 where user_id = auth.uid() and lot_id = $1", [lotId, (object?)note ?? DBNull.Value]);
+            if (Bool(b["always"]) == true && hoursGiven)
                 await db.ScalarAsync(who, "update profiles set remind_default = $1 where id = auth.uid()", [(object?)hours]);
             return Results.Json(new { ok = true });
         }
