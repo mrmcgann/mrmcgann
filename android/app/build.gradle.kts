@@ -85,6 +85,8 @@ dependencies {
     implementation(libs.firebase.messaging)
     // Google Play services ask for an old Fragment; asking for alerts (the activity's result API) needs 1.3 or later
     implementation(libs.fragment)
+    // Stripe's card sheet (a top-up by card)
+    implementation(libs.stripe.paymentsheet)
     testImplementation(libs.junit)
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.compose.ui.tooling)

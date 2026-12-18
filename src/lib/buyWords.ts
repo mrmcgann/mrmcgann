@@ -186,6 +186,13 @@ export const PURCHASE = {
   cancelled: (buyerDefault: boolean) => `This sale has been cancelled${buyerDefault ? " because it wasn't paid for" : ""}. If you think that's wrong, contact us.`,
 };
 
+/** The listing page's own lines about getting it home and paying for it (both websites and every app). */
+export const LOT_WORDS = {
+  unregistered: "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
+  noFees: "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+  gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
+};
+
 /** Reporting a concern about a listing to our team (/api/reports). */
 export const REPORT = {
   link: "Report a concern about this listing ›",

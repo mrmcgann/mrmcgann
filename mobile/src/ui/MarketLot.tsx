@@ -7,6 +7,7 @@ import type { Lot } from "@/lib/types";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
+import { LOT_WORDS } from "@/lib/buyWords";
 import { MARKET_SAFE_LINE } from "@/lib/marketplace";
 import { sinceLine, summaryLine } from "@/lib/feedback";
 import { SITE } from "~/lib/env";
@@ -110,13 +111,13 @@ export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMi
       <View style={s.pad} testID="lot-shipping">
         <T v="d3">Pick-up and shipping.</T>
         {deliveryLines(lot).map((l) => <T key={l} v="body">{`• ${l}`}</T>)}
-        {!parts && lot.registration === "unregistered" ? <T v="small">It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.</T> : null}
+        {!parts && lot.registration === "unregistered" ? <T v="small">{LOT_WORDS.unregistered}</T> : null}
       </View>
 
       <View style={s.pad} testID="lot-payment">
         <T v="d3">Payment.</T>
         {paymentLines(lot).map((l) => <T key={l} v="body">{`• ${l}`}</T>)}
-        <T v="muted">{`No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.${lot.gst_status === "inc" ? " The seller is registered for GST: the price includes it, and they give you a tax invoice." : ""}`}</T>
+        <T v="muted">{`${LOT_WORDS.noFees}${lot.gst_status === "inc" ? ` ${LOT_WORDS.gstInc}` : ""}`}</T>
         <Soft testID="lot-rights">
           <T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{consumerRights("market", lot.seller_type)}</T>
           <LinkText title="Your rights ›" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms#m-rights`)} style={{ fontSize: 15 }} />

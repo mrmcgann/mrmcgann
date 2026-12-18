@@ -19,7 +19,8 @@ final class ListingModel {
     }
 }
 
-/// A listing: photos, what it is, the price and when it closes, the details, the seller, and similar listings.
+/// A listing: photos, what it is, bidding (the price and time left, kept current), the details, getting it and paying
+/// for it, the seller, questions, and similar listings.
 struct ListingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -39,7 +40,7 @@ struct ListingView: View {
             case .failed:
                 CantReach { Task { await model.load(app.api, id) } }.padding(Metrics.gutter)
             case let .ready(listing):
-                ListingBody(listing: listing)
+                ListingBody(listing: listing, now: app.now()) { await model.load(app.api, id) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -61,14 +62,25 @@ struct ListingBody: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
     let listing: Listing
-    @State private var watchError: String?
+    /// It closed or changed state: the listing read again.
+    var reload: () async -> Void = {}
+    @State private var bid: BidModel
+
+    init(listing: Listing, now: Date, reload: @escaping () async -> Void = {}) {
+        self.listing = listing
+        self.reload = reload
+        _bid = State(initialValue: BidModel(listing, now: now))
+    }
 
     private var lot: CardLot { listing.lot }
     private var photos: [URL] { listing.photos.compactMap { $0.url.flatMap(URL.init(string:)) } }
+    private var buy: BuyWords? { app.words.buy }
+    /// Still open to questions: live, or with the seller (referred, or taking offers).
+    private var open: Bool { ["live", "scheduled", "referred", "offers"].contains(lot.status) }
 
     var body: some View {
-        let live = lot.status == "live"
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 gallery
@@ -77,17 +89,52 @@ struct ListingBody: View {
                     Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
                 }
-                priceBox(live: live)
-                details
-                if let take = listing.facts.take, !take.isEmpty {
-                    section("Description") { Text(take).font(Txt.body).foregroundStyle(Palette.ink) }
+                BidPanel(listing: listing, model: bid)
+                BidHistoryView(rows: bid.history)
+                Group {
+                    details
+                    if let take = listing.facts.take, !take.isEmpty {
+                        section("Description") { Text(take).font(Txt.body).foregroundStyle(Palette.ink) }
+                    }
+                    shipping
+                    payment
+                    if let seller = listing.seller { sellerBox(seller) }
                 }
-                pickupAndPayment
-                if let seller = listing.seller { sellerBox(seller) }
+                section("Questions and answers") {
+                    if listing.questions.isEmpty { Text(buy?.question["none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
+                    ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                            Text(q.answer ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
+                        }
+                        .padding(.vertical, 6)
+                        .overlay(alignment: .bottom) { Divider() }
+                    }
+                    QuestionBox(lotId: lot.id, open: open, mine: bid.me?.questions ?? []) {
+                        await bid.loadMe(app.api, signedIn: member.signedIn)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Buying safely.").font(Txt.title).foregroundStyle(Palette.ink)
+                    Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                    ReportButton(lotId: lot.id)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 if !listing.similar.isEmpty { similar }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 32)
+        }
+        .task(id: lot.id) { await bid.run(app.api, clock: app.now) }
+        .task(id: member.signedIn) { await bid.loadMe(app.api, signedIn: member.signedIn) }
+        .onChange(of: listing.lot) { _, _ in bid.seed(listing) }
+        .onChange(of: bid.box.live.status) { before, now in
+            if before != now { Task { await reload() } }
+        }
+        .onChange(of: phase) { _, now in
+            if now == .active { Task { await bid.sync(app.api) } }
         }
     }
 
@@ -112,61 +159,6 @@ struct ListingBody: View {
         }
         .aspectRatio(4 / 3, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
-    }
-
-    private func priceBox(live: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if live {
-                HStack(spacing: 6) {
-                    Glyph(ico: .clock, size: 18)
-                    Countdown(endsAt: lot.endsAt, prefix: "Closes in ").font(Txt.strong)
-                }
-                .foregroundStyle(Palette.ink)
-                Text(Words.closeLabel(lot.endsAt, zone: app.shared.zone(lot.state))).font(Txt.small).foregroundStyle(Palette.muted)
-            } else {
-                Text(lot.status == "sold" ? "This listing has closed: sold." : "This listing has closed.").font(Txt.strong).foregroundStyle(Palette.ink)
-            }
-            Divider()
-            Text(lot.priceLabel).font(Txt.small).foregroundStyle(Palette.muted)
-            Text(Words.money(lot.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
-            if let reserve = lot.reserveLabel { TagView(label: reserve, colour: reserve == "No reserve" ? Palette.lime : Palette.mint) }
-            if let buyNow = lot.buyNow {
-                HStack {
-                    Text("Buy Now").font(Txt.strong)
-                    Spacer()
-                    Text(Words.money(buyNow)).font(Txt.price)
-                }
-                .foregroundStyle(Palette.ink)
-            }
-            if live { memberButtons }
-        }
-        .padding(20)
-        .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
-    }
-
-    /// Bidding (in the app with buying, next; on the website until then) and the watchlist: signing in first, then
-    /// joining's steps, for a member who hasn't finished them.
-    @ViewBuilder
-    private var memberButtons: some View {
-        let watching = member.watched.contains(lot.id)
-        if member.signedIn, let me = member.me {
-            if let step = me.missing.first {
-                PillButton(title: "Get authenticated to bid", wide: true) { nav.go(.join(step: step)) }
-            } else {
-                PillButton(title: "Bid on the website", wide: true) { openURL(app.web("/lot/\(lot.id)")) }
-            }
-        } else {
-            PillButton(title: "Sign in to bid", wide: true) { nav.signIn(then: .listing(id: lot.id)) }
-        }
-        PillButton(title: watching ? "Watching" : "Add to Watchlist", kind: .soft, icon: watching ? .heartOn : .heart, wide: true) {
-            guard member.signedIn else {
-                nav.signIn(then: .listing(id: lot.id))
-                return
-            }
-            Task { watchError = await member.toggleWatch(lot.id) }
-        }
-        if let watchError { NoticeBox(text: watchError) }
-        if !member.signedIn { Text(app.shared.words.authFree).font(Txt.small).foregroundStyle(Palette.muted) }
     }
 
     private struct Fact: Identifiable {
@@ -194,33 +186,67 @@ struct ListingBody: View {
         }
     }
 
-    @ViewBuilder
-    private var pickupAndPayment: some View {
-        let pickup = listing.facts.pickup.flatMap { app.shared.words.pickup[$0] }
-        let pay = listing.facts.payMethods.compactMap { app.shared.words.pay[$0] }
-        if pickup != nil || !pay.isEmpty {
-            section("Pick-up and payment") {
-                if let pickup { FactRow(label: "Pick-up", value: pickup) }
-                if !pay.isEmpty { FactRow(label: "Payment", value: pay.joined(separator: ", ")) }
-                if let note = listing.facts.payNote, !note.isEmpty { Text(note).font(Txt.small).foregroundStyle(Palette.muted) }
+    /// How it gets to the buyer, as the listing says it (and, unregistered, that it can't be driven home).
+    private var shipping: some View {
+        let parts = app.shared.category(lot.category)?.parts ?? false
+        return section("Pick-up and shipping") {
+            Bullets(lines: Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
+                                               suburb: lot.suburb, state: lot.state))
+            if !parts && lot.registration == "unregistered" {
+                Text(buy?.lot["unregistered"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
+        }
+    }
+
+    /// How the buyer pays the seller, no buyer fees, and their rights for this kind of seller.
+    private var payment: some View {
+        let words = buy?.lot ?? WordSet()
+        let pay = listing.trade.gstStatus == "inc" ? "\(words["noFees"]) \(words["gstInc"])" : words["noFees"]
+        return section("Payment") {
+            Bullets(lines: Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay))
+            Text(pay).font(Txt.muted).foregroundStyle(Palette.muted)
+            Text(app.linked([(buy?.rights(listing.trade.sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
+                .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
         }
     }
 
     private func sellerBox(_ seller: SellerCard) -> some View {
         section("About the seller") {
-            Text(sellerLine(seller)).font(Txt.strong).foregroundStyle(Palette.ink)
-            Text(Words.feedbackLine(seller.summary)).font(Txt.muted).foregroundStyle(Palette.muted)
-            if seller.idVerified { Text("ID verified").font(Txt.small).foregroundStyle(Palette.muted) }
-            let since = Words.sinceLine(seller.since)
-            if !since.isEmpty { Text(since).font(Txt.small).foregroundStyle(Palette.muted) }
+            if let store = seller.store {
+                // a business that sells through its store: its page is on the website
+                let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink
+                let ink = Words.textOn(store.colour) == "#FFFFFF" ? Color.white : Palette.ink
+                Button { openURL(app.web("/stores/\(TyrebiterAPI.enc(store.slug))")) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sold by \(store.name)").font(Txt.strong)
+                        Text(Words.feedbackLine(seller.summary)).font(Txt.muted)
+                        if let licence = store.licence, !licence.isEmpty { Text(licence).font(Txt.small) }
+                        Text("See their store ›").font(Txt.strong)
+                    }
+                    .foregroundStyle(ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            } else {
+                if let name = seller.name {
+                    NavigationLink(value: Route.member(name: name)) {
+                        (Text("Sold by ") + Text(name).font(Txt.jakarta("ExtraBold", 16, .body)).foregroundColor(Palette.blue)
+                            + Text(" (\(seller.business ? "business" : "private seller"))").foregroundColor(Palette.muted))
+                            .font(Txt.strong).foregroundStyle(Palette.ink)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(seller.business ? "Sold by a business seller" : "Sold by a private seller").font(Txt.strong).foregroundStyle(Palette.ink)
+                }
+                Text(Words.feedbackLine(seller.summary)).font(Txt.muted).foregroundStyle(Palette.muted)
+                if seller.idVerified { Text("ID verified").font(Txt.small).foregroundStyle(Palette.muted) }
+                let since = Words.sinceLine(seller.since)
+                if !since.isEmpty { Text(since).font(Txt.small).foregroundStyle(Palette.muted) }
+            }
+            if let name = seller.name { FavouriteSellerButton(name: name, hint: true) }
         }
-    }
-
-    /// "Sold by rory_qld (private seller)", as the website's seller card says it.
-    private func sellerLine(_ seller: SellerCard) -> String {
-        if let name = seller.name { return "Sold by \(name) (\(seller.business ? "business" : "private seller"))" }
-        return seller.business ? "Sold by a business seller" : "Sold by a private seller"
     }
 
     private var similar: some View {
@@ -243,6 +269,23 @@ struct ListingBody: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A short list, each line with a dot.
+struct Bullets: View {
+    let lines: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("•").foregroundStyle(Palette.muted)
+                    Text(line).foregroundStyle(Palette.ink)
+                }
+                .font(Txt.body)
+            }
+        }
     }
 }
 

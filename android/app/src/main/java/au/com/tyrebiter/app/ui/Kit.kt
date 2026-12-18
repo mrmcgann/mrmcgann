@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.Words
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.ZoneId
 
 /** One of the shared line icons, tinted (a watched heart keeps its own colours). */
 @Composable
@@ -112,6 +113,9 @@ fun PillButton(
 
 /** The clock the screens read (fixed in screenshots, so they never change with the time of day). */
 val LocalNow = staticCompositionLocalOf<() -> Instant> { { Instant.now() } }
+
+/** The phone's own time zone, for times shown "in your time zone" (fixed in screenshots, so the build machine's never shows). */
+val LocalZone = staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
 
 /** The time left, ticking every second: "6d 01h 13m". */
 @Composable

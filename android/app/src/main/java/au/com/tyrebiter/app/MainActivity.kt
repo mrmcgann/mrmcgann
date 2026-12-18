@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,6 +16,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
+import au.com.tyrebiter.app.ui.LocalCardPayer
 import au.com.tyrebiter.app.ui.TyrebiterApp
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 
@@ -25,9 +27,12 @@ class MainActivity : ComponentActivity() {
     private val question = PermissionQuestion()
     /** Android's own question about alerts (Android 13 and later), asked when the member first watches something or from Alerts. */
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { question.answered(it) }
+    /** Stripe's card sheet, for a top-up by card (made in onCreate: it registers for its result before the activity starts). */
+    private lateinit var cards: StripeCards
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cards = StripeCards(this)
         enableEdgeToEdge()
         app.alerts.asker = {
             if (Build.VERSION.SDK_INT >= 33) question.ask { permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else true
@@ -35,8 +40,10 @@ class MainActivity : ComponentActivity() {
         // a link the app was opened with (not again after the phone turns)
         if (savedInstanceState == null) link = linkOf(intent)
         setContent {
-            TyrebiterTheme {
-                TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link) { link = null }
+            CompositionLocalProvider(LocalCardPayer provides cards) {
+                TyrebiterTheme {
+                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link) { link = null }
+                }
             }
         }
     }

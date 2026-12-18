@@ -86,6 +86,9 @@ final class Navigator {
         }
     }
 
+    /// Opens a screen on top of the tab you're on, whatever its own tab (a purchase straight after Buy Now, say).
+    func push(_ route: Route) { append(route) }
+
     func signIn(then route: Route? = nil) {
         afterSignIn = route
         sheet = .signIn

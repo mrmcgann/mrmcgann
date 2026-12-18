@@ -1,0 +1,271 @@
+import Foundation
+
+/// Buying's sums and sentences, written the website's way (src/lib/buyWords.ts, live.ts, listItem.ts, feedback.ts) and
+/// held to it word for word by the cases in tests/fixtures/words/app.json, which the Android app's tests read too. The
+/// words that stand alone come from the shared lists (BuyWords); these are the ones with a number or a name in them.
+extension Words {
+    // ---- the next bid (the database's rule: place_bid() refuses less)
+
+    /// The step between bids: $100 under $5,000, $250 under $20,000, then $500.
+    public static func bidIncrement(_ n: Double) -> Double { n < 5000 ? 100 : n < 20000 ? 250 : 500 }
+
+    /// The least the next bid can be: the opening price (at least $1) before anyone bids, then a step above the bid.
+    public static func nextBid(currentBid: Double, bidCount: Int, startPrice: Double) -> Double {
+        bidCount == 0 ? max(startPrice.isFinite ? startPrice : 0, currentBid.isFinite ? currentBid : 0, 1) : currentBid + bidIncrement(currentBid)
+    }
+
+    // ---- the bid box
+
+    public static func bidHelp(_ min: Double) -> String {
+        "Minimum \(money(min)). We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes."
+    }
+
+    public static func bidUntilClose(hasReserve: Bool) -> String {
+        "You can withdraw your bid until the auction closes. At the close, the highest bid buys it\(hasReserve ? " if it meets the reserve (if not, it goes to the seller to accept or decline)" : "")."
+    }
+
+    /// `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 10 minutes.").
+    public static func bidLeading(_ bid: Double, max: Double, extended: String? = nil) -> String {
+        "You're the highest bidder at \(money(bid)). We'll bid for you up to \(money(max)).\(extended.map { " \($0)" } ?? "")"
+    }
+
+    public static func bidOutbid(_ bid: Double) -> String { "Another bidder's maximum is higher. The current bid is now \(money(bid)). Try a higher maximum." }
+    public static func bidMinimum(_ min: Double) -> String { "Enter \(money(min)) or more." }
+    /// Under the price: what winning means (the seller is paid directly).
+    public static func winAt(_ price: Double) -> String { "Win at \(money(price)) and you pay the seller" }
+
+    /// How the buyer pays, after "No buyer fees." (the bid words' `noFees`).
+    public static func payWays(_ ways: [String], gstInc: Bool, noFees: String) -> String {
+        "\(noFees) \(gstInc ? "The price includes GST. " : "")Pay the seller directly: \(ways.joined(separator: ", ").lowercased())."
+    }
+
+    // ---- confirming a bid (nothing is placed until it's confirmed)
+
+    public static func confirmTitle(_ max: Double) -> String { "Confirm your maximum: \(money(max))" }
+    public static func confirmLead(_ title: String, max: Double) -> String {
+        "\(title). We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to \(money(max))."
+    }
+    public static func placeBid(_ max: Double) -> String { "Place bid of up to \(money(max))" }
+
+    /// A maximum this far above the next bid needs a second tick (a finger that slipped).
+    public static func isBigJump(_ typed: Double, minNext: Double) -> Bool {
+        typed >= 50_000 || (typed > minNext * 2 && typed - minNext >= 2_000)
+    }
+
+    public static func bigJumpLine(_ typed: Double, minNext: Double) -> String {
+        let times = typed >= minNext * 2 ? "\(Int64((typed / Swift.max(1, minNext)).rounded(.down)))×" : "well above"
+        return "That's \(times) the next bid of \(money(minNext)). Tick to confirm \(money(typed)) is right."
+    }
+
+    // ---- Buy Now
+
+    public static func buyNowTitle(_ price: Double) -> String { "Buy it now for \(money(price))?" }
+    public static func buyNowLead(_ title: String) -> String { "\(title). The auction ends straight away and it's yours." }
+    public static func buyNowNote(_ ways: [String]) -> String {
+        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: \(ways.joined(separator: ", ").lowercased()). Their details are on your purchase page."
+    }
+
+    // ---- after the close
+
+    public static func soldLine(mine: Bool, price: Double?) -> String { mine ? "You bought it." : "Sold for \(money(price ?? 0))." }
+
+    public static func referredLine(leading: Bool, bid: Double, decisionBy: String?) -> String {
+        leading
+            ? "Bidding ended below the reserve. Your bid of \(money(bid)) has gone to the seller, who has until \(dateLong(decisionBy)) to accept or decline. Your bid stays binding until then."
+            : "Bidding ended below the reserve and the highest bid is with the seller. If they decline, offers will open here."
+    }
+
+    // ---- offers (once a listing closes below its reserve and the seller declines the highest bid)
+
+    public static func offerLine(_ decisionBy: String?) -> String {
+        "The auction closed below the seller's reserve. Offer an amount before \(dateLong(decisionBy)). Offers are binding if accepted, and you can raise yours while the offer period is open."
+    }
+    public static func offerLast(_ amount: Double, status: String) -> String {
+        "Your last offer: \(money(amount)) (\(status == "pending" ? "with the seller" : status))"
+    }
+    public static func offerAsk(_ amount: Double) -> String {
+        "Offer \(money(amount))? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win."
+    }
+
+    // ---- bidding from the watchlist
+
+    public static func quickBidHint(floor: Double, amount: Double) -> String {
+        "Minimum \(money(floor)). We bid for you, one increment at a time, only as far as needed. If you win at \(money(amount)) you pay the seller \(money(amount)): no buyer fees."
+    }
+
+    public static func quickBidResult(_ title: String, leading: Bool, bid: Double, max: Double, extended: String? = nil) -> String {
+        leading
+            ? "You're winning \(title) at \(money(bid)). We'll bid for you up to \(money(max)).\(extended.map { " \($0)" } ?? "")"
+            : "Another bidder's maximum is higher. The bid on \(title) is now \(money(bid))."
+    }
+
+    // ---- a purchase (the buyer pays the seller directly: it's a record, not our tax invoice)
+
+    public static func purchaseRecord(_ ref: String) -> String { "Purchase \(ref)" }
+    public static func purchaseBought(_ who: String, price: Double) -> String {
+        "You bought it from \(who) for \(money(price)). No buyer fees: that's the whole price, paid to the seller."
+    }
+    public static func purchaseGst(_ inc: Bool) -> String {
+        inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."
+    }
+    public static func purchasePay(_ who: String, price: Double, by: String?) -> String {
+        "Pay \(who) \(money(price))\(by.map { " by \(dateLong($0))" } ?? "")."
+    }
+    public static func purchasePickup(_ address: String, notes: String?) -> String {
+        "Pick it up from \(address)\(notes.flatMap { $0.isEmpty ? nil : " (\($0))" } ?? ""). Agree a time with the seller, bring your licence, and check it's what you bought before you take it away."
+    }
+    public static func purchaseCancelled(buyerDefault: Bool) -> String {
+        "This sale has been cancelled\(buyerDefault ? " because it wasn't paid for" : ""). If you think that's wrong, contact us."
+    }
+
+    /// A purchase's state on the buyer's list, as the website's purchaseTag(): its colour (as the website names it) and words.
+    public static func purchaseTag(status: String, buyerSaysPaidAt: String?) -> (tone: String, text: String) {
+        switch status {
+        case "paid": ("var(--mint)", "Paid")
+        case "cancelled": ("var(--panel2)", "Cancelled")
+        case "payment_failed": ("var(--berry)", "Not paid")
+        default: buyerSaysPaidAt != nil ? ("var(--sky)", "You've paid") : ("var(--sun)", "Pay the seller")
+        }
+    }
+
+    // ---- how it gets to the buyer, and how they pay (deliveryLines(), paymentLines())
+
+    /// A shipping option's cost as the seller's form reads it (num() in listItem.ts): only digits and points count.
+    static func shippingCost(_ raw: JSON) -> Double? {
+        let text: String = raw.isNull ? "" : raw.jsString
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
+        let digits = String(text.filter { ("0"..."9").contains($0) || $0 == "." })
+        let n = JSON.string(digits).jsNumber
+        return n.isFinite ? n : nil
+    }
+
+    /// The shipping the seller offers, cleaned the website's way: up to six, each named and between free and $20,000.
+    public static func cleanShipping(_ list: [ShipOption]) -> [(label: String, cost: Double)] {
+        list.prefix(6).compactMap { o in
+            let trimmed = o.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            let label = String(trimmed.utf16.prefix(40)) ?? trimmed
+            let cost = jsRound((shippingCost(o.raw) ?? -1) * 100) / 100
+            return label.utf16.count >= 2 && cost >= 0 && cost <= 20_000 ? (label: label, cost: cost) : nil
+        }
+    }
+
+    /// How it gets to the buyer, as the listing says it.
+    public static func deliveryLines(pickup: String?, shipping: [ShipOption], shipArrange: Bool, suburb: String?, state: String?) -> [String] {
+        let place = [suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        var out: [String] = []
+        if pickup != "none" {
+            out.append(pickup == "must" ? "The buyer must pick it up\(place.isEmpty ? "" : " from \(place)")" : "Pick-up from \(place.isEmpty ? "the seller" : place)")
+        }
+        for o in cleanShipping(shipping) { out.append("\(o.label): \(o.cost == 0 ? "Free" : moneyAuto(o.cost))") }
+        if shipArrange { out.append("Shipping by arrangement with the seller") }
+        if out.isEmpty { out.append("Arrange with the seller") }
+        return out
+    }
+
+    /// How the buyer pays the seller, as the listing says it: each way's words (the shared `pay` list), a note for "other".
+    public static func paymentLines(_ methods: [String], note: String?, labels: [String: String]) -> [String] {
+        (methods.isEmpty ? ["bank"] : methods).map { k in
+            if k == "other", let note, !note.isEmpty { return note }
+            return labels[k].flatMap { $0.isEmpty ? nil : $0 } ?? k
+        }
+    }
+
+    // ---- feedback
+
+    /// What's wrong with feedback a member writes (nothing when it's fine): a few words, no contact details.
+    public static func commentProblem(_ raw: String, max: Int = 280) -> String? {
+        let v = raw.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = v.utf16.count
+        if n < 3 { return "Say a few words about the trade." }
+        if n > max { return "Up to \(max) characters." }
+        let contact = v.range(of: #"(@|https?://|www\.|\.com\b|\.au\b)"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let squashed = v.replacingOccurrences(of: #"[\s().+-]"#, with: "", options: .regularExpression)
+        if contact || squashed.range(of: #"\d{8,}"#, options: .regularExpression) != nil { return "No phone numbers, emails or websites." }
+        return nil
+    }
+
+    // ---- a store's own colour
+
+    /// A store's colour ("#FF7A2F", or without the #) as red, green and blue from 0 to 1; nil when it isn't one.
+    public static func rgb(_ hex: String?) -> (Double, Double, Double)? {
+        var h = (hex ?? "")
+        if h.hasPrefix("#") { h.removeFirst() }
+        guard h.count == 6, h.allSatisfy(\.isHexDigit), let n = UInt32(h, radix: 16) else { return nil }
+        return (Double((n >> 16) & 0xFF) / 255, Double((n >> 8) & 0xFF) / 255, Double(n & 0xFF) / 255)
+    }
+
+    /// White or dark words on a store's colour, as the website's textOn() (WCAG relative luminance): "#FFFFFF" or "#1D1D1F".
+    public static func textOn(_ hex: String?) -> String {
+        guard let (r, g, b) = rgb(hex) else { return "#FFFFFF" }
+        func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+        return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#FFFFFF" : "#1D1D1F"
+    }
+
+    // ---- a bid's time in the history ("6:16:17 pm"), on the phone's own clock
+
+    public static func clockTime(_ iso: String?, zone: TimeZone = .current) -> String {
+        guard let at = instant(iso) else { return "" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        let c = cal.dateComponents([.hour, .minute, .second], from: at)
+        let h = c.hour ?? 0
+        func two(_ n: Int?) -> String { String(format: "%02d", n ?? 0) }
+        return "\(h % 12 == 0 ? 12 : h % 12):\(two(c.minute)):\(two(c.second)) \(h < 12 ? "am" : "pm")"
+    }
+}
+
+/// A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown,
+/// the next bid, Buy Now while bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+public struct BidBox: Sendable, Equatable {
+    public var live: LiveState
+    public var startPrice: Double
+    /// The server's clock less this phone's, from the last copy (so the countdown agrees with the close).
+    public var skew: TimeInterval = 0
+
+    public init(live: LiveState, startPrice: Double) {
+        self.live = live
+        self.startPrice = startPrice
+    }
+
+    /// The least the next bid can be.
+    public var minNext: Double { Words.nextBid(currentBid: live.currentBid, bidCount: live.bidCount, startPrice: startPrice) }
+
+    /// The price shown: what it sold for, the bid, or the opening price before anyone bids.
+    public var shownPrice: Double {
+        live.status == "sold" ? live.soldPrice ?? 0 : max(live.currentBid, live.bidCount > 0 ? 0 : startPrice)
+    }
+
+    /// Buy Now while the bid is under it.
+    public var buyNow: Double? {
+        guard let bn = live.buyNowPrice, bn > 0, live.currentBid < bn else { return nil }
+        return bn
+    }
+
+    /// When it closes, on this phone's clock.
+    public var endsAt: Date? { Words.instant(live.endsAt).map { $0.addingTimeInterval(-skew) } }
+
+    /// Closed: not live any more, or past its close on the server's clock.
+    public func ended(now: Date) -> Bool {
+        if live.status != "live" { return true }
+        guard let end = endsAt else { return false }
+        return end <= now
+    }
+
+    public func leading(userId: String?) -> Bool { userId.map { live.leaderId == $0 } ?? false }
+
+    /// Bought by this member (they won it, or they have its purchase).
+    public func mine(userId: String?, invoiceId: String?) -> Bool { (userId.map { live.winnerId == $0 } ?? false) || invoiceId != nil }
+
+    /// A newer copy from the edge (or a bid's answer): never taking the price backwards. True when it changed.
+    @discardableResult
+    public mutating func apply(_ next: LiveState, now: Date = Date()) -> Bool {
+        if let t = Words.instant(next.serverTime) { skew = t.timeIntervalSince(now) }
+        if next.bidCount < live.bidCount && next.status == live.status { return false }
+        var merged = next
+        merged.serverTime = nil
+        if merged == live { return false }
+        live = merged
+        return true
+    }
+}

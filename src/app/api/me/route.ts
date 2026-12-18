@@ -14,7 +14,10 @@ export async function GET(req: Request) {
     profile,
     missing: user ? missingSteps(profile) : [1, 2, 3, 4, 5],
     watched,
-    config: { stripe: has.stripe && Boolean(env.stripePublishable), testMode: env.testMode, sms: has.twilioVerify, payId: payIdEnabled(), payMode: payMode(fees),
+    config: { stripe: has.stripe && Boolean(env.stripePublishable),
+      // the apps' card sheet takes Stripe's publishable key from here (public by design): a new key needs no new app
+      stripeKey: has.stripe && env.stripePublishable ? env.stripePublishable : null,
+      testMode: env.testMode, sms: has.twilioVerify, payId: payIdEnabled(), payMode: payMode(fees),
       // the hold on a winner's card, as the settings have it (sign-up shows it before the card is added)
       hold: { hold_amount: fees.hold_amount, hold_high: fees.hold_high, hold_high_from: fees.hold_high_from },
       bank: { name: env.bankName, bsb: env.bankBsb, account: env.bankAccount, payId: env.payId || null } },

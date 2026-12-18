@@ -1,0 +1,861 @@
+import SwiftUI
+import TyrebiterKit
+
+/// A line under the bid box: done (green) or a problem (red).
+struct Say: Equatable {
+    let ok: Bool
+    let text: String
+}
+
+/// What opens over a listing while bidding: confirming a bid, Buy Now, what's left before bidding, the new Terms.
+enum BidSheet: Identifiable, Equatable {
+    case confirm, buyNow(Double), gate, terms
+
+    var id: String {
+        switch self {
+        case .confirm: "confirm"
+        case let .buyNow(price): "buy\(price)"
+        case .gate: "gate"
+        case .terms: "terms"
+        }
+    }
+}
+
+/// A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
+/// asked every few seconds and faster near the close, never going backwards; the member's own side of it; the bids.
+@MainActor
+@Observable
+final class BidModel {
+    let lotId: Int64
+    var box: BidBox
+    var history: [BidRow]
+    /// The member's own side of it (nil: signed out, or not asked yet).
+    var me: LotMe? = nil
+    var now: Date
+    var amount = ""
+    var offerAmount = ""
+    var msg: Say? = nil
+    var busy = false
+    var sheet: BidSheet? = nil
+    var withdrawing = false
+    var offerAsk = false
+    /// Whether this member leads, from their own bid's answer, until the next copy from the edge.
+    var leaderIsMe: Bool? = nil
+    /// The member's maximum: from their side of it, then from their own bids.
+    var myMax: Double? = nil
+    private var lastCount: Int
+
+    init(_ listing: Listing, now: Date) {
+        lotId = listing.lot.id
+        box = BidBox(live: LiveState(listing.lot, listing.trade), startPrice: listing.lot.startPrice ?? 0)
+        history = listing.history
+        lastCount = listing.lot.bidCount
+        self.now = now
+        keepAmount()
+    }
+
+    var minNext: Double { box.minNext }
+    /// The amount typed, as the website reads it (only its digits).
+    var typed: Double { Self.digits(amount) }
+    var previewPrice: Double { typed > 0 ? typed : minNext }
+    var ended: Bool { box.ended(now: now) }
+
+    func leading(_ userId: String?) -> Bool { leaderIsMe ?? box.leading(userId: userId) }
+    func mine(_ userId: String?) -> Bool { box.mine(userId: userId, invoiceId: me?.invoiceId) }
+
+    static func digits(_ s: String) -> Double { Double(s.filter(\.isASCII).filter(\.isNumber)) ?? 0 }
+
+    /// The listing read again (it closed, or changed): its parts, never taking the price backwards.
+    func seed(_ listing: Listing) {
+        box.apply(LiveState(listing.lot, listing.trade), now: now)
+        if !listing.history.isEmpty { history = listing.history }
+        keepAmount()
+    }
+
+    /// The suggested amount stays at or above the next bid as bids come in.
+    func keepAmount() {
+        if typed < minNext { amount = Words.plain(minNext) }
+        if offerAmount.isEmpty {
+            let base = me?.lastOffer?.amount ?? box.live.currentBid
+            offerAmount = Words.plain(base + Words.bidIncrement(base))
+        }
+    }
+
+    /// Every few seconds while it's on screen (faster in the last two minutes), then every 30 seconds once it's closed.
+    func run(_ api: TyrebiterAPI, clock: @escaping @Sendable () -> Date) async {
+        while !Task.isCancelled {
+            await sync(api)
+            now = clock()
+            let left = box.endsAt.map { $0.timeIntervalSince(clock()) } ?? .infinity
+            let wait: Double = box.live.status == "live" ? (left < 120 ? 2 : 5) : 30
+            try? await Task.sleep(for: .seconds(wait))
+        }
+    }
+
+    /// The listing's changing parts from the edge (it keeps them a second).
+    func sync(_ api: TyrebiterAPI) async {
+        guard let next = try? await api.live(lotId) else { return }
+        box.apply(next, now: Date())
+        leaderIsMe = nil
+        keepAmount()
+        await counted(api)
+    }
+
+    /// The bids again when the count changes (the edge keeps them two seconds).
+    private func counted(_ api: TyrebiterAPI) async {
+        guard box.live.bidCount != lastCount else { return }
+        lastCount = box.live.bidCount
+        try? await Task.sleep(for: .milliseconds(600))
+        if let rows = try? await api.history(lotId) { history = rows }
+    }
+
+    /// The member's own side of it: their maximum, watch, questions and purchase (signed in only).
+    func loadMe(_ api: TyrebiterAPI, signedIn: Bool) async {
+        guard signedIn else {
+            me = nil
+            myMax = nil
+            return
+        }
+        do {
+            let state = try await api.lotState(lotId)
+            me = state
+            myMax = state?.myMax
+            keepAmount()
+        } catch {
+            // offline for a moment: the page works without it
+        }
+    }
+
+    /// A bid went in: the price, the close and who leads, straight away.
+    func placed(_ answer: BidAnswer, max: Double) {
+        myMax = max
+        var next = box.live
+        next.currentBid = answer.currentBid
+        if let end = answer.endsAt { next.endsAt = end }
+        next.bidCount += 1
+        box.apply(next, now: Date())
+        leaderIsMe = answer.leading
+        keepAmount()
+    }
+}
+
+/// The bid box, the Trade Me way: the reserve, the price and time left, a maximum bid reviewed before it's placed (and
+/// withdrawn until the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
+/// The rules are the database's; the words the website's. No buyer fees: the buyer pays the seller directly.
+struct BidPanel: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    let listing: Listing
+    let model: BidModel
+    @State private var watchError: String?
+
+    private var lot: CardLot { listing.lot }
+    private var buy: BuyWords? { app.words.buy }
+    private var uid: String? { member.me?.user?.id }
+
+    var body: some View {
+        let v = model.box.live
+        VStack(alignment: .leading, spacing: 16) {
+            tags
+            if lot.hasReserve && !v.reserveMet && !model.ended {
+                Text(buy?.reserveNote ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            priceRow
+            timeline
+            if !model.ended {
+                openBox
+            } else {
+                closedBox
+            }
+            watchButton
+        }
+        .padding(20)
+        .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
+        .sheet(item: Bindable(model).sheet) { sheet in
+            switch sheet {
+            case .confirm:
+                ConfirmBidSheet(title: lot.title, sellerType: listing.trade.sellerType, typed: model.typed, minNext: model.minNext) {
+                    await place()
+                } close: { model.sheet = nil }
+            case let .buyNow(price):
+                BuyNowSheet(title: lot.title, sellerType: listing.trade.sellerType, price: price, payList: payList) {
+                    await buyNow()
+                } close: { model.sheet = nil }
+            case .gate:
+                GateSheet(missing: missing) {
+                    model.sheet = nil
+                    if let first = missing.first { nav.go(.join(step: first)) }
+                } close: { model.sheet = nil }
+            case .terms:
+                TermsSheet { await acceptTerms() } close: { model.sheet = nil }
+            }
+        }
+    }
+
+    // MARK: the parts
+
+    /// The reserve's tag and the member's own (side by side when they fit, else one above the other).
+    private var tags: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { tagViews }
+            VStack(alignment: .leading, spacing: 8) { tagViews }
+        }
+    }
+
+    @ViewBuilder
+    private var tagViews: some View {
+        let v = model.box.live
+        Group {
+            if !lot.hasReserve {
+                TagView(label: "No reserve", colour: Palette.panel)
+            } else if v.reserveMet {
+                TagView(label: "Reserve met · will sell", colour: Palette.mint)
+            } else if v.reserveNear {
+                TagView(label: "Next bid meets reserve", colour: Palette.lime)
+            } else {
+                TagView(label: "Reserve not met", colour: Palette.sun)
+            }
+            if !model.ended, let max = model.myMax {
+                if model.leading(uid) {
+                    TagView(label: "Winning · your max \(Words.money(max))", colour: Palette.mint)
+                } else {
+                    TagView(label: "Outbid · your max \(Words.money(max))", colour: Palette.berry, ink: .white)
+                }
+            }
+        }
+    }
+
+    private var priceRow: some View {
+        let v = model.box.live
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(v.status == "sold" ? "Sold for" : v.bidCount > 0 ? "Current bid" : "Opening bid").font(Txt.small).foregroundStyle(Palette.muted)
+                Text(Words.money(model.box.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
+            }
+            Spacer()
+            if v.status != "sold" {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Bids").font(Txt.small).foregroundStyle(Palette.muted)
+                    Text("\(v.bidCount)").font(Txt.jakarta("ExtraBold", 34, .largeTitle)).foregroundStyle(Palette.ink)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var timeline: some View {
+        let v = model.box.live
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(v.bidCount) \(v.bidCount == 1 ? "bid" : "bids")").font(Txt.small).foregroundStyle(Palette.muted)
+            if !model.ended, v.endsAt != nil {
+                HStack(spacing: 4) {
+                    Text("Ends in").foregroundStyle(Palette.ink)
+                    CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
+                }
+                .font(Txt.muted)
+                Text(Words.closeLabel(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            if model.ended { Text("Closed").font(Txt.strong).foregroundStyle(Palette.ink) }
+        }
+    }
+
+    @ViewBuilder
+    private var openBox: some View {
+        if let bn = model.box.buyNow {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(buy?.buyNow["label"] ?? "").font(Txt.label)
+                    Text(Words.money(bn)).font(Txt.jakarta("ExtraBold", 26, .title)).tracking(-0.8)
+                }
+                .foregroundStyle(Palette.ink)
+                Spacer()
+                Button { openBuy() } label: {
+                    Text("Buy now").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                        .background(Palette.ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .background(Palette.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        MoneyField(label: "Your maximum bid", text: Bindable(model).amount, hint: Words.bidHelp(model.minNext))
+        if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
+        PillButton(title: model.leading(uid) ? "Raise my max" : "Review bid", wide: true, height: 60) { review() }
+            .disabled(model.busy)
+        if model.myMax != nil {
+            if model.withdrawing {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(buy?.bid["withdrawAsk"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
+                    HStack(spacing: 10) {
+                        PillButton(title: "Withdraw it", kind: .danger, height: 42) { Task { await withdraw() } }
+                            .disabled(model.busy)
+                        PillButton(title: "Keep it", kind: .soft, height: 42) { model.withdrawing = false }
+                    }
+                }
+                .padding(14)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else {
+                Button("Withdraw my bid") { model.withdrawing = true }
+                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .disabled(model.busy)
+            }
+        }
+        Text(Words.bidUntilClose(hasReserve: lot.hasReserve)).font(Txt.small).foregroundStyle(Palette.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(Words.winAt(model.previewPrice)).font(Txt.strong)
+                Spacer()
+                Text(Words.money(model.previewPrice)).font(Txt.price)
+            }
+            .foregroundStyle(Palette.ink)
+            Text(ways).font(Txt.small).foregroundStyle(Palette.muted)
+            Text(delivery).font(Txt.small).foregroundStyle(Palette.muted)
+        }
+        .padding(.top, 12)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    @ViewBuilder
+    private var closedBox: some View {
+        let v = model.box.live
+        let closed = buy?.closed ?? WordSet()
+        switch v.status {
+        case "sold":
+            let mine = model.mine(uid)
+            softBox(mine ? Palette.mint : Palette.panel) {
+                Text(Words.soldLine(mine: mine, price: v.soldPrice)).font(Txt.strong).foregroundStyle(Palette.ink)
+                if mine, let invoice = model.me?.invoiceId {
+                    NavigationLink(value: Route.purchase(id: invoice)) {
+                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                            .background(Palette.ink, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        case "referred":
+            let leading = model.leading(uid)
+            softBox(Palette.sun) {
+                Text(leading ? closed["referredMine"] : closed["referred"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(Words.referredLine(leading: leading, bid: v.currentBid, decisionBy: v.decisionBy)).font(Txt.muted).foregroundStyle(Palette.ink)
+            }
+        case "offers":
+            offers
+        case "passed":
+            softBox(listing.relist != nil ? Palette.sun : Palette.panel) {
+                Text(closed["passed"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(v.bidCount > 0 ? closed["passedBids"] : closed["passedNone"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                if let next = listing.relist {
+                    Text(closed["relisted"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                    NavigationLink(value: Route.listing(id: next)) {
+                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                            .background(Palette.ink, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        case "cancelled":
+            softBox(Palette.panel) { pair(closed.list("withdrawn")) }
+        case "live":
+            softBox(Palette.panel) { pair(closed.list("working")) }
+        default:
+            softBox(Palette.panel) { pair(closed.list("ended")) }
+        }
+    }
+
+    @ViewBuilder
+    private func pair(_ lines: [String]) -> some View {
+        Text(lines.first ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+        Text(lines.dropFirst().first ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+    }
+
+    private var offers: some View {
+        let offer = buy?.offer ?? WordSet()
+        return softBox(Palette.panel) {
+            Text(offer["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            Text(Words.offerLine(model.box.live.decisionBy)).font(Txt.muted).foregroundStyle(Palette.muted)
+            if let last = model.me?.lastOffer {
+                Text(Words.offerLast(last.amount, status: last.status)).font(Txt.strong).foregroundStyle(Palette.ink)
+            }
+            MoneyField(label: "Offer amount", text: Bindable(model).offerAmount, hint: buy?.rights(listing.trade.sellerType), fill: .white)
+            if model.offerAsk {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Words.offerAsk(BidModel.digits(model.offerAmount))).font(Txt.muted).foregroundStyle(Palette.ink)
+                    HStack(spacing: 10) {
+                        PillButton(title: model.busy ? "Sending…" : offer["send"], height: 42) { Task { await sendOffer() } }
+                            .disabled(model.busy)
+                        PillButton(title: "Change it", kind: .white, height: 42) { model.offerAsk = false }
+                    }
+                }
+            } else {
+                PillButton(title: offer["send"], wide: true) { Task { await sendOffer() } }
+                    .disabled(model.busy)
+            }
+            if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
+        }
+    }
+
+    @ViewBuilder
+    private var watchButton: some View {
+        let watching = member.watched.contains(lot.id)
+        PillButton(title: watching ? "Watching" : "Add to Watchlist", kind: .soft, icon: watching ? .heartOn : .heart, wide: true) {
+            guard member.signedIn else {
+                nav.signIn(then: .listing(id: lot.id))
+                return
+            }
+            Task { watchError = await member.toggleWatch(lot.id) }
+        }
+        if let watchError { NoticeBox(text: watchError) }
+        if !member.signedIn { Text(app.shared.words.authFree).font(Txt.small).foregroundStyle(Palette.muted) }
+    }
+
+    private func softBox<Content: View>(_ fill: Color, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(fill, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+    }
+
+    // MARK: words from the listing
+
+    private var payList: [String] { Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay) }
+    private var ways: String { Words.payWays(payList, gstInc: listing.trade.gstStatus == "inc", noFees: buy?.bid["noFees"] ?? "") }
+    private var delivery: String {
+        Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
+                            suburb: lot.suburb, state: lot.state).joined(separator: ". ") + "."
+    }
+    /// What's left of joining before they can bid: their details, their mobile, a top-up.
+    private var missing: [Int] { (member.me?.missing ?? []).filter { (2...4).contains($0) } }
+
+    // MARK: what the buttons do
+
+    /// Signed out, not set up, suspended or the Terms have changed: say so (or send them to sign in) and stop.
+    private func needsSetup() -> Bool {
+        guard member.signedIn, let me = member.me else {
+            nav.signIn(then: .listing(id: lot.id))
+            return true
+        }
+        if me.profile?.suspended == true {
+            model.msg = Say(ok: false, text: buy?.bid["suspended"] ?? "")
+            return true
+        }
+        if !missing.isEmpty {
+            model.sheet = .gate
+            return true
+        }
+        if me.profile?.termsCurrent == false {
+            model.sheet = .terms
+            return true
+        }
+        return false
+    }
+
+    private func review() {
+        model.msg = nil
+        if needsSetup() { return }
+        if model.me?.isSeller == true {
+            model.msg = Say(ok: false, text: buy?.bid["own"] ?? "")
+            return
+        }
+        if model.typed < model.minNext {
+            model.msg = Say(ok: false, text: Words.bidMinimum(model.minNext))
+            return
+        }
+        model.sheet = .confirm
+    }
+
+    private func place() async {
+        let max = model.typed
+        model.busy = true
+        defer { model.busy = false }
+        do {
+            let answer = try await app.api.bid(lot.id, max: max)
+            model.sheet = nil
+            model.placed(answer, max: max)
+            model.msg = answer.leading
+                ? Say(ok: true, text: Words.bidLeading(answer.currentBid, max: max, extended: answer.extended ? buy?.bid["extended"] : nil))
+                : Say(ok: false, text: Words.bidOutbid(answer.currentBid))
+            await changed()
+            await model.sync(app.api)
+        } catch let f as APIFailure where f.status == 409 {
+            model.sheet = .terms
+        } catch {
+            model.sheet = nil
+            model.msg = Say(ok: false, text: member.words(error))
+            await model.sync(app.api)
+        }
+    }
+
+    private func withdraw() async {
+        model.busy = true
+        defer { model.busy = false }
+        model.msg = nil
+        do {
+            try await app.api.withdrawBid(lot.id)
+            model.myMax = nil
+            model.leaderIsMe = false
+            model.withdrawing = false
+            model.msg = Say(ok: true, text: buy?.bid["withdrawn"] ?? "")
+            await changed()
+            await model.sync(app.api)
+        } catch {
+            model.msg = Say(ok: false, text: member.words(error))
+        }
+    }
+
+    /// An error message to show in the sheet, or nothing (accepted).
+    private func acceptTerms() async -> String? {
+        do {
+            try await app.api.acceptTerms()
+            model.sheet = nil
+            model.msg = Say(ok: true, text: buy?.bid["termsThanks"] ?? "")
+            await changed()
+            return nil
+        } catch {
+            return member.words(error)
+        }
+    }
+
+    private func openBuy() {
+        model.msg = nil
+        if needsSetup() { return }
+        if model.me?.isSeller == true {
+            model.msg = Say(ok: false, text: buy?.bid["own"] ?? "")
+            return
+        }
+        if let bn = model.box.buyNow { model.sheet = .buyNow(bn) }
+    }
+
+    /// Bought: straight to the purchase. An error message to show in the sheet otherwise.
+    private func buyNow() async -> String? {
+        do {
+            let id = try await app.api.buyNow(lot.id)
+            model.sheet = nil
+            await changed()
+            nav.push(.purchase(id: id))
+            return nil
+        } catch let f as APIFailure where f.status == 409 {
+            model.sheet = .terms
+            return nil
+        } catch {
+            return member.words(error)
+        }
+    }
+
+    private func sendOffer() async {
+        model.msg = nil
+        if needsSetup() { return }
+        let amount = BidModel.digits(model.offerAmount)
+        guard amount > 0 else {
+            model.msg = Say(ok: false, text: "Enter an amount.")
+            return
+        }
+        guard model.offerAsk else {
+            model.offerAsk = true
+            return
+        }
+        model.busy = true
+        defer { model.busy = false }
+        do {
+            try await app.api.offer(lot.id, amount: amount)
+            model.offerAsk = false
+            model.msg = Say(ok: true, text: buy?.offer["sent"] ?? "")
+            await changed()
+        } catch {
+            model.msg = Say(ok: false, text: member.words(error))
+        }
+    }
+
+    /// They bid, bought or accepted the Terms: their side read again, and who they are (the watched hearts, the steps).
+    private func changed() async {
+        await model.loadMe(app.api, signedIn: member.signedIn)
+        await member.load()
+    }
+}
+
+/// The bids so far: made-up names, blurred (never who they are), the amount and the time on this phone's clock.
+struct BidHistoryView: View {
+    @Environment(AppModel.self) private var app
+    let rows: [BidRow]
+
+    var body: some View {
+        let words = app.words.buy?.bid ?? WordSet()
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Bid history").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if rows.isEmpty { Text(words["noBids"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 8) {
+                    HStack(spacing: 4) {
+                        Text(row.bidder).font(Txt.muted).foregroundStyle(Palette.ink).blur(radius: 4).accessibilityHidden(true)
+                        if row.isAuto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(row.isAuto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
+                    Spacer()
+                    Text(Words.money(row.amount)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text(Words.clockTime(row.createdAt)).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 90, alignment: .trailing)
+                }
+                .padding(.vertical, 4)
+                .overlay(alignment: .bottom) { Divider() }
+            }
+            Text(words["history"]).font(Txt.small).foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+    }
+}
+
+/// The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock).
+struct CountdownTo: View {
+    @Environment(AppModel.self) private var app
+    let end: Date?
+
+    var body: some View {
+        let clock = app.now
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            Text(end.map { Words.countdown(seconds: Int64($0.timeIntervalSince(clock()).rounded(.down))) } ?? "–")
+                .monospacedDigit()
+        }
+    }
+}
+
+/// A dollar amount: whole dollars, with the number pad.
+struct MoneyField: View {
+    let label: String
+    @Binding var text: String
+    var hint: String?
+    var fill: Color = Palette.panel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(Txt.label).foregroundStyle(Palette.ink)
+            HStack(spacing: 6) {
+                Text("$").font(Txt.jakarta("Bold", 20, .title3)).foregroundStyle(Palette.muted)
+                TextField("", text: $text)
+                    .keyboardType(.numberPad)
+                    .font(Txt.jakarta("Bold", 20, .title3))
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityLabel(label)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .background(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if let hint, !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
+        }
+    }
+}
+
+/// A tick box with its words (a link in them opens the website's page).
+struct TickRow: View {
+    @Binding var on: Bool
+    let text: AttributedString
+    var fill: Color = Palette.panel
+    var ink: Color = Palette.ink
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button { on.toggle() } label: {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(on ? Palette.blue : Color.white)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(on ? Palette.blue : Palette.muted, lineWidth: 1.5))
+                    .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
+                    .frame(width: 24, height: 24)
+                    .frame(width: 44, height: 44, alignment: .topLeading)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(text.characters))
+            .accessibilityValue(on ? "Ticked" : "Not ticked")
+            .accessibilityAddTraits(.isToggle)
+            Text(text).font(Txt.muted).foregroundStyle(ink).tint(Palette.blue).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+extension AppModel {
+    /// Words with a link in the middle ("…under the ", "terms", "."), the link to a page on the website.
+    func linked(_ parts: [String], _ path: String) -> AttributedString {
+        var s = AttributedString(parts.first ?? "")
+        if parts.count > 1 {
+            var link = AttributedString(parts[1])
+            link.link = web(path)
+            s += link
+        }
+        if parts.count > 2 { s += AttributedString(parts[2...].joined()) }
+        return s
+    }
+}
+
+/// The step before a bid is placed, on the listing and the watchlist: the most it could cost (the seller is paid
+/// directly), that it can be withdrawn until the close, the tick that the listing's been read, the consumer-rights line,
+/// and a second tick for a maximum far above the next bid. Nothing is placed until it's confirmed.
+struct ConfirmBidSheet: View {
+    @Environment(AppModel.self) private var app
+    let title: String
+    let sellerType: String?
+    let typed: Double
+    let minNext: Double
+    var changeLabel = "Change amount"
+    let place: () async -> Void
+    let close: () -> Void
+    @State private var ack = false
+    @State private var sure = false
+    @State private var busy = false
+
+    var body: some View {
+        let w = app.words.buy?.confirm ?? WordSet()
+        let big = Words.isBigJump(typed, minNext: minNext)
+        SheetPage(title: Words.confirmTitle(typed), close: close) {
+            (Text(Words.confirmLead(title, max: typed) + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
+                .font(Txt.body).foregroundStyle(Palette.ink2)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(w["pay"]).font(Txt.strong)
+                    Spacer()
+                    Text(Words.money(typed)).font(Txt.price)
+                }
+                .foregroundStyle(Palette.ink)
+                Text(w["payNote"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            if big {
+                TickRow(on: $sure, text: AttributedString(Words.bigJumpLine(typed, minNext: minNext)), fill: Palette.badBg, ink: Palette.badInk)
+            }
+            TickRow(on: $ack, text: app.linked(w.list("ack"), "/terms"))
+            Text(app.linked([(app.words.buy?.rightsLine(sellerType) ?? "") + ". ", "What that means ›"], "/terms#m-rights"))
+                .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
+            PillButton(title: busy ? "Placing bid…" : Words.placeBid(typed), wide: true) {
+                Task {
+                    busy = true
+                    await place()
+                    busy = false
+                }
+            }
+            .disabled(busy || !ack || (big && !sure))
+            .opacity(busy || !ack || (big && !sure) ? 0.5 : 1)
+            PillButton(title: changeLabel, kind: .soft, wide: true, action: close)
+        }
+    }
+}
+
+/// Buy Now: the auction ends straight away and it's theirs; the seller is paid directly.
+struct BuyNowSheet: View {
+    @Environment(AppModel.self) private var app
+    let title: String
+    let sellerType: String?
+    let price: Double
+    let payList: [String]
+    /// An error message to show here, or nothing (bought).
+    let buy: () async -> String?
+    let close: () -> Void
+    @State private var ack = false
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        let w = app.words.buy?.buyNow ?? WordSet()
+        SheetPage(title: Words.buyNowTitle(price), close: close) {
+            Text(Words.buyNowLead(title)).font(Txt.body).foregroundStyle(Palette.ink2)
+            Text(app.linked([(app.words.buy?.rights(sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
+                .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(w["pay"]).font(Txt.strong)
+                    Spacer()
+                    Text(Words.money(price)).font(Txt.price)
+                }
+                .foregroundStyle(Palette.ink)
+                Text(Words.buyNowNote(payList)).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            TickRow(on: $ack, text: app.linked(w.list("ack"), "/terms"))
+            if let error { NoticeBox(text: error) }
+            PillButton(title: busy ? "Buying…" : "Confirm purchase", wide: true) {
+                Task {
+                    busy = true
+                    error = await buy()
+                    busy = false
+                }
+            }
+            .disabled(busy || !ack)
+            .opacity(busy || !ack ? 0.5 : 1)
+            PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
+        }
+    }
+}
+
+/// What's still needed before a member can bid: their details, their mobile, a top-up.
+struct GateSheet: View {
+    @Environment(AppModel.self) private var app
+    let missing: [Int]
+    let go: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        let w = app.words.buy?.gate ?? WordSet()
+        SheetPage(title: w["title"], close: close) {
+            Text(w["line"]).font(Txt.body).foregroundStyle(Palette.ink2)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(missing, id: \.self) { n in
+                    Label { Text(w.map("steps")[String(n)] ?? "").font(Txt.strong) } icon: { Text("\(n)").font(Txt.label) }
+                        .foregroundStyle(Palette.ink)
+                }
+            }
+            PillButton(title: "Continue", wide: true, action: go)
+            PillButton(title: "Not now", kind: .soft, wide: true, action: close)
+        }
+    }
+}
+
+/// The Terms have changed since they last accepted them: accept the current ones before bidding again.
+struct TermsSheet: View {
+    @Environment(AppModel.self) private var app
+    /// An error message to show here, or nothing (accepted).
+    let accept: () async -> String?
+    let close: () -> Void
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        let w = app.words.buy?.bid ?? WordSet()
+        SheetPage(title: w["termsTitle"], close: close) {
+            Text(app.linked([w["termsLine"] + " ", "Read the Terms ›"], "/terms")).font(Txt.body).foregroundStyle(Palette.ink2).tint(Palette.blue)
+            if let error { NoticeBox(text: error) }
+            PillButton(title: busy ? "Saving…" : "I accept the terms", wide: true) {
+                Task {
+                    busy = true
+                    error = await accept()
+                    busy = false
+                }
+            }
+            .disabled(busy)
+            PillButton(title: "Not now", kind: .soft, wide: true, action: close)
+        }
+    }
+}
+
+/// A sheet's page: its title, what's in it (scrolling), and Close.
+struct SheetPage<Content: View>: View {
+    let title: String
+    let close: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    content()
+                }
+                .padding(Metrics.gutter)
+            }
+            .background(Palette.bg)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}

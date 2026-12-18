@@ -123,6 +123,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             MenuRow("Balance", { nav.go(Route.Balance) }, sub = MemberWords.moneyAuto(p.balance), icon = Ico.Wallet)
             MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
             MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
+            MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)
             MenuRow("Alerts", { nav.go(Route.Alerts) }, sub = "Choose what we send, and how", icon = Ico.Chat)
             MenuRow("Your details", { nav.go(Route.Details) }, sub = "Name, address, member name, password", icon = Ico.User)
         }

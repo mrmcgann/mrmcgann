@@ -1,8 +1,10 @@
 package au.com.tyrebiter.app
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,11 +12,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import au.com.tyrebiter.app.data.Balance
+import au.com.tyrebiter.app.data.FavouriteState
+import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
+import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
+import au.com.tyrebiter.app.data.PurchaseDetail
+import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.BalanceContent
+import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.JoinFlow
@@ -22,10 +30,14 @@ import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
+import au.com.tyrebiter.app.ui.LocalZone
+import au.com.tyrebiter.app.ui.MemberProfileContent
 import au.com.tyrebiter.app.ui.MemberSession
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
+import au.com.tyrebiter.app.ui.PurchaseContent
+import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -38,6 +50,7 @@ import com.android.tools.screenshot.PreviewTest
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 import java.time.Instant
+import java.time.ZoneId
 
 // The screens drawn from the API's own answers (saved in tests/fixtures/api), so a change to how they look shows up
 // in review: ./gradlew :app:updateDebugScreenshotTest to accept, :app:validateDebugScreenshotTest to check.
@@ -46,6 +59,8 @@ private fun file(path: String) = listOf(File(path), File("app/$path")).first { i
 private fun fixture(name: String) = file("../../tests/fixtures/api/$name")
 private val shared get() = TyrebiterApi.json.decodeFromString(Shared.serializer(), file("src/main/assets/shared.json"))
 private val nav = Nav(go = {}, back = {}, web = {})
+/** Never asked for anything while the screens are drawn (it only would be if a button were pressed). */
+private val api = TyrebiterApi("https://tyrebiter.invalid")
 
 // fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
 private val browsing = Instant.parse("2026-12-12T06:00:00Z")
@@ -57,8 +72,9 @@ private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixtu
 @Composable
 private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, content: @Composable () -> Unit) {
     // never asked for anything: the API isn't called while the screens are drawn
-    val session = remember { MemberSession(TyrebiterApi("https://tyrebiter.invalid")).also { it.show(member) } }
-    CompositionLocalProvider(LocalNow provides { now }, LocalMember provides session) {
+    val session = remember { MemberSession(api).also { it.show(member) } }
+    // the times in Brisbane, whatever the build machine's own zone
+    CompositionLocalProvider(LocalNow provides { now }, LocalZone provides ZoneId.of("Australia/Brisbane"), LocalMember provides session) {
         TyrebiterTheme {
             Scaffold(containerColor = C.bg, bottomBar = { TabBar(tab, unread) {} }) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) { content() }
@@ -75,12 +91,58 @@ fun DiscoverPreview() = Frame(Tab.Discover) {
 }
 
 @PreviewTest
-@Preview(name = "Listing", widthDp = 412, heightDp = 2000, showBackground = true)
+@Preview(name = "Listing", widthDp = 412, heightDp = 3000, showBackground = true)
 @Composable
 fun ListingPreview() = Frame(Tab.Discover) {
-    val listing = TyrebiterApi.parseListing(fixture("lot.json"))
+    val listing = TyrebiterApi.parseListing(fixture("lot.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     // no photos on the build machine: the silhouette shows instead
-    ListingBody(listing.copy(bundle = listing.bundle.copy(photos = emptyList())), shared, nav)
+    ListingBody(listing, remember { BidModel(api, listing) { browsing } }, shared, nav)
+}
+
+/** The listing Tia's winning, with two questions of her own (one answered). */
+@Composable
+private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-bid.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me.json")).state
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav, scroll)
+}
+
+@PreviewTest
+@Preview(name = "Listing, bidding", widthDp = 412, heightDp = 3000, showBackground = true)
+@Composable
+fun BiddingPreview() = Bidding(rememberScrollState())
+
+@PreviewTest
+@Preview(name = "Listing, the seller and questions", widthDp = 412, heightDp = 2000, showBackground = true)
+@Composable
+fun QuestionsPreview() = Bidding(rememberScrollState(Int.MAX_VALUE))
+
+@PreviewTest
+@Preview(name = "Purchases", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun PurchasesPreview() = Frame(Tab.Account, members, me()) {
+    PurchasesContent(TyrebiterApi.json.decodeFromString(ListSerializer(PurchaseItem.serializer()), fixture("purchases.json")), false, shared, nav) {}
+}
+
+@PreviewTest
+@Preview(name = "Purchase, to pay", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun PurchasePreview() = Frame(Tab.Account, members, me()) {
+    PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase.json")), shared, nav, saidPaid = {}) {}
+}
+
+@PreviewTest
+@Preview(name = "Purchase, paid", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun PurchasePaidPreview() = Frame(Tab.Account, members, me()) {
+    PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-paid.json")), shared, nav, saidPaid = {}) {}
+}
+
+@PreviewTest
+@Preview(name = "Member", widthDp = 412, heightDp = 2500, showBackground = true)
+@Composable
+fun MemberPreview() = Frame(Tab.Discover, members, me()) {
+    MemberProfileContent(TyrebiterApi.json.decodeFromString(MemberProfile.serializer(), fixture("member.json")), 1, FavouriteState(), shared, nav) {}
 }
 
 @PreviewTest

@@ -36,9 +36,10 @@ export async function startTopup(db: SupabaseClient, user: { id: string; email?:
   }
   const meta = { kind: "topup", topup_id: String(topup.id), user_id: user.id };
   if (sheet) {
-    // the app's card sheet (Stripe's own, so we never see the card): the same webhook records it (payment_intent.succeeded)
+    // the app's card sheet (Stripe's own, so we never see the card): the same webhook records it (payment_intent.succeeded).
+    // A card only: the fee is a card's, and a card never leaves the app for another page.
     const pi = await stripe.paymentIntents.create({
-      amount: cents(topup.total), currency: "aud", automatic_payment_methods: { enabled: true }, metadata: meta,
+      amount: cents(topup.total), currency: "aud", payment_method_types: ["card"], metadata: meta,
       description: `${money(topup.amount, true)} onto your Tyrebiter balance (${topup.reference}), plus the ${money(topup.fee, true)} top-up fee including GST`,
       receipt_email: user.email || undefined,
     }, { idempotencyKey: `topup-pi-${topup.id}` });

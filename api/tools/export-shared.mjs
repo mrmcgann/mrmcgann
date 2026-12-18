@@ -19,7 +19,7 @@ import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.
 import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
-import { STORE_STATES } from '../../src/lib/stores.ts';
+import { STORE_STATES, textOn } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -42,14 +42,21 @@ import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
 import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
 import {
   ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
-  SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, suspendedLine,
+  SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
 import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
+  bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
+import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
+import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
+import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
+import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
+import { nextBid } from '../../src/lib/live.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
   minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
@@ -110,6 +117,25 @@ const apps = {
     deleteAccount: { confirm: DELETE_PAGE.confirm, waitTitle: DELETE_PAGE.waitTitle, wait: DELETE_PAGE.wait, keepTitle: DELETE_PAGE.keepTitle, keep: DELETE_PAGE.keep },
     // the states a member's address can be in (grades.ts; /api/profile checks the same)
     states: [...PROFILE_STATES],
+    // buying (buyWords.ts, marketplace.ts): the bid box and its states, confirming a bid, Buy Now, offers, questions to
+    // the seller, reporting a concern, a purchase and paying the seller; the consumer-rights words for each kind of
+    // seller (consumerRights() and rightsLine() in listing.ts: never typed into an app)
+    buy: {
+      gate: BID_GATE, bid: BID_WORDS,
+      confirm: { binding: CONFIRM_BID.binding, pay: CONFIRM_BID.pay, payNote: CONFIRM_BID.payNote, ack: CONFIRM_BID.ack },
+      buyNow: { label: BUY_NOW.label, pay: BUY_NOW.pay, ack: BUY_NOW.ack },
+      closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
+      question: QUESTION, report: REPORT,
+      purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
+      lot: LOT_WORDS, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
+      rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
+      rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
+    },
+    // feedback after a sale (feedback.ts): the ratings, the rules, what's asked for, and for how long
+    feedback: {
+      ratings: RATING_KEYS.map((k) => ({ key: k, label: RATINGS[k].label, tone: RATINGS[k].colour })), rules: FEEDBACK_RULES, ask: FEEDBACK_ASK,
+      notRemoved: FEEDBACK_NOT_REMOVED, promise: REPORT_PROMISE, commentMax: COMMENT_MAX, changeDays: CHANGE_DAYS, days: FEEDBACK_DAYS,
+    },
   },
 };
 
@@ -174,6 +200,49 @@ const appCases = {
     fees: [0, 10, 39.99, 40, 40.01, 100, 333.33, 10000].map((amount) => ({ amount, fee: topUpFee(amount, s), payout: withdrawalPayout(amount, s) })),
   })),
   gstMonth: ['2026-12', '2027-01', '2026-9', 'nope', '2026-13'].map((m) => ({ month: m, out: gstMonthName(m) })),
+  // buying (buyWords.ts): the next bid the database takes, the bid box's lines, confirming, Buy Now, the closed states,
+  // offers, a purchase, quick bids from the watchlist, how it's delivered and paid for, and feedback's checks
+  nextBid: [[0, 0, 0], [0, 0, 500], [0, 0, 0.4], [400, 1, 0], [4900, 3, 100], [4999, 2, 0], [5000, 4, 0], [19750, 8, 0], [19999, 8, 0], [20000, 9, 0],
+    [125000, 40, 0], [0, 0, 1500], [900, 0, 500]].map(([current_bid, bid_count, start_price]) => ({ current_bid, bid_count, start_price, out: nextBid({ current_bid, bid_count, start_price }) })),
+  bidLines: [100, 5100, 20500, 1234567].map((n) => ({
+    n, help: bidHelp(n), minimum: bidMinimum(n), outbid: bidOutbid(n), winAt: winAt(n), leading: bidLeading(n, n * 2), leadingExtended: bidLeading(n, n + 1, true),
+    confirmTitle: CONFIRM_BID.title(n), confirmLead: CONFIRM_BID.lead('2018 Toyota HiLux SR5', n), place: CONFIRM_BID.place(n),
+    buyTitle: BUY_NOW.title(n), sold: soldLine(false, n), soldMine: soldLine(true, n), offerLast: OFFER.last(n, 'pending'), offerLastDeclined: OFFER.last(n, 'declined'),
+    offerAsk: OFFER.ask(n), quickHint: quickBidHint(n, n + 250),
+    quickLeading: quickBidResult('a 2012 Mazda2', true, n, n + 900), quickLeadingExtended: quickBidResult('a 2012 Mazda2', true, n, n + 900, true), quickOutbid: quickBidResult('a 2012 Mazda2', false, n, n),
+  })),
+  untilClose: [true, false].map((has) => ({ hasReserve: has, out: bidUntilClose(has) })),
+  buyLead: ['2018 Toyota HiLux SR5', 'A set of 17-inch alloys'].map((title) => ({ title, out: BUY_NOW.lead(title) })),
+  sold: [null, 0, 31000.5].map((price) => ({ price, out: soldLine(false, price) })),
+  bigJump: [[100, 100], [250, 100], [2100, 100], [2199, 200], [4500, 2000], [50000, 49000], [49999, 30000], [7000, 3000], [9000, 3000], [5000, 0]]
+    .map(([typed, min]) => ({ typed, min, big: isBigJump(typed, min), line: bigJumpLine(typed, min) })),
+  payWays: [[['Bank transfer'], false], [['Bank transfer', 'PayID', 'Cash'], true], [[], false], [['Cash on pick-up'], true]].map(([ways, gst]) => ({ ways, gst, out: payWays(ways, gst), buyNote: BUY_NOW.note(ways) })),
+  referred: [[true, 4100, '2026-12-21T09:00:00Z'], [false, 4100, '2026-12-21T09:00:00Z'], [true, 950, null]].map(([leading, bid, by]) => ({ leading, bid, by, out: referredLine(leading, bid, by) })),
+  offerLine: ['2026-12-21T09:00:00Z', null, '2027-01-02T13:59:00Z'].map((by) => ({ by, out: OFFER.line(by) })),
+  purchase: [['TB-10432', 'rory_qld', 31000, '2026-12-21T09:00:00Z', true], ['TB-9', 'Brisbane Utes Pty Ltd', 950.5, null, false]].map(([ref, who, price, by, inc]) => ({
+    ref, who, price, by, inc, record: PURCHASE.record(ref), bought: PURCHASE.bought(who, price), gst: PURCHASE.gst(inc), pay: PURCHASE.pay(who, price, by),
+    cancelled: PURCHASE.cancelled(inc), pickup: PURCHASE.pickup('1 Test Street, Fortitude Valley QLD 4006', inc ? 'Ring the bell at the back gate' : null),
+  })),
+  delivery: [
+    { pickup: 'allowed', suburb: 'Fortitude Valley', state: 'QLD' }, { pickup: 'must', suburb: 'Ipswich', state: 'QLD' }, { pickup: 'must' }, { pickup: 'none' },
+    { pickup: 'none', shipping: [{ label: 'Brisbane metro', cost: 0 }, { label: 'Anywhere in QLD', cost: 149.5 }, { label: 'x', cost: 10 }, { label: 'Interstate', cost: 1200 }], ship_arrange: true },
+    { pickup: 'allowed', state: 'WA', shipping: [{ label: 'Perth', cost: '45' }, { label: 'Too far', cost: 25000 }] }, { pickup: null, suburb: 'Hobart' }, {},
+  ].map((l) => ({ lot: l, out: deliveryLines(l) })),
+  payment: [{ pay_methods: ['bank', 'payid', 'cash'] }, { pay_methods: [] }, {}, { pay_methods: ['other'], pay_note: 'Bank cheque only' }, { pay_methods: ['other'] }, { pay_methods: ['cash', 'nope'] }]
+    .map((l) => ({ lot: l, out: paymentLines(l) })),
+  comment: ['', 'ok', 'Great buyer', '  Great    buyer  ', 'x'.repeat(281), 'x'.repeat(280), 'Call me on 0412 345 678', 'see www.example.com', 'tia@example.com',
+    'Paid in 2 days', 'Paid on 12/12/2026 at 10am'].map((t) => ({ text: t, out: commentProblem(t) })),
+  summary: [null, { positive: 0, neutral: 0, negative: 0, total: 0, percent: null }, { positive: 52, neutral: 1, negative: 1, total: 54, percent: 98.1 },
+    { positive: 0, neutral: 2, negative: 0, total: 2, percent: null }, { positive: 3, neutral: 0, negative: 0, total: 3, percent: 100 }].map((s) => ({ summary: s, out: summaryLine(s) })),
+  since: [null, '2026-12-01T00:00:00Z', '2026-11-30T14:00:00Z', '2020-01-15T03:00:00+10:00'].map((iso) => ({ iso, out: sinceLine(iso) })),
+  // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
+  clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
+    .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),
+  // a purchase's state on the buyer's list: [colour, words]
+  purchaseTag: [{ status: 'paid' }, { status: 'cancelled' }, { status: 'payment_failed' }, { status: 'deposit_paid', buyer_says_paid_at: '2026-12-18T07:00:00Z' },
+    { status: 'deposit_paid', buyer_says_paid_at: null }, { status: 'pending' }].map((p) => ({ ...p, out: purchaseTag(p) })),
+  // white or dark words on a store's own colour
+  textOn: ['#FFFFFF', '#1D1D1F', '#FF7A2F', '#3558F0', '#B8E62E', '#7a42e0', 'FFC93C', '#777777', '#767676', null, 'nope', '#FFF'].map((hex) => ({ hex, out: textOn(hex) })),
 };
 
 const out = {

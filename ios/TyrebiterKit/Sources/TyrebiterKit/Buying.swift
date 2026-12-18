@@ -1,0 +1,644 @@
+import Foundation
+
+// Buying on the marketplace, the Trade Me way (the website's bid panel, purchase page and member pages): the answers the
+// apps read and the calls they make. Every rule is the database's; the words are the website's (BuyLines.swift).
+
+/// A bid in a listing's history: the amount, when, and the bidder's made-up name (never who they are).
+public struct BidRow: Decodable, Sendable, Hashable {
+    public var amount: Double
+    public var createdAt: String?
+    public var bidderMask: String?
+    public var bidderTag: String?
+    public var isAuto: Bool
+
+    enum CodingKeys: String, CodingKey { case amount, createdAt = "created_at", bidderMask = "bidder_mask", bidderTag = "bidder_tag", isAuto = "is_auto" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        amount = c.amount(.amount) ?? 0
+        createdAt = c.maybe(.createdAt)
+        bidderMask = c.maybe(.bidderMask)
+        bidderTag = c.maybe(.bidderTag)
+        isAuto = c.or(.isAuto, false)
+    }
+
+    /// The made-up name shown (blurred) for the bidder.
+    public var bidder: String { bidderMask ?? bidderTag ?? "" }
+}
+
+/// A question the seller has answered, shown on the listing for everyone.
+public struct AnsweredQuestion: Decodable, Sendable, Hashable {
+    public var question: String
+    public var answer: String?
+
+    enum CodingKeys: String, CodingKey { case question, answer }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        question = c.or(.question, "")
+        answer = c.maybe(.answer)
+    }
+}
+
+/// A shipping choice the seller offers ("Brisbane metro": $49).
+public struct ShipOption: Decodable, Sendable, Hashable {
+    public var label: String
+    public var cost: Double?
+    /// The cost as it was sent (a number, or text the seller typed): the website's own cleaning reads it.
+    public var raw: JSON
+
+    enum CodingKeys: String, CodingKey { case label, cost }
+
+    public init(label: String, cost: JSON) {
+        self.label = label
+        raw = cost
+        self.cost = cost.number
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // String(label ?? "") as the website reads it: nothing (or null) is no label
+        let l: JSON = c.or(.label, JSON.null)
+        label = l.isNull ? "" : l.jsString
+        raw = c.or(.cost, JSON.null)
+        cost = raw.number
+    }
+}
+
+/// The parts of a listing the bid box and the buying words need, beyond its card: who leads and won, when the seller
+/// decides, the reserve's nearness, the seller's kind, and how it's delivered and paid for.
+public struct ListingTrade: Decodable, Sendable, Hashable {
+    public var leaderId: String?
+    public var winnerId: String?
+    public var decisionBy: String?
+    public var reserveNear: Bool
+    public var soldVia: String?
+    public var sellerType: String?
+    public var gstStatus: String?
+    public var pickup: String?
+    public var shipping: [ShipOption]
+    public var shipArrange: Bool
+    public var payMethods: [String]
+    public var payNote: String?
+
+    enum CodingKeys: String, CodingKey {
+        case pickup, shipping
+        case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
+        case sellerType = "seller_type", gstStatus = "gst_status", shipArrange = "ship_arrange", payMethods = "pay_methods", payNote = "pay_note"
+    }
+
+    public init() {
+        reserveNear = false; shipping = []; shipArrange = false; payMethods = []
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        leaderId = c.maybe(.leaderId)
+        winnerId = c.maybe(.winnerId)
+        decisionBy = c.maybe(.decisionBy)
+        reserveNear = c.or(.reserveNear, false)
+        soldVia = c.maybe(.soldVia)
+        sellerType = c.maybe(.sellerType)
+        gstStatus = c.maybe(.gstStatus)
+        pickup = c.maybe(.pickup)
+        shipping = c.or(.shipping, [])
+        shipArrange = c.or(.shipArrange, false)
+        payMethods = c.or(.payMethods, [])
+        payNote = c.maybe(.payNote)
+    }
+}
+
+/// The parts of a listing that change as people bid (GET /api/lots/{id}/live: the edge's one-second copy), with the
+/// server's clock so the countdown agrees with the close.
+public struct LiveState: Decodable, Sendable, Hashable {
+    public var status: String
+    public var currentBid: Double
+    public var bidCount: Int
+    public var endsAt: String?
+    public var reserveMet: Bool
+    public var reserveNear: Bool
+    public var hasReserve: Bool
+    public var leaderId: String?
+    public var winnerId: String?
+    public var decisionBy: String?
+    public var soldPrice: Double?
+    public var soldVia: String?
+    public var buyNowPrice: Double?
+    public var serverTime: String?
+
+    enum CodingKeys: String, CodingKey {
+        case status
+        case currentBid = "current_bid", bidCount = "bid_count", endsAt = "ends_at", reserveMet = "reserve_met", reserveNear = "reserve_near"
+        case hasReserve = "has_reserve", leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", soldPrice = "sold_price"
+        case soldVia = "sold_via", buyNowPrice = "buy_now_price", serverTime = "server_time"
+    }
+
+    public init(status: String, currentBid: Double = 0, bidCount: Int = 0, endsAt: String? = nil) {
+        self.status = status; self.currentBid = currentBid; self.bidCount = bidCount; self.endsAt = endsAt
+        reserveMet = false; reserveNear = false; hasReserve = false
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = c.or(.status, "live")
+        currentBid = c.amount(.currentBid) ?? 0
+        bidCount = c.or(.bidCount, 0)
+        endsAt = c.maybe(.endsAt)
+        reserveMet = c.or(.reserveMet, false)
+        reserveNear = c.or(.reserveNear, false)
+        hasReserve = c.or(.hasReserve, false)
+        leaderId = c.maybe(.leaderId)
+        winnerId = c.maybe(.winnerId)
+        decisionBy = c.maybe(.decisionBy)
+        soldPrice = c.amount(.soldPrice)
+        soldVia = c.maybe(.soldVia)
+        buyNowPrice = c.amount(.buyNowPrice)
+        serverTime = c.maybe(.serverTime)
+    }
+
+    /// What the page loaded, before the first copy from the edge.
+    public init(_ lot: CardLot, _ trade: ListingTrade) {
+        status = lot.status
+        currentBid = lot.currentBid ?? 0
+        bidCount = lot.bidCount
+        endsAt = lot.endsAt
+        reserveMet = lot.reserveMet
+        reserveNear = trade.reserveNear
+        hasReserve = lot.hasReserve
+        leaderId = trade.leaderId
+        winnerId = trade.winnerId
+        decisionBy = trade.decisionBy
+        soldPrice = lot.soldPrice
+        soldVia = trade.soldVia
+        buyNowPrice = lot.buyNowPrice
+    }
+}
+
+/// The member's own side of a listing (my_lot_state()): their maximum, whether they lead, watch or sell it, their
+/// purchase once it's theirs, their last offer, and their questions.
+public struct LotMe: Decodable, Sendable, Hashable {
+    public struct Offer: Decodable, Sendable, Hashable {
+        public var amount: Double
+        public var status: String
+
+        enum CodingKeys: String, CodingKey { case amount, status }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            amount = c.amount(.amount) ?? 0
+            status = c.or(.status, "pending")
+        }
+    }
+
+    public struct Question: Decodable, Sendable, Hashable {
+        public var question: String
+        public var answer: String?
+        public var status: String
+
+        enum CodingKeys: String, CodingKey { case question, answer, status }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            question = c.or(.question, "")
+            answer = c.maybe(.answer)
+            status = c.or(.status, "open")
+        }
+    }
+
+    public var myMax: Double?
+    public var isLeader: Bool?
+    public var isSeller: Bool
+    public var watched: Bool
+    public var remindHours: Int?
+    public var favouriteSeller: Bool
+    public var invoiceId: String?
+    public var lastOffer: Offer?
+    public var questions: [Question]
+
+    enum CodingKeys: String, CodingKey {
+        case watched, questions
+        case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
+        case invoiceId = "invoice_id", lastOffer = "last_offer"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        myMax = c.amount(.myMax)
+        isLeader = c.maybe(.isLeader)
+        isSeller = c.or(.isSeller, false)
+        watched = c.or(.watched, false)
+        remindHours = c.maybe(.remindHours)
+        favouriteSeller = c.or(.favouriteSeller, false)
+        invoiceId = c.maybe(.invoiceId)
+        lastOffer = c.maybe(.lastOffer)
+        questions = c.or(.questions, [])
+    }
+}
+
+/// What a bid came to (place_bid()): leading or not, the price now, and when it closes (later, if it was extended).
+public struct BidAnswer: Decodable, Sendable, Hashable {
+    public var status: String
+    public var currentBid: Double
+    public var endsAt: String?
+    public var extended: Bool
+
+    enum CodingKeys: String, CodingKey { case status, extended, currentBid = "current_bid", endsAt = "ends_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = c.or(.status, "")
+        currentBid = c.amount(.currentBid) ?? 0
+        endsAt = c.maybe(.endsAt)
+        extended = c.or(.extended, false)
+    }
+
+    public var leading: Bool { status == "leading" }
+}
+
+/// One of the member's purchases (GET /api/purchases), newest first.
+public struct PurchaseItem: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var ref: String
+    public var status: String
+    public var price: Double
+    /// What the buyer pays: the price (no buyer fees).
+    public var total: Double
+    public var createdAt: String?
+    public var dueAt: String?
+    public var buyerSaysPaidAt: String?
+    public var lotId: Int64
+    public var title: String
+    public var backdrop: String?
+    public var category: String?
+    public var vehicleType: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, ref, status, price, total, lots
+        case createdAt = "created_at", dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", lotId = "lot_id"
+    }
+
+    enum LotKeys: String, CodingKey { case title, backdrop, category, vehicleType = "vehicle_type" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, "")
+        ref = c.or(.ref, "")
+        status = c.or(.status, "")
+        price = c.amount(.price) ?? 0
+        total = c.amount(.total) ?? price
+        createdAt = c.maybe(.createdAt)
+        dueAt = c.maybe(.dueAt)
+        buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
+        lotId = c.or(.lotId, 0)
+        let l = try? c.nestedContainer(keyedBy: LotKeys.self, forKey: .lots)
+        title = l?.maybe(.title) ?? ""
+        backdrop = l?.maybe(.backdrop)
+        category = l?.maybe(.category)
+        vehicleType = l?.maybe(.vehicleType)
+    }
+
+    /// Waiting for the buyer to pay the seller ("deposit_paid" is how a direct sale waits), paid, or cancelled.
+    public var awaiting: Bool { status == "deposit_paid" }
+    /// Its state on the list: a colour and words.
+    public var tag: (tone: String, text: String) { Words.purchaseTag(status: status, buyerSaysPaidAt: buyerSaysPaidAt) }
+}
+
+/// Feedback one member left another after a sale.
+public struct FeedbackRow: Decodable, Sendable, Hashable, Identifiable {
+    public var id: Int64
+    public var rating: String
+    public var comment: String
+    public var reply: String?
+    public var createdAt: String?
+    public var editedAt: String?
+    public var fromRole: String?
+    public var fromName: String?
+    public var lotTitle: String?
+    public var removedAt: String?
+    public var removedReason: String?
+    public var reportedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, rating, comment, reply
+        case createdAt = "created_at", editedAt = "edited_at", fromRole = "from_role", fromName = "from_name", lotTitle = "lot_title"
+        case removedAt = "removed_at", removedReason = "removed_reason", reportedAt = "reported_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, 0)
+        rating = c.or(.rating, "neutral")
+        comment = c.or(.comment, "")
+        reply = c.maybe(.reply)
+        createdAt = c.maybe(.createdAt)
+        editedAt = c.maybe(.editedAt)
+        fromRole = c.maybe(.fromRole)
+        fromName = c.maybe(.fromName)
+        lotTitle = c.maybe(.lotTitle)
+        removedAt = c.maybe(.removedAt)
+        removedReason = c.maybe(.removedReason)
+        reportedAt = c.maybe(.reportedAt)
+    }
+}
+
+/// The member's side of a sale's feedback (sale_feedback()): theirs to leave until `openUntil`, and the other's.
+public struct SaleFeedback: Decodable, Sendable, Hashable {
+    public var role: String?
+    public var openUntil: String?
+    public var hasName: Bool
+    public var mine: FeedbackRow?
+    public var theirs: FeedbackRow?
+
+    enum CodingKeys: String, CodingKey { case role, mine, theirs, openUntil = "open_until", hasName = "has_name" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        role = c.maybe(.role)
+        openUntil = c.maybe(.openUntil)
+        hasName = c.or(.hasName, false)
+        mine = c.maybe(.mine)
+        theirs = c.maybe(.theirs)
+    }
+
+    /// Open to leave: nothing left yet, and before it closes.
+    public func open(now: Date) -> Bool { mine == nil && (Words.instant(openUntil).map { now < $0 } ?? false) }
+
+    /// Their own feedback can still be changed (within `days` of leaving it, and not taken down).
+    public func canChange(now: Date, days: Int) -> Bool {
+        guard let m = mine, m.removedAt == nil, let at = Words.instant(m.createdAt) else { return false }
+        return now.timeIntervalSince(at) < Double(days) * 86_400
+    }
+}
+
+/// A purchase (GET /api/purchases/{id}): the record, the listing, the seller's details and account (sale_contacts()),
+/// and the feedback both ways.
+public struct PurchaseDetail: Decodable, Sendable, Hashable {
+    public struct Record: Decodable, Sendable, Hashable {
+        public var id: String
+        public var ref: String
+        public var lotId: Int64
+        public var status: String
+        public var price: Double
+        public var dueAt: String?
+        public var buyerSaysPaidAt: String?
+        public var cancelReason: String?
+
+        enum CodingKeys: String, CodingKey {
+            case id, ref, status, price
+            case lotId = "lot_id", dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", cancelReason = "cancel_reason"
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = c.or(.id, "")
+            ref = c.or(.ref, "")
+            lotId = c.or(.lotId, 0)
+            status = c.or(.status, "")
+            price = c.amount(.price) ?? 0
+            dueAt = c.maybe(.dueAt)
+            buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
+            cancelReason = c.maybe(.cancelReason)
+        }
+    }
+
+    public struct Party: Decodable, Sendable, Hashable {
+        public var name: String
+        public var company: String?
+        public var mobile: String?
+        public var email: String?
+
+        enum CodingKeys: String, CodingKey { case name, company, mobile, email }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = c.or(.name, "")
+            company = c.maybe(.company)
+            mobile = c.maybe(.mobile)
+            email = c.maybe(.email)
+        }
+    }
+
+    public struct Pay: Decodable, Sendable, Hashable {
+        public var accountName: String
+        public var bsb: String
+        public var accountNumber: String
+        public var payId: String?
+
+        enum CodingKeys: String, CodingKey { case bsb, accountName = "account_name", accountNumber = "account_number", payId = "payid" }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            accountName = c.or(.accountName, "")
+            bsb = c.or(.bsb, "")
+            accountNumber = c.or(.accountNumber, "")
+            payId = c.maybe(.payId)
+        }
+    }
+
+    public struct Pickup: Decodable, Sendable, Hashable {
+        public var address: String?
+        public var notes: String?
+    }
+
+    public var purchase: Record
+    public var title: String
+    public var gstStatus: String?
+    public var seller: Party?
+    public var pay: Pay?
+    public var pickup: Pickup?
+    public var feedback: SaleFeedback?
+
+    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback }
+    enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
+    enum ContactKeys: String, CodingKey { case seller, pay, pickup }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        purchase = try c.decode(Record.self, forKey: .purchase)
+        let l = try? c.nestedContainer(keyedBy: LotKeys.self, forKey: .lot)
+        title = l?.maybe(.title) ?? ""
+        gstStatus = l?.maybe(.gstStatus)
+        let k = try? c.nestedContainer(keyedBy: ContactKeys.self, forKey: .contacts)
+        seller = k?.maybe(.seller)
+        pay = k?.maybe(.pay)
+        pickup = k?.maybe(.pickup)
+        feedback = c.maybe(.feedback)
+    }
+
+    /// Waiting for the buyer to pay the seller, paid, or cancelled.
+    public var awaiting: Bool { purchase.status == "deposit_paid" }
+    public var paid: Bool { purchase.status == "paid" }
+    public var cancelled: Bool { purchase.status == "cancelled" }
+    /// Who they bought it from, as the purchase names them: the business, else the seller's name.
+    public var who: String { seller.map { ($0.company?.isEmpty == false ? $0.company : nil) ?? $0.name } ?? "the seller" }
+}
+
+/// A member's public page (GET /api/members/{name}): their feedback and what they're selling now.
+public struct MemberProfile: Decodable, Sendable, Hashable {
+    public var name: String
+    public var since: String?
+    public var idVerified: Bool
+    public var mobileVerified: Bool
+    public var suspended: Bool
+    public var summary: FeedbackSummary
+    public var feedback: [FeedbackRow]
+    public var lots: [CardLot]
+
+    enum CodingKeys: String, CodingKey {
+        case name, since, suspended, summary, feedback, lots
+        case idVerified = "id_verified", mobileVerified = "mobile_verified"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = c.or(.name, "")
+        since = c.maybe(.since)
+        idVerified = c.or(.idVerified, false)
+        mobileVerified = c.or(.mobileVerified, false)
+        suspended = c.or(.suspended, false)
+        summary = c.or(.summary, FeedbackSummary())
+        feedback = c.or(.feedback, [])
+        lots = c.or(.lots, [])
+    }
+}
+
+/// Whether a seller is one of the member's favourites (and whether it's them).
+public struct FavouriteState: Decodable, Sendable, Hashable {
+    public var on: Bool
+    public var isSelf: Bool
+
+    enum CodingKeys: String, CodingKey { case on, isSelf = "self" }
+
+    public init(on: Bool = false, isSelf: Bool = false) { self.on = on; self.isSelf = isSelf }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        on = c.or(.on, false)
+        isSelf = c.or(.isSelf, false)
+    }
+}
+
+/// A card top-up started for the app's card sheet: the top-up, and the payment's secret for Stripe's sheet.
+public struct CardTopup: Decodable, Sendable {
+    public var topup: Topup
+    public var clientSecret: String?
+    /// Paid already (test mode, without Stripe).
+    public var paid: Bool
+
+    enum CodingKeys: String, CodingKey { case topup, clientSecret, paid }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        topup = try c.decode(Topup.self, forKey: .topup)
+        clientSecret = c.maybe(.clientSecret)
+        paid = c.or(.paid, false)
+    }
+
+    /// The payment's id from its secret ("pi_123_secret_abc" -> "pi_123"), to confirm it once the sheet's done.
+    public var intentId: String? {
+        guard let s = clientSecret, let r = s.range(of: "_secret_") else { return nil }
+        return String(s[..<r.lowerBound])
+    }
+}
+
+extension TyrebiterAPI {
+    // ---- a listing's bidding
+
+    /// The listing's changing parts, from the edge (no token, so it's shared).
+    public func live(_ lotId: Int64) async throws -> LiveState { try decode(LiveState.self, try await get("/api/lots/\(lotId)/live")) }
+
+    /// The latest bids, made-up names only.
+    public func history(_ lotId: Int64) async throws -> [BidRow] { try decode([BidRow].self, try await get("/api/lots/\(lotId)/history")) }
+
+    /// The member's own side of a listing (nothing when signed out).
+    public func lotState(_ lotId: Int64) async throws -> LotMe? {
+        struct Answer: Decodable { var state: LotMe? }
+        return try decode(Answer.self, try await call("GET", "/api/lots/\(lotId)/me")).state
+    }
+
+    /// A maximum bid, in whole dollars. A 409 means the Terms have changed since the member accepted them.
+    public func bid(_ lotId: Int64, max: Double) async throws -> BidAnswer {
+        try decode(BidAnswer.self, try await call("POST", "/api/bid", body: ["lotId": .number(Double(lotId)), "max": .number(max)]))
+    }
+
+    public func withdrawBid(_ lotId: Int64) async throws { _ = try await call("DELETE", "/api/bid", body: ["lotId": .number(Double(lotId))]) }
+
+    /// Buy Now: the auction ends and it's theirs. The purchase's id.
+    public func buyNow(_ lotId: Int64) async throws -> String {
+        struct Answer: Decodable { var invoiceId: String? }
+        guard let id = try decode(Answer.self, try await call("POST", "/api/buy-now", body: ["lotId": .number(Double(lotId))])).invoiceId else {
+            throw APIFailure(status: 200, message: APIFailure.fallback)
+        }
+        return id
+    }
+
+    /// An offer, once a listing closes below its reserve and the seller declines the highest bid.
+    public func offer(_ lotId: Int64, amount: Double) async throws {
+        _ = try await call("POST", "/api/offer", body: ["lotId": .number(Double(lotId)), "amount": .number(amount)])
+    }
+
+    /// The member accepts the current Terms (they've changed since they last did).
+    public func acceptTerms() async throws { _ = try await call("POST", "/api/terms/accept", body: [:]) }
+
+    /// A question for the seller: the answer shows on the listing for everyone.
+    public func ask(_ lotId: Int64, question: String) async throws {
+        _ = try await call("POST", "/api/questions", body: ["lotId": .number(Double(lotId)), "question": .string(question)])
+    }
+
+    /// A concern about a listing, for our team.
+    public func report(_ lotId: Int64, kind: String, details: String) async throws {
+        _ = try await call("POST", "/api/reports", body: ["lotId": .number(Double(lotId)), "type": .string(kind), "details": .string(details)])
+    }
+
+    /// Whether a seller is one of the member's favourites (nothing when the API doesn't know them).
+    public func favouriteState(_ name: String) async throws -> FavouriteState? {
+        struct Answer: Decodable { var state: FavouriteState? }
+        return try decode(Answer.self, try await call("GET", "/api/favourites?name=\(Self.enc(name))")).state
+    }
+
+    // ---- purchases and feedback
+
+    public func purchases() async throws -> [PurchaseItem] { try decode([PurchaseItem].self, try await call("GET", "/api/purchases")) }
+
+    public func purchase(_ id: String) async throws -> PurchaseDetail {
+        try decode(PurchaseDetail.self, try await call("GET", "/api/purchases/\(Self.enc(id))"))
+    }
+
+    /// The buyer has paid the seller: the seller is asked to check their account and confirm it.
+    public func saidPaid(_ invoiceId: String) async throws { _ = try await call("POST", "/api/purchase", body: ["invoiceId": .string(invoiceId)]) }
+
+    /// Feedback for the other person after a sale (or changed, within 30 days).
+    public func leaveFeedback(_ invoiceId: String, rating: String, comment: String) async throws {
+        _ = try await call("POST", "/api/feedback", body: ["invoiceId": .string(invoiceId), "rating": .string(rating), "comment": .string(comment)])
+    }
+
+    /// One reply to feedback about the member.
+    public func replyFeedback(_ id: Int64, reply: String) async throws {
+        _ = try await call("POST", "/api/feedback", body: ["id": .number(Double(id)), "reply": .string(reply)])
+    }
+
+    /// Feedback about the member that breaks the rules, for our team.
+    public func reportFeedback(_ id: Int64, report: String) async throws {
+        _ = try await call("POST", "/api/feedback", body: ["id": .number(Double(id)), "report": .string(report)])
+    }
+
+    // ---- members
+
+    /// A member's public page (their feedback a page at a time: 20 to a page).
+    public func member(_ name: String, page: Int = 1) async throws -> MemberProfile {
+        try decode(MemberProfile.self, try await get("/api/members/\(Self.enc(name).replacingOccurrences(of: "+", with: "%20"))\(page > 1 ? "?page=\(page)" : "")"))
+    }
+
+    // ---- a card top-up in the app
+
+    /// A card top-up for Stripe's card sheet: the payment's secret (or paid already, in test mode).
+    public func cardTopUp(amount: Double) async throws -> CardTopup {
+        try decode(CardTopup.self, try await call("POST", "/api/balance", body: ["op": "topup", "amount": .number(amount), "method": "card", "sheet": true]))
+    }
+
+    /// The card sheet's done: the top-up is recorded once Stripe says it's paid (the webhook records it too).
+    public func confirmCardTopUp(_ intentId: String) async throws -> Bool {
+        struct Answer: Decodable { var ok: Bool? }
+        return try decode(Answer.self, try await call("POST", "/api/balance", body: ["op": "confirm-intent", "intentId": .string(intentId)])).ok ?? false
+    }
+}

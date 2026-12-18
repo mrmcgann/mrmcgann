@@ -175,6 +175,122 @@ public struct WatchWords: Decodable, Sendable, Hashable {
     }
 }
 
+/// A set of words as the website exports it: its sentences by name, its lists ("ack", "kinds") and its maps ("steps").
+public struct WordSet: Decodable, Sendable, Hashable {
+    public var text: [String: String]
+    public var lists: [String: [String]]
+    public var maps: [String: [String: String]]
+
+    public init(text: [String: String] = [:], lists: [String: [String]] = [:], maps: [String: [String: String]] = [:]) {
+        self.text = text; self.lists = lists; self.maps = maps
+    }
+
+    public init(from decoder: Decoder) throws {
+        let all = (try? decoder.singleValueContainer().decode([String: JSON].self)) ?? [:]
+        text = all.compactMapValues(\.string)
+        lists = all.compactMapValues { v in
+            if case let .array(a) = v { return a.compactMap(\.string) }
+            return nil
+        }
+        maps = all.compactMapValues { v in
+            if case let .object(o) = v { return o.compactMapValues(\.string) }
+            return nil
+        }
+    }
+
+    public subscript(_ key: String) -> String { text[key] ?? "" }
+    public func list(_ key: String) -> [String] { lists[key] ?? [] }
+    public func map(_ key: String) -> [String: String] { maps[key] ?? [:] }
+}
+
+/// Buying's words (src/lib/buyWords.ts, marketplace.ts, listing.ts): the bid box, confirming, Buy Now, the closed
+/// states, offers, questions, reporting a concern, a purchase, paying the seller, and the consumer-rights words for
+/// each kind of seller (never typed into an app).
+public struct BuyWords: Decodable, Sendable, Hashable {
+    public var gate: WordSet
+    public var bid: WordSet
+    public var confirm: WordSet
+    public var buyNow: WordSet
+    public var closed: WordSet
+    public var offer: WordSet
+    public var question: WordSet
+    public var report: WordSet
+    public var purchase: WordSet
+    /// The listing page's own lines: unregistered, no buyer fees, GST included.
+    public var lot: WordSet
+    public var seePurchase: String
+    public var reserveNote: String
+    public var safe: String
+    public var paySteps: [String]
+    public var payWarning: String
+    /// The consumer-rights paragraph and line, by the seller's kind ("private", "business").
+    public var rights: [String: String]
+    public var rightsLine: [String: String]
+
+    enum CodingKeys: String, CodingKey {
+        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        gate = c.or(.gate, WordSet())
+        bid = c.or(.bid, WordSet())
+        confirm = c.or(.confirm, WordSet())
+        buyNow = c.or(.buyNow, WordSet())
+        closed = c.or(.closed, WordSet())
+        offer = c.or(.offer, WordSet())
+        question = c.or(.question, WordSet())
+        report = c.or(.report, WordSet())
+        purchase = c.or(.purchase, WordSet())
+        lot = c.or(.lot, WordSet())
+        seePurchase = c.or(.seePurchase, "")
+        reserveNote = c.or(.reserveNote, "")
+        safe = c.or(.safe, "")
+        paySteps = c.or(.paySteps, [])
+        payWarning = c.or(.payWarning, "")
+        rights = c.or(.rights, [:])
+        rightsLine = c.or(.rightsLine, [:])
+    }
+
+    /// The consumer-rights paragraph for a listing's seller (a business, or a private owner).
+    public func rights(_ sellerType: String?) -> String { rights[sellerType == "business" ? "business" : "private"] ?? "" }
+    public func rightsLine(_ sellerType: String?) -> String { rightsLine[sellerType == "business" ? "business" : "private"] ?? "" }
+}
+
+/// Feedback after a sale (src/lib/feedback.ts): the ratings and their colours, the rules, what's asked for, how long.
+public struct FeedbackWords: Decodable, Sendable, Hashable {
+    public struct Rating: Decodable, Sendable, Hashable {
+        public var key: String
+        public var label: String
+        public var tone: String
+    }
+
+    public var ratings: [Rating]
+    public var rules: [String]
+    public var ask: [String: String]
+    public var notRemoved: String
+    public var promise: String
+    public var commentMax: Int
+    public var changeDays: Int
+    public var days: Int
+
+    enum CodingKeys: String, CodingKey { case ratings, rules, ask, notRemoved, promise, commentMax, changeDays, days }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ratings = c.or(.ratings, [])
+        rules = c.or(.rules, [])
+        ask = c.or(.ask, [:])
+        notRemoved = c.or(.notRemoved, "")
+        promise = c.or(.promise, "")
+        commentMax = c.or(.commentMax, 280)
+        changeDays = c.or(.changeDays, 30)
+        days = c.or(.days, 60)
+    }
+
+    public func rating(_ key: String) -> Rating? { ratings.first { $0.key == key } }
+}
+
 /// The balance (src/lib/balance.ts): what authentication unlocks, what it pays, its lines and how a top-up is paid.
 public struct BalanceWords: Decodable, Sendable, Hashable {
     public var unlocks: [String]
@@ -218,9 +334,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var deleteAccount: [String: String]
     /// The states a member's address can be in.
     public var states: [String]
+    public var buy: BuyWords?
+    public var feedback: FeedbackWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+        case buy, feedback
     }
 
     public init(from decoder: Decoder) throws {
@@ -241,6 +360,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         balance = c.maybe(.balance)
         deleteAccount = c.or(.deleteAccount, [:])
         states = c.or(.states, ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"])
+        buy = c.maybe(.buy)
+        feedback = c.maybe(.feedback)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

@@ -6,7 +6,8 @@ struct RouteTests {
     /// Every screen can be saved and restored (the app put away and brought back).
     @Test func routesRoundTrip() throws {
         let routes: [Route] = [.discover, .categories, .search, .notifications, .watchlists, .account, .listing(id: 10716),
-                               .results(query: "cat=cars&sort=ending", title: "Cars"), .signIn, .join(step: 3), .forgot, .details, .alerts, .balance, .deleteAccount]
+                               .results(query: "cat=cars&sort=ending", title: "Cars"), .signIn, .join(step: 3), .forgot, .details, .alerts, .balance, .deleteAccount,
+                               .purchases, .purchase(id: "inv-1"), .member(name: "wanda_wings")]
         let data = try JSONEncoder().encode(routes)
         #expect(try JSONDecoder().decode([Route].self, from: data) == routes)
     }

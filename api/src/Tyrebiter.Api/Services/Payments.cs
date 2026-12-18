@@ -120,7 +120,8 @@ public sealed class StripePayments(StripeClient client) : IPayments
         {
             Amount = Cents(t.Total),
             Currency = "aud",
-            AutomaticPaymentMethods = new() { Enabled = true },
+            // a card top-up: the fee is a card's, and a card never leaves the app for another page
+            AllowedPaymentMethodTypes = ["card"],
             Metadata = Meta(t),
             Description = $"{Wording.ErrorWords.Money((double)t.Amount, true)} onto your Tyrebiter balance ({t.Reference}), plus the {Wording.ErrorWords.Money((double)t.Fee, true)} top-up fee including GST",
             ReceiptEmail = string.IsNullOrEmpty(t.Email) ? null : t.Email,

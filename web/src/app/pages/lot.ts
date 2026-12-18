@@ -13,7 +13,7 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { QUESTION } from '@/lib/buyWords';
+import { LOT_WORDS, QUESTION } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { money } from '@/lib/format';
@@ -129,13 +129,13 @@ function details(lot: Lot): [string, string][] {
             <div class="lotsec mlot-sec" id="shipping" data-testid="lot-shipping">
               <h2 class="mlot-h">Pick-up and shipping</h2>
               <ul class="mlot-list">@for (l of delivery(); track l) { <li>{{ l }}</li> }</ul>
-              @if (!parts() && lot.registration === 'unregistered') { <span class="hint" style="margin:0">It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.</span> }
+              @if (!parts() && lot.registration === 'unregistered') { <span class="hint" style="margin:0">{{ lotWords.unregistered }}</span> }
             </div>
 
             <div class="lotsec mlot-sec" id="payment" data-testid="lot-payment">
               <h2 class="mlot-h">Payment</h2>
               <ul class="mlot-list">@for (l of payment(); track l) { <li>{{ l }}</li> }</ul>
-              <span class="muted" style="font-size:15px">No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page. @if (lot.gst_status === 'inc') {The seller is registered for GST: the price includes it, and they give you a tax invoice.}</span>
+              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status) }}</span>
               <span class="hint" style="margin:0" data-testid="lot-rights">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" style="font-weight:700">Your rights ›</a></span>
             </div>
 
@@ -226,6 +226,9 @@ export class LotPage {
   readonly session = inject(Session);
   readonly safeLine = MARKET_SAFE_LINE;
   readonly noQuestions = QUESTION.none;
+  readonly lotWords = LOT_WORDS;
+  /** No buyer fees, and the GST line for a GST-registered seller. */
+  payLine(gst: string | null | undefined) { return gst === 'inc' ? `${LOT_WORDS.noFees} ${LOT_WORDS.gstInc}` : LOT_WORDS.noFees; }
   readonly textOn = textOn;
   /** the member's own side of this listing (their bid, watch, questions), asked for in the browser */
   readonly me = signal<LotMe | null>(null);

@@ -234,15 +234,19 @@ public static partial class MemberEndpoints
     /// What joining and topping up need to know, signed in or not (the website's /api/me config): whether card payments
     /// and SMS checks are set up, test mode, how winners pay, the hold on a winner's card (the agent model's), and our
     /// own bank account for a top-up by bank transfer or PayID. Single-use PayIDs are the agent model's: never here.
+    /// The apps' card sheet takes Stripe's publishable key from here (it's public by design), so a new key never needs
+    /// a new app.
     /// </summary>
     private static async Task<JsonObject> MeConfigAsync(SiteOptions s, Settings settings, IPayments payments, IConfiguration config)
     {
         var fees = AppConfig.Fees(await settings.AllAsync());
         var hold = new JsonObject();
         foreach (var k in HoldKeys) hold[k] = fees[k]?.DeepClone();
+        var stripe = payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]);
         return new JsonObject
         {
-            ["stripe"] = payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
+            ["stripe"] = stripe,
+            ["stripeKey"] = stripe ? config["Stripe:PublishableKey"] : null,
             ["testMode"] = s.TestMode,
             ["sms"] = TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
             ["payId"] = false,

@@ -1,7 +1,18 @@
 package au.com.tyrebiter.app.data
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** A listing as the API sends it for a card (the same JSON the website reads). */
 @Serializable
@@ -166,6 +177,75 @@ data class BalanceWords(
     val gstLine: String = "",
 )
 
+/**
+ * A set of words as the shared lists write them: each one text, a list ("ack": the words around a link) or a map ("steps":
+ * by joining's step), read by its key.
+ */
+@Serializable(with = WordSet.Serializer::class)
+data class WordSet(val all: Map<String, JsonElement> = emptyMap()) {
+    operator fun get(key: String): String = (all[key] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: ""
+    fun list(key: String): List<String> = (all[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+    fun map(key: String): Map<String, String> =
+        (all[key] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap() ?: emptyMap()
+
+    object Serializer : KSerializer<WordSet> {
+        private val inner = MapSerializer(String.serializer(), JsonElement.serializer())
+        override val descriptor: SerialDescriptor = inner.descriptor
+        override fun deserialize(decoder: Decoder): WordSet = WordSet(inner.deserialize(decoder))
+        override fun serialize(encoder: Encoder, value: WordSet) = inner.serialize(encoder, value.all)
+    }
+}
+
+/**
+ * Buying's words (src/lib/buyWords.ts, marketplace.ts, listing.ts): the bid box, confirming, Buy Now, the closed states,
+ * offers, questions, reporting a concern, a purchase, paying the seller, and the consumer-rights words for each kind of
+ * seller (never typed into an app).
+ */
+@Serializable
+data class BuyWords(
+    val gate: WordSet = WordSet(),
+    val bid: WordSet = WordSet(),
+    val confirm: WordSet = WordSet(),
+    val buyNow: WordSet = WordSet(),
+    val closed: WordSet = WordSet(),
+    val offer: WordSet = WordSet(),
+    val question: WordSet = WordSet(),
+    val report: WordSet = WordSet(),
+    val purchase: WordSet = WordSet(),
+    /** The listing page's own lines: unregistered, no buyer fees, GST included. */
+    val lot: WordSet = WordSet(),
+    val seePurchase: String = "",
+    val reserveNote: String = "",
+    val safe: String = "",
+    val paySteps: List<String> = emptyList(),
+    val payWarning: String = "",
+    val rights: Map<String, String> = emptyMap(),
+    val rightsLine: Map<String, String> = emptyMap(),
+) {
+    /** The consumer-rights paragraph for a listing's seller (a business, or a private owner). */
+    fun rightsFor(sellerType: String?): String = rights[if (sellerType == "business") "business" else "private"] ?: ""
+    fun rightsLineFor(sellerType: String?): String = rightsLine[if (sellerType == "business") "business" else "private"] ?: ""
+}
+
+/** A rating's key, words and colour (as the website names it). */
+@Serializable
+data class Rating(val key: String = "", val label: String = "", val tone: String = "")
+
+/** Feedback after a sale (src/lib/feedback.ts): the ratings, the rules, what's asked for, how long. */
+@Serializable
+data class FeedbackWords(
+    val ratings: List<Rating> = emptyList(),
+    val rules: List<String> = emptyList(),
+    val ask: Map<String, String> = emptyMap(),
+    val notRemoved: String = "",
+    val promise: String = "",
+    val commentMax: Int = 280,
+    val changeDays: Int = 30,
+    val days: Int = 60,
+) {
+    fun rating(key: String): Rating? = ratings.firstOrNull { it.key == key }
+}
+
 @Serializable
 data class SharedWords(
     val pickup: Map<String, String> = emptyMap(),
@@ -184,6 +264,8 @@ data class SharedWords(
     val watch: WatchWords = WatchWords(),
     val balance: BalanceWords = BalanceWords(),
     val deleteAccount: Map<String, String> = emptyMap(),
+    val buy: BuyWords = BuyWords(),
+    val feedback: FeedbackWords = FeedbackWords(),
     /** The states a member's address can be in. */
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"),
 ) {
@@ -217,7 +299,7 @@ data class Photo(val id: String, val url: String? = null, val credit: String? = 
 @Serializable
 data class FeedbackSummary(val total: Int = 0, val positive: Int = 0, val neutral: Int = 0, val negative: Int = 0, val percent: Double? = null)
 
-/** About the seller: their member name and feedback (never who or where they are). */
+/** About the seller: their member name and feedback (never who or where they are), and their store if they have one. */
 @Serializable
 data class SellerCard(
     val name: String? = null,
@@ -225,7 +307,16 @@ data class SellerCard(
     val business: Boolean = false,
     @SerialName("id_verified") val idVerified: Boolean = false,
     val summary: FeedbackSummary = FeedbackSummary(),
+    val store: SellerStore? = null,
 )
+
+/** A store as a listing names its seller's: its name and page (on the website), its colour, and a dealer's licence. */
+@Serializable
+data class SellerStore(val slug: String = "", val name: String = "", val colour: String? = null, val licence: String? = null)
+
+/** The listing that replaced this one, once the seller listed it again. */
+@Serializable
+data class Relist(val id: Long = 0)
 
 /** The facts a listing page shows beyond its card. */
 @Serializable
@@ -247,7 +338,15 @@ data class LotBundle(
     val seller: SellerCard? = null,
     val similar: List<CardLot> = emptyList(),
     val watchers: Int = 0,
+    /** The latest bids, made-up names only. */
+    val history: List<BidRow> = emptyList(),
+    /** The questions the seller has answered. */
+    val questions: List<AnsweredQuestion> = emptyList(),
+    val relist: Relist? = null,
 )
 
-/** A listing page: the bundle plus the listing's own facts (both read from the one listing object the API sends). */
-data class Listing(val bundle: LotBundle, val facts: ListingFacts)
+/**
+ * A listing page: the bundle plus the listing's own facts and what bidding and buying need (who leads, the seller's
+ * kind, delivery and payment), all read from the one listing object the API sends.
+ */
+data class Listing(val bundle: LotBundle, val facts: ListingFacts, val trade: ListingTrade = ListingTrade())

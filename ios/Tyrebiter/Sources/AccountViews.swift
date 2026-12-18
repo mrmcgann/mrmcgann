@@ -68,6 +68,7 @@ struct MyTyrebiterView: View {
                         menu("Balance", sub: Words.moneyAuto(p.balance), icon: .wallet) { nav.go(.balance) }
                         menu("Notifications", icon: .bell, badge: member.unread) { nav.go(.notifications) }
                         menu("Watchlists", sub: "\(Words.count(p.watchCount)) watched", icon: .heart) { nav.go(.watchlists) }
+                        menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }
                         menu("Alerts", sub: "Choose what we send, and how", icon: .chat) { nav.go(.alerts) }
                         menu("Your details", sub: "Name, address, member name, password", icon: .user) { nav.go(.details) }
                     }

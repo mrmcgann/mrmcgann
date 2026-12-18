@@ -1,0 +1,404 @@
+package au.com.tyrebiter.app.ui
+
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.FeedbackRow
+import au.com.tyrebiter.app.data.FeedbackWords
+import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.NotFound
+import au.com.tyrebiter.app.data.PurchaseDetail
+import au.com.tyrebiter.app.data.PurchaseItem
+import au.com.tyrebiter.app.data.SaleFeedback
+import au.com.tyrebiter.app.data.Shared
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/** What they've won and bought: each purchase, and where it's up to (pay the seller, you've paid, paid). */
+@Composable
+fun PurchasesScreen(shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    var list by remember { mutableStateOf<List<PurchaseItem>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+
+    suspend fun load() {
+        try {
+            list = member.api.purchases()
+            failed = false
+        } catch (c: CancellationException) {
+            throw c
+        } catch (x: Exception) {
+            if (list == null) failed = true
+            member.words(x)
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar(shared.words.buy.purchase["back"], nav)
+        Refreshable(::load) { PurchasesContent(list, failed, shared, nav) { scope.launch { load() } } }
+    }
+}
+
+@Composable
+fun PurchasesContent(list: List<PurchaseItem>?, failed: Boolean, shared: Shared, nav: Nav, retry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(shared.words.account.purchasesTitle, style = T.d2, modifier = Modifier.semantics { heading() })
+        when {
+            list != null -> {
+                if (list.isEmpty()) Text(shared.words.account.purchasesEmpty, style = T.body.copy(color = C.muted))
+                list.forEach { p ->
+                    val (tone, words) = p.tag
+                    Column(
+                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft)).border(2.dp, Tone.of(tone), RoundedCornerShape(Shape.soft))
+                            .clickable(role = Role.Button) { nav.go(Route.Purchase(p.id)) }.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.ref, style = T.strong, modifier = Modifier.weight(1f))
+                            Tag(words, Tone.of(tone), ink = Tone.on(tone))
+                        }
+                        Text(p.title, style = T.title)
+                        Text("${MemberWords.moneyAuto(p.shownTotal)} · ${MemberWords.dateLong(p.createdAt)}", style = T.muted)
+                    }
+                }
+            }
+            failed -> CantReach(retry)
+            else -> Loading()
+        }
+        Box(Modifier.heightIn(min = 40.dp))
+    }
+}
+
+/**
+ * A purchase: the buyer pays the seller directly, into the account shown here (with the scam warning), says when they've
+ * paid, gets the seller's details and the pick-up address once it's paid, and leaves feedback. A record, not a tax
+ * invoice: we aren't the seller, and add nothing to the price.
+ */
+@Composable
+fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    var state by remember(id) { mutableStateOf<Load<PurchaseDetail>>(Load.Loading) }
+
+    suspend fun load() {
+        state = try {
+            Load.Ready(member.api.purchase(id))
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: NotFound) {
+            Load.Missing
+        } catch (x: Exception) {
+            (state as? Load.Ready) ?: Load.Missing
+        }
+    }
+
+    LaunchedEffect(id) { load() }
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar(shared.words.buy.purchase["back"], nav)
+        when (val s = state) {
+            Load.Loading -> Loading()
+            Load.Missing, Load.Failed -> Empty("We couldn't find that purchase.", "It may be under another account. Your purchases are all in My Tyrebiter.", Modifier.padding(Shape.gutter)) {
+                PillButton("Go back", nav.back)
+            }
+            is Load.Ready<PurchaseDetail> -> Refreshable(::load) {
+                PurchaseContent(s.value, shared, nav, saidPaid = {
+                    member.api.saidPaid(s.value.purchase.id)
+                    load()
+                }) { scope.launch { load() } }
+            }
+        }
+    }
+}
+
+@Composable
+fun PurchaseContent(d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspend () -> Unit, changed: () -> Unit) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val words = shared.words.buy
+    val w = words.purchase
+    val p = d.purchase
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Text("${d.lot.title}.", style = T.d2, modifier = Modifier.semantics { heading() })
+        Panel {
+            Text(BuyLines.purchaseRecord(p.ref), style = T.title)
+            Text(BuyLines.purchaseBought(d.who, p.price), style = T.body)
+            Text("${BuyLines.purchaseGst(d.lot.gstStatus == "inc")} Listing #${p.lotId}.", style = T.small)
+            TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
+        }
+
+        val pay = d.contacts?.pay
+        if (d.awaiting && pay != null) {
+            Column(Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(Shape.soft)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(BuyLines.purchasePay(d.who, p.price, p.dueAt), style = T.h)
+                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
+                    PayRow("Account name", pay.accountName)
+                    PayRow("BSB", pay.bsb)
+                    PayRow("Account number", pay.accountNumber)
+                    pay.payid?.takeIf { it.isNotEmpty() }?.let { PayRow("Or PayID", it) }
+                    PayRow("Reference", p.ref, last = true)
+                }
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Scam warning: ") }
+                        append(words.payWarning)
+                    },
+                    style = T.small.copy(color = C.badInk),
+                    modifier = Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(Shape.field)).padding(12.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    words.paySteps.forEachIndexed { n, step ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${n + 1}.", style = T.label)
+                            Text(step, style = T.muted.copy(color = C.ink))
+                        }
+                    }
+                }
+                if (p.buyerSaysPaidAt != null) {
+                    Notice(w["saidPaid"], ok = true)
+                } else {
+                    PillButton(if (busy) "One moment…" else w["iPaid"], {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                saidPaid()
+                            } catch (c: CancellationException) {
+                                throw c
+                            } catch (x: Exception) {
+                                error = member.words(x)
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }, enabled = !busy)
+                    error?.let { Notice(it) }
+                }
+            }
+        }
+        if (d.awaiting && pay == null) Notice(w["noAccount"])
+        val seller = d.contacts?.seller
+        if ((d.awaiting || d.paid) && seller != null) {
+            val context = LocalContext.current
+            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(w["seller"], style = T.strong)
+                Text(seller.company?.takeIf { it.isNotEmpty() }?.let { "$it (${seller.name})" } ?: seller.name, style = T.body)
+                seller.mobile?.takeIf { it.isNotEmpty() }?.let { mobile ->
+                    // shown as words too: a phone link may do nothing on some devices
+                    TextLink(mobile, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
+                }
+                seller.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+            }
+        }
+        if (d.paid) {
+            val pickup = d.contacts?.pickup
+            Column(Modifier.fillMaxWidth().background(Tone.okBg, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(w["paid"], style = T.strong.copy(color = Tone.okInk))
+                if (pickup != null && !pickup.address.isNullOrEmpty()) Text(BuyLines.purchasePickup(pickup.address, pickup.notes), style = T.body.copy(color = Tone.okInk))
+                Text(w["rego"], style = T.small.copy(color = Tone.okInk))
+            }
+        }
+        if (d.cancelled) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))
+        // feedback both ways: once it's paid for, or after a sale that fell through
+        val fb = d.feedback
+        if (fb != null && (d.paid || d.cancelled)) FeedbackBox(p.id, fb, "the seller", shared, nav, changed)
+        Box(Modifier.heightIn(min = 40.dp))
+    }
+}
+
+@Composable
+private fun PayRow(label: String, value: String, last: Boolean = false) {
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = T.muted, modifier = Modifier.weight(1f))
+            Text(value, style = T.strong)
+            CopyButton(value, label)
+        }
+        if (!last) HorizontalDivider(color = C.line)
+    }
+}
+
+/**
+ * After a sale: the feedback the member leaves the other person (and changes for 30 days), and what they left the
+ * member, with one reply and a report to our team.
+ */
+@Composable
+fun FeedbackBox(invoiceId: String, view: SaleFeedback, other: String, shared: Shared, nav: Nav, changed: () -> Unit) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val now = LocalNow.current
+    val words = shared.words.feedback
+    val max = words.commentMax
+    val open = view.open(now())
+    var editing by remember { mutableStateOf(false) }
+    var rating by remember(view) { mutableStateOf(view.mine?.rating.orEmpty()) }
+    var comment by remember(view) { mutableStateOf(view.mine?.comment.orEmpty()) }
+    var reply by remember { mutableStateOf("") }
+    var report by remember { mutableStateOf("") }
+    var reporting by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun go(problem: String?, call: suspend () -> Unit) {
+        if (problem != null) {
+            error = problem
+            return
+        }
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                call()
+                editing = false
+                reply = ""
+                report = ""
+                changed()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                error = member.words(x)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Feedback", style = T.title, modifier = Modifier.semantics { heading() })
+        if (!view.hasName && view.mine == null && open) {
+            Text("First, choose your member name (it goes with your feedback).", style = T.muted.copy(color = C.ink))
+            PillButton("Choose a member name", { nav.go(Route.Details) }, kind = ButtonKind.White)
+        }
+        val mine = view.mine
+        if (mine != null && !editing) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Your feedback for $other:", style = T.muted)
+                RatedLine(words, mine.rating, mine.comment)
+                if (mine.removedAt != null) {
+                    Text("We took it down: ${mine.removedReason.orEmpty()}", style = T.muted)
+                } else if (view.canChange(now(), words.changeDays)) {
+                    TextLink("Change it", {
+                        rating = mine.rating
+                        comment = mine.comment
+                        editing = true
+                    })
+                }
+            }
+        }
+        if ((mine == null && open && view.hasName) || editing) {
+            ChipRow(words.ratings.map { it.key to it.label }, rating) { rating = it }
+            Text("A few words about the trade", style = T.label)
+            WriteBox(comment, { comment = it.take(max) }, "A few words about the trade", fill = Color.White)
+            Text(
+                "${max - comment.length} characters left. Anyone can read it on ${if (other == "the seller") "their" else "the buyer's"} profile. You can change it for ${words.changeDays} days.",
+                style = T.small,
+            )
+            TextLink(if (rules) "Hide the feedback rules" else "The feedback rules", { rules = !rules })
+            if (rules) Bullets(words.rules)
+            PillButton(if (busy) "Sending…" else if (mine != null) "Save my feedback" else "Leave feedback", {
+                go(if (rating.isEmpty()) words.ask["rating"] else BuyLines.commentProblem(comment, max)) { member.api.leaveFeedback(invoiceId, rating, comment) }
+            }, Modifier.fillMaxWidth(), enabled = !busy)
+        }
+        if (mine == null && !open) Text("Feedback for this sale has closed.", style = T.muted)
+        view.theirs?.let { t ->
+            Theirs(
+                t, other, words, reply, { reply = it.take(max) }, report, { report = it.take(1000) }, reporting, { reporting = it }, busy,
+                sendReply = { go(if (reply.isBlank()) words.ask["reply"] else BuyLines.commentProblem(reply, max)) { member.api.replyFeedback(t.id, reply) } },
+                sendReport = { go(if (report.trim().length < 10) words.ask["report"] else null) { member.api.reportFeedback(t.id, report) } },
+            )
+        }
+        error?.let { Notice(it) }
+        TextLink("How feedback works ›", { nav.web("/help#h-feedback") })
+    }
+}
+
+/** A rating's tag and the words that came with it. */
+@Composable
+private fun RatedLine(words: FeedbackWords, key: String, text: String) {
+    val r = words.rating(key)
+    val tone = r?.tone ?: "var(--panel2)"
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Tag(r?.label ?: key, Tone.of(tone), ink = Tone.on(tone))
+        Text(text, style = T.body)
+    }
+}
+
+/** What the other person left the member: one reply, and a report to our team. */
+@Composable
+private fun Theirs(
+    t: FeedbackRow, other: String, words: FeedbackWords, reply: String, setReply: (String) -> Unit, report: String, setReport: (String) -> Unit,
+    reporting: Boolean, setReporting: (Boolean) -> Unit, busy: Boolean, sendReply: () -> Unit, sendReport: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider(color = C.line)
+        Text("${if (other == "the seller") "The seller's" else "The buyer's"} feedback for you (${MemberWords.dateLong(t.createdAt)}):", style = T.muted)
+        if (t.removedAt != null) {
+            Text("We took it down: ${t.removedReason.orEmpty()}", style = T.muted)
+        } else {
+            RatedLine(words, t.rating, t.comment)
+            val r = t.reply
+            if (r != null) {
+                Text("Your reply: $r", style = T.muted)
+            } else {
+                WriteBox(reply, setReply, "Your reply", "Reply (once, and anyone can read it)", minLines = 1, fill = Color.White)
+                PillButton("Reply", sendReply, kind = ButtonKind.White, enabled = !busy, height = 46.dp)
+            }
+            val at = t.reportedAt
+            if (at != null) {
+                Text("You reported it on ${MemberWords.dateLong(at)}. ${words.promise}", style = T.small)
+            } else {
+                TextLink("Report it to our team", { setReporting(!reporting) })
+                if (reporting) {
+                    Text("${words.notRemoved} ${words.promise}", style = T.small)
+                    WriteBox(report, setReport, "Which rule it breaks, and why", "Which rule it breaks, and why", fill = Color.White)
+                    PillButton("Send the report", sendReport, kind = ButtonKind.White, enabled = !busy)
+                }
+            }
+        }
+    }
+}

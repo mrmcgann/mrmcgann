@@ -178,17 +178,27 @@ public struct TyrebiterAPI: Sendable {
 
     /// The listing object carries the page's facts as well as the card's: read both from the same JSON.
     public static func parseListing(_ data: Data) throws -> Listing {
+        struct Relist: Decodable { var id: Int64 }
         struct Bundle: Decodable {
             var lot: CardLot
             var photos: [Photo]?
             var seller: SellerCard?
             var similar: [CardLot]?
             var watchers: Int?
+            var history: [BidRow]?
+            var questions: [AnsweredQuestion]?
+            var relist: Relist?
         }
         struct Facts: Decodable { var lot: ListingFacts }
+        struct Trade: Decodable { var lot: ListingTrade }
         let b = try JSONDecoder().decode(Bundle.self, from: data)
         let f = try JSONDecoder().decode(Facts.self, from: data)
-        return Listing(lot: b.lot, facts: f.lot, photos: b.photos ?? [], seller: b.seller, similar: b.similar ?? [], watchers: b.watchers ?? 0)
+        var listing = Listing(lot: b.lot, facts: f.lot, photos: b.photos ?? [], seller: b.seller, similar: b.similar ?? [], watchers: b.watchers ?? 0)
+        listing.trade = (try? JSONDecoder().decode(Trade.self, from: data).lot) ?? ListingTrade()
+        listing.history = b.history ?? []
+        listing.questions = b.questions ?? []
+        listing.relist = b.relist?.id
+        return listing
     }
 
     /// A query parameter, encoded the way the website's links are ("hilux under 30k" -> "hilux+under+30k").

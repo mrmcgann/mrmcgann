@@ -10,13 +10,15 @@ public enum Route: Hashable, Codable, Sendable {
     case signIn, join(step: Int), forgot
     /// My Tyrebiter's own screens.
     case details, alerts, balance, deleteAccount
+    /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
+    case purchases, purchase(id: String), member(name: String)
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
         switch self {
         case .notifications: .notifications
         case .watchlists: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount: .account
+        case .account, .details, .alerts, .balance, .deleteAccount, .purchases, .purchase: .account
         default: nil
         }
     }
@@ -39,6 +41,10 @@ public enum Route: Hashable, Codable, Sendable {
         case ["account"]: return .account
         case ["account", "notifications"]: return .notifications
         case ["account", "balance"]: return .balance
+        case let p where p.count == 3 && p[0] == "account" && p[1] == "invoices":
+            return p[2].isEmpty ? nil : .purchase(id: p[2])
+        case let p where p.count == 2 && p[0] == "members":
+            return p[1].isEmpty ? nil : .member(name: p[1])
         case ["signin"]: return .signIn
         case ["join"]: return .join(step: 1)
         case ["forgot"]: return .forgot

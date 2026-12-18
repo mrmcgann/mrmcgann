@@ -30,8 +30,20 @@ to the right one. The app asks to show alerts when the member first watches some
 Tyrebiter, never on first launch. Tapping one opens what it's about (`Route.fromLink`); the icon's number is the
 member's unread notifications.
 
+## Buying
+
+Bidding, Buy Now, offers, questions, purchases, feedback and member pages are the website's own (`BidPanel.swift`,
+`ListingParts.swift`, `PurchaseViews.swift`, `MemberProfileView.swift`): every rule is the database's, and every word
+the website's (the kit's `BuyLines.swift`, held to it by `tests/fixtures/words/app.json`). A listing's price and time
+left come from the edge's one-second copy, every five seconds (every two in the last two minutes) while it's on screen.
+
+A top-up by card is Stripe's own card sheet (`StripePaymentSheet` from `stripe-ios-spm`, pinned in `project.yml`), so
+the app never sees the card. Nothing to set up in the app: the API gives it Stripe's publishable key
+(`/api/me`'s `config.stripeKey`, from the API's `Stripe:PublishableKey`) once card payments are set up, and records the
+top-up when Stripe says it's paid (its webhook records it too). Apple Pay isn't offered yet (it needs a merchant id).
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
-search, the watchlist, the account's pages, signing in and joining (`Route.fromLink`, the Android app's are the
-same). Pages the app doesn't have yet open in Safari.
+search, the watchlist, the account's pages (a purchase too), signing in and joining (`Route.fromLink`, the Android
+app's are the same). Pages the app doesn't have yet open in Safari.

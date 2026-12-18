@@ -1,0 +1,475 @@
+package au.com.tyrebiter.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.floor
+import kotlin.math.pow
+
+// Buying on the marketplace, the Trade Me way (the website's bid panel, purchase page and member pages): the answers the
+// app reads, and the words with a number or a name in them (BuyLines), held to the website's word for word by
+// tests/fixtures/words/app.json, which the iPhone app's tests read too.
+
+/** A bid in a listing's history: the amount, when, and the bidder's made-up name (never who they are). */
+@Serializable
+data class BidRow(
+    val amount: Double = 0.0,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("bidder_mask") val bidderMask: String? = null,
+    @SerialName("bidder_tag") val bidderTag: String? = null,
+    @SerialName("is_auto") val isAuto: Boolean = false,
+) {
+    /** The made-up name shown (blurred) for the bidder. */
+    val bidder: String get() = bidderMask ?: bidderTag ?: ""
+}
+
+/** A question the seller has answered, shown on the listing for everyone. */
+@Serializable
+data class AnsweredQuestion(val question: String = "", val answer: String? = null)
+
+/** A shipping choice the seller offers, as sent (the website's own cleaning reads it: BuyLines.cleanShipping). */
+@Serializable
+data class ShipOption(val label: JsonElement? = null, val cost: JsonElement? = null)
+
+/** The parts of a listing bidding and the buying words need, beyond its card. */
+@Serializable
+data class ListingTrade(
+    @SerialName("leader_id") val leaderId: String? = null,
+    @SerialName("winner_id") val winnerId: String? = null,
+    @SerialName("decision_by") val decisionBy: String? = null,
+    @SerialName("reserve_near") val reserveNear: Boolean = false,
+    @SerialName("sold_via") val soldVia: String? = null,
+    @SerialName("seller_type") val sellerType: String? = null,
+    @SerialName("gst_status") val gstStatus: String? = null,
+    val pickup: String? = null,
+    val shipping: List<ShipOption> = emptyList(),
+    @SerialName("ship_arrange") val shipArrange: Boolean = false,
+    @SerialName("pay_methods") val payMethods: List<String> = emptyList(),
+    @SerialName("pay_note") val payNote: String? = null,
+)
+
+/** The parts of a listing that change as people bid (GET /api/lots/{id}/live), with the server's clock. */
+@Serializable
+data class LiveState(
+    val status: String = "live",
+    @SerialName("current_bid") val currentBid: Double = 0.0,
+    @SerialName("bid_count") val bidCount: Int = 0,
+    @SerialName("ends_at") val endsAt: String? = null,
+    @SerialName("reserve_met") val reserveMet: Boolean = false,
+    @SerialName("reserve_near") val reserveNear: Boolean = false,
+    @SerialName("has_reserve") val hasReserve: Boolean = false,
+    @SerialName("leader_id") val leaderId: String? = null,
+    @SerialName("winner_id") val winnerId: String? = null,
+    @SerialName("decision_by") val decisionBy: String? = null,
+    @SerialName("sold_price") val soldPrice: Double? = null,
+    @SerialName("sold_via") val soldVia: String? = null,
+    @SerialName("buy_now_price") val buyNowPrice: Double? = null,
+    @SerialName("server_time") val serverTime: String? = null,
+) {
+    companion object {
+        /** What the page loaded, before the first copy from the edge. */
+        fun of(lot: CardLot, trade: ListingTrade) = LiveState(
+            lot.status, lot.currentBid ?: 0.0, lot.bidCount, lot.endsAt, lot.reserveMet, trade.reserveNear, lot.hasReserve,
+            trade.leaderId, trade.winnerId, trade.decisionBy, lot.soldPrice, trade.soldVia, lot.buyNowPrice,
+        )
+    }
+}
+
+/** The member's last offer on a listing that closed below its reserve. */
+@Serializable
+data class LotOffer(val amount: Double = 0.0, val status: String = "pending")
+
+/** One of the member's own questions on a listing, answered or waiting. */
+@Serializable
+data class MyQuestion(val question: String = "", val answer: String? = null, val status: String = "open")
+
+/** The member's own side of a listing (my_lot_state()). */
+@Serializable
+data class LotMe(
+    @SerialName("my_max") val myMax: Double? = null,
+    @SerialName("is_leader") val isLeader: Boolean? = null,
+    @SerialName("is_seller") val isSeller: Boolean = false,
+    val watched: Boolean = false,
+    @SerialName("remind_hours") val remindHours: Int? = null,
+    @SerialName("favourite_seller") val favouriteSeller: Boolean = false,
+    @SerialName("invoice_id") val invoiceId: String? = null,
+    @SerialName("last_offer") val lastOffer: LotOffer? = null,
+    val questions: List<MyQuestion> = emptyList(),
+)
+
+@Serializable
+data class LotMeAnswer(val state: LotMe? = null)
+
+/** What a bid came to (place_bid()): leading or not, the price now, and when it closes (later, if it was extended). */
+@Serializable
+data class BidAnswer(
+    val status: String = "",
+    @SerialName("current_bid") val currentBid: Double = 0.0,
+    @SerialName("ends_at") val endsAt: String? = null,
+    val extended: Boolean = false,
+) {
+    val leading: Boolean get() = status == "leading"
+}
+
+/** The listing a purchase is of, as the list shows it. */
+@Serializable
+data class PurchaseLot(
+    val title: String = "",
+    val backdrop: String? = null,
+    val category: String? = null,
+    @SerialName("vehicle_type") val vehicleType: String? = null,
+)
+
+/** One of the member's purchases (GET /api/purchases), newest first. */
+@Serializable
+data class PurchaseItem(
+    val id: String = "",
+    val ref: String = "",
+    val status: String = "",
+    val price: Double = 0.0,
+    val total: Double? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("due_at") val dueAt: String? = null,
+    @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
+    @SerialName("lot_id") val lotId: Long = 0,
+    val lots: PurchaseLot? = null,
+) {
+    val title: String get() = lots?.title ?: ""
+    /** What the buyer pays: the price (no buyer fees). */
+    val shownTotal: Double get() = total ?: price
+    /** Waiting for the buyer to pay the seller ("deposit_paid" is how a direct sale waits). */
+    val awaiting: Boolean get() = status == "deposit_paid"
+    /** Its state on the list: a colour (as the website names it) and words. */
+    val tag: Pair<String, String> get() = BuyLines.purchaseTag(status, buyerSaysPaidAt)
+}
+
+/** Feedback one member left another after a sale. */
+@Serializable
+data class FeedbackRow(
+    val id: Long = 0,
+    val rating: String = "neutral",
+    val comment: String = "",
+    val reply: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("edited_at") val editedAt: String? = null,
+    @SerialName("from_role") val fromRole: String? = null,
+    @SerialName("from_name") val fromName: String? = null,
+    @SerialName("lot_title") val lotTitle: String? = null,
+    @SerialName("removed_at") val removedAt: String? = null,
+    @SerialName("removed_reason") val removedReason: String? = null,
+    @SerialName("reported_at") val reportedAt: String? = null,
+)
+
+/** The member's side of a sale's feedback (sale_feedback()): theirs to leave until `openUntil`, and the other's. */
+@Serializable
+data class SaleFeedback(
+    val role: String? = null,
+    @SerialName("open_until") val openUntil: String? = null,
+    @SerialName("has_name") val hasName: Boolean = false,
+    val mine: FeedbackRow? = null,
+    val theirs: FeedbackRow? = null,
+) {
+    /** Open to leave: nothing left yet, and before it closes. */
+    fun open(now: Instant): Boolean = mine == null && (Words.instant(openUntil)?.let { now.isBefore(it) } ?: false)
+
+    /** Their own feedback can still be changed (within `days` of leaving it, and not taken down). */
+    fun canChange(now: Instant, days: Int): Boolean {
+        val m = mine ?: return false
+        if (m.removedAt != null) return false
+        val at = Words.instant(m.createdAt) ?: return false
+        return now.toEpochMilli() - at.toEpochMilli() < days * 86_400_000L
+    }
+}
+
+@Serializable
+data class PurchaseRecord(
+    val id: String = "",
+    val ref: String = "",
+    @SerialName("lot_id") val lotId: Long = 0,
+    val status: String = "",
+    val price: Double = 0.0,
+    @SerialName("due_at") val dueAt: String? = null,
+    @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
+    @SerialName("cancel_reason") val cancelReason: String? = null,
+)
+
+/** The seller (or buyer) of a sale, as the other one sees them once it's agreed. */
+@Serializable
+data class Party(val name: String = "", val company: String? = null, val mobile: String? = null, val email: String? = null)
+
+/** The account the buyer pays the seller into. */
+@Serializable
+data class SellerAccount(
+    @SerialName("account_name") val accountName: String = "",
+    val bsb: String = "",
+    @SerialName("account_number") val accountNumber: String = "",
+    val payid: String? = null,
+)
+
+@Serializable
+data class Pickup(val address: String? = null, val notes: String? = null)
+
+/** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
+@Serializable
+data class SaleContacts(val seller: Party? = null, val pay: SellerAccount? = null, val pickup: Pickup? = null)
+
+@Serializable
+data class PurchaseLotFacts(val title: String = "", @SerialName("gst_status") val gstStatus: String? = null)
+
+/** A purchase (GET /api/purchases/{id}): the record, the listing, the seller's details and account, the feedback. */
+@Serializable
+data class PurchaseDetail(
+    val purchase: PurchaseRecord = PurchaseRecord(),
+    val lot: PurchaseLotFacts = PurchaseLotFacts(),
+    val contacts: SaleContacts? = null,
+    val feedback: SaleFeedback? = null,
+) {
+    val awaiting: Boolean get() = purchase.status == "deposit_paid"
+    val paid: Boolean get() = purchase.status == "paid"
+    val cancelled: Boolean get() = purchase.status == "cancelled"
+    /** Who they bought it from, as the purchase names them: the business, else the seller's name. */
+    val who: String get() = contacts?.seller?.let { s -> s.company?.takeIf { it.isNotEmpty() } ?: s.name } ?: "the seller"
+}
+
+/** A member's public page (GET /api/members/{name}): their feedback and what they're selling now. */
+@Serializable
+data class MemberProfile(
+    val name: String = "",
+    val since: String? = null,
+    @SerialName("id_verified") val idVerified: Boolean = false,
+    @SerialName("mobile_verified") val mobileVerified: Boolean = false,
+    val suspended: Boolean = false,
+    val summary: FeedbackSummary = FeedbackSummary(),
+    val feedback: List<FeedbackRow> = emptyList(),
+    val lots: List<CardLot> = emptyList(),
+)
+
+/** Whether a seller is one of the member's favourites (and whether it's them). */
+@Serializable
+data class FavouriteState(val on: Boolean = false, @SerialName("self") val isSelf: Boolean = false)
+
+@Serializable
+data class FavouriteAnswer(val state: FavouriteState? = null)
+
+/** A card top-up started for the app's card sheet: the payment's secret, or paid already (test mode, without Stripe). */
+@Serializable
+data class CardTopup(val topup: Topup = Topup(), val clientSecret: String? = null, val paid: Boolean = false) {
+    /** The payment's id from its secret ("pi_123_secret_abc" -> "pi_123"), to confirm it once the sheet's done. */
+    val intentId: String? get() = clientSecret?.substringBefore("_secret_", "")?.takeIf { it.isNotEmpty() }
+}
+
+/** Buying's sums and sentences, the website's word for word (src/lib/buyWords.ts, live.ts, listItem.ts, feedback.ts). */
+object BuyLines {
+    private fun money(n: Double?) = MemberWords.money(n, cents = false)
+
+    // ---- the next bid (the database's rule: place_bid() refuses less)
+
+    /** The step between bids: $100 under $5,000, $250 under $20,000, then $500. */
+    fun bidIncrement(n: Double): Double = if (n < 5000) 100.0 else if (n < 20000) 250.0 else 500.0
+
+    /** The least the next bid can be: the opening price (at least $1) before anyone bids, then a step above the bid. */
+    fun nextBid(currentBid: Double, bidCount: Int, startPrice: Double): Double =
+        if (bidCount == 0) maxOf(if (startPrice.isFinite()) startPrice else 0.0, if (currentBid.isFinite()) currentBid else 0.0, 1.0)
+        else currentBid + bidIncrement(currentBid)
+
+    // ---- the bid box
+
+    fun bidHelp(min: Double) = "Minimum ${money(min)}. We bid for you, one increment at a time, up to your max. Bids in the last 10 minutes add 10 minutes."
+    fun bidUntilClose(hasReserve: Boolean) =
+        "You can withdraw your bid until the auction closes. At the close, the highest bid buys it${if (hasReserve) " if it meets the reserve (if not, it goes to the seller to accept or decline)" else ""}."
+
+    /** `extended` is the bid words' own sentence for a close that moved ("The auction has been extended by 10 minutes."). */
+    fun bidLeading(bid: Double, max: Double, extended: String? = null) =
+        "You're the highest bidder at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended?.let { " $it" } ?: ""}"
+    fun bidOutbid(bid: Double) = "Another bidder's maximum is higher. The current bid is now ${money(bid)}. Try a higher maximum."
+    fun bidMinimum(min: Double) = "Enter ${money(min)} or more."
+    fun winAt(price: Double) = "Win at ${money(price)} and you pay the seller"
+
+    /** How the buyer pays, after "No buyer fees." (the bid words' `noFees`). */
+    fun payWays(ways: List<String>, gstInc: Boolean, noFees: String) =
+        "$noFees ${if (gstInc) "The price includes GST. " else ""}Pay the seller directly: ${ways.joinToString(", ").lowercase()}."
+
+    // ---- confirming a bid
+
+    fun confirmTitle(max: Double) = "Confirm your maximum: ${money(max)}"
+    fun confirmLead(title: String, max: Double) =
+        "$title. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to ${money(max)}."
+    fun placeBid(max: Double) = "Place bid of up to ${money(max)}"
+
+    /** A maximum this far above the next bid needs a second tick (a finger that slipped). */
+    fun isBigJump(typed: Double, minNext: Double) = typed >= 50_000 || (typed > minNext * 2 && typed - minNext >= 2_000)
+    fun bigJumpLine(typed: Double, minNext: Double): String {
+        val times = if (typed >= minNext * 2) "${floor(typed / maxOf(1.0, minNext)).toLong()}×" else "well above"
+        return "That's $times the next bid of ${money(minNext)}. Tick to confirm ${money(typed)} is right."
+    }
+
+    // ---- Buy Now
+
+    fun buyNowTitle(price: Double) = "Buy it now for ${money(price)}?"
+    fun buyNowLead(title: String) = "$title. The auction ends straight away and it's yours."
+    fun buyNowNote(ways: List<String>) =
+        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.joinToString(", ").lowercase()}. Their details are on your purchase page."
+
+    // ---- after the close
+
+    fun soldLine(mine: Boolean, price: Double?) = if (mine) "You bought it." else "Sold for ${money(price ?: 0.0)}."
+    fun referredLine(leading: Boolean, bid: Double, decisionBy: String?) =
+        if (leading) "Bidding ended below the reserve. Your bid of ${money(bid)} has gone to the seller, who has until ${MemberWords.dateLong(decisionBy)} to accept or decline. Your bid stays binding until then."
+        else "Bidding ended below the reserve and the highest bid is with the seller. If they decline, offers will open here."
+
+    // ---- offers
+
+    fun offerLine(decisionBy: String?) =
+        "The auction closed below the seller's reserve. Offer an amount before ${MemberWords.dateLong(decisionBy)}. Offers are binding if accepted, and you can raise yours while the offer period is open."
+    fun offerLast(amount: Double, status: String) = "Your last offer: ${money(amount)} (${if (status == "pending") "with the seller" else status})"
+    fun offerAsk(amount: Double) = "Offer ${money(amount)}? No buyer fees. If the seller accepts, it's binding and you pay the seller directly, as for a win."
+
+    // ---- bidding from the watchlist
+
+    fun quickBidHint(floor: Double, amount: Double) =
+        "Minimum ${money(floor)}. We bid for you, one increment at a time, only as far as needed. If you win at ${money(amount)} you pay the seller ${money(amount)}: no buyer fees."
+    fun quickBidResult(title: String, leading: Boolean, bid: Double, max: Double, extended: String? = null) =
+        if (leading) "You're winning $title at ${money(bid)}. We'll bid for you up to ${money(max)}.${extended?.let { " $it" } ?: ""}"
+        else "Another bidder's maximum is higher. The bid on $title is now ${money(bid)}."
+
+    // ---- a purchase
+
+    fun purchaseRecord(ref: String) = "Purchase $ref"
+    fun purchaseBought(who: String, price: Double) = "You bought it from $who for ${money(price)}. No buyer fees: that's the whole price, paid to the seller."
+    fun purchaseGst(inc: Boolean) =
+        if (inc) "The seller is GST-registered: the price includes GST, and they give you their tax invoice." else "A private sale: no GST on the price."
+    fun purchasePay(who: String, price: Double, by: String?) = "Pay $who ${money(price)}${by?.let { " by ${MemberWords.dateLong(it)}" } ?: ""}."
+    fun purchasePickup(address: String, notes: String?) =
+        "Pick it up from $address${notes?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""}. Agree a time with the seller, bring your licence, and check it's what you bought before you take it away."
+    fun purchaseCancelled(buyerDefault: Boolean) =
+        "This sale has been cancelled${if (buyerDefault) " because it wasn't paid for" else ""}. If you think that's wrong, contact us."
+
+    /** A purchase's state on the buyer's list, as the website's purchaseTag(): its colour and words. */
+    fun purchaseTag(status: String, buyerSaysPaidAt: String?): Pair<String, String> = when (status) {
+        "paid" -> "var(--mint)" to "Paid"
+        "cancelled" -> "var(--panel2)" to "Cancelled"
+        "payment_failed" -> "var(--berry)" to "Not paid"
+        else -> if (buyerSaysPaidAt != null) "var(--sky)" to "You've paid" else "var(--sun)" to "Pay the seller"
+    }
+
+    // ---- how it gets to the buyer, and how they pay
+
+    /** String(v ?? "") as JavaScript writes it: nothing (or null) is no text. */
+    private fun jsText(v: JsonElement?): String = when (v) {
+        null, JsonNull -> ""
+        is JsonPrimitive -> if (v.isString) v.content else v.booleanOrNull?.toString() ?: v.doubleOrNull?.let { MemberWords.plain(it) } ?: v.content
+        is JsonArray, is JsonObject -> ""
+    }
+
+    /** A shipping option's cost as the seller's form reads it (num() in listItem.ts): only digits and points count. */
+    private fun shippingCost(raw: JsonElement?): Double? {
+        val text = jsText(raw)
+        if (text.isBlank()) return null
+        val digits = text.filter { it in '0'..'9' || it == '.' }
+        if (digits.isEmpty()) return 0.0
+        return digits.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
+
+    /** The shipping the seller offers, cleaned the website's way: up to six, each named and between free and $20,000. */
+    fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = list.take(6).mapNotNull { o ->
+        val label = jsText(o.label).trim().let { if (it.length > 40) it.substring(0, 40) else it }
+        val cost = MemberWords.jsRound((shippingCost(o.cost) ?: -1.0) * 100) / 100
+        if (label.length >= 2 && cost >= 0 && cost <= 20_000) label to cost else null
+    }
+
+    /** How it gets to the buyer, as the listing says it. */
+    fun deliveryLines(pickup: String?, shipping: List<ShipOption>, shipArrange: Boolean, suburb: String?, state: String?): List<String> {
+        val place = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")
+        val out = mutableListOf<String>()
+        if (pickup != "none") {
+            out += if (pickup == "must") "The buyer must pick it up${if (place.isEmpty()) "" else " from $place"}" else "Pick-up from ${place.ifEmpty { "the seller" }}"
+        }
+        for ((label, cost) in cleanShipping(shipping)) out += "$label: ${if (cost == 0.0) "Free" else MemberWords.moneyAuto(cost)}"
+        if (shipArrange) out += "Shipping by arrangement with the seller"
+        if (out.isEmpty()) out += "Arrange with the seller"
+        return out
+    }
+
+    /** How the buyer pays the seller, as the listing says it: each way's words (the shared `pay` list), a note for "other". */
+    fun paymentLines(methods: List<String>, note: String?, labels: Map<String, String>): List<String> =
+        methods.ifEmpty { listOf("bank") }.map { k -> if (k == "other" && !note.isNullOrEmpty()) note else labels[k]?.takeIf { it.isNotEmpty() } ?: k }
+
+    // ---- feedback
+
+    private val contact = Regex("""(@|https?://|www\.|\.com\b|\.au\b)""", RegexOption.IGNORE_CASE)
+
+    /** What's wrong with feedback a member writes (nothing when it's fine): a few words, no contact details. */
+    fun commentProblem(raw: String, max: Int = 280): String? {
+        val v = raw.replace(Regex("""\s+"""), " ").trim()
+        if (v.length < 3) return "Say a few words about the trade."
+        if (v.length > max) return "Up to $max characters."
+        if (contact.containsMatchIn(v) || Regex("""\d{8,}""").containsMatchIn(v.replace(Regex("""[\s().+-]"""), ""))) return "No phone numbers, emails or websites."
+        return null
+    }
+
+    // ---- a store's own colour
+
+    /** A store's colour ("#FF7A2F", or without the #) as red, green and blue from 0 to 1; null when it isn't one. */
+    fun rgb(hex: String?): Triple<Double, Double, Double>? {
+        val h = (hex ?: "").removePrefix("#")
+        if (h.length != 6 || !h.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) return null
+        val n = h.toLong(16)
+        return Triple(((n shr 16) and 0xFF) / 255.0, ((n shr 8) and 0xFF) / 255.0, (n and 0xFF) / 255.0)
+    }
+
+    /** White or dark words on a store's colour, as the website's textOn() (WCAG relative luminance). */
+    fun textOn(hex: String?): String {
+        val (r, g, b) = rgb(hex) ?: return "#FFFFFF"
+        fun lin(c: Double) = if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        val lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+        return if (1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05) "#FFFFFF" else "#1D1D1F"
+    }
+
+    // ---- a bid's time in the history ("6:16:17 pm"), on the phone's own clock
+
+    fun clockTime(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+        val at = Words.instant(iso)?.atZone(zone) ?: return ""
+        val h = at.hour
+        return "${if (h % 12 == 0) 12 else h % 12}:${at.minute.toString().padStart(2, '0')}:${at.second.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
+    }
+}
+
+/**
+ * A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown, the
+ * next bid, Buy Now while bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+ */
+data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long = 0) {
+    val minNext: Double get() = BuyLines.nextBid(live.currentBid, live.bidCount, startPrice)
+
+    /** The price shown: what it sold for, the bid, or the opening price before anyone bids. */
+    val shownPrice: Double get() = if (live.status == "sold") live.soldPrice ?: 0.0 else maxOf(live.currentBid, if (live.bidCount > 0) 0.0 else startPrice)
+
+    /** Buy Now while the bid is under it. */
+    val buyNow: Double? get() = live.buyNowPrice?.takeIf { it > 0 && live.currentBid < it }
+
+    /** When it closes, on this phone's clock. */
+    val endsAt: Instant? get() = Words.instant(live.endsAt)?.minusMillis(skewMs)
+
+    /** Closed: not live any more, or past its close on the server's clock. */
+    fun ended(now: Instant): Boolean = live.status != "live" || (endsAt?.let { !it.isAfter(now) } ?: false)
+
+    fun leading(userId: String?): Boolean = userId != null && live.leaderId == userId
+
+    /** Bought by this member (they won it, or they have its purchase). */
+    fun mine(userId: String?, invoiceId: String?): Boolean = (userId != null && live.winnerId == userId) || invoiceId != null
+
+    /** A newer copy from the edge (or a bid's answer): never taking the price backwards. */
+    fun apply(next: LiveState, now: Instant): BidBox {
+        val skew = Words.instant(next.serverTime)?.let { it.toEpochMilli() - now.toEpochMilli() } ?: skewMs
+        if (next.bidCount < live.bidCount && next.status == live.status) return copy(skewMs = skew)
+        return copy(live = next.copy(serverTime = null), skewMs = skew)
+    }
+}

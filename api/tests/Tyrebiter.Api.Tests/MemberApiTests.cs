@@ -31,6 +31,10 @@ public sealed class MemberApiTests(ApiFactory api)
         var config = me["config"]!;
         Assert.Equal("direct", (string?)config["payMode"]);
         Assert.False((bool)config["payId"]!);
+        // no card payments set up here: no key for the apps' card sheet either
+        Assert.False((bool)config["stripe"]!);
+        Assert.True(config.AsObject().ContainsKey("stripeKey"));
+        Assert.Null(config["stripeKey"]);
         Assert.Contains(config["testMode"]!.GetValueKind(), new[] { JsonValueKind.True, JsonValueKind.False });
         Assert.NotNull(config["hold"]);
         var bank = config["bank"]!;

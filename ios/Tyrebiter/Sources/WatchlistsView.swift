@@ -44,7 +44,6 @@ struct WatchlistsView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
-    @Environment(\.openURL) private var openURL
     @State private var model = WatchlistModel()
     @State private var part = 0
     @State private var tab = "all"
@@ -52,6 +51,7 @@ struct WatchlistsView: View {
     @State private var toast: String?
     @State private var undo: WatchItem?
     @State private var noting: WatchItem?
+    @State private var bidding: WatchItem?
 
     private var words: WatchWords? { app.words.watch }
 
@@ -87,6 +87,35 @@ struct WatchlistsView: View {
         .task { await model.load(app.api, member) }
         .sheet(item: $noting) { item in
             NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
+        }
+        .sheet(item: $bidding) { item in
+            QuickBidSheet(item: item) { answer, max in
+                bidding = nil
+                placed(item, answer, max)
+            } terms: {
+                // the current Terms need accepting first: the listing asks for that
+                bidding = nil
+                nav.push(.listing(id: item.id))
+            } close: { bidding = nil }
+        }
+    }
+
+    /// A bid from the watchlist went in: its price, close and who leads, straight away; then the list and counts again.
+    private func placed(_ item: WatchItem, _ answer: BidAnswer, _ max: Double) {
+        let me = member.me?.user?.id
+        model.update(item.id) { x in
+            x.myMax = max
+            x.lot.currentBid = answer.currentBid
+            if let end = answer.endsAt { x.lot.endsAt = end }
+            x.lot.bidCount += 1
+            x.leaderId = answer.leading ? me : (x.leaderId == me ? nil : x.leaderId)
+        }
+        say(Words.quickBidResult(item.lot.title, leading: answer.leading, bid: answer.currentBid, max: max,
+                                 extended: answer.extended ? app.words.buy?.bid["extended"] : nil))
+        Task {
+            await member.load()
+            try? await Task.sleep(for: .seconds(1))
+            await model.load(app.api, member)
         }
     }
 
@@ -145,7 +174,7 @@ struct WatchlistsView: View {
             }
         }
         ForEach(live + finished) { i in
-            WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i }
+            WatchCard(item: i, board: board, toast: { say($0) }) { remove(i) } note: { noting = i } bid: { bidding = i }
                 .environment(model)
         }
     }
@@ -246,7 +275,7 @@ struct WatchlistsView: View {
         }
         ForEach(list) { s in
             HStack(spacing: 12) {
-                Button { openURL(app.web("/members/\(TyrebiterAPI.enc(s.name))")) } label: {
+                NavigationLink(value: Route.member(name: s.name)) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.name).font(Txt.strong).foregroundStyle(Palette.ink)
                         Text(Words.feedbackLine(s.summary)).font(Txt.small).foregroundStyle(Palette.muted)
@@ -284,6 +313,13 @@ struct WatchCard: View {
     let toast: (String) -> Void
     let remove: () -> Void
     let note: () -> Void
+    let bid: () -> Void
+
+    /// Bidding without leaving the watchlist: signed in, set up, the current Terms accepted, and not their own listing.
+    private var canBid: Bool {
+        guard let me = member.me, me.user != nil else { return false }
+        return me.missing.isEmpty && me.profile?.termsCurrent != false && !item.isSeller
+    }
 
     var body: some View {
         let state = board.state(item)
@@ -322,6 +358,11 @@ struct WatchCard: View {
                 let tag = Words.reserveTag(hasReserve: lot.hasReserve, reserveMet: lot.reserveMet)
                 TagView(label: tag.t, colour: Palette.tone(tag.tone))
             }
+            if live {
+                actions(state)
+            } else {
+                finishedActions(state)
+            }
             if item.watched && live { reminder }
             HStack(spacing: 16) {
                 if item.watched {
@@ -348,6 +389,42 @@ struct WatchCard: View {
         .padding(14)
         .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
+    }
+
+    /// A live listing's button: bid (from here), raise the maximum while winning, or open it to bid there.
+    @ViewBuilder
+    private func actions(_ state: (k: String, t: String, tone: String)) -> some View {
+        if item.isSeller {
+            Text("Your listing").font(Txt.small).foregroundStyle(Palette.muted)
+        } else if !canBid {
+            NavigationLink(value: Route.listing(id: item.id)) {
+                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blue, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        } else if state.k == "winning" {
+            PillButton(title: "Raise max", kind: .white, height: 44, action: bid)
+                .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+        } else {
+            PillButton(title: "Bid \(Words.money(Words.nextBid(currentBid: item.lot.currentBid ?? 0, bidCount: item.lot.bidCount, startPrice: item.lot.startPrice ?? 0)))",
+                       height: 44, action: bid)
+        }
+    }
+
+    /// A finished listing's button: the purchase once it's theirs, offers while they're open.
+    @ViewBuilder
+    private func finishedActions(_ state: (k: String, t: String, tone: String)) -> some View {
+        if state.k == "won" {
+            NavigationLink(value: item.invoiceId.map { Route.purchase(id: $0) } ?? Route.purchases) {
+                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42)
+                    .background(Palette.ink, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        } else if state.k == "offers" {
+            NavigationLink(value: Route.listing(id: item.id)) {
+                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(Palette.blue, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     /// The reminder before it closes: off, 1, 12 or 24 hours; and "Always use this" for every new watch.
@@ -439,6 +516,84 @@ struct NoteSheet: View {
             dismiss()
         } catch {
             self.error = app.words.watch?.noteHint["error"] ?? member.words(error)
+        }
+    }
+}
+
+/// Bidding from the watchlist without leaving it: a maximum (a step above their own when they're winning), then the same
+/// confirm step as the listing's. The listing's own rules (place_bid) decide.
+struct QuickBidSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    let item: WatchItem
+    let done: (BidAnswer, Double) -> Void
+    let terms: () -> Void
+    let close: () -> Void
+    @State private var amount: String
+    @State private var confirming = false
+    @State private var error: String?
+
+    init(item: WatchItem, done: @escaping (BidAnswer, Double) -> Void, terms: @escaping () -> Void, close: @escaping () -> Void) {
+        self.item = item
+        self.done = done
+        self.terms = terms
+        self.close = close
+        _amount = State(initialValue: Words.plain(Self.floor(item)))
+    }
+
+    private static func minNext(_ i: WatchItem) -> Double {
+        Words.nextBid(currentBid: i.lot.currentBid ?? 0, bidCount: i.lot.bidCount, startPrice: i.lot.startPrice ?? 0)
+    }
+    /// Raising: they already have a maximum at or above the next bid.
+    private static func raising(_ i: WatchItem) -> Bool { (i.myMax ?? -1) >= minNext(i) }
+    /// The least they can enter: the next bid, or a dollar above their own maximum when they're raising it.
+    private static func floor(_ i: WatchItem) -> Double { raising(i) ? max(minNext(i), (i.myMax ?? 0) + 1) : minNext(i) }
+
+    private var typed: Double { BidModel.digits(amount) }
+
+    var body: some View {
+        if confirming {
+            ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, typed: typed, minNext: Self.minNext(item)) {
+                await place()
+            } close: { confirming = false }
+        } else {
+            let raising = Self.raising(item)
+            SheetPage(title: raising ? "Raise your maximum" : "Your maximum bid", close: close) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("Current bid \(Words.money(item.lot.currentBid ?? 0))\(raising ? ", your max \(Words.money(item.myMax))" : "").")
+                    Countdown(endsAt: item.lot.endsAt)
+                    Text("left.")
+                }
+                .font(Txt.muted).foregroundStyle(Palette.muted)
+                Text(item.lot.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                MoneyField(label: "Your maximum", text: $amount, hint: Words.quickBidHint(floor: Self.floor(item), amount: typed > 0 ? typed : Self.minNext(item)))
+                if let error { NoticeBox(text: error) }
+                PillButton(title: "Review bid", wide: true) { review() }
+                PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
+            }
+        }
+    }
+
+    private func review() {
+        let floor = Self.floor(item)
+        if typed < floor {
+            error = Words.bidMinimum(floor)
+            return
+        }
+        error = nil
+        confirming = true
+    }
+
+    private func place() async {
+        let max = typed
+        do {
+            let answer = try await app.api.bid(item.id, max: max)
+            done(answer, max)
+        } catch let f as APIFailure where f.status == 409 {
+            terms()
+        } catch {
+            self.error = member.words(error)
+            confirming = false
         }
     }
 }

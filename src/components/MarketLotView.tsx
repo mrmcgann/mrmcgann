@@ -16,6 +16,7 @@ import { env } from "@/lib/env";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, paymentLines } from "@/lib/listItem";
+import { LOT_WORDS } from "@/lib/buyWords";
 import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
 
@@ -123,13 +124,13 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
             <div className="lotsec mlot-sec" id="shipping" data-testid="lot-shipping">
               <h2 className="mlot-h">Pick-up and shipping</h2>
               <ul className="mlot-list">{deliveryLines(lot).map((l) => <li key={l}>{l}</li>)}</ul>
-              {!parts && lot.registration === "unregistered" && <span className="hint" style={{ margin: 0 }}>It&apos;s unregistered, so it can&apos;t be driven on the road until it&apos;s registered: bring a trailer or a carrier, or get a permit.</span>}
+              {!parts && lot.registration === "unregistered" && <span className="hint" style={{ margin: 0 }}>{LOT_WORDS.unregistered}</span>}
             </div>
 
             <div className="lotsec mlot-sec" id="payment" data-testid="lot-payment">
               <h2 className="mlot-h">Payment</h2>
               <ul className="mlot-list">{paymentLines(lot).map((l) => <li key={l}>{l}</li>)}</ul>
-              <span className="muted" style={{ fontSize: 15 }}>No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page. {lot.gst_status === "inc" ? "The seller is registered for GST: the price includes it, and they give you a tax invoice." : ""}</span>
+              <span className="muted" style={{ fontSize: 15 }}>{LOT_WORDS.noFees} {lot.gst_status === "inc" ? LOT_WORDS.gstInc : ""}</span>
               <span className="hint" style={{ margin: 0 }} data-testid="lot-rights">{consumerRights("market", lot.seller_type)} <Link className="blue" href="/terms#m-rights" style={{ fontWeight: 700 }}>Your rights ›</Link></span>
             </div>
 

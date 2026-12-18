@@ -1,0 +1,30 @@
+[
+  {
+    "amount": 6000,
+    "is_auto": false,
+    "bidder_tag": "S•••",
+    "created_at": "2026-12-18T17:28:24.535239+10:00",
+    "bidder_mask": "Seelh Nvmtem"
+  },
+  {
+    "amount": 5750,
+    "is_auto": false,
+    "bidder_tag": "B•••",
+    "created_at": "2026-12-18T00:43:35.419366+10:00",
+    "bidder_mask": "Bilohi Trkuoduo"
+  },
+  {
+    "amount": 5500,
+    "is_auto": true,
+    "bidder_tag": "N•••",
+    "created_at": "2026-12-18T00:43:35.417613+10:00",
+    "bidder_mask": "Nokncib Nrirn"
+  },
+  {
+    "amount": 5000,
+    "is_auto": false,
+    "bidder_tag": "N•••",
+    "created_at": "2026-12-18T00:42:40.774376+10:00",
+    "bidder_mask": "Nokncib Nrirn"
+  }
+]

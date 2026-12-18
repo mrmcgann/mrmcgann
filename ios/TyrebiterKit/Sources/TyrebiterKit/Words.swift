@@ -23,7 +23,7 @@ public enum Words {
 
     /// A number the way the website's JavaScript writes it in a sentence: 4.2, 5 (never 5.0).
     public static func plain(_ n: Double) -> String {
-        n.rounded() == n ? String(Int64(n)) : String(n)
+        n.isFinite && n.rounded() == n && n.magnitude < 1e18 ? String(Int64(n)) : String(n)
     }
 
     /// Time left, as the website's countdown(): "6d 01h 13m", "3h 05m 09s", "9m 04s", or "Ended".

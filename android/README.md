@@ -54,8 +54,22 @@ The API sends to two channels: `bids` (outbid, closing soon: high importance) an
 app asks to show alerts (Android 13 and later) when the member first watches something, or from Alerts in My
 Tyrebiter, never on first launch. Tapping one opens what it's about (`Route.fromLink`).
 
+## Buying
+
+Bidding, Buy Now, offers, questions, purchases, feedback and member pages are the website's own (`ui/BidPanel.kt`,
+`ListingParts.kt`, `Purchases.kt`, `MemberProfile.kt`): every rule is the database's, and every word the website's
+(`data/Buying.kt`'s `BuyLines`, held to it by `tests/fixtures/words/app.json`). A listing's price and time left come
+from the edge's one-second copy, every five seconds (every two in the last two minutes) while it's on screen; the
+screen runs that (`LiveListing`), and `ListingBody` only draws, so the screenshots never call the API.
+
+A top-up by card is Stripe's own card sheet (`com.stripe:paymentsheet`), so the app never sees the card. Nothing to
+set up in the app: the API gives it Stripe's publishable key (`/api/me`'s `config.stripeKey`, from the API's
+`Stripe:PublishableKey`) once card payments are set up, and records the top-up when Stripe says it's paid (its webhook
+records it too). Google Pay isn't offered yet.
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
-needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages, signing in and joining.
+needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), signing in and
+joining.
 Pages the app doesn't have yet open in the phone's browser (`Browser.open`), never back into the app.

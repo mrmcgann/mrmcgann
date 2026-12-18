@@ -75,6 +75,8 @@ data class Bank(val name: String = "", val bsb: String = "", val account: String
 @Serializable
 data class MeConfig(
     val stripe: Boolean = false,
+    /** Stripe's publishable key for the app's card sheet (public by design), when cards are set up. */
+    val stripeKey: String? = null,
     val testMode: Boolean = false,
     val sms: Boolean = false,
     val payMode: String = "direct",
@@ -119,6 +121,8 @@ data class WatchSide(
     @SerialName("leader_id") val leaderId: String? = null,
     @SerialName("winner_id") val winnerId: String? = null,
     @SerialName("decision_by") val decisionBy: String? = null,
+    /** A private owner or a business: the consumer-rights line when bidding from the watchlist. */
+    @SerialName("seller_type") val sellerType: String? = null,
 )
 
 /** A listing on the watchlist: its card, and the member's side of it. */

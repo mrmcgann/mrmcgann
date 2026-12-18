@@ -598,6 +598,165 @@
       "TAS",
       "NT",
       "ACT"
-    ]
+    ],
+    "buy": {
+      "gate": {
+        "title": "Get authenticated to bid.",
+        "line": "Every member checks their mobile once and gets authenticated by topping up their Tyrebiter balance with $10 or more. It's how we know every bidder is real. The money stays yours to spend on listing fees, or take back.",
+        "steps": {
+          "2": "Your details",
+          "3": "Verify mobile",
+          "4": "Get authenticated: top up your balance with $10 or more"
+        }
+      },
+      "bid": {
+        "own": "This is your listing, so you can't bid on it.",
+        "suspended": "Your account can't bid at the moment. Call us if you think that's a mistake.",
+        "withdrawAsk": "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 10 minutes adds 10 minutes to the close.",
+        "withdrawn": "Your bid has been withdrawn. You won't buy it unless you bid again.",
+        "extended": "The auction has been extended by 10 minutes.",
+        "termsTitle": "We've updated our terms.",
+        "termsLine": "Before you bid again, please read and accept the current Terms and Privacy policy.",
+        "termsThanks": "Thanks. You can bid now.",
+        "noFees": "No buyer fees.",
+        "history": "Bidder names are hidden for privacy. Times are in your time zone.",
+        "noBids": "No bids yet. Be the first."
+      },
+      "confirm": {
+        "binding": "It's binding unless you withdraw it before the auction closes.",
+        "pay": "If you win at your full maximum, you pay the seller",
+        "payNote": "No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.",
+        "ack": [
+          "I've read the listing and asked any questions I have. If I win, I'll pay the seller and arrange pick-up or shipping with them, under the ",
+          "terms",
+          "."
+        ]
+      },
+      "buyNow": {
+        "label": "Buy it now",
+        "pay": "You pay the seller",
+        "ack": [
+          "I've read the listing and accept the ",
+          "terms",
+          "."
+        ]
+      },
+      "closed": {
+        "referredMine": "Your bid is with the seller.",
+        "referred": "Referred to the seller.",
+        "passed": "Passed in.",
+        "passedBids": "Bidding didn't reach the seller's reserve, so it wasn't sold and nobody owes anything.",
+        "passedNone": "It wasn't sold.",
+        "relisted": "The seller has listed it again.",
+        "seeNew": "See the new listing",
+        "working": [
+          "Bidding has closed.",
+          "Working out the result…"
+        ],
+        "withdrawn": [
+          "This listing has been withdrawn.",
+          "Nothing was sold. Save a search to hear about similar listings."
+        ],
+        "ended": [
+          "This auction has ended.",
+          "Save a search to hear about similar listings."
+        ]
+      },
+      "offer": {
+        "title": "Reserve not met. Make an offer.",
+        "sent": "Offer sent to the seller. If they accept, you pay the seller directly, as for a win.",
+        "send": "Make offer"
+      },
+      "question": {
+        "label": "Ask the seller a question",
+        "hint": "The seller's answer shows here for everyone. Questions and answers can't include phone numbers, emails or websites.",
+        "placeholder": "e.g. Has the timing belt been done? Is there a spare key?",
+        "sent": "Sent to the seller. We'll tell you when they answer: the answer shows here for everyone.",
+        "closed": "Questions are closed for this listing.",
+        "waiting": "Waiting for the seller",
+        "mine": "Your questions",
+        "none": "No questions yet. Ask the seller anything before you bid.",
+        "authenticate": "Get authenticated to ask questions."
+      },
+      "report": {
+        "link": "Report a concern about this listing ›",
+        "title": "Report a concern.",
+        "line": "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
+        "kinds": [
+          "Suspicious bidding",
+          "Listing is inaccurate",
+          "Seller contacted me off the site",
+          "Something else"
+        ],
+        "sent": "Thanks. Our team will review your report."
+      },
+      "purchase": {
+        "back": "Your purchases",
+        "saidPaid": "You told the seller you've paid. They confirm once it's in their account.",
+        "iPaid": "I've paid the seller",
+        "noAccount": "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",
+        "seller": "The seller",
+        "paid": "Paid. It's yours.",
+        "rego": "If it's registered, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road."
+      },
+      "lot": {
+        "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
+        "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+        "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice."
+      },
+      "seePurchase": "See your purchase",
+      "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
+      "safe": "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.",
+      "paySteps": [
+        "Pay the seller the full price by bank transfer (or PayID) into the account shown here, quoting the reference.",
+        "Tap \"I've paid the seller\" so they know to check their account.",
+        "The seller confirms the money has arrived. You then get the pickup address.",
+        "Arrange a time with the seller and collect it (or they send it, if they offered shipping). Check it's what you bought before you take it away."
+      ],
+      "payWarning": "Pay only into the account shown here, in the seller's name. If anyone asks you to pay somewhere else, or sends new bank details by email, text or phone, don't pay: it's a scam. Tell us straight away.",
+      "rights": {
+        "private": "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid. If it isn't as described, you can still make a claim against the seller.",
+        "business": "Sold by a business through Tyrebiter (we don't sell it or act for the seller), so the consumer guarantees under the Australian Consumer Law, including acceptable quality, apply where you're buying as a consumer. If it isn't as described, you can still make a claim against the seller."
+      },
+      "rightsLine": {
+        "private": "Private seller · inspect before you bid · your rights against the seller aren't affected",
+        "business": "Business seller · the consumer guarantees apply"
+      }
+    },
+    "feedback": {
+      "ratings": [
+        {
+          "key": "positive",
+          "label": "Positive",
+          "tone": "var(--mint)"
+        },
+        {
+          "key": "neutral",
+          "label": "Neutral",
+          "tone": "var(--panel2)"
+        },
+        {
+          "key": "negative",
+          "label": "Negative",
+          "tone": "var(--berry)"
+        }
+      ],
+      "rules": [
+        "It's about this trade: how the item matched its listing, the payment, the pick-up or shipping, and how you were treated.",
+        "No phone numbers, emails, addresses, websites or other personal details.",
+        "Nothing abusive, threatening, obscene or discriminatory.",
+        "Never used to pressure someone (\"refund me or I'll leave a negative\")."
+      ],
+      "ask": {
+        "rating": "Choose positive, neutral or negative.",
+        "reply": "Write a short reply.",
+        "report": "Tell us which rule it breaks, and why."
+      },
+      "notRemoved": "We don't take feedback down because it's negative. We take it down when it breaks these rules, or when a court or tribunal tells us to.",
+      "promise": "Our team looks at every report and decides within 7 days. We'll tell you what we decided.",
+      "commentMax": 280,
+      "changeDays": 30,
+      "days": 60
+    }
   }
 }

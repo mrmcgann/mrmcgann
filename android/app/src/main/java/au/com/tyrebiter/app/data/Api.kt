@@ -226,6 +226,84 @@ class TyrebiterApi(
 
     suspend fun cancelWithdrawal(id: Long) { call("POST", "/api/balance", buildJsonObject { put("op", "cancel-withdrawal"); put("id", id) }) }
 
+    // ---- a listing's bidding
+
+    /** The listing's changing parts, from the edge (no token, so it's shared). */
+    suspend fun live(lotId: Long): LiveState = decode(LiveState.serializer(), get("/api/lots/$lotId/live"))
+
+    /** The latest bids, made-up names only. */
+    suspend fun history(lotId: Long): List<BidRow> = decode(ListSerializer(BidRow.serializer()), get("/api/lots/$lotId/history"))
+
+    /** The member's own side of a listing (nothing when signed out). */
+    suspend fun lotState(lotId: Long): LotMe? = decode(LotMeAnswer.serializer(), call("GET", "/api/lots/$lotId/me")).state
+
+    /** A maximum bid, in whole dollars. A 409 means the Terms have changed since the member accepted them. */
+    suspend fun bid(lotId: Long, max: Double): BidAnswer =
+        decode(BidAnswer.serializer(), call("POST", "/api/bid", buildJsonObject { put("lotId", lotId); put("max", max) }))
+
+    suspend fun withdrawBid(lotId: Long) { call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) }) }
+
+    /** Buy Now: the auction ends and it's theirs. The purchase's id. */
+    suspend fun buyNow(lotId: Long): String =
+        json.parseToJsonElement(call("POST", "/api/buy-now", buildJsonObject { put("lotId", lotId) })).jsonObject["invoiceId"]?.jsonPrimitive?.contentOrNull
+            ?: throw ApiFailure(200, ApiFailure.FALLBACK)
+
+    /** An offer, once a listing closes below its reserve and the seller declines the highest bid. */
+    suspend fun offer(lotId: Long, amount: Double) { call("POST", "/api/offer", buildJsonObject { put("lotId", lotId); put("amount", amount) }) }
+
+    /** The member accepts the current Terms (they've changed since they last did). */
+    suspend fun acceptTerms() { call("POST", "/api/terms/accept", JsonObject(emptyMap())) }
+
+    /** A question for the seller: the answer shows on the listing for everyone. */
+    suspend fun ask(lotId: Long, question: String) { call("POST", "/api/questions", buildJsonObject { put("lotId", lotId); put("question", question) }) }
+
+    /** A concern about a listing, for our team. */
+    suspend fun report(lotId: Long, kind: String, details: String) {
+        call("POST", "/api/reports", buildJsonObject { put("lotId", lotId); put("type", kind); put("details", details) })
+    }
+
+    /** Whether a seller is one of the member's favourites (nothing when the API doesn't know them). */
+    suspend fun favouriteState(name: String): FavouriteState? = decode(FavouriteAnswer.serializer(), call("GET", "/api/favourites?name=${enc(name)}")).state
+
+    // ---- purchases and feedback
+
+    suspend fun purchases(): List<PurchaseItem> = decode(ListSerializer(PurchaseItem.serializer()), call("GET", "/api/purchases"))
+
+    suspend fun purchase(id: String): PurchaseDetail = decode(PurchaseDetail.serializer(), call("GET", "/api/purchases/${enc(id)}"))
+
+    /** The buyer has paid the seller: the seller is asked to check their account and confirm it. */
+    suspend fun saidPaid(invoiceId: String) { call("POST", "/api/purchase", buildJsonObject { put("invoiceId", invoiceId) }) }
+
+    /** Feedback for the other person after a sale (or changed, within 30 days). */
+    suspend fun leaveFeedback(invoiceId: String, rating: String, comment: String) {
+        call("POST", "/api/feedback", buildJsonObject { put("invoiceId", invoiceId); put("rating", rating); put("comment", comment) })
+    }
+
+    /** One reply to feedback about the member. */
+    suspend fun replyFeedback(id: Long, reply: String) { call("POST", "/api/feedback", buildJsonObject { put("id", id); put("reply", reply) }) }
+
+    /** Feedback about the member that breaks the rules, for our team. */
+    suspend fun reportFeedback(id: Long, report: String) { call("POST", "/api/feedback", buildJsonObject { put("id", id); put("report", report) }) }
+
+    // ---- members
+
+    /** A member's public page (their feedback a page at a time: 20 to a page). */
+    suspend fun member(name: String, page: Int = 1): MemberProfile =
+        decode(MemberProfile.serializer(), get("/api/members/${enc(name).replace("+", "%20")}${if (page > 1) "?page=$page" else ""}"))
+
+    // ---- a card top-up in the app
+
+    /** A card top-up for Stripe's card sheet: the payment's secret (or paid already, in test mode). */
+    suspend fun cardTopUp(amount: Double): CardTopup = decode(
+        CardTopup.serializer(),
+        call("POST", "/api/balance", buildJsonObject { put("op", "topup"); put("amount", amount); put("method", "card"); put("sheet", true) }),
+    )
+
+    /** The card sheet's done: the top-up is recorded once Stripe says it's paid (the webhook records it too). */
+    suspend fun confirmCardTopUp(intentId: String): Boolean =
+        json.parseToJsonElement(call("POST", "/api/balance", buildJsonObject { put("op", "confirm-intent"); put("intentId", intentId) }))
+            .jsonObject["ok"]?.jsonPrimitive?.contentOrNull == "true"
+
     companion object {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
         private val JSON_TYPE = "application/json".toMediaType()
@@ -240,7 +318,8 @@ class TyrebiterApi(
             val bundle = json.decodeFromString(LotBundle.serializer(), text)
             val lot = json.parseToJsonElement(text).jsonObject["lot"]
             val facts = if (lot != null) json.decodeFromJsonElement(ListingFacts.serializer(), lot) else ListingFacts()
-            return Listing(bundle, facts)
+            val trade = lot?.let { runCatching { json.decodeFromJsonElement(ListingTrade.serializer(), it) }.getOrNull() } ?: ListingTrade()
+            return Listing(bundle, facts, trade)
         }
 
         /** Each listing on the watchlist is a card and the member's side of it, in one object. */

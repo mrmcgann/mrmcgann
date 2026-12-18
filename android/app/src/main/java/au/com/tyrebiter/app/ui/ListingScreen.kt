@@ -3,7 +3,6 @@ package au.com.tyrebiter.app.ui
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,17 +18,18 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,18 +41,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.BuildConfig
+import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
+import au.com.tyrebiter.app.data.LotMe
+import au.com.tyrebiter.app.data.SellerCard
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.launch
 
-/** A listing: photos, what it is, the price and when it closes, the details, the seller, and similar listings. */
+/**
+ * A listing: photos, what it is, bidding (the price and time left, kept current), the details, getting it and paying for
+ * it, the seller, questions, and similar listings.
+ */
 @Composable
 fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "lot:$id") { LoadModel { api.lot(id) } }
@@ -74,21 +87,42 @@ fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
                 PillButton("Back to Discover", nav.back)
             }
             Load.Failed -> CantReach(model::reload, Modifier.padding(Shape.gutter))
-            is Load.Ready<Listing> -> ListingBody(s.value, shared, nav)
+            is Load.Ready<Listing> -> LiveListing(s.value, api, shared, nav, model::reload)
         }
     }
 }
 
+/** The listing kept current while it's on screen: its bidding from the edge, the member's own side of it, and the page read again when it closes or changes. */
+@Composable
+private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav: Nav, reload: () -> Unit) {
+    val member = LocalMember.current
+    val now = LocalNow.current
+    val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, now) }
+    LaunchedEffect(listing) { bid.seed(listing) }
+    LaunchedEffect(bid) { bid.run() }
+    LaunchedEffect(bid, member.signedIn) { bid.loadMe(member.signedIn) }
+    // it closed, sold or changed state: the listing read again (the edge keeps it 15 seconds)
+    var status by remember(bid) { mutableStateOf(bid.box.live.status) }
+    LaunchedEffect(bid.box.live.status) {
+        if (bid.box.live.status != status) {
+            status = bid.box.live.status
+            reload()
+        }
+    }
+    ListingBody(listing, bid, shared, nav)
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
+fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scroll: ScrollState = rememberScrollState()) {
+    val member = LocalMember.current
     val lot = listing.bundle.lot
     val facts = listing.facts
+    val buy = shared.words.buy
     val photos = listing.bundle.photos.mapNotNull { it.url }
-    val live = lot.status == "live"
     val pad = Modifier.padding(horizontal = Shape.gutter)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         // photos, or the silhouette on its colour
         Box(pad.fillMaxWidth().aspectRatio(4f / 3f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)), contentAlignment = Alignment.BottomCenter) {
             if (photos.isEmpty()) {
@@ -108,29 +142,8 @@ fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
             if (!lot.subtitle.isNullOrBlank()) Text(lot.subtitle, style = T.body.copy(color = C.ink2))
         }
 
-        // the price box
-        Column(pad.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (live) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Glyph(Ico.Clock, size = 18.dp)
-                    Text("Closes in ${rememberCountdown(lot.endsAt)}", style = T.strong)
-                }
-                Text(Words.closeLabel(lot.endsAt, shared.zone(lot.state)), style = T.small)
-            } else {
-                Text(if (lot.status == "sold") "This listing has closed: sold." else "This listing has closed.", style = T.strong)
-            }
-            HorizontalDivider(color = C.line)
-            Text(lot.priceLabel, style = T.small)
-            Text(Words.money(lot.shownPrice), style = T.d2.copy(fontSize = 34.sp))
-            lot.reserveLabel?.let { Tag(it, if (it == "No reserve") C.lime else C.mint) }
-            lot.buyNow?.let {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Buy Now", style = T.strong)
-                    Text(Words.money(it), style = T.price)
-                }
-            }
-            if (live) MemberButtons(lot.id, shared, nav)
-        }
+        BidPanel(listing, bid, shared, nav, pad)
+        BidHistory(bid.history, shared, pad)
 
         // the details
         val rows = listOfNotNull(
@@ -150,25 +163,38 @@ fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
         }
         if (!facts.take.isNullOrBlank()) Section("Description", pad) { Text(facts.take, style = T.body) }
 
-        val pickup = facts.pickup?.let { shared.words.pickup[it] }
-        val pay = facts.payMethods.mapNotNull { shared.words.pay[it] }
-        if (pickup != null || pay.isNotEmpty()) Section("Pick-up and payment", pad) {
-            pickup?.let { FactRow("Pick-up", it) }
-            if (pay.isNotEmpty()) FactRow("Payment", pay.joinToString(", "))
-            if (!facts.payNote.isNullOrBlank()) Text(facts.payNote, style = T.small)
+        // how it gets to the buyer (and, unregistered, that it can't be driven home)
+        Section("Pick-up and shipping", pad) {
+            Bullets(BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state))
+            if (shared.category(lot.category)?.parts != true && lot.registration == "unregistered") Text(buy.lot["unregistered"], style = T.small)
+        }
+        // how the buyer pays the seller, no buyer fees, and their rights for this kind of seller
+        Section("Payment", pad) {
+            Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
+            Text(if (listing.trade.gstStatus == "inc") "${buy.lot["noFees"]} ${buy.lot["gstInc"]}" else buy.lot["noFees"], style = T.muted)
+            Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
         }
 
-        listing.bundle.seller?.let { seller ->
-            Section("About the seller", pad) {
-                Text(
-                    if (seller.name != null) "Sold by ${seller.name} (${if (seller.business) "business" else "private seller"})"
-                    else "Sold by ${if (seller.business) "a business seller" else "a private seller"}",
-                    style = T.strong,
-                )
-                Text(Words.feedbackLine(seller.summary), style = T.muted)
-                if (seller.idVerified) Text("ID verified", style = T.small)
-                Words.sinceLine(seller.since).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
+        listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad) }
+
+        Section("Questions and answers", pad) {
+            if (listing.bundle.questions.isEmpty()) Text(buy.question["none"], style = T.muted)
+            listing.bundle.questions.forEach { q ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(q.question, style = T.strong)
+                    Text(q.answer.orEmpty(), style = T.body.copy(color = C.ink2))
+                }
+                HorizontalDivider(color = C.line)
             }
+            QuestionBox(lot.id, lot.status in listOf("live", "scheduled", "referred", "offers"), bid.me?.questions.orEmpty(), shared, nav) {
+                bid.loadMe(member.signedIn)
+            }
+        }
+
+        Column(pad.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Buying safely.", style = T.title)
+            Text(buy.safe, style = T.small)
+            ReportButton(lot.id, shared, nav)
         }
 
         if (listing.bundle.similar.isNotEmpty()) {
@@ -182,29 +208,46 @@ fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
     }
 }
 
-/**
- * Bidding (in the app with buying, next; on the website until then) and the watchlist: signing in first, then joining's
- * steps, for a member who hasn't finished them.
- */
+/** About the seller: their store (its page is on the website), or their member name (their page), feedback and favourite. */
 @Composable
-private fun MemberButtons(id: Long, shared: Shared, nav: Nav) {
-    val member = LocalMember.current
-    val scope = rememberCoroutineScope()
-    var watchError by remember { mutableStateOf<String?>(null) }
-    val watching = id in member.watched
-    val me = member.me
-    if (member.signedIn && me != null) {
-        val step = me.missing.firstOrNull()
-        if (step != null) PillButton("Get authenticated to bid", { nav.go(Route.Join(step)) }, Modifier.fillMaxWidth())
-        else PillButton("Bid on the website", { nav.web("/lot/$id") }, Modifier.fillMaxWidth())
-    } else {
-        PillButton("Sign in to bid", { nav.signIn(Route.Listing(id)) }, Modifier.fillMaxWidth())
+private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier) {
+    Section("About the seller", modifier) {
+        val store = seller.store
+        if (store != null) {
+            val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
+            val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
+            Column(
+                Modifier.fillMaxWidth().background(fill, RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.web("/stores/${TyrebiterApi.enc(store.slug)}") }.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Sold by ${store.name}", style = T.strong.copy(color = ink))
+                Text(Words.feedbackLine(seller.summary), style = T.muted.copy(color = ink))
+                store.licence?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
+                Text("See their store ›", style = T.strong.copy(color = ink))
+            }
+        } else {
+            val name = seller.name
+            if (name != null) {
+                Text(
+                    buildAnnotatedString {
+                        append("Sold by ")
+                        withLink(LinkAnnotation.Clickable("member", TextLinkStyles(SpanStyle(color = C.blue, fontWeight = FontWeight.ExtraBold))) { nav.go(Route.Member(name)) }) { append(name) }
+                        withStyle(SpanStyle(color = C.muted)) { append(" (${if (seller.business) "business" else "private seller"})") }
+                    },
+                    style = T.strong,
+                )
+            } else {
+                Text("Sold by ${if (seller.business) "a business seller" else "a private seller"}", style = T.strong)
+            }
+            Text(Words.feedbackLine(seller.summary), style = T.muted)
+            if (seller.idVerified) Text("ID verified", style = T.small)
+            Words.sinceLine(seller.since).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
+        }
+        seller.name?.let { name ->
+            // the member's own side of the listing says whether they've saved this seller, and whether it's them
+            FavouriteSellerButton(name, me?.let { FavouriteState(it.favouriteSeller, it.isSeller) }, shared, nav, hint = true)
+        }
     }
-    PillButton(if (watching) "Watching" else "Add to Watchlist", {
-        if (!member.signedIn) nav.signIn(Route.Listing(id)) else scope.launch { watchError = member.toggleWatch(id) }
-    }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
-    watchError?.let { Notice(it) }
-    if (!member.signedIn) Text(shared.words.authFree, style = T.small)
 }
 
 @Composable

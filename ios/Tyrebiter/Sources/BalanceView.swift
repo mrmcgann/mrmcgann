@@ -1,5 +1,7 @@
 import SwiftUI
+import UIKit
 import TyrebiterKit
+@preconcurrency import StripePaymentSheet
 
 private func signed(_ n: Double) -> String { n < 0 ? "−" + Words.moneyAuto(-n) : Words.moneyAuto(n) }
 
@@ -58,8 +60,8 @@ struct PayBox: View {
 }
 
 /// Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
-/// our details and the reference that matches it; a card is paid at once in test mode (the card sheet comes with
-/// buying). Joining's last step and the balance screen.
+/// our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
+/// at once in test mode without Stripe. Joining's last step and the balance screen.
 struct TopUpBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -77,10 +79,11 @@ struct TopUpBox: View {
 
     private var bank: Bank? { member.me?.config?.bank.flatMap { $0.ready ? $0 : nil } }
 
-    /// Card (test mode only, for now), PayID and a bank transfer, as they're set up.
+    /// A card (Stripe's card sheet, or test mode), PayID and a bank transfer, as they're set up.
     private var methods: [String] {
         var m: [String] = []
-        if member.me?.config?.testMode == true { m.append("card") }
+        let config = member.me?.config
+        if config?.testMode == true || (config?.stripe == true && !(config?.stripeKey ?? "").isEmpty) { m.append("card") }
         if let bank, !(bank.payId ?? "").isEmpty { m.append("payid") }
         if bank != nil { m.append("bank") }
         return m
@@ -154,6 +157,10 @@ struct TopUpBox: View {
         busy = true
         defer { busy = false }
         error = nil
+        if chosen == "card" {
+            await card()
+            return
+        }
         do {
             let started = try await app.api.topUp(amount: n, method: chosen)
             if started.paid {
@@ -164,6 +171,61 @@ struct TopUpBox: View {
             }
         } catch {
             self.error = member.words(error)
+        }
+    }
+}
+
+extension TopUpBox {
+    /// A card top-up: Stripe's card sheet over the app, then the top-up is recorded once Stripe says it's paid (its
+    /// webhook records it too, so it counts once either way). Paid at once in test mode without Stripe.
+    fileprivate func card() async {
+        do {
+            let started = try await app.api.cardTopUp(amount: n)
+            if started.paid {
+                done(true)
+                return
+            }
+            guard let secret = started.clientSecret, let key = member.me?.config?.stripeKey, !key.isEmpty else {
+                error = "Card top-ups aren't available right now. Use PayID or a bank transfer."
+                return
+            }
+            var config = PaymentSheet.Configuration()
+            config.merchantDisplayName = "Tyrebiter"
+            config.apiClient = STPAPIClient(publishableKey: key)
+            config.allowsDelayedPaymentMethods = false
+            switch await CardSheet.present(PaymentSheet(paymentIntentClientSecret: secret, configuration: config)) {
+            case .paid:
+                if let intent = started.intentId { _ = try? await app.api.confirmCardTopUp(intent) }
+                done(true)
+            case .cancelled:
+                break
+            case let .failed(message):
+                error = message
+            }
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+}
+
+/// Stripe's card sheet, shown over whatever's on screen (joining's sheet included).
+@MainActor
+enum CardSheet {
+    enum Outcome: Sendable { case paid, cancelled, failed(String) }
+
+    static func present(_ sheet: PaymentSheet) async -> Outcome {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard var top = (windows.first(where: \.isKeyWindow) ?? windows.first)?.rootViewController else { return .failed(APIFailure.offline.message) }
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        let from = top
+        return await withCheckedContinuation { (done: CheckedContinuation<Outcome, Never>) in
+            sheet.present(from: from) { result in
+                switch result {
+                case .completed: done.resume(returning: .paid)
+                case .canceled: done.resume(returning: .cancelled)
+                case let .failed(error): done.resume(returning: .failed(error.localizedDescription))
+                }
+            }
         }
     }
 }

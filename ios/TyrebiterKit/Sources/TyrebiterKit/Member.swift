@@ -131,16 +131,19 @@ public struct Bank: Decodable, Sendable, Equatable {
 /// What joining and topping up need to know (/api/me's config).
 public struct MeConfig: Decodable, Sendable, Equatable {
     public var stripe: Bool
+    /// Stripe's publishable key, for the card sheet (public by design; none while cards aren't set up).
+    public var stripeKey: String?
     public var testMode: Bool
     public var sms: Bool
     public var payMode: String
     public var bank: Bank?
 
-    enum CodingKeys: String, CodingKey { case stripe, testMode, sms, payMode, bank }
+    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stripe = c.or(.stripe, false)
+        stripeKey = c.maybe(.stripeKey)
         testMode = c.or(.testMode, false)
         sms = c.or(.sms, false)
         payMode = c.or(.payMode, "direct")
@@ -211,12 +214,14 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var leaderId: String?
     public var winnerId: String?
     public var decisionBy: String?
+    /// A private owner or a business: the consumer-rights line when bidding from the watchlist.
+    public var sellerType: String?
     public var id: Int64 { lot.id }
 
     enum CodingKeys: String, CodingKey {
         case watched, remind, note
         case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", isSeller = "is_seller", invoiceId = "invoice_id"
-        case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by"
+        case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", sellerType = "seller_type"
     }
 
     public init(from decoder: Decoder) throws {
@@ -233,6 +238,7 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         leaderId = c.maybe(.leaderId)
         winnerId = c.maybe(.winnerId)
         decisionBy = c.maybe(.decisionBy)
+        sellerType = c.maybe(.sellerType)
     }
 
     /// The reminder as the picker shows it: the hours, or none.

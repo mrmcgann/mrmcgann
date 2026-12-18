@@ -27,6 +27,11 @@ sealed interface Route {
     data object Balance : Route { override val key = "balance" }
     data object DeleteAccount : Route { override val key = "delete-account" }
 
+    // buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page
+    data object Purchases : Route { override val key = "purchases" }
+    data class Purchase(val id: String) : Route { override val key = "purchase:$id" }
+    data class Member(val name: String) : Route { override val key = "member:$name" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -37,7 +42,7 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount -> Tab.Account
+        Account, Details, Alerts, Balance, DeleteAccount, Purchases, is Purchase -> Tab.Account
         else -> null
     }
 
@@ -56,6 +61,9 @@ sealed interface Route {
             key == "alerts" -> Alerts
             key == "balance" -> Balance
             key == "delete-account" -> DeleteAccount
+            key == "purchases" -> Purchases
+            key.startsWith("purchase:") -> key.removePrefix("purchase:").takeIf { it.isNotEmpty() }?.let(::Purchase)
+            key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -79,6 +87,8 @@ sealed interface Route {
                 parts == listOf("account") -> Account
                 parts == listOf("account", "notifications") -> Notifications
                 parts == listOf("account", "balance") -> Balance
+                parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
+                parts.size == 2 && parts[0] == "members" -> Member(parts[1])
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)
                 parts == listOf("forgot") -> Forgot

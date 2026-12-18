@@ -115,9 +115,14 @@ public sealed class BalanceApiTests(ApiFactory api)
         await Post(client, new { op = "topup", amount = 20, back = "//evil.example/steal" });
         Assert.StartsWith("https://tyrebiter.com.au/account/balance?topup=", stripe.Pages[1].Success, StringComparison.Ordinal);
 
-        // the app's card sheet
+        // the app's card sheet, with Stripe's publishable key from the member's config (public by design)
         res = await Post(client, new { op = "topup", amount = 30, sheet = true });
         Assert.StartsWith("pi_test_", (string?)(await Json(res))["clientSecret"], StringComparison.Ordinal);
+        using var withKey = withStripe.WithWebHostBuilder((b) => b.UseSetting("Stripe:PublishableKey", "pk_test_tyrebiter"));
+        var config = (await Json(await withKey.CreateClient().GetAsync(new Uri("/api/me", UriKind.Relative))))["config"]!;
+        Assert.True((bool)config["stripe"]!);
+        Assert.Equal("pk_test_tyrebiter", (string?)config["stripeKey"]);
+        Assert.Null((await Json(await client.GetAsync(new Uri("/api/me", UriKind.Relative))))["config"]!["stripeKey"]);
 
         // back from Stripe: recorded once it's paid, theirs and a top-up
         var meta = new Dictionary<string, string> { ["kind"] = "topup", ["topup_id"] = topupId.ToString(CultureInfo.InvariantCulture), ["user_id"] = id.ToString() };

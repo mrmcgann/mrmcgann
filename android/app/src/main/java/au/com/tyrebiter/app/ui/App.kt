@@ -100,6 +100,7 @@ fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: Mem
 
     val nav = Nav(
         go = ::go,
+        push = { route -> stacks.getValue(tab).add(route) },
         back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
         web = { path -> Browser.open(context, siteUrl.trimEnd('/') + path) },
         signIn = { then -> after = then; auth = Route.SignIn },
@@ -184,6 +185,8 @@ fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
 class Nav(
     val go: (Route) -> Unit,
     val back: () -> Unit,
+    /** Opens a screen on top of the tab you're on, whatever its own tab (a purchase straight after Buy Now, say). */
+    val push: (Route) -> Unit = go,
     val web: (String) -> Unit,
     val signIn: (Route?) -> Unit = {},
     val open: (String) -> Unit = {},
@@ -225,6 +228,9 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Alerts -> Members(SignedOutKind.Account, shared, nav) { AlertsScreen(shared, nav) }
         Route.Balance -> Members(SignedOutKind.Account, shared, nav) { BalanceScreen(shared, nav) }
         Route.DeleteAccount -> Members(SignedOutKind.Account, shared, nav) { DeleteAccountScreen(shared, nav) }
+        Route.Purchases -> Members(SignedOutKind.Account, shared, nav) { PurchasesScreen(shared, nav) }
+        is Route.Purchase -> Members(SignedOutKind.Account, shared, nav) { PurchaseScreen(route.id, shared, nav) }
+        is Route.Member -> MemberProfileScreen(route.name, api, shared, nav)
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

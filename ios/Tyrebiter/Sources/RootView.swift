@@ -80,6 +80,12 @@ struct Screen: View {
             members(.account) { BalanceView() }
         case .deleteAccount:
             members(.account) { DeleteAccountView() }
+        case .purchases:
+            members(.account) { PurchasesView() }
+        case let .purchase(id):
+            members(.account) { PurchaseView(id: id) }
+        case let .member(name):
+            MemberProfileView(name: name)
         }
     }
 

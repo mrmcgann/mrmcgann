@@ -93,12 +93,14 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
 
 /**
  * Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
- * our details and the reference that matches it; a card is paid at once in test mode (the card sheet comes with
- * buying). Joining's last step and the balance screen. `done(paid)`: on the balance now, or waiting for the transfer.
+ * our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
+ * at once in test mode without Stripe. Joining's last step and the balance screen. `done(paid)`: on the balance now, or
+ * waiting for the transfer.
  */
 @Composable
 fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kotlinx.serialization.json.JsonElement>? = null, done: (Boolean) -> Unit) {
     val member = LocalMember.current
+    val cards = LocalCardPayer.current
     val scope = rememberCoroutineScope()
     // the rules the screen has (or the website's defaults until they're read), and the least top-up to start with
     var rules by remember { mutableStateOf(settings?.let { BalanceRules(it) } ?: BalanceRules()) }
@@ -109,9 +111,9 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
     var busy by remember { mutableStateOf(false) }
     val config = member.me?.config
     val bank = config?.bank?.takeIf { it.ready }
-    // card (test mode only, for now), PayID and a bank transfer, as they're set up
+    // a card (Stripe's card sheet, or test mode), PayID and a bank transfer, as they're set up
     val methods = buildList {
-        if (config?.testMode == true) add("card")
+        if (config?.testMode == true || (config?.stripe == true && !config.stripeKey.isNullOrEmpty())) add("card")
         if (bank != null && !bank.payId.isNullOrEmpty()) add("payid")
         if (bank != null) add("bank")
     }
@@ -177,6 +179,25 @@ fun TopUpBox(shared: Shared, compact: Boolean = false, settings: Map<String, kot
                 error = null
                 scope.launch {
                     try {
+                        if (how == "card") {
+                            // Stripe's card sheet, then the top-up recorded once Stripe says it's paid (its webhook records it too)
+                            val sheet = member.api.cardTopUp(n)
+                            val secret = sheet.clientSecret
+                            val key = config?.stripeKey
+                            when {
+                                sheet.paid -> done(true)
+                                secret == null || key.isNullOrEmpty() -> error = "Card top-ups aren't available right now. Use PayID or a bank transfer."
+                                else -> when (val outcome = cards.pay(key, secret)) {
+                                    CardOutcome.Paid -> {
+                                        sheet.intentId?.let { runCatching { member.api.confirmCardTopUp(it) } }
+                                        done(true)
+                                    }
+                                    CardOutcome.Cancelled -> {}
+                                    is CardOutcome.Failed -> error = outcome.message
+                                }
+                            }
+                            return@launch
+                        }
                         val started = member.api.topUp(n, how)
                         if (started.paid) {
                             done(true)

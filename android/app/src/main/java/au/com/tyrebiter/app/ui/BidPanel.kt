@@ -1,0 +1,797 @@
+package au.com.tyrebiter.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import au.com.tyrebiter.app.data.BidAnswer
+import au.com.tyrebiter.app.data.BidBox
+import au.com.tyrebiter.app.data.BidRow
+import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.BuyWords
+import au.com.tyrebiter.app.data.Listing
+import au.com.tyrebiter.app.data.LiveState
+import au.com.tyrebiter.app.data.LotMe
+import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.ApiFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.Instant
+
+/** A line under the bid box: done (green) or a problem (red). */
+data class Say(val ok: Boolean, val text: String)
+
+/** What opens over a listing while bidding: confirming a bid, Buy Now, what's left before bidding, the new Terms. */
+sealed interface BidSheet {
+    data object Confirm : BidSheet
+    data class BuyNow(val price: Double) : BidSheet
+    data object Gate : BidSheet
+    data object Terms : BidSheet
+}
+
+/**
+ * A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
+ * asked every few seconds and faster near the close, never going backwards; the member's own side of it; the bids.
+ * Nothing here calls the API until it's asked to (the screen runs it; a screenshot only draws it).
+ */
+class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () -> Instant) {
+    val lotId = listing.bundle.lot.id
+    var box by mutableStateOf(BidBox(LiveState.of(listing.bundle.lot, listing.trade), listing.bundle.lot.startPrice ?: 0.0))
+    var history by mutableStateOf(listing.bundle.history)
+    /** The member's own side of it (null: signed out, or not asked yet). */
+    var me by mutableStateOf<LotMe?>(null)
+    var now by mutableStateOf(clock())
+    var amount by mutableStateOf("")
+    var offerAmount by mutableStateOf("")
+    var msg by mutableStateOf<Say?>(null)
+    var busy by mutableStateOf(false)
+    var sheet by mutableStateOf<BidSheet?>(null)
+    var withdrawing by mutableStateOf(false)
+    var offerAsk by mutableStateOf(false)
+    /** Whether this member leads, from their own bid's answer, until the next copy from the edge. */
+    var leaderIsMe by mutableStateOf<Boolean?>(null)
+    /** The member's maximum: from their side of it, then from their own bids. */
+    var myMax by mutableStateOf<Double?>(null)
+    private var lastCount = listing.bundle.lot.bidCount
+
+    init { keepAmount() }
+
+    val minNext: Double get() = box.minNext
+    /** The amount typed, as the website reads it (only its digits). */
+    val typed: Double get() = digits(amount)
+    val previewPrice: Double get() = if (typed > 0) typed else minNext
+    val ended: Boolean get() = box.ended(now)
+
+    fun leading(userId: String?): Boolean = leaderIsMe ?: box.leading(userId)
+    fun mine(userId: String?): Boolean = box.mine(userId, me?.invoiceId)
+
+    /** As drawn for a member who's bid (the screenshots): their side of it, and whether they lead. */
+    fun show(me: LotMe?) {
+        this.me = me
+        myMax = me?.myMax
+        keepAmount()
+    }
+
+    /** The listing read again (it closed, or changed): its parts, never taking the price backwards. */
+    fun seed(listing: Listing) {
+        box = box.apply(LiveState.of(listing.bundle.lot, listing.trade), clock())
+        if (listing.bundle.history.isNotEmpty()) history = listing.bundle.history
+        keepAmount()
+    }
+
+    /** The suggested amount stays at or above the next bid as bids come in. */
+    private fun keepAmount() {
+        if (typed < minNext) amount = MemberWords.plain(minNext)
+        if (offerAmount.isEmpty()) {
+            val base = me?.lastOffer?.amount ?: box.live.currentBid
+            offerAmount = MemberWords.plain(base + BuyLines.bidIncrement(base))
+        }
+    }
+
+    /** Every few seconds while it's on screen (faster in the last two minutes), then every 30 seconds once it's closed. */
+    suspend fun run() {
+        while (true) {
+            sync()
+            now = clock()
+            val left = box.endsAt?.let { it.toEpochMilli() - clock().toEpochMilli() } ?: Long.MAX_VALUE
+            delay(if (box.live.status == "live") (if (left < 120_000) 2_000 else 5_000) else 30_000)
+        }
+    }
+
+    /** The listing's changing parts from the edge (it keeps them a second). */
+    suspend fun sync() {
+        val next = try {
+            api.live(lotId)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            return
+        }
+        box = box.apply(next, Instant.now())
+        leaderIsMe = null
+        keepAmount()
+        if (box.live.bidCount != lastCount) {
+            lastCount = box.live.bidCount
+            delay(600)
+            try {
+                history = api.history(lotId)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                // next time
+            }
+        }
+    }
+
+    /** The member's own side of it: their maximum, watch, questions and purchase (signed in only). */
+    suspend fun loadMe(signedIn: Boolean) {
+        if (!signedIn) {
+            me = null
+            myMax = null
+            return
+        }
+        try {
+            show(api.lotState(lotId))
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            // offline for a moment: the page works without it
+        }
+    }
+
+    /** A bid went in: the price, the close and who leads, straight away. */
+    fun placed(answer: BidAnswer, max: Double) {
+        myMax = max
+        box = box.apply(box.live.copy(currentBid = answer.currentBid, endsAt = answer.endsAt ?: box.live.endsAt, bidCount = box.live.bidCount + 1), Instant.now())
+        leaderIsMe = answer.leading
+        keepAmount()
+    }
+
+    companion object {
+        fun digits(s: String): Double = s.filter { it in '0'..'9' }.toDoubleOrNull() ?: 0.0
+    }
+}
+
+/**
+ * The bid box, the Trade Me way: the reserve, the price and time left, a maximum bid reviewed before it's placed (and
+ * withdrawn until the close), Buy Now, offers once it closes below the reserve, and what happened once it's closed.
+ * The rules are the database's; the words the website's. No buyer fees: the buyer pays the seller directly.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier: Modifier = Modifier) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val lot = listing.bundle.lot
+    val buy = shared.words.buy
+    val v = model.box.live
+    val uid = member.me?.user?.id
+    val payList = BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay)
+    val missing = (member.me?.missing ?: emptyList()).filter { it in 2..4 }
+    var watchError by remember { mutableStateOf<String?>(null) }
+
+    /** Signed out, not set up, suspended or the Terms have changed: say so (or send them to sign in) and stop. */
+    fun needsSetup(): Boolean {
+        val me = member.me
+        if (!member.signedIn || me == null) {
+            nav.signIn(Route.Listing(lot.id))
+            return true
+        }
+        if (me.profile?.suspended == true) {
+            model.msg = Say(false, buy.bid["suspended"])
+            return true
+        }
+        if (missing.isNotEmpty()) {
+            model.sheet = BidSheet.Gate
+            return true
+        }
+        if (me.profile?.termsCurrent == false) {
+            model.sheet = BidSheet.Terms
+            return true
+        }
+        return false
+    }
+
+    /** They bid, bought or accepted the Terms: their side read again, and who they are (the watched hearts, the steps). */
+    suspend fun changed() {
+        model.loadMe(member.signedIn)
+        member.load()
+    }
+
+    fun review() {
+        model.msg = null
+        if (needsSetup()) return
+        if (model.me?.isSeller == true) {
+            model.msg = Say(false, buy.bid["own"])
+            return
+        }
+        if (model.typed < model.minNext) {
+            model.msg = Say(false, BuyLines.bidMinimum(model.minNext))
+            return
+        }
+        model.sheet = BidSheet.Confirm
+    }
+
+    suspend fun place() {
+        val max = model.typed
+        model.busy = true
+        try {
+            val answer = model.api.bid(lot.id, max)
+            model.sheet = null
+            model.placed(answer, max)
+            model.msg = if (answer.leading) Say(true, BuyLines.bidLeading(answer.currentBid, max, buy.bid["extended"].takeIf { answer.extended }))
+            else Say(false, BuyLines.bidOutbid(answer.currentBid))
+            changed()
+            model.sync()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (x: Exception) {
+            if (x is ApiFailure && x.status == 409) {
+                model.sheet = BidSheet.Terms
+            } else {
+                model.sheet = null
+                model.msg = Say(false, member.words(x))
+                model.sync()
+            }
+        } finally {
+            model.busy = false
+        }
+    }
+
+    fun withdraw() {
+        model.busy = true
+        model.msg = null
+        scope.launch {
+            try {
+                model.api.withdrawBid(lot.id)
+                model.myMax = null
+                model.leaderIsMe = false
+                model.withdrawing = false
+                model.msg = Say(true, buy.bid["withdrawn"])
+                changed()
+                model.sync()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                model.msg = Say(false, member.words(x))
+            } finally {
+                model.busy = false
+            }
+        }
+    }
+
+    fun openBuy() {
+        model.msg = null
+        if (needsSetup()) return
+        if (model.me?.isSeller == true) {
+            model.msg = Say(false, buy.bid["own"])
+            return
+        }
+        model.box.buyNow?.let { model.sheet = BidSheet.BuyNow(it) }
+    }
+
+    fun sendOffer() {
+        model.msg = null
+        if (needsSetup()) return
+        val amount = BidModel.digits(model.offerAmount)
+        if (amount <= 0) {
+            model.msg = Say(false, "Enter an amount.")
+            return
+        }
+        if (!model.offerAsk) {
+            model.offerAsk = true
+            return
+        }
+        model.busy = true
+        scope.launch {
+            try {
+                model.api.offer(lot.id, amount)
+                model.offerAsk = false
+                model.msg = Say(true, buy.offer["sent"])
+                changed()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                model.msg = Say(false, member.words(x))
+            } finally {
+                model.busy = false
+            }
+        }
+    }
+
+    Column(
+        modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                !lot.hasReserve -> Tag("No reserve", C.panel)
+                v.reserveMet -> Tag("Reserve met · will sell", C.mint)
+                v.reserveNear -> Tag("Next bid meets reserve", C.lime)
+                else -> Tag("Reserve not met", C.sun)
+            }
+            val max = model.myMax
+            if (!model.ended && max != null) {
+                if (model.leading(uid)) Tag("Winning · your max ${Words.money(max)}", C.mint)
+                else Tag("Outbid · your max ${Words.money(max)}", C.berry, ink = Color.White)
+            }
+        }
+        if (lot.hasReserve && !v.reserveMet && !model.ended) Text(buy.reserveNote, style = T.small)
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(if (v.status == "sold") "Sold for" else if (v.bidCount > 0) "Current bid" else "Opening bid", style = T.small)
+                Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
+            }
+            if (v.status != "sold") {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Bids", style = T.small)
+                    Text("${v.bidCount}", style = T.d2.copy(fontSize = 34.sp))
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("${v.bidCount} ${if (v.bidCount == 1) "bid" else "bids"}", style = T.small)
+            if (!model.ended && v.endsAt != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Ends in", style = T.muted.copy(color = C.ink))
+                    Text(rememberCountdownTo(model.box.endsAt), style = T.strong.copy(color = C.urgent))
+                }
+                Text(Words.closeLabel(v.endsAt, shared.zone(lot.state)), style = T.small)
+            }
+            if (model.ended) Text("Closed", style = T.strong)
+        }
+
+        if (!model.ended) {
+            model.box.buyNow?.let { bn ->
+                Row(
+                    Modifier.fillMaxWidth().background(C.lime, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(buy.buyNow["label"], style = T.label)
+                        Text(Words.money(bn), style = T.h.copy(fontSize = 26.sp, letterSpacing = (-0.8).sp))
+                    }
+                    PillButton("Buy now", ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
+                }
+            }
+            MoneyField("Your maximum bid", model.amount, { model.amount = it }, hint = BuyLines.bidHelp(model.minNext))
+            model.msg?.let { Notice(it.text, ok = it.ok) }
+            PillButton(if (model.leading(uid)) "Raise my max" else "Review bid", ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
+            if (model.myMax != null) {
+                if (model.withdrawing) {
+                    Column(
+                        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(buy.bid["withdrawAsk"], style = T.muted.copy(color = C.ink))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PillButton("Withdraw it", ::withdraw, kind = ButtonKind.Danger, enabled = !model.busy, height = 42.dp)
+                            PillButton("Keep it", { model.withdrawing = false }, kind = ButtonKind.White, height = 42.dp)
+                        }
+                    }
+                } else {
+                    TextLink("Withdraw my bid", { if (!model.busy) model.withdrawing = true })
+                }
+            }
+            Text(BuyLines.bidUntilClose(lot.hasReserve), style = T.small)
+            HorizontalDivider(color = C.line)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(BuyLines.winAt(model.previewPrice), style = T.strong, modifier = Modifier.weight(1f))
+                    Text(Words.money(model.previewPrice), style = T.price)
+                }
+                Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)
+                Text(
+                    BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state).joinToString(". ") + ".",
+                    style = T.small,
+                )
+            }
+        } else {
+            ClosedBox(listing, model, buy, uid, nav, ::sendOffer)
+        }
+
+        val watching = lot.id in member.watched
+        PillButton(if (watching) "Watching" else "Add to Watchlist", {
+            if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else scope.launch { watchError = member.toggleWatch(lot.id) }
+        }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
+        watchError?.let { Notice(it) }
+        if (!member.signedIn) Text(shared.words.authFree, style = T.small)
+    }
+
+    when (val s = model.sheet) {
+        BidSheet.Confirm -> ConfirmBidDialog(lot.title, listing.trade.sellerType, model.typed, model.minNext, buy, nav, busy = model.busy,
+            place = { scope.launch { place() } }, close = { model.sheet = null })
+        is BidSheet.BuyNow -> BuyNowDialog(lot.title, listing.trade.sellerType, s.price, payList, buy, nav, close = { model.sheet = null }) {
+            try {
+                val id = model.api.buyNow(lot.id)
+                model.sheet = null
+                changed()
+                nav.push(Route.Purchase(id))
+                null
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                if (x is ApiFailure && x.status == 409) {
+                    model.sheet = BidSheet.Terms
+                    null
+                } else {
+                    member.words(x)
+                }
+            }
+        }
+        BidSheet.Gate -> GateDialog(missing, buy, go = {
+            model.sheet = null
+            missing.firstOrNull()?.let { nav.go(Route.Join(it)) }
+        }, close = { model.sheet = null })
+        BidSheet.Terms -> TermsDialog(buy, nav, close = { model.sheet = null }) {
+            try {
+                model.api.acceptTerms()
+                model.sheet = null
+                model.msg = Say(true, buy.bid["termsThanks"])
+                changed()
+                null
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                member.words(x)
+            }
+        }
+        null -> {}
+    }
+}
+
+/** What the bid box says once it's closed: sold, with the seller, offers, passed in, withdrawn, or the result coming. */
+@Composable
+private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: String?, nav: Nav, sendOffer: () -> Unit) {
+    val v = model.box.live
+    val closed = buy.closed
+    when (v.status) {
+        "sold" -> {
+            val mine = model.mine(uid)
+            SoftBox(if (mine) C.mint else C.panel) {
+                Text(BuyLines.soldLine(mine, v.soldPrice), style = T.strong)
+                model.me?.invoiceId?.takeIf { mine }?.let { invoice ->
+                    PillButton(buy.seePurchase, { nav.go(Route.Purchase(invoice)) }, kind = ButtonKind.Blue, height = 48.dp)
+                }
+            }
+        }
+        "referred" -> {
+            val leading = model.leading(uid)
+            SoftBox(C.sun) {
+                Text(if (leading) closed["referredMine"] else closed["referred"], style = T.strong)
+                Text(BuyLines.referredLine(leading, v.currentBid, v.decisionBy), style = T.muted.copy(color = C.ink))
+            }
+        }
+        "offers" -> SoftBox(C.panel) {
+            Text(buy.offer["title"], style = T.strong)
+            Text(BuyLines.offerLine(v.decisionBy), style = T.muted)
+            model.me?.lastOffer?.let { Text(BuyLines.offerLast(it.amount, it.status), style = T.strong) }
+            MoneyField("Offer amount", model.offerAmount, { model.offerAmount = it }, hint = buy.rightsFor(listing.trade.sellerType), fill = Color.White)
+            if (model.offerAsk) {
+                Text(BuyLines.offerAsk(BidModel.digits(model.offerAmount)), style = T.muted.copy(color = C.ink))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton(if (model.busy) "Sending…" else buy.offer["send"], sendOffer, enabled = !model.busy, height = 42.dp)
+                    PillButton("Change it", { model.offerAsk = false }, kind = ButtonKind.White, height = 42.dp)
+                }
+            } else {
+                PillButton(buy.offer["send"], sendOffer, Modifier.fillMaxWidth(), enabled = !model.busy)
+            }
+            model.msg?.let { Notice(it.text, ok = it.ok) }
+        }
+        "passed" -> SoftBox(if (listing.bundle.relist != null) C.sun else C.panel) {
+            Text(closed["passed"], style = T.strong)
+            Text(if (v.bidCount > 0) closed["passedBids"] else closed["passedNone"], style = T.muted)
+            listing.bundle.relist?.let { next ->
+                Text(closed["relisted"], style = T.strong)
+                PillButton(closed["seeNew"], { nav.go(Route.Listing(next.id)) }, kind = ButtonKind.Blue, height = 48.dp)
+            }
+        }
+        "cancelled" -> SoftBox(C.panel) { TwoLines(closed.list("withdrawn")) }
+        "live" -> SoftBox(C.panel) { TwoLines(closed.list("working")) }
+        else -> SoftBox(C.panel) { TwoLines(closed.list("ended")) }
+    }
+}
+
+@Composable
+private fun TwoLines(lines: List<String>) {
+    Text(lines.getOrElse(0) { "" }, style = T.strong)
+    Text(lines.getOrElse(1) { "" }, style = T.muted)
+}
+
+@Composable
+private fun SoftBox(fill: Color, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(fill, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        content()
+    }
+}
+
+/** The bids so far: made-up names, blurred (never who they are), the amount and the time on this phone's clock. */
+@Composable
+fun BidHistory(rows: List<BidRow>, shared: Shared, modifier: Modifier = Modifier) {
+    val words = shared.words.buy.bid
+    val zone = LocalZone.current
+    Column(modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Bid history", style = T.title, modifier = Modifier.semantics { heading() })
+        if (rows.isEmpty()) Text(words["noBids"], style = T.muted)
+        rows.forEach { row ->
+            Column {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (row.isAuto) "Bidder (name hidden), auto" else "Bidder (name hidden)" },
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(row.bidder, style = T.muted.copy(color = C.ink), modifier = Modifier.blur(4.dp))
+                        if (row.isAuto) Text("· auto", style = T.small)
+                    }
+                    Text(Words.money(row.amount), style = T.strong)
+                    Text(BuyLines.clockTime(row.createdAt, zone), style = T.small, modifier = Modifier.widthIn(min = 90.dp))
+                }
+                HorizontalDivider(color = C.line)
+            }
+        }
+        Text(words["history"], style = T.small)
+    }
+}
+
+/** The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock). */
+@Composable
+fun rememberCountdownTo(end: Instant?): String {
+    val now = LocalNow.current
+    var text by remember(end) { mutableStateOf(end?.let { Words.countdown(java.time.Duration.between(now(), it)) } ?: "–") }
+    androidx.compose.runtime.LaunchedEffect(end, now) {
+        while (true) {
+            text = end?.let { Words.countdown(java.time.Duration.between(now(), it)) } ?: "–"
+            delay(1_000)
+        }
+    }
+    return text
+}
+
+/** A dollar amount: whole dollars, with the number pad. */
+@Composable
+fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null, fill: Color = C.panel) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = T.label)
+        TextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            prefix = { Text("$", style = T.h.copy(fontSize = 20.sp, color = C.muted)) },
+            textStyle = T.h.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(Shape.field),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = fill, unfocusedContainerColor = fill,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
+            ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = label },
+        )
+        if (!hint.isNullOrEmpty()) Text(hint, style = T.small)
+    }
+}
+
+/** A tick box with its words (a link in them opens the website's page in the browser). */
+@Composable
+fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.text.AnnotatedString, fill: Color = C.panel, ink: Color = C.ink) {
+    Row(
+        Modifier.fillMaxWidth().background(fill, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(44.dp).clickable(role = Role.Checkbox) { onChange(!on) }
+                .semantics {
+                    contentDescription = text.text
+                    toggleableState = ToggleableState(on)
+                    stateDescription = if (on) "Ticked" else "Not ticked"
+                },
+            contentAlignment = Alignment.TopStart,
+        ) {
+            Box(
+                Modifier.size(24.dp).background(if (on) C.blue else Color.White, RoundedCornerShape(6.dp))
+                    .border(1.5.dp, if (on) C.blue else C.muted, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center,
+            ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
+        }
+        Text(text, style = T.muted.copy(color = ink), modifier = Modifier.weight(1f))
+    }
+}
+
+/** Words with a link in the middle ("…under the ", "terms", "."), the link to a page on the website, in its browser. */
+fun linked(parts: List<String>, open: () -> Unit): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
+    append(parts.getOrElse(0) { "" })
+    if (parts.size > 1) {
+        withLink(LinkAnnotation.Clickable("web", TextLinkStyles(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold))) { open() }) { append(parts[1]) }
+    }
+    if (parts.size > 2) append(parts.drop(2).joinToString(""))
+}
+
+/** A dialog's page: its title, what's in it (scrolling), and Close. */
+@Composable
+fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.padding(16.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft))
+                .verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(title, style = T.h, modifier = Modifier.weight(1f).semantics { heading() })
+                Box(
+                    Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Close", onClick = close).semantics { contentDescription = "Close" },
+                    contentAlignment = Alignment.Center,
+                ) { Glyph(Ico.Close, size = 18.dp, color = C.muted) }
+            }
+            content()
+        }
+    }
+}
+
+/**
+ * The step before a bid is placed, on the listing and the watchlist: the most it could cost (the seller is paid
+ * directly), that it can be withdrawn until the close, the tick that the listing's been read, the consumer-rights line,
+ * and a second tick for a maximum far above the next bid. Nothing is placed until it's confirmed.
+ */
+@Composable
+fun ConfirmBidDialog(
+    title: String, sellerType: String?, typed: Double, minNext: Double, buy: BuyWords, nav: Nav, busy: Boolean,
+    changeLabel: String = "Change amount", place: () -> Unit, close: () -> Unit,
+) {
+    val w = buy.confirm
+    var ack by remember { mutableStateOf(false) }
+    var sure by remember { mutableStateOf(false) }
+    val big = BuyLines.isBigJump(typed, minNext)
+    SheetDialog(BuyLines.confirmTitle(typed), close) {
+        Text(
+            buildAnnotatedString {
+                append(BuyLines.confirmLead(title, typed) + " ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = C.ink)) { append(w["binding"]) }
+            },
+            style = T.body.copy(color = C.ink2),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
+                Text(Words.money(typed), style = T.price)
+            }
+            Text(w["payNote"], style = T.small)
+        }
+        if (big) TickRow(sure, { sure = it }, androidx.compose.ui.text.AnnotatedString(BuyLines.bigJumpLine(typed, minNext)), fill = C.badBg, ink = C.badInk)
+        TickRow(ack, { ack = it }, linked(w.list("ack")) { nav.web("/terms") })
+        Text(linked(listOf(buy.rightsLineFor(sellerType) + ". ", "What that means ›")) { nav.web("/terms#m-rights") }, style = T.small)
+        PillButton(if (busy) "Placing bid…" else BuyLines.placeBid(typed), place, Modifier.fillMaxWidth(), enabled = !busy && ack && (!big || sure))
+        PillButton(changeLabel, close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}
+
+/** Buy Now: the auction ends straight away and it's theirs; the seller is paid directly. */
+@Composable
+fun BuyNowDialog(
+    title: String, sellerType: String?, price: Double, payList: List<String>, buy: BuyWords, nav: Nav, close: () -> Unit,
+    /** An error message to show here, or nothing (bought). */
+    confirm: suspend () -> String?,
+) {
+    val w = buy.buyNow
+    val scope = rememberCoroutineScope()
+    var ack by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    SheetDialog(BuyLines.buyNowTitle(price), close) {
+        Text(BuyLines.buyNowLead(title), style = T.body.copy(color = C.ink2))
+        Text(linked(listOf(buy.rightsFor(sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
+                Text(Words.money(price), style = T.price)
+            }
+            Text(BuyLines.buyNowNote(payList), style = T.small)
+        }
+        TickRow(ack, { ack = it }, linked(w.list("ack")) { nav.web("/terms") })
+        error?.let { Notice(it) }
+        PillButton(if (busy) "Buying…" else "Confirm purchase", {
+            busy = true
+            scope.launch {
+                try {
+                    error = confirm()
+                } finally {
+                    busy = false
+                }
+            }
+        }, Modifier.fillMaxWidth(), enabled = !busy && ack)
+        PillButton("Cancel", close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}
+
+/** What's still needed before a member can bid: their details, their mobile, a top-up. */
+@Composable
+fun GateDialog(missing: List<Int>, buy: BuyWords, go: () -> Unit, close: () -> Unit) {
+    val w = buy.gate
+    SheetDialog(w["title"], close) {
+        Text(w["line"], style = T.body.copy(color = C.ink2))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            missing.forEach { n ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("$n", style = T.label)
+                    Text(w.map("steps")[n.toString()].orEmpty(), style = T.strong)
+                }
+            }
+        }
+        PillButton("Continue", go, Modifier.fillMaxWidth())
+        PillButton("Not now", close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}
+
+/** The Terms have changed since they last accepted them: accept the current ones before bidding again. */
+@Composable
+fun TermsDialog(buy: BuyWords, nav: Nav, close: () -> Unit, accept: suspend () -> String?) {
+    val w = buy.bid
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    SheetDialog(w["termsTitle"], close) {
+        Text(linked(listOf(w["termsLine"] + " ", "Read the Terms ›")) { nav.web("/terms") }, style = T.body.copy(color = C.ink2))
+        error?.let { Notice(it) }
+        PillButton(if (busy) "Saving…" else "I accept the terms", {
+            busy = true
+            scope.launch {
+                try {
+                    error = accept()
+                } finally {
+                    busy = false
+                }
+            }
+        }, Modifier.fillMaxWidth(), enabled = !busy)
+        PillButton("Not now", close, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}

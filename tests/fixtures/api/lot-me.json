@@ -1,0 +1,25 @@
+{
+  "state": {
+    "my_max": 7500,
+    "watched": true,
+    "is_leader": true,
+    "is_seller": false,
+    "questions": [
+      {
+        "answer": "Yes, at 150,000 km by the dealer. The receipts are in the glovebox.",
+        "status": "answered",
+        "question": "Has the timing belt been done, and are there receipts?"
+      },
+      {
+        "answer": null,
+        "status": "open",
+        "question": "Is there a spare key and the owner’s manual?"
+      }
+    ],
+    "inspection": null,
+    "invoice_id": null,
+    "last_offer": null,
+    "remind_hours": 1,
+    "favourite_seller": false
+  }
+}

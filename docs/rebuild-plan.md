@@ -568,14 +568,30 @@ Found on the way: on both websites, turning a watchlist reminder off ("No remind
 `/api/watch` read a null `remindHours` or `note` as not sent and answered "Nothing to change". It reads them the
 website's way now.
 
+- **Part 2, buying** (18 December 2026): a listing's bid box in both apps, the website's own (the price and time left
+  kept current from the edge's one-second copy, every five seconds and every two in the last two minutes, never going
+  backwards; the reserve; a maximum bid reviewed on a confirm step before it's placed, with a second tick for a
+  maximum far above the next bid; withdrawing it until the close; Buy Now; offers once a listing closes below its
+  reserve; each closed state; what's left to do before bidding, and the new Terms to accept), the bid history (made-up
+  names, blurred), questions to the seller (theirs and the form), getting it home and paying for it (the listing's own
+  lines, no buyer fees, the consumer-rights words for the seller's kind), About the seller (their member page, a
+  store's page on the website) with Add to favourite sellers, and reporting a concern. Purchases in My Tyrebiter, and a
+  purchase: paying the seller into the account shown (each detail to copy, the scam warning and the steps), "I've
+  paid the seller", the seller's details, the pick-up address once it's paid, and feedback both ways (left, changed for
+  30 days, replied to once, reported). A member's page (their feedback 20 at a time, what they're selling now). The
+  watchlist bids without leaving it (the same confirm step), and a won listing opens its purchase. A card top-up is
+  Stripe's own card sheet in the app (iOS StripePaymentSheet, Android com.stripe:paymentsheet), with Stripe's
+  publishable key from `/api/me` (`config.stripeKey`, both APIs) and the payment card-only on both APIs. Every word with
+  a number or a name in it is the website's, held by `tests/fixtures/words/app.json` (both apps' tests), and the
+  listing page's own lines are shared now (`LOT_WORDS` in `src/lib/buyWords.ts`, on both websites and every app).
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, part 1 done): buying (bidding, Buy Now, offers, questions, purchases and feedback, the
-   card sheet), selling (List an item, My listings, the sale) and the rest (search filters and saved searches,
-   stores, compare, Help and the legal pages from the API, finance and insurance, the forced update). The apps never
-   hold legal wording: the API serves it.
+3. **Apps parity** (phase 3, parts 1 and 2 done): selling (List an item, My listings, the sale) and the rest (search
+   filters and saved searches, stores, compare, Help and the legal pages from the API, finance and insurance, the
+   forced update). The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

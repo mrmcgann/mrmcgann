@@ -192,8 +192,10 @@ public struct SellerCard: Decodable, Sendable, Hashable {
     public var business: Bool
     public var idVerified: Bool
     public var summary: FeedbackSummary
+    /// The seller's store, when they sell through one (its page is on the website).
+    public var store: SellerStore?
 
-    enum CodingKeys: String, CodingKey { case name, since, business, summary, idVerified = "id_verified" }
+    enum CodingKeys: String, CodingKey { case name, since, business, summary, store, idVerified = "id_verified" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -202,6 +204,25 @@ public struct SellerCard: Decodable, Sendable, Hashable {
         business = try c.decodeIfPresent(Bool.self, forKey: .business) ?? false
         idVerified = try c.decodeIfPresent(Bool.self, forKey: .idVerified) ?? false
         summary = try c.decodeIfPresent(FeedbackSummary.self, forKey: .summary) ?? FeedbackSummary()
+        store = c.maybe(.store)
+    }
+}
+
+/// A store as a listing names its seller's: its name and page, its colour, and a dealer's licence.
+public struct SellerStore: Decodable, Sendable, Hashable {
+    public var slug: String
+    public var name: String
+    public var colour: String?
+    public var licence: String?
+
+    enum CodingKeys: String, CodingKey { case slug, name, colour, licence }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = c.or(.slug, "")
+        name = c.or(.name, "")
+        colour = c.maybe(.colour)
+        licence = c.maybe(.licence)
     }
 }
 
@@ -237,4 +258,12 @@ public struct Listing: Sendable {
     public var seller: SellerCard?
     public var similar: [CardLot]
     public var watchers: Int
+    /// What bidding and buying need beyond the card (who leads, the seller's kind, delivery and payment).
+    public var trade = ListingTrade()
+    /// The latest bids, made-up names only.
+    public var history: [BidRow] = []
+    /// The questions the seller has answered.
+    public var questions: [AnsweredQuestion] = []
+    /// The listing that replaced this one, once the seller listed it again.
+    public var relist: Int64?
 }

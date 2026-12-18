@@ -10,6 +10,10 @@ options:
 packages:
   TyrebiterKit:
     path: TyrebiterKit
+  # Stripe's own card sheet for topping up the balance by card (we never see the card)
+  Stripe:
+    url: https://github.com/stripe/stripe-ios-spm
+    exactVersion: 26.16.1
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -26,6 +30,8 @@ targets:
       - path: Tyrebiter/Resources
     dependencies:
       - package: TyrebiterKit
+      - package: Stripe
+        product: StripePaymentSheet
     entitlements:
       path: Tyrebiter/Tyrebiter.entitlements
       properties:

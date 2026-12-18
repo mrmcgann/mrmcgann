@@ -1,0 +1,53 @@
+{
+  "lot": {
+    "state": "NSW",
+    "title": "2019 Toyota HiLux",
+    "category": "cars",
+    "gst_status": "private",
+    "registration": "unregistered"
+  },
+  "contacts": {
+    "lot": 10722,
+    "pay": {
+      "bsb": "062-000",
+      "payid": null,
+      "account_name": "Sam Seller",
+      "account_number": "12345678"
+    },
+    "ref": "TB-100102",
+    "role": "buyer",
+    "buyer": null,
+    "price": 25000,
+    "title": "2019 Toyota HiLux",
+    "due_at": "2026-12-23T17:28:24.04156+10:00",
+    "pickup": null,
+    "seller": {
+      "name": "Sam Seller",
+      "email": "sam.seller@example.com",
+      "mobile": "0491570156",
+      "company": null
+    },
+    "status": "deposit_paid",
+    "invoice": "0131d793-c016-4457-a2d6-dc1c2b1b13f9"
+  },
+  "feedback": {
+    "mine": null,
+    "role": "buyer",
+    "theirs": null,
+    "has_name": true,
+    "open_until": "2027-02-16T17:28:24.04156+10:00"
+  },
+  "purchase": {
+    "id": "0131d793-c016-4457-a2d6-dc1c2b1b13f9",
+    "ref": "TB-100102",
+    "price": 25000,
+    "total": 25000,
+    "due_at": "2026-12-23T17:28:24.04156+10:00",
+    "lot_id": 10722,
+    "status": "deposit_paid",
+    "created_at": "2026-12-18T17:28:24.04156+10:00",
+    "pay_method": "direct",
+    "cancel_reason": null,
+    "buyer_says_paid_at": null
+  }
+}
