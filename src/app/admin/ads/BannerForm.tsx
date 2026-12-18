@@ -3,6 +3,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AD_CHECKS, AD_SIZES, AD_SPOTS, AD_SPOT_KEYS, NEVER_RUN, bannerProblem, brisbaneDate, sizeText, sizesFor, type AdSize, type AdSpot } from "@/lib/ads";
 import { adImageUrl } from "@/lib/photos";
+import { ADS_PAGE } from "@/lib/staffWords";
+
+const w = ADS_PAGE.form;
 
 export type BannerRow = {
   id: number; kind: "paid" | "ours"; alt: string; spots: string[]; images: Record<string, string>; external: boolean;
@@ -37,7 +40,7 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
     const res = await fetch("/api/admin/ad-image", { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     setUploading(null);
-    if (!res.ok) { setMsg({ ok: false, text: data.error || "Couldn't upload that image." }); return; }
+    if (!res.ok) { setMsg({ ok: false, text: data.error || w.uploadFailed }); return; }
     // a new picture is a new ad: the checks are made again
     setF((x) => ({ ...x, images: { ...x.images, [size]: data.path }, checks: [] }));
   }
@@ -49,8 +52,8 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
     const res = await fetch("/api/admin/ad-save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bannerId: banner?.id, ...f }) });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) { setMsg({ ok: false, text: data.error || "Couldn't save the banner." }); return; }
-    setMsg({ ok: true, text: banner ? "Saved." : f.active ? "Added. It runs from its start date." : "Added, switched off." });
+    if (!res.ok) { setMsg({ ok: false, text: data.error || w.failed }); return; }
+    setMsg({ ok: true, text: banner ? w.saved : f.active ? w.added : w.addedOff });
     if (banner) router.push("/admin/ads");
     else setF({ ...f, name: "", advertiser: "", link: "", alt: "", spots: [], images: {}, deal: "", note: "", checks: [] });
     router.refresh();
@@ -58,20 +61,20 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
 
   return (
     <div className="admin-card" id="banner" style={{ display: "flex", flexDirection: "column", gap: 16 }} data-testid="banner-form">
-      <h2 style={{ fontSize: 22, fontWeight: 800 }}>{banner ? `Edit: ${banner.priv?.name || `banner ${banner.id}`}` : "Add a banner"}</h2>
-      <div className="segfull" role="group" aria-label="Kind of banner">
-        <button type="button" className={f.kind === "paid" ? "on" : ""} onClick={() => set("kind", "paid")}>A paid ad</button>
-        <button type="button" className={f.kind === "ours" ? "on" : ""} onClick={() => set("kind", "ours")}>One of ours</button>
+      <h2 style={{ fontSize: 22, fontWeight: 800 }}>{banner ? w.edit(banner.priv?.name || `banner ${banner.id}`) : w.add}</h2>
+      <div className="segfull" role="group" aria-label={w.kindLabel}>
+        <button type="button" className={f.kind === "paid" ? "on" : ""} onClick={() => set("kind", "paid")}>{w.kinds[0][1]}</button>
+        <button type="button" className={f.kind === "ours" ? "on" : ""} onClick={() => set("kind", "ours")}>{w.kinds[1][1]}</button>
       </div>
-      <p className="hint" style={{ margin: 0 }}>{f.kind === "paid" ? "Shown as “Advertisement”. Paid ads come first: while one is running in a spot, ours don't show there." : "Shown as “From Tyrebiter”, in spots no paid ad has. It's our own statement, so every rule our pages follow applies (all-in prices, our fees as the Terms say)."}</p>
+      <p className="hint" style={{ margin: 0 }}>{f.kind === "paid" ? w.paidHint : w.oursHint}</p>
       <div className="grid2">
-        <label className="field"><span>Name (only staff see it)</span><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Kenworth DAF Brisbane, December" /></label>
-        {f.kind === "paid" ? <label className="field"><span>Advertiser</span><input className="input" value={f.advertiser} onChange={(e) => set("advertiser", e.target.value)} placeholder="Business name" /></label> : <span />}
-        <label className="field"><span>Link</span><input className="input" value={f.link} onChange={(e) => set("link", e.target.value)} placeholder="https://their-site.com.au/offer, or /sell" /></label>
-        <label className="field"><span>What it says (for screen readers)</span><input className="input" maxLength={140} value={f.alt} onChange={(e) => set("alt", e.target.value)} placeholder="New Isuzu tippers, finance from your dealer" /></label>
+        <label className="field"><span>{w.name}</span><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={w.namePlaceholder} /></label>
+        {f.kind === "paid" ? <label className="field"><span>{w.advertiser}</span><input className="input" value={f.advertiser} onChange={(e) => set("advertiser", e.target.value)} placeholder={w.advertiserPlaceholder} /></label> : <span />}
+        <label className="field"><span>{w.link}</span><input className="input" value={f.link} onChange={(e) => set("link", e.target.value)} placeholder={w.linkPlaceholder} /></label>
+        <label className="field"><span>{w.alt}</span><input className="input" maxLength={140} value={f.alt} onChange={(e) => set("alt", e.target.value)} placeholder={w.altPlaceholder} /></label>
       </div>
 
-      <div className="field"><span>Spots</span>
+      <div className="field"><span>{w.spots}</span>
         <div className="ad-pick">{AD_SPOT_KEYS.map((s) => (
           <label key={s} className={f.spots.includes(s) ? "on" : ""}>
             <input type="checkbox" checked={f.spots.includes(s)} onChange={() => toggle("spots", s)} />
@@ -81,15 +84,15 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
       </div>
 
       {need.length > 0 && (
-        <div className="field"><span>Images</span>
-          <p className="hint" style={{ margin: 0 }}>One for each size: exactly that size, or twice it for sharper phones and screens. JPEG, PNG, WebP or GIF, up to 300 KB. Keep words and logos away from the edges: the corners are rounded.</p>
+        <div className="field"><span>{w.images}</span>
+          <p className="hint" style={{ margin: 0 }}>{w.imagesHint}</p>
           <div className="ad-imgs">{need.map((size) => (
             <div key={size} className="ad-img">
               <div className="ad-img-pre" style={{ aspectRatio: `${AD_SIZES[size].w} / ${AD_SIZES[size].h}`, maxWidth: Math.min(AD_SIZES[size].w, 420) }}>
                 {f.images[size] ? <img src={adImageUrl(f.images[size])} alt="" /> : <span>{sizeText(size)}</span>}
               </div>
               <label className="btn btn-soft" style={{ height: 40, fontSize: 14, padding: "0 16px", cursor: "pointer" }}>
-                {uploading === size ? "Uploading…" : f.images[size] ? `Replace ${sizeText(size)}` : `Upload ${sizeText(size)}`}
+                {uploading === size ? w.uploading : f.images[size] ? w.replace(sizeText(size)) : w.upload(sizeText(size))}
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={(e) => { upload(size, e.target.files?.[0]); e.target.value = ""; }} />
               </label>
               <span className="muted" style={{ fontSize: 13 }}>{AD_SIZES[size].name}</span>
@@ -99,25 +102,25 @@ export function BannerForm({ banner }: { banner: BannerRow | null }) {
       )}
 
       <div className="grid2">
-        <label className="field"><span>Starts</span><input className="input" type="date" value={f.starts} onChange={(e) => set("starts", e.target.value)} /></label>
-        <label className="field"><span>Ends (leave empty to run until you stop it)</span><input className="input" type="date" value={f.ends} min={f.starts || undefined} onChange={(e) => set("ends", e.target.value)} /></label>
-        <label className="field"><span>The deal (what they pay, and how)</span><input className="input" value={f.deal} onChange={(e) => set("deal", e.target.value)} placeholder="$400 a week, invoiced monthly" /></label>
-        <label className="field"><span>Note</span><input className="input" value={f.note} onChange={(e) => set("note", e.target.value)} /></label>
+        <label className="field"><span>{w.starts}</span><input className="input" type="date" value={f.starts} onChange={(e) => set("starts", e.target.value)} /></label>
+        <label className="field"><span>{w.ends}</span><input className="input" type="date" value={f.ends} min={f.starts || undefined} onChange={(e) => set("ends", e.target.value)} /></label>
+        <label className="field"><span>{w.deal}</span><input className="input" value={f.deal} onChange={(e) => set("deal", e.target.value)} placeholder={w.dealPlaceholder} /></label>
+        <label className="field"><span>{w.note}</span><input className="input" value={f.note} onChange={(e) => set("note", e.target.value)} /></label>
       </div>
 
-      <div className="field"><span>Checks before it runs</span>
+      <div className="field"><span>{w.checks}</span>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{AD_CHECKS.map(([k, text]) => (
           <label key={k} className="checkrow" style={{ alignItems: "flex-start", fontWeight: 500, fontSize: 14, lineHeight: 1.45 }}>
             <input type="checkbox" checked={f.checks.includes(k)} onChange={() => toggle("checks", k)} style={{ marginTop: 1, flex: "none" }} /><span>{text}</span>
           </label>
         ))}</div>
-        <p className="hint" style={{ margin: 0 }}>We never run: {NEVER_RUN.join("; ").toLowerCase()}.</p>
+        <p className="hint" style={{ margin: 0 }}>{w.never(NEVER_RUN)}</p>
       </div>
 
-      <label className="checkrow"><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} />Run it (from its start date)</label>
+      <label className="checkrow"><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} />{w.run}</label>
       <span className="pill-row" style={{ alignItems: "center" }}>
-        <button className="btn btn-dark" style={{ height: 46 }} disabled={busy || !!uploading} onClick={save}>{busy ? "Saving…" : banner ? "Save banner" : "Add banner"}</button>
-        {banner && <a className="linkbtn" href="/admin/ads">Cancel</a>}
+        <button className="btn btn-dark" style={{ height: 46 }} disabled={busy || !!uploading} onClick={save}>{busy ? w.saving : banner ? w.save : w.addIt}</button>
+        {banner && <a className="linkbtn" href="/admin/ads">{w.cancel}</a>}
         {msg && <span className={msg.ok ? "hint" : "errmsg"} role="status">{msg.text}</span>}
       </span>
     </div>

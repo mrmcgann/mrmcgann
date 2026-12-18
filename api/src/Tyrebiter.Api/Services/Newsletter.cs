@@ -25,6 +25,33 @@ public sealed class Newsletter(Db db, IOptions<SiteOptions> site)
 
     private static List<JsonObject> Rows(JsonNode? n) => (n as JsonArray ?? []).OfType<JsonObject>().ToList();
 
+    /// <summary>
+    /// What goes in it now: up to 8 listings new this week, then the 6 closing soonest that aren't among them (the
+    /// marketplace's own only), as newsletterDraft() picks them.
+    /// </summary>
+    private async Task<(List<JsonObject> Fresh, List<JsonObject> Ending)> ListsAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        var lists = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            with l as (select id, title, suburb, state, current_bid, start_price, bid_count, buy_now_price, ends_at, published_at
+                       from lots where status = 'live' and fees->>'pay_mode' = 'direct')
+            select jsonb_build_object(
+              'fresh', (select coalesce(jsonb_agg(to_jsonb(f) order by f.published_at desc), '[]') from
+                        (select * from l where published_at >= $1 order by published_at desc limit 8) f),
+              'ending', (select coalesce(jsonb_agg(to_jsonb(e) order by e.ends_at), '[]') from
+                         (select * from l where ends_at >= $2 order by ends_at limit 6) e))::text
+            """, [now.AddDays(-7), now], ct) ?? "{}")!;
+        var fresh = Rows(lists["fresh"]);
+        var ids = fresh.Select((f) => Js.String(f["id"])).ToHashSet(StringComparer.Ordinal);
+        return (fresh, Rows(lists["ending"]).Where((e) => !ids.Contains(Js.String(e["id"]))).ToList());
+    }
+
+    /// <summary>This week's, as it would go now (Admin → Newsletter's preview): its title and body.</summary>
+    public async Task<(string Title, string Body)> DraftAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        var (fresh, ending) = await ListsAsync(now, ct);
+        return (NewsletterWords.Title(fresh.Count), NewsletterWords.Body(fresh, ending, site.Value.SiteUrl));
+    }
+
     /// <summary>Queues this week's newsletter if it's due (or now, with force). Safe to call every minute.</summary>
     public async Task<(int Queued, string? Reason)> SendAsync(DateTimeOffset now, bool force = false)
     {
@@ -41,19 +68,7 @@ public sealed class Newsletter(Db db, IOptions<SiteOptions> site)
             if (s["last_tag"] is JsonValue last && last.GetValueKind() == JsonValueKind.String && (string)last! == tag) return (0, "Already sent this week.");
         }
 
-        // up to 8 listings new this week, then the 6 closing soonest that aren't among them: the marketplace's own only
-        var lists = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
-            with l as (select id, title, suburb, state, current_bid, start_price, bid_count, buy_now_price, ends_at, published_at
-                       from lots where status = 'live' and fees->>'pay_mode' = 'direct')
-            select jsonb_build_object(
-              'fresh', (select coalesce(jsonb_agg(to_jsonb(f) order by f.published_at desc), '[]') from
-                        (select * from l where published_at >= $1 order by published_at desc limit 8) f),
-              'ending', (select coalesce(jsonb_agg(to_jsonb(e) order by e.ends_at), '[]') from
-                         (select * from l where ends_at >= $2 order by ends_at limit 6) e))::text
-            """, [now.AddDays(-7), now]) ?? "{}")!;
-        var fresh = Rows(lists["fresh"]);
-        var ids = fresh.Select((f) => Js.String(f["id"])).ToHashSet(StringComparer.Ordinal);
-        var ending = Rows(lists["ending"]).Where((e) => !ids.Contains(Js.String(e["id"]))).ToList();
+        var (fresh, ending) = await ListsAsync(now);
         if (fresh.Count == 0 && ending.Count == 0) return (0, "There are no live listings to send.");
 
         // a manual send gets its own tag, so it never collides with (or blocks) the weekly one

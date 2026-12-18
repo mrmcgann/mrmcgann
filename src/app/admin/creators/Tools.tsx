@@ -1,4 +1,5 @@
 "use client";
+import { CREATORS_PAGE } from "@/lib/staffWords";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -22,19 +23,20 @@ function usePost(action: string) {
 // Count a member for this creator (clause 6.2: "our records decide"): someone who used their link or code but whose
 // sign-up didn't record it (another device, the app before the code was typed). Never someone who was a member before
 // the creator's link existed, and never the creator themselves.
-export function MemberForm({ creatorId }: { creatorId: string }) {
+export function MemberForm({ creatorId, market = false }: { creatorId: string; market?: boolean }) {
+  const w = CREATORS_PAGE;
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
   const { busy, msg, post } = usePost("creator-attach");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="creator-attach">
-      <b>Count a member for them</b>
+      <b>{w.attach}</b>
       <div className="grid2">
-        <label className="field"><span>Member&apos;s account email</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="field"><span>Why (kept on record)</span><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Joined on the app the day after using the link" /></label>
+        <label className="field"><span>{w.attachEmail}</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="field"><span>{w.attachWhy}</span><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={w.attachWhyPlaceholder} /></label>
       </div>
       <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <button className="btn btn-soft" style={{ height: 40 }} disabled={busy} onClick={async () => { if (await post({ creatorId, email, reason }, "Counted for them. Anything they've already paid for is added.")) { setEmail(""); setReason(""); } }}>{busy ? "…" : "Count them"}</button>
+        <button className="btn btn-soft" style={{ height: 40 }} disabled={busy} onClick={async () => { if (await post({ creatorId, email, reason }, market ? w.attachDone : "Counted for them. Anything they've already paid for is added.")) { setEmail(""); setReason(""); } }}>{busy ? "…" : w.attachGo}</button>
         {msg && <span className={msg.ok ? "hint" : "errmsg"}>{msg.text}</span>}
       </span>
     </div>

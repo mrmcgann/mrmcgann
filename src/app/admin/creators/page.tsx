@@ -9,6 +9,8 @@ import { env } from "@/lib/env";
 import { lineLabel, monthKey, monthLabel, payByLabel, prevMonth, STATUS_WORDS, type CreatorLine } from "@/lib/creators";
 import { CreatorForm, type CreatorRow } from "./CreatorForm";
 import { AdjustForm, MemberForm } from "./Tools";
+import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
+import { CREATORS_PAGE, staffDay } from "@/lib/staffWords";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +25,16 @@ export default async function Creators({ searchParams }: { searchParams: Promise
   await requireAdmin();
   const { c } = await searchParams;
   const db = supabaseAdmin();
-  const [{ data: rows }, { data: dueRows }, { data: ov }, { data: set }] = await Promise.all([
+  const [{ data: rows }, { data: dueRows }, { data: ov }, { data: set }, { data: sell }] = await Promise.all([
     db.from("creators").select("*").order("created_at", { ascending: false }).limit(2000),
     db.rpc("creator_payments_due"),
     db.rpc("creator_overview"),
     db.from("settings").select("value").eq("key", "creators").maybeSingle(),
+    db.from("settings").select("value").eq("key", "selling").maybeSingle(),
   ]);
+  // the marketplace: what creators earn isn't set yet, so nothing is earned for now (CREATORS_PAGE, both websites)
+  const market = isMarketplace(sell?.value as SellingSettings);
+  const cw = CREATORS_PAGE;
   const min = Number((set?.value as { min_payout?: number } | null)?.min_payout ?? 50);
   const creators = (rows || []) as CreatorRow[];
   const due = (dueRows || []) as Due[];
@@ -39,12 +45,15 @@ export default async function Creators({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <h1 className="d2">Creators.</h1>
-      <p className="lede" style={{ margin: 0, fontSize: 18 }}>People who promote the auction under the creator agreement. Each gets a link and a code; a member whose first creator link was theirs, or who typed their code when they joined, counts for them, and every truck that member buys earns the creator their share of our buyer&apos;s premium (before GST and transport) once the sale is complete. We pay by the 15th of the next month.</p>
+      <h1 className="d2">{cw.heading}</h1>
+      {market ? <>
+        <p className="lede" style={{ margin: 0, fontSize: 18 }}>{cw.lede}</p>
+        <div className="notice" data-testid="creators-earnings">{cw.earnings}</div>
+      </> : <p className="lede" style={{ margin: 0, fontSize: 18 }}>People who promote the auction under the creator agreement. Each gets a link and a code; a member whose first creator link was theirs, or who typed their code when they joined, counts for them, and every truck that member buys earns the creator their share of our buyer&apos;s premium (before GST and transport) once the sale is complete. We pay by the 15th of the next month.</p>}
 
-      {one ? <CreatorDetail creator={one} stats={stats.get(one.id)} /> : null}
+      {one ? <CreatorDetail creator={one} stats={stats.get(one.id)} market={market} /> : null}
 
-      <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="creators-due">
+      {(!market || due.length > 0) && <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="creators-due">
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>To pay by {payByLabel(lastMonth)}</h2>
         <p className="hint" style={{ margin: 0 }}>Everything earned up to the end of {monthLabel(lastMonth)}. Pay each one from the business account, then mark it paid with the bank&apos;s reference: their statement shows it. Under {money(min)} rolls over (clause 8.4). Where we withhold for the ATO (no ABN), pay the withheld amount to the ATO and give the creator the ATO&apos;s payment summary for it.</p>
         {due.map((d) => (
@@ -57,9 +66,9 @@ export default async function Creators({ searchParams }: { searchParams: Promise
           </div>
         ))}
         {!due.length && <span className="muted">Nothing owed for the months that have ended.</span>}
-      </div>
+      </div>}
 
-      <CreatorForm creator={null} />
+      <CreatorForm creator={null} market={market} />
 
       <div className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="creators-list">
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>All creators ({active} active{creators.length > active ? `, ${creators.length - active} ended` : ""})</h2>
@@ -68,7 +77,8 @@ export default async function Creators({ searchParams }: { searchParams: Promise
           return (
             <div key={x.id} className="vw-row">
               <span><b>{x.name}</b>{x.status !== "active" && <span className="tag" style={{ marginLeft: 8, background: "var(--panel)" }}>Ended</span>} <span className="muted">/c/{x.code}{x.handle ? ` · ${x.handle}` : ""}{x.user_id ? "" : " · no account linked"}</span><br />
-                <span className="muted">{s?.joined || 0} joined{s?.joined_30d ? ` (${s.joined_30d} in 30 days)` : ""} · waiting {money(s?.pending || 0)} · owed {money(s?.unpaid || 0)} · paid {money(s?.paid || 0)}</span></span>
+                <span className="muted">{market ? `${cw.joined(s?.joined || 0, s?.joined_30d || 0)}${s && (s.pending || s.unpaid || s.paid) ? cw.money(money(s.pending), money(s.unpaid), money(s.paid)) : ""}`
+                  : <>{s?.joined || 0} joined{s?.joined_30d ? ` (${s.joined_30d} in 30 days)` : ""} · waiting {money(s?.pending || 0)} · owed {money(s?.unpaid || 0)} · paid {money(s?.paid || 0)}</>}</span></span>
               <Link className="btn btn-soft" style={{ height: 38, fontSize: 13, padding: "0 14px" }} href={`/admin/creators?c=${x.id}`}>Open</Link>
             </div>
           );
@@ -79,7 +89,9 @@ export default async function Creators({ searchParams }: { searchParams: Promise
   );
 }
 
-async function CreatorDetail({ creator: x, stats }: { creator: CreatorRow; stats?: Overview }) {
+async function CreatorDetail({ creator: x, stats, market }: { creator: CreatorRow; stats?: Overview; market: boolean }) {
+  const cw = CREATORS_PAGE;
+  const anyMoney = !!stats && (Number(stats.pending) > 0 || Number(stats.unpaid) > 0 || Number(stats.paid) > 0);
   const db = supabaseAdmin();
   const [{ data: refs }, { data: lines }, { data: pays }, { data: monthRows }] = await Promise.all([
     db.from("creator_referrals").select("id, member_id, via, used_at, reason, created_at").eq("creator_id", x.id).is("ended_at", null).order("created_at", { ascending: false }).limit(50),
@@ -98,40 +110,41 @@ async function CreatorDetail({ creator: x, stats }: { creator: CreatorRow; stats
         <h2 style={{ fontSize: 24, fontWeight: 800 }}>{x.name} <span className="muted" style={{ fontWeight: 600 }}>/c/{x.code}</span></h2>
         <Link className="blue" href="/admin/creators">Close</Link>
       </div>
-      {x.status !== "active" && <div className="notice bad">Agreement ended {dateOf(x.ended_at)}{x.ended_reason ? `: ${x.ended_reason}` : ""}. Their link no longer counts new members; auctions that closed before the end still pay (clause 11.4).</div>}
-      <span className="muted">{stats?.joined || 0} members counted · waiting {money(stats?.pending || 0, true)} · owed {money(stats?.unpaid || 0, true)} · paid {money(stats?.paid || 0, true)}{x.user_id ? " · their creator page is linked to their account" : " · no account linked yet: ask them to join with their email, then save their details again"}</span>
-      <CreatorLink site={env.siteUrl} code={x.code} title="Their link" />
-      <CreatorForm creator={x} />
+      {x.status !== "active" && (market ? <div className="notice bad" data-testid="creator-ended">{cw.endedNotice(staffDay(x.ended_at), x.ended_reason)}</div>
+        : <div className="notice bad">Agreement ended {dateOf(x.ended_at)}{x.ended_reason ? `: ${x.ended_reason}` : ""}. Their link no longer counts new members; auctions that closed before the end still pay (clause 11.4).</div>)}
+      {market ? <span className="muted">{cw.counted(stats?.joined || 0)}{anyMoney ? cw.money(money(stats!.pending, true), money(stats!.unpaid, true), money(stats!.paid, true)) : ""}{x.user_id ? cw.linked : cw.notLinked}</span> : <span className="muted">{stats?.joined || 0} members counted · waiting {money(stats?.pending || 0, true)} · owed {money(stats?.unpaid || 0, true)} · paid {money(stats?.paid || 0, true)}{x.user_id ? " · their creator page is linked to their account" : " · no account linked yet: ask them to join with their email, then save their details again"}</span>}
+      <CreatorLink site={env.siteUrl} code={x.code} title={cw.link.title} market={market} />
+      <CreatorForm creator={x} market={market} />
       <span className="pill-row">
         {x.status === "active"
-          ? <AdminAction action="creator-end" payload={{ creatorId: x.id }} label="End their agreement" tone="bad" input={{ name: "reason", placeholder: "Why (clause 11), kept on record" }} />
-          : <AdminAction action="creator-reinstate" payload={{ creatorId: x.id }} label="Reinstate (ended by mistake)" confirmText="Make them active again?" />}
+          ? <AdminAction action="creator-end" payload={{ creatorId: x.id }} label={cw.end} tone="bad" input={{ name: "reason", placeholder: cw.endWhy }} />
+          : <AdminAction action="creator-reinstate" payload={{ creatorId: x.id }} label={cw.reinstate} confirmText={cw.reinstateConfirm} />}
       </span>
-      <AdjustForm creatorId={x.id} gst={x.gst_registered} />
-      <MemberForm creatorId={x.id} />
+      {!market && <AdjustForm creatorId={x.id} gst={x.gst_registered} />}
+      <MemberForm creatorId={x.id} market={market} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <b>Members counted for them ({stats?.joined || 0}{(stats?.joined || 0) > 50 ? ", the latest 50" : ""})</b>
-        <span className="hint">Staff only: creators never see who joined. Take someone off if they&apos;re the creator&apos;s household or business, or our records were wrong (clause 6.5).</span>
+        <b>{cw.members(stats?.joined || 0)}</b>
+        <span className="hint">{cw.membersHint}</span>
         {(refs || []).map((r) => {
           const m = who.get(r.member_id as string);
           return (
             <div key={r.id as number} className="vw-row">
-              <span>{[m?.first_name, m?.last_name].filter(Boolean).join(" ") || "No name yet"} <span className="muted">{m?.email}</span><br />
-                <span className="muted">Joined {dateOf(r.created_at as string)} by {r.via === "link" ? "their link" : r.via === "code" ? "typing their code" : `staff: ${r.reason}`}</span></span>
-              <AdminAction action="creator-detach" payload={{ member: r.member_id, creatorId: x.id }} label="Take off" tone="bad" input={{ name: "reason", placeholder: "Why (kept on record)" }} />
+              <span>{[m?.first_name, m?.last_name].filter(Boolean).join(" ") || cw.noName} <span className="muted">{m?.email}</span><br />
+                <span className="muted">{cw.joinedBy(staffDay(r.created_at as string), r.via as string, r.reason as string | null)}</span></span>
+              <AdminAction action="creator-detach" payload={{ member: r.member_id, creatorId: x.id }} label={cw.takeOff} tone="bad" input={{ name: "reason", placeholder: cw.takeOffWhy }} />
             </div>
           );
         })}
-        {!(refs || []).length && <span className="muted">Nobody yet.</span>}
+        {!(refs || []).length && <span className="muted">{cw.nobody}</span>}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {(!market || months.length > 0 || (pays || []).length > 0) && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <b>Statements</b>
         <span className="pill-row">{months.map((m) => <a key={m} className="btn btn-soft" style={{ height: 36, fontSize: 13, padding: "0 12px" }} href={`/api/creators/statement?c=${x.id}&m=${m}`} target="_blank" rel="noreferrer">{monthLabel(m)}</a>)}</span>
         {!months.length && <span className="muted">No statements yet: the first is issued after the month their first sale is complete.</span>}
         {(pays || []).map((p) => <span key={p.number as string} className="muted">{p.number as string} · paid {dateOf(p.paid_at as string)} · {money(p.paid as number, true)}{Number(p.withheld) ? ` (+ ${money(p.withheld as number, true)} withheld for the ATO)` : ""} · ref {p.ref as string}</span>)}
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <b>Latest lines</b>
+      </div>}
+      {(!market || list.length > 0) && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <b>{market ? cw.lines : "Latest lines"}</b>
         {list.map((l) => (
           <div key={l.id} className="vw-row">
             <span>{lineLabel(l)}<br /><span className="muted">{STATUS_WORDS[l.status] || l.status}{l.month ? ` · ${monthLabel(l.month)} statement` : ""}</span></span>
@@ -140,7 +153,7 @@ async function CreatorDetail({ creator: x, stats }: { creator: CreatorRow; stats
           </div>
         ))}
         {!list.length && <span className="muted">Nothing yet.</span>}
-      </div>
+      </div>}
     </div>
   );
 }

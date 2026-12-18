@@ -3,20 +3,15 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { catchError, of } from 'rxjs';
-import { moneyAuto as money } from '@/lib/format';
-import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, extraPrice, freeRelistDays, packagePrice } from '@/lib/listingPlans';
-import { storePrice, storeSetup } from '@/lib/stores';
-import { SELL_PAGE, SELL_SAFE, SELL_STEPS } from '@/lib/sellWords';
+import { PACKAGES, PACKAGE_KEYS } from '@/lib/listingPlans';
+import { SELL_PAGE, SELL_SAFE, SELL_STEPS, marketFees, type MarketBalance, type MarketPrices } from '@/lib/sellWords';
 import { Api } from '../../core/api';
 import { CarArt } from '../../shared/car-art';
 
-type Prices = Parameters<typeof packagePrice>[2] & {
-  parts?: { success_rate?: unknown; success_cap?: unknown }; store_price?: unknown; store_setup?: unknown; free_relist_days?: unknown;
-};
 /** The public settings the sell page needs (GET /api/app/config). */
 interface SellConfig {
-  prices: Prices;
-  balance: { minTopup: number; feeRate: number; feeMin: number; withdrawalFee: number };
+  prices: MarketPrices;
+  balance: MarketBalance;
 }
 
 /**
@@ -122,23 +117,7 @@ export class SellPage {
   /** every fee, worked out from the public settings the way the first website's sell page works them out */
   readonly fees = computed(() => {
     const c = this.config();
-    if (!c) return null;
-    const p = c.prices || ({} as Prices);
-    const parts = p.parts || {};
-    const store = storePrice(p), setup = storeSetup(p);
-    const ex = (n: number) => money(Math.round((n / 1.1) * 100) / 100);
-    return {
-      relistDays: freeRelistDays(p),
-      bands: [0, 1, 2].map((b) => ({ label: bandLabel(b, p), prices: PACKAGE_KEYS.map((k) => money(packagePrice(k, b, p))) })),
-      extras: EXTRA_KEYS.map((e) => `${EXTRAS[e].name.toLowerCase()} ${money(extraPrice(e, p))}`).join(', '),
-      rate: Number(parts.success_rate) > 0 ? Number(parts.success_rate) : 0.099,
-      cap: Number(parts.success_cap) > 0 ? Number(parts.success_cap) : 409,
-      standard: `${PACKAGES.standard.name} ${money(packagePrice('standard', PARTS_BAND, p))}`,
-      premium: `${PACKAGES.premium.name} ${money(packagePrice('premium', PARTS_BAND, p))}`,
-      extrasFrom: money(Math.min(...EXTRA_KEYS.map((e) => extraPrice(e, p, PARTS_BAND)))),
-      balance: c.balance,
-      store: money(store), storeEx: ex(store), setup: money(setup), setupEx: ex(setup),
-    };
+    return c ? marketFees(c.prices || ({} as MarketPrices), c.balance) : null;
   });
 
   constructor() {

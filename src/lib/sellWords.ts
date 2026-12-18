@@ -3,6 +3,8 @@
 // seller lists it themselves and the buyer pays them directly; a listing can be anything with tyres, so it's never
 // "vehicle", and the marketplace never texts. Pure: no Next or Node imports.
 import { dateLong, dateTime, money, moneyAuto } from "./format.ts";
+import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS, PARTS_BAND, bandLabel, extraPrice, freeRelistDays, packagePrice } from "./listingPlans.ts";
+import { storePrice, storeSetup } from "./stores.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -327,3 +329,33 @@ export const SALE_WORDS = {
 
 /** "3 bids", "1 question": counts in words. */
 export const counted = plural;
+
+/** The public selling prices (settings "selling" as GET /api/app/config gives them). */
+export type MarketPrices = Parameters<typeof packagePrice>[2] & {
+  parts?: { success_rate?: unknown; success_cap?: unknown }; store_price?: unknown; store_setup?: unknown; free_relist_days?: unknown; private_limit?: unknown;
+};
+/** The balance's public rules (balanceRules() in balance.ts, as GET /api/app/config gives them). */
+export interface MarketBalance { minTopup: number; feeRate: number; feeMin: number; withdrawalFee: number; maxTopup?: number; minWithdrawal?: number }
+
+/**
+ * Every fee, worked out from the public settings: the sell page's fee table and Admin → Fees & settings, on both
+ * websites. Prices with cents show them ("$0.81"); a store's are given with and without GST.
+ */
+export function marketFees(p: MarketPrices, balance: MarketBalance) {
+  const parts = p?.parts || {};
+  const store = storePrice(p), setup = storeSetup(p);
+  const ex = (n: number) => moneyAuto(Math.round((n / 1.1) * 100) / 100);
+  return {
+    relistDays: freeRelistDays(p),
+    privateLimit: Number(p?.private_limit) > 0 ? Number(p?.private_limit) : 3,
+    bands: [0, 1, 2].map((b) => ({ label: bandLabel(b, p), prices: PACKAGE_KEYS.map((k) => moneyAuto(packagePrice(k, b, p))) })),
+    extras: EXTRA_KEYS.map((e) => `${EXTRAS[e].name.toLowerCase()} ${moneyAuto(extraPrice(e, p))}`).join(", "),
+    rate: Number(parts.success_rate) > 0 ? Number(parts.success_rate) : 0.099,
+    cap: Number(parts.success_cap) > 0 ? Number(parts.success_cap) : 409,
+    standard: `${PACKAGES.standard.name} ${moneyAuto(packagePrice("standard", PARTS_BAND, p))}`,
+    premium: `${PACKAGES.premium.name} ${moneyAuto(packagePrice("premium", PARTS_BAND, p))}`,
+    extrasFrom: moneyAuto(Math.min(...EXTRA_KEYS.map((e) => extraPrice(e, p, PARTS_BAND)))),
+    balance,
+    store: moneyAuto(store), storeEx: ex(store), setup: moneyAuto(setup), setupEx: ex(setup),
+  };
+}

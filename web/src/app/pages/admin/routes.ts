@@ -37,9 +37,14 @@ export const STAFF_ROUTES: Routes = [
   { path: 'messages', loadComponent: () => import('./messages').then((m) => m.AdminMessagesPage) },
   { path: 'leads', loadComponent: () => import('./leads').then((m) => m.AdminLeadsPage) },
   { path: 'partners', loadComponent: () => import('./partners').then((m) => m.AdminPartnersPage) },
+  { path: 'ads', loadComponent: () => import('./ads').then((m) => m.AdminAdsPage) },
+  { path: 'creators', loadComponent: () => import('./creators').then((m) => m.AdminCreatorsPage) },
+  { path: 'newsletter', loadComponent: () => import('./newsletter').then((m) => m.AdminNewsletterPage) },
+  { path: 'settings', loadComponent: () => import('./settings').then((m) => m.AdminSettingsPage) },
+  { path: 'security', loadComponent: () => import('./security').then((m) => m.AdminSecurityPage) },
   // the agent model's address for a listing's staff page, as the first website sends it on in the marketplace
   { path: 'lots/:id', redirectTo: 'listings/:id' },
   { path: 'lots', redirectTo: 'listings' },
-  // part 7 of the rebuild
-  ...['ads', 'creators', 'newsletter', 'insights', 'seo', 'health', 'settings', 'security'].map(moving),
+  // the information machine's pages, next
+  ...['insights', 'seo', 'health'].map(moving),
 ];

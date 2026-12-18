@@ -38,6 +38,7 @@ public static partial class AdminEndpoints
         app.MapGet("/api/admin/members", MembersPage);
         app.MapGet("/api/admin/ads", AdsPage);
         app.MapGet("/api/admin/creators", CreatorsPage);
+        app.MapGet("/api/admin/creators/{id}", CreatorPage);
         app.MapGet("/api/admin/reports", ReportsPage);
         app.MapGet("/api/admin/messages", MessagesPage);
         app.MapGet("/api/admin/questions", QuestionsPage);
@@ -434,6 +435,36 @@ public static partial class AdminEndpoints
           'overview', coalesce((select jsonb_agg(to_jsonb(o)) from creator_overview() o), '[]'),
           'settings', coalesce((select value from settings where key = 'creators'), '{}'))::text
         """, []);
+
+    /// <summary>
+    /// GET /api/admin/creators/{id}: one creator's staff panel: them, their numbers (creator_overview()), the members
+    /// counted for them now (the latest 50, with who each is: staff only, creators never see it), their latest 30 lines,
+    /// 24 payments, and the months they have a statement for.
+    /// </summary>
+    internal static async Task<IResult> CreatorPage(string id, HttpContext ctx, Db db)
+    {
+        var (_, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var json = Guid.TryParse(id, out var creator) ? await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'creator', to_jsonb(c),
+              'stats', (select to_jsonb(o) from creator_overview() o where o.creator_id = c.id),
+              'members', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'member_id', r.member_id, 'via', r.via, 'reason', r.reason,
+                  'created_at', r.created_at, 'first_name', p.first_name, 'last_name', p.last_name, 'email', p.email) order by r.created_at desc, r.id desc)
+                from (select * from creator_referrals where creator_id = c.id and ended_at is null order by created_at desc, id desc limit 50) r
+                left join profiles p on p.id = r.member_id), '[]'),
+              'lines', coalesce((select jsonb_agg(to_jsonb(l) order by l.created_at desc, l.id desc) from (
+                select m.id, m.kind, m.sale_at, m.earned_at, m.base, m.rate, m.amount, m.gst, m.status, m.month, m.note, m.created_at,
+                       (select title from lots where id = m.lot_id) title
+                  from creator_commissions m where m.creator_id = c.id order by m.created_at desc, m.id desc limit 30) l), '[]'),
+              'payments', coalesce((select jsonb_agg(to_jsonb(x) order by x.paid_at desc) from (
+                select number, paid_at, amount, withheld, paid, ref from creator_payments where creator_id = c.id order by paid_at desc limit 24) x), '[]'),
+              'months', coalesce((select jsonb_agg(m order by m desc) from (select distinct to_char(month, 'YYYY-MM') m from creator_commissions
+                where creator_id = c.id and status in ('earned', 'paid') and month is not null) ms), '[]'))::text
+              from creators c where c.id = $1
+            """, [creator], ctx.RequestAborted) : null;
+        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
+    }
 
     /// <summary>GET /api/admin/reports: the latest 200 reports about listings, with who sent each.</summary>
     internal static Task<IResult> ReportsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """

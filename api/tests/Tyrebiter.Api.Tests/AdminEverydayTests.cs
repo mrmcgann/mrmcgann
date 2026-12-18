@@ -347,6 +347,43 @@ public sealed class AdminEverydayTests(ApiFactory api)
         Assert.Contains(page["creators"]!.AsArray(), (c) => (string?)c!["id"] == creator);
         Assert.IsType<JsonArray>(page["due"]);
         Assert.IsType<JsonArray>(page["overview"]);
+
+        // one creator's panel: them, a member counted now with who they are (staff only), the adjustment line; and a
+        // creator there isn't
+        var (_, email2) = await MemberAsync("desk.creators.member2");
+        Assert.Equal(HttpStatusCode.OK, (await Act(staff, "creator-attach", new { creatorId = creator, email = email2, reason = "Used the link on their phone the day before" })).Status);
+        var one = await Json(await staff.GetAsync($"/api/admin/creators/{creator}"));
+        Assert.Equal("Dee Desk Media", (string?)one["creator"]!["name"]);
+        var counted = Assert.Single(one["members"]!.AsArray())!;
+        Assert.Equal(email2, (string?)counted["email"], ignoreCase: true);
+        Assert.Equal("staff", (string?)counted["via"]);
+        Assert.Contains(one["lines"]!.AsArray(), (l) => (string?)l!["kind"] == "adjustment" && (string?)l["note"] == "Repaid on a cancelled sale");
+        Assert.IsType<JsonArray>(one["payments"]);
+        Assert.IsType<JsonArray>(one["months"]);
+        Assert.True((int)one["stats"]!["joined"]! >= 1);
+        Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync($"/api/admin/creators/{Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync("/api/admin/creators/nope")).StatusCode);
+        using var anon = api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync($"/api/admin/creators/{creator}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheNewsletterPageShowsThisWeeksAsItWouldGo()
+    {
+        var (admin, _) = await MemberAsync("desk.news.admin", admin: true);
+        using var staff = Client(api, admin);
+        var page = await Json(await staff.GetAsync("/api/admin/newsletter"));
+        Assert.IsType<JsonObject>(page["settings"]);
+        Assert.True((int)page["members"]! >= 0);
+        var (title, body) = await api.Services.GetRequiredService<Newsletter>().DraftAsync(DateTimeOffset.UtcNow);
+        Assert.Equal(title, (string?)page["title"]);
+        Assert.Equal(body, (string?)page["body"]);
+        Assert.True(title.StartsWith("This week at Tyrebiter", StringComparison.Ordinal) || title == "Closing soon at Tyrebiter", title);
+        using var anon = api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/api/admin/newsletter")).StatusCode);
+        var (member, _) = await MemberAsync("desk.news.member");
+        using var plain = Client(api, member);
+        Assert.Equal(HttpStatusCode.Forbidden, (await plain.GetAsync("/api/admin/newsletter")).StatusCode);
     }
 
     [Fact]

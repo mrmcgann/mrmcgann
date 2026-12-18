@@ -26,7 +26,7 @@ import { privatePage } from '../../core/page';
               <a [routerLink]="n[0]" [class.on]="on(n[0])" [attr.aria-current]="on(n[0]) ? 'page' : null">{{ n[1] }}@if (n[0] === '/admin/health' && staff.broken()) {<span class="navdot" [attr.aria-label]="w.broken(staff.broken())" [title]="w.broken(staff.broken())" data-testid="health-dot"></span>}</a>
             }
           </nav>
-          <div style="min-width:0;display:flex;flex-direction:column;gap:28px"><router-outlet /></div>
+          <div class="admin-page"><router-outlet /></div>
         </div>
       }
       @case ('failed') {

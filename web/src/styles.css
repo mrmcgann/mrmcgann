@@ -333,6 +333,8 @@ footer{margin-top:clamp(72px,9vw,120px);background:var(--panel);font-size:13px;c
 .table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .admin-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding-block:32px 64px}
 @media (max-width:900px){.admin-shell{grid-template-columns:1fr}}
+/* a staff page's sections, 28px apart as on the first website: the routed page itself adds no box */
+.admin-page{min-width:0;display:flex;flex-direction:column;gap:28px}.admin-page>:not(router-outlet){display:contents}
 /* the staff menu on a phone: one row that scrolls sideways above the page, not twenty links to scroll past first */
 @media (max-width:900px){.admin-shell>.side-nav{flex-direction:row;overflow-x:auto;gap:6px;min-width:0;padding-bottom:2px;scrollbar-width:none}.admin-shell>.side-nav .h{display:none}.admin-shell>.side-nav a{flex:none;height:40px;background:var(--panel)}.admin-shell>.side-nav a.on{background:var(--ink)}}
 .admin-card{border:1px solid var(--line);border-radius:20px;padding:20px;background:#FFFFFF}

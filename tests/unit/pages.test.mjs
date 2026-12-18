@@ -107,7 +107,8 @@ ok('category pages: their words', MARKET_FOR_SALE.eyebrow('Australia') === 'For 
 
 // ----- the sell page: every fee to the cent -----
 ok('sell page: the cash-out fee to the cent', SELL_PAGE.balanceBack(4.1) === "Take what's left back to your bank any time, less $4.10." && /at least \$1\)/.test(SELL_PAGE.balanceLine(10, 0.025, 1)));
-ok('sell page: the new website shows fees with their cents', read('web/src/app/pages/sell/sell.ts').includes("import { moneyAuto as money } from '@/lib/format';") && read('src/app/sell/MarketSell.tsx').includes('import { moneyAuto as money } from "@/lib/format";'));
+ok('sell page: the new website shows fees with their cents', read('web/src/app/pages/sell/sell.ts').includes('marketFees(') && /export function marketFees[\s\S]*moneyAuto\(packagePrice/.test(read('src/lib/sellWords.ts'))
+  && read('src/app/sell/MarketSell.tsx').includes('import { moneyAuto as money } from "@/lib/format";'));
 
 // ----- a listing, for search engines -----
 const lot = { id: 9, title: 'Alloy bull bar', status: 'live', year: null, make: null, model: null, variant: null, odometer: null, hours: null, transmission: null, fuel: null,

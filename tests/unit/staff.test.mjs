@@ -1,13 +1,17 @@
-// The staff pages (Admin), phase 2 part 6: the marketplace's menu and the everyday pages, in both websites' words
+// The staff pages (Admin), phase 2 parts 6 and 7: the marketplace's menu and every page, in both websites' words
 // (src/lib/staffWords.ts), held to the API's own lists and the database's, and never in the agent model's words.
 import fs from 'fs';
 import * as STAFF from '../../src/lib/staffWords.ts';
 import { LEAD_STATUSES, PARTNER_KINDS } from '../../src/lib/adminActions.ts';
 import { FEEDBACK_RULES } from '../../src/lib/feedback.ts';
+import { MARKET_ALERT_ROWS } from '../../src/lib/alerts.ts';
+import { AD_CHECKS, NEVER_RUN } from '../../src/lib/ads.ts';
+import { marketFees } from '../../src/lib/sellWords.ts';
 
 const {
   STAFF_NAV, STAFF_SHELL, TWO_STEP_PAGE, TODAY_TILES, TODAY_PAGE, LISTING_FILTERS, LISTINGS_PAGE, LISTING_PAGE, CORRECT_WORDS, BALANCES_PAGE, bsbText,
   PROBLEMS_PAGE, REPORTS_PAGE, QUESTIONS_PAGE, FEEDBACK_PAGE, MEMBERS_PAGE, STORES_ADMIN, MESSAGES_PAGE, MARKET_PARTNER_KINDS, PARTNER_KIND_LABELS, LEADS_PAGE, PARTNERS_PAGE,
+  SECURITY_PAGE, SETTINGS_PAGE, NEWSLETTER_PAGE, ADS_PAGE, CREATORS_PAGE, staffWhen, staffDay,
 } = STAFF;
 
 let pass = 0, fail = 0;
@@ -21,7 +25,9 @@ const AGENT = /\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|con
 for (const [name, value] of Object.entries(STAFF)) {
   const t = text(value);
   ok(`${name}: never the agent model's words`, !AGENT.test(t), t.match(AGENT)?.[0]);
-  ok(`${name}: a listing is a listing, never a lot`, !/\blots?\b/i.test(t), t.match(/\blots?\b/i)?.[0]);
+  // (a listing's own address, /lot/1234, is the site's)
+  const said = t.replace(/\/lot\/\d/g, '/');
+  ok(`${name}: a listing is a listing, never a lot`, !/\blots?\b/i.test(said), said.match(/\blots?\b/i)?.[0]);
 }
 
 // ----- the menu, on both websites -----
@@ -110,15 +116,49 @@ ok('partners: counts read right', PARTNERS_PAGE.clicks(1, 1) === '1 click · 1 l
 ok('two-step: three steps, the code, and what to do if the phone is lost', TWO_STEP_PAGE.steps.length === 3 && TWO_STEP_PAGE.code === '6-digit code' && /Lost your phone/.test(TWO_STEP_PAGE.note));
 ok('two-step: needed every time you sign in to Admin', /every time you sign in/.test(TWO_STEP_PAGE.verify));
 
+// ----- part 7: security, fees & settings, the newsletter, ads, creators -----
+ok('security: one admin, or several, who haven\'t set up two-step', /1 hasn't set up/.test(SECURITY_PAGE.adminsNote(1)) && /3 haven't set up/.test(SECURITY_PAGE.adminsNote(3)) && !/set up two-step yet/.test(SECURITY_PAGE.adminsNote(0)));
+ok('security: what an admin changed, from the log', SECURITY_PAGE.fields({ fields: ['reserve', 'title'] }) === 'Changed: reserve, title' && SECURITY_PAGE.fields(null) === '' && SECURITY_PAGE.fields({}) === '');
+ok('staff times: Brisbane\'s, with the year', /^18 Dec 2026/.test(staffWhen('2026-12-18T03:40:00Z')) && staffWhen(null) === 'Never' && staffDay('2026-12-17T20:00:00Z') === '18 Dec 2026');
+const fees = marketFees({ packages: { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] }, package_bands: [5000, 20000], extras: { subtitle: 5, highlight: 9, feature: 29 },
+  parts: { packages: { basic: 0, standard: 0.81, premium: 3.24 }, extras: { subtitle: 0.45, highlight: 0.81, feature: 2.83 }, success_rate: 0.099, success_cap: 409 }, store_price: 71.5, store_setup: 359.7, free_relist_days: 90, private_limit: 3 },
+  { minTopup: 10, feeRate: 0.025, feeMin: 1, withdrawalFee: 4.1 });
+ok('settings: the listing fees by band, as the sell page has them', fees.bands.map((b) => b.prices.join('/')).join(' | ') === '$19/$39/$69 | $39/$69/$109 | $49/$89/$149', fees.bands);
+ok('settings: parts, stores and the balance in words', SETTINGS_PAGE.partsLine(fees.rate, fees.cap) === 'Free to list. A success fee of 9.9% of the price when it sells, at most $409, taken from the seller\'s balance.'
+  && SETTINGS_PAGE.storeLine(fees.storeEx, fees.store, fees.setupEx, fees.setup) === '$65 + GST a month ($71.50), and $327 + GST ($359.70) once to set one up.'
+  && /^Top-ups of \$10 or more, with a fee of 2\.5% \(at least \$1\)/.test(SETTINGS_PAGE.balanceLine(10, 0.025, 1)) && fees.privateLimit === 3 && fees.relistDays === 90);
+ok('settings: the Terms\' notice before a price changes, so never changed from the page', /14 days/.test(SETTINGS_PAGE.changes) && /30 days/.test(SETTINGS_PAGE.changes) && /never from this page/.test(SETTINGS_PAGE.changes));
+const terms = read('src/content/marketplace.ts');
+ok('settings: the Terms say the same', /at least 14 days before a change takes effect/.test(terms) && /at least 30 days before the store price changes/.test(terms));
+ok('settings: the other settings\' pages are on the staff menu', SETTINGS_PAGE.ownPages.every((h) => STAFF_NAV.some(([x]) => x === h)));
+const sellPage = read('web/src/app/pages/sell/sell.ts');
+ok('settings: the sell page works its fees out the same way', /marketFees\(/.test(sellPage) && read('src/app/admin/settings/MarketSettings.tsx').includes('marketFees('));
+const marketingRow = MARKET_ALERT_ROWS.find(([k]) => k === 'marketing')?.[1];
+ok('newsletter: names the alert members tick', marketingRow && NEWSLETTER_PAGE.lede(5).includes(`"${marketingRow}"`), marketingRow);
+ok('newsletter: hours and members read right', NEWSLETTER_PAGE.hourLabel(0) === '12 am' && NEWSLETTER_PAGE.hourLabel(12) === '12 pm' && NEWSLETTER_PAGE.hourLabel(17) === '5 pm' && NEWSLETTER_PAGE.sendConfirm(1) === 'Send to 1 member now?');
+ok('newsletter: the API previews it as it sends it', /DraftAsync/.test(read('api/src/Tyrebiter.Api/Endpoints/AdminEndpoints.cs')) && /ListsAsync\(now\)/.test(read('api/src/Tyrebiter.Api/Services/Newsletter.cs')));
+ok('ads: every check and the never-run list come from ads.ts', AD_CHECKS.length >= 5 && /^We never run: tobacco/.test(ADS_PAGE.form.never(NEVER_RUN)));
+ok('ads: a banner\'s numbers', ADS_PAGE.stats(1000, 25) === '1,000 views · 25 clicks · 2.5%' && ADS_PAGE.stats(0, 0) === '0 views · 0 clicks' && ADS_PAGE.dates('1 Dec 2026', null) === '1 Dec 2026 onwards');
+ok('creators: nothing earned in the marketplace yet, and the page says so', /hasn't been set yet/.test(CREATORS_PAGE.earnings) && !/premium|buyer/i.test(CREATORS_PAGE.lede));
+ok('creators: how a member came to count', CREATORS_PAGE.joinedBy('1 Dec 2026', 'link', null) === 'Joined 1 Dec 2026 by their link' && CREATORS_PAGE.joinedBy('1 Dec 2026', 'staff', 'Used it on the app').endsWith('staff: Used it on the app'));
+ok('creators: a link to one listing', CREATORS_PAGE.link.one === 'Link to one listing' && CREATORS_PAGE.link.paste('tyrebiter.com.au') === "Paste the listing's address, like tyrebiter.com.au/lot/1234");
+ok('creators: the form never asks for a share of a premium', !Object.values(CREATORS_PAGE.form).some((v) => /share|premium/i.test(String(v))));
+const creatorsPage = read('src/app/admin/creators/page.tsx');
+ok('creators: the first website hides the money tools in the marketplace', /!market && <AdjustForm/.test(creatorsPage) && /market=\{market\}/.test(creatorsPage));
+
 // ----- both websites use them -----
 const FIRST = ['src/app/admin/page.tsx', 'src/app/admin/listings/page.tsx', 'src/app/admin/listings/[id]/page.tsx', 'src/app/admin/listings/[id]/ListingCorrect.tsx', 'src/app/admin/balances/page.tsx',
   'src/app/admin/balances/BalanceForms.tsx', 'src/app/admin/sales-problems/page.tsx', 'src/app/admin/reports/page.tsx', 'src/app/admin/questions/page.tsx', 'src/app/admin/feedback/page.tsx',
   'src/app/admin/users/page.tsx', 'src/app/admin/stores/page.tsx', 'src/app/admin/messages/page.tsx', 'src/app/admin/leads/page.tsx', 'src/app/admin/leads/LeadRow.tsx', 'src/app/admin/partners/page.tsx',
-  'src/app/admin/partners/PartnerEditor.tsx', 'src/app/security/two-step/TwoStep.tsx'];
+  'src/app/admin/partners/PartnerEditor.tsx', 'src/app/security/two-step/TwoStep.tsx', 'src/app/admin/security/page.tsx', 'src/app/admin/settings/MarketSettings.tsx',
+  'src/app/admin/newsletter/page.tsx', 'src/app/admin/newsletter/NewsletterSettings.tsx', 'src/app/admin/ads/page.tsx', 'src/app/admin/ads/SpotsForm.tsx', 'src/app/admin/ads/BannerForm.tsx',
+  'src/app/admin/creators/page.tsx', 'src/app/admin/creators/CreatorForm.tsx', 'src/app/admin/creators/Tools.tsx', 'src/components/creators/CreatorLink.tsx'];
 for (const f of FIRST) ok(`the first website's ${f} uses the shared words`, read(f).includes('@/lib/staffWords'), f);
-const NEW = ['today', 'listings', 'listing', 'listing-correct', 'balances', 'problems', 'reports', 'questions', 'feedback', 'members', 'stores', 'messages', 'leads', 'partners', 'shell', 'routes'];
+const NEW = ['today', 'listings', 'listing', 'listing-correct', 'balances', 'problems', 'reports', 'questions', 'feedback', 'members', 'stores', 'messages', 'leads', 'partners', 'shell', 'routes',
+  'security', 'settings', 'newsletter', 'ads', 'creators'];
 for (const f of NEW) ok(`the new website's pages/admin/${f}.ts uses them`, read(`web/src/app/pages/admin/${f}.ts`).includes('@/lib/staffWords'), f);
 ok("the new website's two-step page uses them", read('web/src/app/pages/security/two-step.ts').includes('@/lib/staffWords'));
+for (const f of ['ad-banner-form', 'creator-form']) ok(`the new website's shared/${f}.ts uses them`, read(`web/src/app/shared/${f}.ts`).includes('@/lib/staffWords'), f);
 const PRIVATE = new RegExp(read('web/src/server.ts').match(/PRIVATE_PAGES = \/(.*)\/;/)[1]);
 ok('the staff pages and two-step sign-in are never kept anywhere', ['/admin', '/admin/listings/10722', '/security/two-step'].every((p) => PRIVATE.test(p)) && !PRIVATE.test('/administer'));
 ok('and robots.txt keeps search engines off them', read('src/lib/sitemap.ts').includes('"/admin"'));

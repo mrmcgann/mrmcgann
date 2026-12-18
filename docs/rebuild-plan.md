@@ -486,6 +486,24 @@ tile's own white, and on a phone the staff menu filled the first screen; both ar
 answered "Admins only." to someone whose hour-long pass had run out, so a website couldn't refresh it; it asks them to
 sign in (401), and the website refreshes and asks again.
 
+- **Part 7, the rest of the staff pages** (18 December 2026), first half: Security (who has admin access and whether
+  each has two-step sign-in, switching two-step on or off for every admin, the admin log), Fees & settings, the
+  newsletter (when it goes, this week's exactly as it would go now, sending it now), Ads (the spots, and banners made
+  with real images, edited, stopped) and Creators (adding one, their link and a link to one listing, counting a member
+  for them and taking one off, ending and reinstating their agreement). The API gained `GET /api/admin/newsletter`
+  (`Newsletter.DraftAsync`, the sender's own lists) and `GET /api/admin/creators/{id}`. Tested end to end in Chrome:
+  46 checks, with real banner images uploaded, and part 6's 87 again.
+
+Found on the way: the first website's Fees & settings page showed only the agent model's settings in the marketplace
+(the buyer's premium, card holds, bidding deposits, weekly auctions, licences, Queensland's Form 9), none of which do
+anything there, and none of the marketplace's own prices. It now shows the marketplace's prices and limits exactly as
+members see them, worked out the way the sell page works them out (`marketFees()`), on both websites; a price changes
+only by a planned update that gives members the notice the Terms promise (14 days, 30 for a store's price), never from
+the page. The Creators page said creators earn half our buyer's premium on trucks; in the marketplace it says what they
+earn hasn't been set, so nothing is earned for now, leaves out the share and the statement tools until it is, and
+offers a link to one listing rather than one truck (both websites). On the new website every staff page's sections
+ran together (part 6's too): they're 28px apart again, as on the first website.
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 6 done): the rest of the staff pages (part 7: Ads, Creators, Newsletter,
    Insights, SEO, Site health with Ask Claude and Claude Code's fixes, Fees & settings, Security). Then the creator's

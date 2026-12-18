@@ -28,6 +28,7 @@ public static partial class AdminEndpoints
         app.MapPost("/api/admin/health/ask", Ask).RequireRateLimiting("member");
         app.MapGet("/api/admin/insights", InsightsPage);
         app.MapGet("/api/admin/seo", SeoPage);
+        app.MapGet("/api/admin/newsletter", NewsletterPage);
         app.MapPost("/api/admin/{action}", Act).RequireRateLimiting("member");
         MapEveryday(app);
     }
@@ -366,6 +367,26 @@ public static partial class AdminEndpoints
             ["searches"] = Terms(o["searches"]), ["zero"] = Terms(o["zero"]),
             ["insights"] = new JsonArray([.. insights]), ["settings"] = o["settings"]?.DeepClone() ?? new JsonObject(),
         });
+    }
+
+    /// <summary>
+    /// GET /api/admin/newsletter: Admin → Newsletter: when it goes (settings "newsletter"), how many members it goes to
+    /// (those who ticked "News and featured listings", as queue_newsletter() picks them), and this week's as it would go
+    /// now (the marketplace's).
+    /// </summary>
+    internal static async Task<IResult> NewsletterPage(HttpContext ctx, Db db, Newsletter newsletter)
+    {
+        var (_, refused) = await GateAsync(ctx, db);
+        if (refused is not null) return refused;
+        var o = await QueryAsync(db, """
+            select jsonb_build_object('settings', coalesce((select value from settings where key = 'newsletter'), '{}'::jsonb),
+              'members', (select count(*) from profiles where not suspended and email is not null
+                            and coalesce((notify -> 'marketing' ->> 'email')::boolean, false)))::text
+            """, [], ctx.RequestAborted) as JsonObject ?? [];
+        var (title, body) = await newsletter.DraftAsync(DateTimeOffset.UtcNow, ctx.RequestAborted);
+        o["title"] = title;
+        o["body"] = body;
+        return Answer(o);
     }
 
     /// <summary>
