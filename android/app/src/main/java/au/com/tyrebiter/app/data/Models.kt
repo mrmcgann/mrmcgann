@@ -88,13 +88,108 @@ data class Category(
 @Serializable
 data class Zone(val tz: String, val name: String)
 
+/** A value and its words ("buy", "Buy"; "all", "All"), as the shared lists write them. */
+@Serializable
+data class Choice(val value: String? = null, val key: String? = null, val kind: String? = null, val label: String = "") {
+    val id: String get() = value ?: key ?: kind ?: ""
+}
+
+/** A reminder's choice: the hours, or none. */
+@Serializable
+data class RemindChoice(val hours: Int? = null, val label: String = "")
+
+/** Joining (src/lib/memberWords.ts JOIN_WORDS and the rest): each step's heading and line, the box ticked to join, what a free account gives. */
+@Serializable
+data class JoinWords(
+    val accountTitle: String = "", val emailTitle: String = "", val emailSub: String = "", val detailsTitle: String = "", val detailsSub: String = "",
+    val intent: String = "", val mobileTitle: String = "", val mobileSub: String = "", val testCode: String = "", val topupTitle: String = "",
+    val topupSub: String = "", val readyTitle: String = "", val readySub: String = "",
+    val agree: Map<String, String> = emptyMap(),
+    val perks: List<String> = emptyList(),
+    val note: String = "",
+    /** Each screen's heading beside its form: the plain words, then the words in the serif. */
+    val side: Map<String, List<String>> = emptyMap(),
+    val intents: List<Choice> = emptyList(),
+)
+
+/** My Tyrebiter's rows and the settings' words. */
+@Serializable
+data class AccountWords(
+    val rows: Map<String, Map<String, String>> = emptyMap(),
+    val settings: Map<String, String> = emptyMap(),
+    val purchasesTitle: String = "",
+    val purchasesEmpty: String = "",
+    val sellingLine: String = "",
+)
+
+/** The alerts a member chooses, in the order the settings list them, and what always goes out. */
+@Serializable
+data class AlertWords(val kinds: List<String> = emptyList(), val rows: List<Choice> = emptyList(), val note: String = "")
+
+/** Watchlist reminders and favourite sellers (src/lib/reminders.ts). */
+@Serializable
+data class RemindWords(
+    val choices: List<RemindChoice> = emptyList(),
+    val short: List<RemindChoice> = emptyList(),
+    val always: String = "",
+    val alwaysSaved: String = "",
+    val failed: String = "",
+    val hint: String = "",
+    val favouriteHint: String = "",
+    val noteMax: Int = 500,
+)
+
+/** The watchlist (src/lib/buyWords.ts): its tabs and sorts, and what each part says when it's empty. */
+@Serializable
+data class WatchWords(
+    val tabs: List<Choice> = emptyList(),
+    val sorts: List<Choice> = emptyList(),
+    val empty: List<String> = emptyList(),
+    val searchesEmpty: String = "",
+    val sellersEmpty: String = "",
+    val noteHint: Map<String, String> = emptyMap(),
+    val noteAdd: String = "",
+    val notePlaceholder: String = "",
+    val back: String = "",
+    val failed: String = "",
+)
+
+/** The balance (src/lib/balance.ts): what authentication unlocks, what it pays, its lines and how a top-up is paid. */
+@Serializable
+data class BalanceWords(
+    val unlocks: List<String> = emptyList(),
+    val pays: String = "",
+    val entries: Map<String, String> = emptyMap(),
+    val methods: Map<String, String> = emptyMap(),
+    val check: List<String> = emptyList(),
+    val arrives: String = "",
+    val gstLine: String = "",
+)
+
 @Serializable
 data class SharedWords(
     val pickup: Map<String, String> = emptyMap(),
     val pay: Map<String, String> = emptyMap(),
     val authFree: String = "",
     val featured: String = "Featured",
-)
+    /** Signing in and joining's words (src/lib/authWords.ts): the API answers in them too. */
+    val auth: Map<String, String> = emptyMap(),
+    val passwordMin: Int = 10,
+    val emailPattern: String = """^\S+@\S+\.\S+$""",
+    val join: JoinWords = JoinWords(),
+    val account: AccountWords = AccountWords(),
+    val notifications: Map<String, String> = emptyMap(),
+    val alerts: AlertWords = AlertWords(),
+    val remind: RemindWords = RemindWords(),
+    val watch: WatchWords = WatchWords(),
+    val balance: BalanceWords = BalanceWords(),
+    val deleteAccount: Map<String, String> = emptyMap(),
+    /** The states a member's address can be in. */
+    val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"),
+) {
+    /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
+    fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)
+}
 
 /** What the app shares with the website (assets/shared.json, exported from src/lib): categories, clocks and words. */
 @Serializable

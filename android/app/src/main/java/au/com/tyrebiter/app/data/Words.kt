@@ -10,7 +10,7 @@ import java.util.Locale
 /** The same words and numbers as the website (src/lib/format.ts): "$20,000", "6d 01h 13m". */
 object Words {
     /** Whole dollars, the Australian way: $20,000. */
-    fun money(n: Double?): String = if (n == null) "–" else "$" + String.format(Locale.forLanguageTag("en-AU"), "%,d", Math.round(n))
+    fun money(n: Double?): String = MemberWords.money(n, cents = false)
 
     /** Time left, as the website's countdown(): "6d 01h 13m", "3h 05m 09s", "9m 04s", or "Ended". */
     fun countdown(left: Duration): String {

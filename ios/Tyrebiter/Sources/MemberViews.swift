@@ -222,11 +222,17 @@ struct AlertsView: View {
             .accessibilityLabel("\(label): \(channel == "push" ? "push" : "email")")
     }
 
+    /// The reminder choices as chips: no reminder is 0.
+    private var reminderChoices: [(value: Int, label: String)] {
+        let short: [RemindChoice] = app.words.remind?.short ?? []
+        return short.map { c in (value: c.hours ?? 0, label: c.label) }
+    }
+
     private var reminder: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Watchlist reminders").font(Txt.title).foregroundStyle(Palette.ink)
             Text(app.words.remind?.hint ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-            ChipRow(choices: (app.words.remind?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: model.remindDefault ?? 0) { h in
+            ChipRow(choices: reminderChoices, selected: model.remindDefault ?? 0) { h in
                 model.remindDefault = h == 0 ? nil : h
                 Task { error = await model.save(app.api) }
             }

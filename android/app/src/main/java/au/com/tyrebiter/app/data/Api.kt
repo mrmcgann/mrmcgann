@@ -2,20 +2,34 @@ package au.com.tyrebiter.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.contentOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
  * The Tyrebiter API: one contract for the website, this app and the iPhone app. Public reads are cached at the edge
- * (Fastly) for a few seconds; a member's own calls send their token.
+ * (Fastly) for a few seconds and go without a token; a member's own calls send theirs, refreshed once when it's run out.
  */
 class TyrebiterApi(
     private val siteUrl: String,
     private val client: OkHttpClient = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build(),
+    val auth: Auth = Auth(MemoryTokenStore()),
 ) {
     private suspend fun get(path: String, token: String? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
@@ -27,6 +41,55 @@ class TyrebiterApi(
         }
     }
 
+    /** One request as it is (no Origin header, so the API treats it as an app): what came back, or offline. */
+    private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?): Pair<String, Int> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
+            .apply { if (token != null) header("Authorization", "Bearer $token") }
+            .method(method, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) })
+            .build()
+        try {
+            client.newCall(request).execute().use { res -> res.body.string() to res.code }
+        } catch (_: IOException) {
+            throw ApiFailure.offline()
+        }
+    }
+
+    /**
+     * A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
+     * token that's run out is refreshed once and the call made again; a session that's over signs the member out.
+     */
+    suspend fun call(method: String, path: String, body: JsonElement? = null): String {
+        val token = auth.tokens?.access
+        var (text, status) = raw(method, path, body, token)
+        if (status == 401 && token != null) {
+            when (val answer = auth.refresh(token) { refreshed(it) }) {
+                is RefreshAnswer.Fresh -> raw(method, path, body, answer.tokens.access).let { text = it.first; status = it.second }
+                RefreshAnswer.SignedOut -> throw ApiFailure.signedOut()
+                RefreshAnswer.Offline -> throw ApiFailure.offline()
+            }
+        }
+        if (status !in 200..299) throw ApiFailure.from(text, status)
+        return text
+    }
+
+    /** POST /api/auth/refresh with the refresh token: a new session, signed out, or not now. */
+    private suspend fun refreshed(refresh: String): RefreshAnswer {
+        val (text, status) = try {
+            raw("POST", "/api/auth/refresh", buildJsonObject { put("refresh_token", refresh) }, null)
+        } catch (_: ApiFailure) {
+            return RefreshAnswer.Offline
+        }
+        if (status == 401) return RefreshAnswer.SignedOut
+        if (status !in 200..299) return RefreshAnswer.Offline
+        return runCatching { json.decodeFromString(SessionAnswer.serializer(), text).session }.getOrNull()?.let { RefreshAnswer.Fresh(it) } ?: RefreshAnswer.Offline
+    }
+
+    private fun <T> decode(serializer: KSerializer<T>, text: String): T = try {
+        json.decodeFromString(serializer, text)
+    } catch (e: Exception) {
+        throw ApiFailure(200, ApiFailure.FALLBACK)
+    }
+
     suspend fun home(): Home = parseHome(get("/api/home"))
 
     /** One page of results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending"). */
@@ -35,8 +98,134 @@ class TyrebiterApi(
 
     suspend fun lot(id: Long): Listing = parseListing(get("/api/lots/$id"))
 
+    // ---- signing in and joining
+
+    private suspend fun session(text: String): SessionAnswer {
+        val a = decode(SessionAnswer.serializer(), text)
+        a.session?.let { auth.set(it) }
+        return a
+    }
+
+    private fun said(text: String): String = runCatching { json.parseToJsonElement(text).jsonObject["message"]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: ""
+
+    suspend fun signIn(email: String, password: String): SessionAnswer =
+        session(call("POST", "/api/auth/signin", buildJsonObject { put("email", email); put("password", password) }))
+
+    /** Joining: `confirm` when we've emailed a code (the usual), or signed in straight away; each field's problem otherwise. */
+    suspend fun join(email: String, password: String, creator: String, terms: Boolean): SessionAnswer =
+        session(call("POST", "/api/auth/join", buildJsonObject { put("email", email); put("password", password); put("creator", creator); put("terms", terms) }))
+
+    suspend fun joinCode(email: String, code: String): SessionAnswer =
+        session(call("POST", "/api/auth/join/verify", buildJsonObject { put("email", email); put("code", code) }))
+
+    suspend fun joinResend(email: String): String = said(call("POST", "/api/auth/join/resend", buildJsonObject { put("email", email) }))
+
+    suspend fun forgot(email: String): String = said(call("POST", "/api/auth/forgot", buildJsonObject { put("email", email) }))
+
+    /** The reset code: signed in, to choose a new password. */
+    suspend fun forgotCode(email: String, code: String): SessionAnswer =
+        session(call("POST", "/api/auth/forgot/verify", buildJsonObject { put("email", email); put("code", code) }))
+
+    suspend fun setPassword(password: String): String = said(call("POST", "/api/auth/password", buildJsonObject { put("password", password) }))
+
+    suspend fun changeEmail(email: String): String = said(call("POST", "/api/auth/email", buildJsonObject { put("email", email) }))
+
+    /** Signed out here and at the sign-in service (this session's refresh token stops working), whatever happens. */
+    suspend fun signOut() {
+        val t = auth.tokens
+        runCatching { raw("POST", "/api/auth/signout", t?.let { buildJsonObject { put("refresh_token", it.refresh) } }, t?.access) }
+        auth.set(null)
+    }
+
+    // ---- the account
+
+    suspend fun me(): Me = decode(Me.serializer(), call("GET", "/api/me?watched=1"))
+
+    /** The details form: each field's problem comes back in `fields`. */
+    suspend fun saveDetails(d: Details) { call("POST", "/api/profile", d.json()) }
+
+    suspend fun sendMobileCode() { call("POST", "/api/verify/send", JsonObject(emptyMap())) }
+
+    suspend fun checkMobileCode(code: String) { call("POST", "/api/verify/check", buildJsonObject { put("code", code) }) }
+
+    suspend fun setMemberName(name: String) { call("POST", "/api/member-name", buildJsonObject { put("name", name) }) }
+
+    suspend fun saveBusiness(company: String, abn: String) { call("POST", "/api/account/business", buildJsonObject { put("company", company); put("abn", abn) }) }
+
+    /** What would stop the account being deleted right now. */
+    suspend fun deletionBlockers(): List<String> =
+        json.parseToJsonElement(call("GET", "/api/account/delete")).jsonObject["blockers"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+
+    /** Deletes the account (the API refuses with `blockers` while something's in progress), then signs out here. */
+    suspend fun deleteAccount() {
+        call("POST", "/api/account/delete", buildJsonObject { put("confirm", "DELETE") })
+        auth.set(null)
+    }
+
+    // ---- notifications and alerts
+
+    suspend fun notifications(): List<Notice> = decode(ListSerializer(Notice.serializer()), call("GET", "/api/notifications"))
+
+    suspend fun markNotificationsRead() { call("POST", "/api/notifications/read", JsonObject(emptyMap())) }
+
+    suspend fun notifySettings(): NotifySettings = decode(NotifySettings.serializer(), call("GET", "/api/notify-settings"))
+
+    /** Each kind's push and email (the marketplace never texts), and the reminder a new watch takes. */
+    suspend fun saveNotifySettings(notify: Map<String, Map<String, Boolean>>, remindDefault: Int?) {
+        call("POST", "/api/notify-settings", buildJsonObject {
+            put("notify", JsonObject(notify.mapValues { (_, ch) -> JsonObject(ch.mapValues { JsonPrimitive(it.value) }) }))
+            put("remindDefault", remindDefault?.let { JsonPrimitive(it) } ?: JsonNull)
+        })
+    }
+
+    /** This phone gets alerts: its token for Google's push service (Firebase Cloud Messaging). */
+    suspend fun registerPush(token: String, version: String) {
+        call("POST", "/api/push", buildJsonObject { put("token", token); put("platform", "android"); put("service", "fcm"); put("version", version) })
+    }
+
+    suspend fun removePush(token: String) { runCatching { call("DELETE", "/api/push", buildJsonObject { put("token", token) }) } }
+
+    // ---- the watchlist
+
+    suspend fun watchlist(): Watchlist = parseWatchlist(call("GET", "/api/watchlist"))
+
+    suspend fun watch(lotId: Long, on: Boolean) { call("POST", "/api/watch", buildJsonObject { put("lotId", lotId); put("on", on) }) }
+
+    /** The reminder before it closes (1, 12 or 24 hours, or none: null), and whether it's the choice for every new watch too. */
+    suspend fun remind(lotId: Long, hours: Int?, always: Boolean = false) {
+        call("POST", "/api/watch", buildJsonObject {
+            put("lotId", lotId)
+            put("remindHours", hours?.let { JsonPrimitive(it) } ?: JsonNull)
+            if (always) put("always", true)
+        })
+    }
+
+    /** A private note on a watched listing (nothing at all clears it). */
+    suspend fun note(lotId: Long, text: String) { call("POST", "/api/watch", buildJsonObject { put("lotId", lotId); put("note", text) }) }
+
+    suspend fun deleteSearch(id: String) { call("DELETE", "/api/saved-searches", buildJsonObject { put("id", id) }) }
+
+    suspend fun favourite(name: String, on: Boolean) { call("POST", "/api/favourites", buildJsonObject { put("name", name); put("on", on) }) }
+
+    // ---- the balance
+
+    suspend fun balance(): Balance = decode(Balance.serializer(), call("GET", "/api/balance"))
+
+    /** A top-up: by PayID or bank transfer it waits for the money (our details and its reference); by card in test mode it's paid at once. */
+    suspend fun topUp(amount: Double, method: String): TopupStarted =
+        decode(TopupStarted.serializer(), call("POST", "/api/balance", buildJsonObject { put("op", "topup"); put("amount", amount); put("method", method) }))
+
+    suspend fun cancelTopUp(id: Long) { call("POST", "/api/balance", buildJsonObject { put("op", "cancel-topup"); put("id", id) }) }
+
+    suspend fun withdraw(amount: Double, name: String, bsb: String, account: String) {
+        call("POST", "/api/balance", buildJsonObject { put("op", "withdraw"); put("amount", amount); put("name", name); put("bsb", bsb); put("account", account) })
+    }
+
+    suspend fun cancelWithdrawal(id: Long) { call("POST", "/api/balance", buildJsonObject { put("op", "cancel-withdrawal"); put("id", id) }) }
+
     companion object {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
+        private val JSON_TYPE = "application/json".toMediaType()
 
         fun parseHome(text: String): Home = json.decodeFromString(Home.serializer(), text)
 
@@ -50,8 +239,53 @@ class TyrebiterApi(
             val facts = if (lot != null) json.decodeFromJsonElement(ListingFacts.serializer(), lot) else ListingFacts()
             return Listing(bundle, facts)
         }
+
+        /** Each listing on the watchlist is a card and the member's side of it, in one object. */
+        fun parseWatchlist(text: String): Watchlist {
+            val root = json.parseToJsonElement(text).jsonObject
+            val items = root["items"]?.jsonArray?.mapNotNull { el ->
+                runCatching { WatchItem(json.decodeFromJsonElement(CardLot.serializer(), el), json.decodeFromJsonElement(WatchSide.serializer(), el)) }.getOrNull()
+            } ?: emptyList()
+            val searches = root["searches"]?.let { json.decodeFromJsonElement(ListSerializer(SavedSearch.serializer()), it) } ?: emptyList()
+            val sellers = root["sellers"]?.let { json.decodeFromJsonElement(ListSerializer(FavouriteSeller.serializer()), it) } ?: emptyList()
+            return Watchlist(items, searches, sellers)
+        }
     }
 }
 
 /** The listing (or page) isn't there: taken down, or never was. */
 class NotFound : IOException("not found")
+
+/** What the API said when it refused something, in its own words (the website's), or that it couldn't be reached. */
+class ApiFailure(
+    /** 0 when the API couldn't be reached. */
+    val status: Int,
+    override val message: String,
+    /** The API's code for what happened ("signed_out", "confirm_email"…), when it gave one. */
+    val code: String? = null,
+    /** Each field's problem, as the form shows it. */
+    val fields: Map<String, String> = emptyMap(),
+    /** What has to finish first (deleting an account). */
+    val blockers: List<String> = emptyList(),
+) : IOException(message) {
+    val offline: Boolean get() = status == 0
+    /** Not signed in (or not any more): the member signs in again. */
+    val signedOut: Boolean get() = status == 401 && code != "two_step"
+
+    companion object {
+        const val FALLBACK = "Something went wrong. Please try again."
+        const val OFFLINE = "You're offline. Check your connection and try again."
+
+        fun offline() = ApiFailure(0, OFFLINE)
+        fun signedOut() = ApiFailure(401, "Sign in again.", "signed_out")
+
+        /** The API's refusal as it sent it: { error, code, errors, blockers }. */
+        fun from(text: String, status: Int): ApiFailure {
+            val o = runCatching { TyrebiterApi.json.parseToJsonElement(text).jsonObject }.getOrNull()
+            val fields = (o?.get("errors") as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap() ?: emptyMap()
+            val message = (o?.get("error") as? JsonPrimitive)?.contentOrNull ?: fields.values.sorted().firstOrNull() ?: FALLBACK
+            val blockers = (o?.get("blockers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers)
+        }
+    }
+}

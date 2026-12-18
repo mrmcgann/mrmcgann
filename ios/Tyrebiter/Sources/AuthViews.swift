@@ -200,11 +200,14 @@ struct JoinFlow: View {
         }
     }
 
+    /// The box's sentence, in its parts' order.
+    private static let agreeParts = ["before", "terms", "between", "privacy", "after"]
+
     /// "I'm 18 or over and agree to the Terms and the Privacy policy…", the two documents opening on the website.
     private var agreeText: some View {
         let a = words.join?.agree ?? [:]
         return VStack(alignment: .leading, spacing: 6) {
-            Text((a["before"] ?? "") + (a["terms"] ?? "") + (a["between"] ?? "") + (a["privacy"] ?? "") + (a["after"] ?? ""))
+            Text(Self.agreeParts.map { a[$0] ?? "" }.joined())
                 .font(Txt.small).foregroundStyle(Palette.ink2)
             HStack(spacing: 14) {
                 Button(a["terms"] ?? "Terms") { openURL(app.web("/terms")) }.font(Txt.label).foregroundStyle(Palette.blue)

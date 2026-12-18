@@ -1,0 +1,247 @@
+package au.com.tyrebiter.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** Who's signed in, as the API says it. */
+@Serializable
+data class MeUser(val id: String = "", val email: String? = null)
+
+/**
+ * The answer to signing in, joining, a code, or a refresh: signed in (an app's session), a code to enter first, or a
+ * password to choose after a reset code.
+ */
+@Serializable
+data class SessionAnswer(
+    val user: MeUser? = null,
+    val session: Tokens? = null,
+    /** The account has two-step sign-in and this session hasn't passed it (staff): the code comes next. */
+    val twoStep: Boolean = false,
+    /** Joining: we've emailed a code to confirm the email. */
+    val confirm: Boolean = false,
+    /** A forgotten password's code: signed in to choose a new one. */
+    val reset: Boolean = false,
+    val message: String? = null,
+)
+
+/** The member's profile (me() in the database), the parts the app shows. */
+@Serializable
+data class Profile(
+    val id: String = "",
+    @SerialName("first_name") val firstName: String? = null,
+    @SerialName("last_name") val lastName: String? = null,
+    val dob: String? = null,
+    val mobile: String? = null,
+    @SerialName("mobile_verified") val mobileVerified: Boolean = false,
+    val street: String? = null,
+    val suburb: String? = null,
+    val state: String? = null,
+    val postcode: String? = null,
+    val intent: String? = null,
+    @SerialName("details_done") val detailsDone: Boolean = false,
+    val email: String? = null,
+    val suspended: Boolean = false,
+    @SerialName("suspended_reason") val suspendedReason: String? = null,
+    val unread: Int = 0,
+    @SerialName("watch_count") val watchCount: Int = 0,
+    @SerialName("is_seller") val isSeller: Boolean = false,
+    @SerialName("terms_current") val termsCurrent: Boolean = true,
+    val marketplace: Boolean = true,
+    val authenticated: Boolean = false,
+    val balance: Double = 0.0,
+    /** Each alert kind's channels the member has chosen ({ outbid: { push: true, email: true } }). */
+    val notify: Map<String, Map<String, Boolean>> = emptyMap(),
+    /** The reminder a new watch takes (1, 12 or 24 hours), or none. */
+    @SerialName("remind_default") val remindDefault: Int? = null,
+    @SerialName("company_name") val companyName: String? = null,
+    val abn: String? = null,
+) {
+    val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+}
+
+/** Our bank account, for a top-up by bank transfer or PayID. */
+@Serializable
+data class Bank(val name: String = "", val bsb: String = "", val account: String = "", val payId: String? = null) {
+    /** Set up: a BSB and an account number. */
+    val ready: Boolean get() = bsb.isNotEmpty() && account.isNotEmpty()
+}
+
+/** What joining and topping up need to know (/api/me's config). */
+@Serializable
+data class MeConfig(
+    val stripe: Boolean = false,
+    val testMode: Boolean = false,
+    val sms: Boolean = false,
+    val payMode: String = "direct",
+    val bank: Bank? = null,
+)
+
+/** GET /api/me?watched=1: who's signed in, their profile, the joining steps still to do, what they watch, and the config. */
+@Serializable
+data class Me(
+    val user: MeUser? = null,
+    val profile: Profile? = null,
+    val memberName: String? = null,
+    /** Joining's steps not done yet: 2 details, 3 mobile, 4 the top-up that authenticates them. */
+    val missing: List<Int> = emptyList(),
+    val watched: List<Long> = emptyList(),
+    val config: MeConfig? = null,
+)
+
+/** Something we sent the member (GET /api/notifications: the latest 60). */
+@Serializable
+data class Notice(
+    val id: String = "",
+    val kind: String = "account",
+    val title: String = "",
+    val body: String? = null,
+    val link: String? = null,
+    @SerialName("read_at") val readAt: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+/** The member's side of a listing on their watchlist (the rest of the object is its card). */
+@Serializable
+data class WatchSide(
+    val watched: Boolean = false,
+    val remind: Boolean = false,
+    @SerialName("remind_hours") val remindHours: Int? = null,
+    val note: String? = null,
+    @SerialName("added_at") val addedAt: String? = null,
+    @SerialName("my_max") val myMax: Double? = null,
+    @SerialName("is_seller") val isSeller: Boolean = false,
+    @SerialName("invoice_id") val invoiceId: String? = null,
+    @SerialName("leader_id") val leaderId: String? = null,
+    @SerialName("winner_id") val winnerId: String? = null,
+    @SerialName("decision_by") val decisionBy: String? = null,
+)
+
+/** A listing on the watchlist: its card, and the member's side of it. */
+data class WatchItem(val lot: CardLot, val side: WatchSide) {
+    val id: Long get() = lot.id
+    /** The reminder as the picker shows it: the hours, or none. */
+    val reminder: Int? get() = if (side.remind) side.remindHours ?: 1 else null
+}
+
+/** A saved search: its name (from its filters) and the filters, as the website's own query. */
+@Serializable
+data class SavedSearch(
+    val id: String = "",
+    val label: String = "",
+    val query: Map<String, JsonElement> = emptyMap(),
+    @SerialName("created_at") val createdAt: String? = null,
+) {
+    /** The search as a link's query ("cat=cars&make=Toyota&max=30000"), its filters in order. */
+    val queryString: String get() = query.keys.sorted().mapNotNull { k ->
+        val v = query[k] as? JsonPrimitive ?: return@mapNotNull null
+        if (v.content == "null" && !v.isString) return@mapNotNull null
+        val s = if (v.isString) v.content else v.content.removeSuffix(".0")
+        if (s.isEmpty()) null else "$k=${TyrebiterApi.enc(s)}"
+    }.joinToString("&")
+}
+
+/** A seller the member saved, with their feedback and what they have live. */
+@Serializable
+data class FavouriteSeller(
+    val name: String = "",
+    val added: String? = null,
+    val since: String? = null,
+    val live: Int = 0,
+    val summary: FeedbackSummary = FeedbackSummary(),
+)
+
+/** GET /api/watchlist: what the member watches or has bid on, their saved searches and their favourite sellers. */
+data class Watchlist(val items: List<WatchItem> = emptyList(), val searches: List<SavedSearch> = emptyList(), val sellers: List<FavouriteSeller> = emptyList())
+
+/** GET /api/notify-settings: whose alerts they are, what each kind sends, and the reminder a new watch takes. */
+@Serializable
+data class NotifySettings(
+    val email: String? = null,
+    val notify: Map<String, Map<String, Boolean>> = emptyMap(),
+    @SerialName("remind_default") val remindDefault: Int? = null,
+)
+
+/** One line on the balance: a top-up, a fee, a withdrawal, a refund. */
+@Serializable
+data class BalanceEntry(
+    val id: Long = 0,
+    val kind: String = "",
+    val amount: Double = 0.0,
+    val note: String? = null,
+    @SerialName("lot_id") val lotId: Long? = null,
+    val at: String? = null,
+)
+
+/** A top-up by PayID or bank transfer, waiting for the money (and a card one, just started). */
+@Serializable
+data class Topup(
+    val id: Long = 0,
+    val amount: Double = 0.0,
+    val fee: Double = 0.0,
+    val total: Double = 0.0,
+    val method: String = "bank",
+    val reference: String = "",
+    val at: String? = null,
+)
+
+/** Money on its way back to the member's bank, or paid, or cancelled. */
+@Serializable
+data class Withdrawal(
+    val id: Long = 0,
+    val amount: Double = 0.0,
+    val fee: Double = 0.0,
+    val payout: Double = 0.0,
+    val status: String = "requested",
+    val account: String = "",
+    val at: String? = null,
+    @SerialName("paid_at") val paidAt: String? = null,
+)
+
+/** GET /api/balance (my_balance()): the balance, when they were authenticated, its rules, and what's on it. */
+@Serializable
+data class Balance(
+    val balance: Double = 0.0,
+    @SerialName("authenticated_at") val authenticatedAt: String? = null,
+    val settings: Map<String, JsonElement> = emptyMap(),
+    val entries: List<BalanceEntry> = emptyList(),
+    val pending: List<Topup> = emptyList(),
+    val withdrawals: List<Withdrawal> = emptyList(),
+) {
+    val rules: BalanceRules get() = BalanceRules(settings)
+    /** A withdrawal on its way (one at a time). */
+    val open: Withdrawal? get() = withdrawals.firstOrNull { it.status == "requested" }
+}
+
+/** A top-up started: paid already (test mode), or our details and the reference to pay with. */
+@Serializable
+data class TopupStarted(val topup: Topup, val paid: Boolean = false)
+
+/** A member's details as the form sends them (/api/profile). */
+data class Details(
+    val firstName: String = "",
+    val lastName: String = "",
+    /** yyyy-mm-dd */
+    val dob: String = "",
+    val mobile: String = "",
+    val street: String = "",
+    val suburb: String = "",
+    val state: String = "QLD",
+    val postcode: String = "",
+    val intent: String = "buy",
+) {
+    fun json(): JsonObject = buildJsonObject {
+        put("first_name", firstName); put("last_name", lastName); put("dob", dob); put("mobile", mobile); put("street", street)
+        put("suburb", suburb); put("state", state); put("postcode", postcode); put("intent", intent)
+    }
+
+    companion object {
+        fun of(p: Profile?): Details = if (p == null) Details() else Details(
+            p.firstName ?: "", p.lastName ?: "", p.dob ?: "", p.mobile ?: "", p.street ?: "", p.suburb ?: "", p.state ?: "QLD", p.postcode ?: "", p.intent ?: "buy",
+        )
+    }
+}
