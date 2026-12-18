@@ -1,0 +1,4 @@
+<resources>
+    <!-- the website's blue, for alerts -->
+    <color name="blue">#2F5BFF</color>
+</resources>

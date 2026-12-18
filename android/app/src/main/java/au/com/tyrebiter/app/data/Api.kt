@@ -28,9 +28,12 @@ import java.util.concurrent.TimeUnit
  */
 class TyrebiterApi(
     private val siteUrl: String,
-    private val client: OkHttpClient = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build(),
+    /** The HTTP client (a fake in the tests); made on the first call, so drawing a screen never needs one. */
+    http: OkHttpClient? = null,
     val auth: Auth = Auth(MemoryTokenStore()),
 ) {
+    private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
+
     private suspend fun get(path: String, token: String? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }.build()

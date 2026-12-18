@@ -1,0 +1,345 @@
+package au.com.tyrebiter.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.Details
+import au.com.tyrebiter.app.data.Me
+import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.Profile
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Words
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/** One of the joining steps on My Tyrebiter: done or not, what it says, and where its button goes. */
+private data class StepRow(val n: Int, val label: String, val ok: Boolean, val detail: String, val action: String, val route: Route)
+
+private fun stepRows(shared: Shared, p: Profile, min: Double): List<StepRow> {
+    val w = shared.words.account.rows
+    fun word(row: String, key: String) = w[row]?.get(key).orEmpty()
+    val place = listOfNotNull(p.suburb, p.state, p.postcode).joinToString(" ")
+    return listOf(
+        StepRow(2, word("details", "label"), p.detailsDone,
+            if (p.detailsDone) "${p.fullName} · $place" else word("details", "todo"), if (p.detailsDone) "Update" else "Finish",
+            if (p.detailsDone) Route.Details else Route.Join(2)),
+        StepRow(3, word("mobile", "label"), p.mobileVerified,
+            if (p.mobileVerified) MemberWords.fill(word("mobile", "done"), mapOf("mobile" to MemberWords.maskMobile(p.mobile))) else word("mobile", "todo"),
+            if (p.mobileVerified) "Update" else "Finish", Route.Join(if (p.mobileVerified) 2 else 3)),
+        StepRow(4, word("authenticated", "label"), p.authenticated,
+            if (p.authenticated) word("authenticated", "done") else MemberWords.fill(word("authenticated", "todo"), mapOf("min" to Words.money(min))),
+            if (p.authenticated) "Balance" else "Top up", Route.Balance),
+    )
+}
+
+/**
+ * My Tyrebiter, the Trade Me way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
+ * joining), the balance, buying and selling, alerts, the account's settings, signing out.
+ */
+@Composable
+fun MyTyrebiterScreen(shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    var signingOut by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { member.load() }
+    val me = member.me
+    val p = me?.profile
+    if (me == null || p == null) {
+        Loading()
+        return
+    }
+    Refreshable({ member.load() }) {
+        MyTyrebiterContent(me, p, shared, nav, member.unread, member.minTopup, signingOut) {
+            signingOut = true
+            scope.launch {
+                member.signOut()
+                signingOut = false
+                nav.home(Tab.Discover)
+            }
+        }
+    }
+}
+
+@Composable
+fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int, min: Double, signingOut: Boolean, signOut: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Hi${p.firstName?.let { ", $it" } ?: ""}.", style = T.d2, modifier = Modifier.semantics { heading() })
+            me.memberName?.let { Text("Member name: $it", style = T.muted) }
+        }
+        val (title, body) = MemberWords.accountStatus(p.detailsDone, p.mobileVerified, p.balance, me.missing.size, min)
+        Column(
+            Modifier.fillMaxWidth().background(if (me.missing.isEmpty()) C.mint else C.sun, RoundedCornerShape(Shape.card)).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(title, style = T.h)
+            Text(body, style = T.body)
+            if (p.suspended) Notice(MemberWords.suspendedLine(p.suspendedReason))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Your account.", style = T.d3, modifier = Modifier.semantics { heading() })
+            stepRows(shared, p, min).forEach { r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(30.dp).background(if (r.ok) C.mint else C.panel2, CircleShape), contentAlignment = Alignment.Center) {
+                        if (r.ok) Glyph(Ico.Check, size = 16.dp) else Text("${r.n}", style = T.label)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(r.label, style = T.strong)
+                        Text(r.detail, style = T.small)
+                    }
+                    PillButton(r.action, { nav.go(r.route) }, kind = if (r.ok) ButtonKind.Soft else ButtonKind.Blue, height = 40.dp)
+                }
+            }
+        }
+        Column {
+            MenuRow("Balance", { nav.go(Route.Balance) }, sub = MemberWords.moneyAuto(p.balance), icon = Ico.Wallet)
+            MenuRow("Notifications", { nav.go(Route.Notifications) }, icon = Ico.Bell, badge = unread)
+            MenuRow("Watchlists", { nav.go(Route.Watchlists) }, sub = "${Words.count(p.watchCount)} watched", icon = Ico.Heart)
+            MenuRow("Alerts", { nav.go(Route.Alerts) }, sub = "Choose what we send, and how", icon = Ico.Chat)
+            MenuRow("Your details", { nav.go(Route.Details) }, sub = "Name, address, member name, password", icon = Ico.User)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })
+            Text(shared.words.account.sellingLine, style = T.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("List an item", { nav.web("/sell/new") }, icon = Ico.Plus, height = 46.dp)
+                PillButton("My listings", { nav.web("/sell/dashboard") }, kind = ButtonKind.Soft, height = 46.dp)
+            }
+        }
+        Column {
+            MenuRow("Help", { nav.web("/help") }, icon = Ico.Doc)
+            MenuRow(if (signingOut) "Signing out…" else "Sign out", { if (!signingOut) signOut() }, icon = Ico.Back)
+            MenuRow("Delete my account", { nav.go(Route.DeleteAccount) }, icon = Ico.Close, tint = C.badInk)
+        }
+    }
+}
+
+/**
+ * The member's details and the account's settings: name and address, their member name, a business's name and ABN,
+ * a new password and a new email.
+ */
+@Composable
+fun DetailsScreen(shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val api = member.api
+    val w = shared.words
+    val scope = rememberCoroutineScope()
+    var details by remember { mutableStateOf(Details.of(member.profile)) }
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var memberName by rememberSaveable { mutableStateOf(member.me?.memberName.orEmpty()) }
+    var company by rememberSaveable { mutableStateOf(member.profile?.companyName.orEmpty()) }
+    var abn by rememberSaveable { mutableStateOf(member.profile?.abn.orEmpty()) }
+    var password by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val me = member.load()
+        details = Details.of(me?.profile)
+        memberName = me?.memberName.orEmpty()
+        company = me?.profile?.companyName.orEmpty()
+        abn = me?.profile?.abn.orEmpty()
+    }
+
+    /** A setting saved: the API's words (or ours) in the notice at the top. */
+    fun act(work: suspend () -> String) {
+        busy = true
+        scope.launch {
+            try {
+                message = work() to true
+                member.load()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                message = member.words(x) to false
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar("Your details", nav)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            ScreenHead("Your details.", w.join.detailsSub)
+            message?.let { (text, ok) -> Notice(text, ok = ok) }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                DetailsFields(details, { details = it }, errors, shared)
+                PillButton(if (busy) "Saving…" else "Save my details", {
+                    busy = true
+                    scope.launch {
+                        try {
+                            api.saveDetails(details)
+                            errors = emptyMap()
+                            message = "Your details are saved." to true
+                            member.load()
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (f: ApiFailure) {
+                            if (f.fields.isNotEmpty()) {
+                                errors = f.fields
+                                message = null
+                            } else {
+                                message = member.words(f) to false
+                            }
+                        } catch (x: Exception) {
+                            message = member.words(x) to false
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }, Modifier.fillMaxWidth(), enabled = !busy)
+                Text("A new mobile number needs its code again before you can bid.", style = T.small)
+            }
+            Panel(fill = C.panel) {
+                Text("Member name.", style = T.title)
+                Text("Shown on your listings, your profile and your feedback. You can change it once every 30 days.", style = T.small)
+                Field("Member name", memberName, { memberName = it }, kind = FieldKind.Email)
+                PillButton("Save member name", { act { api.setMemberName(memberName.trim()); "Member name saved." } }, kind = ButtonKind.Soft, enabled = !busy)
+            }
+            Panel(fill = C.panel) {
+                Text("Buying or selling as a business?", style = T.title)
+                Field("Company name", company, { company = it })
+                Field("ABN", abn, { abn = it }, kind = FieldKind.Number)
+                PillButton("Save business details", { act { api.saveBusiness(company, abn); w.account.settings["businessSaved"].orEmpty() } }, kind = ButtonKind.Soft, enabled = !busy)
+            }
+            Panel(fill = C.panel) {
+                Text("Change password", style = T.title)
+                Field("New password (${w.passwordMin}+ characters)", password, { password = it }, kind = FieldKind.NewPassword)
+                PillButton("Change password", {
+                    if (password.length < w.passwordMin) {
+                        message = w.auth("shortPassword") to false
+                    } else {
+                        act {
+                            val said = api.setPassword(password)
+                            password = ""
+                            said.ifEmpty { w.auth("passwordChanged") }
+                        }
+                    }
+                }, kind = ButtonKind.Soft, enabled = !busy)
+            }
+            Panel(fill = C.panel) {
+                Text("Change email", style = T.title)
+                Field("New email", email, { email = it }, kind = FieldKind.Email)
+                PillButton("Change email", {
+                    val e = email.trim()
+                    if (!w.isEmail(e)) {
+                        message = w.auth("badEmail") to false
+                    } else {
+                        act { api.changeEmail(e).ifEmpty { w.auth("emailCheck", mapOf("email" to e, "old" to member.me?.user?.email.orEmpty())) } }
+                    }
+                }, kind = ButtonKind.Soft, enabled = !busy)
+            }
+        }
+    }
+}
+
+/**
+ * Deleting the account (Google Play requires it in the app): what has to finish first, what we delete and keep, then
+ * DELETE typed to confirm.
+ */
+@Composable
+fun DeleteAccountScreen(shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val w = shared.words.deleteAccount
+    val settings = shared.words.account.settings
+    var blockers by remember { mutableStateOf<List<String>?>(null) }
+    var typed by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        blockers = try {
+            member.api.deletionBlockers()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (x: Exception) {
+            error = member.words(x)
+            emptyList()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar("Delete account", nav)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            ScreenHead("Delete your account.")
+            val b = blockers
+            when {
+                b == null -> Loading()
+                b.isEmpty() -> {
+                    Text(settings["deleteConfirm"].orEmpty(), style = T.body)
+                    Field(settings["deleteType"] ?: "Type DELETE to confirm.", typed, { typed = it }, kind = FieldKind.Email)
+                    Text(w["confirm"].orEmpty(), style = T.small)
+                    error?.let { Notice(it) }
+                    PillButton(if (busy) "Deleting…" else "Delete my account", {
+                        if (typed.trim() != "DELETE") {
+                            error = settings["deleteType"] ?: "Type DELETE to confirm."
+                            return@PillButton
+                        }
+                        busy = true
+                        scope.launch {
+                            try {
+                                member.api.deleteAccount()
+                                member.forget()
+                                nav.home(Tab.Discover)
+                            } catch (c: CancellationException) {
+                                throw c
+                            } catch (f: ApiFailure) {
+                                if (f.blockers.isNotEmpty()) blockers = f.blockers else error = member.words(f)
+                            } catch (x: Exception) {
+                                error = member.words(x)
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
+                }
+                else -> Notice(MemberWords.fill(settings["deleteBlocked"].orEmpty(), mapOf("blockers" to b.joinToString(" "))))
+            }
+            Panel(fill = C.panel) {
+                Text(w["waitTitle"].orEmpty(), style = T.title)
+                Text(w["wait"].orEmpty(), style = T.small.copy(color = C.ink2))
+            }
+            Panel(fill = C.panel) {
+                Text(w["keepTitle"].orEmpty(), style = T.title)
+                Text(w["keep"].orEmpty(), style = T.small.copy(color = C.ink2))
+            }
+        }
+    }
+}

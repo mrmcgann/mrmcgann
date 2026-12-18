@@ -6,22 +6,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import au.com.tyrebiter.app.data.Balance
+import au.com.tyrebiter.app.data.Me
+import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.DiscoverContent
-import au.com.tyrebiter.app.ui.LocalNow
+import au.com.tyrebiter.app.ui.JoinFlow
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
+import au.com.tyrebiter.app.ui.LocalMember
+import au.com.tyrebiter.app.ui.LocalNow
+import au.com.tyrebiter.app.ui.MemberSession
+import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
-import au.com.tyrebiter.app.ui.Route
+import au.com.tyrebiter.app.ui.NotificationsContent
+import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
+import au.com.tyrebiter.app.ui.SignedOutKind
 import au.com.tyrebiter.app.ui.Tab
 import au.com.tyrebiter.app.ui.TabBar
 import au.com.tyrebiter.app.ui.TyrebiterTheme
+import au.com.tyrebiter.app.ui.WatchActions
+import au.com.tyrebiter.app.ui.WatchlistsContent
 import com.android.tools.screenshot.PreviewTest
+import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 import java.time.Instant
 
@@ -33,14 +47,20 @@ private fun fixture(name: String) = file("../../tests/fixtures/api/$name")
 private val shared get() = TyrebiterApi.json.decodeFromString(Shared.serializer(), file("src/main/assets/shared.json"))
 private val nav = Nav(go = {}, back = {}, web = {})
 
-// a fixed moment: the Saturday afternoon the sample answers were saved
-private val now = Instant.parse("2026-12-12T06:00:00Z")
+// fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
+private val browsing = Instant.parse("2026-12-12T06:00:00Z")
+private val members = Instant.parse("2026-12-18T06:00:00Z")
+
+/** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
+private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
 
 @Composable
-private fun Frame(tab: Tab, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalNow provides { now }) {
+private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread: Int = 0, content: @Composable () -> Unit) {
+    // never asked for anything: the API isn't called while the screens are drawn
+    val session = remember { MemberSession(TyrebiterApi("https://tyrebiter.invalid")).also { it.show(member) } }
+    CompositionLocalProvider(LocalNow provides { now }, LocalMember provides session) {
         TyrebiterTheme {
-            Scaffold(containerColor = C.bg, bottomBar = { TabBar(tab) {} }) { padding ->
+            Scaffold(containerColor = C.bg, bottomBar = { TabBar(tab, unread) {} }) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) { content() }
             }
         }
@@ -67,9 +87,53 @@ fun ListingPreview() = Frame(Tab.Discover) {
 @Preview(name = "Watchlists signed out", widthDp = 412, heightDp = 915, showBackground = true)
 @Composable
 fun WatchlistsPreview() = Frame(Tab.Watchlists) {
-    SignedOut(
-        "Watchlists.", "Keep an eye on listings.",
-        "Tap the heart on any listing to watch it. We'll remind you before it closes, everything you bid on shows here, and your saved searches live here too. All you need is a free account.",
-        nav, Route.Watchlists.key,
-    )
+    SignedOut(SignedOutKind.Watchlists, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Sign in", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun SignInPreview() = Frame(Tab.Account) {
+    SignInForm(shared, "", {}, { _, _ -> }, {})
+}
+
+@PreviewTest
+@Preview(name = "Join", widthDp = 412, heightDp = 1200, showBackground = true)
+@Composable
+fun JoinPreview() = Frame(Tab.Account) {
+    JoinFlow(1, shared, nav, "", {}, false, {}, {}, {})
+}
+
+@PreviewTest
+@Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 1900, showBackground = true)
+@Composable
+fun MyTyrebiterPreview() {
+    val me = me()
+    Frame(Tab.Account, members, me, unread = me.profile!!.unread) {
+        MyTyrebiterContent(me, me.profile!!, shared, nav, me.profile!!.unread, 10.0, false) {}
+    }
+}
+
+@PreviewTest
+@Preview(name = "Watchlist", widthDp = 412, heightDp = 2300, showBackground = true)
+@Composable
+fun WatchlistPreview() {
+    val me = me()
+    Frame(Tab.Watchlists, members, me) {
+        WatchlistsContent(TyrebiterApi.parseWatchlist(fixture("watchlist.json")), false, me.user?.id, shared, nav, WatchActions()) {}
+    }
+}
+
+@PreviewTest
+@Preview(name = "Notifications", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
+    NotificationsContent(TyrebiterApi.json.decodeFromString(ListSerializer(Notice.serializer()), fixture("notifications.json")), false, shared, nav) {}
+}
+
+@PreviewTest
+@Preview(name = "Balance", widthDp = 412, heightDp = 3000, showBackground = true)
+@Composable
+fun BalancePreview() = Frame(Tab.Account, members, me()) {
+    BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
 }

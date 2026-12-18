@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Tyrebiter</string>
+    <!-- the two kinds of alert, as Android's settings list them -->
+    <string name="channel_bids">Bids and closing</string>
+    <string name="channel_bids_about">When you\'re outbid, and when something you\'re watching is about to close.</string>
+    <string name="channel_updates">Updates</string>
+    <string name="channel_updates_about">Answers to your questions, sales, your saved searches, your account and your balance.</string>
 </resources>

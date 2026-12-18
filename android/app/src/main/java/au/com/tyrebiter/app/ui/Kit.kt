@@ -87,18 +87,23 @@ fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color 
     }
 }
 
-enum class ButtonKind { Blue, Soft, White }
+enum class ButtonKind { Blue, Soft, White, Danger }
 
 @Composable
-fun PillButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Blue, icon: Ico? = null) {
+fun PillButton(
+    title: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Blue, icon: Ico? = null,
+    enabled: Boolean = true, height: Dp = 52.dp,
+) {
     val (bg, fg) = when (kind) {
         ButtonKind.Blue -> C.blue to Color.White
         ButtonKind.Soft -> C.panel to C.ink
         ButtonKind.White -> Color.White to C.ink
+        ButtonKind.Danger -> C.badInk to Color.White
     }
     Button(
-        onClick = onClick, modifier = modifier.height(52.dp), shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg), contentPadding = PaddingValues(horizontal = 20.dp),
+        onClick = onClick, modifier = modifier.height(height), shape = RoundedCornerShape(50), enabled = enabled,
+        colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg, disabledContainerColor = bg.copy(alpha = 0.5f), disabledContentColor = fg),
+        contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
         if (icon != null) Glyph(icon, size = 18.dp, color = fg, modifier = Modifier.padding(end = 6.dp))
         Text(title, style = T.strong.copy(color = fg), maxLines = 1)

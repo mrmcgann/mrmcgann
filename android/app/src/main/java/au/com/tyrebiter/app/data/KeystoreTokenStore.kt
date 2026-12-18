@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -41,23 +42,23 @@ class KeystoreTokenStore(context: Context) : TokenStore {
             TyrebiterApi.json.decodeFromString(Tokens.serializer(), String(plain, Charsets.UTF_8))
         }
     } catch (_: Exception) {
-        prefs.edit().remove(FIELD).apply()
+        prefs.edit { remove(FIELD) }
         null
     }
 
     override fun save(tokens: Tokens?) {
         if (tokens == null) {
-            prefs.edit().remove(FIELD).apply()
+            prefs.edit { remove(FIELD) }
             return
         }
         try {
             val cipher = Cipher.getInstance(CIPHER)
             cipher.init(Cipher.ENCRYPT_MODE, key())
             val sealed = cipher.iv + cipher.doFinal(TyrebiterApi.json.encodeToString(Tokens.serializer(), tokens).toByteArray(Charsets.UTF_8))
-            prefs.edit().putString(FIELD, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+            prefs.edit { putString(FIELD, Base64.encodeToString(sealed, Base64.NO_WRAP)) }
         } catch (_: Exception) {
             // not kept: signed in until the app closes
-            prefs.edit().remove(FIELD).apply()
+            prefs.edit { remove(FIELD) }
         }
     }
 

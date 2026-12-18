@@ -148,10 +148,15 @@ struct ScreenHead: View {
 /// A white box with a soft grey edge, around a part of a screen.
 struct Panel<Content: View>: View {
     var fill: Color = .white
-    @ViewBuilder var content: () -> Content
+    let content: Content
+
+    init(fill: Color = .white, @ViewBuilder content: () -> Content) {
+        self.fill = fill
+        self.content = content()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) { content() }
+        VStack(alignment: .leading, spacing: 12) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
             .background(fill, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))

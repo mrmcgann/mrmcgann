@@ -6,6 +6,21 @@ plugins {
     alias(libs.plugins.screenshot)
 }
 
+/**
+ * One of the app's public settings: -Ptyrebiter.<name>=… (or in gradle.properties), else TYREBITER_<NAME> in the
+ * environment (CI), else none.
+ */
+fun setting(name: String): String {
+    val env = "TYREBITER_" + name.replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
+    return providers.gradleProperty("tyrebiter.$name").orElse(providers.environmentVariable(env)).getOrElse("").trim()
+}
+
+/** A setting as Java text in BuildConfig (only letters, digits and - : . _ go in). */
+fun quoted(value: String): String {
+    require(Regex("^[A-Za-z0-9:._-]*$").matches(value)) { "a Firebase setting has a character it can't have: $value" }
+    return "\"$value\""
+}
+
 android {
     // the same app (and store listing) as the first Tyrebiter app
     namespace = "au.com.tyrebiter.app"
@@ -24,6 +39,12 @@ android {
         versionName = "2.0.0"
         // the API: the website's own address (Fastly sends /api to the API on Google Cloud)
         buildConfigField("String", "SITE_URL", "\"https://tyrebiter.com.au\"")
+        // alerts through Firebase Cloud Messaging: the Firebase app's four public settings (android/README.md); without
+        // them the app runs without push
+        buildConfigField("String", "FCM_PROJECT_ID", quoted(setting("fcmProjectId")))
+        buildConfigField("String", "FCM_APP_ID", quoted(setting("fcmAppId")))
+        buildConfigField("String", "FCM_API_KEY", quoted(setting("fcmApiKey")))
+        buildConfigField("String", "FCM_SENDER_ID", quoted(setting("fcmSenderId")))
     }
 
     buildFeatures {
@@ -55,11 +76,15 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
+    implementation(libs.firebase.messaging)
+    // Google Play services ask for an old Fragment; asking for alerts (the activity's result API) needs 1.3 or later
+    implementation(libs.fragment)
     testImplementation(libs.junit)
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.compose.ui.tooling)

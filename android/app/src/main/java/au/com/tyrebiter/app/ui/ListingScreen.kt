@@ -27,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 /** A listing: photos, what it is, the price and when it closes, the details, the seller, and similar listings. */
 @Composable
@@ -124,11 +129,7 @@ fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
                     Text(Words.money(it), style = T.price)
                 }
             }
-            if (live) {
-                PillButton("Sign in to bid", { nav.web("/signin?next=/lot/${lot.id}") }, Modifier.fillMaxWidth())
-                PillButton("Add to Watchlist", { nav.web("/signin?next=/lot/${lot.id}") }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = Ico.Heart)
-                Text(shared.words.authFree, style = T.small)
-            }
+            if (live) MemberButtons(lot.id, shared, nav)
         }
 
         // the details
@@ -179,6 +180,31 @@ fun ListingBody(listing: Listing, shared: Shared, nav: Nav) {
             }
         }
     }
+}
+
+/**
+ * Bidding (in the app with buying, next; on the website until then) and the watchlist: signing in first, then joining's
+ * steps, for a member who hasn't finished them.
+ */
+@Composable
+private fun MemberButtons(id: Long, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    var watchError by remember { mutableStateOf<String?>(null) }
+    val watching = id in member.watched
+    val me = member.me
+    if (member.signedIn && me != null) {
+        val step = me.missing.firstOrNull()
+        if (step != null) PillButton("Get authenticated to bid", { nav.go(Route.Join(step)) }, Modifier.fillMaxWidth())
+        else PillButton("Bid on the website", { nav.web("/lot/$id") }, Modifier.fillMaxWidth())
+    } else {
+        PillButton("Sign in to bid", { nav.signIn(Route.Listing(id)) }, Modifier.fillMaxWidth())
+    }
+    PillButton(if (watching) "Watching" else "Add to Watchlist", {
+        if (!member.signedIn) nav.signIn(Route.Listing(id)) else scope.launch { watchError = member.toggleWatch(id) }
+    }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
+    watchError?.let { Notice(it) }
+    if (!member.signedIn) Text(shared.words.authFree, style = T.small)
 }
 
 @Composable

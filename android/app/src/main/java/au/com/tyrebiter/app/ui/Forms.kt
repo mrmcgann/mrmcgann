@@ -1,0 +1,272 @@
+package au.com.tyrebiter.app.ui
+
+import android.content.ClipData
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.Words
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What a text box is for: its keyboard, whether it hides what's typed, and what the phone can fill in. */
+enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode }
+
+/** The colours that say how things went, as the website's notices: done (green), or a problem (red). */
+object Tone {
+    val okBg = Color(0xFFDDF7EA)
+    val okInk = Color(0xFF0B6B43)
+
+    /** The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them. */
+    fun of(css: String): Color = when (css) {
+        "var(--mint)" -> C.mint
+        "var(--sun)" -> C.sun
+        "var(--berry)" -> C.berry
+        "var(--lilac)" -> C.lilac
+        "var(--sky)" -> C.sky
+        "var(--panel2)" -> C.panel2
+        "#FFFFFF" -> Color.White
+        else -> C.panel
+    }
+
+    /** Words on that colour. */
+    fun on(css: String): Color = if (css == "var(--berry)") Color.White else C.ink
+}
+
+/** A labelled text box with its problem under it, in the website's style (a soft grey box, a red line when it's wrong). */
+@Composable
+fun Field(
+    label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, error: String? = null, hint: String? = null,
+    kind: FieldKind = FieldKind.Text, placeholder: String = "",
+) {
+    val code = kind == FieldKind.Code
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = T.label)
+        TextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, style = (if (code) T.h else T.body).copy(color = C.muted)) }),
+            textStyle = if (code) T.h.copy(fontSize = 26.sp, letterSpacing = 8.sp) else T.body,
+            visualTransformation = if (kind == FieldKind.Password || kind == FieldKind.NewPassword) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(capitalization = capitals(kind), autoCorrectEnabled = kind == FieldKind.Text || kind == FieldKind.Street || kind == FieldKind.Suburb, keyboardType = keyboard(kind)),
+            shape = RoundedCornerShape(Shape.field),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel, errorContainerColor = C.panel,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
+                cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
+            ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (code) 60.dp else 52.dp)
+                .then(if (error.isNullOrEmpty()) Modifier else Modifier.border(1.5.dp, C.badInk, RoundedCornerShape(Shape.field)))
+                .semantics {
+                    contentDescription = label
+                    fill(kind)?.let { contentType = it }
+                },
+        )
+        when {
+            !error.isNullOrEmpty() -> Text(error, style = T.small.copy(color = C.badInk))
+            !hint.isNullOrEmpty() -> Text(hint, style = T.small)
+        }
+    }
+}
+
+private fun keyboard(kind: FieldKind): KeyboardType = when (kind) {
+    FieldKind.Email -> KeyboardType.Email
+    FieldKind.Password, FieldKind.NewPassword -> KeyboardType.Password
+    FieldKind.Phone -> KeyboardType.Phone
+    FieldKind.Number, FieldKind.Code, FieldKind.Postcode -> KeyboardType.Number
+    FieldKind.Decimal -> KeyboardType.Decimal
+    else -> KeyboardType.Text
+}
+
+private fun capitals(kind: FieldKind): KeyboardCapitalization = when (kind) {
+    FieldKind.Name, FieldKind.GivenName, FieldKind.FamilyName, FieldKind.Street, FieldKind.Suburb -> KeyboardCapitalization.Words
+    FieldKind.Text -> KeyboardCapitalization.Sentences
+    else -> KeyboardCapitalization.None
+}
+
+/** What the phone's autofill can put in the box. */
+private fun fill(kind: FieldKind): ContentType? = when (kind) {
+    FieldKind.Email -> ContentType.EmailAddress + ContentType.Username
+    FieldKind.Password -> ContentType.Password
+    FieldKind.NewPassword -> ContentType.NewPassword
+    FieldKind.Phone -> ContentType.PhoneNumber
+    FieldKind.Code -> ContentType.SmsOtpCode
+    FieldKind.Name -> ContentType.PersonFullName
+    FieldKind.GivenName -> ContentType.PersonFirstName
+    FieldKind.FamilyName -> ContentType.PersonLastName
+    FieldKind.Street -> ContentType.AddressStreet
+    FieldKind.Suburb -> ContentType.AddressLocality
+    FieldKind.Postcode -> ContentType.PostalCode
+    else -> null
+}
+
+/** A message under a form: done (green) or a problem (red). */
+@Composable
+fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
+    Text(
+        text, style = T.muted.copy(color = if (ok) Tone.okInk else C.badInk),
+        modifier = modifier.fillMaxWidth().background(if (ok) Tone.okBg else C.badBg, RoundedCornerShape(Shape.field)).padding(14.dp),
+    )
+}
+
+/** A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. */
+@Composable
+fun <V> ChipRow(choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = Color.White, pick: (V) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier.heightIn(min = 40.dp).background(if (on) colour else C.panel, RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { pick(value) }
+                    .semantics { this.selected = on }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = T.label.copy(color = if (on) onColour else C.ink))
+            }
+        }
+    }
+}
+
+/** A big heading, then its line, as each member's screen starts. */
+@Composable
+fun ScreenHead(title: String, sub: String? = null) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = T.d2, modifier = Modifier.semantics { heading() })
+        if (!sub.isNullOrEmpty()) Text(sub, style = T.muted)
+    }
+}
+
+/** A box around a part of a screen: white with a soft grey edge, or a colour of its own. */
+@Composable
+fun Panel(modifier: Modifier = Modifier, fill: Color = Color.White, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().background(fill, RoundedCornerShape(Shape.soft))
+            .then(if (fill == Color.White) Modifier.border(1.dp, C.line, RoundedCornerShape(Shape.soft)) else Modifier)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+    )
+}
+
+/** A row in a menu: its words, maybe a line under them and a count, and a chevron. */
+@Composable
+fun MenuRow(title: String, onClick: () -> Unit, sub: String? = null, icon: Ico? = null, badge: Int? = null, tint: Color = C.ink) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (icon != null) Glyph(icon, size = 22.dp, color = tint)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = T.strong.copy(color = tint))
+                if (!sub.isNullOrEmpty()) Text(sub, style = T.small)
+            }
+            if (badge != null && badge > 0) {
+                Text(
+                    Words.count(badge), style = T.label.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White),
+                    modifier = Modifier.background(C.berry, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Glyph(Ico.Chevron, size = 16.dp, color = C.muted)
+        }
+        HorizontalDivider(color = C.line)
+    }
+}
+
+/** Copies a value (an amount, a reference, our BSB) and says so for a moment. */
+@Composable
+fun CopyButton(value: String, label: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var copied by remember { mutableStateOf(false) }
+    Box(
+        Modifier.defaultMinSize(minHeight = 34.dp).background(if (copied) Tone.okBg else C.panel, RoundedCornerShape(50))
+            .clickable(role = Role.Button) {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))
+                    copied = true
+                    delay(1_800)
+                    copied = false
+                }
+            }
+            .semantics { contentDescription = if (copied) "Copied" else "Copy ${label.lowercase()}" }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (copied) "Copied" else "Copy", style = T.label.copy(color = if (copied) Tone.okInk else C.blue))
+    }
+}
+
+/** A link in words ("Forgot your password?"), the website's blue. */
+@Composable
+fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, colour: Color = C.blue) {
+    Text(
+        text, style = T.strong.copy(color = colour),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
+    )
+}
+
+/** Pull down to load it again (a member's screens: their balance, their alerts, their watchlist). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Refreshable(load: suspend () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            scope.launch {
+                refreshing = true
+                try {
+                    load()
+                } finally {
+                    refreshing = false
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { content() }
+}

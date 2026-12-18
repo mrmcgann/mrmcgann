@@ -1,38 +1,61 @@
 package au.com.tyrebiter.app
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
-import au.com.tyrebiter.app.ui.Route
+import au.com.tyrebiter.app.push.PermissionQuestion
+import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.TyrebiterApp
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 
 class MainActivity : ComponentActivity() {
-    private val api by lazy { TyrebiterApi(BuildConfig.SITE_URL) }
+    private val app get() = application as TyrebiterApplication
     private val shared by lazy { assets.open("shared.json").bufferedReader().use { TyrebiterApi.json.decodeFromString(Shared.serializer(), it.readText()) } }
-    private var link by mutableStateOf<Route?>(null)
+    private var link by mutableStateOf<String?>(null)
+    private val question = PermissionQuestion()
+    /** Android's own question about alerts (Android 13 and later), asked when the member first watches something or from Alerts. */
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { question.answered(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        app.alerts.asker = {
+            if (Build.VERSION.SDK_INT >= 33) question.ask { permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else true
+        }
         // a link the app was opened with (not again after the phone turns)
-        if (savedInstanceState == null) link = Route.fromLink(intent?.data?.path)
+        if (savedInstanceState == null) link = linkOf(intent)
         setContent {
             TyrebiterTheme {
-                TyrebiterApp(api, shared, BuildConfig.SITE_URL, link) { link = null }
+                TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link) { link = null }
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        Route.fromLink(intent.data?.path)?.let { link = it }
+        linkOf(intent)?.let { link = it }
+    }
+
+    override fun onDestroy() {
+        app.alerts.asker = null
+        super.onDestroy()
+    }
+
+    /** Where the app was sent: a link to the website (an App Link), or an alert that was tapped (its link). */
+    private fun linkOf(intent: Intent?): String? {
+        intent ?: return null
+        intent.getStringExtra(Push.LINK)?.takeIf { it.isNotEmpty() }?.let { return it }
+        val data = intent.data ?: return null
+        return (data.encodedPath ?: return null) + (data.encodedQuery?.let { "?$it" } ?: "")
     }
 }

@@ -1,30 +1,43 @@
 package au.com.tyrebiter.app.ui
 
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.push.Push
+import kotlinx.coroutines.launch
 
 /** Each tab's stack, saved as the routes' keys. */
 private val StacksSaver = listSaver<Map<Tab, SnapshotStateList<Route>>, String>(
@@ -36,58 +49,127 @@ private val StacksSaver = listSaver<Map<Tab, SnapshotStateList<Route>>, String>(
     },
 )
 
+/** A route or none, kept as its key. */
+private val MaybeRouteSaver = androidx.compose.runtime.saveable.Saver<Route?, String>(save = { it?.key ?: "" }, restore = { Route.from(it) })
+
 /**
- * The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own back stack. Tapping the tab
- * you're on takes it back to its start, as Trade Me's app does.
+ * The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own back stack, and signing in
+ * or joining over the top. Tapping the tab you're on takes it back to its start, as Trade Me's app does.
  */
 @Composable
-fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, link: Route? = null, onLinkHandled: () -> Unit = {}) {
+fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, onLinkHandled: () -> Unit = {}) {
     val stacks = rememberSaveable(saver = StacksSaver) { Tab.entries.associateWith { mutableListOf(it.root).toMutableStateList() } }
     var tab by rememberSaveable { mutableStateOf(Tab.Discover) }
+    /** Signing in, joining or a forgotten password, over the top. */
+    var auth by rememberSaveable(stateSaver = MaybeRouteSaver) { mutableStateOf(null) }
+    /** Where signing in leads once it's done (a listing they were watching, say). */
+    var after by rememberSaveable(stateSaver = MaybeRouteSaver) { mutableStateOf(null) }
     val stack = stacks.getValue(tab)
-    val uri = LocalUriHandler.current
+    val context = LocalContext.current
 
-    // a link to a listing opens it on Discover
-    LaunchedEffect(link) {
-        if (link != null) {
-            tab = Tab.Discover
-            stacks.getValue(Tab.Discover).add(link)
-            onLinkHandled()
+    fun home(t: Tab) {
+        tab = t
+        stacks.getValue(t).let { s -> while (s.size > 1) s.removeAt(s.lastIndex) }
+    }
+
+    fun go(route: Route) {
+        val home = route.home
+        when {
+            route.overlay -> auth = route
+            home != null -> {
+                tab = home
+                val s = stacks.getValue(home)
+                while (s.size > 1) s.removeAt(s.lastIndex)
+                if (route != home.root) s.add(route)
+            }
+            else -> stacks.getValue(tab).add(route)
         }
     }
 
-    BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
+    /** A link (an App Link, an alert's): its screen in the app, else the page on the website. */
+    fun open(link: String) {
+        val route = Route.fromLink(link)
+        if (route == null) {
+            if (link.startsWith("/") && !link.startsWith("//")) Browser.open(context, siteUrl.trimEnd('/') + link)
+            return
+        }
+        // a listing opens on Discover unless you're on a tab that lists them
+        if (route is Route.Listing && tab == Tab.Account) tab = Tab.Discover
+        go(route)
+    }
 
     val nav = Nav(
-        go = { stack.add(it) },
+        go = ::go,
         back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
-        web = { path -> uri.openUri(siteUrl.trimEnd('/') + path) },
+        web = { path -> Browser.open(context, siteUrl.trimEnd('/') + path) },
+        signIn = { then -> after = then; auth = Route.SignIn },
+        open = ::open,
+        home = ::home,
     )
 
-    Scaffold(
-        containerColor = C.bg,
-        bottomBar = {
-            TabBar(tab) { t ->
-                if (t == tab) stacks.getValue(t).let { s -> while (s.size > 1) s.removeAt(s.lastIndex) } else tab = t
+    LaunchedEffect(link) {
+        if (link != null) {
+            open(link)
+            onLinkHandled()
+        }
+    }
+    // signed in or not, and this phone's alerts
+    LaunchedEffect(member) {
+        member.start()
+        Push.tokens.collect { token -> if (token != null) member.gotPushToken(token) }
+    }
+    // back in the app: what's changed (the count on Notifications, say)
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(member) {
+        val job = scope.launch { if (member.state != MemberSession.State.Unknown) member.load() }
+        onPauseOrDispose { job.cancel() }
+    }
+
+    BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
+
+    CompositionLocalProvider(LocalMember provides member) {
+        Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                containerColor = C.bg,
+                bottomBar = {
+                    TabBar(tab, member.unread) { t -> if (t == tab) home(t) else tab = t }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    Screen(stack.last(), api, shared, nav)
+                }
             }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            Screen(stack.last(), api, shared, nav)
+            auth?.let { start ->
+                AuthFlow(start, shared, nav, close = { auth = null; after = null }) {
+                    // signed in: on to where they were going
+                    auth = null
+                    val next = after
+                    after = null
+                    if (next != null) go(next) else if (tab != Tab.Discover) home(Tab.Account)
+                }
+            }
         }
     }
 }
 
-/** The four tabs along the bottom. */
+/** The four tabs along the bottom, with how many notifications they haven't seen. */
 @Composable
-fun TabBar(current: Tab, onSelect: (Tab) -> Unit) {
+fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = C.bg, tonalElevation = 0.dp) {
         Tab.entries.forEach { t ->
             val on = t == current
             NavigationBarItem(
                 selected = on,
                 onClick = { onSelect(t) },
-                icon = { Glyph(t.icon, color = if (on) C.ink else C.muted) },
+                icon = {
+                    if (t == Tab.Notifications && unread > 0) {
+                        BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)) } }) {
+                            Glyph(t.icon, color = if (on) C.ink else C.muted)
+                        }
+                    } else {
+                        Glyph(t.icon, color = if (on) C.ink else C.muted)
+                    }
+                },
                 label = { Text(t.title, style = T.small.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) C.ink else C.muted), maxLines = 1) },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = C.panel),
             )
@@ -95,8 +177,38 @@ fun TabBar(current: Tab, onSelect: (Tab) -> Unit) {
     }
 }
 
-/** How a screen moves you on: to another screen, back, or to a page on the website. */
-class Nav(val go: (Route) -> Unit, val back: () -> Unit, val web: (String) -> Unit)
+/**
+ * How a screen moves you on: to another screen, back, to a page on the website, to signing in (and then on to a
+ * screen), to a link (an alert's), or straight to a tab's start.
+ */
+class Nav(
+    val go: (Route) -> Unit,
+    val back: () -> Unit,
+    val web: (String) -> Unit,
+    val signIn: (Route?) -> Unit = {},
+    val open: (String) -> Unit = {},
+    val home: (Tab) -> Unit = {},
+)
+
+/**
+ * The website in the phone's browser, never back into this app: the app opens some of the website's links itself (App
+ * Links), so a page it sends people to on the website goes straight to their browser.
+ */
+object Browser {
+    fun open(context: Context, url: String) {
+        val view = Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val any = Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+        val pm = context.packageManager
+        // their default browser, else the first one they have ("android" is the chooser, when there's no default)
+        val browser = pm.resolveActivity(any, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it != "android" && it != context.packageName }
+            ?: pm.queryIntentActivities(any, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.firstOrNull { it != context.packageName }
+        try {
+            context.startActivity(if (browser != null) Intent(view).setPackage(browser) else view)
+        } catch (_: Exception) {
+            runCatching { context.startActivity(view) }
+        }
+    }
+}
 
 @Composable
 private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
@@ -106,23 +218,25 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Search -> SearchScreen(nav)
         is Route.Results -> ResultsScreen(route, api, shared, nav)
         is Route.Listing -> ListingScreen(route.id, api, shared, nav)
-        Route.Notifications -> SignedOut(
-            "Notifications.",
-            "Never miss a moment.",
-            "Sign in for alerts when you're outbid, when something you're watching is about to close, when a seller answers your question, and when your saved searches find something new.",
-            nav, "/account/notifications",
-        )
-        Route.Watchlists -> SignedOut(
-            "Watchlists.",
-            "Keep an eye on listings.",
-            "Tap the heart on any listing to watch it. We'll remind you before it closes, everything you bid on shows here, and your saved searches live here too. All you need is a free account.",
-            nav, "/watchlist",
-        )
-        Route.Account -> SignedOut(
-            "My Tyrebiter.",
-            "Buy and sell anything with tyres.",
-            "Join free to watch listings, save searches and get alerts. ${shared.words.authFree} To bid, buy, ask sellers questions or list your own, top up once to get authenticated.",
-            nav, "/account",
-        )
+        Route.Notifications -> Members(SignedOutKind.Notifications, shared, nav) { NotificationsScreen(shared, nav) }
+        Route.Watchlists -> Members(SignedOutKind.Watchlists, shared, nav) { WatchlistsScreen(shared, nav) }
+        Route.Account -> Members(SignedOutKind.Account, shared, nav) { MyTyrebiterScreen(shared, nav) }
+        Route.Details -> Members(SignedOutKind.Account, shared, nav) { DetailsScreen(shared, nav) }
+        Route.Alerts -> Members(SignedOutKind.Account, shared, nav) { AlertsScreen(shared, nav) }
+        Route.Balance -> Members(SignedOutKind.Account, shared, nav) { BalanceScreen(shared, nav) }
+        Route.DeleteAccount -> Members(SignedOutKind.Account, shared, nav) { DeleteAccountScreen(shared, nav) }
+        // these open over the top; a restored stack lands here
+        Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
+    }
+}
+
+/** A member's screen: waiting while we find out who's signed in, what it's for until they sign in, then the screen. */
+@Composable
+private fun Members(kind: SignedOutKind, shared: Shared, nav: Nav, content: @Composable () -> Unit) {
+    val member = LocalMember.current
+    when (member.state) {
+        MemberSession.State.Unknown -> Box(Modifier.fillMaxSize().background(C.bg)) { Loading() }
+        MemberSession.State.SignedOut -> SignedOut(kind, shared, nav)
+        MemberSession.State.SignedIn -> content()
     }
 }

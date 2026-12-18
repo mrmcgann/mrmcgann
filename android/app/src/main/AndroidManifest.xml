@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- alerts (Android 13 and later ask, in context: the first watch, or Alerts in My Tyrebiter) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- the phone's browsers: the website's pages open there, never back into this app (Browser.open) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <application
+        android:name=".TyrebiterApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -21,14 +34,48 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- links to listings open in the app (App Links, verified by the site's assetlinks.json) -->
+            <!-- links the app opens itself (App Links, verified by the site's assetlinks.json): listings, a search, the
+                 watchlist, the account's pages, signing in and joining (Route.fromLink; the iPhone app's are the same) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="tyrebiter.com.au" android:pathPrefix="/lot/" />
+                <data android:scheme="https" />
+                <data android:host="tyrebiter.com.au" />
+                <data android:pathPrefix="/lot/" />
+                <data android:path="/auctions" />
+                <data android:path="/watchlist" />
+                <data android:path="/account" />
+                <data android:path="/account/notifications" />
+                <data android:path="/account/balance" />
+                <data android:path="/signin" />
+                <data android:path="/join" />
             </intent-filter>
         </activity>
+
+        <!-- Google's push service (Firebase Cloud Messaging): a new token, and an alert while the app is open -->
+        <service
+            android:name=".push.Messaging"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="updates" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notify" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/blue" />
+        <!-- Firebase is started by TyrebiterApplication from the build's own settings (android/README.md), not a
+             google-services.json, so its automatic start is left out -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
     </application>
 
 </manifest>
