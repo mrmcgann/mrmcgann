@@ -7,11 +7,15 @@ import { FEEDBACK_RULES } from '../../src/lib/feedback.ts';
 import { MARKET_ALERT_ROWS } from '../../src/lib/alerts.ts';
 import { AD_CHECKS, NEVER_RUN } from '../../src/lib/ads.ts';
 import { marketFees } from '../../src/lib/sellWords.ts';
+import { KPIS, MARKET_KPIS, MARKET_MONEY, MARKET_FUNNEL, FUNNEL, kpiDelta, INSIGHT_SERIES } from '../../src/lib/metrics.ts';
+import { insightsView, hourPoints, clockBeat, areaOrder, mdBlocks, mdInline, dayList, brisbaneHour } from '../../src/lib/staffViews.ts';
+import { chartTicks, chartShort, chartHour, trendCaption, trendLayout, barWidths, sparkLayout } from '../../src/lib/charts.ts';
+import { DISCOVER_ORDER } from '../../src/lib/marketplace.ts';
 
 const {
   STAFF_NAV, STAFF_SHELL, TWO_STEP_PAGE, TODAY_TILES, TODAY_PAGE, LISTING_FILTERS, LISTINGS_PAGE, LISTING_PAGE, CORRECT_WORDS, BALANCES_PAGE, bsbText,
   PROBLEMS_PAGE, REPORTS_PAGE, QUESTIONS_PAGE, FEEDBACK_PAGE, MEMBERS_PAGE, STORES_ADMIN, MESSAGES_PAGE, MARKET_PARTNER_KINDS, PARTNER_KIND_LABELS, LEADS_PAGE, PARTNERS_PAGE,
-  SECURITY_PAGE, SETTINGS_PAGE, NEWSLETTER_PAGE, ADS_PAGE, CREATORS_PAGE, staffWhen, staffDay,
+  SECURITY_PAGE, SETTINGS_PAGE, NEWSLETTER_PAGE, ADS_PAGE, CREATORS_PAGE, staffWhen, staffDay, INSIGHTS_PAGE, SEO_PAGE, HEALTH_PAGE,
 } = STAFF;
 
 let pass = 0, fail = 0;
@@ -37,10 +41,10 @@ ok('menu: the first website\'s staff layout uses it', /MARKET_NAV = STAFF_NAV/.t
 const staffRoutes = read('web/src/app/pages/admin/routes.ts');
 for (const [href] of STAFF_NAV.slice(1)) {
   const path = href.slice('/admin/'.length);
-  ok(`menu: the new website has /admin/${path} (its page, or "moves next")`, staffRoutes.includes(`path: '${path}'`) || staffRoutes.includes(`'${path}'`), path);
+  ok(`menu: the new website has /admin/${path}, a page of its own`, new RegExp(`path: '${path}', loadComponent`).test(staffRoutes), path);
 }
+ok('menu: no page waits on the current website any more', !/moving|StaffMovingPage/.test(staffRoutes) && !('moving' in STAFF_SHELL));
 ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) === '2 broken');
-ok('menu: a page still to move says where it is meanwhile', /current website/.test(STAFF_SHELL.moving('Insights')));
 
 // ----- the dashboard: admin_today()'s numbers (migration 58) -----
 const todaySql = read('supabase/migrations/20261218000058_staff_tools.sql');
@@ -146,19 +150,109 @@ ok('creators: the form never asks for a share of a premium', !Object.values(CREA
 const creatorsPage = read('src/app/admin/creators/page.tsx');
 ok('creators: the first website hides the money tools in the marketplace', /!market && <AdjustForm/.test(creatorsPage) && /market=\{market\}/.test(creatorsPage));
 
+// ----- part 7, the information machine: Insights, SEO, Site health -----
+for (const k of MARKET_KPIS) {
+  const said = `${k.label} ${k.hint}`;
+  ok(`insights: the marketplace's "${k.label}" never in the agent model's words`, !AGENT.test(said) && !/\blots?\b/i.test(said), said.match(AGENT)?.[0] ?? said.match(/\blots?\b/i)?.[0]);
+}
+ok('insights: the marketplace leaves out the agent model\'s premium, payments, transfers, collections and appraisals',
+  !MARKET_KPIS.some((k) => ['premium', 'admin_fees', 'seller_fees', 'avg_pay_hours', 'default_rate', 'card_failures', 'avg_transfer_days', 'collections', 'claim_rate', 'appraisals'].includes(k.key))
+  && !MARKET_KPIS.some((k) => k.group === 'After the sale' || k.group === 'Sellers'));
+ok('insights: a key both models have is the same number', MARKET_KPIS.filter((k) => KPIS.some((a) => a.key === k.key)).every((k) => k.calc === KPIS.find((a) => a.key === k.key).calc));
+const m61 = read('supabase/migrations/20261221000061_market_metrics.sql');
+const moneyNames = [...m61.slice(m61.indexOf('function public.market_daily_money'), m61.indexOf('$$;', m61.indexOf('function public.market_daily_money'))).matchAll(/select '(\w+)'/g)].map((x) => x[1]);
+ok("insights: the marketplace's money lines are the database's (migration 61)", JSON.stringify(moneyNames) === JSON.stringify(MARKET_MONEY), moneyNames);
+ok('insights: each money line is a Money KPI, and revenue says what it adds up', MARKET_MONEY.every((m) => MARKET_KPIS.some((k) => k.key === m && k.group === 'Money' && k.fmt === 'money'))
+  && /Listing fees and promotions, success fees, stores, and top-up and cash-out fees, ex GST, less refunds/.test(MARKET_KPIS.find((k) => k.key === 'revenue').hint));
+ok('insights: only in the marketplace, and the totals are the server\'s alone', /if not public\.platform_mode\(\) then return v_rows; end if;/.test(m61)
+  && /revoke execute on function public\.market_daily_money\(date\) from public, anon, authenticated;/.test(m61)
+  && /revoke execute on function public\.compute_daily_metrics_core\(date, boolean\) from public, anon, authenticated;/.test(m61)
+  && /revoke execute on function public\.compute_daily_metrics\(date, boolean\) from public, anon, authenticated;/.test(m61));
+ok("insights: authenticated (a top-up), the marketplace's step to bid", /'id_verified'.*authenticated_at >= v_from/.test(m61) && MARKET_FUNNEL[2][1] === 'Authenticated' && FUNNEL[2][1] === 'Verified to bid');
+ok('insights: the marketplace\'s funnel ends at a sale (buyers pay sellers directly)', MARKET_FUNNEL.at(-1)[0] === 'sales' && !MARKET_FUNNEL.some(([m]) => m === 'paid_in_full'));
+ok('insights: every chart is a line the API serves', INSIGHTS_PAGE.charts.every(([m]) => INSIGHT_SERIES.includes(m)));
+const tot = (sum, latest = {}) => ({ sum, latest });
+const cur = tot({ visitors: 200, signups: 20, id_verified: 10, bidders: 6, sales: 3, gmv: 30000, revenue: 120, listing_fees: 100, balance_fees: 20, lots_closed: 4, bids_on_closed: 12,
+  'sales|cat:boats': 1, 'lots_published|cat:boats': 2, 'gmv|cat:boats': 9000, 'lots_closed|cat:boats': 1, 'visitors|src:google': 120, 'signups|src:google': 9, 'sales|via:buy_now': 2, 'views|page:lot': 50,
+  'visitors|region:QLD': 80, 'visitors|region:?': 5 }, { live_lots: 9, 'live_lots|cat:boats': 3 });
+const prev = tot({ visitors: 100, revenue: 150, sales: 3, lots_closed: 6 });
+const view = insightsView({ cur, prev, series: { gmv: { '2026-12-17': 1000 }, revenue: { '2026-12-18': 120 } }, from: '2026-12-16', to: '2026-12-18', market: true });
+const tile = (key) => view.groups.flatMap((g) => g.kpis).find((k) => k.key === key);
+ok('insights: the marketplace\'s tiles, against the period before', tile('visitors').delta.text === '100%' && tile('visitors').delta.good === 'good' && tile('revenue').delta.good === 'bad'
+  && tile('listing_fees').value === '$100' && tile('id_verified').label === 'Authenticated' && !tile('premium'), JSON.stringify(tile('revenue')));
+ok('insights: a share changes by points', tile('sell_through').delta.text === '25 pts' && tile('sell_through').delta.dir === 'up', JSON.stringify(tile('sell_through')));
+ok('insights: a sparkline for every line the page has', tile('gmv').spark.join() === '0,1000,0' && tile('visitors').spark === null);
+ok('insights: charts day by day, in the marketplace\'s words', view.charts[0].title === 'Sales value per day' && view.charts[0].points.length === 3 && view.charts[1].points[2].value === 120);
+ok('insights: the funnel as a share of the step before', view.funnel.map((f) => f.sub ?? '').join() === ',10%,50%,60%,50%' && view.funnel.at(-1).label === 'Sold', view.funnel.map((f) => f.sub).join());
+ok('insights: the breakdowns in words', view.sources[0].label !== 'google' && /9 joined/.test(view.sources[0].sub) && view.via[0].label === 'Buy Now' && view.pages[0].label === 'Listings'
+  && view.states.length === 1 && view.states[0].label === 'Queensland', JSON.stringify([view.sources[0], view.via[0], view.pages[0], view.states]));
+ok('insights: the categories are the marketplace\'s, in its order, only those with something', view.categories.length === 1 && view.categories[0].c === 'boats' && view.categories[0].live === 3
+  && view.categories[0].st === '100%' && DISCOVER_ORDER.includes('boats'), JSON.stringify(view.categories));
+const agentView = insightsView({ cur, prev, series: {}, from: '2026-12-16', to: '2026-12-18', market: false });
+ok('insights: the agent model keeps its own words', agentView.charts[0].title === 'Vehicle sales per day' && agentView.funnel.at(-1).label === 'Paid in full' && agentView.groups.some((g) => g.name === 'After the sale'));
+ok('insights: nothing yet says so', insightsView({ cur: tot({}), prev: tot({}), series: {}, from: '2026-12-18', to: '2026-12-18', market: true }).nothingYet === true && view.nothingYet === false);
+ok('insights: a falling bad number is good news', kpiDelta(MARKET_KPIS.find((k) => k.key === 'zero_result_rate'), tot({ searches: 10, searches_zero: 1 }), tot({ searches: 10, searches_zero: 3 })).good === 'good');
+ok('insights: days from the first to the last', dayList('2026-12-30', '2027-01-02').join() === '2026-12-30,2026-12-31,2027-01-01,2027-01-02');
+ok('insights: the briefing\'s summary never sends anyone\'s details', /never anyone's details/.test(INSIGHTS_PAGE.briefing.note));
+
+ok('charts: clean ticks from nothing up', chartTicks(0).join() === '0,1' && chartTicks(100).join() === '0,50,100' && chartTicks(7).at(-1) >= 7, chartTicks(7).join());
+ok('charts: labels short', chartShort(12500, 'money') === '$12.5K' && chartShort(0.4, 'pct') === '40%' && chartShort(1500000, 'count') === '1.5M' && chartShort(950, 'count') === '950');
+ok('charts: an hour on Brisbane\'s clock', chartHour('2026-12-18T15') === 'Fri 3 pm' && chartHour('2026-12-18T00') === 'Fri 12 am');
+ok('charts: the numbers without hovering', trendCaption([{ day: 'a', value: 2 }, { day: 'b', value: 3 }], 'count') === '5 in total' && trendCaption([{ day: 'a', value: 0.5 }], 'pct') === 'Latest 50%');
+const lay = trendLayout([{ day: '2026-12-16', value: 0 }, { day: '2026-12-17', value: 4 }, { day: '2026-12-18', value: 2 }], 600, 'count');
+ok('charts: a column for each day with something, the dates under them', lay.bars.length === 2 && lay.axis.length === 3 && lay.axis[0].anchor === 'start' && lay.axis[2].anchor === 'end' && lay.at(lay.x(1)) === 1 && lay.at(0) === null);
+ok('charts: a line, with its last point', trendLayout([{ day: '2026-12-17', value: 1 }, { day: '2026-12-18', value: 2 }], 600, 'count', 'line').line.startsWith('M') && trendLayout([], 600, 'count', 'line').line === null);
+ok('charts: bars for a breakdown, a sliver for the smallest', barWidths([{ value: 100 }, { value: 0.1 }, { value: 50 }]).join() === '100,1.5,50' && barWidths([{ value: 0 }]).join() === '0');
+ok('charts: a sparkline needs two points', sparkLayout([1]) === null && sparkLayout([1, 2, 3]).d.startsWith('M3,'));
+
+const now = Date.parse('2026-12-18T03:30:00Z'); // 1:30 pm in Brisbane
+ok("health: hours on Brisbane's clock, oldest first", brisbaneHour(now) === '2026-12-18T13' && hourPoints({ '2026-12-18T13': 4, '2026-12-16T15': 9 }, now).length === 48
+  && hourPoints({ '2026-12-18T13': 4 }, now).at(-1).value === 4 && hourPoints({}, now)[0].day === '2026-12-16T14' && hourPoints({ '2026-12-16T13': 9 }, now).every((p) => p.value === 0));
+const run = (minsAgo, ok_ = true, ms = 120) => ({ started_at: new Date(now - minsAgo * 60e3 + 1000).toISOString(), ok: ok_, ms });
+const beat = clockBeat([run(1), run(2, false), run(3, true, null)], true, now);
+ok('health: the clock, a minute at a time', beat.length === 60 && beat[59] === 'ok' && beat[58] === 'part' && beat[57] === 'ok' && beat[0] === 'miss' && clockBeat([], false, now).every((b) => b === 'none'), beat.slice(56).join());
+ok('health: the areas in order, then any others, only those with checks', areaOrder(HEALTH_PAGE.areas, ['Setup', 'Payments', 'Other', 'Setup']).join() === 'Payments,Setup,Other');
+ok('health: the areas are the checks\' own', HEALTH_PAGE.areas.every((a) => read('src/lib/healthChecks.ts').includes(`"${a}"`)), HEALTH_PAGE.areas.filter((a) => !read('src/lib/healthChecks.ts').includes(`"${a}"`)));
+ok('health: Claude\'s answers are never HTML', mdBlocks('<script>alert(1)</script>')[0].lines[0][0].text === '<script>alert(1)</script>' && mdBlocks('<b>x</b>')[0].kind === 'p');
+ok('health: only web links become links', mdInline('[a](https://x.au) [b](javascript:alert(1)) [c](http://y.au)').filter((p) => p.kind === 'a').map((p) => p.href).join() === 'https://x.au,http://y.au');
+const md = mdBlocks('# Heading\n\nOne **bold** and `code`.\nNext line\n\n- one\n- two\n\n1. first\n2) second\n\n```ts\nconst a = 1;\n```');
+ok('health: paragraphs, lists and code', md.map((b) => b.kind).join() === 'p,p,ul,ol,pre' && md[0].lines[0][0].text === 'Heading' && md[1].lines.length === 2 && md[1].lines[0][1].kind === 'b'
+  && md[1].lines[0][3].kind === 'code' && md[2].items.length === 2 && md[3].items[1][0].text === 'second' && md[4].text.trim() === 'const a = 1;', JSON.stringify(md));
+ok('health: each host\'s own words', /Cloud Scheduler/.test(HEALTH_PAGE.beat.none.cloud) && /Vercel/.test(HEALTH_PAGE.beat.none.vercel) && /Secret Manager/.test(HEALTH_PAGE.chat.noKey.cloud)
+  && /Vercel/.test(HEALTH_PAGE.chat.noKey.vercel) && /health_alert_email/.test(HEALTH_PAGE.alerts.monitor('cloud', 'x')) && /HEALTH_ALERT_EMAIL/.test(HEALTH_PAGE.alerts.monitor('vercel', 'x'))
+  && /github-token/.test(HEALTH_PAGE.setup.steps('cloud').join()) && /GITHUB_TOKEN/.test(HEALTH_PAGE.setup.steps('vercel').join()));
+const tf = ['variables', 'secrets', 'outputs'].map((f) => read(`infra/${f}.tf`)).join('\n');
+ok('health and SEO: the Terraform they name is there', ['variable "github_repo"', 'variable "health_alert_email"', 'variable "search_console_site"', '"github-token"', '"anthropic-api-key"', 'output "api_service_account"'].every((x) => tf.includes(x))
+  && /terraform output api_service_account/.test(SEO_PAGE.setup.steps.cloud.join()) && /search_console_site/.test(SEO_PAGE.setup.steps.cloud.join()));
+ok('health: the new website uses the API\'s host, the first website Vercel\'s', /w\.beat\.none\[d\.host\]/.test(read('web/src/app/pages/admin/health.ts')) && /beat\.none\.vercel/.test(read('src/app/admin/health/page.tsx')));
+ok('health: the error page\'s task for Claude Code', /phone app/.test(HEALTH_PAGE.send.task('app')) && /visitors' browsers/.test(HEALTH_PAGE.send.task('web')) && /Add a test/.test(HEALTH_PAGE.send.task('server')));
+ok('health: counts read right', HEALTH_PAGE.times(1) === '1 time' && HEALTH_PAGE.times(1200) === '1,200 times' && HEALTH_PAGE.tab('Open', 3) === 'Open (3)' && HEALTH_PAGE.fix.files(1, 2, 0) === ' 1 file changed (+2 −0).');
+ok('health: nothing goes live without a person pressing the button', /Nothing goes live until you press Put it live/.test(HEALTH_PAGE.fixesNote) && HEALTH_PAGE.fix.live === 'Put it live');
+ok('SEO: what each button did, in words', SEO_PAGE.said.ping(0, 'IndexNow is switched off.') === 'IndexNow is switched off.' && SEO_PAGE.said.ping(1, null) === 'Sent 1 listing to Bing and the other IndexNow engines.'
+  && SEO_PAGE.said.ping(0, null) === 'Nothing new to send: every change has gone.' && SEO_PAGE.said.audit(0, 12) === 'Checked 12 pages: nothing to fix.' && SEO_PAGE.said.audit(2, 1) === 'Checked 1 page: 2 things to fix.'
+  && SEO_PAGE.said.google(0, "Search Console isn't connected.") === "Search Console isn't connected." && SEO_PAGE.said.google(3, null) === 'Got 3 lines of Google data.');
+ok('SEO: a listing by its number, and both hosts\' setup', SEO_PAGE.listing(12) === 'Listing #12' && SEO_PAGE.setup.steps.vercel.length === 4 && SEO_PAGE.setup.steps.cloud.length === 3);
+const seoFirst = read('src/app/admin/seo/page.tsx');
+ok('SEO: the first website sends a marketplace listing to its staff page', /\/admin\/listings\/\$\{/.test(seoFirst) && /isMarketplace/.test(seoFirst));
+
 // ----- both websites use them -----
 const FIRST = ['src/app/admin/page.tsx', 'src/app/admin/listings/page.tsx', 'src/app/admin/listings/[id]/page.tsx', 'src/app/admin/listings/[id]/ListingCorrect.tsx', 'src/app/admin/balances/page.tsx',
   'src/app/admin/balances/BalanceForms.tsx', 'src/app/admin/sales-problems/page.tsx', 'src/app/admin/reports/page.tsx', 'src/app/admin/questions/page.tsx', 'src/app/admin/feedback/page.tsx',
   'src/app/admin/users/page.tsx', 'src/app/admin/stores/page.tsx', 'src/app/admin/messages/page.tsx', 'src/app/admin/leads/page.tsx', 'src/app/admin/leads/LeadRow.tsx', 'src/app/admin/partners/page.tsx',
   'src/app/admin/partners/PartnerEditor.tsx', 'src/app/security/two-step/TwoStep.tsx', 'src/app/admin/security/page.tsx', 'src/app/admin/settings/MarketSettings.tsx',
   'src/app/admin/newsletter/page.tsx', 'src/app/admin/newsletter/NewsletterSettings.tsx', 'src/app/admin/ads/page.tsx', 'src/app/admin/ads/SpotsForm.tsx', 'src/app/admin/ads/BannerForm.tsx',
-  'src/app/admin/creators/page.tsx', 'src/app/admin/creators/CreatorForm.tsx', 'src/app/admin/creators/Tools.tsx', 'src/components/creators/CreatorLink.tsx'];
+  'src/app/admin/creators/page.tsx', 'src/app/admin/creators/CreatorForm.tsx', 'src/app/admin/creators/Tools.tsx', 'src/components/creators/CreatorLink.tsx',
+  'src/app/admin/insights/page.tsx', 'src/app/admin/insights/BriefingSettings.tsx', 'src/app/admin/seo/page.tsx', 'src/app/admin/health/page.tsx', 'src/app/admin/health/errors/[id]/page.tsx',
+  'src/components/admin/Health.tsx'];
 for (const f of FIRST) ok(`the first website's ${f} uses the shared words`, read(f).includes('@/lib/staffWords'), f);
-const NEW = ['today', 'listings', 'listing', 'listing-correct', 'balances', 'problems', 'reports', 'questions', 'feedback', 'members', 'stores', 'messages', 'leads', 'partners', 'shell', 'routes',
-  'security', 'settings', 'newsletter', 'ads', 'creators'];
+const NEW = ['today', 'listings', 'listing', 'listing-correct', 'balances', 'problems', 'reports', 'questions', 'feedback', 'members', 'stores', 'messages', 'leads', 'partners', 'shell',
+  'security', 'settings', 'newsletter', 'ads', 'creators', 'insights', 'seo', 'health', 'health-error'];
 for (const f of NEW) ok(`the new website's pages/admin/${f}.ts uses them`, read(`web/src/app/pages/admin/${f}.ts`).includes('@/lib/staffWords'), f);
 ok("the new website's two-step page uses them", read('web/src/app/pages/security/two-step.ts').includes('@/lib/staffWords'));
-for (const f of ['ad-banner-form', 'creator-form']) ok(`the new website's shared/${f}.ts uses them`, read(`web/src/app/shared/${f}.ts`).includes('@/lib/staffWords'), f);
+for (const f of ['ad-banner-form', 'creator-form', 'health-parts']) ok(`the new website's shared/${f}.ts uses them`, read(`web/src/app/shared/${f}.ts`).includes('@/lib/staffWords'), f);
+ok('both websites draw their charts from the same maths', read('web/src/app/shared/charts.ts').includes('@/lib/charts') && read('src/components/admin/Charts.tsx').includes('@/lib/charts'));
+ok('both websites work Insights out the same way', read('web/src/app/pages/admin/insights.ts').includes('insightsView(') && read('src/app/admin/insights/page.tsx').includes('insightsView('));
+ok("both websites show Claude's answers through the same Markdown", read('web/src/app/shared/health-parts.ts').includes('mdBlocks') && read('src/components/admin/Health.tsx').includes('mdBlocks'));
 const PRIVATE = new RegExp(read('web/src/server.ts').match(/PRIVATE_PAGES = \/(.*)\/;/)[1]);
 ok('the staff pages and two-step sign-in are never kept anywhere', ['/admin', '/admin/listings/10722', '/security/two-step'].every((p) => PRIVATE.test(p)) && !PRIVATE.test('/administer'));
 ok('and robots.txt keeps search engines off them', read('src/lib/sitemap.ts').includes('"/admin"'));

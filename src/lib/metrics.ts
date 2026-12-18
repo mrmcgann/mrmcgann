@@ -72,13 +72,72 @@ export const KPIS: Kpi[] = [
 ];
 export const KPI = Object.fromEntries(KPIS.map((k) => [k.key, k])) as Record<string, Kpi>;
 
-/** The funnel from a visit to a paid sale. */
+/**
+ * The marketplace's KPIs (members sell their own and buyers pay them directly): its own labels and hints, the agent
+ * model's premium, holds, transfers, collections and appraisals left out, and Tyrebiter's own fees, which migration 61
+ * counts as revenue in the marketplace (listing fees and promotions, success fees, stores, top-up and cash-out fees,
+ * ex GST, less refunds). A key the agent model has means the same number here.
+ */
+const mk = (key: string, over: Partial<Kpi> = {}): Kpi => ({ ...KPI[key], ...over });
+export const MARKET_KPIS: Kpi[] = [
+  mk("gmv", { label: "Sales value", hint: "What listings sold for: auction wins, Buy Now and accepted offers (not counting sales later cancelled)." }),
+  mk("sales", { label: "Listings sold", hint: "Auction wins, the highest bids sellers accepted, offers accepted and Buy Now." }),
+  mk("avg_sale", { hint: "Sales value divided by listings sold." }),
+  mk("sell_through", { hint: "Listings sold as a share of those that closed." }),
+  mk("bids_per_lot", { label: "Bids per listing", hint: "Bids on each listing that closed." }),
+  mk("no_bid_rate", { hint: "Listings that closed without a single bid." }),
+  mk("reserve_met_rate", { hint: "Listings with bids that met the reserve (or had none)." }),
+  mk("lots_published", { hint: "Listings that went live." }),
+  mk("live_lots", { hint: "Listings open right now." }),
+  mk("revenue", { hint: "Listing fees and promotions, success fees, stores, and top-up and cash-out fees, ex GST, less refunds." }),
+  mk("take_rate", { hint: "Revenue as a share of sales value." }),
+  { key: "listing_fees", label: "Listing fees and promotions", group: "Money", fmt: "money", good: "up", hint: "Ex GST, less refunds.", calc: (g) => g("listing_fees") },
+  { key: "success_fees", label: "Success fees", group: "Money", fmt: "money", good: "up", hint: "On parts and stereos that sold: ex GST, less refunds.", calc: (g) => g("success_fees") },
+  { key: "store_fees", label: "Store fees", group: "Money", fmt: "money", good: "up", hint: "Monthly payments and setups, ex GST.", calc: (g) => g("store_fees") },
+  { key: "balance_fees", label: "Top-up and cash-out fees", group: "Money", fmt: "money", good: "up", hint: "Ex GST.", calc: (g) => g("balance_fees") },
+  mk("visitors"), mk("views"), mk("signups"), mk("signup_rate"),
+  mk("id_verified", { label: "Authenticated", hint: "Members whose first top-up authenticated them to bid." }),
+  mk("bidders"), mk("first_time_bidders"), mk("members_total"),
+  mk("members_verified", { hint: "Authenticated members who aren't suspended." }),
+  mk("searches"), mk("zero_result_rate"),
+  mk("watch_adds", { label: "Listings watched", hint: "Listings added to watchlists." }),
+  mk("partner_clicks", { hint: "Finance and insurance clicks." }),
+  mk("partner_leads"),
+  mk("message_failure_rate", { hint: "Emails and app alerts that couldn't be delivered." }),
+];
+export const MARKET_KPI = Object.fromEntries(MARKET_KPIS.map((k) => [k.key, k])) as Record<string, Kpi>;
+/** The marketplace's own money lines, worked out by the database in platform mode (migration 61). */
+export const MARKET_MONEY = ["listing_fees", "success_fees", "store_fees", "balance_fees"];
+
 /** Admin → Insights: the daily lines it charts, and the periods it compares (30 days unless another is asked for). The
  *  API serves the same (shared.json "admin"). */
 export const INSIGHT_SERIES = ["gmv", "revenue", "sales", "visitors", "views", "signups", "bidders", "bids", "lots_published", "collections", "appraisals", "searches", "partner_leads", "id_verified", "watch_adds"];
 export const INSIGHT_PERIODS = [7, 30, 90];
 
+/** The funnel from a visit to a paid sale. */
 export const FUNNEL: [string, string][] = [["visitors", "Visitors"], ["signups", "Joined"], ["id_verified", "Verified to bid"], ["bidders", "Bid"], ["sales", "Won"], ["paid_in_full", "Paid in full"]];
+/** The marketplace's: from a visit to a sale (buyers pay sellers directly, so there's no "paid in full" step here). */
+export const MARKET_FUNNEL: [string, string][] = [["visitors", "Visitors"], ["signups", "Joined"], ["id_verified", "Authenticated"], ["bidders", "Bid"], ["sales", "Sold"]];
+
+/** Insights' breakdowns in words: the kinds of page (traffic.ts' PAGES), devices and how things sold. */
+export const PAGE_LABELS: Record<string, string> = { lot: "Vehicle pages", home: "Home", auctions: "Search", "for-sale": "Category, make and model pages", sold: "Results", sell: "Sell pages",
+  sales: "Fleet sales", help: "Help", join: "Join", account: "Account", legal: "Terms and policies", partners: "Finance and insurance", other: "Other" };
+export const MARKET_PAGE_LABELS: Record<string, string> = { ...PAGE_LABELS, lot: "Listings", sold: "Sold listings", sell: "Selling pages" };
+export const DEVICE_LABELS: Record<string, string> = { mobile: "Phone (website)", desktop: "Computer", tablet: "Tablet", "ios-app": "iPhone app", "android-app": "Android app" };
+export const VIA_LABELS: Record<string, string> = { auction: "Auction win", referral: "Referred bid accepted", offer: "Offer accepted", buy_now: "Buy Now" };
+export const MARKET_VIA_LABELS: Record<string, string> = { auction: "Won at auction", referral: "Highest bid accepted by the seller", offer: "Offer accepted", buy_now: "Buy Now" };
+
+/** A KPI against the period before: the change in words ("12%", or "3 pts" for a share), which way, and whether that's good. */
+export function kpiDelta(k: Kpi, now: Totals, before: Totals): { text: string; dir: "up" | "down" | "flat"; good: "good" | "bad" | "flat" } | null {
+  const v = kpiValue(k.key, now), b = kpiValue(k.key, before);
+  if (v == null || b == null) return null;
+  const isRatio = k.fmt === "pct";
+  const c = isRatio ? v - b : change(v, b);
+  if (c == null) return null;
+  const dir = Math.abs(c) < (isRatio ? 0.005 : 0.01) ? "flat" : c > 0 ? "up" : "down";
+  const good = k.good === "neutral" || dir === "flat" ? "flat" : (dir === "up") === (k.good === "up") ? "good" : "bad";
+  return { text: isRatio ? `${Math.round(Math.abs(c) * 100)} pts` : `${Math.round(Math.abs(c) * 100)}%`, dir, good };
+}
 
 export function getter(t: Totals) {
   const g: Get = (m, d = "") => t.sum[d ? `${m}|${d}` : m] || 0;
@@ -87,7 +146,7 @@ export function getter(t: Totals) {
 }
 
 export function kpiValue(key: string, t: Totals): number | null {
-  const k = KPI[key];
+  const k = KPI[key] ?? MARKET_KPI[key];
   if (!k) return null;
   const { g, l } = getter(t);
   const v = k.calc(g, l);

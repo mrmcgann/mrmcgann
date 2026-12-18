@@ -504,11 +504,33 @@ earn hasn't been set, so nothing is earned for now, leaves out the share and the
 offers a link to one listing rather than one truck (both websites). On the new website every staff page's sections
 ran together (part 6's too): they're 28px apart again, as on the first website.
 
+- **Part 7, the rest of the staff pages** (18 December 2026), second half: Insights (what the numbers say, dealt with
+  or dismissed; every number against the period before, the charts, from a visit to a sale, where people come from,
+  by category and state, what people search for; the briefing email), SEO (what to fix, a listing's issue straight to
+  its staff page, Google's numbers once Search Console is connected and how to connect it on Google Cloud, the audit,
+  the ping and Google's data on demand) and Site health (the checks with their quick fixes, the clock's last hour,
+  errors marked fixed, ignored or reopened, one error's page with Claude's explanation, Ask Claude, Claude Code's
+  fixes, setting Claude up and the alerts, worded for Google Cloud). Every staff page is on the new website now. Both
+  websites work the numbers, the charts and Claude's answers out the same way (`src/lib/staffViews.ts`,
+  `src/lib/charts.ts`). Tested end to end in Chrome: 62 checks, and parts 6 and 7's first half again (87 and 46).
+
+Found on the way: in the marketplace Insights showed Tyrebiter's revenue as $0 however many listing fees came in (the
+daily numbers counted only the agent model's buyer's premium, admin and seller fees and kept deposits), and "verified
+to bid" counted photo ID checks the marketplace doesn't use. Migration 61 counts the marketplace's own fees (listing
+fees and promotions, success fees, stores, top-up and cash-out fees, ex GST, less refunds) as revenue, and members
+authenticated by their first top-up; Insights shows each fee, in the marketplace's words, on both websites (it left
+out the buyer's premium, payments, transfers, collections and appraisals, which the marketplace hasn't got). The
+SEO buttons said nothing about what they did on the new website; each says it in words (pages checked and things to
+fix, listings sent, or why not).
+
 ## Still to do after phase 1
-2. **Website parity** (phase 2, parts 1 to 6 done): the rest of the staff pages (part 7: Ads, Creators, Newsletter,
-   Insights, SEO, Site health with Ask Claude and Claude Code's fixes, Fees & settings, Security). Then the creator's
-   page, once Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the
-   marketplace has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
+2. **Website parity** (phase 2, parts 1 to 7 done): the information machine's own words for the marketplace. The
+   insights engine's advice ("cancel, the deposit is kept… offer the vehicle to the next bidder", members who haven't
+   "verified their ID", bids per vehicle), Site health's checks ("the auction clock… charges winners", "winners not
+   charged yet") and the SEO audit's fixes ("add photos in the vehicle editor") are still the agent model's, on both
+   websites and in the API's clock (`insightWords.ts`, `healthChecks.ts`, `seoChecks.ts` and their C#, held together by
+   the exported cases). Then the creator's page, once Rory decides what creators earn in the marketplace (the agent
+   model paid half the buyer's premium; the marketplace has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
 3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
    Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
    hold legal wording: the API serves it.

@@ -459,6 +459,32 @@ public sealed class AdminTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task InsightsCountTheMarketplacesOwnFeesAsRevenue()
+    {
+        // migration 61: in the marketplace, revenue is Tyrebiter's own fees (ex GST, less refunds), never $0
+        var admin = await MemberAsync("admin.revenue", admin: true);
+        var seller = await MemberAsync($"revenue.seller.{Guid.NewGuid():N}@example.com");
+        var lot = (long)(await api.Database.RunAsync("""
+            insert into lots (status, title, category, state, suburb, seller_id) values ('draft', 'Revenue Test Tinnie', 'boats', 'QLD', 'Cleveland', $1) returning id
+            """, seller))!;
+        await api.Database.RunAsync("insert into listing_fees (lot_id, seller_id, amount, gst, plan) values ($1, $2, 49, 4.45, '{\"package\":\"basic\",\"extras\":[]}')", lot, seller);
+        using var c = Client(api, admin);
+        var r = await c.PostAsJsonAsync("/api/admin/insights-refresh", new { days = 1 });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        const string today = "(now() at time zone 'Australia/Brisbane')::date";
+        decimal Line(object? v) => v is null or DBNull ? 0 : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
+        var fees = Line(await api.Database.RunAsync($"select value from metric_values where day = {today} and metric = 'listing_fees' and dim = ''"));
+        Assert.True(fees >= 44.55m, $"{fees}");
+        var money = Line(await api.Database.RunAsync($"select sum(value) from metric_values where day = {today} and dim = '' and metric in ('listing_fees', 'success_fees', 'store_fees', 'balance_fees')"));
+        Assert.Equal(money, Line(await api.Database.RunAsync($"select value from metric_values where day = {today} and metric = 'revenue' and dim = ''")));
+
+        var page = await Json(await c.GetAsync("/api/admin/insights?days=7"));
+        Assert.True((decimal)page["cur"]!["sum"]!["listing_fees"]! >= 44.55m);
+        Assert.True((decimal)page["cur"]!["sum"]!["revenue"]! >= 44.55m);
+    }
+
+    [Fact]
     public async Task TheInformationButtonsAndSettingsAreTheWebsites()
     {
         var admin = await MemberAsync("admin.actions", admin: true);

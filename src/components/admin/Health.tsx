@@ -1,13 +1,17 @@
 "use client";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { mdBlocks, type MdInline } from "@/lib/staffViews";
+import { HEALTH_PAGE } from "@/lib/staffWords";
+
+const W = HEALTH_PAGE;
 
 // Admin → Site health: the buttons, "Ask Claude" and everything to do with Claude Code.
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch("/api/admin/health", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "That didn't work.");
+  if (!res.ok) throw new Error(data.error || W.button.failed);
   return data;
 }
 
@@ -25,9 +29,9 @@ export function HealthButton({ action, payload = {}, label, tone = "soft", confi
     setBusy(true); setMsg(null);
     try {
       const d = await post({ action, ...payload });
-      setMsg({ ok: true, text: d.message || "Done." }); setAsk(false);
+      setMsg({ ok: true, text: d.message || W.button.done }); setAsk(false);
       // the row may disappear once it's fixed, so the result is also shown at the bottom of the screen
-      window.dispatchEvent(new CustomEvent("health-toast", { detail: d.message || "Done." }));
+      window.dispatchEvent(new CustomEvent("health-toast", { detail: d.message || W.button.done }));
       router.refresh();
     }
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
@@ -37,8 +41,8 @@ export function HealthButton({ action, payload = {}, label, tone = "soft", confi
     <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
       {ask && <span style={{ fontSize: 13, fontWeight: 600 }}>{confirmText}</span>}
       <button className={`btn btn-${tone}`} style={small} disabled={busy} data-testid={testId}
-        onClick={() => (confirmText && !ask ? setAsk(true) : run())}>{busy ? "Working…" : ask ? "Yes, go ahead" : label}</button>
-      {ask && !busy && <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setAsk(false)}>Cancel</button>}
+        onClick={() => (confirmText && !ask ? setAsk(true) : run())}>{busy ? W.button.working : ask ? W.button.yes : label}</button>
+      {ask && !busy && <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setAsk(false)}>{W.button.cancel}</button>}
       {msg && <span role="status" className={msg.ok ? "okmsg" : "errmsg"} style={{ fontSize: 13 }}>{msg.text}</span>}
     </span>
   );
@@ -57,47 +61,36 @@ export function HealthToast() {
   return (
     <div className="htoast" role="status" data-testid="health-toast">
       <span>{text}</span>
-      <button className="linkbtn" style={{ color: "#FFFFFF", fontSize: 13 }} onClick={() => setText("")} aria-label="Dismiss">✕</button>
+      <button className="linkbtn" style={{ color: "#FFFFFF", fontSize: 13 }} onClick={() => setText("")} aria-label={W.dismiss}>✕</button>
     </div>
   );
 }
 
 type Focus = { errorId?: number | null; checkKey?: string | null; question?: string };
 /** Opens the Claude panel about one error or check (or in general). */
-export function AskClaudeButton({ label = "Ask Claude", tone = "soft", ...focus }: Focus & { label?: string; tone?: "blue" | "soft" | "dark" }) {
+export function AskClaudeButton({ label = W.ask, tone = "soft", ...focus }: Focus & { label?: string; tone?: "blue" | "soft" | "dark" }) {
   return <button className={`btn btn-${tone}`} style={small} onClick={() => window.dispatchEvent(new CustomEvent("ask-claude", { detail: focus }))}>{label}</button>;
 }
 
-// A little Markdown for Claude's answers: paragraphs, lists, **bold**, `code` and links (web links only).
-function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((p, i) => {
-    if (/^\*\*[^*]+\*\*$/.test(p)) return <b key={i}>{p.slice(2, -2)}</b>;
-    if (/^`[^`]+`$/.test(p)) return <code key={i}>{p.slice(1, -1)}</code>;
-    const l = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(p);
-    if (l) return <a key={i} className="blue" href={l[2]} target="_blank" rel="noreferrer">{l[1]}</a>;
-    return <Fragment key={i}>{p}</Fragment>;
-  });
+// A little Markdown for Claude's answers (src/lib/staffViews.ts, both websites): paragraphs, lists, **bold**, `code`
+// and links (web links only), never as HTML.
+function Inline({ parts }: { parts: MdInline[] }) {
+  return <>{parts.map((x, i) => x.kind === "b" ? <b key={i}>{x.text}</b> : x.kind === "code" ? <code key={i}>{x.text}</code>
+    : x.kind === "a" ? <a key={i} className="blue" href={x.href} target="_blank" rel="noreferrer">{x.text}</a> : <Fragment key={i}>{x.text}</Fragment>)}</>;
 }
 export function Md({ text }: { text: string }) {
-  const blocks = text.replace(/\r/g, "").split(/\n{2,}/);
   return (
     <div className="md">
-      {blocks.map((b, i) => {
-        const lines = b.split("\n").filter((l) => l.trim());
-        if (lines.length && lines.every((l) => /^\s*([-*•]|\d+[.)])\s+/.test(l))) {
-          const ordered = /^\s*\d/.test(lines[0]);
-          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+[.)])\s+/, ""))}</li>);
-          return ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
-        }
-        if (/^```/.test(b)) return <pre key={i}>{b.replace(/^```\w*\n?|```$/g, "")}</pre>;
-        return <p key={i}>{lines.map((l, j) => <Fragment key={j}>{j ? <br /> : null}{inline(l.replace(/^#+\s*/, ""))}</Fragment>)}</p>;
-      })}
+      {mdBlocks(text).map((b, i) => b.kind === "p" ? <p key={i}>{b.lines.map((l, j) => <Fragment key={j}>{j ? <br /> : null}<Inline parts={l} /></Fragment>)}</p>
+        : b.kind === "pre" ? <pre key={i}>{b.text}</pre>
+        : b.kind === "ol" ? <ol key={i}>{b.items.map((it, j) => <li key={j}><Inline parts={it} /></li>)}</ol>
+        : <ul key={i}>{b.items.map((it, j) => <li key={j}><Inline parts={it} /></li>)}</ul>)}
     </div>
   );
 }
 
 /** "Send to Claude Code": the admin writes (or edits Claude's draft of) the job, can see exactly what's sent, and sends it. */
-export function SendToClaudeCode({ errorId, checkKey, defaultTask = "", githubReady, label = "Send to Claude Code", startOpen = false, onSent }: {
+export function SendToClaudeCode({ errorId, checkKey, defaultTask = "", githubReady, label = W.send.open, startOpen = false, onSent }: {
   errorId?: number | null; checkKey?: string | null; defaultTask?: string; githubReady: boolean; label?: string; startOpen?: boolean; onSent?: () => void;
 }) {
   const router = useRouter();
@@ -121,18 +114,18 @@ export function SendToClaudeCode({ errorId, checkKey, defaultTask = "", githubRe
   }
   return (
     <div className="sendcc" data-testid="send-cc">
-      <label style={{ fontWeight: 700, fontSize: 14 }} htmlFor={`cc-${errorId || checkKey || "x"}`}>What should Claude Code do?</label>
+      <label style={{ fontWeight: 700, fontSize: 14 }} htmlFor={`cc-${errorId || checkKey || "x"}`}>{W.send.what}</label>
       <textarea id={`cc-${errorId || checkKey || "x"}`} className="input" rows={5} value={task} onChange={(e) => setTask(e.target.value)}
-        placeholder="For example: Find out why this error happens on the vehicle page and fix it. Add a test." />
-      <p className="hint" style={{ margin: 0 }}>Claude Code gets this, the error details and the site&apos;s rules (CLAUDE.md). It works on a copy of the code and can&apos;t change the live site: you check its change and put it live from here.</p>
-      {!githubReady && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>Connect GitHub first (Set up Claude Code, at the bottom of this page).</p>}
+        placeholder={W.send.placeholder} />
+      <p className="hint" style={{ margin: 0 }}>{W.send.note}</p>
+      {!githubReady && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>{W.send.noGithub}</p>}
       <div className="pill-row">
-        <button className="btn btn-blue" style={small} disabled={busy || !githubReady || task.trim().length < 10} onClick={send} data-testid="send-cc-go">{busy ? "Sending…" : "Send to Claude Code"}</button>
-        <button className="btn btn-soft" style={small} onClick={showPreview}>See exactly what&apos;s sent</button>
-        <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => { setOpen(false); setPreview(null); setMsg(null); }}>Cancel</button>
+        <button className="btn btn-blue" style={small} disabled={busy || !githubReady || task.trim().length < 10} onClick={send} data-testid="send-cc-go">{busy ? W.send.sending : W.send.go}</button>
+        <button className="btn btn-soft" style={small} onClick={showPreview}>{W.send.preview}</button>
+        <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => { setOpen(false); setPreview(null); setMsg(null); }}>{W.send.cancel}</button>
       </div>
       {msg && <span role="status" className={msg.ok ? "okmsg" : "errmsg"} style={{ fontSize: 13 }}>{msg.text}</span>}
-      {preview && isPublic && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>Your GitHub repository is public, so anyone can read this. The error&apos;s message and stack trace are left out; don&apos;t type anything private here. Making the repository private fixes this (see Set up Claude).</p>}
+      {preview && isPublic && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>{W.send.publicNote}</p>}
       {preview && <pre className="ccpreview" data-testid="cc-preview">{preview}</pre>}
     </div>
   );
@@ -162,7 +155,7 @@ export function HealthChat({ claudeReady, githubReady }: { claudeReady: boolean;
     const paint = (busyNow: boolean) => setTurns([...history, { role: "assistant", events: [...events], text: answer, busy: busyNow }]);
     try {
       const res = await fetch("/api/admin/health/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, errorId: f.errorId, checkKey: f.checkKey }) });
-      if (!res.ok || !res.body) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Claude didn't answer."); }
+      if (!res.ok || !res.body) { const d = await res.json().catch(() => ({})); throw new Error(d.error || W.chat.noAnswer); }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -209,23 +202,23 @@ export function HealthChat({ claudeReady, githubReady }: { claudeReady: boolean;
   if (!open) return null;
   const submit = () => { const t = draft.trim(); if (!t || busy) return; setDraft(""); void send(t, focus, turns); };
   return (
-    <aside className="chat" role="dialog" aria-label="Ask Claude about the site" data-testid="claude-chat">
+    <aside className="chat" role="dialog" aria-label={W.chat.label} data-testid="claude-chat">
       <div className="chat-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <b style={{ fontSize: 17 }}>Ask Claude</b>
-          <span className="muted" style={{ fontSize: 13 }}>{focus.errorId ? `About error #${focus.errorId}` : focus.checkKey ? "About this check" : "About the site's health"}. It can look, not change anything.</span>
+          <b style={{ fontSize: 17 }}>{W.chat.title}</b>
+          <span className="muted" style={{ fontSize: 13 }}>{W.chat.about(focus.errorId, focus.checkKey)}</span>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
-          {turns.length > 0 && <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => { setTurns([]); setFocus({}); }} disabled={busy}>New</button>}
-          <button className="icon-btn" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
+          {turns.length > 0 && <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => { setTurns([]); setFocus({}); }} disabled={busy}>{W.chat.fresh}</button>}
+          <button className="icon-btn" aria-label={W.chat.close} onClick={() => setOpen(false)}>✕</button>
         </div>
       </div>
       <div className="chat-body">
-        {!claudeReady && <p className="errmsg" style={{ margin: 0 }}>Ask Claude needs an Anthropic API key: add ANTHROPIC_API_KEY in Vercel → Settings → Environment Variables, then redeploy.</p>}
+        {!claudeReady && <p className="errmsg" style={{ margin: 0 }}>{W.chat.noKey.vercel}</p>}
         {claudeReady && turns.length === 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span className="muted" style={{ fontSize: 14 }}>Try:</span>
-            {["Is anything wrong right now?", "What broke overnight?", "Why are people seeing errors?", "Is the site ready for a big auction tonight?"].map((q) => (
+            <span className="muted" style={{ fontSize: 14 }}>{W.chat.try}</span>
+            {W.chat.ideas.map((q) => (
               <button key={q} className="chip" onClick={() => void send(q, focus, [])}>{q}</button>
             ))}
           </div>
@@ -233,17 +226,17 @@ export function HealthChat({ claudeReady, githubReady }: { claudeReady: boolean;
         {turns.map((t, i) => t.role === "user" ? <div key={i} className="bubble me">{t.text}</div> : (
           <div key={i} className="bubble them" data-testid="claude-answer">
             {t.events.filter((e) => e.type === "step").map((e, j) => <div key={j} className="step">{(e as { text: string }).text}</div>)}
-            {t.busy && !t.text && <div className="step working">Thinking…</div>}
+            {t.busy && !t.text && <div className="step working">{W.chat.thinking}</div>}
             {t.text && <Md text={t.text} />}
             {t.events.map((e, j) => e.type === "error" ? <p key={`e${j}`} className="errmsg" style={{ margin: 0 }}>{e.text}</p>
               : e.type === "action" ? (
                 <div key={`a${j}`} className="suggest" data-testid="claude-action">
-                  <span style={{ fontSize: 13 }}><b>Suggested fix:</b> {e.why}</span>
+                  <span style={{ fontSize: 13 }}><b>{W.chat.suggested}</b> {e.why}</span>
                   <HealthButton action="quick-fix" payload={{ fix: e.fix }} label={e.label} tone="blue" confirmText={`${e.label}?`} />
                 </div>)
               : e.type === "draft" ? (
                 <div key={`d${j}`} className="suggest" data-testid="claude-draft">
-                  <span style={{ fontSize: 13 }}><b>Claude drafted a job for Claude Code.</b> Read it, change anything you like, then send it.</span>
+                  <span style={{ fontSize: 13 }}><b>{W.chat.drafted}</b> {W.chat.draftedNote}</span>
                   <SendToClaudeCode errorId={e.errorId} checkKey={e.checkKey} defaultTask={e.task} githubReady={githubReady} startOpen />
                 </div>) : null)}
           </div>
@@ -251,9 +244,9 @@ export function HealthChat({ claudeReady, githubReady }: { claudeReady: boolean;
         <div ref={end} />
       </div>
       <div className="chat-foot">
-        <textarea ref={input} className="input" rows={2} value={draft} disabled={!claudeReady} placeholder="Ask about an error, a check, or the site…"
+        <textarea ref={input} className="input" rows={2} value={draft} disabled={!claudeReady} placeholder={W.chat.placeholder}
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} data-testid="claude-input" />
-        <button className="btn btn-blue" style={small} onClick={submit} disabled={busy || !claudeReady || !draft.trim()}>{busy ? "…" : "Ask"}</button>
+        <button className="btn btn-blue" style={small} onClick={submit} disabled={busy || !claudeReady || !draft.trim()}>{busy ? "…" : W.chat.send}</button>
       </div>
     </aside>
   );
@@ -265,9 +258,8 @@ export type Fix = {
   checks?: { state: string; failing: string[] } | null; preview?: string | null; mergeable?: boolean | null; head_sha?: string | null; additions?: number; deletions?: number; files?: number;
   changed?: string[]; sensitive?: string[]; waitingTooLong?: boolean;
 };
-const LABEL: Record<string, string> = { sent: "Waiting for Claude Code", working: "Claude Code is working on it", ready: "Ready for you to check", pr: "Change ready to put live",
-  merged: "Live", closed: "Closed", failed: "Claude Code hit a problem" };
-const SEVCLASS: Record<string, string> = { sent: "info", working: "watch", ready: "good", pr: "good", merged: "good", closed: "info", failed: "act" };
+const LABEL = W.fix.status;
+const SEVCLASS = W.fix.sev;
 const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** One fix handed to Claude Code, kept up to date while it's on screen. */
@@ -302,48 +294,48 @@ export function FixCard({ initial, githubReady }: { initial: Fix; githubReady: b
       <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
         <b style={{ fontSize: 15, overflowWrap: "anywhere" }}>{f.title}</b>
         <span className="muted" style={{ fontSize: 13 }}>
-          Sent {when(f.created_at)}{f.issue_url && <> · <a className="blue" href={f.issue_url} target="_blank" rel="noreferrer">Issue #{f.issue_number}</a></>}
-          {f.pr_url && <> · <a className="blue" href={f.pr_url} target="_blank" rel="noreferrer">Change #{f.pr_number}</a></>}
-          {f.branch && !f.pr_url && f.issue_url && <> · <a className="blue" href={`${f.issue_url.replace(/\/issues\/\d+$/, "")}/compare/${encodeURIComponent(f.branch)}`} target="_blank" rel="noreferrer">See the change</a></>}
-          {f.error_id && <> · error #{f.error_id}</>}
+          {W.fix.sent(when(f.created_at))}{f.issue_url && <> · <a className="blue" href={f.issue_url} target="_blank" rel="noreferrer">{W.fix.issue(f.issue_number)}</a></>}
+          {f.pr_url && <> · <a className="blue" href={f.pr_url} target="_blank" rel="noreferrer">{W.fix.change(f.pr_number)}</a></>}
+          {f.branch && !f.pr_url && f.issue_url && <> · <a className="blue" href={`${f.issue_url.replace(/\/issues\/\d+$/, "")}/compare/${encodeURIComponent(f.branch)}`} target="_blank" rel="noreferrer">{W.fix.seeChange}</a></>}
+          {f.error_id && <> · {W.fix.error(f.error_id)}</>}
         </span>
-        {f.waitingTooLong && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>Claude Code hasn&apos;t started after 10 minutes. Check the Claude Code workflow is set up (see Set up Claude Code below) and look at the repository&apos;s Actions tab.</p>}
-        {f.last_update && <details className="ccupdate" open={f.status === "ready" || f.status === "failed"}><summary>Claude Code&apos;s update{f.last_update_at ? ` (${when(f.last_update_at)})` : ""}</summary><Md text={f.last_update} /></details>}
+        {f.waitingTooLong && <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>{W.fix.waiting}</p>}
+        {f.last_update && <details className="ccupdate" open={f.status === "ready" || f.status === "failed"}><summary>{W.fix.update(f.last_update_at ? when(f.last_update_at) : null)}</summary><Md text={f.last_update} /></details>}
         {f.status === "pr" && (
           <span style={{ fontSize: 13 }} data-testid="fix-pr-state">
-            {checks ? (checks.state === "passing" ? "Tests passed." : checks.state === "failing" ? `Tests failed: ${checks.failing.join(", ")}.` : checks.state === "running" ? "Tests are running…" : "The tests haven't run yet.") : null}
-            {typeof f.files === "number" && ` ${f.files} file${f.files === 1 ? "" : "s"} changed (+${f.additions} −${f.deletions}).`}
-            {f.preview && <> <a className="blue" href={f.preview} target="_blank" rel="noreferrer">Try the preview</a> before putting it live.</>}
+            {checks ? W.fix.tests(checks.state, checks.failing) : null}
+            {typeof f.files === "number" && W.fix.files(f.files, f.additions || 0, f.deletions || 0)}
+            {f.preview && <> <a className="blue" href={f.preview} target="_blank" rel="noreferrer">{W.fix.tryPreview}</a>{W.fix.beforeLive}</>}
           </span>
         )}
         {f.status === "pr" && !!f.changed?.length && (
-          <details className="ccupdate"><summary>Files changed</summary>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>{f.changed.map((x) => <li key={x}><code>{x}</code>{f.sensitive?.includes(x) ? <b style={{ color: "#B42323" }}> (check this one)</b> : null}</li>)}</ul>
+          <details className="ccupdate"><summary>{W.fix.changed}</summary>
+            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>{f.changed.map((x) => <li key={x}><code>{x}</code>{f.sensitive?.includes(x) ? <b style={{ color: "#B42323" }}>{W.fix.checkThis}</b> : null}</li>)}</ul>
           </details>
         )}
         {f.status === "pr" && !!f.sensitive?.length && (
-          <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>This change touches {f.sensitive.length === 1 ? "a sensitive file" : `${f.sensitive.length} sensitive files`} (payments, security, the database or the build). Ask Claude what it does, or have someone check it, before you put it live.</p>
+          <p className="errmsg" style={{ margin: 0, fontSize: 13 }}>{W.fix.sensitive(f.sensitive.length)}</p>
         )}
         {showReply && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <textarea className="input" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="For example: The change looks right, but also handle vehicles with no photos." />
+            <textarea className="input" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder={W.fix.replyPlaceholder} />
             <div className="pill-row">
-              <button className="btn btn-blue" style={small} disabled={!!busy || reply.trim().length < 3} onClick={() => act("fix-reply", { text: reply }).then(() => { setReply(""); setShowReply(false); })}>Send to Claude Code</button>
-              <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setShowReply(false)}>Cancel</button>
+              <button className="btn btn-blue" style={small} disabled={!!busy || reply.trim().length < 3} onClick={() => act("fix-reply", { text: reply }).then(() => { setReply(""); setShowReply(false); })}>{W.fix.sendReply}</button>
+              <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setShowReply(false)}>{W.fix.cancel}</button>
             </div>
           </div>
         )}
         {msg && <span role="status" className={msg.ok ? "okmsg" : "errmsg"} style={{ fontSize: 13 }}>{msg.text}</span>}
       </div>
       <div className="pill-row" style={{ justifyContent: "flex-end" }}>
-        {live && githubReady && (f.status === "ready" || f.status === "failed" || f.status === "pr") && !showReply && <button className="btn btn-soft" style={small} onClick={() => setShowReply(true)}>Reply</button>}
-        {f.status === "ready" && f.branch && !f.pr_number && <button className="btn btn-blue" style={small} disabled={!!busy} onClick={() => act("fix-pr")} data-testid="fix-pr">{busy === "fix-pr" ? "Opening…" : "Get it ready to go live"}</button>}
+        {live && githubReady && (f.status === "ready" || f.status === "failed" || f.status === "pr") && !showReply && <button className="btn btn-soft" style={small} onClick={() => setShowReply(true)}>{W.fix.reply}</button>}
+        {f.status === "ready" && f.branch && !f.pr_number && <button className="btn btn-blue" style={small} disabled={!!busy} onClick={() => act("fix-pr")} data-testid="fix-pr">{busy === "fix-pr" ? W.fix.opening : W.fix.ready}</button>}
         {f.status === "pr" && (confirmMerge
-          ? <><span style={{ fontSize: 13, fontWeight: 600 }}>Put this change on the live site?</span>
-              <button className="btn btn-blue" style={small} disabled={!!busy} onClick={() => act("fix-merge", { sha: f.head_sha })} data-testid="fix-merge-yes">{busy === "fix-merge" ? "Putting it live…" : "Yes, put it live"}</button>
-              <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setConfirmMerge(false)}>Cancel</button></>
-          : <button className="btn btn-blue" style={small} disabled={!!busy || checks?.state !== "passing" || f.mergeable === false || !f.head_sha} onClick={() => setConfirmMerge(true)} data-testid="fix-merge">Put it live</button>)}
-        {live && <button className="linkbtn" style={{ fontSize: 13 }} disabled={!!busy} onClick={() => act("fix-close")}>Close</button>}
+          ? <><span style={{ fontSize: 13, fontWeight: 600 }}>{W.fix.liveAsk}</span>
+              <button className="btn btn-blue" style={small} disabled={!!busy} onClick={() => act("fix-merge", { sha: f.head_sha })} data-testid="fix-merge-yes">{busy === "fix-merge" ? W.fix.liveGoing : W.fix.liveYes}</button>
+              <button className="linkbtn" style={{ fontSize: 13 }} onClick={() => setConfirmMerge(false)}>{W.fix.cancel}</button></>
+          : <button className="btn btn-blue" style={small} disabled={!!busy || checks?.state !== "passing" || f.mergeable === false || !f.head_sha} onClick={() => setConfirmMerge(true)} data-testid="fix-merge">{W.fix.live}</button>)}
+        {live && <button className="linkbtn" style={{ fontSize: 13 }} disabled={!!busy} onClick={() => act("fix-close")}>{W.fix.close}</button>}
       </div>
     </div>
   );
@@ -360,11 +352,11 @@ export function HealthSettings({ value }: { value: { alerts?: boolean; sms?: boo
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <label className="hcheck"><input type="checkbox" checked={alerts} onChange={(e) => setAlerts(e.target.checked)} /> Tell admins when something breaks and when it&apos;s fixed (email and the app)</label>
-      <label className="hcheck"><input type="checkbox" checked={sms} disabled={!alerts} onChange={(e) => setSms(e.target.checked)} /> Also text admins about problems (needs a verified mobile)</label>
-      <label style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 15 }}>Database size limit (GB, from your Supabase plan)
+      <label className="hcheck"><input type="checkbox" checked={alerts} onChange={(e) => setAlerts(e.target.checked)} /> {W.alerts.on}</label>
+      <label className="hcheck"><input type="checkbox" checked={sms} disabled={!alerts} onChange={(e) => setSms(e.target.checked)} /> {W.alerts.sms}</label>
+      <label style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 15 }}>{W.alerts.limit}
         <input className="input" style={{ width: 90, height: 40 }} inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>
-      <div className="pill-row"><button className="btn btn-dark" style={small} onClick={save}>Save</button>{msg && <span role="status" style={{ fontSize: 13 }}>{msg}</span>}</div>
+      <div className="pill-row"><button className="btn btn-dark" style={small} onClick={save}>{W.alerts.save}</button>{msg && <span role="status" style={{ fontSize: 13 }}>{msg}</span>}</div>
     </div>
   );
 }

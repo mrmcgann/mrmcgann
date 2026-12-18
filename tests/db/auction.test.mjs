@@ -3536,6 +3536,25 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `update invoices set status = 'paid' where id = '${INV.id}'`); await as('service', `update invoices set status = 'cancelled' where id = '${INV.id}'`);
   r = await as('service', `select count(*)::int n from balance_entries where invoice_id = '${INV.id}' and kind = 'refund'`); ok('parts: and only once', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
 
+  // the information machine counts the marketplace's own money (migration 61): Tyrebiter's fees, ex GST, less refunds
+  const TODAY = `(now() at time zone 'Australia/Brisbane')::date`;
+  r = await as('service', `select compute_daily_metrics(${TODAY}) n`); ok('metrics: computed in the marketplace', r.rows?.[0]?.n > 20, r.error);
+  r = await as('service', `select jsonb_object_agg(metric, value) m from metric_values where day = ${TODAY} and dim = '' and metric in ('revenue', 'listing_fees', 'success_fees', 'store_fees', 'balance_fees', 'premium', 'id_verified')`);
+  const MM = r.rows?.[0]?.m || {};
+  r = await as('service', `select (select coalesce(sum(amount - gst), 0) from listing_fees where kind = 'fee' and paid_at >= ${TODAY}::timestamp at time zone 'Australia/Brisbane')
+      - (select coalesce(sum(amount - gst), 0) from listing_fees where kind = 'fee' and status = 'refunded' and refunded_at >= ${TODAY}::timestamp at time zone 'Australia/Brisbane') lf,
+    round((select coalesce(sum(fee), 0) from balance_topups where status = 'paid' and paid_at >= ${TODAY}::timestamp at time zone 'Australia/Brisbane') / 1.1, 2) tf`);
+  const MX = r.rows?.[0] || {};
+  ok('metrics: the listing fees and promotions paid today, ex GST, less refunds', Number(MM.listing_fees) === Number(MX.lf) && Number(MX.lf) > 0, JSON.stringify([MM, MX]));
+  ok('metrics: the success fee given back the same day nets to nothing', Number(MM.success_fees) === 0, JSON.stringify(MM));
+  ok('metrics: top-up fees ex GST', Number(MM.balance_fees) >= Number(MX.tf) && Number(MX.tf) > 0, JSON.stringify([MM, MX]));
+  // (this database ran the agent model's auctions earlier today: their premium is still counted on its own line, never as revenue)
+  ok('metrics: revenue is the marketplace\'s fees, never $0 while fees come in, and never a buyer\'s premium',
+    Number(MM.revenue) === Math.round((Number(MM.listing_fees) + Number(MM.success_fees) + Number(MM.store_fees) + Number(MM.balance_fees)) * 100) / 100 && Number(MM.revenue) > 0, JSON.stringify(MM));
+  ok('metrics: authenticated by a top-up counts as ready to bid', Number(MM.id_verified) >= 2, JSON.stringify(MM));
+  r = await as('A', `select * from market_daily_money(current_date)`); ok("metrics: members can't read the money", r.error?.includes('permission denied'), r.error);
+  r = await as('A', `select compute_daily_metrics_core(current_date)`); ok("metrics: nor run the agent model's half", r.error?.includes('permission denied'), r.error);
+
   // monthly GST receipts (migration 56): the fees with no tax invoice of their own, once the month has ended
   r = await as('T1', `select my_gst_receipts() m, my_gst_receipt(to_char(now() at time zone 'Australia/Brisbane', 'YYYY-MM')) now_r`);
   ok('GST receipts: nothing until the month has ended', JSON.stringify(r.rows?.[0]?.m) === '[]' && r.rows?.[0]?.now_r === null, JSON.stringify(r.rows || r.error));
