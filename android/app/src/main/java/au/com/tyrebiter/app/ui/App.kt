@@ -140,12 +140,12 @@ fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: Mem
                 }
             }
             auth?.let { start ->
-                AuthFlow(start, shared, nav, close = { auth = null; after = null }) {
-                    // signed in: on to where they were going
+                AuthFlow(start, shared, nav, close = { auth = null; after = null }) { joined ->
+                    // signed in: on to where they were going (or, having joined, to their account)
                     auth = null
                     val next = after
                     after = null
-                    if (next != null) go(next) else if (tab != Tab.Discover) home(Tab.Account)
+                    if (next != null) go(next) else if (joined && tab != Tab.Discover) home(Tab.Account)
                 }
             }
         }

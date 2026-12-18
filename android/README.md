@@ -1,0 +1,61 @@
+# Tyrebiter for Android
+
+Native, in Kotlin with Jetpack Compose, the way Trade Me builds its Android app. It reads the same API as the website
+and the iPhone app (`/api/...` on tyrebiter.com.au). Application id `au.com.tyrebiter.app`, the same store listing as
+the first (Expo) app.
+
+- `app/src/main/java/au/com/tyrebiter/app/data/`: everything that isn't drawing: the API client (`Api.kt`), the
+  member's session (`Session.kt`, sealed in the Android Keystore by `KeystoreTokenStore.kt`), the answers' shapes
+  (`Models.kt`, `Member.kt`) and the website's words and sums (`Words.kt`, `MemberWords.kt`: held to the website's by
+  `tests/fixtures/words/app.json`, which the iPhone app's tests read too).
+- `app/src/main/java/au/com/tyrebiter/app/ui/`: the screens. `push/`: alerts through Firebase Cloud Messaging.
+- `app/src/main/assets/shared.json` and the drawables `art_*`/`ic_*` are generated
+  (`node --experimental-strip-types api/tools/export-shared.mjs`, `node scripts/export-native-art.mjs`): never edit
+  them by hand.
+
+## Checks
+
+```
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:validateDebugScreenshotTest
+```
+
+`:app:updateDebugScreenshotTest` accepts a deliberate change to a screen (the screenshots are drawn from the API's own
+answers in `tests/fixtures/api`, on a fixed clock).
+
+## Signing in
+
+The app signs in through the API (`/api/auth/...`), which gives an app its session in the answer (a browser gets
+cookies instead). The access token goes with each member's call; when the API says it's run out, it's refreshed once
+(`/api/auth/refresh`) and the call made again. The session is kept encrypted with a key that never leaves the phone's
+Android Keystore and isn't backed up.
+
+## Alerts (push)
+
+Alerts come through Firebase Cloud Messaging, sent by the API itself (not Expo). Firebase is started from four public
+settings, not a `google-services.json`; without them the app runs without push.
+
+1. In the Firebase console, add Firebase to the Google Cloud project the API runs in (the Terraform's `project_id`),
+   then add an Android app with the package `au.com.tyrebiter.app`.
+2. From that app's settings, put its four public settings into the build, in `~/.gradle/gradle.properties` or as
+   `-P` options (CI: `TYREBITER_FCM_PROJECT_ID`, `TYREBITER_FCM_APP_ID`, `TYREBITER_FCM_API_KEY`,
+   `TYREBITER_FCM_SENDER_ID`):
+
+   ```
+   tyrebiter.fcmProjectId=the project id
+   tyrebiter.fcmAppId=1:1234567890:android:abc123
+   tyrebiter.fcmApiKey=the Android API key
+   tyrebiter.fcmSenderId=1234567890
+   ```
+
+   They identify the app to Firebase and are in every copy of the app, so they aren't secrets (restrict the API key
+   to the app in the Google Cloud console). The API sends with its own service account (`infra/README.md`, step 10).
+
+The API sends to two channels: `bids` (outbid, closing soon: high importance) and `updates` (everything else). The
+app asks to show alerts (Android 13 and later) when the member first watches something, or from Alerts in My
+Tyrebiter, never on first launch. Tapping one opens what it's about (`Route.fromLink`).
+
+## Links
+
+Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
+needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages, signing in and joining.
+Pages the app doesn't have yet open in the phone's browser (`Browser.open`), never back into the app.

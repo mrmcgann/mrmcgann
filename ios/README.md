@@ -13,3 +13,25 @@ Android app (`/api/...` on tyrebiter.com.au).
 
 Signing: set `DEVELOPMENT_TEAM` (developer.apple.com > Membership; the same team as `APPLE_TEAM_ID` on the website),
 which also makes the website's apple-app-site-association file live, so links to listings open in the app.
+
+## Signing in
+
+The app signs in through the API (`/api/auth/...`), which gives an app its session in the answer (a browser gets
+cookies instead). The access token goes with each member's call; when the API says it's run out, the kit's `Auth`
+actor refreshes it once (`/api/auth/refresh`), however many calls noticed, and the calls are made again. The session
+is kept in the Keychain (this device only, after first unlock).
+
+## Alerts (push)
+
+Alerts come through Apple's push service (APNs), sent by the API itself with the team's `.p8` key (`infra/README.md`,
+step 10), not Expo. The app has the `aps-environment` entitlement (`project.yml`): a development build's token is for
+Apple's sandbox (`apns_sandbox`), a TestFlight or App Store build's for the live service (`apns`); the API sends each
+to the right one. The app asks to show alerts when the member first watches something, or from Alerts in My
+Tyrebiter, never on first launch. Tapping one opens what it's about (`Route.fromLink`); the icon's number is the
+member's unread notifications.
+
+## Links
+
+Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
+search, the watchlist, the account's pages, signing in and joining (`Route.fromLink`, the Android app's are the
+same). Pages the app doesn't have yet open in Safari.

@@ -544,12 +544,37 @@ website's sell page too): each passes the audit now, with the same words on both
 insight's "Open" link with a filter in it ("/admin/listings?status=live") didn't open the filtered page on the new
 website; it does.
 
+## Phase 3: the apps, part by part
+
+The iPhone app (Swift and SwiftUI) and the Android app (Kotlin and Compose) get every screen the first app has, in
+four parts: members, buying, selling, and the rest. Each part does both apps together, from the same API, the same
+saved answers (`tests/fixtures/api`) and the same words (exported from `src/lib`, with cases both apps' tests read:
+`tests/fixtures/words/app.json`).
+
+- **Part 1, members** (18 December 2026): signing in in the app (the API gives an app its session in the answer; it's
+  kept in the iPhone's Keychain or sealed by the Android Keystore, and refreshed once however many calls notice it's
+  run out), joining in its four steps (the account and the code we email, the member's details, their mobile, and the
+  top-up that authenticates them, which can wait), a forgotten password, My Tyrebiter (what's left to do, each step a
+  "Finish"), their details, member name, business, password and email, deleting the account, the balance (top up by
+  PayID or bank transfer with the reference and our details to copy, or by card in test mode; what's on it; taking it
+  back to their bank; GST receipts on the website), notifications (opening them marks them read), alerts (push and
+  email by kind, the reminder a new watch takes), Watchlists (the watchlist with each listing's state, its reminder
+  and a private note, undo; saved searches; favourite sellers), and the listing's watch button. Alerts come straight
+  from Apple and Google (APNs and FCM), sent by the API, which picks each phone's service from its token (migration
+  63); the first app's tokens still go through Expo. Links to the website open the app's own screen where it has one.
+  Bidding, buying and selling stay on the website until parts 2 and 3.
+
+Found on the way: on both websites, turning a watchlist reminder off ("No reminder") or clearing a note didn't save:
+`/api/watch` read a null `remindHours` or `note` as not sent and answered "Nothing to change". It reads them the
+website's way now.
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3): native sign-in (tokens kept in the Keychain and the Android Keystore), push through
-   Apple's and Google's own services (APNs and FCM, replacing Expo's), and the rest of the screens. The apps never
+3. **Apps parity** (phase 3, part 1 done): buying (bidding, Buy Now, offers, questions, purchases and feedback, the
+   card sheet), selling (List an item, My listings, the sale) and the rest (search filters and saved searches,
+   stores, compare, Help and the legal pages from the API, finance and insurance, the forced update). The apps never
    hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
@@ -564,8 +589,9 @@ website; it does.
 
 - A **Google Cloud** account with billing, and a project for production (the Terraform's `project_id`).
 - A **Fastly** account on a plan with Next-Gen WAF and DDoS protection (quoted by Fastly).
-- An **Apple Developer** membership (the team id goes in `ios/project.yml` and the website's `APPLE_TEAM_ID`) and a
-  **Google Play** developer account.
+- An **Apple Developer** membership (the team id goes in `ios/project.yml` and the website's `APPLE_TEAM_ID`), with
+  an APNs key for the apps' alerts, and a **Google Play** developer account, with Firebase added to the Google Cloud
+  project for Android's alerts (`infra/README.md`, step 10; `android/README.md`).
 - Access to the domain's **DNS**, to point it at Fastly when it's time.
 
 ## Running each piece

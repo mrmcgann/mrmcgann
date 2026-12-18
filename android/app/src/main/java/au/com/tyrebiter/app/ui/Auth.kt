@@ -72,10 +72,10 @@ fun SharedWords.isEmail(s: String): Boolean = Regex(emailPattern).containsMatchI
 
 /**
  * Signing in, joining and a forgotten password, over whatever's on screen, each leading to the others. `done` closes it
- * (and goes on to wherever they were going).
+ * (and goes on to wherever they were going): joined, or signed in.
  */
 @Composable
-fun AuthFlow(start: Route, shared: Shared, nav: Nav, close: () -> Unit, done: () -> Unit) {
+fun AuthFlow(start: Route, shared: Shared, nav: Nav, close: () -> Unit, done: (joined: Boolean) -> Unit) {
     var screen by rememberSaveable(start.key, stateSaver = RouteSaver) { mutableStateOf(start) }
     var email by rememberSaveable { mutableStateOf("") }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -85,9 +85,9 @@ fun AuthFlow(start: Route, shared: Shared, nav: Nav, close: () -> Unit, done: ()
             TextLink("Close", close, colour = C.ink)
         }
         when (val s = screen) {
-            Route.Forgot -> ForgotForm(shared, email, { email = it }, { screen = it }, done)
-            is Route.Join -> JoinFlow(s.step, shared, nav, email, { email = it }, confirming, { confirming = it }, { screen = Route.SignIn }, done)
-            else -> SignInForm(shared, email, { email = it }, { next, confirm -> confirming = confirm; screen = next }, done)
+            Route.Forgot -> ForgotForm(shared, email, { email = it }, { screen = it }) { done(false) }
+            is Route.Join -> JoinFlow(s.step, shared, nav, email, { email = it }, confirming, { confirming = it }, { screen = Route.SignIn }) { done(true) }
+            else -> SignInForm(shared, email, { email = it }, { next, confirm -> confirming = confirm; screen = next }) { done(false) }
         }
     }
 }

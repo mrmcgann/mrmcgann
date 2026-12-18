@@ -139,9 +139,12 @@ class MemberSession(val api: TyrebiterApi, val alerts: PhoneAlerts = PhoneAlerts
         registerPush()
     }
 
-    /** This phone gets the member's alerts: its token, sent again on each launch (Google can change it). */
+    /**
+     * This phone gets the member's alerts, once they're allowed: its token, sent again on each launch (Google can
+     * change it).
+     */
     suspend fun registerPush() {
-        if (!signedIn || !alerts.ready) return
+        if (!signedIn || !alerts.ready || alerts.status() != AlertStatus.Allowed) return
         val token = pushToken ?: alerts.token()?.also { pushToken = it } ?: return
         try {
             api.registerPush(token, version)
