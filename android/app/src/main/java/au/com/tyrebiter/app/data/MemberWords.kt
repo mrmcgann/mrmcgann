@@ -109,9 +109,9 @@ object MemberWords {
     /** "7:00 pm", "12:05 am". */
     private fun clock(hour: Int, minute: Int) = "${if (hour % 12 == 0) 12 else hour % 12}:${minute.toString().padStart(2, '0')} ${if (hour < 12) "am" else "pm"}"
 
-    /** dateTime(): "Fri, 18 Dec, 7:00 pm". */
-    fun dateTime(iso: String?): String {
-        val t = local(Words.instant(iso) ?: return "–")
+    /** dateTime(): "Fri, 18 Dec, 7:00 pm" (Brisbane's clock, or the [zone] given: the reader's own, as a browser shows it). */
+    fun dateTime(iso: String?, zone: ZoneId = BRISBANE): String {
+        val t = (Words.instant(iso) ?: return "–").atZone(zone)
         return "${SHORT_WEEKDAYS[t.dayOfWeek.value - 1]}, ${t.dayOfMonth} ${SHORT_MONTHS[t.monthValue - 1]}, ${clock(t.hour, t.minute)}"
     }
 

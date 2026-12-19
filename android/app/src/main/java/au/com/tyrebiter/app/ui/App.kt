@@ -82,6 +82,8 @@ fun TyrebiterApp(
     var after by rememberSaveable(stateSaver = MaybeRouteSaver) { mutableStateOf(null) }
     val stack = stacks.getValue(tab)
     val context = LocalContext.current
+    /** The listings picked to compare, on this phone only. */
+    val comparing = remember { Comparing(context.getSharedPreferences("compare", Context.MODE_PRIVATE), shared.words.compare.max) }
 
     fun home(t: Tab) {
         tab = t
@@ -153,12 +155,16 @@ fun TyrebiterApp(
 
     BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
 
-    CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config) {
+    CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = C.bg,
                 bottomBar = {
-                    TabBar(tab, member.unread) { t -> if (t == tab) home(t) else tab = t }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // the listings picked to compare, above the tabs on every screen but Compare's own
+                        if (stack.last() !is Route.Compare) CompareTray(shared, nav)
+                        TabBar(tab, member.unread) { t -> if (t == tab) home(t) else tab = t }
+                    }
                 },
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
@@ -287,6 +293,9 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.ListItem -> Members(SignedOutKind.Selling, shared, nav) { ListItemScreen(route, shared, nav) }
         is Route.MyListings -> Members(SignedOutKind.Selling, shared, nav) { MyListingsScreen(route.tab, shared, nav) }
         is Route.MyListing -> Members(SignedOutKind.Selling, shared, nav) { MyListingScreen(route.id, shared, nav) }
+        Route.Stores -> StoresScreen(api, shared, nav)
+        is Route.Store -> StoreScreen(route, api, shared, nav)
+        is Route.Compare -> CompareScreen(route, api, shared, nav)
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

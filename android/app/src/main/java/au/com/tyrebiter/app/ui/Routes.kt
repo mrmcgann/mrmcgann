@@ -44,6 +44,15 @@ sealed interface Route {
     /** One of the seller's own listings, with what it needs next. */
     data class MyListing(val id: Long) : Route { override val key = "my-listing:$id" }
 
+    /** Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words). */
+    data object Stores : Route { override val key = "stores" }
+    data class Store(val slug: String, val cat: String? = null, val q: String? = null) : Route {
+        override val key = "store:$slug\u0000${cat.orEmpty()}\u0000${q.orEmpty()}"
+    }
+
+    /** Up to four listings side by side (the ones picked, or a link's ?ids=). */
+    data class Compare(val ids: List<Long>) : Route { override val key = "compare:${ids.joinToString(",")}" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -81,6 +90,11 @@ sealed interface Route {
             }
             key.startsWith("mine:") -> MyListings(key.removePrefix("mine:").ifEmpty { null })
             key.startsWith("my-listing:") -> key.removePrefix("my-listing:").toLongOrNull()?.takeIf { it > 0 }?.let(::MyListing)
+            key == "stores" -> Stores
+            key.startsWith("store:") -> key.removePrefix("store:").split('\u0000').takeIf { it.size == 3 && it[0].isNotEmpty() }?.let {
+                Store(it[0], it[1].ifEmpty { null }, it[2].ifEmpty { null })
+            }
+            key.startsWith("compare:") -> Compare(key.removePrefix("compare:").split(',').mapNotNull { it.toLongOrNull()?.takeIf { n -> n > 0 } })
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -117,11 +131,19 @@ sealed interface Route {
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)
                 parts == listOf("forgot") -> Forgot
+                parts == listOf("stores") -> Stores
+                parts.size == 2 && parts[0] == "stores" -> query(uri, "cat").let { cat -> Store(parts[1].lowercase(), cat, query(uri, "q")) }
+                parts == listOf("compare") -> Compare(au.com.tyrebiter.app.data.Compare.ids(query(uri, "ids")))
                 else -> null
             }
         }
     }
 }
+
+/** A link's value for [name] ("?cat=trailers"), read the way a browser reads it, or null when it's not there or empty. */
+private fun query(uri: URI, name: String): String? = (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p ->
+    p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == name }?.get(1)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+}?.ifEmpty { null }
 
 /** A new number each time a screen is opened afresh (List an item). */
 private object Nonces {

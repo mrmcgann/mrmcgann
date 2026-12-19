@@ -88,7 +88,7 @@ class MemberTest {
         assertEquals(Route.SignIn, Route.fromLink("/signin"))
         assertEquals(Route.Join(1), Route.fromLink("/join"))
         // a page the app hasn't got opens on the website
-        assertNull(Route.fromLink("/stores"))
+        assertNull(Route.fromLink("/advertise"))
         assertNull(Route.fromLink("/lot/abc"))
         assertNull(Route.fromLink("javascript:alert(1)"))
         assertTrue(Route.Balance.home == Tab.Account && Route.Watchlists.home == Tab.Watchlists && Route.Listing(1).home == null)

@@ -106,10 +106,24 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.android`, 
 only "Time for an update." and a button to Google Play (`stores.android`, else the app's own page), and the site's
 notice (`notice`) shows on Discover.
 
+## Stores and compare
+
+Stores are the website's own (`ui/Stores.kt`; `data/Stores.kt`): every store on show (Discover's Stores band), and a
+store's page (About the seller on a listing opens it): its banner, logo and colours, About, Contact (a tap rings it),
+its feedback and record, its own pages opened in place, its banners taking turns (`StorePromos`: held while dragged,
+a pause button, still when the phone's animations are off; one with a category or a search narrows the listings), and
+every listing it has live, with the search box and categories from 7 live (`StoreLines.search()` = `storeSearch()`).
+Compare is the website's too (`ui/CompareScreens.kt`; `data/Compare.kt`): "Compare" on a listing (not parts), four at
+most, kept in the app's own `SharedPreferences` only (`Comparing`, `LocalComparing`); the bar above the tabs
+(`CompareTray`); and the compare screen, the website's rows (`Compare.rows()` = `marketCompareRows()`). The screens
+run the calls and `StoresContent`, `StoreContent` and `CompareContent` only draw, so the screenshots ("Stores", "A
+store", "Compare", from `tests/fixtures/api/stores.json`, `store.json` and `compare.json`) never call the API.
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
 needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
-page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), signing in
-and joining.
-Pages the app doesn't have yet (a store's, for now) open in the phone's browser (`Browser.open`), never back into the app.
+page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), every
+store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), signing in and
+joining.
+Pages the app doesn't have yet (Help and the legal pages, for now) open in the phone's browser (`Browser.open`), never back into the app.

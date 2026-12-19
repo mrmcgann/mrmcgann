@@ -67,6 +67,7 @@ struct DiscoverView: View {
                 case let .ready(home):
                     listings(home)
                 }
+                storesBand.padding(.horizontal, Metrics.gutter)
                 sellBand.padding(.horizontal, Metrics.gutter)
             }
             .padding(.top, 6)
@@ -176,6 +177,22 @@ struct DiscoverView: View {
                 .padding(.horizontal, Metrics.gutter)
             }
         }
+    }
+
+    /// Stores: businesses selling on Tyrebiter, each with its own page (the website's words).
+    private var storesBand: some View {
+        let w = app.words.stores
+        return NavigationLink(value: Route.stores) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(w?.list["heading"] ?? "").font(Txt.h).foregroundStyle(Palette.ink)
+                Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
+                Text("\(w?["allStores"] ?? "") ›").font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(22)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     /// The dark band at the foot of Discover: List an item.

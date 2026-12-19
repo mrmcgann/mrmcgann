@@ -30,3 +30,12 @@ asking price its seller marked sold. The seller's and buyer's ids and emails are
 
 - `seller-listings.json`: `GET /api/seller/listings`
 - `seller-questions.json`: `GET /api/seller/questions`
+
+A store and compare, saved from the API on the seed data with one store added through its own `POST /api/stores` (a
+business, Westside Trucks of Wacol, with its ID checked, two pages of its own and two banners, approved by our team
+and paid for the month) selling seven of the seed's listings (six trucks and a ute); its phone number is from the
+range kept for fiction, its website's on `.example` and its owner's id is a stand-in:
+
+- `stores.json`: `GET /api/stores`
+- `store.json`: `GET /api/stores/westside-trucks`
+- `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)

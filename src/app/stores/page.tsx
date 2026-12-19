@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getStoresCached } from "@/lib/cache";
 import { storeImageUrl } from "@/lib/photos";
 import { textOn } from "@/lib/stores";
-import { STORES_PAGE } from "@/lib/pageWords";
+import { STORES_PAGE, storePlace } from "@/lib/pageWords";
 
 export const revalidate = 60;
 export const metadata: Metadata = { title: STORES_PAGE.title, description: STORES_PAGE.description, alternates: { canonical: "/stores" } };
@@ -23,7 +23,7 @@ export default async function Stores() {
             {s.logo_path ? <img src={storeImageUrl(s.logo_path)} alt="" style={{ width: 64, height: 64, borderRadius: 16, objectFit: "cover", background: "#FFFFFF" }} /> : null}
             <b style={{ fontSize: 22 }}>{s.name}</b>
             {s.tagline && <span style={{ opacity: 0.9 }}>{s.tagline}</span>}
-            <span style={{ opacity: 0.8, fontSize: 14 }}>{[s.suburb, s.state].filter(Boolean).join(" ")}{s.licence ? ` · ${s.licence}` : ""}</span>
+            <span style={{ opacity: 0.8, fontSize: 14 }}>{storePlace(s)}</span>
           </Link>
         ))}
         {!stores.length && <div className="empty"><b>{STORES_PAGE.empty}</b><Link className="btn btn-blue" href="/account/store">{STORES_PAGE.openFirst}</Link></div>}

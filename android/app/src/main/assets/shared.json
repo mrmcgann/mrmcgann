@@ -5366,6 +5366,78 @@
         "ios": "https://apps.apple.com/au/search?term=tyrebiter",
         "android": "market://details?id=au.com.tyrebiter.app"
       }
+    },
+    "stores": {
+      "list": {
+        "title": "Stores",
+        "description": "Businesses selling on Tyrebiter, each with its own page and every listing it has live.",
+        "heading": "Stores.",
+        "lede": "Businesses selling on Tyrebiter, each with its own page.",
+        "open": "Open a store for your business ›",
+        "empty": "No stores yet.",
+        "openFirst": "Open the first one"
+      },
+      "page": {
+        "about": "About",
+        "contact": "Contact",
+        "phone": "Phone",
+        "feedback": "Read their feedback",
+        "idVerified": "ID verified",
+        "own": "This page is the business’s own. Buy as you would anywhere on Tyrebiter: bid or Buy Now on an auction, or call or email the business about an asking price, then pay the business directly.",
+        "search": "Search this store",
+        "noMatch": "Nothing in this store matches that.",
+        "showAll": "Show everything",
+        "nothing": "Nothing live right now.",
+        "later": "Check back soon.",
+        "banners": "From the business",
+        "pause": "Pause the banners",
+        "play": "Play the banners",
+        "missing": "That store isn’t open.",
+        "missingSub": "It may have closed, or the address is wrong.",
+        "allStores": "See every store"
+      },
+      "searchFrom": 7,
+      "promoSeconds": 6
+    },
+    "compare": {
+      "tick": "Compare",
+      "full": "Compare up to 4. Remove one first.",
+      "trayLabel": "Listings to compare",
+      "clear": "Clear",
+      "open": "Compare",
+      "page": {
+        "title": "Compare",
+        "heading": "Compare.",
+        "emptyHeading": "Compare listings.",
+        "empty": "Tick “Compare” on two to four listings, then open the compare bar at the bottom of the screen.",
+        "browse": "Browse listings",
+        "remove": "Remove",
+        "notSupplied": "Not supplied",
+        "note": "Prices change as people bid: open a listing to bid or buy. There are no buyer fees: you pay the seller directly."
+      },
+      "max": 4,
+      "sellerTypes": {
+        "private": "Private seller",
+        "business": "Business seller"
+      },
+      "categories": {
+        "cars": "Cars",
+        "utes": "Utes & 4x4",
+        "vans": "Vans",
+        "trucks": "Trucks",
+        "trailers": "Trailers",
+        "buses": "Buses",
+        "motorbikes": "Motorbikes",
+        "caravans": "Caravans & motorhomes",
+        "boats": "Boats & marine",
+        "aircraft": "Aircraft",
+        "car-parts": "Car parts & accessories",
+        "car-stereos": "Car stereos",
+        "horse-floats": "Horse floats",
+        "specialist-cars": "Specialist cars",
+        "wrecked-cars": "Wrecked cars",
+        "machinery": "Machinery & farm"
+      }
     }
   }
 }

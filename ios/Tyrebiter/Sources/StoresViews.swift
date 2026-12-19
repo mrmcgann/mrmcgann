@@ -1,0 +1,420 @@
+import SwiftUI
+import TyrebiterKit
+
+/// A store's colour as SwiftUI draws it, and the words that read on it (white or dark: the website's textOn()).
+private func storeFill(_ hex: String?) -> Color { Words.rgb(hex).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink }
+private func storeInk(_ hex: String?) -> Color { Words.textOn(hex) == "#FFFFFF" ? .white : Palette.ink }
+
+/// A picture from the web, or its colour while it loads (or when there isn't one).
+private struct Picture: View {
+    let url: String?
+    var colour: Color = Palette.panel
+
+    var body: some View {
+        ZStack {
+            colour
+            if let url, let address = URL(string: url) {
+                AsyncImage(url: address) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
+                }
+            }
+        }
+        .clipped()
+    }
+}
+
+@MainActor
+@Observable
+final class StoresModel {
+    enum State { case loading, ready([StoreCard]), failed }
+    var state: State = .loading
+
+    func load(_ api: TyrebiterAPI) async {
+        do {
+            state = .ready(try await api.stores())
+        } catch {
+            if case .ready = state { return }
+            state = .failed
+        }
+    }
+}
+
+/// Every store on show (the website's /stores), newest first: each in its own colours, opening its page.
+struct StoresView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+    @State private var model = StoresModel()
+
+    var body: some View {
+        let w = app.words.stores
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ScreenHead(title: w?.list["heading"] ?? "", sub: w?.list["lede"])
+                    Button { openURL(app.web("/account/store")) } label: {
+                        Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                }
+                switch model.state {
+                case .loading:
+                    LoadingView()
+                case .failed:
+                    CantReach { Task { await model.load(app.api) } }
+                case let .ready(stores):
+                    if stores.isEmpty {
+                        EmptyBox(title: w?.list["empty"] ?? "", sub: "") {
+                            PillButton(title: w?.list["openFirst"] ?? "") { openURL(app.web("/account/store")) }
+                        }
+                    }
+                    ForEach(stores) { s in
+                        NavigationLink(value: Route.store(slug: s.slug, cat: nil, q: nil)) { tile(s) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .background(Palette.bg)
+        .navigationTitle(w?.list["title"] ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.load(app.api) }
+        .task { await model.load(app.api) }
+    }
+
+    private func tile(_ s: StoreCard) -> some View {
+        let ink = storeInk(s.colour)
+        let place = StoreLines.place(suburb: s.suburb, state: s.state, licence: s.licence)
+        return VStack(alignment: .leading, spacing: 10) {
+            if s.logoURL != nil {
+                Picture(url: s.logoURL, colour: .white).frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            Text(s.name).font(Txt.h).foregroundStyle(ink)
+            if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink.opacity(0.9)) }
+            if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink.opacity(0.8)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
+@MainActor
+@Observable
+final class StoreModel {
+    enum State { case loading, ready(StorePage), missing, failed }
+    var state: State = .loading
+
+    func load(_ api: TyrebiterAPI, _ slug: String) async {
+        do {
+            state = .ready(try await api.store(slug))
+        } catch APIError.notFound {
+            state = .missing
+        } catch {
+            if case .ready = state { return }
+            state = .failed
+        }
+    }
+}
+
+/// A store's own page (the website's /stores/[slug]): its banner, logo and colours, what it says about itself, how to
+/// reach it, its own pages and its record, then its banners taking turns and every listing it has live, with a search
+/// box and its categories once it has more than 6 (or a banner's search). "That store isn't open." when it isn't on show.
+struct StoreView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    let slug: String
+    let cat: String?
+    let q: String?
+    @State private var model = StoreModel()
+    @State private var text = ""
+    @State private var category: String?
+    @State private var started = false
+
+    var body: some View {
+        let w = app.words.stores
+        Group {
+            switch model.state {
+            case .loading:
+                LoadingView()
+            case .failed:
+                CantReach { Task { await model.load(app.api, slug) } }.padding(Metrics.gutter)
+            case .missing:
+                EmptyBox(title: w?["missing"] ?? "", sub: w?["missingSub"] ?? "") {
+                    PillButton(title: w?["allStores"] ?? "") { nav.go(.stores) }
+                }
+                .padding(Metrics.gutter)
+            case let .ready(page):
+                content(page, w)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Palette.bg)
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.load(app.api, slug) }
+        .task {
+            if !started {
+                // the search the page starts with: a banner's category or words, from its link
+                let start = StoreLines.start(cat: cat, q: q, sold: app.shared.categories.map(\.key))
+                category = start.cat
+                text = start.q
+                started = true
+            }
+            await model.load(app.api, slug)
+        }
+    }
+
+    private func content(_ page: StorePage, _ w: StoreWords?) -> some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    head(page.store)
+                    VStack(alignment: .leading, spacing: 20) {
+                        about(page.store, w)
+                        contact(page, w)
+                        if !page.store.promos.isEmpty, let w {
+                            StorePromosView(promos: page.store.promos, words: w) { p in
+                                narrow(p)
+                                withAnimation { reader.scrollTo("listings", anchor: .top) }
+                            }
+                        }
+                        listings(page, w)
+                    }
+                    .padding(.horizontal, Metrics.gutter)
+                }
+                .padding(.bottom, 32)
+            }
+        }
+        .navigationTitle(page.store.name)
+    }
+
+    /// The head card, over the foot of the banner as on the website: the logo, name, tagline and where it is.
+    private func head(_ s: StorePage.Store) -> some View {
+        let ink = storeInk(s.colour)
+        let meta = StoreLines.meta(suburb: s.suburb, state: s.state, licence: s.licence, abn: s.abn)
+        let tagline = s.tagline ?? ""
+        return ZStack(alignment: .top) {
+            Picture(url: s.bannerURL, colour: storeFill(s.colour)).frame(height: 140).frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            HStack(spacing: 16) {
+                if s.logoURL != nil {
+                    Picture(url: s.logoURL, colour: .white).frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .accessibilityLabel(s.name + " logo")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(s.name).font(Txt.d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    if !tagline.isEmpty { Text(tagline).font(Txt.strong).foregroundStyle(ink) }
+                    if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(20)
+            .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 92)
+        }
+    }
+
+    /// What the store says about itself (or that it sells here).
+    private func about(_ s: StorePage.Store, _ w: StoreWords?) -> some View {
+        let own = s.about ?? ""
+        let text: String = own.isEmpty ? (w?.aboutDefault(s.name) ?? "") : own
+        return Panel(fill: Palette.panel) {
+            Text(w?["about"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            Text(text).font(Txt.body).foregroundStyle(Palette.ink)
+        }
+    }
+
+    /// How to reach it (a tap rings it), its feedback and record, its own pages, and that the page is the business's own.
+    private func contact(_ page: StorePage, _ w: StoreWords?) -> some View {
+        let s = page.store
+        let phone = s.phone ?? ""
+        let site = s.website ?? ""
+        let siteLabel = site.hasPrefix("https://") ? String(site.dropFirst(8)) : site
+        let record: String = w.map { StoreLines.record(idVerified: page.idVerified, since: page.since, words: $0) } ?? ""
+        return Panel(fill: Palette.panel) {
+            Text(w?["contact"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            if !phone.isEmpty {
+                HStack(spacing: 4) {
+                    Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                    Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
+                        .buttonStyle(.plain)
+                }
+            }
+            if let url = URL(string: site), !site.isEmpty {
+                Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
+                    .buttonStyle(.plain)
+            }
+            HStack(spacing: 4) {
+                Text(Words.feedbackLine(page.summary)).font(Txt.body).foregroundStyle(Palette.ink)
+                if let member = page.member {
+                    Text("·").font(Txt.body).foregroundStyle(Palette.ink)
+                    NavigationLink(value: Route.member(name: member)) {
+                        Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
+            ForEach(s.pages) { p in InfoPageRow(page: p) }
+            Text(w?["own"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+        }
+    }
+
+    /// Every listing it has live, best placed first, with the search box and its categories from 7 live.
+    private func listings(_ page: StorePage, _ w: StoreWords?) -> some View {
+        let shown = StoreLines.search(page.lots, text: text, category: category) { $0.storeFields }
+        let cats = StoreLines.categories(page.lots) { $0.storeFields }
+        let searching = page.lots.count >= (w?.searchFrom ?? 7) || !text.isEmpty || category != nil
+        // the store's categories, each with how many it has live, after "All"
+        var chips: [(value: String?, label: String)] = [(value: nil, label: w?.all(page.lots.count) ?? "")]
+        for (key, n) in cats {
+            let name = app.shared.category(key)?.short ?? key
+            chips.append((value: key, label: w?.category(name, n) ?? ""))
+        }
+        return VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(w?.selling(page.lots.count) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if searching {
+                    HStack(spacing: 10) {
+                        Glyph(ico: .search).foregroundStyle(Palette.muted)
+                        TextField(w?["search"] ?? "", text: $text)
+                            .font(Txt.body)
+                            .submitLabel(.search)
+                            .onChange(of: text) { _, now in if now.count > 80 { text = String(now.prefix(80)) } }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 52)
+                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    if cats.count > 1 {
+                        ChipRow(choices: chips, selected: category) { k in category = k == category ? nil : k }
+                    }
+                }
+            }
+            .id("listings")
+            if page.lots.isEmpty {
+                EmptyBox(title: w?["nothing"] ?? "", sub: w?["later"] ?? "")
+            } else if shown.isEmpty {
+                EmptyBox(title: w?["noMatch"] ?? "", sub: "") {
+                    PillButton(title: w?["showAll"] ?? "", kind: .soft) { text = ""; category = nil }
+                }
+            }
+            ForEach(shown) { lot in
+                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// A banner's category (one the marketplace sells) or search narrows the listings to it.
+    private func narrow(_ p: StorePage.Promo) {
+        let sold = app.shared.categories.map(\.key)
+        if let c = p.cat, sold.contains(c) { category = c } else { category = nil }
+        text = p.q ?? ""
+    }
+}
+
+extension StoreView {
+    /// Rings the store (the phone's own dialler; on an iPad, nothing).
+    fileprivate func call(_ phone: String) {
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        if let url = URL(string: "tel:" + digits) { openURL(url) }
+    }
+}
+
+/// One of the store's own pages, opened in place (the website's details and summary).
+private struct InfoPageRow: View {
+    let page: StorePage.InfoPage
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
+                HStack {
+                    Text(page.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(open ? 270 : 90))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(open ? .isSelected : [])
+            if open { Text(page.body).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+        }
+        .padding(14)
+        .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// The store's banners taking turns (Trade Me Stores' carousel, the website's StorePromos): each for its few seconds,
+/// held while it's touched, paused when asked and still for anyone who's asked for less motion; a banner with a category
+/// or a search narrows the store's listings to it.
+struct StorePromosView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let promos: [StorePage.Promo]
+    let words: StoreWords
+    let pick: (StorePage.Promo) -> Void
+    @State private var index = 0
+    @State private var paused = false
+    @GestureState private var touching = false
+
+    private var turning: Bool { !reduceMotion && !paused && promos.count > 1 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(words["banners"]).font(Txt.eyebrow).foregroundStyle(Palette.muted)
+                Spacer()
+                if !reduceMotion && promos.count > 1 {
+                    Button { paused.toggle() } label: {
+                        Text(paused ? words["play"] : words["pause"]).font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            TabView(selection: $index) {
+                ForEach(promos.indices, id: \.self) { i in
+                    let p = promos[i]
+                    Button { if p.cat != nil || p.q != nil { pick(p) } } label: {
+                        Picture(url: p.url)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(p.cat == nil && p.q == nil)
+                    .accessibilityLabel("\(p.alt), \(words.bannerOf(i + 1, promos.count))")
+                    .tag(i)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .aspectRatio(4, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($touching) { _, state, _ in state = true })
+            if promos.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(promos.indices, id: \.self) { i in
+                        Button { withAnimation { index = i } } label: {
+                            Circle().fill(index == i ? Palette.ink : Palette.line).frame(width: index == i ? 10 : 8, height: index == i ? 10 : 8)
+                                .frame(width: 28, height: 28)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(words.showBanner(i + 1, promos.count))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            if promos.indices.contains(index) { Text(promos[index].alt).font(Txt.small).foregroundStyle(Palette.muted) }
+        }
+        .task(id: "\(index) \(turning) \(touching)") {
+            guard turning, !touching else { return }
+            try? await Task.sleep(for: .seconds(words.promoSeconds))
+            guard !Task.isCancelled else { return }
+            withAnimation { index = (index + 1) % promos.count }
+        }
+    }
+}

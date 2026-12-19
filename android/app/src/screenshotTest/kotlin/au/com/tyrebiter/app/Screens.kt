@@ -27,11 +27,14 @@ import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
+import au.com.tyrebiter.app.data.StoreCard
+import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
+import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.JoinFlow
@@ -57,9 +60,12 @@ import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
+import au.com.tyrebiter.app.ui.Route
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
+import au.com.tyrebiter.app.ui.StoreContent
+import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.Tab
 import au.com.tyrebiter.app.ui.TabBar
 import au.com.tyrebiter.app.ui.TyrebiterTheme
@@ -67,6 +73,8 @@ import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.time.Instant
@@ -85,6 +93,8 @@ private val api = TyrebiterApi("https://tyrebiter.invalid")
 // fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
 private val browsing = Instant.parse("2026-12-12T06:00:00Z")
 private val members = Instant.parse("2026-12-18T06:00:00Z")
+// and the Saturday afternoon the stores' and compare's were
+private val shopping = Instant.parse("2026-12-19T06:00:00Z")
 
 /** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
@@ -338,4 +348,27 @@ fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
 @Composable
 fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
     MyListingContent(mine().first { it.id == 10719L }, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "Stores", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun StoresPreview() = Frame(Tab.Discover, shopping) {
+    StoresContent(Load.Ready(TyrebiterApi.json.decodeFromString(ListSerializer(StoreCard.serializer()), fixture("stores.json"))), shared, nav) {}
+}
+
+@PreviewTest
+@Preview(name = "A store", widthDp = 412, heightDp = 3400, showBackground = true)
+@Composable
+fun StorePreview() = Frame(Tab.Discover, shopping) {
+    StoreContent(TyrebiterApi.json.decodeFromString(StorePage.serializer(), fixture("store.json")), Route.Store("westside-trucks"), shared, nav, still = true)
+}
+
+@PreviewTest
+@Preview(name = "Compare", widthDp = 412, heightDp = 1400, showBackground = true)
+@Composable
+fun ComparePreview() = Frame(Tab.Discover, shopping) {
+    val lots = TyrebiterApi.json.parseToJsonElement(fixture("compare.json")).jsonObject.getValue("lots").jsonArray
+    val cards = lots.map { TyrebiterApi.json.decodeFromJsonElement(au.com.tyrebiter.app.data.CardLot.serializer(), it) }
+    CompareContent(cards, lots.map { it as JsonObject }, shared, nav) {}
 }

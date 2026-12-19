@@ -1,0 +1,236 @@
+import Foundation
+
+/// A store as the list shows it (GET /api/stores): its name and colours, its logo, and where it is.
+public struct StoreCard: Decodable, Sendable, Hashable, Identifiable {
+    public var slug: String
+    public var name: String
+    public var tagline: String?
+    public var logoURL: String?
+    public var colour: String?
+    public var suburb: String?
+    public var state: String?
+    public var licence: String?
+    public var id: String { slug }
+
+    enum CodingKeys: String, CodingKey { case slug, name, tagline, colour, suburb, state, licence, logoURL = "logo_url" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = c.or(.slug, "")
+        name = c.or(.name, "")
+        tagline = c.maybe(.tagline)
+        logoURL = c.maybe(.logoURL)
+        colour = c.maybe(.colour)
+        suburb = c.maybe(.suburb)
+        state = c.maybe(.state)
+        licence = c.maybe(.licence)
+    }
+}
+
+/// A store's own page (GET /api/stores/{slug}): its branding and words, its pages and banners, its record, and what it
+/// has live (best placed first).
+public struct StorePage: Decodable, Sendable {
+    /// One of the store's own pages (opening hours, payment and pick-up): plain text.
+    public struct InfoPage: Decodable, Sendable, Hashable, Identifiable {
+        public var title: String
+        public var body: String
+        public var id: String { title }
+    }
+
+    /// A banner taking turns above the listings: its picture, what it says, and the category or search it narrows to.
+    public struct Promo: Decodable, Sendable, Hashable, Identifiable {
+        public var path: String
+        public var alt: String
+        public var cat: String?
+        public var q: String?
+        public var url: String?
+        public var id: String { path }
+    }
+
+    public struct Store: Decodable, Sendable, Hashable {
+        public var slug: String
+        public var name: String
+        public var tagline: String?
+        public var colour: String?
+        public var abn: String?
+        public var licence: String?
+        public var phone: String?
+        public var website: String?
+        public var suburb: String?
+        public var state: String?
+        public var about: String?
+        public var logoURL: String?
+        public var bannerURL: String?
+        public var pages: [InfoPage]
+        public var promos: [Promo]
+
+        enum CodingKeys: String, CodingKey {
+            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos
+            case logoURL = "logo_url", bannerURL = "banner_url"
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            slug = c.or(.slug, "")
+            name = c.or(.name, "")
+            tagline = c.maybe(.tagline)
+            colour = c.maybe(.colour)
+            abn = c.maybe(.abn)
+            licence = c.maybe(.licence)
+            phone = c.maybe(.phone)
+            website = c.maybe(.website)
+            suburb = c.maybe(.suburb)
+            state = c.maybe(.state)
+            about = c.maybe(.about)
+            logoURL = c.maybe(.logoURL)
+            bannerURL = c.maybe(.bannerURL)
+            pages = c.or(.pages, [])
+            promos = c.or(.promos, [])
+        }
+    }
+
+    public var store: Store
+    public var member: String?
+    public var idVerified: Bool
+    public var since: String?
+    public var summary: FeedbackSummary
+    public var lots: [CardLot]
+
+    enum CodingKeys: String, CodingKey { case store, member, since, summary, lots, idVerified = "id_verified" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        store = try c.decode(Store.self, forKey: .store)
+        member = c.maybe(.member)
+        idVerified = c.or(.idVerified, false)
+        since = c.maybe(.since)
+        summary = c.or(.summary, FeedbackSummary())
+        lots = c.or(.lots, [])
+    }
+}
+
+/// Stores' words (shared.json "words.stores", from src/lib/pageWords.ts' STORES_PAGE and STORE_PAGE): the list's and a
+/// store page's, with the sentences that have a name or a number in them written here (held by app.json).
+public struct StoreWords: Decodable, Sendable, Hashable {
+    public var list: [String: String]
+    public var page: [String: String]
+    /// The search box shows on a store with this many live (STORE_SEARCH_FROM).
+    public var searchFrom: Int
+    /// Each banner shows this long before the next (STORE_PROMO_SECONDS).
+    public var promoSeconds: Int
+
+    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        list = c.or(.list, [:])
+        page = c.or(.page, [:])
+        searchFrom = c.or(.searchFrom, 7)
+        promoSeconds = c.or(.promoSeconds, 6)
+    }
+
+    public subscript(_ key: String) -> String { page[key] ?? "" }
+
+    /// "Bea Trucks sells on Tyrebiter."
+    public func aboutDefault(_ name: String) -> String { "\(name) sells on Tyrebiter." }
+    /// "Selling now (12)." or "Selling now."
+    public func selling(_ n: Int) -> String { "Selling now\(n > 0 ? " (\(n))" : "")." }
+    /// "All (12)"
+    public func all(_ n: Int) -> String { "All (\(n))" }
+    /// "Trucks (3)"
+    public func category(_ name: String, _ n: Int) -> String { "\(name) (\(n))" }
+    /// "2 of 5"
+    public func bannerOf(_ i: Int, _ n: Int) -> String { "\(i) of \(n)" }
+    /// "Show banner 2 of 5"
+    public func showBanner(_ i: Int, _ n: Int) -> String { "Show banner \(i) of \(n)" }
+}
+
+/// A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json.
+public enum StoreLines {
+    /// "51 824 753 556": an ABN's digits in fours after the first two (formatAbn()).
+    public static func formatAbn(_ v: String?) -> String {
+        let digits = String((v ?? "").filter { !($0.isWhitespace || $0 == "-") })
+        guard digits.count == 11, digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return digits }
+        let d = Array(digits)
+        return "\(String(d[0..<2])) \(String(d[2..<5])) \(String(d[5..<8])) \(String(d[8..<11]))"
+    }
+
+    static func join(_ parts: [String?], _ sep: String) -> String { parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: sep) }
+
+    /// The line under a store's name: where it is, its licence and its ABN (storeMeta()).
+    public static func meta(suburb: String?, state: String?, licence: String?, abn: String?) -> String {
+        join([join([suburb, state], " "), licence, (abn ?? "").isEmpty ? nil : "ABN \(formatAbn(abn))"], " · ")
+    }
+
+    /// A store in the list: where it is and its licence (storePlace()).
+    public static func place(suburb: String?, state: String?, licence: String?) -> String {
+        join([join([suburb, state], " "), licence], " · ")
+    }
+
+    /// Its record: its ID checked, and how long it's been a member (storeRecord()).
+    public static func record(idVerified: Bool, since: String?, words: StoreWords) -> String {
+        join([idVerified ? words["idVerified"] : nil, Words.sinceLine(since)], " · ")
+    }
+
+    /// What a store's search reads of a listing.
+    public struct Fields: Sendable, Hashable {
+        public var title: String?
+        public var make: String?
+        public var model: String?
+        public var year: String?
+        public var subtitle: String?
+        public var category: String?
+
+        public init(title: String?, make: String?, model: String?, year: String?, subtitle: String?, category: String?) {
+            self.title = title; self.make = make; self.model = model; self.year = year; self.subtitle = subtitle; self.category = category
+        }
+    }
+
+    /// A store's own listings that match: every word typed is in the title, make, model, year or subtitle, in the
+    /// category picked (storeSearch()).
+    public static func search<T>(_ lots: [T], text: String, category: String?, fields: (T) -> Fields) -> [T] {
+        let words = text.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        return lots.filter { lot in
+            let l = fields(lot)
+            if let category, !category.isEmpty, l.category != category { return false }
+            let hay = [l.title, l.make, l.model, l.year, l.subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ").lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
+    }
+
+    /// The categories a store has live, with how many in each, most first (ties in the order they first appear).
+    public static func categories<T>(_ lots: [T], fields: (T) -> Fields) -> [(String, Int)] {
+        var order: [String] = []
+        var n: [String: Int] = [:]
+        for lot in lots {
+            guard let c = fields(lot).category, !c.isEmpty else { continue }
+            if n[c] == nil { order.append(c) }
+            n[c, default: 0] += 1
+        }
+        return order.enumerated().sorted { a, b in n[a.element]! != n[b.element]! ? n[a.element]! > n[b.element]! : a.offset < b.offset }.map { ($0.element, n[$0.element]!) }
+    }
+
+    /// The search a store's page starts with, from its link (?cat= and ?q=, as a banner links): a category the
+    /// marketplace sells, and the words (storeStart()).
+    public static func start(cat: String?, q: String?, sold: [String]) -> (cat: String?, q: String) {
+        let c = cat ?? ""
+        return (sold.contains(c) ? c : nil, String(String((q ?? "").utf16.prefix(40)) ?? ""))
+    }
+}
+
+extension CardLot {
+    /// What a store's search reads of the listing.
+    public var storeFields: StoreLines.Fields {
+        StoreLines.Fields(title: title, make: make, model: model, year: year.map(String.init), subtitle: subtitle, category: category)
+    }
+}
+
+extension TyrebiterAPI {
+    /// Every store on show, newest first.
+    public func stores() async throws -> [StoreCard] { try JSONDecoder().decode([StoreCard].self, from: try await get("/api/stores")) }
+
+    /// A store's own page (not found unless it's on show).
+    public func store(_ slug: String) async throws -> StorePage {
+        try JSONDecoder().decode(StorePage.self, from: try await get("/api/stores/\(Self.enc(slug.lowercased()))"))
+    }
+}

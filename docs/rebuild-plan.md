@@ -644,13 +644,29 @@ watchlist), with the selling side in the native apps to come with part 3.
   uses them too, and its button no longer searches the store for the old name), and the site's notice shows on
   Discover. Both apps read the API's own answer for a search (`tests/fixtures/api/search.json`). The new website gained
   "Save this search", as the first website has it.
+- **Part 4b, stores and compare** (19 December 2026): in both apps, every store on show and a store's own page, the
+  Trade Me Stores way and the website's: the banner with the store's logo, colours, tagline, where it is, its licence
+  and ABN, About, how to reach it (a tap rings it), its feedback and record, its own pages opened in place, its banners
+  taking turns (held while touched, a pause button, still for anyone who's turned motion off; a banner's category or
+  search narrows the listings, and a link with `?cat=` or `?q=` starts there), and every listing it has live, with a
+  search box and its categories from 7 live. About the seller on a listing opens the store in the app, and Discover
+  has a Stores band. Compare: "Compare" on a listing (not parts), four at most, kept on the phone only; the bar above
+  the tabs (how many, clear, compare from two); and the compare screen, the website's rows side by side (the price,
+  Buy Now while it's open, no buyer fees, how it's selling, the reserve and bids, the facts, where it is, pick-up and
+  payment), each close in the phone's own time zone. The lines are the website's own (`storeMeta()`, `storePlace()`,
+  `storeRecord()` moved into `src/lib/pageWords.ts` for both websites; `storeSearch()`, `storeCategories()`,
+  `storeStart()`, `cleanPicks()`, `compareIds()`, `marketCompareRows()`), exported to the apps (shared.json
+  `words.stores`, `words.compare`) and held by `tests/fixtures/words/app.json`; both apps read the API's own answers
+  (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`). `/stores`, `/stores/…` and `/compare?ids=` open
+  them (the Android app's App Links; on an iPhone from an alert's link, as the website's association file still
+  points at the first app).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b and 4a done): the rest (stores, compare, Help and the legal pages
-   from the API, finance and insurance). The apps never hold legal wording: the API serves it.
+3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b, 4a and 4b done): the rest (Help and the legal pages from the API,
+   finance and insurance). The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

@@ -95,6 +95,14 @@ const items = [{ q: 'How do I pay?', a: 'Straight to the seller, by bank transfe
 ok('help search: every word, in the question or its answer', helpSearch(items, 'pay seller').hits.map((h) => h.q).join() === 'How do I pay?' && helpSearch(items, 'BANK transfer').hits.length === 1);
 ok('help search: one-letter words don\'t count, nothing typed finds nothing, at most 12', helpSearch(items, 'a').words.length === 0 && helpSearch(items, '  ').hits.length === 0 && helpSearch(items, 'bank').hits.length === 12);
 ok('stores: their words', STORES_PAGE.heading === 'Stores.' && STORE_PAGE.selling(0) === 'Selling now.' && STORE_PAGE.selling(3) === 'Selling now (3).' && STORE_PAGE.aboutDefault('Tia Trades') === 'Tia Trades sells on Tyrebiter.');
+// a store's lines, both websites' and (exported, app.json "storeLines") both apps'
+ok('stores: the line under its name', pages.storeMeta({ suburb: 'Rocklea', state: 'QLD', licence: 'MD 4321', abn: '51824753556' }) === 'Rocklea QLD · MD 4321 · ABN 51 824 753 556'
+  && pages.storeMeta({ suburb: null, state: 'NSW', licence: '', abn: null }) === 'NSW' && pages.storeMeta({}) === '', pages.storeMeta({ suburb: 'Rocklea', state: 'QLD', licence: 'MD 4321', abn: '51824753556' }));
+ok('stores: where it is in the list', pages.storePlace({ suburb: 'Wacol', state: 'QLD', licence: null }) === 'Wacol QLD' && pages.storePlace({ state: 'WA', licence: 'DL 77' }) === 'WA · DL 77' && pages.storePlace({}) === '');
+ok('stores: its record', pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }) === 'ID verified · Member since March 2026'
+  && pages.storeRecord({ id_verified: false, since: null }) === '' && pages.storeRecord({ id_verified: true }) === STORE_PAGE.idVerified, pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }));
+ok('both websites use the store\'s lines', read('web/src/app/pages/store.ts').includes('storeMeta') && read('web/src/app/pages/store.ts').includes('storeRecord') && read('web/src/app/pages/stores.ts').includes('storePlace')
+  && read('src/app/stores/[slug]/page.tsx').includes('storeMeta') && read('src/app/stores/page.tsx').includes('storePlace'));
 
 // ----- your store -----
 ok('your store: the first payment carries the setup, to the cent', STORE_WORDS.start(71.5, 359.7) === 'Put my store live: $431.20 now, then $71.50 a month' && STORE_WORDS.start(71.5, 0) === 'Put my store live: $71.50 a month' && STORE_WORDS.keep(71.5) === 'Keep my store: $71.50 a month');

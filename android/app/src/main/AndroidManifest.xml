@@ -35,8 +35,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- links the app opens itself (App Links, verified by the site's assetlinks.json): listings, a search, the
-                 watchlist, the account's pages, a purchase, a member's page, List an item, signing in and joining
-                 (Route.fromLink; the iPhone app's are the same) -->
+                 watchlist, the account's pages, a purchase, a member's page, List an item, stores, compare, signing in
+                 and joining (Route.fromLink; the iPhone app's are the same) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,6 +53,9 @@
                 <data android:pathPrefix="/members/" />
                 <data android:path="/sell/new" />
                 <data android:path="/sell/dashboard" />
+                <data android:path="/stores" />
+                <data android:pathPrefix="/stores/" />
+                <data android:path="/compare" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>

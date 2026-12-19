@@ -1,0 +1,134 @@
+package au.com.tyrebiter.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+
+/** A store as the list shows it (GET /api/stores): its name and colours, its logo, and where it is. */
+@Serializable
+data class StoreCard(
+    val slug: String = "",
+    val name: String = "",
+    val tagline: String? = null,
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val colour: String? = null,
+    val suburb: String? = null,
+    val state: String? = null,
+    val licence: String? = null,
+)
+
+/** A store's own page (GET /api/stores/{slug}): its branding and words, its pages and banners, its record, and what it has live (best placed first). */
+@Serializable
+data class StorePage(
+    val store: Store = Store(),
+    val member: String? = null,
+    @SerialName("id_verified") val idVerified: Boolean = false,
+    val since: String? = null,
+    val summary: FeedbackSummary = FeedbackSummary(),
+    val lots: List<CardLot> = emptyList(),
+) {
+    /** One of the store's own pages (opening hours, payment and pick-up): plain text. */
+    @Serializable
+    data class InfoPage(val title: String = "", val body: String = "")
+
+    /** A banner taking turns above the listings: its picture, what it says, and the category or search it narrows to. */
+    @Serializable
+    data class Promo(val path: String = "", val alt: String = "", val cat: String? = null, val q: String? = null, val url: String? = null)
+
+    @Serializable
+    data class Store(
+        val slug: String = "",
+        val name: String = "",
+        val tagline: String? = null,
+        val colour: String? = null,
+        val abn: String? = null,
+        val licence: String? = null,
+        val phone: String? = null,
+        val website: String? = null,
+        val suburb: String? = null,
+        val state: String? = null,
+        val about: String? = null,
+        @SerialName("logo_url") val logoUrl: String? = null,
+        @SerialName("banner_url") val bannerUrl: String? = null,
+        val pages: List<InfoPage> = emptyList(),
+        val promos: List<Promo> = emptyList(),
+    )
+}
+
+/**
+ * Stores' words (assets/shared.json "words.stores", from src/lib/pageWords.ts' STORES_PAGE and STORE_PAGE): the list's and a
+ * store page's, with the sentences that have a name or a number in them written here (held by app.json).
+ */
+@Serializable
+data class StoreWords(
+    val list: Map<String, String> = emptyMap(),
+    val page: Map<String, String> = emptyMap(),
+    /** The search box shows on a store with this many live (STORE_SEARCH_FROM). */
+    val searchFrom: Int = 7,
+    /** Each banner shows this long before the next (STORE_PROMO_SECONDS). */
+    val promoSeconds: Int = 6,
+) {
+    operator fun get(key: String): String = page[key] ?: ""
+    fun aboutDefault(name: String) = "$name sells on Tyrebiter."
+    fun selling(n: Int) = "Selling now${if (n > 0) " ($n)" else ""}."
+    fun all(n: Int) = "All ($n)"
+    fun category(name: String, n: Int) = "$name ($n)"
+    fun bannerOf(i: Int, n: Int) = "$i of $n"
+    fun showBanner(i: Int, n: Int) = "Show banner $i of $n"
+}
+
+/** A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json. The iPhone app's are the same. */
+object StoreLines {
+    /** "51 824 753 556": an ABN's digits in fours after the first two (formatAbn()). */
+    fun formatAbn(v: String?): String {
+        val d = (v ?: "").filter { !(it.isWhitespace() || it == '-') }
+        return if (d.length == 11 && d.all { it in '0'..'9' }) "${d.substring(0, 2)} ${d.substring(2, 5)} ${d.substring(5, 8)} ${d.substring(8, 11)}" else d
+    }
+
+    private fun join(parts: List<String?>, sep: String) = parts.filterNotNull().filter { it.isNotEmpty() }.joinToString(sep)
+
+    /** The line under a store's name: where it is, its licence and its ABN (storeMeta()). */
+    fun meta(suburb: String?, state: String?, licence: String?, abn: String?): String =
+        join(listOf(join(listOf(suburb, state), " "), licence, if (abn.isNullOrEmpty()) null else "ABN ${formatAbn(abn)}"), " · ")
+
+    /** A store in the list: where it is and its licence (storePlace()). */
+    fun place(suburb: String?, state: String?, licence: String?): String = join(listOf(join(listOf(suburb, state), " "), licence), " · ")
+
+    /** Its record: its ID checked, and how long it's been a member (storeRecord()). */
+    fun record(idVerified: Boolean, since: String?, words: StoreWords): String =
+        join(listOf(if (idVerified) words["idVerified"] else null, Words.sinceLine(since)), " · ")
+
+    /** What a store's search reads of a listing. */
+    data class Fields(val title: String?, val make: String?, val model: String?, val year: String?, val subtitle: String?, val category: String?)
+
+    /** A store's own listings that match: every word typed is in the title, make, model, year or subtitle, in the category picked (storeSearch()). */
+    fun <T> search(lots: List<T>, text: String, category: String?, fields: (T) -> Fields): List<T> {
+        val words = text.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return lots.filter { lot ->
+            val l = fields(lot)
+            if (!category.isNullOrEmpty() && l.category != category) return@filter false
+            val hay = listOf(l.title, l.make, l.model, l.year, l.subtitle).filterNotNull().filter { it.isNotEmpty() }.joinToString(" ").lowercase()
+            words.all { hay.contains(it) }
+        }
+    }
+
+    /** The categories a store has live, with how many in each, most first (ties in the order they first appear). */
+    fun <T> categories(lots: List<T>, fields: (T) -> Fields): List<Pair<String, Int>> {
+        val n = LinkedHashMap<String, Int>()
+        for (lot in lots) fields(lot).category?.takeIf { it.isNotEmpty() }?.let { n[it] = (n[it] ?: 0) + 1 }
+        return n.entries.toList().sortedByDescending { it.value }.map { it.key to it.value }
+    }
+
+    /** The search a store's page starts with, from its link (?cat= and ?q=, as a banner links): a category the marketplace sells, and the words (storeStart()). */
+    fun start(cat: String?, q: String?, sold: List<String>): Pair<String?, String> = (cat?.takeIf { it in sold }) to (q ?: "").take(40)
+}
+
+/** What a store's search reads of the listing. */
+val CardLot.storeFields: StoreLines.Fields get() = StoreLines.Fields(title, make, model, year?.toString(), subtitle, category)
+
+/** Every store on show, newest first. */
+suspend fun TyrebiterApi.stores(): List<StoreCard> = TyrebiterApi.json.decodeFromString(ListSerializer(StoreCard.serializer()), publicGet("/api/stores"))
+
+/** A store's own page (not found unless it's on show). */
+suspend fun TyrebiterApi.store(slug: String): StorePage =
+    TyrebiterApi.json.decodeFromString(StorePage.serializer(), publicGet("/api/stores/${TyrebiterApi.enc(slug.lowercase())}"))

@@ -126,6 +126,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                         }
                     }
                 }
+                item { StoresBand(shared, pad) { nav.go(Route.Stores) } }
                 item { SellBand(pad) { nav.go(Route.ListItem()) } }
             }
         }
@@ -151,6 +152,22 @@ private fun TryChip(label: String, onClick: () -> Unit) {
         label, style = T.label.copy(fontSize = 14.sp),
         modifier = Modifier.background(C.panel, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
     )
+}
+
+/** Stores: businesses selling on Tyrebiter, each with its own page (the website's words). */
+@Composable
+private fun StoresBand(shared: Shared, modifier: Modifier, onOpen: () -> Unit) {
+    val w = shared.words.stores
+    Row(
+        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.card)).clickable(role = Role.Button, onClick = onOpen).padding(22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(w.list["heading"] ?: "", style = T.h)
+            Text(w.list["lede"] ?: "", style = T.muted)
+            Text("${w["allStores"]} ›", style = T.strong.copy(color = C.blue))
+        }
+    }
 }
 
 /** The dark band at the foot of Discover: List an item. */

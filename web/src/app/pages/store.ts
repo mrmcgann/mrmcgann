@@ -3,11 +3,10 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
-import { STORE_PAGE } from '@/lib/pageWords';
+import { STORE_PAGE, storeMeta, storeRecord } from '@/lib/pageWords';
 import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
-import { sinceLine, summaryLine } from '@/lib/feedback';
-import { formatAbn } from '@/lib/abn';
+import { summaryLine } from '@/lib/feedback';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
@@ -122,10 +121,7 @@ export class StorePage {
   ), { initialValue: null });
   readonly ink = computed(() => textOn(this.data()?.store.colour));
   readonly banner = computed(() => { const s = this.data()?.store; return s?.banner_url ? `center/cover url("${s.banner_url}")` : s?.colour || 'var(--ink)'; });
-  readonly meta = computed(() => {
-    const s = this.data()?.store;
-    return s ? [[s.suburb, s.state].filter(Boolean).join(' '), s.licence, s.abn ? `ABN ${formatAbn(s.abn)}` : null].filter(Boolean).join(' · ') : '';
-  });
+  readonly meta = computed(() => { const s = this.data()?.store; return s ? storeMeta(s) : ''; });
   readonly site = computed(() => (this.data()?.store.website || '').replace(/^https:\/\//, ''));
   /** searching the store (with more than 6 live): the words typed and the category picked, on this page only; a banner's
    *  address starts there (?cat= or ?q=) */
@@ -152,5 +148,5 @@ export class StorePage {
     return CAT[key]?.short || key;
   }
   readonly summary = computed(() => summaryLine(this.data()?.summary));
-  readonly record = computed(() => { const p = this.data(); return p ? [p.id_verified ? this.w.idVerified : null, sinceLine(p.since)].filter(Boolean).join(' · ') : ''; });
+  readonly record = computed(() => { const p = this.data(); return p ? storeRecord(p) : ''; });
 }

@@ -6,9 +6,8 @@ import { supabasePublic } from "@/lib/supabase/anon";
 import { StoreLots } from "./StoreLots";
 import { storeImageUrl } from "@/lib/photos";
 import { textOn } from "@/lib/stores";
-import { STORE_PAGE } from "@/lib/pageWords";
-import { sinceLine, summaryLine } from "@/lib/feedback";
-import { formatAbn } from "@/lib/abn";
+import { STORE_PAGE, storeMeta, storeRecord } from "@/lib/pageWords";
+import { summaryLine } from "@/lib/feedback";
 import type { Lot } from "@/lib/types";
 
 export const revalidate = 60;
@@ -40,7 +39,7 @@ export default async function Store({ params }: { params: Promise<{ slug: string
           <span style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: "1 1 280px" }}>
             <h1 className="d2" style={{ color: ink, wordBreak: "break-word" }}>{s.name}</h1>
             {s.tagline && <span style={{ fontSize: 19, fontWeight: 600 }}>{s.tagline}</span>}
-            <span style={{ opacity: 0.85, fontSize: 15 }}>{[[s.suburb, s.state].filter(Boolean).join(" "), s.licence, s.abn ? `ABN ${formatAbn(s.abn)}` : null].filter(Boolean).join(" · ")}</span>
+            <span style={{ opacity: 0.85, fontSize: 15 }}>{storeMeta(s)}</span>
           </span>
         </div>
         <div className="grid2">
@@ -53,7 +52,7 @@ export default async function Store({ params }: { params: Promise<{ slug: string
             {s.phone && <span>{STORE_PAGE.phone} <b style={{ userSelect: "all" }}>{s.phone}</b></span>}
             {s.website && <a className="blue" href={s.website} target="_blank" rel="noopener noreferrer nofollow">{s.website.replace(/^https:\/\//, "")}</a>}
             <span>{summaryLine(p.summary)}{p.member ? <> · <Link className="blue" href={`/members/${encodeURIComponent(p.member)}`}>{STORE_PAGE.feedback}</Link></> : null}</span>
-            <span className="muted">{[p.id_verified ? STORE_PAGE.idVerified : null, sinceLine(p.since)].filter(Boolean).join(" · ")}</span>
+            <span className="muted">{storeRecord(p)}</span>
             {(s.pages || []).length > 0 && (
               <div className="store-info" data-testid="store-pages">
                 {(s.pages || []).map((pg) => (

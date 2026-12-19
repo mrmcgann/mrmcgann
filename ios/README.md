@@ -77,8 +77,21 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.ios`, the 
 "Time for an update." and a button to the App Store (`stores.ios`, else a search for Tyrebiter), and the site's
 notice (`notice`) shows on Discover.
 
+## Stores and compare
+
+Stores are the website's own (`StoresViews.swift`; the kit's `Stores.swift`): every store on show (Discover's Stores
+band), and a store's page (About the seller on a listing opens it): its banner, logo and colours, About, Contact (a
+tap rings it), its feedback and record, its own pages opened in place, its banners taking turns (`StorePromosView`:
+held while touched, a pause button, still for Reduce Motion; one with a category or a search narrows the listings),
+and every listing it has live, with the search box and categories from 7 live (`StoreLines.search()` =
+`storeSearch()`). Compare is the website's too (`CompareViews.swift`; the kit's `Compare.swift`): "Compare" on a
+listing (not parts), four at most, kept in `UserDefaults` only (`Comparing`); the bar above the tabs (`CompareTray`);
+and `CompareView`, the website's rows (`Compare.rows()` = `marketCompareRows()`). The words are shared.json's
+`words.stores` and `words.compare`, the rules held by `tests/fixtures/words/app.json`; the kit's tests read the API's
+own answers (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`).
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), My
-listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet (a store's, for now) open in Safari.
+listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`) or compare (`/compare?ids=`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Pages the app doesn't have yet (Help and the legal pages, for now) open in Safari.

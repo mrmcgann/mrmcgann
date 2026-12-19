@@ -16,6 +16,11 @@ public enum Route: Hashable, Codable, Sendable {
     case listItem(id: Int64?)
     case myListings(tab: String?)
     case myListing(id: Int64)
+    /// Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words).
+    case stores
+    case store(slug: String, cat: String?, q: String?)
+    /// Up to four listings side by side (the ones picked, or a link's `?ids=`).
+    case compare(ids: [Int64])
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
@@ -58,6 +63,13 @@ public enum Route: Hashable, Codable, Sendable {
         case ["signin"]: return .signIn
         case ["join"]: return .join(step: 1)
         case ["forgot"]: return .forgot
+        case ["stores"]: return .stores
+        case let p where p.count == 2 && p[0] == "stores":
+            let items = URLComponents(string: url?.absoluteString ?? "")?.queryItems ?? []
+            let cat = items.first { $0.name == "cat" }?.value, q = items.first { $0.name == "q" }?.value
+            return p[1].isEmpty ? nil : .store(slug: p[1].lowercased(), cat: cat.flatMap { $0.isEmpty ? nil : $0 }, q: q.flatMap { $0.isEmpty ? nil : $0 })
+        case ["compare"]:
+            return .compare(ids: Compare.ids(URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "ids" }?.value))
         default: return nil
         }
     }

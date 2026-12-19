@@ -58,7 +58,7 @@ struct MemberTests {
         #expect(Route.fromLink("/account/notifications") == .notifications)
         #expect(Route.fromLink("/watchlist") == .watchlists)
         // a page the app hasn't got opens on the website
-        #expect(Route.fromLink("/stores") == nil)
+        #expect(Route.fromLink("/advertise") == nil)
         #expect(Route.fromLink("/lot/abc") == nil)
         #expect(Route.fromLink("javascript:alert(1)") == nil)
         #expect(Route.balance.home == .account && Route.watchlists.home == .watchlists && Route.listing(id: 1).home == nil)

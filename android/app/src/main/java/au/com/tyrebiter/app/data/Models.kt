@@ -296,6 +296,10 @@ data class SharedWords(
     val search: SearchWords = SearchWords(),
     /** The screen an app too old to use shows. */
     val update: UpdateWords = UpdateWords(),
+    /** Stores: the list and a store's page. */
+    val stores: StoreWords = StoreWords(),
+    /** Compare: the tick, the tray and the screen. */
+    val compare: CompareWords = CompareWords(),
 ) {
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)

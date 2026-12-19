@@ -2,6 +2,8 @@
 // src/content/marketplace.ts, served by the API), the help centre and the stores. The marketplace's: anything with tyres
 // (never "vehicle" where it can be anything), owners selling, buyers paying the seller. Pure: no Next or Node imports.
 import type { LegalDocName } from "../content/marketplace.ts";
+import { formatAbn } from "./abn.ts";
+import { sinceLine } from "./feedback.ts";
 
 type LegalPageName = Exclude<LegalDocName, "help">;
 
@@ -123,6 +125,18 @@ export const STORE_PAGE = {
   missingSub: "It may have closed, or the address is wrong.",
   allStores: "See every store",
 };
+/** The line under a store's name: where it is, its licence and its ABN ("Rocklea QLD · MD 4321 · ABN 51 824 753 556"). */
+export function storeMeta(s: { suburb?: string | null; state?: string | null; licence?: string | null; abn?: string | null }): string {
+  return [[s.suburb, s.state].filter(Boolean).join(" "), s.licence, s.abn ? `ABN ${formatAbn(s.abn)}` : null].filter(Boolean).join(" · ");
+}
+/** A store's record: its ID checked, and how long it's been a member ("ID verified · Member since January 2026"). */
+export function storeRecord(p: { id_verified?: boolean | null; since?: string | null }): string {
+  return [p.id_verified ? STORE_PAGE.idVerified : null, sinceLine(p.since)].filter(Boolean).join(" · ");
+}
+/** A store in the list: where it is and its licence. */
+export function storePlace(s: { suburb?: string | null; state?: string | null; licence?: string | null }): string {
+  return [[s.suburb, s.state].filter(Boolean).join(" "), s.licence].filter(Boolean).join(" · ");
+}
 
 /** Contact us (/contact): how to reach us, the marketplace's scam check, and what people write to us about. */
 export const CONTACT_PAGE = {

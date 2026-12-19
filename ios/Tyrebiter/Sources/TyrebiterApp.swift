@@ -9,11 +9,14 @@ struct TyrebiterApp: App {
     @State private var app: AppModel
     @State private var nav = Navigator()
     @State private var member: MemberSession
+    /// The listings picked to compare, on this phone only.
+    @State private var comparing: Comparing
 
     init() {
         let app = AppModel.live()
         _app = State(initialValue: app)
         _member = State(initialValue: MemberSession(api: app.api))
+        _comparing = State(initialValue: Comparing(max: app.words.compare?.max ?? 4))
     }
 
     var body: some Scene {
@@ -22,6 +25,7 @@ struct TyrebiterApp: App {
                 .environment(app)
                 .environment(nav)
                 .environment(member)
+                .environment(comparing)
                 .tint(Palette.blue)
                 .task {
                     nav.site = app.site

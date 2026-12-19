@@ -92,9 +92,9 @@ extension Words {
     /// The way en-AU shortens them (June, July and Sept as written).
     static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
-    static func parts(_ at: Date) -> DateComponents {
+    static func parts(_ at: Date, zone: TimeZone? = nil) -> DateComponents {
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = brisbane
+        cal.timeZone = zone ?? brisbane
         return cal.dateComponents([.year, .month, .day, .weekday, .hour, .minute], from: at)
     }
 
@@ -104,10 +104,10 @@ extension Words {
         return "\(hour % 12 == 0 ? 12 : hour % 12):\(minute < 10 ? "0" : "")\(minute) \(hour < 12 ? "am" : "pm")"
     }
 
-    /// dateTime(): "Fri, 18 Dec, 7:00 pm".
-    public static func dateTime(_ iso: String?) -> String {
+    /// dateTime(): "Fri, 18 Dec, 7:00 pm" (Brisbane's clock, or the `zone` given: the reader's own, as a browser shows it).
+    public static func dateTime(_ iso: String?, zone: TimeZone? = nil) -> String {
         guard let at = instant(iso) else { return "–" }
-        let c = parts(at)
+        let c = parts(at, zone: zone)
         return "\(shortWeekdays[(c.weekday ?? 1) - 1]), \(c.day ?? 1) \(shortMonths[(c.month ?? 1) - 1]), \(clock(c))"
     }
 

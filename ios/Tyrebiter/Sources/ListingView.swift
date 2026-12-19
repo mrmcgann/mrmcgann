@@ -61,7 +61,6 @@ struct ListingBody: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     let listing: Listing
     /// It closed or changed state: the listing read again.
@@ -88,6 +87,8 @@ struct ListingBody: View {
                     if !lot.place.isEmpty { Text(lot.place.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
                     Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
+                    // ticked to compare (parts aren't compared)
+                    if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
                 }
                 if lot.isAsking {
                     // an asking price (migration 64): contacted, not bid on
@@ -223,10 +224,10 @@ struct ListingBody: View {
     private func sellerBox(_ seller: SellerCard) -> some View {
         section("About the seller") {
             if let store = seller.store {
-                // a business that sells through its store: its page is on the website
+                // a business that sells through its store: its page
                 let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink
                 let ink = Words.textOn(store.colour) == "#FFFFFF" ? Color.white : Palette.ink
-                Button { openURL(app.web("/stores/\(TyrebiterAPI.enc(store.slug))")) } label: {
+                NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Sold by \(store.name)").font(Txt.strong)
                         Text(Words.feedbackLine(seller.summary)).font(Txt.muted)

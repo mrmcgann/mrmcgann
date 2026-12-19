@@ -10,6 +10,12 @@ import {
   filterModels, filterYears,
 } from '../../src/lib/search.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
+import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
+import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
+import { formatAbn } from '../../src/lib/abn.ts';
+import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
+import { marketCompareRows } from '../../src/lib/compareRows.ts';
+import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
@@ -227,6 +233,15 @@ const apps = {
     },
     // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
+    // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
+    // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
+    stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS },
+    // compare (compare.ts, compareRows.ts, pageWords.ts): up to four listings side by side, the rows the apps write
+    // their own way (marketCompareRows(), held by app.json), every category's name and each kind of seller
+    compare: {
+      ...statics(COMPARE_WORDS), page: COMPARE_PAGE, max: COMPARE_MAX, sellerTypes: SELLER_TYPE,
+      categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),
+    },
   },
 };
 
@@ -275,6 +290,54 @@ const appCases = {
   filterYears: [2026, 2030].map((year) => ({ year, out: filterYears(year).map(([y]) => y) })),
   filterWords: [null, 0, 1, 2, 1234].map((n) => ({ n, show: FILTER_WORDS.show(n), count: n == null ? null : FILTER_WORDS.count(n) }))
     .concat(['car', 'truck', 'boat'].map((one) => ({ one, anyType: FILTER_WORDS.anyType(one) }))),
+  // a store's page and the list (pageWords.ts, stores.ts, abn.ts)
+  storeLines: [
+    { suburb: 'Rocklea', state: 'QLD', licence: 'MD 4321', abn: '51824753556', id_verified: true, since: '2026-01-05T00:00:00Z' },
+    { suburb: null, state: 'NSW', licence: null, abn: '51 824 753 556', id_verified: false, since: null },
+    { suburb: 'Hobart', state: null, licence: 'Dealer 9', abn: null, id_verified: true, since: '2025-12-31T14:30:00Z' },
+    { suburb: '', state: '', licence: '', abn: '', id_verified: null, since: '' },
+  ].map((s) => ({ store: s, meta: storeMeta(s), place: storePlace(s), record: storeRecord(s) })),
+  formatAbn: ['51824753556', '51 824 753 556', '51-824-753-556', '518247', '', null, ' 51 8247 53556 '].map((v) => ({ v, out: formatAbn(v) })),
+  storeWords: [0, 1, 12].map((n) => ({ n, selling: STORE_PAGE.selling(n), all: STORE_PAGE.all(n), category: STORE_PAGE.category('Trucks', n),
+    bannerOf: STORE_PAGE.bannerOf(n + 1, 5), showBanner: STORE_PAGE.showBanner(n + 1, 5) }))
+    .concat([{ name: 'Bea Trucks', aboutDefault: STORE_PAGE.aboutDefault('Bea Trucks') }]),
+  storeSearch: (() => {
+    const lots = [
+      { id: 1, title: 'Isuzu NPR 300 tipper', make: 'Isuzu', model: 'NPR', year: 2016, subtitle: 'One owner', category: 'trucks' },
+      { id: 2, title: 'Hino 500 tray', make: 'Hino', model: '500', year: '2012', subtitle: null, category: 'trucks' },
+      { id: 3, title: 'Tandem plant trailer', make: null, model: null, year: null, subtitle: 'Ramps included', category: 'trailers' },
+      { id: 4, title: 'ISUZU FRR pantech', make: 'Isuzu', model: 'FRR', year: 2019, subtitle: '', category: 'trucks' },
+      { id: 5, title: 'Tag trailer 10 t', make: null, model: null, year: 2020, subtitle: null, category: 'trailers' },
+      { id: 6, title: 'Bull bar', make: 'Toyota', model: 'HiLux', year: null, subtitle: null, category: 'car-parts' },
+    ];
+    return { lots, categories: storeCategories(lots), cases: [['', null], ['isuzu', null], ['  ISUZU   frr ', null], ['', 'trailers'], ['trailer ramps', 'trailers'], ['2016', null],
+      ['hilux bull', 'car-parts'], ['nothing', null], ['one owner', 'trucks'], ['500', 'trailers']].map(([text, cat]) => ({ text, cat, out: storeSearch(lots, text, cat).map((l) => l.id) })) };
+  })(),
+  storeStart: [{}, { cat: 'trailers' }, { cat: 'utes' }, { q: 'x'.repeat(50) }, { cat: 'boats', q: 'tinny' }, { cat: '', q: '' }]
+    .map((p) => ({ params: p, out: storeStart({ get: (k) => (k in p ? p[k] : null) }) })),
+  // compare (compare.ts, compareRows.ts): the picks kept on the phone, the listings from a link, and the rows, with each
+  // time worded by the phone ("when" here writes the time as it came, so the cases hold the rest)
+  comparePicks: [null, 'x', [], [{ id: 1, title: 'A' }, { id: 1, title: 'again' }, { id: 2 }, { id: -3, title: 'no' }, { id: 4.5 }, { id: '5', title: 'text' }, { id: 6, title: 7 },
+    { id: 8, title: 'eight' }, { id: 9, title: 'nine' }]].map((v) => ({ v, out: cleanPicks(v) })),
+  compareIds: ['1,2,3', '3,3,2,1,9,8', '', null, 'a,1,-2,2.5,4', ' 7 , 8 '].map((v) => ({ v, out: compareIds(v) })),
+  compareWords: [{ title: '2018 Toyota HiLux SR5', tickLabel: COMPARE_WORDS.tickLabel('2018 Toyota HiLux SR5') }]
+    .concat([1, 2, 4].map((n) => ({ n, tray: COMPARE_WORDS.tray(n) }))),
+  compareRows: (() => {
+    const when = (iso) => `at ${iso}`;
+    const auction = { id: 1, status: 'live', current_bid: 12500, start_price: 5000, buy_now_price: 20000, bid_count: 3, has_reserve: true, reserve_met: false,
+      ends_at: '2026-12-21T09:00:00Z', year: 2018, category: 'cars', kind: 'ute', odometer: 142000, transmission: 'Automatic', fuel: 'Diesel', drive: '4WD',
+      engine: '2.8L turbo diesel', engine_cc: 2755, seller_type: 'private', suburb: 'Fortitude Valley', state: 'QLD', pickup: 'allowed', pay_methods: ['bank', 'cash'] };
+    const asking = { id: 2, status: 'live', method: 'classified', asking_price: 18500, start_price: 18500, near_offer: true, bid_count: 0, year: 2016, category: 'boats',
+      kind: 'mystery', hours: 1234.5, seller_type: 'business', suburb: 'Hobart', state: 'TAS', pickup: 'must', pay_methods: ['bank', 'payid'] };
+    const fresh = { id: 3, status: 'live', current_bid: 0, start_price: 900, bid_count: 0, has_reserve: false, ends_at: null, category: 'car-parts', state: 'WA', pickup: 'none',
+      shipping: [{ label: 'Anywhere in WA', cost: 25 }], pay_methods: ['other'], pay_note: 'Bank cheque only' };
+    const sold = { id: 4, status: 'sold', sold_price: 31000.5, current_bid: 31000.5, bid_count: 9, has_reserve: true, reserve_met: true, year: 2020, category: 'trucks',
+      odometer: 0, engine_cc: 12800, seller_type: 'business', state: 'NSW', pickup: 'allowed' };
+    const others = ['referred', 'offers', 'scheduled', 'passed', 'cancelled'].map((status, i) => ({ id: 10 + i, status, current_bid: 400, bid_count: 1, category: 'motorbikes' }));
+    const empty = { id: 20, status: 'live', category: 'aircraft', bid_count: 0, current_bid: null, start_price: null };
+    return [[auction, asking], [auction, asking, fresh, sold], [fresh, empty], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
+      .map((lots) => ({ lots, rows: marketCompareRows(lots, when) }));
+  })(),
   versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
     ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
   money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [

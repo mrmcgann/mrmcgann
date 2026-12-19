@@ -36,6 +36,10 @@ struct RootView: View {
             Screen(route: tab.root)
                 .navigationDestination(for: Route.self) { Screen(route: $0) }
         }
+        .safeAreaInset(edge: .bottom) {
+            // the listings picked to compare, on every screen but Compare's own
+            if !path.wrappedValue.last.isCompare { CompareTray() }
+        }
         .tabItem {
             Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
         }
@@ -61,6 +65,14 @@ struct UpdateView: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.bg)
+    }
+}
+
+extension Optional where Wrapped == Route {
+    /// The compare screen (its own tray isn't shown over it).
+    var isCompare: Bool {
+        if case .compare? = self { return true }
+        return false
     }
 }
 
@@ -122,6 +134,12 @@ struct Screen: View {
             members(.selling) { MyListingsView(tab: tab) }
         case let .myListing(id):
             members(.selling) { MyListingView(id: id) }
+        case .stores:
+            StoresView()
+        case let .store(slug, cat, q):
+            StoreView(slug: slug, cat: cat, q: q)
+        case let .compare(ids):
+            CompareView(ids: ids)
         }
     }
 

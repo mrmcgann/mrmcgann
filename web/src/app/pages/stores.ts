@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
-import { STORES_PAGE } from '@/lib/pageWords';
+import { STORES_PAGE, storePlace } from '@/lib/pageWords';
 import { textOn } from '@/lib/stores';
 import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -47,9 +47,7 @@ export class StoresPage {
   private readonly served = toSignal(inject(Api).get<StoreCard[]>('/api/stores').pipe(catchError(() => of([] as StoreCard[]))), { initialValue: null });
   readonly stores = computed(() => this.served());
 
-  place(s: StoreCard): string {
-    return [[s.suburb, s.state].filter(Boolean).join(' '), s.licence].filter(Boolean).join(' · ');
-  }
+  place(s: StoreCard): string { return storePlace(s); }
 
   constructor() {
     pageMeta()({ title: STORES_PAGE.title, description: STORES_PAGE.description, path: '/stores' });

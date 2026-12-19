@@ -141,6 +141,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             if (lot.place.isNotEmpty()) Text(lot.place.uppercase(), style = T.eyebrow)
             Text(lot.title, style = T.d3, modifier = Modifier.semantics { heading() })
             if (!lot.subtitle.isNullOrBlank()) Text(lot.subtitle, style = T.body.copy(color = C.ink2))
+            // ticked to compare (parts aren't compared)
+            if (shared.category(lot.category)?.parts != true) CompareTick(lot.id, lot.title, shared, Modifier.padding(top = 6.dp))
         }
 
         if (lot.isAsking) {
@@ -219,7 +221,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
     }
 }
 
-/** About the seller: their store (its page is on the website), or their member name (their page), feedback and favourite. */
+/** About the seller: their store (its page), or their member name (their page), feedback and favourite. */
 @Composable
 private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier) {
     Section("About the seller", modifier) {
@@ -228,7 +230,7 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
             val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
             val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
             Column(
-                Modifier.fillMaxWidth().background(fill, RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.web("/stores/${TyrebiterApi.enc(store.slug)}") }.padding(18.dp),
+                Modifier.fillMaxWidth().background(fill, RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.go(Route.Store(store.slug)) }.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("Sold by ${store.name}", style = T.strong.copy(color = ink))
