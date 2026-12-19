@@ -8,6 +8,7 @@ import { nextBid } from '@/lib/live';
 import { summaryLine, type FeedbackSummary } from '@/lib/feedback';
 import { FAVOURITE_HINT } from '@/lib/reminders';
 import {
+  BID_WORDS,
   ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, bidMinimum, outbidOn, quickBidHint,
   quickBidResult, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
@@ -266,7 +267,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
         </div>
       } @else {
         <div class="wl-price" [class.big]="big">
-          <span class="muted">{{ i.status === 'sold' ? 'Sold for' : i.bid_count ? 'Current bid' : 'Opening bid' }}</span>
+          <span class="muted">{{ i.status === 'sold' ? bidWords.soldFor : i.bid_count ? bidWords.current : bidWords.start }}</span>
           <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.status === 'sold' ? i.sold_price : i.bid_count ? i.current_bid : base(i)) }}</b></span>
           <span class="muted" style="font-size:13px">{{ i.bid_count }} {{ i.bid_count === 1 ? 'bid' : 'bids' }}@if (i.my_max != null && i.status !== 'sold') { · your max {{ money(i.my_max) }}}</span>
         </div>
@@ -279,7 +280,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
       @if (i.status === 'live' && i.method !== 'classified') {
         @let r = reserve(i);
         <span class="tag" [style.background]="r.tone">{{ r.t }}</span>
-        @if (i.buy_now_price && i.current_bid < i.buy_now_price) { <span class="tag" style="background:var(--lime)">Buy now {{ money(i.buy_now_price) }}</span> }
+        @if (i.buy_now_price && i.current_bid < i.buy_now_price) { <span class="tag" style="background:var(--lime)">{{ bidWords.buyNow }} {{ money(i.buy_now_price) }}</span> }
       }
     </ng-template>
 
@@ -336,7 +337,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               <span class="hint" id="qbhelp">{{ quickHint(floor(b), typed() || nextBid(b)) }}</span>
             </label>
             @if (err()) { <div class="notice bad" role="status">{{ err() }}</div> }
-            <button class="btn btn-blue" data-testid="wl-bid-review">Review bid</button>
+            <button class="btn btn-blue" data-testid="wl-bid-review">{{ bidWords.placeBid }}</button>
             <button type="button" class="btn btn-soft" (click)="bidding.set(null)">Cancel</button>
           </form>
         </tb-modal>
@@ -374,6 +375,7 @@ export class WatchlistPage {
   readonly result = watchResult;
   readonly reserve = reserveTag;
   readonly askingWords = ASKING_WORDS;
+  readonly bidWords = BID_WORDS;
   readonly endsMs = endsMs;
   readonly nextBid = (i: WatchItem) => nextBid({ current_bid: Number(i.current_bid) || 0, bid_count: i.bid_count, start_price: Number(i.start_price) || 0 });
 

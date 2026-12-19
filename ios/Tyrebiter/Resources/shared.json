@@ -620,7 +620,13 @@
         "termsThanks": "Thanks. You can bid now.",
         "noFees": "No buyer fees.",
         "history": "Bidder names are hidden for privacy. Times are in your time zone.",
-        "noBids": "No bids yet. Be the first."
+        "noBids": "No bids yet. Be the first.",
+        "start": "Starting price",
+        "current": "Current bid",
+        "soldFor": "Sold for",
+        "placeBid": "Place bid",
+        "raiseMax": "Raise my max",
+        "buyNow": "Buy Now"
       },
       "confirm": {
         "binding": "It's binding unless you withdraw it before the auction closes.",
@@ -633,7 +639,7 @@
         ]
       },
       "buyNow": {
-        "label": "Buy it now",
+        "label": "Buy Now",
         "pay": "You pay the seller",
         "ack": [
           "I've read the listing and accept the ",

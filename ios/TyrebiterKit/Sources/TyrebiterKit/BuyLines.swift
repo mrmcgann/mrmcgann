@@ -94,7 +94,7 @@ extension Words {
 
     // ---- Buy Now
 
-    public static func buyNowTitle(_ price: Double) -> String { "Buy it now for \(money(price))?" }
+    public static func buyNowTitle(_ price: Double) -> String { "Buy Now for \(money(price))?" }
     public static func buyNowLead(_ title: String) -> String { "\(title). The auction ends straight away and it's yours." }
     public static func buyNowNote(_ ways: [String]) -> String {
         "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: \(ways.joined(separator: ", ").lowercased()). Their details are on your purchase page."

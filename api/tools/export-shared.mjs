@@ -84,13 +84,13 @@ import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, 
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
-import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, hourLabel } from '../../src/lib/listingPlans.ts';
+import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
   minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
-import { ago, dateLong, dateTime, maskMobile, money, moneyAuto } from '../../src/lib/format.ts';
+import { ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
 const rx = (re) => ({ source: re.source, flags: re.flags });
@@ -586,8 +586,11 @@ const appCases = {
       [NOW, 1, 19, 'QLD'], [NOW, 45, 19, 'QLD'], [NOW, null, null, null], [NOW, 0, 25, 'nsw'], [NOW, 5, -1, 'XX'],
     ].map(([start, days, hour, state]) => {
       const at = closeAt(new Date(start), days, hour, state);
-      return { start, days, hour, state, out: at.toISOString(), label: closeLabel(at, state) };
+      return { start, days, hour, state, out: at.toISOString(), label: closeLabel(at, state), closes: closesLine(at, state) };
     }),
+    // the bid box's countdown in words (timeLeft() in src/lib/format.ts), in seconds
+    timeLeft: [0, -5, 1, 59, 60, 61, 3599, 3600, 3661, 7322, 86399, 86400, 90061, 1_209_599, (13 * 86400) + (23 * 3600) + (56 * 60) + 30]
+      .map((s) => ({ s, out: timeLeft(s * 1000) })),
     plan: {
       closesLine: ['Monday 21 December at 7pm Brisbane time'].map((when) => ({ when, out: PLAN_WORDS.closesLine(when) })),
       askingLine: [90, 60].map((days) => ({ days, out: PLAN_WORDS.askingLine(days) })),

@@ -4,6 +4,7 @@ import fs from 'fs';
 import { MARKET_PASSED_IN_TOP, marketPassedInTop, MARKET_RELIST_LINE, MARKET_VIEWING_ACK, marketInspectionAck, sellerSoldLine, buyerWonDirectLine,
   NO_BUYER_FEES, PAY_SELLER_WARNING, PAY_SELLER_STEPS, FAILED_SALE_REASONS, MARKET_RESERVE_NOTE, listingFeeLine, privateLimitLine, isMarketplace,
   listingFee, privateLimit, marketplaceError } from '../../src/lib/marketplace.ts';
+import { timeLeft } from '../../src/lib/format.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
@@ -170,6 +171,17 @@ const LP = await import('../../src/lib/listingPlans.ts');
   ok('close: daylight saving is the zone\'s (7pm Sydney after it ends is 09:00 UTC)', nsw.toISOString() === '2027-04-06T09:00:00.000Z', nsw.toISOString());
   ok('close: the days are kept to 2 to 30, and the default is 14 at 7pm', LP.closeAt(start, 99, null, 'QLD').getTime() === LP.closeAt(start, 30, 19, 'QLD').getTime()
     && LP.closeAt(start, null, null, 'QLD').getTime() === qld.getTime() && /least\(greatest\(coalesce\(p_days, 14\), 2\), 30\)/.test(m47) && /coalesce\(p_hour, 19\)/.test(m47));
+  // the listing's close as Trade Me's listing says it, with the zone it closes in (fixed names: "Sep", never the system's "Sept")
+  ok('closes: "Closes: Mon 21st Dec, 7:00pm Brisbane time"', LP.closesLine(qld, 'QLD') === 'Closes: Mon 21st Dec, 7:00pm Brisbane time', LP.closesLine(qld, 'QLD'));
+  ok('closes: on the listing\'s own clock, the minutes always shown', LP.closesLine('2026-12-10T12:19:00Z', 'WA') === 'Closes: Thu 10th Dec, 8:19pm Perth time'
+    && LP.closesLine('2027-01-02T08:19:00Z', 'NSW') === 'Closes: Sat 2nd Jan, 7:19pm Sydney time' && LP.closesLine('2026-09-23T14:05:00Z', 'QLD') === 'Closes: Thu 24th Sep, 12:05am Brisbane time'
+    && LP.closesLine('2026-12-13T02:00:00Z', 'QLD') === 'Closes: Sun 13th Dec, 12:00pm Brisbane time' && LP.closesLine('2026-12-11T02:00:00Z', null) === 'Closes: Fri 11th Dec, 12:00pm Brisbane time',
+    [LP.closesLine('2026-12-10T12:19:00Z', 'WA'), LP.closesLine('2027-01-02T08:19:00Z', 'NSW'), LP.closesLine('2026-09-23T14:05:00Z', 'QLD')].join(' | '));
+  ok('closes: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd, 31st', [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map((d) => LP.closesLine(`2026-12-${String(d).padStart(2, '0')}T02:00:00Z`, 'QLD').split(' ')[2]).join(' ')
+    === '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 31st');
+  ok('time left: in words, as Trade Me counts it down', timeLeft(((13 * 24 + 23) * 60 + 56) * 60_000 + 30_000) === '13 days, 23 hours, 56 minutes'
+    && timeLeft(((24 + 1) * 60 + 1) * 60_000) === '1 day, 1 hour, 1 minute' && timeLeft((5 * 3600 + 3 * 60 + 9) * 1000) === '5 hours, 3 minutes, 9 seconds'
+    && timeLeft((3 * 60 + 1) * 1000) === '3 minutes, 1 second' && timeLeft(999) === '0 minutes, 0 seconds' && timeLeft(0) === 'Closed' && timeLeft(-5) === 'Closed');
   ok('close: the hour in words', LP.hourLabel(0) === '12am' && LP.hourLabel(12) === '12pm' && LP.hourLabel(19) === '7pm' && LP.runLine(null, null) === 'Runs 14 days, closing at 7pm');
   ok('options: the seller\'s choices are checked', LP.optionsProblem({ run_days: 31 }) && LP.optionsProblem({ run_days: 1 }) && LP.optionsProblem({ end_hour: 24 }) && !LP.optionsProblem({ run_days: 2, end_hour: 0, subtitle: 'One owner' })
     && /phone number/.test(LP.optionsProblem({ subtitle: 'Call 0412 345 678' }) || '') && /website/.test(LP.optionsProblem({ subtitle: 'see www.trucks.com' }) || '') && LP.optionsProblem({ subtitle: 'x'.repeat(71) }));

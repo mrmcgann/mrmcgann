@@ -580,7 +580,7 @@ struct QuickBidSheet: View {
                 Text(item.lot.title).font(Txt.strong).foregroundStyle(Palette.ink)
                 MoneyField(label: "Your maximum", text: $amount, hint: Words.quickBidHint(floor: Self.floor(item), amount: typed > 0 ? typed : Self.minNext(item)))
                 if let error { NoticeBox(text: error) }
-                PillButton(title: "Review bid", wide: true) { review() }
+                PillButton(title: app.words.buy?.bid["placeBid"] ?? "", wide: true) { review() }
                 PillButton(title: "Cancel", kind: .soft, wide: true, action: close)
             }
         }

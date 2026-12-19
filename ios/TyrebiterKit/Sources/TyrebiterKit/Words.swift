@@ -89,6 +89,33 @@ public enum Words {
         return "\(format(at, "EEEE d MMMM", tz)) at \(time) \(zone.name) time"
     }
 
+    /// When it closes, the way Trade Me's listing says it, on the listing's own clock (closesLine() in
+    /// src/lib/listingPlans.ts): "Closes: Fri 18th Dec, 7:00pm Brisbane time". Fixed names, never the system's.
+    public static func closesLine(_ endsAt: String?, zone: Zone) -> String {
+        guard let at = instant(endsAt), let tz = TimeZone(identifier: zone.tz) else { return "–" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let c = cal.dateComponents([.weekday, .day, .month, .hour, .minute], from: at)
+        let day = c.day ?? 1, hour = c.hour ?? 0, minute = c.minute ?? 0
+        let days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let ord = (11...13).contains(day % 100) ? "th" : [1: "st", 2: "nd", 3: "rd"][day % 10] ?? "th"
+        let h12 = hour % 12 == 0 ? 12 : hour % 12
+        let time = "\(h12):\(minute < 10 ? "0\(minute)" : "\(minute)")\(hour < 12 ? "am" : "pm")"
+        return "Closes: \(days[((c.weekday ?? 1) - 1) % 7]) \(day)\(ord) \(months[((c.month ?? 1) - 1) % 12]), \(time) \(zone.name) time"
+    }
+
+    /// Time left in words, the way Trade Me's listing counts down (timeLeft() in src/lib/format.ts):
+    /// "13 days, 23 hours, 56 minutes"; under a day with the seconds; "Closed" once it's over.
+    public static func timeLeft(seconds: Int64) -> String {
+        if seconds <= 0 { return "Closed" }
+        let d = seconds / 86_400, h = (seconds % 86_400) / 3_600, m = (seconds % 3_600) / 60, s = seconds % 60
+        func n(_ v: Int64, _ w: String) -> String { "\(v) \(w)\(v == 1 ? "" : "s")" }
+        if d > 0 { return "\(n(d, "day")), \(n(h, "hour")), \(n(m, "minute"))" }
+        if h > 0 { return "\(n(h, "hour")), \(n(m, "minute")), \(n(s, "second"))" }
+        return "\(n(m, "minute")), \(n(s, "second"))"
+    }
+
     /// The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet".
     public static func feedbackLine(_ s: FeedbackSummary?) -> String {
         guard let s, s.total > 0 else { return "No feedback yet" }

@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { bidIncrement, money } from '@/lib/format';
 import { nextBid } from '@/lib/live';
-import { closeLabel } from '@/lib/listingPlans';
+import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
@@ -64,12 +64,15 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
       </div>
       @if (l.has_reserve && !v.reserve_met && !ended()) { <span class="reserve-note" data-testid="reserve-note">{{ reserveNote }}</span> }
       <div class="big2">
-        <div><div class="k">{{ v.status === 'sold' ? 'Sold for' : v.bid_count ? 'Current bid' : 'Opening bid' }}</div><div class="v" data-testid="bid-price">{{ money(shownPrice()) }}</div></div>
+        <div><div class="k">{{ v.status === 'sold' ? bidWords.soldFor : v.bid_count ? bidWords.current : bidWords.start }}</div><div class="v" data-testid="bid-price">{{ money(shownPrice()) }}</div></div>
         @if (v.status !== 'sold') { <div><div class="k">Bids</div><div class="v" data-testid="bid-count">{{ v.bid_count || 0 }}</div></div> }
       </div>
       <div class="timeline">
         <span>{{ v.bid_count }} {{ v.bid_count === 1 ? 'bid' : 'bids' }}</span>
-        @if (!ended() && v.ends_at) { <span>Ends in <tb-countdown style="color:var(--urgent);font-weight:800" [endsAt]="endsAdjusted()" /> · {{ closes() }}</span> }
+        @if (!ended() && v.ends_at) {
+          <span class="closes" data-testid="bid-closes">{{ closes() }}</span>
+          <tb-countdown style="color:var(--urgent);font-weight:800" [endsAt]="endsAdjusted()" [words]="true" data-testid="bid-left" />
+        }
         @if (ended()) { <span><b>Closed</b></span> }
       </div>
 
@@ -77,7 +80,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
         @if (buyNow(); as bn) {
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-radius:18px;background:var(--lime)">
             <span style="display:flex;flex-direction:column"><span style="font-size:13px;font-weight:700">{{ buyWords.label }}</span><b style="font-size:26px;letter-spacing:-0.03em">{{ money(bn) }}</b></span>
-            <button type="button" class="btn btn-dark" style="height:48px;font-size:15px" (click)="openBuy()" data-testid="buy-now">Buy now</button>
+            <button type="button" class="btn btn-dark" style="height:48px;font-size:15px" (click)="openBuy()" data-testid="buy-now">{{ bidWords.buyNow }}</button>
           </div>
         }
         <form (submit)="review($event)" style="display:flex;flex-direction:column;gap:14px" novalidate data-testid="bid-form">
@@ -86,7 +89,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
             <span class="hint" id="bidhelp">{{ help() }}</span>
           </label>
           @if (msg(); as m) { <div class="notice" [class.ok]="m.ok" [class.bad]="!m.ok" role="status" data-testid="bid-msg">{{ m.text }}</div> }
-          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="bid-review">{{ leading() ? 'Raise my max' : 'Review bid' }}</button>
+          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="bid-review">{{ leading() ? bidWords.raiseMax : bidWords.placeBid }}</button>
           @if (myMax() != null) {
             @if (withdrawing()) {
               <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="withdraw-ask">
@@ -233,6 +236,7 @@ export class BidPanel {
   readonly words = BID_WORDS;
   readonly gateWords = BID_GATE;
   readonly buyWords = BUY_NOW;
+  readonly bidWords = BID_WORDS;
   readonly offer = OFFER;
   readonly closed = CLOSED_WORDS;
   readonly reserveNote = MARKET_RESERVE_NOTE;
@@ -278,7 +282,7 @@ export class BidPanel {
   readonly mine = computed(() => { const uid = this.member()?.user?.id; return (!!uid && this.live().winner_id === uid) || !!this.me()?.invoice_id; });
   readonly shownPrice = computed(() => { const v = this.live(); return v.status === 'sold' ? Number(v.sold_price) || 0 : Math.max(Number(v.current_bid) || 0, v.bid_count ? 0 : Number(this.lot().start_price) || 0); });
   readonly buyNow = computed(() => { const v = this.live(); const bn = Number(v.buy_now_price) || 0; return bn && Number(v.current_bid) < bn ? bn : null; });
-  readonly closes = computed(() => (this.live().ends_at ? closeLabel(this.live().ends_at!, this.lot().state) : ''));
+  readonly closes = computed(() => (this.live().ends_at ? closesLine(this.live().ends_at!, this.lot().state) : ''));
   readonly help = computed(() => bidHelp(this.minNext()));
   readonly untilClose = computed(() => bidUntilClose(!!this.lot().has_reserve));
   readonly payList = computed(() => paymentLines(this.lot()));

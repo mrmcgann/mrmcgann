@@ -58,7 +58,10 @@ struct SellingTests {
             let at = Words.closeAt(start, days: Self.int(c["days"]), hour: Self.int(c["hour"]), zone: zone)
             #expect(at == Words.instant(c["out"]?.string), "\(c)")
             #expect(Words.closeLabel(c["out"]?.string, zone: zone) == c["label"]?.string, "\(c)")
+            #expect(Words.closesLine(c["out"]?.string, zone: zone) == c["closes"]?.string, "\(c)")
         }
+        #expect(Self.list("timeLeft").count >= 10)
+        for c in Self.list("timeLeft") { #expect(Words.timeLeft(seconds: Int64(Self.int(c["s"]) ?? 0)) == c["out"]?.string, "\(c)") }
     }
 
     @Test func thePlanPickersLines() {

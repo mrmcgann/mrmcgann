@@ -372,7 +372,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (v.status == "sold") "Sold for" else if (v.bidCount > 0) "Current bid" else "Opening bid", style = T.small)
+                Text(buy.bid[if (v.status == "sold") "soldFor" else if (v.bidCount > 0) "current" else "start"], style = T.small)
                 Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
             }
             if (v.status != "sold") {
@@ -386,11 +386,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${v.bidCount} ${if (v.bidCount == 1) "bid" else "bids"}", style = T.small)
             if (!model.ended && v.endsAt != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Ends in", style = T.muted.copy(color = C.ink))
-                    Text(rememberCountdownTo(model.box.endsAt), style = T.strong.copy(color = C.urgent))
-                }
-                Text(Words.closeLabel(v.endsAt, shared.zone(lot.state)), style = T.small)
+                Text(Words.closesLine(v.endsAt, shared.zone(lot.state)), style = T.strong)
+                Text(rememberCountdownTo(model.box.endsAt), style = T.strong.copy(color = C.urgent))
             }
             if (model.ended) Text("Closed", style = T.strong)
         }
@@ -405,12 +402,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                         Text(buy.buyNow["label"], style = T.label)
                         Text(Words.money(bn), style = T.h.copy(fontSize = 26.sp, letterSpacing = (-0.8).sp))
                     }
-                    PillButton("Buy now", ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
+                    PillButton(buy.bid["buyNow"], ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
                 }
             }
             MoneyField("Your maximum bid", model.amount, { model.amount = it }, hint = BuyLines.bidHelp(model.minNext))
             model.msg?.let { Notice(it.text, ok = it.ok) }
-            PillButton(if (model.leading(uid)) "Raise my max" else "Review bid", ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
+            PillButton(buy.bid[if (model.leading(uid)) "raiseMax" else "placeBid"], ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
             if (model.myMax != null) {
                 if (model.withdrawing) {
                     Column(
@@ -587,14 +584,15 @@ fun BidHistory(rows: List<BidRow>, shared: Shared, modifier: Modifier = Modifier
     }
 }
 
-/** The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock). */
+/** The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock), in words
+ *  as the listing counts it down: "6 days, 3 hours, 0 minutes". */
 @Composable
 fun rememberCountdownTo(end: Instant?): String {
     val now = LocalNow.current
-    var text by remember(end) { mutableStateOf(end?.let { Words.countdown(java.time.Duration.between(now(), it)) } ?: "–") }
+    var text by remember(end) { mutableStateOf(end?.let { Words.timeLeft(java.time.Duration.between(now(), it)) } ?: "–") }
     androidx.compose.runtime.LaunchedEffect(end, now) {
         while (true) {
-            text = end?.let { Words.countdown(java.time.Duration.between(now(), it)) } ?: "–"
+            text = end?.let { Words.timeLeft(java.time.Duration.between(now(), it)) } ?: "–"
             delay(1_000)
         }
     }

@@ -90,7 +90,10 @@ class SellingTest {
             val at = SellLines.closeAt(Instant.parse(c.str("start")), c.int("days"), c.int("hour"), zone)
             assertEquals("$c", Instant.parse(c.str("out")), at)
             assertEquals("$c", c.str("label"), Words.closeLabel(c.str("out"), zone))
+            assertEquals("$c", c.str("closes"), Words.closesLine(c.str("out"), zone))
         }
+        assertTrue(list("timeLeft").size >= 10)
+        for (c in list("timeLeft")) assertEquals("$c", c.str("out"), Words.timeLeft(java.time.Duration.ofSeconds(c.int("s")!!.toLong())))
     }
 
     @Test fun thePlanPickersLines() {

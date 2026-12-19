@@ -232,6 +232,21 @@ export function closeLabel(when: Date | string, state: string | null | undefined
   return `${day} at ${t} ${zoneOf(state)} time`;
 }
 
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+
+/** When it closes, the way Trade Me's listing says it ("Closes: Sat 2nd Jan, 9:19pm"), on the listing's own clock:
+ *  "Closes: Fri 18th Dec, 7:00pm Brisbane time". The names are fixed, never the system's (no "Sept"). */
+export function closesLine(when: Date | string, state: string | null | undefined): string {
+  const d = typeof when === "string" ? new Date(when) : when;
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: tzOf(state), hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+    .formatToParts(d).reduce<Record<string, number>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: Number(x.value) }), {});
+  const h = p.hour % 24;
+  const weekday = DAY_SHORT[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
+  return `Closes: ${weekday} ${p.day}${ordinal(p.day)} ${MONTH_SHORT[p.month - 1]}, ${((h + 11) % 12) + 1}:${String(p.minute).padStart(2, "0")}${h < 12 ? "am" : "pm"} ${zoneOf(state)} time`;
+}
+
 /** The seller's choice, in a line: "Runs 14 days, closing at 7pm". */
 export const runLine = (days: number | null | undefined, hour: number | null | undefined) =>
   `Runs ${Number(days) || DEFAULT_RUN_DAYS} days, closing at ${hourLabel(hour ?? DEFAULT_END_HOUR)}`;

@@ -47,6 +47,35 @@ object Words {
         return "$day at $time ${zone.name} time"
     }
 
+    private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    private val MONTH_SHORT = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+    /** When it closes, the way Trade Me's listing says it, on the listing's own clock (closesLine() in
+     *  src/lib/listingPlans.ts): "Closes: Fri 18th Dec, 7:00pm Brisbane time". Fixed names, never the system's. */
+    fun closesLine(endsAt: String?, zone: au.com.tyrebiter.app.data.Zone): String {
+        val at = instant(endsAt) ?: return "–"
+        val local = at.atZone(ZoneId.of(zone.tz))
+        val day = local.dayOfMonth
+        val ord = if (day % 100 in 11..13) "th" else when (day % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+        val h12 = if (local.hour % 12 == 0) 12 else local.hour % 12
+        val time = "$h12:${local.minute.toString().padStart(2, '0')}${if (local.hour < 12) "am" else "pm"}"
+        return "Closes: ${DAY_SHORT[local.dayOfWeek.value - 1]} $day$ord ${MONTH_SHORT[local.monthValue - 1]}, $time ${zone.name} time"
+    }
+
+    /** Time left in words, the way Trade Me's listing counts down (timeLeft() in src/lib/format.ts):
+     *  "13 days, 23 hours, 56 minutes"; under a day with the seconds; "Closed" once it's over. */
+    fun timeLeft(left: Duration): String {
+        if (left.isNegative || left.isZero) return "Closed"
+        val s = left.seconds
+        val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        fun n(v: Long, w: String) = "$v $w${if (v == 1L) "" else "s"}"
+        return when {
+            d > 0 -> "${n(d, "day")}, ${n(h, "hour")}, ${n(m, "minute")}"
+            h > 0 -> "${n(h, "hour")}, ${n(m, "minute")}, ${n(sec, "second")}"
+            else -> "${n(m, "minute")}, ${n(sec, "second")}"
+        }
+    }
+
     /** The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet". */
     fun feedbackLine(s: au.com.tyrebiter.app.data.FeedbackSummary?): String = when {
         s == null || s.total == 0 -> "No feedback yet"

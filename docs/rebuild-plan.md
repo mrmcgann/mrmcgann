@@ -710,6 +710,12 @@ nineteen fixes. Done so far:
 - **Search, part 2**: Trade Me's result cards on the new website: the photo beside the details, who's selling, the facts
   row with its icons, and a live Premium listing larger, with its next two photos beside the cover (the API's search
   cards carry them as `more`).
+- **Skip link**: "Skip to main content" first on every page of the new website, and the search box's suggestions
+  close on Tab.
+- **The bid box in Trade Me's words**: "Starting price", "Current bid", "Buy Now", "Place bid", and the close as
+  "Closes: Sat 2nd Jan, 9:19pm Sydney time" with "13 days, 23 hours, 56 minutes" counting down, from one shared list
+  (`BID_WORDS`, `closesLine()`, `timeLeft()`) on the new website and in both apps. The first website and the Expo app
+  keep their words until they're switched off.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

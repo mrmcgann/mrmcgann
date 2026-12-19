@@ -13811,7 +13811,7 @@
       "confirmTitle": "Confirm your maximum: $100",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $100.",
       "place": "Place bid of up to $100",
-      "buyTitle": "Buy it now for $100?",
+      "buyTitle": "Buy Now for $100?",
       "sold": "Sold for $100.",
       "soldMine": "You bought it.",
       "offerLast": "Your last offer: $100 (with the seller)",
@@ -13833,7 +13833,7 @@
       "confirmTitle": "Confirm your maximum: $5,100",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $5,100.",
       "place": "Place bid of up to $5,100",
-      "buyTitle": "Buy it now for $5,100?",
+      "buyTitle": "Buy Now for $5,100?",
       "sold": "Sold for $5,100.",
       "soldMine": "You bought it.",
       "offerLast": "Your last offer: $5,100 (with the seller)",
@@ -13855,7 +13855,7 @@
       "confirmTitle": "Confirm your maximum: $20,500",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $20,500.",
       "place": "Place bid of up to $20,500",
-      "buyTitle": "Buy it now for $20,500?",
+      "buyTitle": "Buy Now for $20,500?",
       "sold": "Sold for $20,500.",
       "soldMine": "You bought it.",
       "offerLast": "Your last offer: $20,500 (with the seller)",
@@ -13877,7 +13877,7 @@
       "confirmTitle": "Confirm your maximum: $1,234,567",
       "confirmLead": "2018 Toyota HiLux SR5. We'll bid for you, one increment at a time, only as far as needed to keep you in front, up to $1,234,567.",
       "place": "Place bid of up to $1,234,567",
-      "buyTitle": "Buy it now for $1,234,567?",
+      "buyTitle": "Buy Now for $1,234,567?",
       "sold": "Sold for $1,234,567.",
       "soldMine": "You bought it.",
       "offerLast": "Your last offer: $1,234,567 (with the seller)",
@@ -15152,7 +15152,8 @@
         "hour": 19,
         "state": "QLD",
         "out": "2026-12-25T09:00:00.000Z",
-        "label": "Friday 25 December at 7pm Brisbane time"
+        "label": "Friday 25 December at 7pm Brisbane time",
+        "closes": "Closes: Fri 25th Dec, 7:00pm Brisbane time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15160,7 +15161,8 @@
         "hour": 19,
         "state": "NSW",
         "out": "2026-12-25T08:00:00.000Z",
-        "label": "Friday 25 December at 7pm Sydney time"
+        "label": "Friday 25 December at 7pm Sydney time",
+        "closes": "Closes: Fri 25th Dec, 7:00pm Sydney time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15168,7 +15170,8 @@
         "hour": 19,
         "state": "WA",
         "out": "2026-12-25T11:00:00.000Z",
-        "label": "Friday 25 December at 7pm Perth time"
+        "label": "Friday 25 December at 7pm Perth time",
+        "closes": "Closes: Fri 25th Dec, 7:00pm Perth time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15176,7 +15179,8 @@
         "hour": 20,
         "state": "SA",
         "out": "2027-01-01T09:30:00.000Z",
-        "label": "Friday 1 January at 8pm Adelaide time"
+        "label": "Friday 1 January at 8pm Adelaide time",
+        "closes": "Closes: Fri 1st Jan, 8:00pm Adelaide time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15184,7 +15188,8 @@
         "hour": 9,
         "state": "NT",
         "out": "2026-12-27T23:30:00.000Z",
-        "label": "Monday 28 December at 9am Darwin time"
+        "label": "Monday 28 December at 9am Darwin time",
+        "closes": "Closes: Mon 28th Dec, 9:00am Darwin time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15192,7 +15197,8 @@
         "hour": 21,
         "state": "TAS",
         "out": "2027-01-08T10:00:00.000Z",
-        "label": "Friday 8 January at 9pm Hobart time"
+        "label": "Friday 8 January at 9pm Hobart time",
+        "closes": "Closes: Fri 8th Jan, 9:00pm Hobart time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15200,7 +15206,8 @@
         "hour": 12,
         "state": "ACT",
         "out": "2026-12-21T01:00:00.000Z",
-        "label": "Monday 21 December at 12pm Canberra time"
+        "label": "Monday 21 December at 12pm Canberra time",
+        "closes": "Closes: Mon 21st Dec, 12:00pm Canberra time"
       },
       {
         "start": "2026-09-30T02:00:00.000Z",
@@ -15208,7 +15215,8 @@
         "hour": 19,
         "state": "NSW",
         "out": "2026-10-05T08:00:00.000Z",
-        "label": "Monday 5 October at 7pm Sydney time"
+        "label": "Monday 5 October at 7pm Sydney time",
+        "closes": "Closes: Mon 5th Oct, 7:00pm Sydney time"
       },
       {
         "start": "2027-03-31T02:00:00.000Z",
@@ -15216,7 +15224,8 @@
         "hour": 19,
         "state": "VIC",
         "out": "2027-04-05T09:00:00.000Z",
-        "label": "Monday 5 April at 7pm Melbourne time"
+        "label": "Monday 5 April at 7pm Melbourne time",
+        "closes": "Closes: Mon 5th Apr, 7:00pm Melbourne time"
       },
       {
         "start": "2026-12-18T15:30:00.000Z",
@@ -15224,7 +15233,8 @@
         "hour": 0,
         "state": "QLD",
         "out": "2026-12-20T14:00:00.000Z",
-        "label": "Monday 21 December at 12am Brisbane time"
+        "label": "Monday 21 December at 12am Brisbane time",
+        "closes": "Closes: Mon 21st Dec, 12:00am Brisbane time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15232,7 +15242,8 @@
         "hour": 19,
         "state": "QLD",
         "out": "2026-12-20T09:00:00.000Z",
-        "label": "Sunday 20 December at 7pm Brisbane time"
+        "label": "Sunday 20 December at 7pm Brisbane time",
+        "closes": "Closes: Sun 20th Dec, 7:00pm Brisbane time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15240,7 +15251,8 @@
         "hour": 19,
         "state": "QLD",
         "out": "2027-01-17T09:00:00.000Z",
-        "label": "Sunday 17 January at 7pm Brisbane time"
+        "label": "Sunday 17 January at 7pm Brisbane time",
+        "closes": "Closes: Sun 17th Jan, 7:00pm Brisbane time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15248,7 +15260,8 @@
         "hour": null,
         "state": null,
         "out": "2027-01-01T09:00:00.000Z",
-        "label": "Friday 1 January at 7pm Brisbane time"
+        "label": "Friday 1 January at 7pm Brisbane time",
+        "closes": "Closes: Fri 1st Jan, 7:00pm Brisbane time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15256,7 +15269,8 @@
         "hour": 25,
         "state": "nsw",
         "out": "2027-01-01T12:00:00.000Z",
-        "label": "Friday 1 January at 11pm Sydney time"
+        "label": "Friday 1 January at 11pm Sydney time",
+        "closes": "Closes: Fri 1st Jan, 11:00pm Sydney time"
       },
       {
         "start": "2026-12-18T06:00:00.000Z",
@@ -15264,7 +15278,70 @@
         "hour": -1,
         "state": "XX",
         "out": "2026-12-22T14:00:00.000Z",
-        "label": "Wednesday 23 December at 12am Brisbane time"
+        "label": "Wednesday 23 December at 12am Brisbane time",
+        "closes": "Closes: Wed 23rd Dec, 12:00am Brisbane time"
+      }
+    ],
+    "timeLeft": [
+      {
+        "s": 0,
+        "out": "Closed"
+      },
+      {
+        "s": -5,
+        "out": "Closed"
+      },
+      {
+        "s": 1,
+        "out": "0 minutes, 1 second"
+      },
+      {
+        "s": 59,
+        "out": "0 minutes, 59 seconds"
+      },
+      {
+        "s": 60,
+        "out": "1 minute, 0 seconds"
+      },
+      {
+        "s": 61,
+        "out": "1 minute, 1 second"
+      },
+      {
+        "s": 3599,
+        "out": "59 minutes, 59 seconds"
+      },
+      {
+        "s": 3600,
+        "out": "1 hour, 0 minutes, 0 seconds"
+      },
+      {
+        "s": 3661,
+        "out": "1 hour, 1 minute, 1 second"
+      },
+      {
+        "s": 7322,
+        "out": "2 hours, 2 minutes, 2 seconds"
+      },
+      {
+        "s": 86399,
+        "out": "23 hours, 59 minutes, 59 seconds"
+      },
+      {
+        "s": 86400,
+        "out": "1 day, 0 hours, 0 minutes"
+      },
+      {
+        "s": 90061,
+        "out": "1 day, 1 hour, 1 minute"
+      },
+      {
+        "s": 1209599,
+        "out": "13 days, 23 hours, 59 minutes"
+      },
+      {
+        "s": 1209390,
+        "out": "13 days, 23 hours, 56 minutes"
       }
     ],
     "plan": {

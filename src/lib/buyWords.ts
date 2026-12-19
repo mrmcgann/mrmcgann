@@ -105,6 +105,13 @@ export const BID_WORDS = {
   noFees: "No buyer fees.",
   history: "Bidder names are hidden for privacy. Times are in your time zone.",
   noBids: "No bids yet. Be the first.",
+  // the bid box's labels, the same on the website, the cards and both apps (Trade Me's)
+  start: "Starting price",
+  current: "Current bid",
+  soldFor: "Sold for",
+  placeBid: "Place bid",
+  raiseMax: "Raise my max",
+  buyNow: "Buy Now",
 } as const;
 
 export const bidHelp = (min: number) =>
@@ -137,8 +144,8 @@ export const bigJumpLine = (typed: number, minNext: number) =>
 
 /** Buy Now: the auction ends straight away. */
 export const BUY_NOW = {
-  label: "Buy it now",
-  title: (price: number) => `Buy it now for ${money(price)}?`,
+  label: "Buy Now",
+  title: (price: number) => `Buy Now for ${money(price)}?`,
   lead: (title: string) => `${title}. The auction ends straight away and it's yours.`,
   pay: "You pay the seller",
   note: (ways: string[]) => `No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.join(", ").toLowerCase()}. Their details are on your purchase page.`,

@@ -231,7 +231,7 @@ struct BidPanel: View {
         let v = model.box.live
         return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(v.status == "sold" ? "Sold for" : v.bidCount > 0 ? "Current bid" : "Opening bid").font(Txt.small).foregroundStyle(Palette.muted)
+                Text(buy?.bid[v.status == "sold" ? "soldFor" : v.bidCount > 0 ? "current" : "start"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 Text(Words.money(model.box.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
             }
             Spacer()
@@ -251,12 +251,8 @@ struct BidPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(v.bidCount) \(v.bidCount == 1 ? "bid" : "bids")").font(Txt.small).foregroundStyle(Palette.muted)
             if !model.ended, v.endsAt != nil {
-                HStack(spacing: 4) {
-                    Text("Ends in").foregroundStyle(Palette.ink)
-                    CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
-                }
-                .font(Txt.muted)
-                Text(Words.closeLabel(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.small).foregroundStyle(Palette.muted)
+                Text(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.strong).foregroundStyle(Palette.ink)
+                CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
             }
             if model.ended { Text("Closed").font(Txt.strong).foregroundStyle(Palette.ink) }
         }
@@ -273,7 +269,7 @@ struct BidPanel: View {
                 .foregroundStyle(Palette.ink)
                 Spacer()
                 Button { openBuy() } label: {
-                    Text("Buy now").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
                         .background(Palette.ink, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -283,7 +279,7 @@ struct BidPanel: View {
         }
         MoneyField(label: "Your maximum bid", text: Bindable(model).amount, hint: Words.bidHelp(model.minNext))
         if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
-        PillButton(title: model.leading(uid) ? "Raise my max" : "Review bid", wide: true, height: 60) { review() }
+        PillButton(title: buy?.bid[model.leading(uid) ? "raiseMax" : "placeBid"] ?? "", wide: true, height: 60) { review() }
             .disabled(model.busy)
         if model.myMax != nil {
             if model.withdrawing {
@@ -608,7 +604,8 @@ struct BidHistoryView: View {
     }
 }
 
-/// The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock).
+/// The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock), in
+/// words as the listing counts it down: "6 days, 3 hours, 0 minutes".
 struct CountdownTo: View {
     @Environment(AppModel.self) private var app
     let end: Date?
@@ -616,7 +613,7 @@ struct CountdownTo: View {
     var body: some View {
         let clock = app.now
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Text(end.map { Words.countdown(seconds: Int64($0.timeIntervalSince(clock()).rounded(.down))) } ?? "–")
+            Text(end.map { Words.timeLeft(seconds: Int64($0.timeIntervalSince(clock()).rounded(.down))) } ?? "–")
                 .monospacedDigit()
         }
     }

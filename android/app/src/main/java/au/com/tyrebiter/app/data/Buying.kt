@@ -350,7 +350,7 @@ object BuyLines {
 
     // ---- Buy Now
 
-    fun buyNowTitle(price: Double) = "Buy it now for ${money(price)}?"
+    fun buyNowTitle(price: Double) = "Buy Now for ${money(price)}?"
     fun buyNowLead(title: String) = "$title. The auction ends straight away and it's yours."
     fun buyNowNote(ways: List<String>) =
         "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.joinToString(", ").lowercase()}. Their details are on your purchase page."

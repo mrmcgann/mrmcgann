@@ -547,7 +547,7 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
         Text(lot.title, style = T.strong)
         MoneyField("Your maximum", amount, { amount = it }, hint = BuyLines.quickBidHint(floor, if (typed > 0) typed else minNext))
         error?.let { Notice(it) }
-        PillButton("Review bid", {
+        PillButton(shared.words.buy.bid["placeBid"], {
             if (typed < floor) {
                 error = BuyLines.bidMinimum(floor)
             } else {

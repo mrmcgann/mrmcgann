@@ -17,6 +17,18 @@ export function countdown(ms: number) {
   return `${m}m ${pad(sec)}s`;
 }
 
+/** Time left in words, the way Trade Me's listing counts down to its close: "13 days, 23 hours, 56 minutes";
+ *  under a day "5 hours, 3 minutes, 9 seconds"; under an hour "3 minutes, 9 seconds". */
+export function timeLeft(ms: number) {
+  if (ms <= 0) return "Closed";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const n = (v: number, w: string) => `${v} ${w}${v === 1 ? "" : "s"}`;
+  if (d > 0) return `${n(d, "day")}, ${n(h, "hour")}, ${n(m, "minute")}`;
+  if (h > 0) return `${n(h, "hour")}, ${n(m, "minute")}, ${n(sec, "second")}`;
+  return `${n(m, "minute")}, ${n(sec, "second")}`;
+}
+
 export const dateTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }) : "–";
 
