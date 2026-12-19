@@ -109,9 +109,15 @@ ok('legal runs: nested, joined, other tags dropped, stray < kept', JSON.stringif
   { text: 'b', bold: true, href: '/x' }, { text: ' c', href: '/x' }, { text: 'de', bold: true }, { text: ' f < g' },
 ]));
 ok('legal runs: unknown entities and impossible numbers stay as they are', pages.legalRuns('&bogus; &#0; &#xD800; &#1114112; &#65;')[0].text === '&bogus; &#0; &#xD800; &#1114112; A');
+// the text a paragraph shows: its tags gone (until none are left) and its entities read, &amp; last so nothing is read twice
+const shownText = (h) => {
+  let t = h, before;
+  do { before = t; t = t.replace(/<[^>]*>/g, ''); } while (t !== before);
+  return t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+};
 for (const name of ['terms', 'seller-terms', 'website-terms']) {
   const paras = legalDoc(name, S, site).sections.flatMap((x) => x[2]);
-  const bad = paras.find((p) => pages.legalRuns(p).map((r) => r.text).join('') !== p.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'));
+  const bad = paras.find((p) => pages.legalRuns(p).map((r) => r.text).join('') !== shownText(p));
   ok(`legal runs: every paragraph of ${name} reads back as its text`, !bad, bad);
 }
 ok('legal runs: the website terms\' links are our own pages', legalDoc('website-terms', S, site).sections.flatMap((x) => x[2]).flatMap((p) => pages.legalRuns(p)).filter((r) => r.href).every((r) => /^\/[a-z-]+$/.test(r.href)));
