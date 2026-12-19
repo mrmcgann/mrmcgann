@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CATEGORIES, CAT, type CategoryKey } from "@/lib/vehicles";
 import { SORTS, cleanFilters, describe, describeParts, heading, parseQuery, suggest, toQueryString, type Facets, type FilterKey, type SearchFilters, type Suggestion } from "@/lib/search";
 import { trackSearch } from "~/lib/track";
+import { SITE } from "~/lib/env";
 import { api, errText, pub } from "~/lib/api";
 import { useMarket, useSession } from "~/lib/session";
 import { askForPush } from "~/lib/push";
@@ -19,7 +21,7 @@ import { C, F } from "~/ui/theme";
 
 type Recent = { label: string; f: SearchFilters };
 const CHIP_REMOVES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], cat: ["cat", ...(CAT_KEYS as FilterKey[])], ymin: ["ymin", "ymax"], min: ["min", "max"], ccmin: ["ccmin", "ccmax"], lenmin: ["lenmin", "lenmax"] };
-const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", lot: "#", keyword: "⌕" };
+const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
 
 /** Filters from a link (?cat=utes&q=hilux+under+30k): plain-English keywords understood, explicit filters win. */
 function fromParams(p: Record<string, string | string[] | undefined>): SearchFilters {
@@ -124,6 +126,8 @@ export default function Search() {
   }
   function pick(sg: Suggestion) {
     if (sg.kind === "lot") { Keyboard.dismiss(); setFocused(false); router.push(sg.href.replace(/^\/lot\//, "/lot/") as never); return; }
+    // a store's page is on the website (the app has no store screens yet)
+    if (sg.kind === "store") { Keyboard.dismiss(); setFocused(false); void WebBrowser.openBrowserAsync(`${SITE}${sg.href}`); return; }
     void apply(sg.f, describe(sg.f) || sg.label);
   }
 

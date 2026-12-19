@@ -105,6 +105,7 @@ public sealed class WordsTests
                 "storeProblem" => Stores.StoreProblem(input!.AsObject()),
                 "storeError" => Stores.StoreError((string?)input),
                 "storePrice" => Js.NumberToString(Stores.StorePrice(input)),
+                "promoSizeOk" => Stores.PromoSizeOk((long)input![0]!, (long)input[1]!) ? "true" : "false",
                 "storeSetup" => Js.NumberToString(Stores.StoreSetup(input)),
                 "imageInfo" => Stores.ImageInfo(Convert.FromBase64String((string)input!)) is { } pic ? $"{pic.Kind}:{pic.Width}:{pic.Height}" : null,
                 "auditDetail" => Canon(AdminWords.AuditDetail(input)),
@@ -259,7 +260,7 @@ public sealed class WordsTests
             {
                 var o = input!.AsObject();
                 var facts = new MarketOpsFacts(o["cashouts"]!.AsArray().Select((x) => Js.Number(x)).ToList(), Js.Number(o["topups"]), Js.Number(o["problems"]), Js.Number(o["problemsWaiting"]),
-                    Js.Number(o["reports"]), Js.Number(o["feedback"]), Js.Number(o["feedbackDue"]), Js.Number(o["licences"]), Js.Number(o["messages"]), Js.Number(o["sent"]), Js.Number(o["bad"]),
+                    Js.Number(o["reports"]), Js.Number(o["feedback"]), Js.Number(o["feedbackDue"]), Js.Number(o["stores"]), Js.Number(o["licences"]), Js.Number(o["messages"]), Js.Number(o["sent"]), Js.Number(o["bad"]),
                     o["ending"]!.AsArray().Select((e) => ((long)e!["id"]!, (string)e["title"]!)).ToList(), o["views"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Js.Number(kv.Value)));
                 return Canon(Array(InsightWords.MarketOpsWords(facts), (i) => i.ToJson()));
             }

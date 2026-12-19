@@ -1,23 +1,73 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CATEGORIES } from '@/lib/vehicles';
+import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import type { Facets, Suggestion } from '@/lib/search';
+import { Api } from '../core/api';
+
+type Recent = { label: string; href: string };
+const RECENT_KEY = 'tb-recent-searches';
+function readRecent(): Recent[] {
+  try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') as Recent[]).filter((r) => r && typeof r.href === 'string' && r.href.startsWith('/')).slice(0, 5); } catch { return []; }
+}
+function pushRecent(r: Recent) {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ }
+}
+const ICON: Record<Suggestion['kind'], string> = { smart: '↵', model: '●', make: '●', category: '▦', type: '▦', state: '⌖', store: '⌂', lot: '#', keyword: '⌕' };
+// the counts beside the categories: one request per visit, kept at the edge 30 seconds
+let facetsAsked: Promise<Facets | null> | null = null;
+let boxes = 0;
 
 /**
  * The search box: plain words, read by the API the same way everywhere ("HiLux under 30k" is a Toyota HiLux up to
- * $30,000), so the reading isn't shipped to every browser; a listing number goes straight to the listing. A plain form
- * underneath, so it works before the page's script loads.
+ * $30,000), so the reading isn't shipped to every browser; a listing number goes straight to the listing. As someone
+ * types, the API's suggestions drop down (GET /api/lots/search/suggest: categories, kinds, makes and models with the
+ * number live, places, stores by name (migration 66), what the line reads as, and a keyword search), the first
+ * website's search bar; empty, their recent searches and the categories. A plain form underneath, so it works before
+ * the page's script loads.
  */
 @Component({
   selector: 'tb-search-box',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:mousedown)': 'outside($event)' },
   template: `
     <div [class]="'searchbar sb-' + variant()">
       <form role="search" class="sb-form" action="/auctions" method="get" (submit)="submit($event)">
         <svg [attr.width]="variant() === 'hero' ? 22 : 18" [attr.height]="variant() === 'hero' ? 22 : 18" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-        <input type="search" name="q" [value]="text()" (input)="text.set($any($event.target).value)" enterkeyhint="search" autocomplete="off" spellcheck="false"
-          [attr.placeholder]="'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null" />
-        @if (text()) { <button type="button" class="sb-clear" aria-label="Clear search" (click)="text.set('')">×</button> }
+        <input #box type="search" name="q" [value]="text()" (input)="typed($any($event.target).value)" (focus)="focused()" (keydown)="key($event)" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          [attr.placeholder]="'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null"
+          role="combobox" [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-autocomplete="list" [attr.aria-activedescendant]="active() >= 0 ? listId + '-o' + active() : null" />
+        @if (text()) { <button type="button" class="sb-clear" aria-label="Clear search" (click)="clear()">×</button> }
         <button class="btn btn-blue sb-go">Search</button>
       </form>
+      @if (open() && (items().length || empty())) {
+        <div class="sb-pop" [id]="listId" role="listbox" aria-label="Suggestions" data-testid="search-suggestions">
+          @if (understood()) { <div class="sb-understood">We’ll search for <b>{{ understood() }}</b></div> }
+          @for (s of items(); track s.kind + '|' + s.label; let i = $index) {
+            <a [id]="listId + '-o' + i" role="option" [attr.aria-selected]="i === active()" [href]="s.href" [class]="'sb-row' + (i === active() ? ' on' : '') + (s.kind === 'smart' ? ' smart' : '')"
+              (mouseenter)="active.set(i)" (click)="pick($event, s.href, s.label)" [attr.data-kind]="s.kind">
+              <span class="sb-ic" aria-hidden="true">{{ icon[s.kind] }}</span>
+              <span class="sb-txt"><b>{{ s.label }}</b>@if (s.sub) {<span>{{ s.sub }}</span>}</span>
+              @if (s.count != null) { <span class="sb-n">{{ s.count ? s.count.toLocaleString('en-AU') + ' live' : 'None live' }}</span> }
+            </a>
+          }
+          @if (empty()) {
+            @if (recent().length) { <div class="sb-h">Recent searches</div> }
+            @for (r of recent(); track r.href) {
+              <a [href]="r.href" role="option" aria-selected="false" class="sb-row" (click)="pick($event, r.href, r.label)">
+                <span class="sb-ic" aria-hidden="true">↺</span><span class="sb-txt"><b>{{ r.label }}</b></span>
+              </a>
+            }
+            <div class="sb-h">Browse</div>
+            <div class="sb-cats">
+              @for (c of cats; track c.key) {
+                <a [href]="'/auctions?cat=' + c.key" class="sb-cat" (click)="pick($event, '/auctions?cat=' + c.key, c.label)"><b>{{ c.short }}</b><span>{{ catCount(c.key) }}</span></a>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   `,
 })
@@ -27,15 +77,98 @@ export class SearchBox {
   readonly autofocus = input(false);
   readonly done = output<void>();
   readonly text = signal('');
+  readonly open = signal(false);
+  readonly active = signal(-1);
+  readonly items = signal<Suggestion[]>([]);
+  readonly recent = signal<Recent[]>([]);
+  readonly facets = signal<Facets | null>(null);
+  readonly empty = computed(() => this.open() && !this.text().trim());
+  /** what the API read the whole line as (its first line, when it understood filters in it) */
+  readonly understood = computed(() => { const s = this.items()[0]; return s?.kind === 'smart' ? s.label : ''; });
+  readonly icon = ICON;
+  readonly cats = CATEGORIES.filter((c) => MARKET_CATEGORIES.includes(c.key));
+  readonly listId = `sb-${++boxes}`;
   private readonly router = inject(Router);
+  private readonly api = inject(Api);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
+  /** only the latest answer is shown */
+  private asked = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
   ngOnInit() { this.text.set(this.initial()); }
 
+  typed(v: string) {
+    this.text.set(v);
+    this.open.set(true);
+    this.active.set(-1);
+    this.ask(v);
+  }
+
+  focused() {
+    this.open.set(true);
+    this.recent.set(readRecent());
+    if (!this.facets()) {
+      facetsAsked ??= firstValueFrom(this.api.get<Facets>('/api/lots/facets')).catch(() => null);
+      void facetsAsked.then((f) => this.facets.set(f));
+    }
+    if (this.text().trim() && !this.items().length) this.ask(this.text());
+  }
+
+  private ask(v: string) {
+    clearTimeout(this.timer);
+    const n = ++this.asked;
+    if (!v.trim()) { this.items.set([]); return; }
+    this.timer = setTimeout(async () => {
+      const lines = await firstValueFrom(this.api.get<Suggestion[]>('/api/lots/search/suggest', { text: v })).catch(() => null);
+      if (n === this.asked && Array.isArray(lines)) this.items.set(lines);
+    }, 120);
+  }
+
+  key(e: KeyboardEvent) {
+    const n = this.items().length;
+    if (e.key === 'ArrowDown') { e.preventDefault(); this.open.set(true); this.active.set(Math.min(this.active() + 1, n - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set(Math.max(this.active() - 1, -1)); }
+    else if (e.key === 'Escape') { this.open.set(false); this.active.set(-1); }
+  }
+
   submit(e: Event) {
     e.preventDefault();
+    const s = this.active() >= 0 ? this.items()[this.active()] : undefined;
+    if (s) { this.go(s.href, s.label); return; }
     const t = this.text().trim();
+    if (/^#?\d{5,7}$/.test(t)) { this.go(`/lot/${t.replace('#', '')}`, `Listing ${t}`); return; }
+    this.go(t ? `/auctions?q=${encodeURIComponent(t)}` : '/auctions', t || 'Everything');
+  }
+
+  pick(e: Event, href: string, label: string) {
+    e.preventDefault();
+    this.go(href, label);
+  }
+
+  private go(href: string, label: string) {
+    clearTimeout(this.timer);
+    pushRecent({ label, href });
+    this.open.set(false);
+    this.active.set(-1);
     this.done.emit();
-    if (/^#?\d{5,7}$/.test(t)) { void this.router.navigateByUrl(`/lot/${t.replace('#', '')}`); return; }
-    void this.router.navigate(['/auctions'], { queryParams: t ? { q: t } : {} });
+    void this.router.navigateByUrl(href);
+  }
+
+  clear() {
+    this.text.set('');
+    this.items.set([]);
+    this.active.set(-1);
+    this.asked++;
+    this.box()?.nativeElement.focus();
+  }
+
+  catCount(key: string): string {
+    const f = this.facets();
+    return f?.cats ? `${(f.cats[key] || 0).toLocaleString('en-AU')} live` : ' ';
+  }
+
+  outside(e: MouseEvent) {
+    if (!this.host.nativeElement.contains(e.target as Node | null)) this.open.set(false);
   }
 }

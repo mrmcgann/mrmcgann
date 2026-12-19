@@ -26,12 +26,12 @@ const served = {
   fees: {},
 };
 
-async function page() {
+async function page(query: Record<string, string> = {}, body: unknown = served) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: { get: () => of(served) } },
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'bea-trucks' })) } },
+      { provide: Api, useValue: { get: () => of(body) } },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'bea-trucks' })), snapshot: { queryParamMap: convertToParamMap(query) } } },
     ],
   });
   const f = TestBed.createComponent(StorePage);
@@ -41,7 +41,61 @@ async function page() {
 }
 const cards = (el: HTMLElement) => el.querySelectorAll('[data-testid="store-lots"] tb-lot-card').length;
 
+/** The same store with three banners (migration 66): one to a category, one to a search, one to nowhere. */
+const promoted = {
+  ...served,
+  store: {
+    ...served.store,
+    promos: [
+      { path: 'u/promo-1.jpg', url: 'https://photos.example/store-images/u/promo-1.jpg', alt: 'Trailers on sale', cat: 'trailers' },
+      { path: 'u/promo-2.jpg', url: 'https://photos.example/store-images/u/promo-2.jpg', alt: 'Isuzu trucks', q: 'isuzu' },
+      { path: 'u/promo-3.jpg', url: 'https://photos.example/store-images/u/promo-3.jpg', alt: 'Open Saturdays' },
+    ],
+  },
+};
+
 describe('StorePage', () => {
+  it("shows the store's banners one at a time, each saying what it says, with a button for each and a pause button", async () => {
+    const f = await page({}, promoted);
+    const el = f.nativeElement as HTMLElement;
+    const slides = [...el.querySelectorAll('[data-testid="store-promos"] .store-promo')] as HTMLElement[];
+    expect(slides.map((x) => x.hidden)).toEqual([false, true, true]);
+    expect(slides.map((x) => x.querySelector('img')?.getAttribute('alt'))).toEqual(['Trailers on sale', 'Isuzu trucks', 'Open Saturdays']);
+    expect(slides[0].querySelector('a')?.getAttribute('href')).toBe('/stores/bea-trucks?cat=trailers#listings');
+    expect(slides[2].querySelector('a')).toBeNull();
+    const dots = el.querySelectorAll('[data-testid="store-promos"] .store-promo-dot');
+    expect([...dots].map((d) => d.getAttribute('aria-label'))).toEqual(['Show banner 1 of 3', 'Show banner 2 of 3', 'Show banner 3 of 3']);
+    (dots[1] as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(slides.map((x) => x.hidden)).toEqual([true, false, true]);
+  });
+  it("a banner narrows the store's listings to its category or search", async () => {
+    const f = await page({}, promoted);
+    const el = f.nativeElement as HTMLElement;
+    expect(cards(el)).toBe(8);
+    (el.querySelector('[data-testid="store-promos"] .store-promo a') as HTMLAnchorElement).click();
+    f.detectChanges();
+    expect(cards(el)).toBe(2);
+    (el.querySelectorAll('[data-testid="store-promos"] .store-promo-dot')[1] as HTMLButtonElement).click();
+    f.detectChanges();
+    (el.querySelectorAll('[data-testid="store-promos"] .store-promo a')[1] as HTMLAnchorElement).click();
+    f.detectChanges();
+    expect(cards(el)).toBe(3);
+    expect((el.querySelector('[data-testid="store-search"] input') as HTMLInputElement).value).toBe('isuzu');
+  });
+  it("starts where a banner's address points, and shows how to see everything again (fewer than 7 listings too)", async () => {
+    const few = { ...promoted, lots: served.lots.slice(4) };
+    const f = await page({ cat: 'trailers' }, few);
+    const el = f.nativeElement as HTMLElement;
+    expect(cards(el)).toBe(2);
+    expect(el.querySelector('[data-testid="store-search"]')).not.toBeNull();
+  });
+  it("ignores a category in the address that the marketplace doesn't sell", async () => {
+    const few = { ...promoted, lots: served.lots.slice(4) };
+    const el = (await page({ cat: 'utes' }, few)).nativeElement as HTMLElement;
+    expect(cards(el)).toBe(4);
+    expect(el.querySelector('[data-testid="store-search"]')).toBeNull();
+  });
   it("shows the store's own pages beside its contact details, each opened in place (migration 65)", async () => {
     const el = (await page()).nativeElement as HTMLElement;
     const pages = el.querySelectorAll('[data-testid="store-pages"] details');

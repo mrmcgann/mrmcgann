@@ -199,6 +199,7 @@ const FB = await import('../../src/lib/feedback.ts');
 
 // ---- stores (migration 49): the website checks what the database checks ----
 const STO = await import('../../src/lib/stores.ts');
+const read2 = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 {
   const m49 = fs.readFileSync(new URL('../../supabase/migrations/20261207000049_stores.sql', import.meta.url), 'utf8');
   ok('stores: the same web address pattern', m49.includes("slug ~ '^[a-z0-9][a-z0-9-]{2,39}$'") && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea Trucks' })
@@ -231,6 +232,35 @@ const STO = await import('../../src/lib/stores.ts');
   ok('stores: searching a store reads every word in its listings, in the category picked', STO.storeSearch(lots, '').length === 3 && STO.storeSearch(lots, 'toyota 2019').map((l) => l.id).join() === '1'
     && STO.storeSearch(lots, '  ONE owner ').map((l) => l.id).join() === '3' && STO.storeSearch(lots, '', 'trailers').map((l) => l.id).join() === '2' && !STO.storeSearch(lots, 'hilux', 'trailers').length
     && JSON.stringify(STO.storeCategories(lots)) === '[["cars",2],["trailers",1]]' && STO.STORE_SEARCH_FROM === 7);
+  // approval before going live, its banners and stores in the search bar's suggestions (migration 66; Trade Me Stores)
+  const m66 = fs.readFileSync(new URL('../../supabase/migrations/20261226000066_store_extras.sql', import.meta.url), 'utf8');
+  const uid = '0d4f5c3e-1b2a-4c6d-8e9f-a1b2c3d4e5f6';
+  const pic = (n = 1) => `${uid}/promo-${String(n).padStart(8, '0')}-1b2a-4c6d-8e9f-a1b2c3d4e5f6.jpg`;
+  const bp = (promos) => STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', promos });
+  ok('stores: the same banner rules as the database, in its words', m66.includes('jsonb_array_length(promos) <= 5') && STO.STORE_PROMOS_MAX === 5 && STO.STORE_PROMO_ALT_MAX === 100 && STO.STORE_PROMO_Q_MAX === 40
+    && !bp(undefined) && !bp([]) && !bp([{ path: pic(), alt: 'Utes on sale', cat: 'cars' }, { path: pic(2), alt: 'Bull bars', q: 'bull bar' }, { path: pic(3), alt: 'Open Saturdays' }])
+    && bp(Array.from({ length: 6 }, (_, i) => ({ path: pic(i + 1), alt: 'Sale' }))) === 'A store has up to 5 banners.' && m66.includes("'too_many_promos:a store has up to 5 banners'")
+    && bp([{ path: 'x/logo-' + '0'.repeat(36) + '.jpg', alt: 'Sale' }]) === "Add the banner's picture again." && m66.includes("'bad_promo_picture:add the banner''s picture again'")
+    && bp([{ path: pic(), alt: 'S' }]) === 'Say what each banner says, in 2 to 100 characters.' && m66.includes("'bad_promo_words:say what each banner says, in 2 to 100 characters'")
+    && bp([{ path: pic(), alt: 'Call 0412 345 678' }]) === "Put your phone number and website in their own boxes, not a banner's words."
+    && bp([{ path: pic(), alt: 'Sale', cat: 'cars', q: 'ute' }]) === 'A banner takes buyers to a category or a search, not both.' && m66.includes("'promo_link:a banner takes buyers to a category or a search, not both'")
+    && bp([{ path: pic(), alt: 'Sale', cat: 'utes' }]) === 'Choose one of the categories.' && m66.includes("'bad_promo_category:choose one of the categories'")
+    && bp([{ path: pic(), alt: 'Sale', q: 'u' }]) === "A banner's search is 2 to 40 characters." && m66.includes("'bad_promo_search:a banner''s search is 2 to 40 characters'")
+    && bp([{ path: pic(), alt: 'One' }, { path: pic(), alt: 'Two' }]) === 'Each banner is a different picture.' && m66.includes("'promo_twice:each banner is a different picture'")
+    && STO.storeError("bad_promo_search:a banner's search is 2 to 40 characters") === "A banner's search is 2 to 40 characters.");
+  ok('stores: a banner takes buyers to the store\'s own listings in a category or a search, and its address starts the page there',
+    STO.storePromoHref('bea-trucks', { cat: 'trucks' }) === '/stores/bea-trucks?cat=trucks#listings' && STO.storePromoHref('bea-trucks', { q: 'dual cab' }) === '/stores/bea-trucks?q=dual%20cab#listings'
+    && STO.storePromoHref('bea-trucks', {}) === null && JSON.stringify(STO.storeStart(new URLSearchParams('cat=trucks&q=tipper'))) === '{"cat":"trucks","q":"tipper"}'
+    && STO.storeStart(new URLSearchParams('cat=utes')).cat === null && STO.storeStart(new URLSearchParams('q=' + 'x'.repeat(60))).q.length === 40);
+  ok('stores: a banner is wide (at least 960 across, 3 to 5 times as wide as tall), shown 4 to 1, each taking its turn',
+    STO.promoSizeOk(1200, 300) && STO.promoSizeOk(960, 320) && STO.promoSizeOk(1500, 300) && !STO.promoSizeOk(959, 300) && !STO.promoSizeOk(960, 321) && !STO.promoSizeOk(1501, 300)
+    && STO.STORE_PROMO_SECONDS === 6 && /1200 × 300/.test(STO.STORE_SERVER_WORDS.promoSize) && /aspect-ratio:4\/1/.test(fs.readFileSync(new URL('../../src/app/globals.css', import.meta.url), 'utf8')));
+  ok('stores: our team approves a store before it goes live, and nobody pays before then', m66.includes("check (approval in ('asked', 'approved', 'declined'))")
+    && /s\.approval = 'approved'/.test(m66.slice(m66.indexOf('function public.store_live'))) && m66.includes("approval = 'approved' and paid_until > now()")
+    && /two business days/.test(STO.STORE_SERVER_WORDS.notApproved) && /pay nothing until it's approved/.test(STO.STORE_WORDS.approvalLine)
+    && /two business days/.test(m66.slice(m66.indexOf("'We''ve got your store'"))) && STO.STORE_WORDS.declined('No ABN on the register.').startsWith('We can\'t approve your store yet: No ABN on the register.')
+    && read2('src/lib/storesServer.ts').includes('STORE_SERVER_WORDS.notApproved') && read2('api/src/Tyrebiter.Api/Services/StoreBilling.cs').includes('ServerWords("notApproved")'));
+  ok('stores: what a store gives a business, including its banners and its name among the suggestions', /Up to 5 banners/.test(perks) && /search bar's suggestions/.test(perks));
 }
 
 console.log(`marketplace: ${pass} passed, ${fail} failed`);

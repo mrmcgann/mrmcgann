@@ -12,7 +12,11 @@ namespace Tyrebiter.Api.Wording;
 /// </summary>
 public static partial class Stores
 {
-    private sealed record Lists(string[] States, Dictionary<string, string> ImageExt, Dictionary<string, string> ImageMime);
+    private sealed record Lists(string[] States, Dictionary<string, string> ImageExt, Dictionary<string, string> ImageMime, string[] Categories, PromoSize Promo,
+        Dictionary<string, string> Words);
+
+    /// <summary>STORE_PROMO_SIZE: a banner's picture, at least this wide and between these many times as wide as it is tall.</summary>
+    private sealed record PromoSize(long MinWidth, long MinRatio, long MaxRatio);
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly Lists Shared = Load();
@@ -40,6 +44,18 @@ public static partial class Stores
     private const int PageTitleMax = 40;
     private const int PageBodyMax = 3000;
 
+    /// <summary>STORE_PROMOS_MAX, STORE_PROMO_ALT_MAX, STORE_PROMO_Q_MAX: a store's banners (migration 66).</summary>
+    public const int PromosMax = 5;
+    private const int PromoAltMax = 100;
+    private const int PromoQMax = 40;
+
+    /// <summary>promoSizeOk(): a banner's picture is at least 960 across and 3 to 5 times as wide as it is tall.</summary>
+    public static bool PromoSizeOk(long width, long height) =>
+        width >= Shared.Promo.MinWidth && width >= height * Shared.Promo.MinRatio && width <= height * Shared.Promo.MaxRatio;
+
+    /// <summary>STORE_SERVER_WORDS: what the server says about a banner's picture (promoSize) and an unapproved store's payment (notApproved).</summary>
+    public static string ServerWords(string key) => Shared.Words[key];
+
     /// <summary>A string as given, else "" (typeof x === "string" ? x : "").</summary>
     private static string Text(JsonNode? v) => v is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : "";
 
@@ -62,6 +78,32 @@ public static partial class Stores
         return null;
     }
 
+    /// <summary>promosProblem(): a store's banners as given (nothing given leaves them as they are), store_promos_clean()'s rules in its words.</summary>
+    private static string? PromosProblem(JsonNode? promos)
+    {
+        if (!Js.Truthy(promos)) return null;
+        if (promos is not JsonArray list) return "Your banners didn't come through, so try again.";
+        if (list.Count > PromosMax) return $"A store has up to {PromosMax} banners.";
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in list)
+        {
+            if (p is not JsonObject x) return "Your banners didn't come through, so try again.";
+            var path = Text(x["path"]);
+            if (!PromoPath().IsMatch(path)) return "Add the banner's picture again.";
+            var alt = Js.Trim(Text(x["alt"]));
+            if (alt.Length < 2 || alt.Length > PromoAltMax) return "Say what each banner says, in 2 to 100 characters.";
+            if (Words.HasContactDetails(alt)) return "Put your phone number and website in their own boxes, not a banner's words.";
+            var cat = Text(x["cat"]);
+            var q = Js.Trim(Text(x["q"]));
+            if (cat.Length > 0 && q.Length > 0) return "A banner takes buyers to a category or a search, not both.";
+            if (cat.Length > 0 && !Shared.Categories.Contains(cat)) return "Choose one of the categories.";
+            if (q.Length > 0 && (q.Length < 2 || q.Length > PromoQMax)) return "A banner's search is 2 to 40 characters.";
+            if (q.Length > 0 && Words.HasContactDetails(q)) return "Put your phone number and website in their own boxes, not a banner's words.";
+            if (!seen.Add(path)) return "Each banner is a different picture.";
+        }
+        return null;
+    }
+
     /// <summary>storeProblem(): checks a store before it's saved (store_save() checks it again).</summary>
     public static string? StoreProblem(JsonObject f)
     {
@@ -75,6 +117,7 @@ public static partial class Stores
         if (Words.HasContactDetails(tagline)) return "Put your phone number and website in their own boxes, not the tagline.";
         if (Or(f["about"]).Length > 2000) return "About your business is up to 2,000 characters.";
         if (PagesProblem(f["pages"]) is { } pages) return pages;
+        if (PromosProblem(f["promos"]) is { } promos) return promos;
         if (Js.Truthy(f["colour"]) && !Colour().IsMatch(Js.String(f["colour"]))) return "Choose a colour.";
         if (Js.Truthy(f["phone"]) && !Phone().IsMatch(Js.String(f["phone"]))) return "Check the phone number.";
         if (Js.Truthy(f["website"]) && !Website().IsMatch(Js.String(f["website"]))) return "The website starts with https://.";
@@ -166,6 +209,7 @@ public static partial class Stores
     [GeneratedRegex(@"^[a-z0-9][a-z0-9-]{2,39}\z")] private static partial Regex Slug();
     [GeneratedRegex("(tyrebiter|admin|staff|support|official|help)")] private static partial Regex KeptSlug();
     [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")] private static partial Regex Colour();
+    [GeneratedRegex(@"^[^/]+/promo-[0-9a-f-]{36}\.(jpg|png|webp)\z")] private static partial Regex PromoPath();
     [GeneratedRegex(@"^[0-9 +()]{8,20}\z")] private static partial Regex Phone();
     [GeneratedRegex("^https://[^" + Words.JsSpace + "]{4,200}\\z")] private static partial Regex Website();
 }

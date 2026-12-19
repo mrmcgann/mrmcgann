@@ -198,6 +198,20 @@ public sealed class AdminEverydayTests(ApiFactory api)
         var store = (long)(await api.Database.RunAsync("insert into stores (owner_id, slug, name, status) values ($1, $2, 'Desk Test Store', 'active') returning id", owner, slug))!;
         await api.Database.RunAsync("insert into store_private (store_id, dealer_licence, dealer_licence_state) values ($1, 'MD12345', 'NSW')", store);
 
+        // approved before it goes live (migration 66): declined saying why, then approved; the owner is told each time
+        Assert.Equal(Words("reason_needed"), Error(await Act(staff, "store", new { id = store, decision = "decline", note = "no" })));
+        Assert.Equal(HttpStatusCode.OK, (await Act(staff, "store", new { id = store, decision = "decline", note = "The ABN isn't active on ABN Lookup." })).Status);
+        Assert.Equal("declined|The ABN isn't active on ABN Lookup.|Your store isn't approved yet", await Row("""
+            select s.approval || '|' || p.declined_why || '|' || (select title from notifications where user_id = $2 order by created_at desc limit 1)
+            from stores s join store_private p on p.store_id = s.id where s.id = $1
+            """, store, owner));
+        Assert.Equal(HttpStatusCode.OK, (await Act(staff, "store", new { id = store, decision = "approve" })).Status);
+        Assert.Equal("approved||Your store is approved", await Row("""
+            select s.approval || '|' || coalesce(p.declined_why, '') || '|' || (select title from notifications where user_id = $2 order by created_at desc limit 1)
+            from stores s join store_private p on p.store_id = s.id where s.id = $1
+            """, store, owner));
+        Assert.Equal("That store is approved already: suspend it if it breaks the rules.", Error(await Act(staff, "store", new { id = store, decision = "decline", note = "Changed my mind" })));
+
         Assert.Equal(HttpStatusCode.OK, (await Act(staff, "store", new { id = store, decision = "licence_ok" })).Status);
         Assert.Equal("NSW motor dealer licence MD12345", await Row("select licence from stores where id = $1", store));
         Assert.Equal(Words("reason_needed"), Error(await Act(staff, "store", new { id = store, decision = "suspend", note = "no" })));
@@ -215,6 +229,9 @@ public sealed class AdminEverydayTests(ApiFactory api)
         var mine = stores["rows"]!.AsArray().Single((s) => (long)s!["id"]! == store)!;
         Assert.Equal(("NSW motor dealer licence MD12345", "MD12345"), ((string?)mine["licence"], (string?)mine["store_private"]!["dealer_licence"]));
         Assert.NotNull(mine["store_private"]!["licence_checked_at"]);
+        Assert.Equal("approved", (string?)mine["approval"]);
+        Assert.NotNull(mine["decided_at"]);
+        Assert.True(mine["store_private"]!.AsObject().ContainsKey("declined_why"));
         var feedback = await Json(await staff.GetAsync("/api/admin/feedback"));
         Assert.IsType<JsonArray>(feedback["reported"]);
         Assert.IsType<JsonObject>(feedback["names"]);

@@ -1,10 +1,11 @@
 // Store pages for businesses (migration 49; register section 26): a branded page by the month, with every live
 // listing of the business. Words and checks, pure: website, server and app.
+import { MARKET_CATEGORIES } from "./marketplace.ts";
 
 export interface StoreForm {
   slug: string; name: string; tagline?: string | null; about?: string | null; colour?: string | null; phone?: string | null; website?: string | null;
   suburb?: string | null; state?: string | null; dealer_licence?: string | null; dealer_licence_state?: string | null; logo_path?: string | null; banner_path?: string | null;
-  pages?: StoreInfoPage[] | null;
+  pages?: StoreInfoPage[] | null; promos?: StorePromo[] | null;
 }
 /** One of a store's own pages (migration 65; Trade Me Stores' help panel): a title and what it says, as plain text. */
 export interface StoreInfoPage { title: string; body: string }
@@ -14,7 +15,42 @@ export const STORE_PAGE_TITLE_MAX = 40;
 export const STORE_PAGE_BODY_MAX = 3000;
 /** The pages most stores have, offered by name in the editor (a store can title its own). */
 export const STORE_PAGE_IDEAS = ["Opening hours", "Payment and pick-up", "Delivery", "Warranty and returns"];
+/**
+ * One of a store's promotional banners (migration 66; Trade Me Stores' carousel of up to five): a picture the business
+ * uploaded, what it says (read out to anyone who can't see it, and shown if it doesn't load), and where it takes a buyer:
+ * the store's own listings in a category, or a search of them; or nowhere. The API adds each picture's address (url).
+ */
+export interface StorePromo { path: string; alt: string; cat?: string | null; q?: string | null; url?: string | null }
+/** A store has up to 5 banners, each saying what it says in 2 to 100 characters and searching for 2 to 40 (store_promos_clean()). */
+export const STORE_PROMOS_MAX = 5;
+export const STORE_PROMO_ALT_MAX = 100;
+export const STORE_PROMO_Q_MAX = 40;
+/** A banner's picture: at least 960 across and 3 to 5 times as wide as it is tall (1200 × 300 is ideal); shown 4 to 1. */
+export const STORE_PROMO_SIZE = { minWidth: 960, minRatio: 3, maxRatio: 5 };
+export const promoSizeOk = (width: number, height: number) =>
+  width >= STORE_PROMO_SIZE.minWidth && width >= height * STORE_PROMO_SIZE.minRatio && width <= height * STORE_PROMO_SIZE.maxRatio;
+/** Each banner shows this long before the next (none moves for anyone whose device asks for less motion). */
+export const STORE_PROMO_SECONDS = 6;
+/** Where a banner takes a buyer: the store's own listings in its category, or searched for its words; null for nowhere. */
+export function storePromoHref(slug: string, p: { cat?: string | null; q?: string | null }): string | null {
+  if (p.cat) return `/stores/${slug}?cat=${encodeURIComponent(p.cat)}#listings`;
+  if (p.q) return `/stores/${slug}?q=${encodeURIComponent(p.q)}#listings`;
+  return null;
+}
+/** The search a store's page starts with, from its address (?cat= and ?q=, as a banner links): a category the marketplace sells, and the words. */
+export function storeStart(params: { get(name: string): string | null }): { cat: string | null; q: string } {
+  const cat = params.get("cat") || "";
+  return { cat: MARKET_CATEGORIES.includes(cat) ? cat : null, q: (params.get("q") || "").slice(0, STORE_PROMO_Q_MAX) };
+}
+/** What the servers say about a banner's picture, and about paying for a store we haven't approved (the API reads them from shared.json). */
+export const STORE_SERVER_WORDS = {
+  promoSize: "A banner needs to be at least 960 pixels across and 3 to 5 times as wide as it is tall (1200 × 300 is ideal).",
+  notApproved: "Our team checks every store before it goes live, usually within two business days. You can pay for your store once it's approved.",
+};
+
 export interface StoreCard { slug: string; name: string; logo_path: string | null; colour: string; licence: string | null }
+/** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
+export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {
   store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
@@ -39,6 +75,8 @@ export const STORE_PERKS: string[] = [
   "Your phone number, website and where you are, for buyers who want to deal with a business",
   "Up to 5 pages of your own, such as your opening hours, payment and pick-up, delivery, and warranty and returns",
   "A search box on your store, so buyers find what they're after among your listings",
+  "Up to 5 banners of your own above your listings, each taking buyers to a category or a search of what you sell",
+  "Your store's name among the search bar's suggestions, for buyers who type it",
   "Your motor dealer licence shown, once we've checked it on your state's register",
 ];
 export const STORE_PAY_LINE = (price: number, setup = 0) =>
@@ -90,7 +128,28 @@ export const STORE_WORDS = {
   licenceHint: "We show it once we've checked it on your state's register.",
   save: "Save my store",
   saving: "Saving…",
-  saved: (live: boolean) => (live ? "Saved. Your store page shows the changes in a minute." : "Saved. Pay for your first month to put it live."),
+  /** how saving went: live (the page shows it soon), asked (our team checks it first) or approved (pay to put it live) */
+  saved: (state: "live" | "asked" | "approved") => (state === "live" ? "Saved. Your store page shows the changes in a minute."
+    : state === "asked" ? "Saved. Our team checks every store before it goes live, usually within two business days." : "Saved. Pay for your first month to put it live."),
+  // our team approves a store before it goes live (migration 66)
+  approvalLine: "Our team checks every store before it goes live, usually within two business days. You pay nothing until it's approved.",
+  asked: "Thanks. Our team is checking your store, usually within two business days. We'll let you know when it's approved, then you pay for your first month and it goes live straight away.",
+  declined: (why: string | null | undefined) => `We can't approve your store yet${why && why.trim() ? `: ${why.trim().replace(/[.!?]+$/, "")}.` : "."} Change it here and save it, and we'll look again.`,
+  approved: "Your store is approved. Pay for your first month and it goes live straight away.",
+  // promotional banners (migration 66)
+  promos: "Banners",
+  promosHint: "Up to 5 wide pictures that take turns above your listings, each taking buyers to your listings in a category or to a search of them. At least 960 pixels across and 3 to 5 times as wide as it is tall (1200 × 300 is ideal), up to 1 MB. Keep the words in the middle.",
+  promoAdd: (has: boolean) => (has ? "+ Add another banner" : "+ Add a banner"),
+  promoAlt: "What it says",
+  promoAltHint: "In words, for anyone who can't see it (2 to 100 characters).",
+  promoTo: "Takes buyers to",
+  promoNowhere: "Nowhere: it's just a banner",
+  promoCategory: "Your listings in a category",
+  promoSearch: "A search of your listings",
+  promoSearchWords: "Search for",
+  promoUp: "Move up",
+  promoRemove: "Remove this banner",
+  promosFull: "That's 5 banners, the most a store has.",
   imageFailed: "That image didn't upload.",
   saveFailed: "That didn't save.",
   /** paying by the month: the first payment carries the setup */
@@ -148,6 +207,35 @@ function pagesProblem(pages: unknown): string | null {
   return null;
 }
 
+/** Contact details in words (has_contact_details(): an email, a web address or a phone number): they go in their own boxes. */
+const hasContact = (s: string) => /(@|https?:\/\/|www\.|\.com\b|\.au\b)/i.test(s) || /\d{8,}/.test(s.replace(/[\s().+-]/g, ""));
+
+/** A store's banners as given (nothing given leaves them as they are): store_promos_clean()'s rules, in its words. */
+function promosProblem(promos: unknown): string | null {
+  if (!promos) return null;
+  if (!Array.isArray(promos)) return "Your banners didn't come through, so try again.";
+  if (promos.length > STORE_PROMOS_MAX) return `A store has up to ${STORE_PROMOS_MAX} banners.`;
+  const seen = new Set<string>();
+  for (const p of promos as unknown[]) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) return "Your banners didn't come through, so try again.";
+    const x = p as Record<string, unknown>;
+    const path = typeof x.path === "string" ? x.path : "";
+    if (!/^[^/]+\/promo-[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path)) return "Add the banner's picture again.";
+    const alt = typeof x.alt === "string" ? x.alt.trim() : "";
+    if (alt.length < 2 || alt.length > STORE_PROMO_ALT_MAX) return "Say what each banner says, in 2 to 100 characters.";
+    if (hasContact(alt)) return "Put your phone number and website in their own boxes, not a banner's words.";
+    const cat = typeof x.cat === "string" ? x.cat : "";
+    const q = typeof x.q === "string" ? x.q.trim() : "";
+    if (cat && q) return "A banner takes buyers to a category or a search, not both.";
+    if (cat && !MARKET_CATEGORIES.includes(cat)) return "Choose one of the categories.";
+    if (q && (q.length < 2 || q.length > STORE_PROMO_Q_MAX)) return "A banner's search is 2 to 40 characters.";
+    if (q && hasContact(q)) return "Put your phone number and website in their own boxes, not a banner's words.";
+    if (seen.has(path)) return "Each banner is a different picture.";
+    seen.add(path);
+  }
+  return null;
+}
+
 /** A listing on a store's page, as much of it as searching the store reads. */
 export interface StoreLot { title?: string | null; make?: string | null; model?: string | null; year?: number | string | null; subtitle?: string | null; category?: string | null }
 /** The search box shows on a store with more than 6 listings live (Trade Me Stores' "search this store"). */
@@ -176,12 +264,12 @@ export function storeProblem(f: StoreForm): string | null {
   const name = String(f.name || "").trim();
   if (name.length < 2 || name.length > 60) return "The store's name is 2 to 60 characters.";
   if (String(f.tagline || "").length > 90) return "The tagline is up to 90 characters.";
-  if (/(@|https?:\/\/|www\.|\.com\b|\.au\b)/i.test(String(f.tagline || "")) || /\d{8,}/.test(String(f.tagline || "").replace(/[\s().+-]/g, ""))) {
-    return "Put your phone number and website in their own boxes, not the tagline.";
-  }
+  if (hasContact(String(f.tagline || ""))) return "Put your phone number and website in their own boxes, not the tagline.";
   if (String(f.about || "").length > 2000) return "About your business is up to 2,000 characters.";
   const pages = pagesProblem(f.pages);
   if (pages) return pages;
+  const promos = promosProblem(f.promos);
+  if (promos) return promos;
   if (f.colour && !/^#[0-9A-Fa-f]{6}$/.test(f.colour)) return "Choose a colour.";
   if (f.phone && !/^[0-9 +()]{8,20}$/.test(f.phone)) return "Check the phone number.";
   if (f.website && !/^https:\/\/\S{4,200}$/.test(f.website)) return "The website starts with https://.";

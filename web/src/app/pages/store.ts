@@ -1,27 +1,30 @@
 import { ChangeDetectionStrategy, Component, RESPONSE_INIT, computed, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { STORE_PAGE } from '@/lib/pageWords';
-import { STORE_SEARCH_FROM, storeCategories, storeSearch, textOn, type StorePage as StoreData } from '@/lib/stores';
+import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
 import { sinceLine, summaryLine } from '@/lib/feedback';
 import { formatAbn } from '@/lib/abn';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
+import { StorePromos } from '../shared/store-promos';
 
 /** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses and what it has live. */
-type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null }; lots: CardLot[] };
+type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[] };
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
- * to reach it, its own pages (migration 65) and its record, then every listing it has live, with a search box and its
- * categories once it has more than 6. What the store says is the business's own; buying works as it does everywhere else.
+ * to reach it, its own pages (migration 65) and its record, then its banners taking turns (migration 66) and every listing
+ * it has live, with a search box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
+ * What the store says is the business's own; buying works as it does everywhere else.
  */
 @Component({
   selector: 'tb-store-page',
-  imports: [RouterLink, LotCard],
+  imports: [RouterLink, LotCard, StorePromos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing()) {
@@ -60,8 +63,9 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               <span class="hint" style="margin:0">{{ w.own }}</span>
             </div>
           </div>
-          <h2 class="d3">{{ w.selling(p.lots.length) }}</h2>
-          @if (p.lots.length >= searchFrom) {
+          <tb-store-promos [promos]="s.promos || []" [slug]="s.slug" (picked)="pick($event)" />
+          <h2 class="d3" id="listings">{{ w.selling(p.lots.length) }}</h2>
+          @if (p.lots.length >= searchFrom || text() || cat()) {
             <div style="display:flex;flex-direction:column;gap:12px" data-testid="store-search">
               <input class="input" type="search" [value]="text()" (input)="text.set($any($event.target).value)" [placeholder]="w.search" [attr.aria-label]="w.search" />
               @if (cats().length > 1) {
@@ -123,10 +127,25 @@ export class StorePage {
     return s ? [[s.suburb, s.state].filter(Boolean).join(' '), s.licence, s.abn ? `ABN ${formatAbn(s.abn)}` : null].filter(Boolean).join(' · ') : '';
   });
   readonly site = computed(() => (this.data()?.store.website || '').replace(/^https:\/\//, ''));
-  /** searching the store (with more than 6 live): the words typed and the category picked, on this page only */
+  /** searching the store (with more than 6 live): the words typed and the category picked, on this page only; a banner's
+   *  address starts there (?cat= or ?q=) */
   readonly searchFrom = STORE_SEARCH_FROM;
-  readonly text = signal('');
-  readonly cat = signal<string | null>(null);
+  private readonly start = storeStart(inject(ActivatedRoute).snapshot.queryParamMap);
+  readonly text = signal(this.start.q);
+  readonly cat = signal<string | null>(this.start.cat);
+  private readonly location = inject(Location);
+
+  /** a banner with a link: its category or search, in the address too, and on to the listings */
+  pick(p: StorePromo) {
+    const slug = this.data()?.store.slug;
+    const href = slug ? storePromoHref(slug, p) : null;
+    if (!href) return;
+    this.cat.set(p.cat || null);
+    this.text.set(p.q || '');
+    this.location.replaceState(href.replace(/#.*$/, ''));
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('listings')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }
   readonly cats = computed(() => storeCategories(this.data()?.lots || []));
   readonly shown = computed(() => storeSearch(this.data()?.lots || [], this.text(), this.cat()));
   catName(key: string): string {

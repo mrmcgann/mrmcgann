@@ -19,7 +19,7 @@ import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.
 import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
-import { STORE_STATES, textOn } from '../../src/lib/stores.ts';
+import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -462,7 +462,7 @@ const out = {
   // a member's details (/api/profile: the state they live in, src/lib/grades.ts)
   profile: { states: PROFILE_STATES },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
-  stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME },
+  stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the

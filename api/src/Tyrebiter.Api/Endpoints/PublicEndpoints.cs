@@ -256,19 +256,34 @@ public static class PublicEndpoints
     internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache)
     {
         var counts = await FacetsAsync(db, cache, new SortedDictionary<string, string>(StringComparer.Ordinal));
-        var lines = Reader.Suggest(Typed(ctx), counts is null ? null : JsonNode.Parse(counts) as JsonObject);
+        var facets = counts is null ? null : JsonNode.Parse(counts) as JsonObject;
+        // the stores on show by name (migration 66): the search bar suggests them too
+        if (facets is not null) facets["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));
+        var lines = Reader.Suggest(Typed(ctx), facets);
         Edge.Public(ctx, 30, 120);
         return Edge.Json(new JsonArray([.. lines.Select((x) => (JsonNode?)x.ToJson())]).ToJsonString());
     }
 
-    /// <summary>The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search.</summary>
+    /// <summary>
+    /// The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search; asked with nothing,
+    /// the stores on show by name too (migration 66: the search bar suggests them), as the website's route answers.
+    /// </summary>
     internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache)
     {
         var filters = SearchFilters.Clean(FromAddress(ctx.Request.Query));
         var json = await FacetsAsync(db, cache, filters);
+        if (json is not null && ctx.Request.QueryString.Value is null or "" or "?" && JsonNode.Parse(json) is JsonObject all)
+        {
+            all["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));
+            json = all.ToJsonString();
+        }
         Edge.Public(ctx, 30, 120);
         return Edge.Json(json ?? "{}");
     }
+
+    /// <summary>store_names(): the stores on show by name, with what each has live, read as the public and kept a minute.</summary>
+    internal static async Task<string> StoreNamesAsync(Db db, PublicCache cache) =>
+        await cache.GetAsync("store-names", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, "select store_names()::text")) ?? "[]";
 
     /// <summary>Up to 12 listings by id, in the order asked ("Recently viewed"), with the fees for their all-in prices.</summary>
     internal static async Task<IResult> Cards(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)

@@ -149,6 +149,12 @@ export const getStoresCached = unstable_cache(async () => {
   return (data || []) as { slug: string; name: string; tagline: string | null; logo_path: string | null; colour: string; suburb: string | null; state: string | null; licence: string | null }[];
 }, ["stores"], { revalidate: 60, tags: ["stores"] });
 
+/** The stores on show by name, with what each has live (store_names(), migration 66): the search bar's suggestions. */
+export const getStoreNamesCached = unstable_cache(async () => {
+  const { data } = await supabasePublic().rpc("store_names");
+  return (Array.isArray(data) ? data : []) as import("./stores").StoreName[];
+}, ["store-names"], { revalidate: 60, tags: ["stores"] });
+
 export function getStoreCached(slug: string) {
   return unstable_cache(async () => {
     const { data } = await supabasePublic().rpc("store_page", { p_slug: slug });

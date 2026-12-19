@@ -11,7 +11,7 @@ using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Tests;
 
-/// <summary>Stores: setting one up, its logo and banner, paying by the month (test mode and Stripe), cancelling, and the ID check.</summary>
+/// <summary>Stores: setting one up, its logo, banner and carousel banners, our team's approval, paying by the month (test mode and Stripe), cancelling, stores among the suggestions, and the ID check.</summary>
 [Collection("api")]
 public sealed class StoreApiTests(ApiFactory api)
 {
@@ -44,6 +44,11 @@ public sealed class StoreApiTests(ApiFactory api)
     private static Task<HttpResponseMessage> Post(HttpClient client, string path, object body) => client.PostAsJsonAsync(new Uri(path, UriKind.Relative), body);
 
     private static string Slug() => "tia-" + Guid.NewGuid().ToString("N")[..10];
+
+    /// <summary>Our team approves the store (migration 66), as Admin → Stores does.</summary>
+    private async Task ApproveAsync(long store) => await api.Database.RunAsync("update stores set approval = 'approved', decided_at = now() where id = $1", store);
+
+    private const string NotApproved = "Our team checks every store before it goes live, usually within two business days. You can pay for your store once it's approved.";
 
     private static async Task<HttpResponseMessage> PictureAsync(HttpClient client, string? kind, byte[]? bytes)
     {
@@ -138,7 +143,21 @@ public sealed class StoreApiTests(ApiFactory api)
             slug, name = "Tia Trades", tagline = "Utes and vans, Penrith", colour = "#0B6E4F", state = "NSW", suburb = "Penrith", logo_path = logo,
             dealer_licence = "MD12345", dealer_licence_state = "NSW",
             pages = new[] { new { title = " Opening hours ", body = "Monday to Friday 8 am to 5 pm\n" }, new { title = "Payment and pick-up", body = "Bank transfer, then pick it up" } },
+            promos = new object[] { new { path = $"{owner}/promo-{Guid.NewGuid()}.png", alt = " Utes on sale ", cat = "cars" }, new { path = $"{owner}/promo-{Guid.NewGuid()}.jpg", alt = "Bull bars", q = "bull bar" } },
         })).StatusCode);
+        // its banners (migration 66): pictures from its own uploads only, each saying what it says
+        Assert.Equal("Add the banner's picture again.", await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", promos = new[] { new { path = $"{owner}/logo-{Guid.NewGuid()}.png", alt = "Sale" } },
+        })));
+        Assert.Equal("Add the banner's picture again.", await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", promos = new[] { new { path = $"{Guid.NewGuid()}/promo-{Guid.NewGuid()}.png", alt = "Sale" } },
+        })));
+        Assert.Equal("Choose one of the categories.", await ErrorOf(await Post(client, "/api/stores", new
+        {
+            slug, name = "Tia Trades", promos = new[] { new { path = $"{owner}/promo-{Guid.NewGuid()}.png", alt = "Sale", cat = "utes" } },
+        })));
         // its own pages (migration 65): up to five, each titled, none twice
         Assert.Equal("Two of your pages have the same title.", await ErrorOf(await Post(client, "/api/stores", new
         {
@@ -162,12 +181,19 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal("Tia Trades Pty Ltd|51824753556|verified", $"{mine["business"]!["company_name"]}|{mine["business"]!["abn"]}|{mine["business"]!["id_status"]}");
         Assert.Equal("Opening hours=Monday to Friday 8 am to 5 pm|Payment and pick-up=Bank transfer, then pick it up",
             string.Join("|", mine["store"]!["pages"]!.AsArray().Select((x) => $"{x!["title"]}={x["body"]}")));
+        Assert.Equal("Utes on sale>cars|Bull bars>bull bar", string.Join("|", mine["store"]!["promos"]!.AsArray().Select((x) => $"{x!["alt"]}>{x["cat"] ?? x["q"]}")));
+        Assert.All(mine["store"]!["promos"]!.AsArray(), (x) => Assert.Equal($"https://photos.example/storage/store-images/{x!["path"]}", (string?)x["url"]));
+        // asked: our team approves it before it goes live, and nobody pays before then
+        Assert.Equal("asked", (string?)mine["store"]!["approval"]);
+        Assert.Null(mine["private"]!["declined_why"]);
+        Assert.Equal(NotApproved, await ErrorOf(await Post(client, "/api/stores/subscribe", new { })));
 
-        // not on show until it's paid for
+        // not on show until it's approved and paid for
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri($"/api/stores/{slug}", UriKind.Relative))).StatusCode);
         Assert.DoesNotContain(slug, await anon.GetStringAsync(new Uri("/api/stores", UriKind.Relative)), StringComparison.Ordinal);
 
-        // paid for (test mode): on show straight away, with what it has live, best placed first
+        // approved, then paid for (test mode): on show straight away, with what it has live, best placed first
+        await ApproveAsync((long)mine["store"]!["id"]!);
         Assert.True((bool)(await Json(await Post(client, "/api/stores/subscribe", new { })))["live"]!);
         var lots = new List<long>();
         foreach (var (title, package) in new[] { ("Store Test Tinnie", "basic"), ("Store Test Ute", "premium") })
@@ -201,6 +227,19 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.False(page["store"]!.AsObject().ContainsKey("owner_id"));
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri("/api/stores/no-such-store-here", UriKind.Relative))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(new Uri("/api/stores/x", UriKind.Relative))).StatusCode);
+        // its banners on its page, each with its picture's address; never how our decision went
+        Assert.Equal("Utes on sale|Bull bars", string.Join("|", page["store"]!["promos"]!.AsArray().Select((x) => (string?)x!["alt"])));
+        Assert.StartsWith("https://photos.example/storage/store-images/", (string?)page["store"]!["promos"]![0]!["url"], StringComparison.Ordinal);
+        Assert.False(page["store"]!.AsObject().ContainsKey("approval"));
+
+        // by name among the search bar's suggestions (migration 66), with what it has live, and with the counts asked for with nothing
+        var shop = (await fresh.CreateClient().GetFromJsonAsync<JsonArray>(new Uri("/api/lots/search/suggest?text=tia+tr", UriKind.Relative)))!
+            .Where((x) => (string?)x!["kind"] == "store").ToList();
+        Assert.Contains(shop, (x) => (string?)x!["href"] == $"/stores/{slug}" && (string?)x["label"] == "Tia Trades" && (string?)x["sub"] == "Store" && (double)x["count"]! == 2);
+        Assert.True(shop.Count <= 2);
+        var counts = await Json(await fresh.CreateClient().GetAsync(new Uri("/api/lots/facets", UriKind.Relative)));
+        Assert.Contains(counts["stores"]!.AsArray(), (x) => (string?)x!["slug"] == slug && (string?)x["name"] == "Tia Trades" && (long)x["n"]! == 2);
+        Assert.False((await Json(await fresh.CreateClient().GetAsync(new Uri("/api/lots/facets?cat=boats", UriKind.Relative)))).ContainsKey("stores"));
     }
 
     [Fact]
@@ -225,6 +264,14 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal("The banner needs to be wide: at least 960 pixels across, and twice as wide as it is tall.", await ErrorOf(await PictureAsync(client, "banner", Png(1200, 700))));
         Assert.Equal("The banner needs to be wide: at least 960 pixels across, and twice as wide as it is tall.", await ErrorOf(await PictureAsync(client, "banner", Png(900, 300))));
         Assert.Equal("The logo needs to be at least 120 × 120.", await ErrorOf(await PictureAsync(client, "logo", Png(119, 400))));
+        // a banner for the carousel (migration 66): at least 960 across and 3 to 5 times as wide as it is tall
+        var promo = await Json(await PictureAsync(client, "promo", Png(1200, 300)));
+        Assert.Matches($"^{owner}/promo-[0-9a-f-]{{36}}\\.png$", (string)promo["path"]!);
+        Assert.True((bool)(await Json(await PictureAsync(client, "promo", Png(1500, 300))))["ok"]!);
+        const string PromoSize = "A banner needs to be at least 960 pixels across and 3 to 5 times as wide as it is tall (1200 × 300 is ideal).";
+        Assert.Equal(PromoSize, await ErrorOf(await PictureAsync(client, "promo", Png(1200, 500))));
+        Assert.Equal(PromoSize, await ErrorOf(await PictureAsync(client, "promo", Png(1600, 300))));
+        Assert.Equal(PromoSize, await ErrorOf(await PictureAsync(client, "promo", Png(900, 200))));
         Assert.Equal("Use a JPEG, PNG or WebP image.", await ErrorOf(await PictureAsync(client, "logo", [.. "GIF89a"u8.ToArray(), 200, 0, 200, 0, 0, 0, 0])));
         Assert.Equal("Use a JPEG, PNG or WebP image.", await ErrorOf(await PictureAsync(client, "logo", "%PDF-1.7"u8.ToArray())));
         Assert.Equal("We couldn't read that image. Save it again and try again.", await ErrorOf(await PictureAsync(client, "logo", Png(200, 200)[..^12])));
@@ -244,6 +291,10 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal("Set up your store first.", await ErrorOf(await Post(client, "/api/stores/subscribe", new { })));
         Assert.Equal("You don't have a store.", await ErrorOf(await Post(client, "/api/stores/cancel", new { })));
         var id = (long)(await Json(await Post(client, "/api/stores", new { slug = Slug(), name = "Tia Trades" })))["id"]!;
+        Assert.Equal(NotApproved, await ErrorOf(await Post(client, "/api/stores/subscribe", new { })));
+        await api.Database.RunAsync("update stores set approval = 'declined' where id = $1", id);
+        Assert.Equal(NotApproved, await ErrorOf(await Post(client, "/api/stores/subscribe", new { })));
+        await ApproveAsync(id);
 
         // the first month carries the setup, on its own line
         Assert.True((bool)(await Json(await Post(client, "/api/stores/subscribe", new { })))["live"]!);
@@ -268,7 +319,7 @@ public sealed class StoreApiTests(ApiFactory api)
 
         // without Stripe and outside test mode, nobody pays online
         var plain = api.MemberClient(await MemberAsync("store-nostripe@example.com"), "store-nostripe@example.com");
-        await Post(plain, "/api/stores", new { slug = Slug(), name = "Plain Trades" });
+        await ApproveAsync((long)(await Json(await Post(plain, "/api/stores", new { slug = Slug(), name = "Plain Trades" })))["id"]!);
         Assert.Equal("Card payments aren't set up yet. Call us and we'll set up your store.", await ErrorOf(await Post(plain, "/api/stores/subscribe", new { })));
     }
 
@@ -280,6 +331,9 @@ public sealed class StoreApiTests(ApiFactory api)
         var owner = await MemberAsync("store-stripe@example.com");
         var client = Signed(withStripe.CreateClient(), owner, "store-stripe@example.com");
         var id = (long)(await Json(await Post(client, "/api/stores", new { slug = Slug(), name = "Tia Trades" })))["id"]!;
+        Assert.Equal(NotApproved, await ErrorOf(await Post(client, "/api/stores/subscribe", new { })));
+        Assert.Empty(stripe.SubscriptionPages);
+        await ApproveAsync(id);
 
         var started = await Json(await Post(client, "/api/stores/subscribe", new { }));
         Assert.StartsWith("https://checkout.stripe.example/", (string?)started["url"], StringComparison.Ordinal);

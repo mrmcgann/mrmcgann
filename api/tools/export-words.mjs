@@ -19,7 +19,7 @@ import { BLANK_LISTING, LIST_STEPS, stepProblem, listingRow, formFromRow, cleanS
 import { phoneShown, phoneTel } from '../../src/lib/buyWords.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
-import { storeProblem, storeError, storePrice, storeSetup } from '../../src/lib/stores.ts';
+import { storeProblem, storeError, storePrice, storeSetup, promoSizeOk } from '../../src/lib/stores.ts';
 import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
 import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
 import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
@@ -222,6 +222,21 @@ const images = [...jpegs, ...pngs, ...webps, ...notImages];
 // stores: every check, with JavaScript's own edges (toLowerCase()'s Kelvin sign and dotted I, toUpperCase()'s long s,
 // what \S and $ count), store_save()'s refusals, the price and setup from odd settings
 const store = { slug: 'tia-trades', name: 'Tia Trades' };
+const promoPath = (n = 1, ext = 'jpg') => `0d4f5c3e-1b2a-4c6d-8e9f-a1b2c3d4e5f6/promo-${String(n).padStart(8, '0')}-1b2a-4c6d-8e9f-a1b2c3d4e5f6.${ext}`;
+const promoCases = [[], '', 'Sale', { path: promoPath(), alt: 'Sale' }, [null], ['Sale'], [[]], [7],
+  [{ path: promoPath(), alt: 'Utes on sale this month', cat: 'cars' }], [{ path: promoPath(1, 'png'), alt: 'Bull bars', q: 'bull bar' }], [{ path: promoPath(1, 'webp'), alt: 'Open Saturdays' }],
+  [{ path: promoPath(1, 'gif'), alt: 'Sale' }], [{ path: promoPath(1, 'JPG'), alt: 'Sale' }], [{ path: 'promo-1.jpg', alt: 'Sale' }], [{ path: '/promo-' + '0'.repeat(36) + '.jpg', alt: 'Sale' }],
+  [{ path: 'x/logo-' + '0'.repeat(36) + '.jpg', alt: 'Sale' }], [{ path: 'x/promo-' + '0'.repeat(36) + '.jpg', alt: 'Sale' }], [{ path: 'x/promo-' + '0'.repeat(36) + '.jpg\n', alt: 'Sale' }],
+  [{ path: 'a/b/promo-' + '0'.repeat(36) + '.jpg', alt: 'Sale' }], [{ path: 7, alt: 'Sale' }], [{ alt: 'Sale' }],
+  [{ path: promoPath(), alt: 'S' }], [{ path: promoPath(), alt: '  S  ' }], [{ path: promoPath(), alt: 'a'.repeat(100) }], [{ path: promoPath(), alt: 'a'.repeat(101) }], [{ path: promoPath(), alt: 12 }],
+  [{ path: promoPath(), alt: ch(0xa0) + 'Sale' + ch(0xfeff) }], [{ path: promoPath(), alt: 'Call 0412 345 678' }], [{ path: promoPath(), alt: 'Visit tia.com.au' }], [{ path: promoPath(), alt: 'tia.community days' }],
+  [{ path: promoPath(), alt: 'Sale', cat: 'cars', q: 'ute' }], [{ path: promoPath(), alt: 'Sale', cat: 'utes' }], [{ path: promoPath(), alt: 'Sale', cat: 'Cars' }], [{ path: promoPath(), alt: 'Sale', cat: 'wrecked-cars' }],
+  [{ path: promoPath(), alt: 'Sale', cat: '' , q: '' }], [{ path: promoPath(), alt: 'Sale', cat: 5 }], [{ path: promoPath(), alt: 'Sale', cat: null, q: null }], [{ path: promoPath(), alt: 'Sale', q: 'u' }],
+  [{ path: promoPath(), alt: 'Sale', q: '  u  ' }], [{ path: promoPath(), alt: 'Sale', q: '   ' }], [{ path: promoPath(), alt: 'Sale', q: 'q'.repeat(40) }], [{ path: promoPath(), alt: 'Sale', q: 'q'.repeat(41) }],
+  [{ path: promoPath(), alt: 'Sale', q: 'www.example' }], [{ path: promoPath(), alt: 'Sale', q: ['ute'] }],
+  [{ path: promoPath(1), alt: 'One' }, { path: promoPath(1), alt: 'Two' }], [{ path: promoPath(1), alt: 'One' }, { path: promoPath(1, 'png'), alt: 'Two' }],
+  Array.from({ length: 5 }, (_, i) => ({ path: promoPath(i + 1), alt: `Banner ${i + 1}` })), Array.from({ length: 6 }, (_, i) => ({ path: promoPath(i + 1), alt: `Banner ${i + 1}` }))];
+const promoSizes = [[1200, 300], [960, 320], [960, 192], [959, 300], [960, 321], [960, 191], [1500, 500], [1500, 300], [1501, 300], [4000, 1000], [0, 0], [3000, 600], [3000, 1001]];
 const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Tia Trades  ' }, { ...store, slug: 'tyrebiter-cars' }, { ...store, slug: 'my-help-desk' },
   { ...store, slug: ch(0x212a) + 'elvin-cars' }, { ...store, slug: ch(0x130) + 'stanbul-cars' }, { ...store, slug: 12345 }, { ...store, slug: 'a'.repeat(41) },
   { ...store, name: 'T' }, { ...store, name: 'n'.repeat(61) }, { ...store, name: 0 }, { ...store, tagline: 't'.repeat(91) }, { ...store, tagline: 'Call 0412 345 678' },
@@ -241,7 +256,9 @@ const stores = [{}, { slug: 'ab' }, store, { slug: '  Tia-Trades  ', name: '  Ti
   { ...store, pages: [{ title: 'Delivery', body: 'b'.repeat(3001) }] }, { ...store, pages: [{ title: 'Delivery', body: 'x' }, { title: ' DELIVERY ', body: 'y' }] },
   { ...store, pages: [{ title: 12, body: 'x' }] }, { ...store, pages: [{ title: 'Delivery', body: 7 }] }, { ...store, pages: [null] }, { ...store, pages: ['Opening hours'] },
   { ...store, pages: [[]] }, { ...store, pages: [{ title: ch(0x130) + 'stanbul', body: 'x' }, { title: 'i' + ch(0x307) + 'stanbul', body: 'y' }] },
-  { ...store, pages: [{ title: ch(0xa0) + 'Hours' + ch(0xfeff), body: ch(0x2003) + 'x' }] }];
+  { ...store, pages: [{ title: ch(0xa0) + 'Hours' + ch(0xfeff), body: ch(0x2003) + 'x' }] },
+  // its banners (migration 66): a picture from its own upload, what it says, and a category or a search (or neither)
+  ...promoCases.map((promos) => ({ ...store, promos }))];
 const storeMessages = ['not_signed_in', 'account_suspended', 'slug_taken:that web address is taken', 'slug_fixed:the web address can\'t change once the store has gone live',
   'store_suspended', 'bad_name:the store\'s name is 2 to 60 characters', 'not_business:a store is for a business: add its name and ABN to your account first',
   'not_verified:verify your ID first', 'reserved_slug:that web address is kept for Tyrebiter', ' slug_taken : spaced ', 'code:', 'code: padded reason  ', 'a:b:c', 'weird', '', null,
@@ -530,7 +547,10 @@ const typing = ['', ' ', 'h', 'hi', 'hil', 'hilu', 'hilux', 'HiLux', '  hilux  '
   'lams yam', 'kenworth t909 prime', 'caravan sleeps 4', 'jayco under 40k', 'ford ranger toyota', 'toyota ford r', 'mazda bt', 'mazda toyota', 'hilux ranger',
   '10432', '#10432', '#104321', '1043', '12345678', '#12', '123456 hilux', 'lot 12345',
   'zzz', 'qwerty', 'the', 'a', 'ab', 'abc', 'x', 'xyz truck', 'Ölaf', 'T' + ch(0xe9) + 'n' + ch(0xe9) + 'r' + ch(0xe9), 'hilux' + ch(0x2014), ch(0xa0) + 'hil' + ch(0x3000),
-  'emoji ' + ch(0xd83d, 0xde97), '$', '$ 3', '3', '30', '300', '86', 'toyota 86', '911', 'porsche 9', 'model', 'model 3', 'model y', 'tesla m'];
+  'emoji ' + ch(0xd83d, 0xde97), '$', '$ 3', '3', '30', '300', '86', 'toyota 86', '911', 'porsche 9', 'model', 'model 3', 'model y', 'tesla m',
+  // stores by name (migration 66)
+  'bea', 'bea t', 'bea trucks', 'beatr', 'heaven', 'hilux h', 'the ute', 'ute shed', 'tia', "tia's", 'qld boats', 'boats &', 'string', 'missing', 'negative', 'olaf', ch(0xf6) + 'laf',
+  'caravans r', 'toyota bris', 'brisbane'];
 const tally = [0, 1, 2, 3, 5, 7, 12, 30, 31, 32, 63, 200, 1284];
 const someCounts = {
   total: 4821,
@@ -539,6 +559,11 @@ const someCounts = {
   models: Object.fromEntries(Object.entries(MAKES).flatMap(([make, cats]) => Object.values(cats).flat().map((model) => `${make}|${model}`))
     .filter((_, i) => i % 3 !== 2).map((key, i) => [key, tally[(i * 3) % tally.length]])),
   states: Object.fromEntries(Object.keys(STATE_NAMES).map((st, i) => [st, tally[(i * 2 + 1) % tally.length]])),
+  // the stores on show (store_names(), migration 66), named like makes, kinds and places, with odd ones the API skips
+  stores: [{ slug: 'bea-trucks', name: 'Bea Trucks', n: 12 }, { slug: 'toyota-brisbane', name: 'Toyota Brisbane', n: 0 }, { slug: 'hilux-heaven', name: 'HiLux Heaven', n: 3 },
+    { slug: 'qld-boats', name: 'QLD Boats & Marine', n: 31 }, { slug: 'tias-trades', name: "Tia's Trades", n: 7 }, { slug: 'the-ute-shed', name: 'The Ute Shed', n: 2 },
+    { slug: 'olaf-motors', name: ch(0xd6) + 'laf Motors', n: 1 }, null, { name: 5, slug: 'five' }, { slug: 'no-name' }, { slug: 'no-count', name: 'Missing Count' },
+    { slug: 'negative', name: 'Negative Cars', n: -3 }, { slug: 'words', name: 'String Count', n: '9' }, { slug: 'caravans-r-us', name: 'Caravans R Us', n: 200 }, 'Bea Trucks'],
 };
 // (the counts are written once, as "someCounts", and a case says whether it has them)
 const suggestions = [
@@ -622,6 +647,7 @@ const cases = [
   ...stores.map((input) => ({ fn: 'storeProblem', input, expect: storeProblem(input) })),
   ...storeMessages.map((input) => ({ fn: 'storeError', input, expect: storeError(input) })),
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
+  ...promoSizes.map((input) => ({ fn: 'promoSizeOk', input, expect: String(promoSizeOk(input[0], input[1])) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
   ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),

@@ -1,0 +1,90 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
+import { STORE_PAGE } from '@/lib/pageWords';
+import { STORE_PROMO_SECONDS, storePromoHref, type StorePromo } from '@/lib/stores';
+import { Site } from '../core/site';
+
+/**
+ * A store's banners (migration 66; Trade Me Stores' carousel of up to five; the first website's StorePromos): one at a
+ * time, each taking its turn for STORE_PROMO_SECONDS once the page is in the browser, held while the pointer or keyboard
+ * is on it, stopped by the pause button and never moving for anyone whose device asks for less motion. A banner with a
+ * link narrows the store's listings to its category or search (picked), and its address works on its own too.
+ */
+@Component({
+  selector: 'tb-store-promos',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    @if (promos().length; as n) {
+      <section class="store-promos" aria-roledescription="carousel" [attr.aria-label]="w.banners" data-testid="store-promos"
+        (mouseenter)="held.set(true)" (mouseleave)="held.set(false)" (focusin)="held.set(true)" (focusout)="left($event)">
+        <div class="store-promo-slides" [attr.aria-live]="moving() ? 'off' : 'polite'">
+          @for (p of promos(); track p.path; let i = $index) {
+            <div class="store-promo" role="group" aria-roledescription="slide" [attr.aria-label]="w.bannerOf(i + 1, n)" [hidden]="i !== shown()">
+              @if (href(p); as to) {
+                <a [href]="to" (click)="pick($event, p)"><img [src]="p.url || site.storeImage(p.path)" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" /></a>
+              } @else {
+                <img [src]="p.url || site.storeImage(p.path)" [alt]="p.alt" [attr.loading]="i ? 'lazy' : 'eager'" />
+              }
+            </div>
+          }
+        </div>
+        @if (n > 1) {
+          <div class="store-promo-controls">
+            @if (!still()) {
+              <button type="button" class="store-promo-pause" (click)="paused.set(!paused())" [attr.aria-label]="paused() ? w.play : w.pause" data-testid="store-promo-pause">
+                <span aria-hidden="true">{{ paused() ? '▶' : '❚❚' }}</span>
+              </button>
+            }
+            @for (p of promos(); track p.path; let i = $index) {
+              <button type="button" class="store-promo-dot" [attr.aria-label]="w.showBanner(i + 1, n)" [attr.aria-current]="i === shown() ? 'true' : null" (click)="at.set(i)"></button>
+            }
+          </div>
+        }
+      </section>
+    }
+  `,
+})
+export class StorePromos {
+  readonly promos = input.required<StorePromo[]>();
+  readonly slug = input.required<string>();
+  readonly picked = output<StorePromo>();
+  readonly w = STORE_PAGE;
+  readonly site = inject(Site);
+  readonly at = signal(0);
+  readonly paused = signal(false);
+  readonly held = signal(false);
+  /** still until the browser says otherwise, so the page the server sends never moves */
+  readonly still = signal(true);
+  readonly shown = computed(() => Math.min(this.at(), Math.max(0, this.promos().length - 1)));
+  readonly moving = computed(() => this.promos().length > 1 && !this.paused() && !this.held() && !this.still());
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const m = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const read = () => this.still.set(m.matches);
+      read();
+      m.addEventListener('change', read);
+      destroy.onDestroy(() => m.removeEventListener('change', read));
+    });
+    effect((cleanup) => {
+      if (!this.moving()) return;
+      const n = this.promos().length;
+      const t = setInterval(() => this.at.update((x) => (x + 1) % n), STORE_PROMO_SECONDS * 1000);
+      cleanup(() => clearInterval(t));
+    });
+  }
+
+  href(p: StorePromo): string | null {
+    return storePromoHref(this.slug(), p);
+  }
+
+  pick(e: Event, p: StorePromo) {
+    e.preventDefault();
+    this.picked.emit(p);
+  }
+
+  left(e: FocusEvent) {
+    if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) this.held.set(false);
+  }
+}

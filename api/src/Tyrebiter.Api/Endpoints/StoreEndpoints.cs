@@ -64,7 +64,8 @@ public static partial class StoreEndpoints
         var key = Stores.Lower(Js.Trim(slug));
         var json = key.Length is < 3 or > 40 ? null : await cache.GetAsync($"store:{key}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
             select case when x.p is null then null else (x.p || jsonb_build_object(
-                'store', (x.p->'store') || jsonb_build_object('logo_url', {Picture("x.p->'store'->>'logo_path'")}, 'banner_url', {Picture("x.p->'store'->>'banner_path'")}),
+                'store', (x.p->'store') || jsonb_build_object('logo_url', {Picture("x.p->'store'->>'logo_path'")}, 'banner_url', {Picture("x.p->'store'->>'banner_path'")},
+                  'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {Picture("e->>'path'")})) from jsonb_array_elements(x.p->'store'->'promos') e), '[]')),
                 'lots', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by l.promo_rank desc, l.ends_at)
                   from (select * from lots where status = 'live' and id in (select (jsonb_array_elements_text(x.p->'listings'))::bigint)
                          order by promo_rank desc, ends_at limit 96) l), '[]')))::text end
@@ -94,9 +95,10 @@ public static partial class StoreEndpoints
         var json = await db.ScalarAsync(who, $"""
             select jsonb_build_object(
               'store', (select to_jsonb(s) - 'owner_id' || jsonb_build_object('logo_url', {Picture("s.logo_path")}, 'banner_url', {Picture("s.banner_path")},
-                  'live', s.status = 'active' and s.paid_until > now()) from stores s where s.owner_id = (select auth.uid())),
+                  'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {Picture("e->>'path'")})) from jsonb_array_elements(s.promos) e), '[]'),
+                  'live', store_live(s)) from stores s where s.owner_id = (select auth.uid())),
               'private', (select jsonb_build_object('dealer_licence', p.dealer_licence, 'dealer_licence_state', p.dealer_licence_state,
-                  'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note)
+                  'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note, 'declined_why', p.declined_why)
                   from store_private p join stores s on s.id = p.store_id where s.owner_id = (select auth.uid())),
               'payments', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'amount', x.amount, 'setup', x.setup, 'period_start', x.period_start,
                   'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status) order by x.paid_at desc)
@@ -125,6 +127,7 @@ public static partial class StoreEndpoints
     private static async Task ForgetAsync(Db db, PublicCache cache, Guid owner)
     {
         cache.Forget("stores");
+        cache.Forget("store-names");
         if (await db.ScalarAsync(Caller.Service, "select slug from stores where owner_id = $1", [owner]) is { } slug) cache.Forget($"store:{slug}");
     }
 
@@ -142,8 +145,10 @@ public static partial class StoreEndpoints
             ["phone"] = b["phone"]?.DeepClone(), ["website"] = b["website"]?.DeepClone(), ["suburb"] = b["suburb"]?.DeepClone(), ["state"] = b["state"]?.DeepClone(),
             ["dealer_licence"] = b["dealer_licence"]?.DeepClone(), ["dealer_licence_state"] = b["dealer_licence_state"]?.DeepClone(),
         };
-        // the store's own pages, when they come as a list (store_save() keeps them as they are otherwise)
+        // the store's own pages and banners, when they come as lists (store_save() keeps them as they are otherwise, and
+        // takes only banners from the owner's own uploads)
         if (b["pages"] is JsonArray pages) clean["pages"] = pages.DeepClone();
+        if (b["promos"] is JsonArray promos) clean["promos"] = promos.DeepClone();
         // pictures only from our own upload (the path it gave back), or none
         var mine = $"{who.UserId}/";
         foreach (var k in Pictures)
@@ -166,8 +171,9 @@ public static partial class StoreEndpoints
     }
 
     /// <summary>
-    /// POST (form data: kind "logo" or "banner", file): a JPEG, PNG or WebP of 1 MB or less, big enough for its place,
-    /// everything but the picture removed, stored under a new name. The store is saved separately with the path.
+    /// POST (form data: kind "logo", "banner" or "promo", file): a JPEG, PNG or WebP of 1 MB or less, the right size for
+    /// its place (a promo is one of the banners that take turns above the store's listings, migration 66), everything but
+    /// the picture removed, stored under a new name. The store is saved separately with the path.
     /// </summary>
     internal static async Task<IResult> Image(HttpContext ctx, Limits limits, IMediaStore media)
     {
@@ -188,7 +194,7 @@ public static partial class StoreEndpoints
         }
         var kind = form is not null && form.TryGetValue("kind", out var k) ? k.FirstOrDefault() ?? "" : "";
         var file = form?.Files.GetFile("file");
-        if (kind is not ("logo" or "banner") || file is null) return Members.Fail("Choose an image.");
+        if (kind is not ("logo" or "banner" or "promo") || file is null) return Members.Fail("Choose an image.");
         if (file.Length > MaxImageBytes) return Members.Fail("The image must be 1 MB or less. Save it smaller, or as a JPEG or WebP.");
         byte[] bytes;
         using (var ms = new MemoryStream())
@@ -201,6 +207,7 @@ public static partial class StoreEndpoints
         if (kind == "logo" && (info.Width < 120 || info.Height < 120)) return Members.Fail("The logo needs to be at least 120 × 120.");
         if (kind == "banner" && (info.Width < 960 || info.Width < info.Height * 2))
             return Members.Fail("The banner needs to be wide: at least 960 pixels across, and twice as wide as it is tall.");
+        if (kind == "promo" && !Stores.PromoSizeOk(info.Width, info.Height)) return Members.Fail(Stores.ServerWords("promoSize"));
         if (ImageMetadata.Strip(bytes) is not { } clean) return Members.Fail("We couldn't read that image. Save it again and try again.");
         var path = $"{who.UserId}/{kind}-{Guid.NewGuid()}.{Stores.ImageExt(info.Kind)}";
         if (!await media.PutAsync(ImageFolder, path, clean.Bytes, Stores.ImageMime(info.Kind), YearSeconds)) return Members.Fail("Couldn't store the image. Please try again.");

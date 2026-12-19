@@ -1043,6 +1043,30 @@
       "jpeg": "image/jpeg",
       "webp": "image/webp",
       "gif": "image/gif"
+    },
+    "categories": [
+      "aircraft",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+    ],
+    "promo": {
+      "minWidth": 960,
+      "minRatio": 3,
+      "maxRatio": 5
+    },
+    "words": {
+      "promoSize": "A banner needs to be at least 960 pixels across and 3 to 5 times as wide as it is tall (1200 × 300 is ideal).",
+      "notApproved": "Our team checks every store before it goes live, usually within two business days. You can pay for your store once it's approved."
     }
   },
   "appConfig": {
@@ -9856,8 +9880,8 @@
           "m-stores",
           "14. Stores",
           [
-            "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page and its own pages, such as its opening hours or how it takes payment), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-            "We show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+            "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
+            "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
           ]
         ],
         [
@@ -9964,7 +9988,8 @@
           "11. Stores (for businesses)",
           [
             "A business can have a store page for {{STORE_PRICE}} a month and a one-off setup fee of {{STORE_SETUP}}, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
-            "What you put in your store (your name, logo, banner, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
+            "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
+            "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
             "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
           ]
         ],
@@ -10080,7 +10105,7 @@
         ],
         [
           "What we collect",
-          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
         ],
         [
           "How you use the site",
@@ -10296,11 +10321,15 @@
           [
             [
               "What's a store?",
-              "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up) and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."
+              "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up), its banners and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."
+            ],
+            [
+              "How do I find a store?",
+              "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
             ],
             [
               "How much is a store?",
-              "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account."
+              "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
             ],
             [
               "Can a licensed dealer have a store?",

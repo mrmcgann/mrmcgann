@@ -27,7 +27,7 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
     private static long Cents(double n) => (long)Js.Round(n * 100);
 
     private async Task<JsonObject?> StoreAsync(Guid ownerId) => JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
-        select jsonb_build_object('id', id, 'name', name, 'status', status, 'paid_until', paid_until, 'paid_ahead', paid_until > now())::text
+        select jsonb_build_object('id', id, 'name', name, 'status', status, 'approval', approval, 'paid_until', paid_until, 'paid_ahead', paid_until > now())::text
         from stores where owner_id = $1 limit 1
         """, [ownerId]) ?? "null") as JsonObject;
 
@@ -50,6 +50,8 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
     {
         if (await StoreAsync(ownerId) is not { } st) return new(Error: "Set up your store first.");
         if ((string?)st["status"] == "suspended") return new(Error: "Your store is suspended. Call us to sort it out.");
+        // our team approves a store before it goes live (migration 66): nobody pays for one we haven't
+        if ((string?)st["approval"] != "approved") return new(Error: Stores.ServerWords("notApproved"));
         var id = (long)st["id"]!;
         var pv = await PrivateAsync(id);
         if (Js.Truthy(st["paid_ahead"]) && Js.Truthy(pv?["stripe_subscription"]) && !Js.Truthy(pv?["cancel_at"])) return new(Live: true);

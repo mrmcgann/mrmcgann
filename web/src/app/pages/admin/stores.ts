@@ -12,13 +12,16 @@ import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
 export interface StaffStore {
-  id: number; slug: string; name: string; status: string; paid_until: string | null; abn: string | null; licence: string | null; owner_id: string; created_at: string;
-  store_private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null } | null;
+  id: number; slug: string; name: string; status: string; approval: string; asked_at: string | null; paid_until: string | null; abn: string | null; licence: string | null;
+  owner_id: string; created_at: string;
+  store_private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null;
+    declined_why: string | null } | null;
 }
 
 /**
- * Business stores (/admin/stores = GET /api/admin/stores; migration 49): the dealer licences waiting to be checked on
- * the state's public register, then shown; suspending and reinstating a store.
+ * Business stores (/admin/stores = GET /api/admin/stores; migrations 49 and 66): the stores asking to be approved (oldest
+ * first), the dealer licences waiting to be checked on the state's public register, then shown; suspending and
+ * reinstating a store.
  */
 @Component({
   selector: 'tb-admin-stores',
@@ -30,6 +33,12 @@ export interface StaffStore {
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="stores-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as rows) {
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-approve">
+        <h2 style="font-size:22px;font-weight:800">{{ w.toApprove(toApprove().length) }}</h2>
+        <p class="muted" style="margin:0">{{ w.approveLede }}</p>
+        @for (s of toApprove(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
+        @if (!toApprove().length) { <span class="muted">{{ w.noneToApprove }}</span> }
+      </div>
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-licences">
         <h2 style="font-size:22px;font-weight:800">{{ w.toCheck(toCheck().length) }}</h2>
         @for (s of toCheck(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
@@ -44,11 +53,14 @@ export interface StaffStore {
       <div class="vw-row" [attr.data-testid]="'store-' + s.id">
         <span>
           <b>{{ s.name }}</b> · <a class="blue" [routerLink]="['/stores', s.slug]">/stores/{{ s.slug }}</a> · {{ w.abn(abn(s.abn)) }}
-          <br /><span class="muted">{{ state(s) }}{{ s.store_private?.cancel_at ? w.stopping(long(s.store_private.cancel_at)) : '' }}</span>
+          <br /><span class="muted">{{ state(s) }}{{ s.approval === 'asked' && s.asked_at ? ' · ' + w.asked(long(s.asked_at)) : '' }}{{ s.store_private?.cancel_at ? w.stopping(long(s.store_private.cancel_at)) : '' }}</span>
+          @if (s.approval === 'declined' && s.store_private?.declined_why) { <br /><span class="muted">{{ w.declinedWhy(s.store_private.declined_why) }}</span> }
           @if (s.store_private?.dealer_licence) { <br /><span>{{ w.licence(s.store_private.dealer_licence_state || '', s.store_private.dealer_licence) }} {{ s.licence ? w.shown : w.notChecked(s.store_private.dealer_licence_state || '') }}</span> }
           @if (s.store_private?.note) { <br /><span class="muted">{{ s.store_private.note }}</span> }
         </span>
         <span class="pill-row">
+          @if (s.approval !== 'approved' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'approve' }" [label]="w.approve" tone="blue" [confirmText]="w.approveConfirm" testid="store-approve" (done)="after($event)" /> }
+          @if (s.approval === 'asked' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'decline' }" [label]="w.decline" [field]="{ name: 'note', placeholder: w.declineWhy }" testid="store-decline" (done)="after($event)" /> }
           @if (s.store_private?.dealer_licence && !s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_ok' }" [label]="w.licenceOk" tone="blue" [confirmText]="w.licenceOkConfirm" testid="store-licence-ok" (done)="after($event)" /> }
           @if (s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_clear' }" [label]="w.licenceClear" testid="store-licence-clear" (done)="after($event)" /> }
           @if (s.status !== 'suspended') {
@@ -65,6 +77,8 @@ export class AdminStoresPage {
   private readonly api = inject(Api);
   readonly w = STORES_ADMIN;
   readonly page = staffData(async () => (await firstValueFrom(this.api.get<{ rows: StaffStore[] }>('/api/admin/stores'))).rows ?? []);
+  readonly toApprove = computed(() => (this.page.data() ?? []).filter((s) => s.approval === 'asked' && s.status !== 'suspended')
+    .sort((a, b) => String(a.asked_at).localeCompare(String(b.asked_at))));
   readonly toCheck = computed(() => (this.page.data() ?? []).filter((s) => s.store_private?.dealer_licence && !s.store_private.licence_checked_at));
   readonly notice = signal<string | null>(null);
   readonly abn = formatAbn;
@@ -76,8 +90,11 @@ export class AdminStoresPage {
   }
 
   state(s: StaffStore): string {
+    if (s.status === 'suspended') return this.w.suspended;
+    if (s.approval === 'asked') return this.w.waiting;
+    if (s.approval === 'declined') return this.w.declined;
     const live = s.status === 'active' && !!s.paid_until && new Date(s.paid_until).getTime() > Date.now();
-    return live ? this.w.live(dateLong(s.paid_until)) : s.status === 'suspended' ? this.w.suspended : s.paid_until ? this.w.lapsed : this.w.unpaid;
+    return live ? this.w.live(dateLong(s.paid_until)) : s.paid_until ? this.w.lapsed : this.w.unpaid;
   }
 
   after(answer: unknown): void {

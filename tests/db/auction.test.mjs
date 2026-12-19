@@ -3391,17 +3391,61 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
   r = await as('BS', `select jsonb_array_length(pages) n from stores where id = ${ST}`); ok('stores: saved without them, the pages stay', r.rows?.[0]?.n === 2, JSON.stringify(r.rows || r.error));
   r = await as('BS', `select store_pages_clean('[]'::jsonb)`); ok('stores: the page check is the server\'s', !!r.error, r.error);
-  r = await as('anon', `select count(*)::int n from stores where slug = 'bea-trucks'`); ok("stores: it isn't on show until it's paid for", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
+  // its banners (migration 66; Trade Me Stores' carousel of up to five): pictures from its own uploads, what each says, a category or a search
+  const promo = (n, who = U.BS) => `${who}/promo-${String(n).padStart(8, '0')}-1b2a-4c6d-8e9f-a1b2c3d4e5f6.jpg`;
+  const storePromos = (promos) => `select store_save('${JSON.stringify({ slug: 'bea-trucks', name: 'Bea Trucks', promos }).replace(/'/g, "''")}'::jsonb) id`;
+  r = await as('BS', storePromos(Array.from({ length: 6 }, (_, i) => ({ path: promo(i + 1), alt: 'Sale' })))); ok('stores: up to five banners', r.error?.includes('too_many_promos'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1, U.B1), alt: 'Sale' }])); ok("stores: a banner is a picture from the store's own uploads", r.error?.includes('bad_promo_picture'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'S' }])); ok('stores: a banner says what it says', r.error?.includes('bad_promo_words'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'See beatrucks.com' }])); ok('stores: no contact details in a banner\'s words (a web address ending in .com)', r.error?.includes('no_contact_details'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'Sale', cat: 'trucks', q: 'tipper' }])); ok('stores: a banner goes to a category or a search, not both', r.error?.includes('promo_link'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'Sale', cat: 'utes' }])); ok('stores: to a category the marketplace sells', r.error?.includes('bad_promo_category'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'Sale', q: 'x' }])); ok("stores: a banner's search is 2 to 40 characters", r.error?.includes('bad_promo_search'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: 'One' }, { path: promo(1), alt: 'Two' }])); ok('stores: no picture twice', r.error?.includes('promo_twice'), r.error);
+  r = await as('BS', storePromos([{ path: promo(1), alt: '  Tippers on sale  ', cat: 'trucks', extra: 'dropped' }, { path: promo(2), alt: 'Trailers', q: ' tag trailer ' }, { path: promo(3), alt: 'Open Saturdays', cat: '', q: '' }]));
+  r = await as('BS', `select promos from stores where id = ${ST}`);
+  ok('stores: the banners are kept, tidied, in order', JSON.stringify(r.rows?.[0]?.promos) === JSON.stringify([{ alt: 'Tippers on sale', cat: 'trucks', path: promo(1) }, { q: 'tag trailer', alt: 'Trailers', path: promo(2) },
+    { alt: 'Open Saturdays', path: promo(3) }].map((x) => Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.length - b.length || a.localeCompare(b))))), JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
+  r = await as('BS', `select jsonb_array_length(promos) n from stores where id = ${ST}`); ok('stores: saved without them, the banners stay', r.rows?.[0]?.n === 3, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_promos_clean('[]'::jsonb, '${U.BS}')`); ok("stores: the banner check is the server's", !!r.error, r.error);
+  r = await as('service', `select has_contact_details('tia.com') a, has_contact_details('tia.com.au') b, has_contact_details('tia.community days') c`);
+  ok('contact details: a web address ending in .com or .au, read as the websites read it', r.rows?.[0]?.a === true && r.rows[0].b === true && r.rows[0].c === false, JSON.stringify(r.rows));
+  // our team approves a store before it goes live (migration 66): saving it asks, staff decline (saying why) or approve
+  r = await as('BS', `select approval, asked_at is not null asked from stores where id = ${ST}`); ok('stores: saving it asks our team to approve it', r.rows?.[0]?.approval === 'asked' && r.rows[0].asked, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'store-asked:${ST}:%'`); ok('stores: the business is told we check every store first, usually within two business days', r.rows?.[0]?.n >= 1, JSON.stringify(r.rows));
+  r = await as('service', `select (market_ops_facts()->>'stores')::int n`); ok("stores: it's on the team's to-do list", r.rows?.[0]?.n >= 1, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select (admin_today()->>'stores')::int n`); ok('stores: and on the staff home ("Stores to check")', r.rows?.[0]?.n >= 1, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select admin_store(${ST}, 'approve')`); ok('stores: only our team approves a store', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'decline', 'No')`); ok('stores: declining says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'decline', 'The ABN isn''t active on ABN Lookup.') x`); ok('stores: our team declines it', r.rows?.[0]?.x === true, r.error);
+  r = await as('BS', `select s.approval, p.declined_why from stores s join store_private p on p.store_id = s.id where s.id = ${ST}`);
+  ok('stores: the business sees why', r.rows?.[0]?.approval === 'declined' && r.rows[0].declined_why === "The ABN isn't active on ABN Lookup.", JSON.stringify(r.rows || r.error));
+  r = await as('service', `select body from outbox where dedupe_key like 'store-declined:${ST}:%' limit 1`);
+  ok('stores: and is told, with what to do', /active on ABN Lookup\. Change it on Your store and save it/.test(r.rows?.[0]?.body || ''), JSON.stringify(r.rows));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
+  r = await as('BS', `select approval from stores where id = ${ST}`); ok('stores: saved again, it asks again', r.rows?.[0]?.approval === 'asked', JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select count(*)::int n from stores where slug = 'bea-trucks'`); ok("stores: it isn't on show until it's approved and paid for", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
   r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: no page yet', r.rows?.[0]?.p === null, JSON.stringify(r.rows));
   r = await as('BS', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month')`); ok('stores: only the server records a payment', !!r.error, r.error);
   r = await as('service', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month', 'cus_1', 'sub_1') id`); const SPAY = Number(r.rows?.[0]?.id);
   r = await as('service', `select record_store_payment(${ST}, 199, 'in_test_1', now(), now() + interval '1 month') id`); ok('stores: a payment counts once', SPAY > 0 && Number(r.rows?.[0]?.id) === SPAY, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select store_page('bea-trucks') p, store_names() n`);
+  ok("stores: paid for but not approved, it isn't on show (the websites and the API never take a payment before then)", r.rows?.[0]?.p === null && !(r.rows[0].n || []).some((x) => x.slug === 'bea-trucks'), JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_store(${ST}, 'approve') x`); ok('stores: our team approves it', r.rows?.[0]?.x === true, r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'approve') x`); ok('stores: approving twice is the same', r.rows?.[0]?.x === true, r.error);
+  r = await as('service', `select count(*)::int n from outbox where dedupe_key like 'store-approved:${ST}:%' and channel = 'email'`); ok('stores: the business is told, once', r.rows?.[0]?.n === 1, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_store(${ST}, 'decline', 'Too late to decline now')`); ok('stores: an approved store is suspended, not declined', r.error?.includes('store_approved'), r.error);
   r = await as('BS', `select amount::int a, gst::numeric g from store_payments where store_id = ${ST}`); ok('stores: the owner sees it, GST one eleventh', r.rows?.length === 1 && r.rows[0].a === 199 && Number(r.rows[0].g) === 18.09, JSON.stringify(r.rows));
   r = await as('B1', `select count(*)::int n from store_payments`); ok("stores: nobody else does", r.rows?.[0]?.n === 0, JSON.stringify(r.rows));
   r = await as('anon', `select store_page('Bea-Trucks') p`); let SPG = r.rows?.[0]?.p || {};
   ok('stores: paid for, the page is live with its branding and the owner\'s listings', SPG.store?.name === 'Bea Trucks' && SPG.store.colour === '#0B6E4F' && SPG.store.state === 'QLD'
     && (SPG.listings || []).map(Number).includes(Q[0]) && SPG.store.licence === null && !('owner_id' in SPG.store), JSON.stringify(SPG));
   ok("stores: the page shows the store's own pages", (SPG.store?.pages || []).map((x) => x.title).join('|') === 'Opening hours|Payment and pick-up', JSON.stringify(SPG.store?.pages));
+  ok('stores: and its banners, never how our decision went', (SPG.store?.promos || []).map((x) => x.alt).join('|') === 'Tippers on sale|Trailers|Open Saturdays'
+    && !('approval' in SPG.store) && !('asked_at' in SPG.store) && !('decided_at' in SPG.store), JSON.stringify(SPG.store));
+  r = await as('anon', `select store_names() n`);
+  ok('stores: by name among the search bar\'s suggestions, with what it has live', (r.rows?.[0]?.n || []).some((x) => x.slug === 'bea-trucks' && x.name === 'Bea Trucks' && x.n >= 1 && Object.keys(x).length === 3), JSON.stringify(r.rows || r.error));
   r = await as('anon', `select stripe_customer from store_private`); ok('stores: the payment details stay private', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select lot_seller_card(${Q[0]}) c`); ok('stores: beside each of its listings, the store', r.rows?.[0]?.c?.store?.slug === 'bea-trucks' && r.rows[0].c.store.licence === null, JSON.stringify(r.rows));
   r = await as('ADM', `select admin_store(${ST}, 'licence_ok') x`); ok('stores: our team checks the licence on the state register', r.rows?.[0]?.x === true, r.error);

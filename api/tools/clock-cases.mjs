@@ -139,6 +139,8 @@ export function clockCases() {
       sent: pick([0, 3, 95, 1000, 5000]), bad: pick([0, 4, 5, 6, 60, 1200]), ending, views,
     };
     o.feedbackDue = Math.min(o.feedback, pick([0, 0, 1, 3]));
+    // stores waiting for approval (migration 66), drawn from the case's place so the cases after it stay as they were
+    o.stores = [0, 0, 1, 2][i % 4];
     cases.push({ fn: 'marketOpsWords', input: o, expect: marketOpsWords(o) });
   }
   const zeroSearches = [['hilux', 9], ['<script>', 50], ['x', 2], ['Toyota HiLux under $30,000', 4], ['bull bar & tow bar (new)', 3], ['ute/van', 3], ['café', 7], ['𝒜𝒷𝒸', 5],
@@ -164,7 +166,7 @@ export function clockCases() {
     const lines = headlineLines(now, before, days, 4, market);
     cases.push({ fn: 'headlineLines', input: { now, before, days, market }, expect: lines });
     const ins = ([...(market
-      ? marketOpsWords({ cashouts: i % 3 ? [] : [96.9], topups: i % 4, problems: i % 3, problemsWaiting: 1, reports: i % 2, feedback: i % 3, feedbackDue: i % 3 ? 1 : 0, licences: 0, messages: i % 2, sent: 10, bad: i % 7, ending: [], views: {} })
+      ? marketOpsWords({ cashouts: i % 3 ? [] : [96.9], topups: i % 4, problems: i % 3, problemsWaiting: 1, reports: i % 2, feedback: i % 3, feedbackDue: i % 3 ? 1 : 0, stores: i % 2, licences: 0, messages: i % 2, sent: 10, bad: i % 7, ending: [], views: {} })
       : opsWords({ overdue: [], failed: i % 3, appraisals: 0, questions: 1, transfers: 0, payouts: [], claims: i % 2, referrals: 0, sent: 10, bad: i % 7, ending: [], views: {}, passedLeft: i % 4 })),
       ...moverInsights(now, before, market), ...seoWords({ act: i % 2, watch: 6, opp: [] })]);
     const kind = days === 1 ? 'daily' : 'weekly';

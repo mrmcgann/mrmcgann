@@ -59,14 +59,14 @@ export const TWO_STEP_PAGE = {
 
 // ---- The dashboard ----
 
-export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "licences" | "messages" | "leads";
+export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "stores" | "messages" | "leads";
 
 /** What's waiting on the team (admin_today(), migration 58): each tile's words, number, page and colour. */
 export const TODAY_TILES: [label: string, key: TodayKey, href: string, colour: string][] = [
   ["Live listings", "live", "/admin/listings?status=live", "sky"], ["Closing in 24 hours", "closing", "/admin/listings?status=live", "tangerine"], ["Listed in 24 hours", "listed", "/admin/listings", "lime"],
   ["Joined in 24 hours", "joined", "/admin/users", "panel"], ["Top-ups to match", "topups", "/admin/balances", "lilac"], ["Withdrawals to pay", "withdrawals", "/admin/balances", "lilac"],
   ["Sales that fell through", "sales_problems", "/admin/sales-problems", "berry"], ["Open reports", "reports", "/admin/reports", "coral"], ["Feedback reports", "feedback", "/admin/feedback", "coral"],
-  ["Store licences to check", "licences", "/admin/stores", "sun"], ["Contact messages", "messages", "/admin/messages", "panel"], ["New finance & insurance leads", "leads", "/admin/leads", "mint"],
+  ["Stores to check", "stores", "/admin/stores", "sun"], ["Contact messages", "messages", "/admin/messages", "panel"], ["New finance & insurance leads", "leads", "/admin/leads", "mint"],
 ];
 
 export const TODAY_PAGE = {
@@ -359,7 +359,19 @@ export const MEMBERS_PAGE = {
 export const STORES_ADMIN = {
   title: "Stores",
   heading: "Stores.",
-  lede: "Business store pages, paid by the month. Show a dealer's licence only once you've found it current on the state's public register, in the business's name.",
+  lede: "Business store pages, paid by the month. Approve a store before it goes live, and show a dealer's licence only once you've found it current on the state's public register, in the business's name.",
+  // approving a store before it goes live (migration 66): Trade Me's Stores team reviews each one within two business days
+  toApprove: (n: number) => `Stores to approve (${n})`,
+  approveLede: "Decide within two business days: the store's owner is told so when they ask. Check the ABN is active on ABN Lookup (abr.business.gov.au) in the business's name, and that the store's name, words and pictures are the business's own and don't mislead. Approve it, or decline it saying what to change: they see what you write.",
+  noneToApprove: "None waiting.",
+  asked: (when: string) => `Asked ${when}`,
+  declinedWhy: (why: string) => `Declined: ${why}`,
+  approve: "Approve",
+  approveConfirm: "Is the ABN active in this business's name, and is the store its own?",
+  decline: "Decline",
+  declineWhy: "What to change (they see this)",
+  waiting: "Waiting for approval",
+  declined: "Declined",
   toCheck: (n: number) => `Licences to check (${n})`,
   noneWaiting: "None waiting.",
   every: (n: number) => `Every store (${n})`,
@@ -367,7 +379,7 @@ export const STORES_ADMIN = {
   live: (until: string) => `Live, paid to ${until}`,
   suspended: "Suspended",
   lapsed: "Lapsed",
-  unpaid: "Not paid for yet",
+  unpaid: "Approved, not paid for yet",
   stopping: (ends: string) => ` · stopped paying, ends ${ends}`,
   licence: (state: string, number: string) => `Licence ${state} ${number}`,
   shown: "(checked, shown)",

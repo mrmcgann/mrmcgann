@@ -112,6 +112,22 @@ const offered = ['utes', 'van', 'mach', 'excav', 'forkl', 'caterp', 'bobc', 'kub
 if (!offered.some((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat) || ['Utes & 4x4', 'Vans', 'Machinery'].includes(x.sub) || x.label.startsWith('Caterpillar'))) pass++;
 else { fail++; console.log('FAIL suggests what the marketplace does not sell', JSON.stringify(offered.filter((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat)))); }
 if (suggest('hilu').at(-1)?.label === 'Search all listings for “hilu”') pass++; else { fail++; console.log('FAIL the keyword line', JSON.stringify(suggest('hilu').at(-1))); }
+// stores by name (migration 66; Trade Me: "your Store name appears in autosuggest"): at most two, after the rest, before the keyword line
+{
+  const stores = [{ slug: 'bea-trucks', name: 'Bea Trucks', n: 12 }, { slug: 'hilux-heaven', name: 'HiLux Heaven', n: 3 }, { slug: 'hilux-hub', name: 'Hilux Hub', n: 0 }, { slug: 'hilux-house', name: 'Hilux House', n: 5 }];
+  const bea = suggest('bea tr', { stores });
+  const shop = bea.find((x) => x.kind === 'store');
+  const hil = suggest('hilu', { stores });
+  const kinds = hil.map((x) => x.kind);
+  const checks = [
+    ['a store by its name, with what it has live, to its page', shop && shop.label === 'Bea Trucks' && shop.sub === 'Store' && shop.count === 12 && shop.href === '/stores/bea-trucks'],
+    ['two stores at most, after the rest and before the keyword line', kinds.filter((k) => k === 'store').length === 2 && kinds.at(-1) === 'keyword' && kinds.lastIndexOf('store') === kinds.length - 2 && hil.length <= 9],
+    ['no stores without their list, and none that don\'t match', !suggest('bea tr').some((x) => x.kind === 'store') && !suggest('zz top', { stores }).some((x) => x.kind === 'store')],
+    ['a short list keeps a place for the rest', suggest('hilu', { stores }, 2).filter((x) => x.kind === 'store').length === 0 && suggest('hilu', { stores }, 3).filter((x) => x.kind === 'store').length === 1
+      && suggest('hilu', { stores }, 3)[0].label === 'Toyota HiLux'],
+  ];
+  for (const [what, good] of checks) { if (good) pass++; else { fail++; console.log('FAIL stores:', what); } }
+}
 const hl = suggest('hilux under 30k qu').find((x) => x.label === 'Queensland');
 if (hl && hl.f.make === 'Toyota' && hl.f.max === '30000' && hl.f.state === 'QLD') pass++; else { fail++; console.log('FAIL suggestion keeps earlier words', JSON.stringify(hl)); }
 

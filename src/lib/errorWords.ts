@@ -103,7 +103,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // asking-price listings (migration 64): how it's sold stays, no bidding, the seller's number, emailing the seller,
     // and the seller taking it down
     "method_locked", "classified_listing", "phone_hidden", "phone_limit", "enquiry_closed", "enquiry_own", "enquiry_short", "enquiry_long",
-    "enquiry_email", "enquiry_limit", "end_bids", "end_closed"]) {
+    "enquiry_email", "enquiry_limit", "end_bids", "end_closed",
+    // a store our team has approved is suspended if it breaks the rules, never declined (migration 66)
+    "store_approved"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

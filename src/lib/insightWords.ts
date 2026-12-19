@@ -151,8 +151,8 @@ export type MarketOpsFacts = {
   reports: number;
   /** reported feedback not decided, and how many of those came in 5 or more days ago */
   feedback: number; feedbackDue: number;
-  /** dealers' licences on stores not checked yet */
-  licences: number;
+  /** businesses waiting for us to approve their store (migration 66), and dealers' licences on stores not checked yet */
+  stores: number; licences: number;
   /** contact messages a day old or more, not done */
   messages: number;
   /** messages sent and failed in the last day */
@@ -172,6 +172,7 @@ export function marketOpsWords(o: MarketOpsFacts): Insight[] {
   else if (o.problemsWaiting) out.push({ key: "ops:sale-problems", severity: "info", area: "After the sale", title: `${plural(o.problemsWaiting, "sale")} that fell through, waiting on the buyer`, body: "The buyer has 2 business days to answer before you decide.", action: "Nothing yet: it moves to Needs you when the 2 days are up.", link: "/admin/sales-problems" });
   if (o.reports) out.push({ key: "ops:reports", severity: "act", area: "Trust and safety", title: `${plural(o.reports, "listing report")} to review`, body: "Members told us about a listing: a scam, wrong details or something that isn't allowed.", action: "Look at each in Admin → Reports, and take a listing down from its staff page if it breaks the terms.", link: "/admin/reports" });
   if (o.feedback) out.push({ key: "ops:feedback", severity: o.feedbackDue ? "act" : "watch", area: "Trust and safety", title: `${plural(o.feedback, "feedback report")} to decide`, body: `${o.feedbackDue ? `${n(o.feedbackDue)} came in 5 or more days ago. ` : ""}Decide every report within 7 days of it coming in.`, action: "Keep it, or take it down in Admin → Feedback if it breaks the rules: never because it's negative.", link: "/admin/feedback" });
+  if (o.stores) out.push({ key: "ops:stores", severity: "act", area: "Sellers", title: `${plural(o.stores, "store")} to approve`, body: "A business asked for a store. It can't go live until we approve it, and we told them we usually decide within two business days.", action: "Check each in Admin → Stores: the ABN is active on ABN Lookup in the business's name, and the store is its own. Approve it, or decline it saying what to change.", link: "/admin/stores" });
   if (o.licences) out.push({ key: "ops:licences", severity: "watch", area: "Sellers", title: `${plural(o.licences, "store licence")} to check`, body: "A dealer's licence shows on their store only once you've found it current on the state's public register, in the business's name.", action: "Check each on the state's register in Admin → Stores.", link: "/admin/stores" });
   if (o.messages) out.push({ key: "ops:contact", severity: "act", area: "Members", title: `${plural(o.messages, "contact message")} waiting more than a day`, body: "Members and visitors who wrote to us.", action: "Reply by email, then mark each one done in Admin → Contact messages.", link: "/admin/messages" });
 

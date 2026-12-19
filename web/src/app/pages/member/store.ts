@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ID_CHECK, STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_PAY_LINE, STORE_PERKS, STORE_STATES, STORE_WORDS,
-  storeProblem, textOn, type StoreForm, type StoreInfoPage } from '@/lib/stores';
+import { ID_CHECK, STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_PAY_LINE, STORE_PERKS, STORE_PROMO_ALT_MAX, STORE_PROMO_Q_MAX,
+  STORE_PROMOS_MAX, STORE_STATES, STORE_WORDS, storeProblem, textOn, type StoreForm, type StoreInfoPage, type StorePromo } from '@/lib/stores';
+import { DISCOVER_ORDER } from '@/lib/marketplace';
+import { CAT } from '@/lib/vehicles';
 import { formatAbn } from '@/lib/abn';
 import { dateLong, money } from '@/lib/format';
 import { Api } from '../../core/api';
@@ -14,8 +16,8 @@ import { AccountNav } from '../../shared/account-nav';
 
 /** The member's own store (GET /api/account/store). */
 interface Mine {
-  store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; paid_until: string | null; live: boolean }) | null;
-  private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null } | null;
+  store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; approval: 'asked' | 'approved' | 'declined'; paid_until: string | null; live: boolean }) | null;
+  private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null; declined_why: string | null } | null;
   payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string }[];
   setup_due: boolean;
   business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null; dob: string | null } | null;
@@ -24,13 +26,13 @@ interface Mine {
 }
 
 const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
-const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages'];
+const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages', 'promos'];
 
 /**
  * Your store (the first website's /account/store), for a business: its business details and ID first, then the store's
- * page set up (its name and web address, branding, words, contact details and licence, with a preview), paid for by
- * the month on Stripe's page (or straight away in test mode), stopped at the end of a month, and its payments with
- * their tax invoices. Every write goes through the API.
+ * page set up (its name and web address, branding, words, banners, contact details and licence, with a preview), which
+ * asks our team to approve it (migration 66), then paid for by the month on Stripe's page (or straight away in test
+ * mode), stopped at the end of a month, and its payments with their tax invoices. Every write goes through the API.
  */
 @Component({
   selector: 'tb-your-store',
@@ -45,7 +47,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
           <p class="lede" style="margin:0">{{ w.lede }}</p>
           <ul class="ystore-perks">@for (x of perks; track x) { <li>{{ x }}</li> }</ul>
           @if (m(); as m) {
-            <p class="muted" style="margin:0">{{ payLine() }}</p>
+            <p class="muted" style="margin:0">{{ payLine() }} {{ w.approvalLine }}</p>
             @if (msg(); as x) { <div class="notice" [class.ok]="x.ok" [class.bad]="!x.ok" role="status" data-testid="store-msg">{{ x.text }}</div> }
             @if (!business()) {
               <div class="notice" data-testid="store-needs-business">{{ w.needsBusiness }} <a class="blue" routerLink="/account" fragment="business" style="font-weight:700">{{ w.businessLink }}</a></div>
@@ -62,6 +64,9 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
               </div>
             } @else {
               @if (m.store?.status === 'suspended') { <div class="notice bad">{{ w.suspended(m.private?.note) }}</div> }
+              @else if (m.store?.approval === 'asked') { <div class="notice" role="status" data-testid="store-asked">{{ w.asked }}</div> }
+              @else if (m.store?.approval === 'declined') { <div class="notice bad" data-testid="store-declined">{{ w.declined(m.private?.declined_why) }}</div> }
+              @else if (m.store?.approval === 'approved' && !m.store?.paid_until) { <div class="notice ok" data-testid="store-approved">{{ w.approved }}</div> }
               @if (m.store?.live) {
                 <div class="notice ok" data-testid="store-live">{{ w.live }}&nbsp;<a class="blue" [routerLink]="['/stores', m.store!.slug]" style="font-weight:700">tyrebiter.com.au/stores/{{ m.store!.slug }}</a>. {{ liveLine() }}</div>
               }
@@ -102,6 +107,46 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                     <span class="hint" style="margin:0">{{ w.pagesFull }}</span>
                   }
                 </div>
+                <div class="field" data-testid="store-promos-editor">
+                  <span>{{ w.promos }}</span>
+                  <span class="hint" style="margin:0">{{ w.promosHint }}</span>
+                  @for (pr of promos(); track pr.path; let i = $index) {
+                    <div class="soft ystore-promo" style="gap:10px;padding:16px">
+                      <img [src]="pr.url || site.storeImage(pr.path)" alt="" />
+                      <label class="field"><span>{{ w.promoAlt }}</span>
+                        <input class="input" [value]="pr.alt" [attr.maxlength]="altMax" (input)="setPromo(i, { alt: $any($event.target).value })" [attr.data-testid]="'store-promo-alt-' + i" />
+                        <span class="hint">{{ w.promoAltHint }}</span></label>
+                      <div class="grid2">
+                        <label class="field"><span>{{ w.promoTo }}</span>
+                          <select class="input" (change)="setLink(i, $any($event.target).value)" [attr.data-testid]="'store-promo-to-' + i">
+                            <option value="" [selected]="linkOf(pr) === ''">{{ w.promoNowhere }}</option>
+                            <option value="cat" [selected]="linkOf(pr) === 'cat'">{{ w.promoCategory }}</option>
+                            <option value="q" [selected]="linkOf(pr) === 'q'">{{ w.promoSearch }}</option>
+                          </select></label>
+                        @if (linkOf(pr) === 'cat') {
+                          <label class="field"><span>{{ w.promoCategory }}</span>
+                            <select class="input" (change)="setPromo(i, { cat: $any($event.target).value })">
+                              @for (k of cats; track k) { <option [value]="k" [selected]="pr.cat === k">{{ catName(k) }}</option> }
+                            </select></label>
+                        }
+                        @if (linkOf(pr) === 'q') {
+                          <label class="field"><span>{{ w.promoSearchWords }}</span>
+                            <input class="input" [value]="pr.q || ''" [attr.maxlength]="qMax" (input)="setPromo(i, { q: $any($event.target).value })" [attr.data-testid]="'store-promo-q-' + i" /></label>
+                        }
+                      </div>
+                      <span class="pill-row">
+                        @if (i > 0) { <button type="button" class="linkbtn" (click)="movePromoUp(i)">{{ w.promoUp }}</button> }
+                        <button type="button" class="linkbtn" (click)="removePromo(i)">{{ w.promoRemove }}</button>
+                      </span>
+                    </div>
+                  }
+                  @if (promos().length < promosMax) {
+                    <label class="drop"><b>{{ uploading() === 'promo' ? w.uploading : w.promoAdd(promos().length > 0) }}</b>
+                      <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="upload('promo', $event)" data-testid="store-promo-file" /></label>
+                  } @else {
+                    <span class="hint" style="margin:0">{{ w.promosFull }}</span>
+                  }
+                </div>
                 <div class="field"><span>{{ w.colour }}</span>
                   <div class="pill-row" role="radiogroup" [attr.aria-label]="w.colour">
                     @for (c of colours; track c[0]) {
@@ -134,7 +179,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                 <button class="btn btn-blue" [disabled]="busy()" data-testid="store-save">{{ busy() ? w.saving : w.save }}</button>
               </form>
 
-              @if (m.store && m.store.status !== 'suspended') {
+              @if (m.store && m.store.status !== 'suspended' && m.store.approval === 'approved') {
                 <div class="ystore-pay">
                   @if (!m.store.live || cancelled()) {
                     <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(m.price) : w.start(m.price, m.setup_due ? m.setup : 0) }}</button>
@@ -200,7 +245,7 @@ export class YourStorePage {
   readonly form = signal<StoreForm>(BLANK);
   readonly busy = signal(false);
   readonly paying = signal(false);
-  readonly uploading = signal<'logo' | 'banner' | null>(null);
+  readonly uploading = signal<'logo' | 'banner' | 'promo' | null>(null);
   readonly stopping = signal(false);
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   /** what the ID check said just now (the account says the rest) */
@@ -266,6 +311,32 @@ export class YourStorePage {
   readonly pages = computed<StoreInfoPage[]>(() => { const p = this.form().pages; return Array.isArray(p) ? p : []; });
   readonly ideas = computed(() => STORE_PAGE_IDEAS.filter((t) => !this.pages().some((p) => p.title.trim().toLowerCase() === t.toLowerCase())));
 
+  /** the banners (migration 66): each one's picture, what it says, and where it takes buyers (a category, a search, or nowhere) */
+  readonly promosMax = STORE_PROMOS_MAX;
+  readonly altMax = STORE_PROMO_ALT_MAX;
+  readonly qMax = STORE_PROMO_Q_MAX;
+  readonly cats = DISCOVER_ORDER;
+  readonly promos = computed<StorePromo[]>(() => { const p = this.form().promos; return Array.isArray(p) ? p : []; });
+  catName(k: string): string {
+    return CAT[k]?.label || k;
+  }
+  linkOf(p: StorePromo): '' | 'cat' | 'q' {
+    return p.cat ? 'cat' : p.q != null ? 'q' : '';
+  }
+  setPromo(i: number, patch: Partial<StorePromo>) {
+    this.patch({ promos: this.promos().map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+  }
+  setLink(i: number, to: string) {
+    this.setPromo(i, to === 'cat' ? { cat: DISCOVER_ORDER[0], q: undefined } : to === 'q' ? { cat: undefined, q: '' } : { cat: undefined, q: undefined });
+  }
+  movePromoUp(i: number) {
+    const p = this.promos();
+    this.patch({ promos: p.map((x, j) => (j === i - 1 ? p[i] : j === i ? p[i - 1] : x)) });
+  }
+  removePromo(i: number) {
+    this.patch({ promos: this.promos().filter((_, j) => j !== i) });
+  }
+
   addPage(title: string) {
     this.patch({ pages: [...this.pages(), { title, body: '' }] });
   }
@@ -290,7 +361,7 @@ export class YourStorePage {
     this.patch({ slug: v });
   }
 
-  async upload(kind: 'logo' | 'banner', e: Event) {
+  async upload(kind: 'logo' | 'banner' | 'promo', e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -302,7 +373,8 @@ export class YourStorePage {
     body.set('file', file);
     try {
       const d = await firstValueFrom(this.api.post<{ path: string }>('/api/stores/image', body));
-      this.patch(kind === 'logo' ? { logo_path: d.path } : { banner_path: d.path });
+      if (kind === 'promo') this.patch({ promos: [...this.promos(), { path: d.path, alt: '' }] });
+      else this.patch(kind === 'logo' ? { logo_path: d.path } : { banner_path: d.path });
     } catch (x) {
       this.msg.set({ ok: false, text: errorText(x, this.w.imageFailed) });
     } finally {
@@ -319,9 +391,10 @@ export class YourStorePage {
     this.msg.set(null);
     try {
       await firstValueFrom(this.api.post('/api/stores', Object.fromEntries(FIELDS.map((k) => [k, f[k] ?? '']))));
-      const wasLive = !!this.m()?.store?.paid_until;
+      const st = this.m()?.store;
+      const state = st?.paid_until ? 'live' : st?.approval === 'approved' ? 'approved' : 'asked';
       await this.reload();
-      this.msg.set({ ok: true, text: this.w.saved(wasLive) });
+      this.msg.set({ ok: true, text: this.w.saved(state) });
     } catch (x) {
       this.msg.set({ ok: false, text: errorText(x, this.w.saveFailed) });
     } finally {

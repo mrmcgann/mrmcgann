@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getStripe, cents } from "@/lib/stripe";
 import { env } from "@/lib/env";
-import { storePrice, storeSetup } from "@/lib/stores";
+import { STORE_SERVER_WORDS, storePrice, storeSetup } from "@/lib/stores";
 
 // Paying for a store by the month (migration 49): Stripe's subscriptions on Stripe's own checkout page. Each paid
 // month is recorded once (the return from Stripe, checkout.session.completed and invoice.paid all record it; the
@@ -57,9 +57,11 @@ export async function recordStoreInvoice(raw: unknown): Promise<boolean> {
 /** Starts paying for the owner's store: Stripe's checkout page, or (test mode, no Stripe) a month straight away. */
 export async function startStore(ownerId: string, email?: string | null): Promise<{ url?: string; live?: boolean; error?: string }> {
   const db = supabaseAdmin();
-  const { data: st } = await db.from("stores").select("id, name, slug, status, paid_until").eq("owner_id", ownerId).maybeSingle();
+  const { data: st } = await db.from("stores").select("id, name, slug, status, approval, paid_until").eq("owner_id", ownerId).maybeSingle();
   if (!st) return { error: "Set up your store first." };
   if (st.status === "suspended") return { error: "Your store is suspended. Call us to sort it out." };
+  // our team approves a store before it goes live (migration 66): nobody pays for one we haven't
+  if (st.approval !== "approved") return { error: STORE_SERVER_WORDS.notApproved };
   const { data: pv } = await db.from("store_private").select("stripe_subscription, cancel_at").eq("store_id", st.id).maybeSingle();
   if (st.paid_until && new Date(st.paid_until).getTime() > Date.now() && pv?.stripe_subscription && !pv.cancel_at) return { live: true };
   const { price, setup: setupFee } = await priceNow();

@@ -188,7 +188,9 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   as someone types (a category, a kind, a make or model with the number live beside it, a state, a listing number,
   what the reader makes of the whole line, and a keyword search), from `suggest()` in `src/lib/search.ts` with its own
   lists, kept at the edge as long as the counts are. 524 cases (every few letters of makes, models, kinds and places,
-  whole lines, odd typing, with and without counts, and shorter lists) hold every answer to the website's.
+  whole lines, odd typing, with and without counts, and shorter lists) hold every answer to the website's. Since
+  19 December 2026 (migration 66) a store on show is suggested by its name too (the counts carry the stores when asked
+  with nothing), and the new website's search box drops these suggestions down as someone types.
 
 - **Editing a live listing** (`POST /api/listings` op `edit`, and `edit` on the GET; 17 December 2026): new on both,
   the last piece of the Trade Me spec. Until the first bid the seller changes their own live listing; what it was listed

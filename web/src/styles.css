@@ -1496,3 +1496,15 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .store-info summary::after{content:"+";font-weight:500;color:var(--blue);font-size:22px;line-height:1}
 .store-info details[open] summary::after{content:"–"}
 .store-info p{margin:8px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+/* A store's banners (migration 66): one at a time, 4 to 1, taking turns; dots to pick one and a pause button */
+.store-promos{display:flex;flex-direction:column;gap:8px}
+.store-promo-slides{border-radius:24px;overflow:hidden;background:var(--panel);aspect-ratio:4/1;max-width:100%}
+.store-promo,.store-promo a{display:block;height:100%}
+.store-promo img{display:block;width:100%;height:100%;object-fit:cover}
+.store-promo a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.store-promo-controls{display:flex;gap:2px;align-items:center;justify-content:center}
+.store-promo-dot{width:28px;height:28px;border:0;padding:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.store-promo-dot::before{content:"";width:8px;height:8px;border-radius:4px;background:#C7C7CC}
+.store-promo-dot[aria-current="true"]::before{width:20px;background:var(--ink)}
+.store-promo-pause{width:28px;height:28px;border-radius:14px;border:1px solid var(--line);background:#FFFFFF;color:var(--ink);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:6px}
+.ystore-promo img{display:block;width:100%;aspect-ratio:4/1;object-fit:cover;border-radius:14px;background:var(--panel)}

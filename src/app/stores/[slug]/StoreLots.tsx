@@ -1,24 +1,42 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LotCard } from "@/components/LotCard";
 import { STORE_PAGE } from "@/lib/pageWords";
-import { STORE_SEARCH_FROM, storeCategories, storeSearch } from "@/lib/stores";
+import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, type StorePromo } from "@/lib/stores";
 import { CAT } from "@/lib/vehicles";
 import type { Fees, Lot } from "@/lib/types";
+import { StorePromos } from "./StorePromos";
 
 /**
  * What a store has live (migration 65; Trade Me Stores' "search this store"): with more than 6 listings, a search box and
- * the store's categories to narrow them, all on the page, nothing sent anywhere.
+ * the store's categories to narrow them, all on the page, nothing sent anywhere. Above them, the store's banners
+ * (migration 66): one with a link narrows the listings to its category or search, as its address (?cat= or ?q=) does.
  */
-export function StoreLots({ lots, fees }: { lots: Lot[]; fees: Fees }) {
+export function StoreLots({ lots, fees, slug, promos = [] }: { lots: Lot[]; fees: Fees; slug: string; promos?: StorePromo[] }) {
   const [text, setText] = useState("");
   const [cat, setCat] = useState<string | null>(null);
+  // a banner's address, opened on its own: start where it points
+  useEffect(() => {
+    const start = storeStart(new URLSearchParams(window.location.search));
+    if (start.cat) setCat(start.cat);
+    if (start.q) setText(start.q);
+  }, []);
   const cats = useMemo(() => storeCategories(lots), [lots]);
   const shown = useMemo(() => storeSearch(lots, text, cat), [lots, text, cat]);
-  const searching = lots.length >= STORE_SEARCH_FROM;
+  const searching = lots.length >= STORE_SEARCH_FROM || !!text || !!cat;
+  function pick(p: StorePromo) {
+    const href = storePromoHref(slug, p);
+    if (!href) return;
+    setCat(p.cat || null);
+    setText(p.q || "");
+    window.history.replaceState(null, "", href);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("listings")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  }
   return (
     <>
-      <h2 className="d3">{STORE_PAGE.selling(lots.length)}</h2>
+      {promos.length > 0 && <StorePromos promos={promos} slug={slug} onPick={pick} />}
+      <h2 className="d3" id="listings">{STORE_PAGE.selling(lots.length)}</h2>
       {searching && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="store-search">
           <input className="input" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={STORE_PAGE.search} aria-label={STORE_PAGE.search} />

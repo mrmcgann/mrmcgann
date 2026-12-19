@@ -434,8 +434,15 @@ export function heading(f: SearchFilters) {
 // ---------------------------------------------------------------------------
 // Typeahead
 // ---------------------------------------------------------------------------
-export interface Facets { total?: number; cats?: Record<string, number>; cheap?: number; makes?: Record<string, number>; models?: Record<string, number>; states?: Record<string, number>; types?: Record<string, number>; fuels?: Record<string, number>; trans?: Record<string, number>; drives?: Record<string, number> }
-export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "type" | "state" | "lot" | "keyword"; label: string; sub?: string; f: SearchFilters; count?: number; href: string }
+export interface Facets {
+  total?: number; cats?: Record<string, number>; cheap?: number; makes?: Record<string, number>; models?: Record<string, number>; states?: Record<string, number>; types?: Record<string, number>;
+  fuels?: Record<string, number>; trans?: Record<string, number>; drives?: Record<string, number>;
+  /** the stores on show with what each has live (store_names(), migration 66), for the search bar's suggestions */
+  stores?: { slug: string; name: string; n: number }[];
+}
+export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "type" | "state" | "store" | "lot" | "keyword"; label: string; sub?: string; f: SearchFilters; count?: number; href: string }
+/** At most this many stores among the suggestions (Trade Me: "your Store name appears in autosuggest"). */
+export const STORE_SUGGESTIONS = 2;
 
 interface Candidate { label: string; sub: string; keys: string[]; f: SearchFilters; kind: Suggestion["kind"]; count?: number; weight: number }
 let CANDIDATES: Candidate[] | null = null;
@@ -505,9 +512,28 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
     scored.push({ c, score: best + c.weight + (cnt ? Math.min(Math.log2(cnt + 1) * 4, 20) : 0), frag: bestFrag });
   }
   scored.sort((a, b) => b.score - a.score);
+  // stores by name (migration 66), scored the same way: the best that match go after the rest, before the keyword search
+  const shops: { slug: string; name: string; n: number; score: number }[] = [];
+  for (const st of facets?.stores || []) {
+    if (!st || typeof st.name !== "string" || typeof st.slug !== "string") continue;
+    const keys = [norm(st.name), compress(st.name)];
+    let best = 0;
+    for (const frag of frags) {
+      if (frag.length < 2) continue;
+      for (const k of keys) {
+        let sc = 0;
+        if (k === frag) sc = 100; else if (k.startsWith(frag)) sc = 70 - Math.min(k.length - frag.length, 20); else if (frag.length >= 3 && k.split(" ").some((w) => w.startsWith(frag))) sc = 45;
+        if (sc) { sc += frag.split(" ").length * 8; if (sc > best) best = sc; }
+      }
+    }
+    if (best) shops.push({ slug: st.slug, name: st.name, n: Number(st.n) || 0, score: best });
+  }
+  shops.sort((a, b) => b.score - a.score);
+  // (a short list keeps a place for the rest: no store under a list of 3)
+  const stores = shops.slice(0, Math.min(STORE_SUGGESTIONS, Math.max(0, limit - 2)));
   const seen = new Set<string>();
   for (const { c, frag } of scored) {
-    if (out.length >= limit - 1) break;
+    if (out.length >= limit - 1 - stores.length) break;
     if (seen.has(c.label)) continue;
     seen.add(c.label);
     // keep whatever else was typed ("under 30k qld ...") and add this choice
@@ -518,6 +544,7 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
     const cnt = countOf(c);
     out.push({ kind: c.kind, label: c.label, sub: c.sub, f, count: cnt, href: searchHref(f) });
   }
+  for (const st of stores) out.push({ kind: "store", label: st.name, sub: "Store", f: {}, count: st.n, href: `/stores/${st.slug}` });
   if (structured) {
     const lbl = parsed.parts.join(" · ");
     if (!out.some((o) => o.label === lbl)) out.unshift({ kind: "smart", label: lbl, sub: "Search", f: parsed.f, href: searchHref(parsed.f) });

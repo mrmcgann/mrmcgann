@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { Api } from '../core/api';
+import { SearchBox } from './search-box';
+
+/** What the API suggests for "bea t" (GET /api/lots/search/suggest): a kind, a make, and a store by name (migration 66). */
+const lines = [
+  { kind: 'type', label: 'Beavertail', sub: 'Trucks', f: { cat: 'trucks', type: 'beavertail' }, href: '/auctions?cat=trucks&type=beavertail' },
+  { kind: 'store', label: 'Bea Trucks', sub: 'Store', f: {}, count: 12, href: '/stores/bea-trucks' },
+  { kind: 'keyword', label: 'Search all listings for “bea t”', f: { q: 'bea t' }, href: '/auctions?q=bea+t' },
+];
+const facets = { total: 30, cats: { cars: 21, trucks: 9 } };
+const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms));
+
+async function box() {
+  const asked: string[] = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: Api, useValue: { get: (path: string, params?: Record<string, string>) => { asked.push(`${path}${params?.['text'] != null ? `?text=${params['text']}` : ''}`); return of(path.endsWith('/suggest') ? lines : facets); } } },
+    ],
+  });
+  const f = TestBed.createComponent(SearchBox);
+  const router = TestBed.inject(Router);
+  const go = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+  f.detectChanges();
+  const el = f.nativeElement as HTMLElement;
+  const input = el.querySelector('input') as HTMLInputElement;
+  const type = async (text: string) => {
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await wait();
+    f.detectChanges();
+  };
+  return { f, el, input, type, go, asked };
+}
+
+describe('SearchBox', () => {
+  it("drops down the API's suggestions as someone types, a store among them, with what it has live", async () => {
+    const { el, type, asked } = await box();
+    await type('bea t');
+    expect(asked).toContain('/api/lots/search/suggest?text=bea t');
+    const rows = [...el.querySelectorAll('[data-testid="search-suggestions"] .sb-row')];
+    expect(rows.map((r) => r.getAttribute('data-kind'))).toEqual(['type', 'store', 'keyword']);
+    expect(rows[1].textContent).toContain('Bea Trucks');
+    expect(rows[1].textContent).toContain('Store');
+    expect(rows[1].textContent).toContain('12 live');
+    expect(rows[1].getAttribute('href')).toBe('/stores/bea-trucks');
+  });
+  it("goes to the store's page when it's picked, by click or by the keyboard", async () => {
+    const { el, input, type, go, f } = await box();
+    await type('bea t');
+    (el.querySelectorAll('[data-testid="search-suggestions"] .sb-row')[1] as HTMLAnchorElement).click();
+    expect(go).toHaveBeenLastCalledWith('/stores/bea-trucks');
+    await type('bea t');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    f.detectChanges();
+    expect(input.getAttribute('aria-activedescendant')).toMatch(/-o1$/);
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(go).toHaveBeenLastCalledWith('/stores/bea-trucks');
+  });
+  it('searches what was typed when nothing is picked, and a listing number goes to the listing', async () => {
+    const { el, type, go } = await box();
+    await type('hilux under 30k');
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(go).toHaveBeenLastCalledWith('/auctions?q=hilux%20under%2030k');
+    await type('#104321');
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(go).toHaveBeenLastCalledWith('/lot/104321');
+  });
+  it('shows the categories with their counts when it opens empty, and Escape closes it', async () => {
+    const { el, input, f } = await box();
+    input.dispatchEvent(new Event('focus'));
+    await wait(0);
+    f.detectChanges();
+    const cats = [...el.querySelectorAll('.sb-cat')];
+    expect(cats.length).toBe(13);
+    expect(cats.find((c) => c.getAttribute('href') === '/auctions?cat=cars')?.textContent).toContain('21 live');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    f.detectChanges();
+    expect(el.querySelector('[data-testid="search-suggestions"]')).toBeNull();
+  });
+});

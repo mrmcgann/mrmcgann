@@ -96,7 +96,7 @@ async function marketOpsInsights(db: Db): Promise<Insight[]> {
   }
   const facts: MarketOpsFacts = {
     cashouts: ((o.cashouts || []) as unknown[]).map(num), topups: num(o.topups), problems: num(o.problems), problemsWaiting: num(o.problemsWaiting),
-    reports: num(o.reports), feedback: num(o.feedback), feedbackDue: num(o.feedbackDue), licences: num(o.licences), messages: num(o.messages),
+    reports: num(o.reports), feedback: num(o.feedback), feedbackDue: num(o.feedbackDue), stores: num(o.stores), licences: num(o.licences), messages: num(o.messages),
     sent: num(o.sent), bad: num(o.bad), ending, views,
   };
   return marketOpsWords(facts);

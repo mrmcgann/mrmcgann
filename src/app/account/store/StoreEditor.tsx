@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_STATES, STORE_WORDS as W, storeProblem, textOn,
-  type StoreForm, type StoreInfoPage } from "@/lib/stores";
+import { STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_PROMO_ALT_MAX, STORE_PROMO_Q_MAX, STORE_PROMOS_MAX,
+  STORE_STATES, STORE_WORDS as W, storeProblem, textOn, type StoreForm, type StoreInfoPage, type StorePromo } from "@/lib/stores";
+import { DISCOVER_ORDER } from "@/lib/marketplace";
+import { CAT } from "@/lib/vehicles";
 import { storeImageUrl } from "@/lib/photos";
 
 /** The business sets up its store page (migration 49): name, web address, branding, contact details, its own pages
- *  (migration 65), licence. */
-export function StoreEditor({ initial, live, session }: { initial: StoreForm | null; live: boolean; session?: string | null }) {
+ *  (migration 65), its banners (migration 66), licence. Saving asks our team to approve it, the first time. */
+export function StoreEditor({ initial, live, approval, session }: { initial: StoreForm | null; live: boolean; approval?: "asked" | "approved" | "declined" | null; session?: string | null }) {
   const router = useRouter();
   const [f, setF] = useState<StoreForm>(initial || { slug: "", name: "", colour: STORE_COLOURS[0][0] });
   const [busy, setBusy] = useState(false);
@@ -21,16 +23,23 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
   const pages = f.pages || [];
   const setPages = (next: StoreInfoPage[]) => setF((x) => ({ ...x, pages: next }));
   const ideas = STORE_PAGE_IDEAS.filter((t) => !pages.some((p) => p.title.trim().toLowerCase() === t.toLowerCase()));
+  // the banners (migration 66): each one's picture, what it says, and where it takes buyers (a category, a search, or nowhere)
+  const promos = f.promos || [];
+  const setPromos = (next: StorePromo[]) => setF((x) => ({ ...x, promos: next }));
+  const setPromo = (i: number, patch: Partial<StorePromo>) => setPromos(promos.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const linkOf = (p: StorePromo) => (p.cat ? "cat" : p.q != null ? "q" : "");
+  const [uploading, setUploading] = useState<"logo" | "banner" | "promo" | null>(null);
 
-  async function upload(kind: "logo" | "banner", file: File | undefined) {
+  async function upload(kind: "logo" | "banner" | "promo", file: File | undefined) {
     if (!file) return;
-    setBusy(true); setMsg(null);
+    setBusy(true); setUploading(kind); setMsg(null);
     const body = new FormData(); body.set("kind", kind); body.set("file", file);
     const res = await fetch("/api/stores/image", { method: "POST", body });
     const data = await res.json().catch(() => ({}));
-    setBusy(false);
+    setBusy(false); setUploading(null);
     if (!res.ok) { setMsg({ kind: "bad", text: data.error || W.imageFailed }); return; }
-    setF((x) => ({ ...x, [kind === "logo" ? "logo_path" : "banner_path"]: data.path }));
+    if (kind === "promo") setF((x) => ({ ...x, promos: [...(x.promos || []), { path: data.path, alt: "" }] }));
+    else setF((x) => ({ ...x, [kind === "logo" ? "logo_path" : "banner_path"]: data.path }));
   }
 
   async function save(e: React.FormEvent) {
@@ -42,7 +51,7 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { setMsg({ kind: "bad", text: data.error || W.saveFailed }); return; }
-    setMsg({ kind: "ok", text: W.saved(live) });
+    setMsg({ kind: "ok", text: W.saved(live ? "live" : approval === "approved" ? "approved" : "asked") });
     router.refresh();
   }
 
@@ -82,6 +91,41 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
           </div>
         ) : <span className="hint" style={{ margin: 0 }}>{W.pagesFull}</span>}
       </div>
+      <div className="field" data-testid="store-promos-editor">
+        <span>{W.promos}</span>
+        <span className="hint" style={{ margin: 0 }}>{W.promosHint}</span>
+        {promos.map((pr, i) => (
+          <div key={pr.path} className="soft ystore-promo" style={{ gap: 10, padding: 16 }}>
+            <img src={pr.url || storeImageUrl(pr.path)} alt="" />
+            <label className="field"><span>{W.promoAlt}</span>
+              <input className="input" value={pr.alt} maxLength={STORE_PROMO_ALT_MAX} onChange={(e) => setPromo(i, { alt: e.target.value })} data-testid={`store-promo-alt-${i}`} />
+              <span className="hint">{W.promoAltHint}</span></label>
+            <div className="grid2">
+              <label className="field"><span>{W.promoTo}</span>
+                <select className="input" value={linkOf(pr)} data-testid={`store-promo-to-${i}`}
+                  onChange={(e) => setPromo(i, e.target.value === "cat" ? { cat: DISCOVER_ORDER[0], q: undefined } : e.target.value === "q" ? { cat: undefined, q: "" } : { cat: undefined, q: undefined })}>
+                  <option value="">{W.promoNowhere}</option><option value="cat">{W.promoCategory}</option><option value="q">{W.promoSearch}</option>
+                </select></label>
+              {linkOf(pr) === "cat" && (
+                <label className="field"><span>{W.promoCategory}</span>
+                  <select className="input" value={pr.cat || ""} onChange={(e) => setPromo(i, { cat: e.target.value })}>{DISCOVER_ORDER.map((k) => <option key={k} value={k}>{CAT[k]?.label || k}</option>)}</select></label>
+              )}
+              {linkOf(pr) === "q" && (
+                <label className="field"><span>{W.promoSearchWords}</span>
+                  <input className="input" value={pr.q || ""} maxLength={STORE_PROMO_Q_MAX} onChange={(e) => setPromo(i, { q: e.target.value })} data-testid={`store-promo-q-${i}`} /></label>
+              )}
+            </div>
+            <span className="pill-row">
+              {i > 0 && <button type="button" className="linkbtn" onClick={() => setPromos(promos.map((x, j) => (j === i - 1 ? promos[i] : j === i ? promos[i - 1] : x)))}>{W.promoUp}</button>}
+              <button type="button" className="linkbtn" onClick={() => setPromos(promos.filter((_, j) => j !== i))}>{W.promoRemove}</button>
+            </span>
+          </div>
+        ))}
+        {promos.length < STORE_PROMOS_MAX ? (
+          <label className="drop"><b>{uploading === "promo" ? W.uploading : W.promoAdd(promos.length > 0)}</b>
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload("promo", e.target.files?.[0]); e.target.value = ""; }} data-testid="store-promo-file" /></label>
+        ) : <span className="hint" style={{ margin: 0 }}>{W.promosFull}</span>}
+      </div>
       <div className="field"><span>{W.colour}</span>
         <div className="pill-row" role="radiogroup" aria-label={W.colour}>
           {STORE_COLOURS.map(([c, n]) => <button key={c} type="button" role="radio" aria-checked={f.colour === c} aria-label={n} title={n} onClick={() => setF({ ...f, colour: c })}
@@ -89,8 +133,8 @@ export function StoreEditor({ initial, live, session }: { initial: StoreForm | n
         </div>
       </div>
       <div className="grid2">
-        <label className="drop"><b>{W.logo(!!f.logo_path)}</b><span className="hint">{W.logoHint}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void upload("logo", e.target.files?.[0])} /></label>
-        <label className="drop"><b>{W.banner(!!f.banner_path)}</b><span className="hint">{W.bannerHint}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void upload("banner", e.target.files?.[0])} /></label>
+        <label className="drop"><b>{uploading === "logo" ? W.uploading : W.logo(!!f.logo_path)}</b><span className="hint">{W.logoHint}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void upload("logo", e.target.files?.[0])} /></label>
+        <label className="drop"><b>{uploading === "banner" ? W.uploading : W.banner(!!f.banner_path)}</b><span className="hint">{W.bannerHint}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void upload("banner", e.target.files?.[0])} /></label>
       </div>
       <div className="grid2">
         <label className="field"><span>{W.phone}</span><input className="input" inputMode="tel" value={f.phone || ""} onChange={set("phone")} /></label>

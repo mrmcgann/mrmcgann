@@ -17,7 +17,7 @@ const RECENT_KEY = "tb-recent-searches";
 function readRecent(): Recent[] { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5); } catch { return []; } }
 function pushRecent(r: Recent) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ } }
 
-const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", lot: "#", keyword: "⌕" };
+const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
 
 /** The site search: type a make, model, kind of vehicle, place or plain English ("hilux under 30k qld"). */
 export function SearchBar({ initial = "", variant = "page", autoFocus = false, onDone, placeholder }: { initial?: string; variant?: "hero" | "page" | "overlay"; autoFocus?: boolean; onDone?: () => void; placeholder?: string }) {
@@ -55,7 +55,7 @@ export function SearchBar({ initial = "", variant = "page", autoFocus = false, o
     router.push(href);
   }
   function submit() {
-    if (active >= 0 && items[active]) { const s = items[active]; go(s.href, s.kind === "lot" ? s.label : describe(s.f) || s.label); return; }
+    if (active >= 0 && items[active]) { const s = items[active]; go(s.href, s.kind === "lot" || s.kind === "store" ? s.label : describe(s.f) || s.label); return; }
     if (!text.trim()) { go("/auctions", "All vehicles"); return; }
     const p = parseQuery(text);
     if (/^#?\d{5,7}$/.test(text.trim())) { go(`/lot/${text.trim().replace("#", "")}`, `Lot ${text.trim()}`); return; }
@@ -90,7 +90,7 @@ export function SearchBar({ initial = "", variant = "page", autoFocus = false, o
           {items.map((s, i) => (
             <a key={`${s.kind}-${s.label}`} id={`${id}-o${i}`} role="option" aria-selected={i === active} href={s.href}
               className={`sb-row${i === active ? " on" : ""}${s.kind === "smart" ? " smart" : ""}`}
-              onMouseEnter={() => setActive(i)} onClick={(e) => { e.preventDefault(); go(s.href, s.kind === "lot" ? s.label : describe(s.f) || s.label); }}>
+              onMouseEnter={() => setActive(i)} onClick={(e) => { e.preventDefault(); go(s.href, s.kind === "lot" || s.kind === "store" ? s.label : describe(s.f) || s.label); }}>
               <span className="sb-ic" aria-hidden="true">{ICON[s.kind]}</span>
               <span className="sb-txt"><b>{s.label}</b>{s.sub && <span>{s.sub}</span>}</span>
               {s.count != null && <span className="sb-n">{s.count ? `${s.count.toLocaleString("en-AU")} live` : "None live"}</span>}

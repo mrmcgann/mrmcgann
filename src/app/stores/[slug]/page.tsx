@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 // A business's store page (migration 49): its branding, its words and contact details, its own pages (migration 65), its
-// record, every listing it has live (searchable once there are a few). What the store says is the business's own
-// (website terms); buying works as it does everywhere else.
+// record, its banners taking turns (migration 66) and every listing it has live (searchable once there are a few). What
+// the store says is the business's own (website terms); buying works as it does everywhere else.
 export default async function Store({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await getStoreCached(slug);
@@ -64,7 +64,7 @@ export default async function Store({ params }: { params: Promise<{ slug: string
             <span className="hint" style={{ margin: 0 }}>{STORE_PAGE.own}</span>
           </div>
         </div>
-        <StoreLots lots={(lots || []) as Lot[]} fees={fees} />
+        <StoreLots lots={(lots || []) as Lot[]} fees={fees} slug={s.slug} promos={s.promos || []} />
       </div>
     </div>
   );

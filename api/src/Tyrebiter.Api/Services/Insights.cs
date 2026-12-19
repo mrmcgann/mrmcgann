@@ -107,7 +107,7 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
             foreach (var (k, n) in v as JsonObject ?? []) views[k] = Js.Number(n);
         }
         return InsightWords.MarketOpsWords(new MarketOpsFacts((o["cashouts"] as JsonArray ?? []).Select(Js.Number).ToList(), Count(o["topups"]), Count(o["problems"]),
-            Count(o["problemsWaiting"]), Count(o["reports"]), Count(o["feedback"]), Count(o["feedbackDue"]), Count(o["licences"]), Count(o["messages"]),
+            Count(o["problemsWaiting"]), Count(o["reports"]), Count(o["feedback"]), Count(o["feedbackDue"]), Count(o["stores"]), Count(o["licences"]), Count(o["messages"]),
             Count(o["sent"]), Count(o["bad"]), ending, views));
     }
 

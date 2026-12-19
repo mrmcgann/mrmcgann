@@ -46,8 +46,9 @@ for (const [href] of STAFF_NAV.slice(1)) {
 ok('menu: no page waits on the current website any more', !/moving|StaffMovingPage/.test(staffRoutes) && !('moving' in STAFF_SHELL));
 ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) === '2 broken');
 
-// ----- the dashboard: admin_today()'s numbers (migration 58) -----
-const todaySql = read('supabase/migrations/20261218000058_staff_tools.sql');
+// ----- the dashboard: admin_today()'s numbers (migration 58; "Stores to check" since migration 66), as the latest migration defines it -----
+const todaySql = fs.readdirSync(new URL('../../supabase/migrations/', import.meta.url)).sort().map((f) => read(`supabase/migrations/${f}`))
+  .filter((x) => x.includes('function public.admin_today')).at(-1);
 const todayFn = todaySql.slice(todaySql.indexOf('function public.admin_today'), todaySql.indexOf('$$;', todaySql.indexOf('function public.admin_today')));
 for (const [label, key, href] of TODAY_TILES) {
   ok(`today: "${label}" is one of admin_today()'s numbers`, todayFn.includes(`'${key}'`), key);
@@ -103,6 +104,9 @@ ok('members: the search is what the API searches (email, surname, mobile)', MEMB
 // ----- stores, messages -----
 ok('stores: a licence shown only once checked on the state\'s register', /public register/.test(STORES_ADMIN.lede) && /state's register/.test(STORES_ADMIN.licenceOkConfirm));
 ok('stores: where to check one', STORES_ADMIN.notChecked('QLD').includes('QLD government'));
+ok('stores: approved within two business days, the ABN checked on ABN Lookup, and they see why it was declined (migration 66)',
+  /two business days/.test(STORES_ADMIN.approveLede) && /ABN Lookup/.test(STORES_ADMIN.approveLede) && /they see/.test(STORES_ADMIN.declineWhy)
+  && STORES_ADMIN.toApprove(2) === 'Stores to approve (2)' && STORES_ADMIN.declinedWhy('No ABN') === 'Declined: No ABN');
 ok('messages: done', MESSAGES_PAGE.done === 'Done');
 
 // ----- leads and partners: the marketplace's are lenders, brokers and insurers -----

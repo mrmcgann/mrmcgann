@@ -38,6 +38,9 @@ public static partial class Reader
         }
     }
 
+    /// <summary>STORE_SUGGESTIONS: at most this many stores among the suggestions (Trade Me: "your Store name appears in autosuggest").</summary>
+    public const int StoreSuggestions = 2;
+
     // read once, after the reader's own lists (a Lazy, so the order of the two files' fields never matters)
     private static readonly Lazy<Candidate[]> Candidates = new(LoadCandidates);
 
@@ -168,11 +171,42 @@ public static partial class Reader
             var cnt = CountOf(c, facets);
             scored.Add((c, best + c.Weight + (cnt is { } count && count != 0 && !double.IsNaN(count) ? Math.Min(Math.Log2(count + 1) * 4, 20) : 0), bestFrag));
         }
+        // stores by name (migration 66), scored the same way: the best that match go after the rest, before the keyword search
+        var shops = new List<(string Slug, string Name, double N, double Score)>();
+        if (facets?["stores"] is JsonArray stores)
+        {
+            foreach (var st in stores)
+            {
+                if (st is not JsonObject o || o["name"] is not JsonValue nv || nv.GetValueKind() != JsonValueKind.String
+                    || o["slug"] is not JsonValue sv || sv.GetValueKind() != JsonValueKind.String) continue;
+                var name = nv.GetValue<string>();
+                string[] keys = [Norm(name, rx), Compress(name, rx)];
+                double best = 0;
+                foreach (var frag in frags)
+                {
+                    if (frag.Length < 2) continue;
+                    foreach (var k in keys)
+                    {
+                        double sc = 0;
+                        if (k == frag) sc = 100;
+                        else if (k.StartsWith(frag, StringComparison.Ordinal)) sc = 70 - Math.Min(k.Length - frag.Length, 20);
+                        else if (frag.Length >= 3 && k.Split(' ').Any((w) => w.StartsWith(frag, StringComparison.Ordinal))) sc = 45;
+                        if (sc == 0) continue;
+                        sc += frag.Split(' ').Length * 8;
+                        if (sc > best) best = sc;
+                    }
+                }
+                var count = Js.Number(o["n"]);
+                if (best != 0) shops.Add((sv.GetValue<string>(), name, double.IsNaN(count) || count == 0 ? 0 : count, best));
+            }
+        }
+        // (a short list keeps a place for the rest: no store under a list of 3)
+        var storeLines = shops.OrderByDescending((x) => x.Score).Take(Math.Min(StoreSuggestions, Math.Max(0, limit - 2))).ToList();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         // highest first, ties in the candidates' order (the website's sort is stable, and so is this one)
         foreach (var (c, _, frag) in scored.OrderByDescending((s) => s.Score))
         {
-            if (output.Count >= limit - 1) break;
+            if (output.Count >= limit - 1 - storeLines.Count) break;
             if (!seen.Add(c.Label)) continue;
             // keep whatever else was typed ("under 30k qld ...") and add this choice
             var before = text.EndsWith(frag, StringComparison.Ordinal) ? text[..^frag.Length] : text;
@@ -185,6 +219,8 @@ public static partial class Reader
             if (c.Kind == "make" && string.IsNullOrEmpty(c.Get("model"))) f.Remove("model");
             output.Add(new(c.Kind, c.Label, c.Sub, f, CountOf(c, facets), SearchFilters.Href(f)));
         }
+        foreach (var st in storeLines)
+            output.Add(new("store", st.Name, "Store", new SortedDictionary<string, string>(StringComparer.Ordinal), st.N, $"/stores/{st.Slug}"));
         if (structured)
         {
             var label = string.Join(" · ", parsed.Parts);

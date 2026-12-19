@@ -23,7 +23,7 @@ public sealed record OpsFacts(IReadOnlyList<double> Overdue, double Failed, doub
 
 /// <summary>What's waiting on the team in the marketplace (marketOpsWords()'s facts, market_ops_facts()).</summary>
 public sealed record MarketOpsFacts(IReadOnlyList<double> Cashouts, double Topups, double Problems, double ProblemsWaiting, double Reports, double Feedback, double FeedbackDue,
-    double Licences, double Messages, double Sent, double Bad, IReadOnlyList<(long Id, string Title)> Ending, IReadOnlyDictionary<string, double> Views);
+    double Stores, double Licences, double Messages, double Sent, double Bad, IReadOnlyList<(long Id, string Title)> Ending, IReadOnlyDictionary<string, double> Views);
 
 /// <summary>A row of seo_opportunities(): a Google search worth working on.</summary>
 public sealed record SeoOpportunity(string Query, string Page, double Impressions, double Clicks, double Position, double Ctr);
@@ -176,6 +176,7 @@ public static class InsightWords
         else if (o.ProblemsWaiting != 0) output.Add(new("ops:sale-problems", "info", "After the sale", $"{Plural(o.ProblemsWaiting, "sale")} that fell through, waiting on the buyer", "The buyer has 2 business days to answer before you decide.", "Nothing yet: it moves to Needs you when the 2 days are up.", "/admin/sales-problems"));
         if (o.Reports != 0) output.Add(new("ops:reports", "act", "Trust and safety", $"{Plural(o.Reports, "listing report")} to review", "Members told us about a listing: a scam, wrong details or something that isn't allowed.", "Look at each in Admin → Reports, and take a listing down from its staff page if it breaks the terms.", "/admin/reports"));
         if (o.Feedback != 0) output.Add(new("ops:feedback", o.FeedbackDue != 0 ? "act" : "watch", "Trust and safety", $"{Plural(o.Feedback, "feedback report")} to decide", $"{(o.FeedbackDue != 0 ? $"{N(o.FeedbackDue)} came in 5 or more days ago. " : "")}Decide every report within 7 days of it coming in.", "Keep it, or take it down in Admin → Feedback if it breaks the rules: never because it's negative.", "/admin/feedback"));
+        if (o.Stores != 0) output.Add(new("ops:stores", "act", "Sellers", $"{Plural(o.Stores, "store")} to approve", "A business asked for a store. It can't go live until we approve it, and we told them we usually decide within two business days.", "Check each in Admin → Stores: the ABN is active on ABN Lookup in the business's name, and the store is its own. Approve it, or decline it saying what to change.", "/admin/stores"));
         if (o.Licences != 0) output.Add(new("ops:licences", "watch", "Sellers", $"{Plural(o.Licences, "store licence")} to check", "A dealer's licence shows on their store only once you've found it current on the state's public register, in the business's name.", "Check each on the state's register in Admin → Stores.", "/admin/stores"));
         if (o.Messages != 0) output.Add(new("ops:contact", "act", "Members", $"{Plural(o.Messages, "contact message")} waiting more than a day", "Members and visitors who wrote to us.", "Reply by email, then mark each one done in Admin → Contact messages.", "/admin/messages"));
 
