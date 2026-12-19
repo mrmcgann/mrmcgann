@@ -52,7 +52,7 @@ import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, MARKET_KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
 import { MOVERS, MARKET_MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
-import { AUTH_WORDS, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
+import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
 import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
 import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
@@ -152,7 +152,7 @@ const apps = {
     // the header's words (src/lib/marketplace.ts), Trade Me's: the apps log in, sign up and log out in them too
     header: HEADER_WORDS, allCategories: ALL_CATEGORIES,
     // signing in and joining (src/lib/authWords.ts, memberWords.ts): the API answers in these words too
-    auth: AUTH_WORDS, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
+    auth: AUTH_WORDS, authLabels: AUTH_LABELS, loginSecurity: LOGIN_SECURITY, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
     join: {
       ...JOIN_WORDS, agree: JOIN_AGREE, perks: JOIN_PERKS, note: JOIN_NOTE, side: SIDE_HEADINGS,
       intents: INTENTS.map(([value, label]) => ({ value, label })),
@@ -737,7 +737,7 @@ const out = {
   },
   // signing in, joining and the admins' two-step sign-in (src/lib/authWords.ts; AuthWords.cs): the words /api/auth
   // answers with, the shortest password, and the email and creator code checks
-  auth: { words: AUTH_WORDS, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), creatorCode: rx(CODE_RE) },
+  auth: { words: AUTH_WORDS, labels: AUTH_LABELS, mail: AUTH_MAIL, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), creatorCode: rx(CODE_RE) },
   // admin's words (src/lib/adminWords.ts; AdminWords.cs): the door, Site health's buttons, the settings staff can
   // change, the one-press fixes, Claude Code's fix words (src/lib/claudeBrief.ts) and Ask Claude's prompt by host, its
   // tools (the code tools only with GitHub) and words (src/lib/askWords.ts; AskWords.cs)

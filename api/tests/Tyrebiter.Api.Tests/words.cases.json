@@ -180449,7 +180449,7 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -180739,7 +180739,7 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -181060,7 +181060,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -181700,7 +181700,7 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -181992,7 +181992,7 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -182224,9 +182224,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "setup.holidays",
@@ -182684,7 +182685,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": null,
     "clock": {
@@ -182916,10 +182917,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.form9",
@@ -182940,7 +182941,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -183387,7 +183388,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -183606,9 +183607,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "setup.holidays",
@@ -185385,7 +185387,7 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -185623,10 +185625,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -185655,7 +185656,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -185738,7 +185739,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyrebiter",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -185968,10 +185969,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -185990,7 +185990,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -188636,7 +188636,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -189582,7 +189582,7 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -189809,10 +189809,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.form9",
@@ -189833,7 +189832,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -190307,7 +190306,7 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -190544,10 +190543,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -190572,7 +190571,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -191021,7 +191020,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -191256,10 +191255,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.form9",
@@ -191280,7 +191278,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -191664,7 +191662,7 @@
       "The phone number"
      ],
      "smsSender": "+61400000000",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -191916,10 +191914,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.form9",
@@ -191938,7 +191935,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -192976,7 +192973,7 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -193200,10 +193197,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -193222,7 +193218,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -193644,7 +193640,7 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter 🚗",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -193944,7 +193940,7 @@
       "The ABN",
       "The phone number"
      ],
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -194851,7 +194847,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -196088,7 +196084,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -196299,10 +196295,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "jobs.daily",
@@ -196313,7 +196308,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -196412,7 +196407,7 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -197013,7 +197008,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": null,
     "clock": {
@@ -197227,9 +197222,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "jobs.daily",
@@ -197320,7 +197316,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -197554,10 +197550,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -197586,7 +197582,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -198585,7 +198581,7 @@
       "The phone number"
      ],
      "smsSender": "+61400000000",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -199247,7 +199243,7 @@
      "business": [
       "The ABN"
      ],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -199474,10 +199470,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -199504,7 +199499,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -200617,7 +200612,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -200844,10 +200839,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -200876,7 +200871,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -200988,7 +200983,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -201242,10 +201237,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -201272,7 +201267,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -201991,7 +201986,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -202184,10 +202179,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -202208,7 +202202,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -202647,7 +202641,7 @@
       "The ABN"
      ],
      "smsSender": "",
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -202857,9 +202851,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "setup.holidays",
@@ -202985,7 +202980,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "smsSender": "",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -203223,10 +203218,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -203247,7 +203242,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -203945,7 +203940,7 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -204191,10 +204186,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -204215,7 +204210,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -204679,7 +204674,7 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "Tyre-biter",
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -204942,9 +204937,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "setup.holidays",
@@ -205371,7 +205367,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "Tyre-biter",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -205616,10 +205612,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "jobs.daily",
@@ -205630,7 +205626,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -206714,7 +206710,7 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "Tyre-biter",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -206939,10 +206935,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -206961,7 +206956,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -207758,7 +207753,7 @@
      "cronSecret": false,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -207997,10 +207992,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -208029,7 +208024,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -209091,7 +209086,7 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -209293,10 +209288,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -209323,7 +209318,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -209386,7 +209381,7 @@
      "cronSecret": false,
      "linkSecret": false,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -209614,10 +209609,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.form9",
@@ -209638,7 +209632,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -210394,7 +210388,7 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -210648,10 +210642,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -210678,7 +210672,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -213229,7 +213223,7 @@
       "The ABN"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -213466,10 +213460,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.form9",
@@ -213490,7 +213484,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -215492,7 +215486,7 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:59:00.000Z",
@@ -215729,10 +215723,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -215759,7 +215753,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -218155,7 +218149,7 @@
      "linkSecret": true,
      "business": [],
      "smsSender": "",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -218377,10 +218371,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.holidays",
@@ -218407,7 +218400,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -218794,7 +218787,7 @@
      "smsVerify": true,
      "cronSecret": true,
      "linkSecret": true,
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -219114,7 +219107,7 @@
       "The phone number"
      ],
      "smsSender": "Tyrebiter Australia",
-     "signIn": "forwarding"
+     "signIn": "shared"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",
@@ -219369,9 +219362,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "ok",
-      "title": "Sign-ins count each member's own address",
-      "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+      "status": "warn",
+      "title": "Every sign-in counts as one address",
+      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
+      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
       "key": "setup.holidays",
@@ -220119,7 +220113,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -220355,10 +220349,10 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "warn",
-      "title": "Every sign-in counts as one address",
-      "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
-      "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+      "status": "fail",
+      "title": "Members can't sign in",
+      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
+      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
       "key": "setup.holidays",
@@ -220385,7 +220379,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -222396,7 +222390,7 @@
      "linkSecret": false,
      "business": [],
      "smsSender": "+61400000000",
-     "signIn": "shared"
+     "signIn": "missing"
     },
     "probe": {
      "at": "2026-12-17T09:56:00.000Z",
@@ -223017,7 +223011,7 @@
      "cronSecret": true,
      "linkSecret": true,
      "business": [],
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": null,
     "clock": {
@@ -223230,10 +223224,9 @@
      {
       "key": "setup.signin",
       "area": "Setup",
-      "status": "fail",
-      "title": "Members can't sign in",
-      "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
-      "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+      "status": "ok",
+      "title": "Members log in through our own sign-in",
+      "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
       "key": "setup.form9",
@@ -223254,7 +223247,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -223724,7 +223717,7 @@
       "The phone number"
      ],
      "smsSender": "Tyre-biter",
-     "signIn": "missing"
+     "signIn": "own"
     },
     "probe": {
      "at": "2026-12-17T09:59:30.000Z",

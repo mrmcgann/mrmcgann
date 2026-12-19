@@ -28,7 +28,19 @@ public sealed class SignInRefusedException(string reason, string? detail = null)
 /// Who's asking (their own address, so the provider counts its limits per person, not per API), where an emailed link
 /// leads, and the PKCE challenge that link's code is tied to.
 /// </summary>
-public sealed record SignInCall(string Ip, string? RedirectTo = null, string? CodeChallenge = null);
+public sealed record SignInCall(string Ip, string? RedirectTo = null, string? CodeChallenge = null, byte[]? Device = null, string DeviceName = "");
+
+/// <summary>
+/// The password (or the code we emailed for a reset) was right, and a second step comes next: a passkey, an
+/// authenticator app's code, a text code, a recovery code, or (on a device the member hasn't used) a code we email.
+/// The ticket finishes it at /api/auth/check; `To` says where a code went ("r•••@gmail.com").
+/// </summary>
+public sealed class SecondStepNeededException(string ticket, IReadOnlyList<string> methods, string? to) : Exception("A second step is needed")
+{
+    public string Ticket { get; } = ticket;
+    public IReadOnlyList<string> Methods { get; } = methods;
+    public string? To { get; } = to;
+}
 
 public sealed record TwoStepFactor(string Id, bool Verified);
 
@@ -36,14 +48,15 @@ public sealed record TwoStepSetUp(string FactorId, string Qr, string Secret);
 
 /// <summary>
 /// Signing in, joining, the codes we email, forgotten passwords and the admins' two-step sign-in: Supabase Auth now,
-/// Google's Identity Platform from phase 4 (docs/rebuild-plan.md). /api/auth is the only door to it, so neither the
-/// website nor the apps ever talk to the provider, and changing provider changes this alone.
+/// our own (OwnSignIn, Trade Me's way: docs/ecosystem-plan.md) from the data move. /api/auth is the only door to it, so
+/// neither the website nor the apps ever talk to the provider, and changing provider changes this alone.
 /// </summary>
 public interface ISignIn
 {
     /// <summary>
     /// "forwarding" (each member's own address counts against the provider's limits), "shared" (every sign-in counts as
-    /// the API's one address, so busy times turn members away) or "missing" (none set up): Site health's setup.signin.
+    /// the API's one address, so busy times turn members away), "own" (our own sign-in, which limits per person itself)
+    /// or "missing" (none set up): Site health's setup.signin.
     /// </summary>
     string Addresses { get; }
 

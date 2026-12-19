@@ -217,7 +217,7 @@ public sealed class TestMobileCheck(bool testMode) : IMobileCheck
     public Task<bool> CheckAsync(string mobile, string code) => Task.FromResult(testMode && code == Code);
 }
 
-/// <summary>Removing a member's sign-in (Supabase Auth now; Identity Platform once sign-in moves).</summary>
+/// <summary>Removing a member's sign-in (Supabase Auth now; our own, OwnAuthAdmin, once sign-in moves across).</summary>
 public interface IAuthAdmin
 {
     /// <summary>Soft-deletes the sign-in (the email is freed, sale records stay linked): null, or what went wrong.</summary>

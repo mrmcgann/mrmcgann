@@ -109,6 +109,34 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Supabase__Url"
         value = var.supabase_url
       }
+      # then our own sign-in, Trade Me's way (signin_provider "own"): its signing key, its code key, and the Android
+      # app's signing fingerprints, so a passkey made in the app works there
+      env {
+        name  = "Auth__Provider"
+        value = var.signin_provider
+      }
+      env {
+        name = "Auth__SigningKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["auth-signing-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "Auth__FactorKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["auth-factor-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "Auth__AndroidCertSha256"
+        value = var.android_cert_sha256
+      }
       env {
         name = "Supabase__ServiceKey"
         value_source {
@@ -347,7 +375,7 @@ resource "google_cloud_run_v2_service" "api" {
     ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret]
+  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key]
 }
 
 resource "google_cloud_run_v2_service" "web" {

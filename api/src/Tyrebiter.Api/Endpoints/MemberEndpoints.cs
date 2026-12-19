@@ -252,6 +252,8 @@ public static partial class MemberEndpoints
             ["payId"] = false,
             ["payMode"] = AppConfig.PayMode(fees),
             ["hold"] = hold,
+            // who signs members in: "own" (passkeys, second steps and the security page) or "supabase" until the data move
+            ["signin"] = string.Equals(config["Auth:Provider"], "own", StringComparison.OrdinalIgnoreCase) ? "own" : "supabase",
             ["bank"] = new JsonObject
             {
                 ["name"] = s.BankName.Length > 0 ? s.BankName : s.LegalName, ["bsb"] = s.BankBsb, ["account"] = s.BankAccount,

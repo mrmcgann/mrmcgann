@@ -48,6 +48,104 @@ export const AUTH_WORDS = {
   tooMany: "Too many tries. Wait a few minutes, then try again.",
   down: "Logging in isn't working right now. Try again in a minute.",
   crossSite: CROSS_SITE,
+  // our own log-in (Services/OwnSignIn.cs; docs/ecosystem-plan.md, stage 1), Trade Me's way: a second step a member
+  // can add (a passkey, an authenticator app, a text code), a code we email when a device is new, recovery codes
+  locked: "Too many wrong passwords. Wait 15 minutes, or reset your password.",
+  longPassword: "Use a password of 72 characters or fewer.",
+  checkEmail: "We've emailed a code to {to}. Enter it to log in.",
+  checkSms: "We've texted a code to {to}. Enter it to log in.",
+  checkTotp: "Enter the 6-digit code from your authenticator app.",
+  checkWrong: "That code doesn't match. Check it and try again.",
+  checkExpired: "That took too long, or there were too many tries. Log in again.",
+  checkMethod: "That way isn't set up for your account. Choose another.",
+  recoveryEnter: "Enter one of your recovery codes.",
+  passkeyFailed: "Your passkey couldn't be checked. Try again, or choose another way.",
+  passkeyTaken: "That passkey is already used by another account.",
+  manageCode: "We've emailed a code to {email}. Enter it to change how you log in.",
+  manageFirst: "Enter the code we emailed you first.",
+  totpHave: "You already have an authenticator app set up. Remove it first to add another.",
+  adminNeedsStep: "Staff accounts need an authenticator app or a passkey. Add another before removing this one.",
+  factorGone: "That's already been removed.",
+  smsNoMobile: "Check your mobile number on your account page first.",
+  emailCode: "We've emailed a code to {email}. Enter it to change your email.",
+  emailChanged: "Email changed.",
+} as const;
+
+/** What buttons and headings say on our own log-in's pages (labels, not sentences): the website and both apps. */
+export const AUTH_LABELS = {
+  checkTitle: "Check it's you",
+  checkSmsSend: "Text me a code",
+  checkPasskey: "Use your passkey",
+  checkRecovery: "Use a recovery code",
+  checkOther: "Use another way",
+  passkeyLogin: "Log in with a passkey",
+  methodPasskey: "A passkey",
+  methodTotp: "An authenticator app",
+  methodSms: "Text message codes",
+} as const;
+
+/**
+ * The security page (the website's /account/security and the apps' own): how a member logs in, Trade Me's way. A second
+ * step they add, after a code we email them; recovery codes for a lost phone. Blanks: {date}, {to}, {n}.
+ */
+export const LOGIN_SECURITY = {
+  title: "Log-in and security",
+  heading: "Log-in and security.",
+  lede: "Add a second step, so your password alone can't open your account. We'll ask for it each time you log in.",
+  gate: "To change how you log in, we'll email you a code first.",
+  gateButton: "Email me a code",
+  codeLabel: "Code",
+  continue: "Continue",
+  stepsHeading: "Your second steps",
+  none: "You haven't added a second step yet.",
+  added: "Added {date}",
+  used: "Last used {date}",
+  remove: "Remove",
+  addHeading: "Add a second step",
+  addPasskey: "Add a passkey",
+  passkeyNote: "Log in with your face, fingerprint or screen lock instead of typing a code.",
+  passkeyHere: "Passkeys work in this browser and on phones and computers with a screen lock.",
+  passkeyName: "Name it",
+  addTotp: "Add an authenticator app",
+  totpNote: "Google Authenticator, Microsoft Authenticator or Authy shows a new code every 30 seconds.",
+  totpScan: "Scan this with your authenticator app, or type the key in. Then enter the 6-digit code it shows.",
+  totpKey: "Key",
+  addSms: "Add text message codes",
+  smsNote: "We text a code to your checked mobile each time you log in.",
+  smsSent: "We've texted a code to {to}.",
+  recoveryHeading: "Recovery codes",
+  recoveryLeft: "{n} of 10 left. Each works once, when you can't use your second step.",
+  recoveryNew: "Make new codes",
+  recoveryShow: "Your recovery codes",
+  recoveryKeep: "Keep these somewhere safe, away from your phone. Each works once to log in if you lose it. We won't show them again.",
+  recoveryDone: "I've saved them",
+  copy: "Copy",
+  copied: "Copied",
+} as const;
+
+/**
+ * The emails our own log-in sends ({code}, {minutes}, {device}, {email}, {what}): the API sends them
+ * (Services/OwnSignIn.cs), from these words. A code's subject starts with the code, so a phone shows it straight away.
+ */
+export const AUTH_MAIL = {
+  joinMailSubject: "{code} is your Tyrebiter code",
+  joinMailText: "Welcome to Tyrebiter. Enter this code to confirm your email address:\n\n{code}\n\nThe code works for {minutes} minutes. If you didn't sign up, ignore this email.",
+  resetMailSubject: "{code} is your code to reset your Tyrebiter password",
+  resetMailText: "Enter this code to choose a new password:\n\n{code}\n\nThe code works for {minutes} minutes. If you didn't ask for it, ignore this email: your password hasn't changed.",
+  checkMailSubject: "{code} is your Tyrebiter log-in code",
+  checkMailText: "Someone is logging in to your Tyrebiter account on {device}. If it's you, enter this code:\n\n{code}\n\nThe code works for {minutes} minutes. If it isn't you, change your password now: someone else knows it.",
+  emailMailSubject: "{code} is your code to change your Tyrebiter email",
+  emailMailText: "Enter this code to make this your Tyrebiter email address:\n\n{code}\n\nThe code works for {minutes} minutes. If you didn't ask for this, ignore this email.",
+  emailOldMailSubject: "Your Tyrebiter email is changing",
+  emailOldMailText: "Someone asked to change your Tyrebiter email address to {email}. If it was you, there's nothing more to do. If it wasn't, change your password now and contact us.",
+  manageMailSubject: "{code} is your Tyrebiter security code",
+  manageMailText: "Enter this code to change how you log in to Tyrebiter:\n\n{code}\n\nThe code works for {minutes} minutes. If you didn't ask for it, change your password now.",
+  noticeMailSubject: "A change to your Tyrebiter log-in",
+  noticeMailText: "{what}\n\nIf this wasn't you, reset your password now and contact us.",
+  noticePassword: "Your Tyrebiter password was changed.",
+  noticeAdded: "{method} was added to how you log in to Tyrebiter.",
+  noticeRemoved: "{method} was removed from how you log in to Tyrebiter.",
+  noticeRecovery: "New recovery codes were made for your Tyrebiter account. The old ones no longer work.",
 } as const;
 
 /** A word with its blanks filled ("{email}"), once each: what's filled in is never read for more blanks. */

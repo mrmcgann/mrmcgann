@@ -11,17 +11,19 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>
 /// Signing in, through one door (docs/rebuild-plan.md, phase 1): joining with a code by email, signing in, a forgotten
 /// password, staying signed in, signing out, a new password or email, and the admins' two-step sign-in, in the website's
-/// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now, Identity Platform in phase 4).
-/// A browser's session goes in cookies its pages can't read (tb_access with every request, tb_refresh only to
-/// /api/auth, and tb_in, holding nothing, to say someone's signed in); an app gets the tokens in the answer, and a
-/// browser never does.
+/// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now; our own, Trade Me's way, from the
+/// data move: AuthEndpoints.Own.cs). A browser's session goes in cookies its pages can't read (tb_access with every
+/// request, tb_refresh only to /api/auth, and tb_in, holding nothing, to say someone's signed in); an app gets the
+/// tokens in the answer, and a browser never does.
 /// </summary>
-public static class AuthEndpoints
+public static partial class AuthEndpoints
 {
     public const string AccessCookie = "tb_access";
     public const string RefreshCookie = "tb_refresh";
     public const string SignedInCookie = "tb_in";
     public const string VerifierCookie = "tb_pkce";
+    public const string DeviceCookie = "tb_dev";
+    public const string DeviceHeader = "X-Device";
     private const string AuthPath = "/api/auth";
     private static readonly TimeSpan Kept = TimeSpan.FromDays(400);
 
@@ -41,6 +43,7 @@ public static class AuthEndpoints
         auth.MapPost("/email", EmailAsync);
         auth.MapGet("/two-step", TwoStepStateAsync);
         auth.MapPost("/two-step", TwoStepAsync);
+        MapOwnEndpoints(auth);
     }
 
     /// <summary>
@@ -95,7 +98,54 @@ public static class AuthEndpoints
         return ctx.Request.Cookies[AccessCookie] is { Length: > 0 } c ? c : null;
     }
 
-    private static SignInCall Call(HttpContext ctx, string? redirectTo = null, string? challenge = null) => new(Limits.ClientIp(ctx), redirectTo, challenge);
+    private static SignInCall Call(HttpContext ctx, string? redirectTo = null, string? challenge = null)
+    {
+        var (device, name) = DeviceOf(ctx);
+        return new(Limits.ClientIp(ctx), redirectTo, challenge, device, name);
+    }
+
+    /// <summary>
+    /// The device a request comes from, for our own sign-in (a device the member has checked needs no emailed code): the
+    /// browser's tb_dev cookie (made the first time, kept 400 days, sent only to /api/auth), or an app's X-Device header
+    /// (a key it made once and keeps in the Keychain or Keystore). Only its hash is ever kept.
+    /// </summary>
+    private static (byte[]? Hash, string Name) DeviceOf(HttpContext ctx)
+    {
+        if (ctx.RequestServices.GetService<ISignIn>() is not OwnSignIn) return (null, "");
+        var name = DeviceNames.From(ctx.Request.Headers.UserAgent.ToString());
+        string? key;
+        if (FromBrowser(ctx.Request))
+        {
+            key = ctx.Request.Cookies[DeviceCookie];
+            if (!DeviceKeyOk(key))
+            {
+                key = SignInCodes.Token();
+                ctx.Response.Cookies.Append(DeviceCookie, key, new CookieOptions
+                {
+                    HttpOnly = true, Secure = ctx.RequestServices.GetRequiredService<IHostEnvironment>().IsProduction(), SameSite = SameSiteMode.Strict, Path = AuthPath,
+                    MaxAge = Kept, IsEssential = true,
+                });
+            }
+        }
+        else
+        {
+            key = ctx.Request.Headers[DeviceHeader].ToString();
+        }
+        return DeviceKeyOk(key) ? (SignInCodes.Hash(key!), name) : (null, name);
+    }
+
+    private static bool DeviceKeyOk(string? key) => key is { Length: >= 32 and <= 128 } && key.All((c) => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    /// <summary>
+    /// The password (or a reset's code) was right, and a second step comes next: { ok, check: { ticket, methods, to } }.
+    /// The page asks for one of the methods and finishes at POST /api/auth/check.
+    /// </summary>
+    private static IResult Check(SecondStepNeededException e)
+    {
+        var check = new JsonObject { ["ticket"] = e.Ticket, ["methods"] = new JsonArray([.. e.Methods.Select((m) => (JsonNode?)m)]) };
+        if (e.To is not null) check["to"] = e.To;
+        return Edge.Json(new JsonObject { ["ok"] = true, ["check"] = check }.ToJsonString());
+    }
 
     /// <summary>Where an emailed link leads: the website's callback page, then on to `next`.</summary>
     private static string Back(IOptions<SiteOptions> site, string next) => $"{site.Value.SiteUrl.TrimEnd('/')}/auth/callback?next={next}";
@@ -139,6 +189,9 @@ public static class AuthEndpoints
             "signInFresh" => (StatusCodes.Status401Unauthorized, "sign_in_fresh"),
             "totpSignInAgain" => (StatusCodes.Status401Unauthorized, "two_step"),
             "confirmFirst" => (StatusCodes.Status403Forbidden, "confirm_email"),
+            "locked" => (StatusCodes.Status429TooManyRequests, "locked"),
+            "checkExpired" => (StatusCodes.Status400BadRequest, "check_expired"),
+            "manageFirst" => (StatusCodes.Status403Forbidden, "manage_first"),
             "linkElsewhere" => (StatusCodes.Status400BadRequest, "link_elsewhere"),
             "down" => (StatusCodes.Status503ServiceUnavailable, null),
             _ => (StatusCodes.Status400BadRequest, (string?)null),
@@ -223,6 +276,10 @@ public static class AuthEndpoints
         {
             return Session(ctx, env, await signIn.PasswordAsync(email, password, Call(ctx), ctx.RequestAborted));
         }
+        catch (SecondStepNeededException e)
+        {
+            return Check(e);
+        }
         catch (SignInRefusedException e)
         {
             return Refused(ctx, env, e);
@@ -251,7 +308,7 @@ public static class AuthEndpoints
             await JoinedAsync(ctx, db, links, env, s.UserId);
             return Session(ctx, env, s);
         }
-        catch (SignInRefusedException e) when (e.Reason is "emailTaken" or "badEmail" or "breached" or "shortPassword")
+        catch (SignInRefusedException e) when (e.Reason is "emailTaken" or "badEmail" or "breached" or "shortPassword" or "longPassword")
         {
             var field = e.Reason is "emailTaken" or "badEmail" ? "email" : "password";
             return Edge.Json(new JsonObject { ["errors"] = new JsonObject { [field] = AuthWords.Word(e.Reason) } }.ToJsonString(), 400);
@@ -344,6 +401,11 @@ public static class AuthEndpoints
         try
         {
             return Session(ctx, env, await signIn.VerifyCodeAsync(email, code, forgotten: true, Call(ctx), ctx.RequestAborted), new JsonObject { ["reset"] = true });
+        }
+        catch (SecondStepNeededException e)
+        {
+            // a reset still asks for the member's second step: the emailed code alone never gets past one
+            return Check(e);
         }
         catch (SignInRefusedException e)
         {
@@ -438,7 +500,10 @@ public static class AuthEndpoints
         return Said("passwordChanged");
     }
 
-    /// <summary>POST { email }: a new email, confirmed by links sent to both addresses.</summary>
+    /// <summary>
+    /// POST { email }: a new email, confirmed by links sent to both addresses (Supabase), or by the code we email to the
+    /// new one ({ code: true }; our own sign-in), entered at POST /api/auth/email/verify.
+    /// </summary>
     internal static async Task<IResult> EmailAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env)
     {
         Edge.Private(ctx);
@@ -459,6 +524,8 @@ public static class AuthEndpoints
         {
             return Refused(ctx, env, e);
         }
+        if (signIn is OwnSignIn)
+            return Edge.Json(new JsonObject { ["ok"] = true, ["code"] = true, ["message"] = AuthWords.Fill(AuthWords.Word("emailCode"), new Dictionary<string, string> { ["email"] = email }) }.ToJsonString());
         return Said("emailCheck", new Dictionary<string, string> { ["email"] = email, ["old"] = who.Email ?? "" });
     }
 

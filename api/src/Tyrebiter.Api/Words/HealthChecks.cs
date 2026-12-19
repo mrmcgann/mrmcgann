@@ -398,9 +398,11 @@ public static partial class HealthChecks
                         "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch."));
             // Signing in through the API: Supabase limits sign-ins, codes and refreshes per address. With a secret key and
             // IP forwarding on, that's each member's own; with any other key every member counts as the API's one address,
-            // and a busy evening turns people away.
+            // and a busy evening turns people away. Our own sign-in (from the data move) keeps its limits itself, per person.
             if (setup.SignIn is { Length: > 0 } signIn)
-                Add(signIn == "missing"
+                Add(signIn == "own"
+                    ? new("setup.signin", AreaSet, "ok", "Members log in through our own sign-in", "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person.")
+                    : signIn == "missing"
                     ? new("setup.signin", AreaSet, "fail", "Members can't sign in", "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
                         "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply.")
                     : signIn == "shared"

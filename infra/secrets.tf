@@ -1,5 +1,6 @@
 # The secrets the services read. Terraform makes them; the ones it can make itself (the database's connection, the
-# edge secret, the link secret) it fills in, and the rest (Stripe, Twilio, Resend, the sign-in key) are added once by hand
+# edge secret, the link secret, our own sign-in's code key) it fills in, and the rest (Stripe, Twilio, Resend, the
+# sign-in keys) are added once by hand
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
   secrets = {
@@ -31,6 +32,10 @@ locals {
     # search on the database
     "search-url"     = "api"
     "search-api-key" = "api"
+    # our own sign-in (from the data move; README.md, step 4): the key members' tokens are signed with, an EC P-256
+    # key in PEM made by hand ("none" until then), and the key its codes are kept with, which Terraform makes
+    "auth-signing-key" = "api"
+    "auth-factor-key"  = "api"
   }
 }
 
@@ -65,6 +70,16 @@ resource "random_password" "links" {
 resource "google_secret_manager_secret_version" "link_secret" {
   secret      = google_secret_manager_secret.all["link-secret"].id
   secret_data = random_password.links.result
+}
+
+# our own sign-in keeps the codes it sends as HMACs, and authenticator apps' keys sealed, with this; Terraform makes it
+resource "random_bytes" "auth_factor" {
+  length = 32
+}
+
+resource "google_secret_manager_secret_version" "auth_factor_key" {
+  secret      = google_secret_manager_secret.all["auth-factor-key"].id
+  secret_data = random_bytes.auth_factor.base64
 }
 
 resource "google_secret_manager_secret_version" "database_url" {

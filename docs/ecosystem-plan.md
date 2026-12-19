@@ -1,0 +1,71 @@
+# Tyrebiter's ecosystem plan
+
+The whole plan, every one of Trade Me's 100 systems set beside ours with its sources, is Rory's doc "Tyrebiter's
+ecosystem plan" (https://claude.ai/artifact/1Arxd5sqQ946oxg47q4xcW, 20 December 2026). This file is the part the code
+needs: the stages, what's built, and what Rory has decided. The rebuild onto Trade Me's languages and infrastructure
+(`docs/rebuild-plan.md`) is how each piece is built; this is what gets built.
+
+## What Rory has decided
+
+1. **Sign-in: our own, the way Trade Me runs its own** (20 December 2026). Trade Me
+   signs its members in on its own service (auth.trademe.co.nz), not Google's or Apple's: a password, then a second
+   step the member can add (a passkey, an authenticator app, or a code by WhatsApp or text), recovery codes, and a code
+   by email when it needs to check it's them. Google's Identity Platform has no passkeys, so it's not used.
+
+Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 3, dealer package prices; 4, ads
+aimed with our own data; 5, outside ad networks; 6, the support desk (buy or build); 7, plate lookups (which
+provider); 8, a standby region in Melbourne.
+
+## The stages
+
+1. **Sign-in and the money engine** (now).
+2. **Businesses and dealers**: dealer packages and their tools.
+3. **Advertising**: the ad server, packages and self-serve booking.
+4. **Trust, safety and support**: the help desk, fraud checks, moderation.
+5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet.
+6. **Launch readiness**, then the launch gate.
+7. **Data and AI**, after launch.
+
+## Stage 1, part 1: our own sign-in (built; switched on at the data move)
+
+Migration 70 (`signin` schema: no member or visitor can reach it, only the API through its functions),
+`api/src/Tyrebiter.Api/Services/OwnSignIn.cs` (`ISignIn`), `SignInKit.cs` (keys, codes, authenticator apps, bcrypt,
+Have I Been Pwned), `Passkeys.cs` (.NET's own passkey checks) and `Endpoints/AuthEndpoints.Own.cs`. Words in
+`src/lib/authWords.ts` (`AUTH_WORDS`, `AUTH_LABELS`, `AUTH_MAIL`). Tests: `OwnSignInTests` (every flow below, a passkey
+made in the test), the DB test's sign-in block.
+
+- **Passwords** are bcrypt, as Supabase's are, so they move across as they are (`signin.move_from_supabase()`). Ten
+  wrong in a row locks logging in for 15 minutes; a password seen in a breach is refused; 72 bytes at most.
+- **A second step** a member adds on the security page, after a code we email them (`/api/auth/security`): an
+  authenticator app, text codes to their checked mobile, or a passkey. The first comes with ten recovery codes, shown
+  once. Every change is emailed to them. Logging in then asks for one (`/api/auth/check`); a forgotten password still
+  does. An app's code or a passkey makes the session `aal2` (staff tools need it); a text, an emailed or a recovery
+  code finishes logging in at `aal1`. An admin always keeps an app or a passkey.
+- **A new device**: with no second step, a device the member hasn't used gets a code by email first, naming it
+  ("Chrome on Mac"). The browser's device key is the `tb_dev` cookie (only `/api/auth` sees it); an app sends its own
+  in `X-Device`, a key it makes once and keeps in the Keychain or Keystore.
+- **A passkey on its own** logs in with no email or password (`/api/auth/passkey`).
+- **Sessions**: an access token for an hour (ES256, published at `/api/auth/keys`), and a refresh token traded for a
+  new one each time; one used twice ends the session. A new password ends every other session.
+- **Switching on** (phase 4): `signin_provider = "own"` in Terraform, the signing key in `auth-signing-key`
+  (`infra/README.md`, step 4), and `signin.move_from_supabase()` once. Until then Supabase Auth signs members in and
+  these routes answer 404.
+
+Next: the screens. The website's second-step page and security page, and both apps' (passkeys through
+`ASAuthorization` and Credential Manager; the apps send `X-Device`; the website's `apple-app-site-association` names
+the app's `webcredentials`).
+
+## Stage 1, part 2: the money engine (next)
+
+Every way Tyrebiter earns, priced and billed in one place, so a new price or product never means rebuilding the
+marketplace:
+
+- **A catalogue**: products and prices (once, monthly, per thousand views, a percentage with a cap; by price band or
+  stock size; dates, promotions, who may buy them).
+- **Entitlements**: what a purchase switches on. The marketplace only asks whether something is switched on.
+- **Billing**: orders, one tax-invoice system with adjustment notes, subscriptions (changed mid-month), usage billed
+  monthly, paid by balance, card, PayID, or on account by direct debit.
+- **A double-entry ledger**, reconciled each day with Stripe and the bank, and exported to Xero.
+
+Today's fees (listing fees, upgrades, stores, the parts success fee, top-up and cash-out fees) move onto it first,
+unchanged. A price changes only with the notice the Terms promise.

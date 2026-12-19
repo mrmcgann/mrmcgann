@@ -18,9 +18,10 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
    fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
-   health), `apns-private-key` (step 10), and `search-url` and `search-api-key` (step 12). For a service you don't use yet, the word `none`: the API treats it as not
-   set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret` and
-   `link-secret` (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`)
+   health), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), and `auth-signing-key` (our own
+   sign-in, below). For a service you don't use yet, the word `none`: the API treats it as not
+   set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret`,
+   `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
 
    **Signing in** (Supabase Auth until phase 4): set `supabase_url` in `terraform.tfvars`, and put a Supabase secret key
@@ -32,6 +33,16 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    published signing keys are still about, then `none`: the API checks today's tokens against the keys Supabase
    publishes. And add the code to **Authentication → Emails → Templates → Reset Password** (the website's README, step
    4), so a forgotten password can be reset in the apps and the new website with the code.
+
+   **Our own sign-in** (from the data move, phase 4; Trade Me's way: passwords, a second step members can add, passkeys
+   and sessions in our own database, migration 70): make the key members' tokens are signed with, straight into Secret
+   Manager, `openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt | gcloud secrets versions
+   add auth-signing-key --data-file=-`, then set `signin_provider = "own"` in `terraform.tfvars` and apply. The public
+   half is published at `/api/auth/keys`. To change the key later, add the new one and keep the old one's PEM in
+   `Auth__RetiredSigningKey` for a day (an access token lasts an hour). Passwords move across with the data as they
+   are (both are bcrypt), so nobody has to choose a new one (run `select signin.move_from_supabase()` once, after the
+   data's across); members log in once more, as Supabase's sessions don't carry over. With `android_cert_sha256` set, a
+   passkey made in the Android app works there too.
 5. **The database**: run the same files the tests run, in order, through the AlloyDB Auth Proxy:
    `tests/db/supabase_base.sql` (the sign-in schema, until sign-in moves in phase 4), then every file in
    `supabase/migrations`.

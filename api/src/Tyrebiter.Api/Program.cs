@@ -5,6 +5,7 @@ using Google.Cloud.Storage.V1;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Tyrebiter.Api;
@@ -187,26 +188,66 @@ builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode));
-// removing a member's sign-in when they delete their account: Supabase Auth's admin API while sign-in is there
-builder.Services.AddSingleton<IAuthAdmin>((sp) => !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
-    ? new SupabaseAuthAdmin(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), supabaseUrl, supabaseKey)
-    : new NoAuthAdmin());
+// our own sign-in (Auth:Provider "own"; docs/ecosystem-plan.md, stage 1), Trade Me's way: passwords, second steps,
+// devices and sessions in our own database (migration 70), tokens signed with Auth:SigningKey (an EC P-256 key) and
+// published at /api/auth/keys, codes kept as HMACs with Auth:FactorKey. It takes over from Supabase Auth at the data
+// move (docs/rebuild-plan.md, phase 4); until then this stays off.
+var ownSignIn = string.Equals(config["Auth:Provider"], "own", StringComparison.OrdinalIgnoreCase);
+SignInKeys? ownKeys = null;
+if (ownSignIn)
+{
+    var signingKey = Set(config["Auth:SigningKey"]);
+    var factorKey = Set(config["Auth:FactorKey"]);
+    if (signingKey.Length == 0 || factorKey.Length == 0) throw new InvalidOperationException("Our own sign-in needs Auth:SigningKey and Auth:FactorKey.");
+    var site = new Uri(config["Site:SiteUrl"] is { Length: > 0 } siteUrl ? siteUrl : "https://tyrebiter.com.au");
+    var siteOrigin = site.GetLeftPart(UriPartial.Authority);
+    ownKeys = new SignInKeys(signingKey, factorKey, config["Auth:Issuer"] is { Length: > 0 } issuer ? issuer : $"{siteOrigin}/api/auth", [Set(config["Auth:RetiredSigningKey"])]);
+    builder.Services.AddSingleton(ownKeys);
+    builder.Services.AddHttpClient("pwned", (c) => c.Timeout = TimeSpan.FromSeconds(3));
+    builder.Services.AddSingleton<IBreachedPasswords>((sp) => config["Auth:BreachCheck"] == "off" ? new NoBreachCheck()
+        : new PwnedPasswords(sp.GetRequiredService<IHttpClientFactory>().CreateClient("pwned"), sp.GetRequiredService<ILogger<PwnedPasswords>>()));
+    builder.Services.AddSingleton<OwnSignIn>();
+    // passkeys: .NET's own checks (ASP.NET Core Identity), finding members and their passkeys in our sign-in tables. A
+    // passkey belongs to the site's own domain; the Android app's origin comes from its signing fingerprints
+    // (Auth:AndroidCertSha256, the ones assetlinks.json names), and any other in Auth:PasskeyOrigins (the iPhone app's
+    // passkeys carry the site's own origin).
+    var passkeyOrigins = new HashSet<string>([siteOrigin, .. PasskeyOrigins.Android(config["Auth:AndroidCertSha256"]),
+        .. (config["Auth:PasskeyOrigins"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)], StringComparer.Ordinal);
+    builder.Services.AddIdentityCore<PasskeyUser>();
+    builder.Services.AddScoped<IUserStore<PasskeyUser>, PasskeyStore>();
+    builder.Services.AddScoped<IPasskeyHandler<PasskeyUser>, PasskeyHandler<PasskeyUser>>();
+    builder.Services.AddScoped<Passkeys>();
+    builder.Services.Configure<IdentityPasskeyOptions>((o) =>
+    {
+        o.ServerDomain = site.Host;
+        o.UserVerificationRequirement = "required";
+        o.ResidentKeyRequirement = "required";
+        o.ValidateOrigin = (c) => ValueTask.FromResult(!c.CrossOrigin && passkeyOrigins.Contains(c.Origin));
+    });
+}
+// removing a member's sign-in when they delete their account: ours, or Supabase Auth's admin API while sign-in is there
+builder.Services.AddSingleton<IAuthAdmin>((sp) => ownSignIn ? new OwnAuthAdmin(sp.GetRequiredService<Db>(), sp.GetRequiredService<ILogger<OwnAuthAdmin>>())
+    : !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
+        ? new SupabaseAuthAdmin(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), supabaseUrl, supabaseKey)
+        : new NoAuthAdmin());
 // signing in, joining, the codes we email and two-step sign-in (/api/auth): Supabase Auth with its secret key, each
 // member's own address forwarded so its limits count per person (infra/README.md, step 4); without it, sign-in is off
 builder.Services.AddHttpClient("signin", (c) => c.Timeout = TimeSpan.FromSeconds(15));
-builder.Services.AddSingleton<ISignIn>((sp) => !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
-    ? new SupabaseSignIn(sp.GetRequiredService<IHttpClientFactory>().CreateClient("signin"), supabaseUrl, supabaseKey, sp.GetRequiredService<ILogger<SupabaseSignIn>>())
-    : new NoSignIn());
+builder.Services.AddSingleton<ISignIn>((sp) => ownSignIn ? sp.GetRequiredService<OwnSignIn>()
+    : !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
+        ? new SupabaseSignIn(sp.GetRequiredService<IHttpClientFactory>().CreateClient("signin"), supabaseUrl, supabaseKey, sp.GetRequiredService<ILogger<SupabaseSignIn>>())
+        : new NoSignIn());
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members' sign-in tokens: an app's "Authorization: Bearer …", or the website's own cookie (tb_access, set by /api/auth).
-// Checked against the keys the sign-in service publishes (Supabase's, from Supabase:Url, or Auth:JwksUrl), and the
-// legacy shared secret while it's set (Auth:JwtSecret; "none" leaves it off).
+// Checked against the keys the sign-in service publishes (Supabase's, from Supabase:Url, or Auth:JwksUrl), our own
+// (Auth:Provider "own"), and the legacy shared secret while it's set (Auth:JwtSecret; "none" leaves it off).
 var secret = Set(config["Auth:JwtSecret"]);
+// (with our own sign-in, Supabase's keys only when Auth:JwksUrl names them: Supabase:Url may stay for its storage)
 var keysUrl = config["Auth:JwksUrl"] is { Length: > 0 } jwks ? jwks
-    : !string.IsNullOrEmpty(supabaseUrl) ? $"{supabaseUrl.TrimEnd('/')}/auth/v1/.well-known/jwks.json" : "";
+    : !ownSignIn && !string.IsNullOrEmpty(supabaseUrl) ? $"{supabaseUrl.TrimEnd('/')}/auth/v1/.well-known/jwks.json" : "";
 if (secret.Length is > 0 and < 32) throw new InvalidOperationException("Auth:JwtSecret must be 32 characters or more.");
-if (secret.Length == 0 && keysUrl.Length == 0) throw new InvalidOperationException("Sign-in tokens can't be checked: set Supabase:Url (or Auth:JwksUrl), or Auth:JwtSecret.");
+if (secret.Length == 0 && keysUrl.Length == 0 && ownKeys is null) throw new InvalidOperationException("Sign-in tokens can't be checked: set Supabase:Url (or Auth:JwksUrl), Auth:Provider \"own\", or Auth:JwtSecret.");
 builder.Services.AddHttpClient("auth-keys", (c) => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer((o) =>
 {
@@ -223,6 +264,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.TokenValidationParameters = new TokenValidationParameters
     {
         IssuerSigningKey = secret.Length > 0 ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)) : null,
+        IssuerSigningKeys = ownKeys?.PublicKeys,
         ValidAlgorithms = [SecurityAlgorithms.HmacSha256, SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.RsaSha256],
         ValidateIssuer = !string.IsNullOrEmpty(config["Auth:Issuer"]),
         ValidIssuer = config["Auth:Issuer"],

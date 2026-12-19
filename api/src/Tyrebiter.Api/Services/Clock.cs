@@ -200,6 +200,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 8. lookups and favourite-seller marks no longer needed
         if (minute == 7) await Guard("lookup clean-up", async () => s["lookupsPruned"] = await CountAsync("prune_rego_lookups"));
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
+        // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70)
+        if (minute == 11) await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
 
         // 9. the weekly newsletter (only when it's switched on, at its day and hour, once a week; the marketplace's)
         if (minute < 5)

@@ -93,6 +93,17 @@ variable "android_cert_sha256" {
   default     = ""
 }
 
+variable "signin_provider" {
+  description = "Who signs members in: \"supabase\" (Supabase Auth) until the data move (docs/rebuild-plan.md, phase 4), then \"own\" (our own sign-in, Trade Me's way: passwords, second steps, passkeys and sessions in our own database; README.md, step 4)."
+  type        = string
+  default     = "supabase"
+
+  validation {
+    condition     = contains(["supabase", "own"], var.signin_provider)
+    error_message = "signin_provider is \"supabase\" or \"own\"."
+  }
+}
+
 variable "fcm_project_id" {
   description = "The Firebase project the Android app's alerts go through. Empty: this Google Cloud project, with Firebase added to it."
   type        = string

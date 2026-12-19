@@ -1,8 +1,9 @@
 // node --experimental-strip-types tests/unit/auth.test.mjs
 // Signing in and joining: the shared words (src/lib/authWords.ts) and the checks the website and the API both make.
 import fs from 'node:fs';
-import { AUTH_WORDS, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, twoStepQr } from '../../src/lib/authWords.ts';
+import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, twoStepQr } from '../../src/lib/authWords.ts';
 import { BREACHED } from '../../src/lib/passwords.ts';
+import { fromB64url, toB64url, creationOptions, requestOptions, credentialJson, passkeyCancelled } from '../../src/lib/passkeys.ts';
 import { CROSS_SITE } from '../../src/lib/csrf.ts';
 
 let pass = 0, fail = 0;
@@ -42,6 +43,47 @@ const typed = ['That email and password don', 'Use at least 10', 'Enter all 6 di
 for (const p of pages) for (const t of typed) ok(`pages: ${p} doesn't type "${t}" itself`, !read(p).includes(t));
 const shared = JSON.parse(read('api/src/Tyrebiter.Api/Search/shared.json'));
 ok('export: the API has the same words and checks', JSON.stringify(shared.auth.words) === JSON.stringify(AUTH_WORDS) && shared.auth.passwordMin === PASSWORD_MIN && shared.auth.email.source === EMAIL_RE.source);
+ok('export: and our own log-in\'s labels and emails', JSON.stringify(shared.auth.labels) === JSON.stringify(AUTH_LABELS) && JSON.stringify(shared.auth.mail) === JSON.stringify(AUTH_MAIL));
+const apps = JSON.parse(read('ios/Tyrebiter/Resources/shared.json'));
+ok('export: the apps have the words and labels (never the emails)', JSON.stringify(apps.words.auth) === JSON.stringify(AUTH_WORDS) && JSON.stringify(apps.words.authLabels) === JSON.stringify(AUTH_LABELS) && !JSON.stringify(apps).includes(AUTH_MAIL.checkMailText));
+
+// our own log-in's labels and emails
+ok('labels: short, capital first, no full stop', Object.values(AUTH_LABELS).every((w) => /^[A-Z][^.]{2,30}$/.test(w)), Object.values(AUTH_LABELS).find((w) => !/^[A-Z][^.]{2,30}$/.test(w)));
+const codeMails = ['join', 'reset', 'check', 'email', 'manage'];
+for (const k of codeMails) {
+  ok(`mail: ${k}'s subject starts with its code`, AUTH_MAIL[`${k}MailSubject`].startsWith('{code} '));
+  ok(`mail: ${k}'s email has the code and how long it works`, AUTH_MAIL[`${k}MailText`].includes('\n\n{code}\n\n') && AUTH_MAIL[`${k}MailText`].includes('{minutes} minutes'));
+}
+ok('mail: a new device is named, so a member knows it isn\'t them', AUTH_MAIL.checkMailText.includes('{device}') && /change your password/.test(AUTH_MAIL.checkMailText));
+ok('mail: every change to how they log in tells them what to do if it wasn\'t them', /reset your password now/.test(AUTH_MAIL.noticeMailText) && /change your password now/.test(AUTH_MAIL.emailOldMailText));
+ok('mail: each one is sentences', Object.entries(AUTH_MAIL).filter(([k]) => !k.endsWith('Subject')).every(([, w]) => /^(\{\w+\}|[A-Z]).*[.]$/s.test(w)));
+ok('mail: never "vehicle" or a promise of an email arriving', !Object.values(AUTH_MAIL).some((w) => /vehicle|will arrive/i.test(w)));
+
+// the security page
+ok('security: its blanks are the ones filled in', LOGIN_SECURITY.added.includes('{date}') && LOGIN_SECURITY.used.includes('{date}') && LOGIN_SECURITY.smsSent.includes('{to}') && LOGIN_SECURITY.recoveryLeft.includes('{n}')
+  && !Object.values(LOGIN_SECURITY).some((w) => /\{(?!(?:date|to|n)\})\w+\}/.test(w)));
+ok('security: never "vehicle", and nothing promised it can\'t keep', !Object.values(LOGIN_SECURITY).some((w) => /vehicle|unhackable|guarantee|100%/i.test(w)));
+ok('security: the heading is the title with its full stop', LOGIN_SECURITY.heading === LOGIN_SECURITY.title + '.');
+ok('export: the apps have the security page\'s words', JSON.stringify(JSON.parse(read('android/app/src/main/assets/shared.json')).words.loginSecurity) === JSON.stringify(LOGIN_SECURITY));
+
+// passkeys: the API's JSON and the browser's bytes
+const bytes = (...n) => new Uint8Array(n).buffer;
+const same = (a, b) => JSON.stringify([...new Uint8Array(a)]) === JSON.stringify([...new Uint8Array(b)]);
+ok('passkeys: base64url both ways, no padding, - and _', toB64url(bytes(0xfb, 0xef, 0xbe)) === '----' && toB64url(bytes(0xff, 0xff)) === '__8' && same(fromB64url('__8'), bytes(0xff, 0xff)) && same(fromB64url(toB64url(bytes(1, 2, 3, 4, 5))), bytes(1, 2, 3, 4, 5)));
+ok('passkeys: a view of part of a buffer is just that part', toB64url(new Uint8Array([9, 0xfb, 0xef, 0xbe, 9]).subarray(1, 4)) === '----');
+const made = creationOptions({ challenge: 'AQID', rp: { id: 'tyrebiter.com.au', name: 'Tyrebiter' }, user: { id: 'BAU', name: 'a@b.c', displayName: 'a@b.c' }, excludeCredentials: [{ type: 'public-key', id: 'Bgc' }], timeout: 300000 });
+ok('passkeys: creation options carry bytes where the API sent base64url, the rest as it was', same(made.challenge, bytes(1, 2, 3)) && same(made.user.id, bytes(4, 5)) && made.user.name === 'a@b.c'
+  && same(made.excludeCredentials[0].id, bytes(6, 7)) && made.excludeCredentials[0].type === 'public-key' && made.rp.id === 'tyrebiter.com.au' && made.timeout === 300000);
+const asked = requestOptions({ challenge: 'AQID', rpId: 'tyrebiter.com.au', userVerification: 'required' });
+ok('passkeys: request options too, with no passkeys named (logging in with one alone)', same(asked.challenge, bytes(1, 2, 3)) && Array.isArray(asked.allowCredentials) && asked.allowCredentials.length === 0 && asked.userVerification === 'required');
+const added = credentialJson({ id: 'Bgc', rawId: bytes(6, 7), type: 'public-key', authenticatorAttachment: 'platform',
+  response: { clientDataJSON: bytes(1), attestationObject: bytes(2), getTransports: () => ['internal', 'hybrid'] }, getClientExtensionResults: () => ({ credProps: { rk: true } }) });
+ok('passkeys: a new passkey as the API reads it', JSON.stringify(added) === JSON.stringify({ id: 'Bgc', rawId: 'Bgc', type: 'public-key', clientExtensionResults: { credProps: { rk: true } },
+  response: { clientDataJSON: 'AQ', attestationObject: 'Ag', transports: ['internal', 'hybrid'] }, authenticatorAttachment: 'platform' }), JSON.stringify(added));
+const signed = credentialJson({ id: 'Bgc', rawId: bytes(6, 7), type: 'public-key', response: { clientDataJSON: bytes(1), authenticatorData: bytes(3), signature: bytes(4), userHandle: bytes(5) } });
+ok('passkeys: a signed challenge as the API reads it', JSON.stringify(signed) === JSON.stringify({ id: 'Bgc', rawId: 'Bgc', type: 'public-key', clientExtensionResults: {},
+  response: { clientDataJSON: 'AQ', authenticatorData: 'Aw', signature: 'BA', userHandle: 'BQ' } }), JSON.stringify(signed));
+ok('passkeys: a closed prompt says nothing, anything else is an error', passkeyCancelled({ name: 'NotAllowedError' }) && passkeyCancelled({ name: 'AbortError' }) && !passkeyCancelled({ name: 'SecurityError' }) && !passkeyCancelled(null));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

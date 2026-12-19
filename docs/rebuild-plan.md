@@ -206,8 +206,8 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   (migration 57). The rules and words are the website's (`src/lib/listItem.ts`), held to the API's by exported cases.
 
 - **Signing in** (`/api/auth`; 17 December 2026): the one door, so neither the new website nor the apps ever talk to
-  the sign-in service, and moving to Identity Platform in phase 4 changes the API alone (`ISignIn`; Supabase Auth
-  now). Joining with the 6-digit code we email (a creator's code kept with the sign-in, the Terms recorded and the
+  the sign-in service, and moving to our own sign-in in phase 4 changes the API alone (`ISignIn`; Supabase Auth
+  now; `OwnSignIn`, built, below). Joining with the 6-digit code we email (a creator's code kept with the sign-in, the Terms recorded and the
   creator counted when the code is entered), signing in, a new code, a forgotten password by code (`forgot`, then
   `forgot/verify` signs them in to choose a new one), a new password or email, staying signed in, signing out (ended at
   Supabase too), an emailed link finished in the browser that asked for it (PKCE), and the admins' two-step sign-in. A
@@ -743,8 +743,9 @@ nineteen fixes. Done so far:
    sellers is in both apps; the staff pages stay on the website. The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
-   service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the
-   database's rules don't change).
+   service, and sign-in to our own, Trade Me's way (Rory, 20 December 2026; `docs/ecosystem-plan.md`, stage 1):
+   built and tested, switched on here with `signin_provider = "own"` once `signin.move_from_supabase()` has copied
+   every account across (its tokens carry the member's id the same way, so the database's rules don't change).
 5. **Search at scale** (phase 5): built (the audit's fix list, 19 December 2026): Elasticsearch or OpenSearch fed from
    the database, held to the database's answers by the tests. Left: Rory makes the engine (`infra/README.md`, step 12),
    then load tests at Trade Me's numbers. The database stays the record and answers whenever the engine doesn't.

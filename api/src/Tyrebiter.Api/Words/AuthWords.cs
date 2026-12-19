@@ -30,7 +30,16 @@ public static class AuthWords
     private static Regex Rx(string key) => JsRegex.Create((string)Shared[key]!["source"]!, ((string?)Shared[key]!["flags"] ?? "").Contains('i', StringComparison.Ordinal));
 
     /// <summary>One of AUTH_WORDS, by its name ("badLogin").</summary>
-    public static string Word(string key) => Shared["words"]![key] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? (string)v! : throw new KeyNotFoundException($"No sign-in word {key}");
+    public static string Word(string key) => From("words", key);
+
+    /// <summary>One of AUTH_LABELS, what a button or heading says ("methodTotp").</summary>
+    public static string Label(string key) => From("labels", key);
+
+    /// <summary>One of AUTH_MAIL, the emails our own log-in sends ("checkMailSubject").</summary>
+    public static string Mail(string key) => From("mail", key);
+
+    private static string From(string list, string key) =>
+        Shared[list]?[key] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? (string)v! : throw new KeyNotFoundException($"No sign-in {list} {key}");
 
     /// <summary>fillAuth(): each blank ("{email}") filled once; what's filled in is never read for more blanks.</summary>
     public static string Fill(string text, IReadOnlyDictionary<string, string> values) =>

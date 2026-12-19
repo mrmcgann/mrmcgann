@@ -1391,6 +1391,47 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select public_function_allowlist() l`);
   ok('the database allowlist matches the reviewed list', JSON.stringify([...r.rows[0].l].sort()) === JSON.stringify([...ANON_OK].sort()), JSON.stringify(r.rows[0].l));
 
+  // our own sign-in (migration 70): passwords, codes, second steps and sessions, closed to everyone but the API
+  r = await c.query(`select has_schema_privilege('anon', 'signin', 'usage') a, has_schema_privilege('authenticated', 'signin', 'usage') m,
+    has_schema_privilege('service_role', 'signin', 'usage') s,
+    (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'signin' and c.relkind = 'r' and not c.relrowsecurity) no_rls,
+    (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'signin' and c.relkind = 'r'
+      and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select') or has_table_privilege('service_role', c.oid, 'select'))) readable,
+    (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'signin'
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))) open_fns,
+    (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'signin' and not has_function_privilege('service_role', p.oid, 'execute')) api_shut,
+    (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'signin' and p.prosecdef
+      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg where cfg like 'search_path=%')) loose`);
+  const si = r.rows[0];
+  ok('sign-in: members and visitors can\'t reach it, only the API (and only through its functions)', !si.a && !si.m && si.s && si.readable === 0 && si.open_fns === 0 && si.api_shut === 0, JSON.stringify(si));
+  ok('sign-in: every table has row-level security, every function pins its search path', si.no_rls === 0 && si.loose === 0, JSON.stringify(si));
+  r = await as('B', `select signin.account_for_login('b@x.au')`);
+  ok('sign-in: a member can\'t read anyone\'s password hash', !!r.error, JSON.stringify(r));
+  r = await as('service', `select signin.join('signin-test@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', '{}', decode(repeat('ab', 32), 'hex'), 60) j`);
+  const joined = r.rows?.[0]?.j;
+  r = await as('service', `select signin.use_code('signin-test@x.au', 'join', decode(repeat('cd', 32), 'hex'), 5) j`);
+  ok('sign-in: a wrong code is refused', r.rows?.[0]?.j?.error === 'badCode', JSON.stringify(r));
+  r = await as('service', `select signin.use_code('signin-test@x.au', 'join', decode(repeat('ab', 32), 'hex'), 5) j`);
+  ok('sign-in: joining makes the account and its profile, confirmed by its code', !!joined?.user && r.rows?.[0]?.j?.user === joined.user
+    && (await c.query(`select count(*)::int n from profiles where id = $1 and email = 'signin-test@x.au'`, [joined.user])).rows[0].n === 1, JSON.stringify({ joined, r }));
+  r = await as('service', `select signin.join('SIGNIN-TEST@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', '{}', decode(repeat('ab', 32), 'hex'), 60) j`);
+  ok('sign-in: a confirmed email is taken, whatever its case', r.rows?.[0]?.j?.error === 'emailTaken', JSON.stringify(r));
+  await as('service', `select signin.delete_user($1)`, [joined?.user]);
+  r = await c.query(`select (select count(*)::int from signin.accounts where user_id = $1) a, (select email from auth.users where id = $1) e, (select count(*)::int from profiles where id = $1) p`, [joined?.user]);
+  ok('sign-in: deleting frees the email and keeps the member for their records', r.rows[0].a === 0 && r.rows[0].e === null && r.rows[0].p === 1, JSON.stringify(r.rows));
+  // the data move: Supabase's sign-ins copied across as they are (its bcrypt hashes work here), once
+  await c.query(`insert into auth.users (id, email, encrypted_password, email_confirmed_at) values
+    ('5a5a5a5a-0000-4000-8000-000000000001', 'Moved@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', now()),
+    ('5a5a5a5a-0000-4000-8000-000000000002', 'nopassword@x.au', '', null)`);
+  await c.query(`insert into auth.users (id, email, encrypted_password, deleted_at) values ('5a5a5a5a-0000-4000-8000-000000000003', 'gone@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', now())`);
+  r = await as('service', `select signin.move_from_supabase() n`);
+  const moved = r.rows?.[0]?.n;
+  r = await c.query(`select email, password_hash is not null h, email_confirmed_at is not null c from signin.accounts where user_id::text like '5a5a5a5a-%' order by email`);
+  ok('sign-in: the data move copies each sign-in as it is (lower-case email, the hash, confirmed or not; never a deleted one)',
+    moved >= 2 && JSON.stringify(r.rows) === JSON.stringify([{ email: 'moved@x.au', h: true, c: true }, { email: 'nopassword@x.au', h: false, c: false }]), JSON.stringify({ moved, rows: r.rows }));
+  r = await as('service', `select signin.move_from_supabase() n`);
+  ok('sign-in: and moves nothing twice', r.rows?.[0]?.n === 0, JSON.stringify(r));
+
   // site health watches it
   r = await as('service', `select health_snapshot() j`); const hs = r.rows?.[0]?.j;
   ok('health: no privileged function open to the public', Array.isArray(hs?.open_functions) && hs.open_functions.length === 0, JSON.stringify(hs?.open_functions));
