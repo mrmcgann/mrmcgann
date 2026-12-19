@@ -82,5 +82,13 @@ describe('SearchBox', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     f.detectChanges();
     expect(el.querySelector('[data-testid="search-suggestions"]')).toBeNull();
+    // Tab moves on and closes it too, as Trade Me's search box does (the suggestions aren't stops on the way)
+    input.dispatchEvent(new Event('focus'));
+    await wait(0);
+    f.detectChanges();
+    expect(el.querySelector('[data-testid="search-suggestions"]')).not.toBeNull();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    f.detectChanges();
+    expect(el.querySelector('[data-testid="search-suggestions"]')).toBeNull();
   });
 });

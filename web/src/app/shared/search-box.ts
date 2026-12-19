@@ -131,7 +131,8 @@ export class SearchBox {
     const n = this.items().length;
     if (e.key === 'ArrowDown') { e.preventDefault(); this.open.set(true); this.active.set(Math.min(this.active() + 1, n - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set(Math.max(this.active() - 1, -1)); }
-    else if (e.key === 'Escape') { this.open.set(false); this.active.set(-1); }
+    // Escape closes the list; so does Tab, moving on as Trade Me's search box does (the arrows go through the suggestions)
+    else if (e.key === 'Escape' || e.key === 'Tab') { this.open.set(false); this.active.set(-1); }
   }
 
   submit(e: Event) {

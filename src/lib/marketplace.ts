@@ -166,3 +166,7 @@ export function marketplaceError(code: string): string | null {
     default: return null;
   }
 }
+
+/** The first thing a keyboard reaches on every page, as on Trade Me's: straight past the header to the page itself
+ *  (here beside the header's own lists, so the page shell loads nothing more for it). */
+export const SKIP_TO_CONTENT = "Skip to main content";

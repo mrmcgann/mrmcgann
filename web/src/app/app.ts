@@ -5,6 +5,7 @@ import { SiteFooter } from './layout/site-footer';
 import { CompareTray } from './shared/compare';
 import { Site } from './core/site';
 import { Session } from './core/session';
+import { SKIP_TO_CONTENT } from '@/lib/marketplace';
 
 @Component({
   selector: 'tb-root',
@@ -12,14 +13,24 @@ import { Session } from './core/session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (site.config.testMode) { <div class="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div> }
+    <a class="skip-link" href="#main" (click)="skip($event)">{{ skipWords }}</a>
     <tb-site-header />
-    <main class="page"><router-outlet /></main>
+    <main class="page" id="main" tabindex="-1"><router-outlet /></main>
     <tb-site-footer />
     <tb-compare-tray />
   `,
 })
 export class App {
   readonly site = inject(Site);
+  readonly skipWords = SKIP_TO_CONTENT;
+
+  /** Past the header to the page (by focus: "#main" alone would go to the home page, under the site's base address). */
+  skip(e: Event) {
+    e.preventDefault();
+    const main = document.getElementById('main');
+    main?.focus();
+    main?.scrollIntoView();
+  }
 
   constructor() {
     // who's signed in is found out in the browser, after the page (the same for everyone) is on screen
