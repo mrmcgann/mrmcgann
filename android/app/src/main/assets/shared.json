@@ -559,7 +559,7 @@
         "Tap the heart on any listing to follow it here. Its price and time left update as bids come in."
       ],
       "searchesEmpty": "No saved searches yet. Search or filter the listings, then tap Save this search.",
-      "sellersEmpty": "No favourite sellers yet. On a listing, go to About the seller and tap Add to favourite sellers.",
+      "sellersEmpty": "No favourite sellers yet. On a listing, go to About the seller and tap Add to Favourite Sellers.",
       "noteHint": {
         "idle": "Only you can see this.",
         "saving": "Saving…",
@@ -692,19 +692,19 @@
         "send": "Make offer"
       },
       "question": {
-        "label": "Ask the seller a question",
+        "label": "Ask a question",
         "hint": "The seller's answer shows here for everyone. Questions and answers can't include phone numbers, emails or websites.",
         "placeholder": "e.g. Has the timing belt been done? Is there a spare key?",
         "sent": "Sent to the seller. We'll tell you when they answer: the answer shows here for everyone.",
         "closed": "Questions are closed for this listing.",
         "waiting": "Waiting for the seller",
         "mine": "Your questions",
-        "none": "No questions yet. Ask the seller anything before you bid.",
-        "noneAsking": "No questions yet. Ask the seller anything.",
+        "none": "No questions have been asked!",
+        "noneAsking": "No questions have been asked!",
         "authenticate": "Get authenticated to ask questions."
       },
       "report": {
-        "link": "Report a concern about this listing ›",
+        "link": "Community Watch: Report this listing ›",
         "title": "Report a concern.",
         "line": "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
         "kinds": [
@@ -728,7 +728,24 @@
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
         "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
         "noFeesAsking": "No buyer fees. You pay the seller directly, the way you agree with them.",
-        "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice."
+        "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
+        "located": "Seller located in",
+        "view": "view",
+        "views": "views",
+        "details": "Details",
+        "description": "Description",
+        "shipping": "Shipping & pick-up options",
+        "payment": "Payment options",
+        "accepts": "Seller accepts",
+        "seller": "About the seller",
+        "sellerOther": "View seller's other listings ›",
+        "questions": "Questions & Answers",
+        "watch": "Add to Watchlist",
+        "watching": "Watching",
+        "favourite": "Add to Favourite Sellers",
+        "favouriteOn": "In your Favourite Sellers",
+        "safe": "Read our safe buying advice ›",
+        "similar": "Other listings you might like"
       },
       "asking": {
         "label": "Asking price",
@@ -5723,10 +5740,11 @@
       },
       "box": {
         "title": "Finance and insurance.",
-        "repayments": "Est. repayments",
+        "repayments": "Finance estimate",
+        "weekly": "Weekly",
         "comparisonFrom": "Comparison rate from",
         "none": "Work out your repayments and compare lenders before you buy.",
-        "compare": "Compare finance",
+        "compare": "Calculate your rate",
         "insurance": "Insurance options"
       },
       "lead": {

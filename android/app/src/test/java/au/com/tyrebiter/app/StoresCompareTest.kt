@@ -125,7 +125,7 @@ class StoresCompareTest {
         val page = api.store("Westside-Trucks")
         assertTrue(page.store.name == "Westside Trucks" && page.member == "westsidetrucks" && page.idVerified)
         assertEquals("Wacol QLD · ABN 51 824 753 556", StoreLines.meta(page.store.suburb, page.store.state, page.store.licence, page.store.abn))
-        assertEquals("ID verified · Member since March 2026", StoreLines.record(page.idVerified, page.since, words))
+        assertEquals("ID verified · Member since Monday, 2 March 2026", StoreLines.record(page.idVerified, page.since, words))
         assertEquals(listOf("Opening hours", "Payment and pick-up"), page.store.pages.map { it.title })
         assertTrue(page.store.promos.map { it.q } == listOf("tipper", "prime mover") && page.store.promos.all { it.url != null })
         // seven live: the search box shows, with its two categories

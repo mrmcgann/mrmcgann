@@ -47,9 +47,9 @@ struct WordsTests {
 
     @Test func feedback() {
         #expect(Words.feedbackLine(FeedbackSummary()) == "No feedback yet")
-        #expect(Words.feedbackLine(FeedbackSummary(total: 52, positive: 51, negative: 1, percent: 98)) == "98% positive · 52 feedback")
-        #expect(Words.feedbackLine(FeedbackSummary(total: 2, neutral: 2)) == "No positive or negative feedback · 2 feedback")
-        #expect(Words.sinceLine("2026-12-11T13:29:56.605914+10:00") == "Member since December 2026")
+        #expect(Words.feedbackLine(FeedbackSummary(total: 52, positive: 51, negative: 1, percent: 98)) == "98% positive feedback (52)")
+        #expect(Words.feedbackLine(FeedbackSummary(total: 2, neutral: 2)) == "No positive or negative feedback (2)")
+        #expect(Words.sinceLine("2026-12-11T13:29:56.605914+10:00") == "Member since Friday, 11 December 2026")
         #expect(Words.sinceLine(nil) == "")
         #expect(Words.km(142_000) == "142,000 km")
     }

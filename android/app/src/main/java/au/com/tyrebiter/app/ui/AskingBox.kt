@@ -138,7 +138,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             }
         }
         val watching = lot.id in member.watched
-        PillButton(if (watching) "Watching" else "Add to Watchlist", {
+        PillButton(shared.words.buy.lot[if (watching) "watching" else "watch"], {
             if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else scope.launch { watchError = member.toggleWatch(lot.id) }
         }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = if (watching) Ico.HeartOn else Ico.Heart)
         watchError?.let { Notice(it) }

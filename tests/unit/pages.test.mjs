@@ -99,7 +99,7 @@ ok('stores: their words', STORES_PAGE.heading === 'Stores.' && STORE_PAGE.sellin
 ok('stores: the line under its name', pages.storeMeta({ suburb: 'Rocklea', state: 'QLD', licence: 'MD 4321', abn: '51824753556' }) === 'Rocklea QLD · MD 4321 · ABN 51 824 753 556'
   && pages.storeMeta({ suburb: null, state: 'NSW', licence: '', abn: null }) === 'NSW' && pages.storeMeta({}) === '', pages.storeMeta({ suburb: 'Rocklea', state: 'QLD', licence: 'MD 4321', abn: '51824753556' }));
 ok('stores: where it is in the list', pages.storePlace({ suburb: 'Wacol', state: 'QLD', licence: null }) === 'Wacol QLD' && pages.storePlace({ state: 'WA', licence: 'DL 77' }) === 'WA · DL 77' && pages.storePlace({}) === '');
-ok('stores: its record', pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }) === 'ID verified · Member since March 2026'
+ok('stores: its record', pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }) === 'ID verified · Member since Monday, 2 March 2026'
   && pages.storeRecord({ id_verified: false, since: null }) === '' && pages.storeRecord({ id_verified: true }) === STORE_PAGE.idVerified, pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }));
 // the legal copy read as runs for the apps (legalRuns(): bold and links, the entities its filled values are escaped with)
 ok('legal runs: bold, links and entities', JSON.stringify(pages.legalRuns('A <b>bold</b> <a class="blue" href="/terms">link</a> &amp; &lt;x&gt; &quot;q&quot; &#39;s')) === JSON.stringify([

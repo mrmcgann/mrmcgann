@@ -26,10 +26,10 @@ export const COMMENT_MAX = 280;
 export const FEEDBACK_DAYS = 60;      // left up to 60 days after the sale
 export const CHANGE_DAYS = 30;        // changed within 30 days of leaving it
 
-/** "98% positive · 52 feedback", "No feedback yet". */
+/** "98% positive feedback (52)", as Trade Me's seller box says it; "No feedback yet". */
 export function summaryLine(s: FeedbackSummary | null | undefined): string {
   if (!s || !s.total) return "No feedback yet";
-  return `${s.percent == null ? "No positive or negative feedback" : `${s.percent}% positive`} · ${s.total} feedback`;
+  return `${s.percent == null ? "No positive or negative feedback" : `${s.percent}% positive feedback`} (${s.total})`;
 }
 
 /** The feedback rules, as members are told them (Terms, Help); staff take down feedback only for these. */
@@ -92,5 +92,12 @@ export function feedbackError(message: string | null | undefined): string {
 }
 
 /** "Member since December 2026". */
-export const sinceLine = (iso: string | null | undefined) =>
-  iso ? `Member since ${new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Brisbane" }).format(new Date(iso))}` : "";
+const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "Member since Friday, 1 August 2008" (Brisbane's day), as Trade Me's seller box says it. Fixed names, never the system's. */
+export const sinceLine = (iso: string | null | undefined) => {
+  if (!iso) return "";
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "Australia/Brisbane", year: "numeric", month: "numeric", day: "numeric" })
+    .formatToParts(new Date(iso)).reduce<Record<string, number>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: Number(x.value) }), {});
+  return `Member since ${WEEKDAY_LONG[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()]}, ${p.day} ${MONTH_LONG[p.month - 1]} ${p.year}`;
+};

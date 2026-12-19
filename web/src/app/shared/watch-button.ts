@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
+import { LOT_WORDS } from '@/lib/buyWords';
 
 /** Watch a listing, or stop: the heart on a card, or the button under the bid box. Signed out, it's off to sign in. */
 @Component({
@@ -13,7 +14,7 @@ import { Session } from '../core/session';
     @if (variant() === 'button') {
       <button type="button" class="btn btn-soft" (click)="toggle($event)" [attr.aria-pressed]="on()" style="height:52px;font-size:16px" data-testid="watch-button">
         <svg width="18" height="18" viewBox="0 0 24 24" [attr.fill]="on() ? '#FF4F79' : 'none'" [attr.stroke]="on() ? '#E0305C' : '#1D1D1F'" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-        {{ on() ? 'On your watchlist' : 'Add to watchlist' }}
+        {{ on() ? words.watching : words.watch }}
       </button>
     } @else {
       <button type="button" class="heart" (click)="toggle($event)" [attr.aria-pressed]="on()" [attr.aria-label]="(on() ? 'Remove from' : 'Add to') + ' watchlist: ' + title()">
@@ -23,6 +24,7 @@ import { Session } from '../core/session';
   `,
 })
 export class WatchButton {
+  readonly words = LOT_WORDS;
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly session = inject(Session);

@@ -116,17 +116,22 @@ public enum Words {
         return "\(n(m, "minute")), \(n(s, "second"))"
     }
 
-    /// The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet".
+    /// The seller's feedback in a line, as the website's summaryLine(): "98% positive feedback (52)", "No feedback yet".
     public static func feedbackLine(_ s: FeedbackSummary?) -> String {
         guard let s, s.total > 0 else { return "No feedback yet" }
-        let pct = s.percent.map { "\(plain($0))% positive" } ?? "No positive or negative feedback"
-        return "\(pct) · \(s.total) feedback"
+        let pct = s.percent.map { "\(plain($0))% positive feedback" } ?? "No positive or negative feedback"
+        return "\(pct) (\(s.total))"
     }
 
-    /// "Member since December 2026" (Brisbane time), as the website's sinceLine().
+    /// "Member since Friday, 1 August 2008" (Brisbane's day), as the website's sinceLine(). Fixed names, never the system's.
     public static func sinceLine(_ iso: String?) -> String {
         guard let at = instant(iso), let tz = TimeZone(identifier: "Australia/Brisbane") else { return "" }
-        return "Member since " + format(at, "MMMM yyyy", tz)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let c = cal.dateComponents([.weekday, .day, .month, .year], from: at)
+        let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        return "Member since \(days[((c.weekday ?? 1) - 1) % 7]), \(c.day ?? 1) \(months[((c.month ?? 1) - 1) % 12]) \(c.year ?? 0)"
     }
 
     /// What a listing is in a line, as the website's specLine() (src/lib/vehicles.ts): "142,000 km · Automatic · Diesel".

@@ -119,7 +119,7 @@ fun QuestionBox(lotId: Long, open: Boolean, mine: List<MyQuestion>, shared: Shar
 }
 
 /**
- * "Add to favourite sellers": the member hears when this seller lists something new. Not shown on their own listings or
+ * "Add to Favourite Sellers": the member hears when this seller lists something new. Not shown on their own listings or
  * page. `state` is what's known (nothing yet: no button while it loads).
  */
 @Composable
@@ -131,11 +131,11 @@ fun FavouriteSellerButton(name: String, state: FavouriteState?, shared: Shared, 
     var error by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!member.signedIn) {
-            HeartButton(false) { nav.signIn(null) }
+            HeartButton(false, shared) { nav.signIn(null) }
         } else {
             val s = shown
             if (s != null && !s.isSelf) {
-                HeartButton(s.on) {
+                HeartButton(s.on, shared) {
                     if (busy) return@HeartButton
                     busy = true
                     error = null
@@ -163,14 +163,14 @@ fun FavouriteSellerButton(name: String, state: FavouriteState?, shared: Shared, 
 }
 
 @Composable
-private fun HeartButton(on: Boolean, onClick: () -> Unit) {
+private fun HeartButton(on: Boolean, shared: Shared, onClick: () -> Unit) {
     Row(
         Modifier.heightIn(min = 44.dp).background(if (on) C.berry.copy(alpha = 0.18f) else C.panel, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Glyph(if (on) Ico.HeartOn else Ico.Heart, size = 18.dp)
-        Text(if (on) "In your favourite sellers" else "Add to favourite sellers", style = T.strong)
+        Text(shared.words.buy.lot[if (on) "favouriteOn" else "favourite"], style = T.strong)
     }
 }
 

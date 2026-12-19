@@ -184,15 +184,15 @@ export const OFFER = {
 
 /** Questions to the seller (migration 51). */
 export const QUESTION = {
-  label: "Ask the seller a question",
+  label: "Ask a question",
   hint: "The seller's answer shows here for everyone. Questions and answers can't include phone numbers, emails or websites.",
   placeholder: "e.g. Has the timing belt been done? Is there a spare key?",
   sent: "Sent to the seller. We'll tell you when they answer: the answer shows here for everyone.",
   closed: "Questions are closed for this listing.",
   waiting: "Waiting for the seller",
   mine: "Your questions",
-  none: "No questions yet. Ask the seller anything before you bid.",
-  noneAsking: "No questions yet. Ask the seller anything.",
+  none: "No questions have been asked!",
+  noneAsking: "No questions have been asked!",
   authenticate: "Get authenticated to ask questions.",
 };
 
@@ -257,7 +257,7 @@ export function watchSummary(c: { total: number; live: number; soon: number; win
 export const outbidOn = (n: number, noun = "listing") => `You've been outbid on ${plural(n, noun)}.`;
 export const WATCH_EMPTY = ["Your watchlist is empty.", "Tap the heart on any listing to follow it here. Its price and time left update as bids come in."] as const;
 export const SEARCHES_EMPTY = "No saved searches yet. Search or filter the listings, then tap Save this search.";
-export const SELLERS_EMPTY = "No favourite sellers yet. On a listing, go to About the seller and tap Add to favourite sellers.";
+export const SELLERS_EMPTY = "No favourite sellers yet. On a listing, go to About the seller and tap Add to Favourite Sellers.";
 export const NOTE_HINT = { idle: "Only you can see this.", saving: "Saving…", saved: "Saved. Only you can see this.", error: "Couldn't save the note." } as const;
 export const NOTE_ADD = "Add a private note";
 export const NOTE_PLACEHOLDER = "Only you can see this, e.g. ask about the tow bar";
@@ -286,11 +286,33 @@ export const LOT_WORDS = {
   noFees: "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
   noFeesAsking: "No buyer fees. You pay the seller directly, the way you agree with them.",
   gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
+  // the page's headings and links, Trade Me's (the audit's wording table, 19 December 2026)
+  located: "Seller located in",
+  view: "view",
+  views: "views",
+  details: "Details",
+  description: "Description",
+  shipping: "Shipping & pick-up options",
+  payment: "Payment options",
+  accepts: "Seller accepts",
+  seller: "About the seller",
+  sellerOther: "View seller's other listings ›",
+  questions: "Questions & Answers",
+  watch: "Add to Watchlist",
+  watching: "Watching",
+  favourite: "Add to Favourite Sellers",
+  favouriteOn: "In your Favourite Sellers",
+  safe: "Read our safe buying advice ›",
+  similar: "Other listings you might like",
 };
+
+/** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing. */
+export const locatedLine = (where: string, views: number | null | undefined) =>
+  [where ? `${LOT_WORDS.located} ${where}` : "", `${Number(views) || 0} ${Number(views) === 1 ? LOT_WORDS.view : LOT_WORDS.views}`].filter(Boolean).join(" · ");
 
 /** Reporting a concern about a listing to our team (/api/reports). */
 export const REPORT = {
-  link: "Report a concern about this listing ›",
+  link: "Community Watch: Report this listing ›",
   title: "Report a concern.",
   line: "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
   kinds: ["Suspicious bidding", "Listing is inaccurate", "Seller contacted me off the site", "Something else"],

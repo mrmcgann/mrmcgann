@@ -662,7 +662,7 @@ struct FinanceBox: View {
             Text(w?.box["title"] ?? "").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let est = listing.finance {
                 HStack(spacing: 10) {
-                    figure(w?.box["repayments"] ?? "", Words.money(est.weekly) + "/wk*")
+                    figure(w?.box["repayments"] ?? "", Words.money(est.weekly) + " " + (w?.box["weekly"] ?? "") + "*")
                     figure(w?.box["comparisonFrom"] ?? "", Words.plain(est.comparisonRate) + "% p.a.*")
                 }
                 Text(FinanceLines.boxNote(est, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, warning: w?.warning ?? ""))

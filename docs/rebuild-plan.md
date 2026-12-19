@@ -720,6 +720,11 @@ nineteen fixes. Done so far:
   Categories, Watchlist, Favourites, Start a listing, Sign up and Log in, each an icon over its name, and the category
   menus on a second row), and "Log in", "Sign up" and "Log out" for signing in and out on the website and in both apps
   (`HEADER_WORDS`).
+- **The listing page's words**: "Seller located in … · 40 views", "Shipping & pick-up options", "Payment options",
+  "Seller accepts", "Questions & Answers", "Ask a question", "View seller's other listings", "Add to Favourite Sellers",
+  "Read our safe buying advice", "Community Watch: Report this listing", "Other listings you might like", "Finance
+  estimate … Weekly", "Calculate your rate", and the seller's "100% positive feedback (522)" and "Member since Friday,
+  1 August 2008", on the new website and in both apps (`LOT_WORDS`); the apps count a listing's views as the website does.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

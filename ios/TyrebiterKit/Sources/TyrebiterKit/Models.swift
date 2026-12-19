@@ -275,8 +275,10 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
     public var pickup: String?
     public var payMethods: [String]
     public var payNote: String?
+    /// How many people have looked at it (one a visitor a day), for "Seller located in … · 40 views".
+    public var views: Int
 
-    enum CodingKeys: String, CodingKey { case take, colour, body, engine, pickup, payMethods = "pay_methods", payNote = "pay_note" }
+    enum CodingKeys: String, CodingKey { case take, colour, body, engine, pickup, payMethods = "pay_methods", payNote = "pay_note", views }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -287,6 +289,7 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
         pickup = try c.decodeIfPresent(String.self, forKey: .pickup)
         payMethods = try c.decodeIfPresent([String].self, forKey: .payMethods) ?? []
         payNote = try c.decodeIfPresent(String.self, forKey: .payNote)
+        views = (try? c.decodeIfPresent(Int.self, forKey: .views)) ?? 0
     }
 }
 

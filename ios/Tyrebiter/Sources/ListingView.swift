@@ -1,6 +1,12 @@
 import SwiftUI
 import TyrebiterKit
 
+/// The listings looked at since the app opened: each counted once (the website counts one a visitor a day).
+@MainActor
+enum ViewedListings {
+    static var ids = Set<Int64>()
+}
+
 @MainActor
 @Observable
 final class ListingModel {
@@ -53,7 +59,10 @@ struct ListingView: View {
             }
         }
         .refreshable { await model.load(app.api, id) }
-        .task(id: id) { await model.load(app.api, id) }
+        .task(id: id) {
+            if ViewedListings.ids.insert(id).inserted { Task { await app.api.countView(id) } }
+            await model.load(app.api, id)
+        }
     }
 }
 
@@ -84,7 +93,8 @@ struct ListingBody: View {
             VStack(alignment: .leading, spacing: 20) {
                 gallery
                 VStack(alignment: .leading, spacing: 6) {
-                    if !lot.place.isEmpty { Text(lot.place.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
+                    // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
+                    Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
                     Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
                     // ticked to compare (parts aren't compared)
@@ -102,13 +112,13 @@ struct ListingBody: View {
                 Group {
                     details
                     if let take = listing.facts.take, !take.isEmpty {
-                        section("Description") { Text(take).font(Txt.body).foregroundStyle(Palette.ink) }
+                        section(buy?.lot["description"] ?? "") { Text(take).font(Txt.body).foregroundStyle(Palette.ink) }
                     }
                     shipping
                     payment
                     if let seller = listing.seller { sellerBox(seller) }
                 }
-                section("Questions and answers") {
+                section(buy?.lot["questions"] ?? "") {
                     if listing.questions.isEmpty { Text(buy?.question[lot.isAsking ? "noneAsking" : "none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
                     ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
                         VStack(alignment: .leading, spacing: 4) {
@@ -126,8 +136,11 @@ struct ListingBody: View {
                     AskingSafe(lotId: lot.id)
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Buying safely.").font(Txt.title).foregroundStyle(Palette.ink)
                         Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                        NavigationLink(value: Route.help(anchor: "h-scams")) {
+                            Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        }
+                        .buttonStyle(.plain)
                         ReportButton(lotId: lot.id)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -192,7 +205,7 @@ struct ListingBody: View {
     private var details: some View {
         let facts = self.facts
         if !facts.isEmpty {
-            section("Details") {
+            section(buy?.lot["details"] ?? "") {
                 ForEach(facts) { fact in FactRow(label: fact.label, value: fact.value) }
             }
         }
@@ -201,7 +214,7 @@ struct ListingBody: View {
     /// How it gets to the buyer, as the listing says it (and, unregistered, that it can't be driven home).
     private var shipping: some View {
         let parts = app.shared.category(lot.category)?.parts ?? false
-        return section("Pick-up and shipping") {
+        return section(buy?.lot["shipping"] ?? "") {
             Bullets(lines: Words.deliveryLines(pickup: listing.trade.pickup, shipping: listing.trade.shipping, shipArrange: listing.trade.shipArrange,
                                                suburb: lot.suburb, state: lot.state))
             if !parts && lot.registration == "unregistered" {
@@ -215,7 +228,8 @@ struct ListingBody: View {
         let words = buy?.lot ?? WordSet()
         let fees = words[lot.isAsking ? "noFeesAsking" : "noFees"]
         let pay = listing.trade.gstStatus == "inc" ? "\(fees) \(words["gstInc"])" : fees
-        return section("Payment") {
+        return section(words["payment"]) {
+            Text(words["accepts"]).font(Txt.strong).foregroundStyle(Palette.ink)
             Bullets(lines: Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay))
             Text(pay).font(Txt.muted).foregroundStyle(Palette.muted)
             Text(app.linked([(buy?.rights(listing.trade.sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
@@ -225,7 +239,7 @@ struct ListingBody: View {
     }
 
     private func sellerBox(_ seller: SellerCard) -> some View {
-        section("About the seller") {
+        section(buy?.lot["seller"] ?? "") {
             if let store = seller.store {
                 // a business that sells through its store: its page
                 let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink
@@ -235,7 +249,7 @@ struct ListingBody: View {
                         Text("Sold by \(store.name)").font(Txt.strong)
                         Text(Words.feedbackLine(seller.summary)).font(Txt.muted)
                         if let licence = store.licence, !licence.isEmpty { Text(licence).font(Txt.small) }
-                        Text("See their store ›").font(Txt.strong)
+                        Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong)
                     }
                     .foregroundStyle(ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -258,6 +272,12 @@ struct ListingBody: View {
                 if seller.idVerified { Text("ID verified").font(Txt.small).foregroundStyle(Palette.muted) }
                 let since = Words.sinceLine(seller.since)
                 if !since.isEmpty { Text(since).font(Txt.small).foregroundStyle(Palette.muted) }
+                if let name = seller.name {
+                    NavigationLink(value: Route.member(name: name)) {
+                        Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             if let name = seller.name { FavouriteSellerButton(name: name, hint: true) }
         }
@@ -265,7 +285,7 @@ struct ListingBody: View {
 
     private var similar: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Similar listings").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(buy?.lot["similar"] ?? "").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(listing.similar) { other in

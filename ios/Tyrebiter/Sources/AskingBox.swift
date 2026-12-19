@@ -53,7 +53,7 @@ struct AskingBox: View {
                 contact
             }
             let watching = member.watched.contains(lot.id)
-            PillButton(title: watching ? "Watching" : "Add to Watchlist", kind: .soft, icon: watching ? .heartOn : .heart, wide: true) {
+            PillButton(title: app.words.buy?.lot[watching ? "watching" : "watch"] ?? "", kind: .soft, icon: watching ? .heartOn : .heart, wide: true) {
                 guard member.signedIn else {
                     nav.signIn(then: .listing(id: lot.id))
                     return

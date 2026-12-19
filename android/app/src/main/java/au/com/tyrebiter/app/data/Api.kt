@@ -141,6 +141,12 @@ class TyrebiterApi(
 
     suspend fun lot(id: Long): Listing = parseListing(get("/api/lots/$id"))
 
+    /** A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"): nothing
+     *  comes back, and a failure is let go. */
+    suspend fun countView(id: Long) {
+        runCatching { raw("POST", "/api/lots/$id/view", null, null) }
+    }
+
     // ---- signing in and joining
 
     private suspend fun session(text: String): SessionAnswer {

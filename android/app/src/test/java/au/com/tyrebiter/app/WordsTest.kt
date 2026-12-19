@@ -42,9 +42,9 @@ class WordsTest {
 
     @Test fun feedback() {
         assertEquals("No feedback yet", Words.feedbackLine(FeedbackSummary()))
-        assertEquals("98% positive · 52 feedback", Words.feedbackLine(FeedbackSummary(total = 52, positive = 51, negative = 1, percent = 98.0)))
-        assertEquals("No positive or negative feedback · 2 feedback", Words.feedbackLine(FeedbackSummary(total = 2, neutral = 2)))
-        assertEquals("Member since December 2026", Words.sinceLine("2026-12-11T13:29:56.605914+10:00"))
+        assertEquals("98% positive feedback (52)", Words.feedbackLine(FeedbackSummary(total = 52, positive = 51, negative = 1, percent = 98.0)))
+        assertEquals("No positive or negative feedback (2)", Words.feedbackLine(FeedbackSummary(total = 2, neutral = 2)))
+        assertEquals("Member since Friday, 11 December 2026", Words.sinceLine("2026-12-11T13:29:56.605914+10:00"))
         assertEquals("", Words.sinceLine(null))
     }
 

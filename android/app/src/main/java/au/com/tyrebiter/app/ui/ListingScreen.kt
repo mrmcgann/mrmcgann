@@ -66,9 +66,16 @@ import coil3.compose.AsyncImage
  * A listing: photos, what it is, bidding (the price and time left, kept current), the details, getting it and paying for
  * it, the seller, questions, and similar listings.
  */
+/** The listings looked at since the app opened: each counted once (the website counts one a visitor a day). */
+private object ViewedListings {
+    private val ids = mutableSetOf<Long>()
+    fun first(id: Long): Boolean = synchronized(ids) { ids.add(id) }
+}
+
 @Composable
 fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "lot:$id") { LoadModel { api.lot(id) } }
+    LaunchedEffect(id) { if (ViewedListings.first(id)) api.countView(id) }
     val state by model.state.collectAsState()
     val context = LocalContext.current
     val share = {
@@ -138,7 +145,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
         }
 
         Column(pad, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (lot.place.isNotEmpty()) Text(lot.place.uppercase(), style = T.eyebrow)
+            // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
+            Text(BuyLines.locatedLine(lot.place, facts.views, buy.lot), style = T.small)
             Text(lot.title, style = T.d3, modifier = Modifier.semantics { heading() })
             if (!lot.subtitle.isNullOrBlank()) Text(lot.subtitle, style = T.body.copy(color = C.ink2))
             // ticked to compare (parts aren't compared)
@@ -168,18 +176,19 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             shared.kindLabel(lot.category, lot.kind)?.let { "Kind" to it },
             facts.colour?.let { "Colour" to it },
         )
-        if (rows.isNotEmpty()) Section("Details", pad) {
+        if (rows.isNotEmpty()) Section(buy.lot["details"], pad) {
             rows.forEach { (k, v) -> FactRow(k, v) }
         }
-        if (!facts.take.isNullOrBlank()) Section("Description", pad) { Text(facts.take, style = T.body) }
+        if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad) { Text(facts.take, style = T.body) }
 
         // how it gets to the buyer (and, unregistered, that it can't be driven home)
-        Section("Pick-up and shipping", pad) {
+        Section(buy.lot["shipping"], pad) {
             Bullets(BuyLines.deliveryLines(listing.trade.pickup, listing.trade.shipping, listing.trade.shipArrange, lot.suburb, lot.state))
             if (shared.category(lot.category)?.parts != true && lot.registration == "unregistered") Text(buy.lot["unregistered"], style = T.small)
         }
         // how the buyer pays the seller, no buyer fees, and their rights for this kind of seller
-        Section("Payment", pad) {
+        Section(buy.lot["payment"], pad) {
+            Text(buy.lot["accepts"], style = T.strong)
             Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
             val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else "noFees"]
             Text(if (listing.trade.gstStatus == "inc") "$fees ${buy.lot["gstInc"]}" else fees, style = T.muted)
@@ -188,7 +197,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 
         listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad) }
 
-        Section("Questions and answers", pad) {
+        Section(buy.lot["questions"], pad) {
             if (listing.bundle.questions.isEmpty()) Text(buy.question[if (lot.isAsking) "noneAsking" else "none"], style = T.muted)
             listing.bundle.questions.forEach { q ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -206,15 +215,15 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             AskingSafe(lot.id, shared, nav, pad)
         } else {
             Column(pad.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Buying safely.", style = T.title)
                 Text(buy.safe, style = T.small)
+                TextLink(buy.lot["safe"], { nav.go(Route.Help("h-scams")) })
                 ReportButton(lot.id, shared, nav)
             }
         }
 
         if (listing.bundle.similar.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Similar listings", style = T.h, modifier = pad)
+                Text(buy.lot["similar"], style = T.h, modifier = pad)
                 LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(listing.bundle.similar, key = { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
                 }
@@ -226,7 +235,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 /** About the seller: their store (its page), or their member name (their page), feedback and favourite. */
 @Composable
 private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier) {
-    Section("About the seller", modifier) {
+    val buy = shared.words.buy
+    Section(buy.lot["seller"], modifier) {
         val store = seller.store
         if (store != null) {
             val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
@@ -238,7 +248,7 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
                 Text("Sold by ${store.name}", style = T.strong.copy(color = ink))
                 Text(Words.feedbackLine(seller.summary), style = T.muted.copy(color = ink))
                 store.licence?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
-                Text("See their store ›", style = T.strong.copy(color = ink))
+                Text(buy.lot["sellerOther"], style = T.strong.copy(color = ink))
             }
         } else {
             val name = seller.name
@@ -257,6 +267,7 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
             Text(Words.feedbackLine(seller.summary), style = T.muted)
             if (seller.idVerified) Text("ID verified", style = T.small)
             Words.sinceLine(seller.since).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
+            name?.let { TextLink(buy.lot["sellerOther"], { nav.go(Route.Member(it)) }) }
         }
         seller.name?.let { name ->
             // the member's own side of the listing says whether they've saved this seller, and whether it's them

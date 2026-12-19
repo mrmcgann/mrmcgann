@@ -610,7 +610,7 @@ fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier =
         val est = listing.bundle.finance
         if (est != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)}/wk*", Modifier.weight(1f))
+                Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)} ${w.box["weekly"].orEmpty()}*", Modifier.weight(1f))
                 Figure(w.box["comparisonFrom"].orEmpty(), "${MemberWords.plain(est.comparisonRate)}% p.a.*", Modifier.weight(1f))
             }
             Text(FinanceLines.boxNote(est, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, w.warning), style = T.small)

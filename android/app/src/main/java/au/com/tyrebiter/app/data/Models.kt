@@ -379,6 +379,8 @@ data class ListingFacts(
     val pickup: String? = null,
     @SerialName("pay_methods") val payMethods: List<String> = emptyList(),
     @SerialName("pay_note") val payNote: String? = null,
+    /** How many people have looked at it (one a visitor a day), for "Seller located in … · 40 views". */
+    val views: Int = 0,
 )
 
 /** A listing: GET /api/lots/{id}. */

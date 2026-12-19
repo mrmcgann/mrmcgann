@@ -5,9 +5,10 @@ import { FAVOURITE_HINT } from '@/lib/reminders';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { errorText } from '../core/errors';
+import { LOT_WORDS } from '@/lib/buyWords';
 
 /**
- * "Add to favourite sellers" (migration 54), in About the seller and on a member's page: the member hears when this
+ * "Add to Favourite Sellers" (migration 54), in About the seller and on a member's page: the member hears when this
  * seller lists something new. Not shown on their own listings or page.
  */
 @Component({
@@ -18,13 +19,13 @@ import { errorText } from '../core/errors';
   template: `
     @if (signedIn() === false) {
       <a class="fav-btn" routerLink="/signin" [queryParams]="{ next: back() }" data-testid="fav-signin">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>Add to favourite sellers
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>{{ words.favourite }}
       </a>
     } @else if (state(); as s) {
       @if (!s.self) {
         <span style="display:inline-flex;flex-direction:column;gap:6px;align-items:flex-start">
           <button type="button" class="fav-btn" [attr.aria-pressed]="s.on" (click)="flip()" [disabled]="busy()" data-testid="fav-seller">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" [attr.fill]="s.on ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>{{ s.on ? 'In your favourite sellers' : 'Add to favourite sellers' }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" [attr.fill]="s.on ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>{{ s.on ? words.favouriteOn : words.favourite }}
           </button>
           @if (err()) { <span class="hint" style="margin:0;color:var(--berry)">{{ err() }}</span> }
           @else if (s.on) { <span class="hint" style="margin:0">We'll tell you when {{ name() }} lists something new. Tap again to remove them.</span> }
@@ -35,6 +36,7 @@ import { errorText } from '../core/errors';
   `,
 })
 export class FavouriteSeller {
+  readonly words = LOT_WORDS;
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly router = inject(Router);

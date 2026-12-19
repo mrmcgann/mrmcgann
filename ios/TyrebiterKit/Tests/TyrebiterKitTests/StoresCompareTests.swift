@@ -113,7 +113,7 @@ struct StoresCompareTests {
         let page = try await api.store("Westside-Trucks")
         #expect(page.store.name == "Westside Trucks" && page.member == "westsidetrucks" && page.idVerified)
         #expect(StoreLines.meta(suburb: page.store.suburb, state: page.store.state, licence: page.store.licence, abn: page.store.abn) == "Wacol QLD · ABN 51 824 753 556")
-        #expect(StoreLines.record(idVerified: page.idVerified, since: page.since, words: words) == "ID verified · Member since March 2026")
+        #expect(StoreLines.record(idVerified: page.idVerified, since: page.since, words: words) == "ID verified · Member since Monday, 2 March 2026")
         #expect(page.store.pages.map(\.title) == ["Opening hours", "Payment and pick-up"])
         #expect(page.store.promos.map(\.q) == ["tipper", "prime mover"] && page.store.promos.allSatisfy { $0.url != nil })
         // seven live: the search box shows, with its two categories

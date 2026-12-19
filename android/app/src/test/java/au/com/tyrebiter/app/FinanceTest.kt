@@ -161,7 +161,7 @@ class FinanceTest {
         assertTrue(words.important.size == 2 && words.covers.size == 3 && words.types.size == 4 && words.types.all { it.size == 2 })
         assertEquals(listOf("agreed_value", "new_car_replacement", "choice_of_repairer", "hire_car", "excess_from", "monthly_payments", "roadside"), words.features.map { it.key })
         assertTrue(words.terms == listOf(1, 2, 3, 4, 5, 6, 7) && words.balloons == listOf(0, 10, 20, 30, 40) && words.freqs == listOf("weekly", "fortnightly", "monthly"))
-        assertTrue(words.page("call") == "Ask them to call me" && words.insurance("call") == "Ask them to call me" && words.box["compare"] == "Compare finance")
+        assertTrue(words.page("call") == "Ask them to call me" && words.insurance("call") == "Ask them to call me" && words.box["compare"] == "Calculate your rate")
         assertTrue(words.page("sponsored") == "Sponsored" && words.page("na") == "N/A" && words.insurance("pds") == "PDS")
         assertEquals("an insurance quote", words.kindNoun["insurance"])
     }

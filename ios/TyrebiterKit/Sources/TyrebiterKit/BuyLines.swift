@@ -4,6 +4,13 @@ import Foundation
 /// held to it word for word by the cases in tests/fixtures/words/app.json, which the Android app's tests read too. The
 /// words that stand alone come from the shared lists (BuyWords); these are the ones with a number or a name in them.
 extension Words {
+    // ---- the line above a listing
+
+    /// "Seller located in Dandenong, VIC · 40 views" (locatedLine()), from the listing words' own ("located", "view", "views").
+    public static func locatedLine(_ place: String, views: Int, lot: WordSet) -> String {
+        [place.isEmpty ? "" : "\(lot["located"]) \(place)", "\(views) \(views == 1 ? lot["view"] : lot["views"])"].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     // ---- an asking price (migration 64): contacted, not bid on
 
     /// "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer").

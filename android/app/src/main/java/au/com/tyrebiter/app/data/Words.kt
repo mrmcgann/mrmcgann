@@ -76,15 +76,18 @@ object Words {
         }
     }
 
-    /** The seller's feedback in a line, as the website's summaryLine(): "98% positive · 52 feedback", "No feedback yet". */
+    /** The seller's feedback in a line, as the website's summaryLine(): "98% positive feedback (52)", "No feedback yet". */
     fun feedbackLine(s: au.com.tyrebiter.app.data.FeedbackSummary?): String = when {
         s == null || s.total == 0 -> "No feedback yet"
-        else -> "${s.percent?.let { "${if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()}% positive" } ?: "No positive or negative feedback"} · ${s.total} feedback"
+        else -> "${s.percent?.let { "${if (it % 1.0 == 0.0) it.toLong().toString() else it.toString()}% positive feedback" } ?: "No positive or negative feedback"} (${s.total})"
     }
 
-    /** "Member since December 2026" (Brisbane time), as the website's sinceLine(). */
-    fun sinceLine(iso: String?): String = instant(iso)?.let {
-        "Member since " + DateTimeFormatter.ofPattern("MMMM yyyy", AU).format(it.atZone(ZoneId.of("Australia/Brisbane")))
+    private val DAY_LONG = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    private val MONTH_LONG = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+    /** "Member since Friday, 1 August 2008" (Brisbane's day), as the website's sinceLine(). Fixed names, never the system's. */
+    fun sinceLine(iso: String?): String = instant(iso)?.atZone(ZoneId.of("Australia/Brisbane"))?.let {
+        "Member since ${DAY_LONG[it.dayOfWeek.value - 1]}, ${it.dayOfMonth} ${MONTH_LONG[it.monthValue - 1]} ${it.year}"
     } ?: ""
 
     /** A number the way the website's JavaScript writes it in a sentence: 4.2, 5 (never 5.0). */

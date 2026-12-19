@@ -5938,7 +5938,7 @@
       },
       "meta": "Rocklea QLD · MD 4321 · ABN 51 824 753 556",
       "place": "Rocklea QLD · MD 4321",
-      "record": "ID verified · Member since January 2026"
+      "record": "ID verified · Member since Monday, 5 January 2026"
     },
     {
       "store": {
@@ -5964,7 +5964,7 @@
       },
       "meta": "Hobart · Dealer 9",
       "place": "Hobart · Dealer 9",
-      "record": "ID verified · Member since January 2026"
+      "record": "ID verified · Member since Thursday, 1 January 2026"
     },
     {
       "store": {
@@ -14316,7 +14316,7 @@
         "total": 54,
         "percent": 98.1
       },
-      "out": "98.1% positive · 54 feedback"
+      "out": "98.1% positive feedback (54)"
     },
     {
       "summary": {
@@ -14326,7 +14326,7 @@
         "total": 2,
         "percent": null
       },
-      "out": "No positive or negative feedback · 2 feedback"
+      "out": "No positive or negative feedback (2)"
     },
     {
       "summary": {
@@ -14336,7 +14336,7 @@
         "total": 3,
         "percent": 100
       },
-      "out": "100% positive · 3 feedback"
+      "out": "100% positive feedback (3)"
     }
   ],
   "since": [
@@ -14346,15 +14346,15 @@
     },
     {
       "iso": "2026-12-01T00:00:00Z",
-      "out": "Member since December 2026"
+      "out": "Member since Tuesday, 1 December 2026"
     },
     {
       "iso": "2026-11-30T14:00:00Z",
-      "out": "Member since December 2026"
+      "out": "Member since Tuesday, 1 December 2026"
     },
     {
       "iso": "2020-01-15T03:00:00+10:00",
-      "out": "Member since January 2020"
+      "out": "Member since Wednesday, 15 January 2020"
     }
   ],
   "clock": [
@@ -14560,6 +14560,33 @@
       "price": 1250000,
       "near": true,
       "out": "$1,250,000 or near offer"
+    }
+  ],
+  "locatedLine": [
+    {
+      "where": "Dandenong, VIC",
+      "views": 40,
+      "out": "Seller located in Dandenong, VIC · 40 views"
+    },
+    {
+      "where": "Perth, WA",
+      "views": 1,
+      "out": "Seller located in Perth, WA · 1 view"
+    },
+    {
+      "where": "Hobart, TAS",
+      "views": 0,
+      "out": "Seller located in Hobart, TAS · 0 views"
+    },
+    {
+      "where": "",
+      "views": 7,
+      "out": "7 views"
+    },
+    {
+      "where": "Cairns, QLD",
+      "views": null,
+      "out": "Seller located in Cairns, QLD · 0 views"
     }
   ],
   "listedAgo": [

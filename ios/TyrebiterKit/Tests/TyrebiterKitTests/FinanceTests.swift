@@ -146,7 +146,7 @@ struct FinanceTests {
         #expect(words.important.count == 2 && words.covers.count == 3 && words.types.count == 4 && words.types.allSatisfy { $0.count == 2 })
         #expect(words.features.map(\.key) == ["agreed_value", "new_car_replacement", "choice_of_repairer", "hire_car", "excess_from", "monthly_payments", "roadside"])
         #expect(words.terms == [1, 2, 3, 4, 5, 6, 7] && words.balloons == [0, 10, 20, 30, 40] && words.freqs == ["weekly", "fortnightly", "monthly"])
-        #expect(words.page["call"] == "Ask them to call me" && words.insurance["call"] == "Ask them to call me" && words.box["compare"] == "Compare finance")
+        #expect(words.page["call"] == "Ask them to call me" && words.insurance["call"] == "Ask them to call me" && words.box["compare"] == "Calculate your rate")
         #expect(words.kindNoun["insurance"] == "an insurance quote")
     }
 

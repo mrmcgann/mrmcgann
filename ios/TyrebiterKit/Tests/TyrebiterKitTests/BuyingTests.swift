@@ -144,6 +144,10 @@ struct BuyingTests {
         for c in Self.list("askingLine") {
             #expect(Words.askingLine(Self.num(c["price"])!, near: c["near"] == true, nearOffer: buy.asking["nearOffer"]) == c["out"]?.string)
         }
+        #expect(Self.list("locatedLine").count >= 4)
+        for c in Self.list("locatedLine") {
+            #expect(Words.locatedLine(c["where"]?.string ?? "", views: Int(Self.num(c["views"]) ?? 0), lot: buy.lot) == c["out"]?.string, "\(c)")
+        }
         for c in Self.list("listedAgo") {
             #expect(Words.listedAgo(c["iso"]?.string, now: Words.instant(c["now"]?.string)!) == c["out"]?.string, "\(c["iso"] ?? .null)")
         }

@@ -7,13 +7,13 @@ import type { Lot } from '@/lib/types';
 import { km } from '@/lib/format';
 import { CAT, LICENCES, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
-import { closeLabel } from '@/lib/listingPlans';
+import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, isPartsCategory, paymentLines } from '@/lib/listItem';
 import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from '@/lib/buyWords';
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { money } from '@/lib/format';
@@ -86,10 +86,9 @@ function details(lot: Lot): [string, string][] {
           <h1 class="mlot-title">{{ lot.title }}</h1>
           @if (lot.subtitle) { <p class="mlot-sub">{{ lot.subtitle }}</p> }
           <div class="mlot-meta" data-testid="lot-meta">
-            @if (where()) { <span>{{ where() }}</span> }
-            @if (open() && lot.ends_at && !asking()) { <span>Closes {{ closes() }}</span> }
             @if (open() && listed()) { <span data-testid="lot-listed">{{ listed() }}</span> }
-            <span>{{ b.watchers }} {{ b.watchers === 1 ? 'watcher' : 'watchers' }}</span>
+            <span data-testid="lot-located">{{ located() }}</span>
+            @if (open() && lot.ends_at && !asking()) { <span>{{ closes() }}</span> }
             @if (!parts()) { <tb-compare-tick [id]="lot.id" [title]="lot.title" /> }
           </div>
         </div>
@@ -99,7 +98,7 @@ function details(lot: Lot): [string, string][] {
         <div class="lotgrid">
           <div class="lotmain">
             <div class="lotsec mlot-sec" data-testid="lot-details">
-              <h2 class="mlot-h">Details</h2>
+              <h2 class="mlot-h">{{ lotWords.details }}</h2>
               <div class="mlot-facts">@for (f of facts(); track f[0]) { <div><span class="muted">{{ f[0] }}</span><b>{{ f[1] }}</b></div> }</div>
               @if (truck().length) {
                 <div class="tspec" data-testid="truck-details">
@@ -113,7 +112,7 @@ function details(lot: Lot): [string, string][] {
             </div>
 
             <div class="lotsec mlot-sec" data-testid="lot-description">
-              <h2 class="mlot-h">Description</h2>
+              <h2 class="mlot-h">{{ lotWords.description }}</h2>
               @if (lot.take) { <p class="mlot-desc">{{ lot.take }}</p> } @else { <p class="muted">The seller hasn't added a description. Ask them below.</p> }
               @if (lot.owner_note) { <p class="mlot-desc">{{ lot.owner_note }}</p> }
               @if (lot.known_faults) { <p class="mlot-desc"><b>Known faults:</b> {{ lot.known_faults }}</p> }
@@ -129,13 +128,14 @@ function details(lot: Lot): [string, string][] {
             }
 
             <div class="lotsec mlot-sec" id="shipping" data-testid="lot-shipping">
-              <h2 class="mlot-h">Pick-up and shipping</h2>
+              <h2 class="mlot-h">{{ lotWords.shipping }}</h2>
               <ul class="mlot-list">@for (l of delivery(); track l) { <li>{{ l }}</li> }</ul>
               @if (!parts() && lot.registration === 'unregistered') { <span class="hint" style="margin:0">{{ lotWords.unregistered }}</span> }
             </div>
 
             <div class="lotsec mlot-sec" id="payment" data-testid="lot-payment">
-              <h2 class="mlot-h">Payment</h2>
+              <h2 class="mlot-h">{{ lotWords.payment }}</h2>
+              <b style="font-size:15px">{{ lotWords.accepts }}</b>
               <ul class="mlot-list">@for (l of payment(); track l) { <li>{{ l }}</li> }</ul>
               <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status, asking()) }}</span>
               <span class="hint" style="margin:0" data-testid="lot-rights">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" style="font-weight:700">Your rights ›</a></span>
@@ -143,7 +143,7 @@ function details(lot: Lot): [string, string][] {
 
             @if (b.seller; as s) {
               <div class="lotsec mlot-sec" id="seller" data-testid="lot-seller">
-                <h2 class="mlot-h">About the seller</h2>
+                <h2 class="mlot-h">{{ lotWords.seller }}</h2>
                 @if (s.store; as st) {
                   <a [routerLink]="['/stores', st.slug]" class="stat-row" data-testid="seller-store"
                      style="border-radius:22px;padding:10px 16px;flex-wrap:wrap;justify-content:center;gap:12px" [style.background]="st.colour" [style.color]="textOn(st.colour)">
@@ -151,7 +151,7 @@ function details(lot: Lot): [string, string][] {
                     <span>Sold by <b>{{ st.name }}</b></span>
                     <span>{{ summary(s.summary) }}</span>
                     @if (st.licence) { <span>{{ st.licence }}</span> }
-                    <span style="font-weight:700">See their store ›</span>
+                    <span style="font-weight:700">{{ lotWords.sellerOther }}</span>
                   </a>
                 } @else {
                   <div class="stat-row" data-testid="seller-card" style="flex-wrap:wrap;justify-content:center">
@@ -160,13 +160,14 @@ function details(lot: Lot): [string, string][] {
                     @if (s.id_verified) { <span>ID verified</span> }
                     <span class="muted">{{ since(s) }}</span>
                   </div>
+                  @if (s.name) { <a class="blue" [routerLink]="['/members', s.name]" style="font-weight:700;align-self:center" data-testid="seller-other">{{ lotWords.sellerOther }}</a> }
                 }
                 @if (s.name) { <tb-favourite-seller [name]="s.name" [hint]="true" /> }
               </div>
             }
 
             <div id="questions" class="lotsec mlot-sec">
-              <h2 class="mlot-h">Questions and answers</h2>
+              <h2 class="mlot-h">{{ lotWords.questions }}</h2>
               @if (!b.questions.length) { <p class="muted" style="margin:0">{{ asking() ? noQuestionsAsking : noQuestions }}</p> }
               @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
@@ -185,7 +186,7 @@ function details(lot: Lot): [string, string][] {
                 <b style="font-size:17px">{{ fin.title }}</b>
                 @if (b.finance; as est) {
                   <div class="figs">
-                    <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }}/wk*</b></div>
+                    <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }} {{ fin.weekly }}*</b></div>
                     <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
                   </div>
                   <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking()) }}</span>
@@ -198,8 +199,8 @@ function details(lot: Lot): [string, string][] {
             }
             @if (!asking()) {
               <div class="soft" style="gap:6px">
-                <b style="font-size:17px">Buying safely.</b>
                 <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
+                <a class="blue" routerLink="/help" fragment="h-scams" style="font-weight:700;font-size:15px" data-testid="safe-advice">{{ lotWords.safe }}</a>
                 <tb-report-button [lotId]="lot.id" />
               </div>
             }
@@ -209,7 +210,7 @@ function details(lot: Lot): [string, string][] {
         @if (b.similar.length) {
           <div class="mlot-similar">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:24px">
-              <h2 class="d3">More like this.</h2>
+              <h2 class="d3">{{ lotWords.similar }}</h2>
               @if (category(); as c) { <a class="more" routerLink="/auctions" [queryParams]="{ cat: c.key }">All {{ c.label.toLowerCase() }} ›</a> }
             </div>
             <div class="grid">@for (l of b.similar; track l.id) { <tb-lot-card [lot]="l" /> }</div>
@@ -285,7 +286,9 @@ export class LotPage {
   readonly category = computed(() => CAT[this.lot()?.category as CategoryKey] || null);
   readonly open = computed(() => ['live', 'scheduled', 'referred', 'offers'].includes(this.lot()?.status));
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
-  readonly closes = computed(() => (this.lot()?.ends_at ? closeLabel(this.lot().ends_at!, this.lot().state) : ''));
+  readonly closes = computed(() => (this.lot()?.ends_at ? closesLine(this.lot().ends_at!, this.lot().state) : ''));
+  /** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing */
+  readonly located = computed(() => locatedLine(this.where(), this.lot()?.views));
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
   /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */
   readonly asking = computed(() => this.lot()?.method === 'classified');

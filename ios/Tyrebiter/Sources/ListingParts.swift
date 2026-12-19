@@ -78,7 +78,7 @@ struct QuestionBox: View {
     }
 }
 
-/// "Add to favourite sellers": the member hears when this seller lists something new. Not shown on their own listings
+/// "Add to Favourite Sellers": the member hears when this seller lists something new. Not shown on their own listings
 /// or page.
 struct FavouriteSellerButton: View {
     @Environment(AppModel.self) private var app
@@ -123,7 +123,7 @@ struct FavouriteSellerButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Glyph(ico: on ? .heartOn : .heart, size: 18)
-                Text(on ? "In your favourite sellers" : "Add to favourite sellers").font(Txt.strong)
+                Text(app.words.buy?.lot[on ? "favouriteOn" : "favourite"] ?? "").font(Txt.strong)
             }
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 16)

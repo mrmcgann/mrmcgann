@@ -190,6 +190,12 @@ public struct TyrebiterAPI: Sendable {
 
     public func lot(_ id: Int64) async throws -> Listing { try Self.parseListing(try await get("/api/lots/\(id)")) }
 
+    /// A look at a listing counted (POST /api/lots/{id}/view, as the website counts one, for its "40 views"): nothing
+    /// comes back, and a failure is let go.
+    public func countView(_ id: Int64) async {
+        _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: nil)
+    }
+
     public static func parseHome(_ data: Data) throws -> Home { try JSONDecoder().decode(Home.self, from: data) }
 
     /// The listing object carries the page's facts as well as the card's: read both from the same JSON.
