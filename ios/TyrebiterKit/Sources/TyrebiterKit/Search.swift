@@ -1,0 +1,373 @@
+import Foundation
+
+/// A choice in a filter: what's sent ("30000") and what's shown ("$30,000").
+public struct FilterOption: Sendable, Hashable, Identifiable {
+    public var value: String
+    public var label: String
+    public var id: String { value }
+
+    public init(value: String, label: String) { self.value = value; self.label = label }
+}
+
+/// The search's choices and words (Resources/shared.json "words.search", from src/lib/search.ts): the orders, every
+/// filter's choices, what each category shows, every make's models, and the words. The website's filter panel is drawn
+/// from the same lists, and the rules below are its own (filterGroups(), filterMakes(), filterModels()), held to it by
+/// tests/fixtures/words/app.json.
+public struct SearchWords: Decodable, Sendable, Hashable {
+    public struct Rule: Decodable, Sendable, Hashable {
+        public var usage: String
+        public var extras: [String]
+        public var one: String
+    }
+
+    public struct Make: Decodable, Sendable, Hashable {
+        public struct Models: Decodable, Sendable, Hashable {
+            public var cat: String
+            public var models: [String]
+        }
+        public var make: String
+        public var cats: [Models]
+    }
+
+    /// Every filter's name, in the website's order (a search's link writes them in it).
+    public var keys: [String]
+    public var sorts: [FilterOption]
+    public var prices: [FilterOption]
+    public var kms: [FilterOption]
+    public var bigKms: [FilterOption]
+    public var bigKmCategories: [String]
+    public var hours: [FilterOption]
+    public var ccs: [FilterOption]
+    public var lengths: [FilterOption]
+    public var berths: [FilterOption]
+    public var states: [String]
+    public var stateNames: [String: String]
+    public var sellers: [FilterOption]
+    public var regos: [FilterOption]
+    public var trans: [FilterOption]
+    public var fuels: [FilterOption]
+    public var drives: [FilterOption]
+    public var licences: [FilterOption]
+    public var writeOffs: [FilterOption]
+    public var endings: [FilterOption]
+    public var yearSpan: Int
+    public var noFuel: [String]
+    /// What changing the category clears.
+    public var categoryClears: [String]
+    /// What taking a chip off takes with it (a make takes its model).
+    public var chipTakes: [String: [String]]
+    public var categories: [String: Rule]
+    public var makes: [Make]
+    public var words: [String: String]
+    public var save: [String: String]
+
+    enum CodingKeys: String, CodingKey {
+        case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
+        case licences, writeOffs, endings, yearSpan, noFuel, categoryClears, chipTakes, categories, makes, words, save
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func pairs(_ key: CodingKeys) -> [FilterOption] {
+            let raw: [[String]] = c.or(key, [])
+            return raw.compactMap { $0.count == 2 ? FilterOption(value: $0[0], label: $0[1]) : nil }
+        }
+        struct Keyed: Decodable { var key: String; var label: String }
+        keys = c.or(.keys, [])
+        sorts = (c.or(.sorts, [Keyed]())).map { FilterOption(value: $0.key, label: $0.label) }
+        prices = pairs(.prices)
+        kms = pairs(.kms)
+        bigKms = pairs(.bigKms)
+        bigKmCategories = c.or(.bigKmCategories, [])
+        hours = pairs(.hours)
+        ccs = pairs(.ccs)
+        lengths = pairs(.lengths)
+        berths = pairs(.berths)
+        states = c.or(.states, [])
+        stateNames = c.or(.stateNames, [:])
+        sellers = pairs(.sellers)
+        regos = pairs(.regos)
+        trans = pairs(.trans)
+        fuels = pairs(.fuels)
+        drives = pairs(.drives)
+        licences = pairs(.licences)
+        writeOffs = pairs(.writeOffs)
+        endings = pairs(.endings)
+        yearSpan = c.or(.yearSpan, 45)
+        noFuel = c.or(.noFuel, [])
+        categoryClears = c.or(.categoryClears, [])
+        chipTakes = c.or(.chipTakes, [:])
+        categories = c.or(.categories, [:])
+        makes = c.or(.makes, [])
+        words = c.or(.words, [:])
+        save = c.or(.save, [:])
+    }
+
+    /// One of the filters' words ("anyMake" -> "Any make").
+    public subscript(_ key: String) -> String { words[key] ?? "" }
+
+    /// A category the website knows ("cheap" is a price, not a category).
+    func rule(_ cat: String?) -> Rule? {
+        guard let cat, !cat.isEmpty, cat != "cheap" else { return nil }
+        return categories[cat]
+    }
+
+    /// The groups of filters a category shows, in order (filterGroups()).
+    public func groups(_ cat: String?) -> [String] {
+        let c = rule(cat)
+        let usage = c?.usage ?? "km"
+        let extras = c?.extras ?? []
+        let vehicle = usage != "none"
+        var g = ["category"]
+        if vehicle { g.append("make") }
+        g.append("price")
+        if vehicle { g.append("year") }
+        if usage == "km" { g.append("kms") }
+        if usage == "hours" || extras.contains("hours") { g.append("hours") }
+        for extra in ["cc", "lic", "berths", "length"] where extras.contains(extra) { g.append(extra) }
+        if vehicle { g.append("trans") }
+        if vehicle && !noFuel.contains(cat ?? "") { g.append("fuel") }
+        if vehicle && (c == nil || extras.contains("drive")) { g.append("drive") }
+        g += ["state", "seller"]
+        if vehicle { g += ["rego", "wo"] }
+        g.append("auction")
+        return g
+    }
+
+    /// The kilometres to pick from: trucks and buses run to millions.
+    public func kms(_ cat: String?) -> [FilterOption] { bigKmCategories.contains(cat ?? "") ? bigKms : kms }
+
+    /// makesFor(): every make, or those the category has.
+    public func makesFor(_ cat: String?) -> [String] {
+        makes.filter { m in cat == nil || cat == "cheap" || m.cats.contains { $0.cat == cat } }.map(\.make)
+    }
+
+    /// modelsFor(): a make's models in a category, or all of them in turn.
+    public func modelsFor(_ make: String?, _ cat: String?) -> [String] {
+        guard let make, !make.isEmpty, let m = makes.first(where: { $0.make.lowercased() == make.lowercased() }) else { return [] }
+        if let cat, cat != "cheap", let own = m.cats.first(where: { $0.cat == cat }) { return own.models }
+        return m.cats.flatMap(\.models)
+    }
+
+    /// The makes to pick from (filterMakes()): those with listings first (most first, then A to Z), then the rest of
+    /// the category's A to Z; the one chosen is always there.
+    public func makes(_ f: [String: String], _ facets: Facets?) -> [String] {
+        let cat = rule(f["cat"]) == nil ? nil : f["cat"]
+        let live = Self.byCount(facets?.makes ?? [:]).map(\.0)
+        var all = live + makesFor(cat).filter { !live.contains($0) }.sorted(by: Self.before)
+        if let make = f["make"], !make.isEmpty, !all.contains(make) { all.insert(make, at: 0) }
+        return all
+    }
+
+    /// The chosen make's models (filterModels()): those with listings first (most first, then A to Z), then the rest it's
+    /// known for; the one chosen is always there.
+    public func models(_ f: [String: String], _ facets: Facets?) -> [String] {
+        guard let make = f["make"], !make.isEmpty else { return [] }
+        let cat = rule(f["cat"]) == nil ? nil : f["cat"]
+        let lead = make.lowercased() + "|"
+        let live = Self.byCount((facets?.models ?? [:]).filter { $0.key.lowercased().hasPrefix(lead) })
+            .map { pair in pair.0.split(separator: "|", omittingEmptySubsequences: false).dropFirst().first.map(String.init) ?? "" }
+        var all = live + modelsFor(make, cat).filter { m in !live.contains { $0.lowercased() == m.lowercased() } }
+        if let model = f["model"], !model.isEmpty, !all.contains(where: { $0.lowercased() == model.lowercased() }) { all.insert(model, at: 0) }
+        return all
+    }
+
+    /// Years to pick from: next year, then back the span.
+    public func years(_ year: Int) -> [String] { (0..<yearSpan).map { String(year + 1 - $0) } }
+
+    /// "Show 1,234 listings" (or "Show listings" before the count is in).
+    public func show(_ n: Int?) -> String {
+        guard let n else { return "Show listings" }
+        return "Show \(Words.count(n)) \(n == 1 ? "listing" : "listings")"
+    }
+
+    /// "1,234 listings".
+    public func count(_ n: Int) -> String { "\(Words.count(n)) \(n == 1 ? "listing" : "listings")" }
+
+    /// "Any car type".
+    public func anyType(_ one: String) -> String { "Any \(one) type" }
+
+    /// A count beside a choice: " (1,234)", or nothing before the counts are in.
+    public static func count(_ n: Int?) -> String { n.map { " (\(Words.count($0)))" } ?? "" }
+
+    /// A state's name ("QLD" -> "Queensland").
+    public func stateName(_ s: String) -> String { stateNames[s] ?? s }
+
+    /// What taking a chip off takes with it.
+    public func takes(_ key: String) -> [String] { chipTakes[key] ?? [key] }
+
+    // counts, most first; a tie A to Z (as JavaScript compares text: by UTF-16 code units)
+    static func byCount(_ counts: [String: Int]) -> [(String, Int)] {
+        counts.map { ($0.key, $0.value) }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : before($0.0, $1.0) }
+    }
+
+    static func before(_ a: String, _ b: String) -> Bool { a.utf16.lexicographicallyPrecedes(b.utf16) }
+}
+
+/// The counts beside every filter, for a search (the website's Facets).
+public struct Facets: Decodable, Sendable, Hashable {
+    public var total: Int?
+    public var cats: [String: Int]
+    public var makes: [String: Int]
+    public var models: [String: Int]
+    public var states: [String: Int]
+    public var types: [String: Int]
+    public var fuels: [String: Int]
+    public var trans: [String: Int]
+    public var drives: [String: Int]
+
+    enum CodingKeys: String, CodingKey { case total, cats, makes, models, states, types, fuels, trans, drives }
+
+    public init(total: Int? = nil, cats: [String: Int] = [:], makes: [String: Int] = [:], models: [String: Int] = [:], states: [String: Int] = [:],
+                types: [String: Int] = [:], fuels: [String: Int] = [:], trans: [String: Int] = [:], drives: [String: Int] = [:]) {
+        self.total = total; self.cats = cats; self.makes = makes; self.models = models; self.states = states
+        self.types = types; self.fuels = fuels; self.trans = trans; self.drives = drives
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func counts(_ key: CodingKeys) -> [String: Int] {
+            let raw: [String: JSON] = c.or(key, [:])
+            return raw.compactMapValues { v in let n = v.jsNumber; return n.isFinite ? Int(n) : nil }
+        }
+        total = (c.maybe(.total) as JSON?).flatMap { let n = $0.jsNumber; return n.isFinite && !$0.isNull ? Int(n) : nil }
+        cats = counts(.cats)
+        makes = counts(.makes)
+        models = counts(.models)
+        states = counts(.states)
+        types = counts(.types)
+        fuels = counts(.fuels)
+        trans = counts(.trans)
+        drives = counts(.drives)
+    }
+}
+
+/// A search's filters, as the website's link writes them ("cat=cars&make=Toyota&max=30000"): read from a link's query
+/// and written back in the filters' own order.
+public enum SearchQuery {
+    /// The filters in a query ("q=hilux+under+30k" -> ["q": "hilux under 30k"]); anything that isn't a filter is left out.
+    public static func read(_ query: String, keys: [String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for part in query.trimmingCharacters(in: CharacterSet(charactersIn: "?&")).split(separator: "&") {
+            let kv = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let k = decode(String(kv[0]))
+            let v = kv.count > 1 ? decode(String(kv[1])) : ""
+            if !v.isEmpty, keys.contains(k), out[k] == nil { out[k] = v }
+        }
+        return out
+    }
+
+    /// The filters as a query, in the website's order ("cat=cars&make=Toyota").
+    public static func write(_ f: [String: String], keys: [String]) -> String {
+        keys.compactMap { k in f[k].flatMap { $0.isEmpty ? nil : "\(k)=\(TyrebiterAPI.enc($0))" } }.joined(separator: "&")
+    }
+
+    // a link's value ("+" is a space; %XX its byte)
+    static func decode(_ s: String) -> String {
+        let spaced = s.replacingOccurrences(of: "+", with: " ")
+        return spaced.removingPercentEncoding ?? spaced
+    }
+}
+
+/// One of the search bar's suggestions (suggest() in src/lib/search.ts, the API's /api/lots/search/suggest): a search,
+/// a make or model, a category, a state, a store, or every listing with the words typed.
+public struct Suggestion: Decodable, Sendable, Hashable, Identifiable {
+    public var kind: String
+    public var label: String
+    public var sub: String?
+    public var count: Int?
+    public var href: String
+    public var id: String { kind + "\u{0}" + label + "\u{0}" + href }
+
+    enum CodingKeys: String, CodingKey { case kind, label, sub, count, href }
+
+    public init(kind: String, label: String, sub: String? = nil, count: Int? = nil, href: String) {
+        self.kind = kind; self.label = label; self.sub = sub; self.count = count; self.href = href
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.or(.kind, "keyword")
+        label = c.or(.label, "")
+        sub = c.maybe(.sub)
+        count = (c.maybe(.count) as Double?).map { Int($0) }
+        href = c.or(.href, "/auctions")
+    }
+}
+
+/// What the app reads when it starts (/api/app/config): the oldest version that may still be used, where to update,
+/// and a notice for everyone.
+public struct AppConfig: Decodable, Sendable, Hashable {
+    public var minIOS: String
+    public var minAndroid: String
+    public var iosStore: String?
+    public var androidStore: String?
+    public var notice: String?
+
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice }
+
+    public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil) {
+        self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let min: [String: String] = c.or(.minVersion, [:])
+        let stores: [String: JSON] = c.or(.stores, [:])
+        minIOS = min["ios"] ?? "1.0.0"
+        minAndroid = min["android"] ?? "1.0.0"
+        iosStore = stores["ios"]?.string.flatMap { $0.isEmpty ? nil : $0 }
+        androidStore = stores["android"]?.string.flatMap { $0.isEmpty ? nil : $0 }
+        notice = (c.maybe(.notice) as String?).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing
+    /// one or one that isn't a number counting as 0).
+    public static func older(_ a: String, _ b: String) -> Bool {
+        let x = a.split(separator: ".", omittingEmptySubsequences: false).map(part)
+        let y = b.split(separator: ".", omittingEmptySubsequences: false).map(part)
+        for i in 0..<3 {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p < q }
+        }
+        return false
+    }
+
+    static func part(_ s: Substring) -> Double {
+        let n = JSON.string(String(s)).jsNumber
+        return n.isNaN ? 0 : n
+    }
+}
+
+/// The screen a build older than the API's minimum shows (UPDATE_WORDS in src/lib/appConfig.ts).
+public struct UpdateWords: Decodable, Sendable, Hashable {
+    public var title: String
+    public var line: String
+    public var button: String
+    public var fallback: [String: String]
+
+    enum CodingKeys: String, CodingKey { case title, line, button, fallback }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        title = c.or(.title, "Time for an update.")
+        line = c.or(.line, "")
+        button = c.or(.button, "Update Tyrebiter")
+        fallback = c.or(.fallback, [:])
+    }
+}
+
+extension TyrebiterAPI {
+    /// The search bar's suggestions for what's been typed (cached at the edge for 30 seconds).
+    public func suggest(_ text: String) async throws -> [Suggestion] {
+        try JSONDecoder().decode([Suggestion].self, from: try await get("/api/lots/search/suggest?text=\(Self.enc(text))"))
+    }
+
+    /// Save a search, for an alert when something new matches (the API names it from its filters).
+    public func saveSearch(_ filters: [String: String], label: String) async throws {
+        _ = try await call("POST", "/api/saved-searches", body: ["label": .string(label), "query": .object(filters.mapValues(JSON.string))])
+    }
+
+    /// What the app needs to know at start-up.
+    public func appConfig() async throws -> AppConfig { try JSONDecoder().decode(AppConfig.self, from: try await get("/api/app/config")) }
+}

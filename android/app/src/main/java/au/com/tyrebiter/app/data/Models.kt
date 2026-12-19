@@ -292,6 +292,10 @@ data class SharedWords(
     val mine: MineWords = MineWords(),
     /** The states a member's address can be in. */
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"),
+    /** Search: the orders, every filter's choices and words, what each category shows, and saving a search. */
+    val search: SearchWords = SearchWords(),
+    /** The screen an app too old to use shows. */
+    val update: UpdateWords = UpdateWords(),
 ) {
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)
@@ -313,9 +317,22 @@ data class Shared(val categories: List<Category>, val zones: Map<String, Zone> =
     fun zone(state: String?): Zone = zones[state?.uppercase()] ?: zones["QLD"] ?: Zone("Australia/Brisbane", "Brisbane")
 }
 
-/** One page of search results: GET /api/lots/search. */
+/**
+ * One page of search results: GET /api/lots/search. With it, the search as the API read it (cleaned), the counts beside
+ * every filter, its heading ("Toyota HiLux") and the filters chosen as chips ([key, words]), the way the website shows them.
+ */
 @Serializable
-data class SearchPage(val lots: List<CardLot> = emptyList(), val hasMore: Boolean = false, val page: Int = 1)
+data class SearchPage(
+    val lots: List<CardLot> = emptyList(),
+    val hasMore: Boolean = false,
+    val page: Int = 1,
+    @SerialName("filters") val rawFilters: Map<String, JsonElement> = emptyMap(),
+    val facets: Facets? = null,
+    val heading: String? = null,
+    val chips: List<FilterOption> = emptyList(),
+) {
+    val filters: Map<String, String> get() = filtersOf(rawFilters)
+}
 
 @Serializable
 data class Photo(val id: String, val url: String? = null, val credit: String? = null)

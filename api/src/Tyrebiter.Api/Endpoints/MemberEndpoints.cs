@@ -86,7 +86,7 @@ public static partial class MemberEndpoints
         clean.Remove("sort");
         clean.Remove("view");
         var name = Words.Describe(clean);
-        if (name.Length == 0) name = b.Truthy("label") ? Js.String(b["label"]) : "All vehicles";
+        if (name.Length == 0) name = b.Truthy("label") ? Js.String(b["label"]) : "Everything for sale";
         if (name.Length > 120) name = name[..120];
         try
         {

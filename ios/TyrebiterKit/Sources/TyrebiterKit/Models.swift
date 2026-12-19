@@ -173,14 +173,26 @@ public struct SearchPage: Decodable, Sendable {
     public var lots: [CardLot]
     public var hasMore: Bool
     public var page: Int
+    /// The search as the API read it (cleaned), the counts beside every filter, its heading ("Toyota HiLux") and the
+    /// filters chosen as chips ([key, words]), the way the website shows them.
+    public var filters: [String: String] = [:]
+    public var facets: Facets?
+    public var heading: String?
+    public var chips: [FilterOption] = []
 
-    enum CodingKeys: String, CodingKey { case lots, hasMore, page }
+    enum CodingKeys: String, CodingKey { case lots, hasMore, page, filters, facets, heading, chips }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         lots = try c.decodeIfPresent([CardLot].self, forKey: .lots) ?? []
         hasMore = try c.decodeIfPresent(Bool.self, forKey: .hasMore) ?? false
         page = try c.decodeIfPresent(Int.self, forKey: .page) ?? 1
+        let raw: [String: JSON] = c.or(.filters, [:])
+        filters = raw.compactMapValues { v in v.isNull ? nil : v.jsString }.filter { !$0.value.isEmpty }
+        facets = c.maybe(.facets)
+        heading = c.maybe(.heading)
+        let pairs: [[String]] = c.or(.chips, [])
+        chips = pairs.compactMap { $0.count == 2 ? FilterOption(value: $0[0], label: $0[1]) : nil }
     }
 }
 

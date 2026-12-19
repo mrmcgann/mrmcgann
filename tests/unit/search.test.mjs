@@ -1,5 +1,7 @@
 // Search bar parser and suggestions: node --experimental-strip-types tests/unit/search.test.mjs
 import { parseQuery, suggest, cleanFilters, describe, toQueryString } from '../../src/lib/search.ts';
+import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES } from '../../src/lib/search.ts';
+import { versionOlder, UPDATE_WORDS, STORE_FALLBACK } from '../../src/lib/appConfig.ts';
 import { specLine, CATEGORIES, CATEGORY_GROUPS, CAT, groupCats } from '../../src/lib/vehicles.ts';
 
 let pass = 0, fail = 0;
@@ -152,6 +154,40 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   if (!unknown.length) pass++; else { fail++; console.log('FAIL menu group names a category that does not exist:', unknown.join(', ')); }
   const labelled = CATEGORY_GROUPS.every((g) => g.label && g.key && groupCats(g).length === g.cats.length);
   if (labelled) pass++; else { fail++; console.log('FAIL a menu group has no label, no key, or a category that did not resolve'); }
+}
+
+// The results page's heading and chips, and the filter panel's rules (both websites and both apps: the API sends the
+// heading and the chips with each page; the apps run filterGroups(), filterMakes() and filterModels() themselves, held by
+// tests/fixtures/words/app.json)
+{
+  const ok = (cond, what) => { if (cond) pass++; else { fail++; console.log('FAIL', what); } };
+  ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux', 'the heading is the make and model first');
+  ok(searchHeading({ q: 'bull bar', cat: 'car-parts' }) === 'Results for “bull bar”', 'then the words searched for');
+  ok(searchHeading({ cat: 'boats' }) === 'Boats & marine', 'then the category');
+  ok(searchHeading({ cat: 'cheap' }) === 'Everything for sale' && searchHeading({ sort: 'ending' }) === 'Closing soon' && searchHeading({ sort: 'newest' }) === 'Just listed', 'then what the order shows');
+  ok(JSON.stringify(searchChips({ cat: 'cars', q: 'x', sort: 'ending', make: 'Toyota', max: '30000', nores: '1' })) === JSON.stringify([['make', 'Toyota'], ['max', 'Under $30,000'], ['nores', 'No reserve']]),
+    'chips are the filters in order, never the category, the order or the words typed');
+  ok(JSON.stringify(searchChips({ wo: 'nope' })) === JSON.stringify([['wo', 'nope']]), 'a chip with no words of its own shows its value');
+  ok(JSON.stringify(chipTakes('make')) === JSON.stringify(['make', 'model']) && JSON.stringify(chipTakes('max')) === JSON.stringify(['max']), 'a make chip takes its model with it');
+  ok(['type', 'km', 'hrs', 'lams', 'lic'].every((k) => CATEGORY_CLEARS.includes(k)) && !CATEGORY_CLEARS.includes('make') && !CATEGORY_CLEARS.includes('state'), 'changing the category clears only what some categories have');
+  const parts = filterGroups('car-parts');
+  ok(!parts.includes('make') && !parts.includes('year') && !parts.includes('kms') && parts.includes('price') && parts.includes('auction'), 'parts have no make, year or kilometres');
+  ok(filterGroups('trucks').includes('lic') && !filterGroups('trucks').includes('cc') && filterGroups('motorbikes').includes('cc'), 'trucks ask the licence, bikes the engine size');
+  ok(filterGroups('boats').includes('hours') && !filterGroups('boats').includes('kms'), 'boats count engine hours');
+  ok(!filterGroups('buses').includes('drive') && filterGroups(null).includes('drive'), 'drive only where the category has it');
+  ok(!filterGroups('trailers').includes('fuel') && !filterGroups('caravans').includes('fuel'), 'nothing to fuel on a trailer');
+  ok(BIG_KM_CATEGORIES.includes('trucks') && FILTER_BIG_KMS.at(-1)[1] === 'Under 1,500,000 km' && FILTER_KMS[0][1] === 'Under 10,000 km', 'kilometres to suit');
+  const facets = { makes: { Toyota: 5, Ford: 5, Isuzu: 9 }, models: { 'Toyota|HiLux': 3, 'Toyota|Corolla': 3, 'Ford|Ranger': 5 } };
+  const makes = filterMakes({ cat: 'cars' }, facets);
+  ok(makes.slice(0, 3).join() === 'Isuzu,Ford,Toyota' && makes.indexOf('Mazda') > 2, 'makes: most listed first, ties A to Z, then the rest A to Z');
+  ok(filterMakes({ cat: 'cars', make: 'Zzz' }, null)[0] === 'Zzz', 'the make chosen is always there');
+  ok(filterModels({ cat: 'cars', make: 'toyota' }, facets).slice(0, 2).join() === 'Corolla,HiLux', 'models: most listed first, ties A to Z');
+  ok(filterModels({}, facets).length === 0, 'no models without a make');
+  ok(filterCount(null) === '' && filterCount(1234) === ' (1,234)', 'counts beside a choice');
+  ok(filterYears(2026)[0][0] === '2027' && filterYears(2026).length === 45, 'years from next year back');
+  ok(FILTER_WORDS.show(1) === 'Show 1 listing' && FILTER_WORDS.show(1234) === 'Show 1,234 listings' && FILTER_WORDS.show(null) === 'Show listings', 'the show button');
+  ok(versionOlder('1.0.0', '1.0.1') && !versionOlder('1.10.0', '1.9.9') && !versionOlder('1.2', '1.2.0') && versionOlder('', '1.0.0'), 'an older version is older');
+  ok(UPDATE_WORDS.button === 'Update Tyrebiter' && STORE_FALLBACK.ios.includes('tyrebiter') && !STORE_FALLBACK.ios.includes('super'), 'the update screen names Tyrebiter');
 }
 
 console.log(`\n${pass} passed, ${fail} failed (parse + suggest ${ms.toFixed(2)} ms per keystroke)`);

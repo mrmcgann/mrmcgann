@@ -1,0 +1,552 @@
+import SwiftUI
+import TyrebiterKit
+
+/// Search: type what you're after and pick from the suggestions as you go (the website's search bar: a search, a make
+/// or model, a category, a state or a store, with what's live in each), or start from one of the tries.
+struct SearchView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
+    @State private var text = ""
+    @State private var suggestions: [Suggestion] = []
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 10) {
+                    Glyph(ico: .search).foregroundStyle(Palette.muted)
+                    TextField(app.words.search?["placeholder"] ?? "Search", text: $text)
+                        .font(Txt.body)
+                        .focused($focused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .onSubmit(submit)
+                }
+            }
+            if !suggestions.isEmpty {
+                Section {
+                    ForEach(suggestions) { s in
+                        Button { nav.open(link: s.href) } label: { SuggestionRow(suggestion: s) }
+                    }
+                }
+            } else {
+                Section {
+                    ForEach(TrySearch.all) { item in
+                        NavigationLink(value: item.route) { Text(item.label).font(Txt.strong).foregroundStyle(Palette.blue) }
+                    }
+                } header: {
+                    Text("Try").font(Txt.eyebrow)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("Search")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { focused = true }
+        .task(id: text) {
+            // a moment's pause while they type, then what matches (the edge keeps each answer 30 seconds)
+            let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard typed.count >= 2 else { suggestions = []; return }
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled, let found = try? await app.api.suggest(String(typed.prefix(80))) else { return }
+            if !Task.isCancelled { suggestions = found }
+        }
+    }
+
+    private func submit() {
+        let words = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        guard !words.isEmpty else { return }
+        nav.go(.results(query: "q=\(TyrebiterAPI.enc(words))", title: words))
+    }
+}
+
+/// A suggestion: what it is, its kind ("Make", "Store"), and what's live.
+struct SuggestionRow: View {
+    let suggestion: Suggestion
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Glyph(ico: suggestion.kind == "store" ? .tag : .search, size: 18).foregroundStyle(Palette.muted)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(suggestion.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                if let sub = suggestion.sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
+            }
+            Spacer(minLength: 8)
+            if let n = suggestion.count { Text(Words.count(n)).font(Txt.small).foregroundStyle(Palette.muted).monospacedDigit() }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Search results, a page at a time (48 a page, like the website), with the search the way the website shows it: its
+/// heading, the categories with what's in each, the filters chosen as chips, the order, the filters, and saving it.
+@MainActor
+@Observable
+final class ResultsModel {
+    enum State { case loading, ready, failed }
+    var state: State = .loading
+    var lots: [CardLot] = []
+    var hasMore = false
+    /// The search: the filters as the API read them (cleaned), the counts beside every filter, the heading and chips.
+    var filters: [String: String] = [:]
+    var facets: Facets?
+    var heading: String?
+    var chips: [FilterOption] = []
+    /// Saving it: busy, saved (this search), or what went wrong.
+    var saving = false
+    var savedFor: [String: String]?
+    var saveError: String?
+    private var page = 0
+    private var busy = false
+    private var asked = 0
+
+    /// A new search from its first page (a filter changed, or the order).
+    func start(_ api: TyrebiterAPI, _ f: [String: String], keys: [String]) async {
+        asked += 1
+        let mine = asked
+        filters = f
+        if lots.isEmpty { state = .loading }
+        do {
+            let next = try await api.search(SearchQuery.write(f, keys: keys), page: 1)
+            guard mine == asked else { return }
+            take(next, replacing: true)
+        } catch {
+            guard mine == asked else { return }
+            if lots.isEmpty { state = .failed }
+        }
+    }
+
+    func more(_ api: TyrebiterAPI, keys: [String]) async {
+        guard !busy, hasMore else { return }
+        busy = true
+        defer { busy = false }
+        let mine = asked
+        if let next = try? await api.search(SearchQuery.write(filters, keys: keys), page: page + 1), mine == asked {
+            take(next, replacing: false)
+        }
+    }
+
+    private func take(_ next: SearchPage, replacing: Bool) {
+        if replacing {
+            lots = next.lots
+        } else {
+            let seen = Set(lots.map(\.id))
+            lots += next.lots.filter { !seen.contains($0.id) }
+        }
+        page = next.page
+        hasMore = next.hasMore
+        filters = next.filters
+        facets = next.facets ?? facets
+        heading = next.heading
+        chips = next.chips
+        state = .ready
+    }
+
+    /// Saved for an alert when something new matches.
+    func save(_ api: TyrebiterAPI, label: String) async {
+        saving = true
+        saveError = nil
+        defer { saving = false }
+        do {
+            try await api.saveSearch(filters, label: label)
+            savedFor = filters
+        } catch let failure as APIFailure {
+            saveError = failure.message
+        } catch {
+            saveError = APIFailure.fallback
+        }
+    }
+}
+
+struct ResultsView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
+    @Environment(MemberSession.self) private var member
+    let query: String
+    let title: String
+    @State private var model = ResultsModel()
+    @State private var filtering = false
+
+    private var words: SearchWords? { app.words.search }
+    private var keys: [String] { words?.keys ?? [] }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                head
+                switch model.state {
+                case .loading:
+                    LoadingView()
+                case .failed:
+                    CantReach { Task { await model.start(app.api, model.filters, keys: keys) } }.padding(.horizontal, Metrics.gutter)
+                case .ready:
+                    if model.lots.isEmpty {
+                        EmptyBox(title: words?["none"] ?? "", sub: words?["noneLine"] ?? "").padding(.horizontal, Metrics.gutter)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 18)], spacing: 28) {
+                            ForEach(model.lots) { lot in
+                                NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot) }
+                                    .buttonStyle(.plain)
+                            }
+                            if model.hasMore {
+                                LoadingView().task { await model.more(app.api, keys: keys) }
+                            }
+                        }
+                        .padding(.horizontal, Metrics.gutter)
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Palette.bg)
+        .navigationTitle(model.heading ?? title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if model.lots.isEmpty, model.state != .ready { await model.start(app.api, SearchQuery.read(query, keys: keys), keys: keys) }
+        }
+        .sheet(isPresented: $filtering) {
+            if let words {
+                FilterSheet(words: words, categories: app.shared.categories, kinds: app.words.sell?.kinds ?? [:], filters: model.filters, facets: model.facets,
+                            total: model.facets?.total) { f in
+                    Task { await model.start(app.api, f, keys: keys) }
+                } close: { filtering = false }
+            }
+        }
+    }
+
+    /// The heading, the categories, the count, the filters and the order, and the chips with saving.
+    @ViewBuilder
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            categories
+            HStack(spacing: 10) {
+                Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
+                    .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
+                Spacer(minLength: 4)
+                sortMenu
+                Button { filtering = true } label: {
+                    HStack(spacing: 6) {
+                        Glyph(ico: .filter, size: 18)
+                        Text((words?["title"] ?? "Filters") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 40)
+                    .background(Palette.ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, Metrics.gutter)
+            if !model.chips.isEmpty || canSave {
+                chipsRow
+            }
+            if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
+        }
+    }
+
+    /// Every category with what's in it ("All" first), the way the website's results start.
+    private var categories: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                pill(words?["all"] ?? "All", count: model.facets?.cats.values.reduce(0, +), on: (model.filters["cat"] ?? "").isEmpty) { change(cat: nil) }
+                ForEach(app.shared.categories) { c in
+                    pill(c.short.isEmpty ? c.label : c.short, count: model.facets.map { $0.cats[c.key] ?? 0 }, on: model.filters["cat"] == c.key) { change(cat: c.key) }
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
+    private func pill(_ label: String, count: Int?, on: Bool, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 6) {
+                Text(label).font(Txt.label)
+                if let count { Text(Words.count(count)).font(Txt.small).opacity(0.75).monospacedDigit() }
+            }
+            .foregroundStyle(on ? .white : Palette.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 38)
+            .background(on ? Palette.ink : Palette.panel, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var sortMenu: some View {
+        let sorts = words?.sorts ?? []
+        let current = model.filters["sort"] ?? "featured"
+        return Menu {
+            Picker(words?["sort"] ?? "Order", selection: Binding(get: { current }, set: { v in
+                var f = model.filters
+                f["sort"] = v == "featured" ? nil : v
+                Task { await model.start(app.api, f, keys: keys) }
+            })) {
+                ForEach(sorts) { Text($0.label).tag($0.value) }
+            }
+        } label: {
+            Text(sorts.first { $0.value == current }?.label ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                .padding(.horizontal, 14).frame(minHeight: 40)
+                .background(Palette.panel, in: Capsule())
+        }
+        .accessibilityLabel(words?["sort"] ?? "Order")
+    }
+
+    /// The filters chosen, each with its ×, and saving the search.
+    private var chipsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(model.chips) { chip in
+                    Button { remove(chip.value) } label: {
+                        HStack(spacing: 6) {
+                            Text(chip.label).font(Txt.label)
+                            Glyph(ico: .close, size: 14)
+                        }
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 14).frame(minHeight: 36)
+                        .background(Palette.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(words?["remove"] ?? "Remove") \(chip.label)")
+                }
+                if canSave { saveButton }
+            }
+            .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
+    /// Anything to save: a category, words or a filter (never just the order).
+    private var canSave: Bool { model.filters.keys.contains { $0 != "sort" && $0 != "view" } }
+
+    private var saveButton: some View {
+        let save = words?.save ?? [:]
+        let saved = model.savedFor == model.filters
+        return Button {
+            guard member.signedIn else { nav.signIn(then: .results(query: SearchQuery.write(model.filters, keys: keys), title: model.heading ?? title)); return }
+            Task { await model.save(app.api, label: model.heading ?? title) }
+        } label: {
+            Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : save["save"] ?? "")
+                .font(Txt.label).foregroundStyle(.white)
+                .padding(.horizontal, 16).frame(minHeight: 36)
+                .background(Palette.blue, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(saved || model.saving)
+    }
+
+    private func change(cat: String?) {
+        var f = model.filters
+        for k in words?.categoryClears ?? [] { f[k] = nil }
+        f["cat"] = cat
+        Task { await model.start(app.api, f, keys: keys) }
+    }
+
+    private func remove(_ key: String) {
+        var f = model.filters
+        for k in words?.takes(key) ?? [key] { f[k] = nil }
+        Task { await model.start(app.api, f, keys: keys) }
+    }
+}
+
+/// The filters, the website's panel as a sheet: what the category shows (filterGroups()), each change searched straight
+/// away (the counts follow), then "Show 1,234 listings".
+struct FilterSheet: View {
+    let words: SearchWords
+    /// The categories in Discover's order.
+    let categories: [Category]
+    /// Each category's kinds, in order (List an item's own list).
+    let kinds: [String: [Choice<String>]]
+    let filters: [String: String]
+    let facets: Facets?
+    let total: Int?
+    let apply: ([String: String]) -> Void
+    let close: () -> Void
+
+    var body: some View {
+        let f = filters
+        let groups = words.groups(f["cat"])
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    ForEach(groups, id: \.self) { group($0, f) }
+                }
+                .padding(Metrics.gutter)
+            }
+            .background(Palette.bg)
+            .navigationTitle(words["title"])
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
+                if f.keys.contains(where: { $0 != "sort" }) {
+                    ToolbarItem(placement: .destructiveAction) { Button(words["clear"]) { apply(f["sort"].map { ["sort": $0] } ?? [:]) } }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                PillButton(title: words.show(total), wide: true, action: close)
+                    .padding(.horizontal, Metrics.gutter).padding(.vertical, 10)
+                    .background(.bar)
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    /// Next year, then back the span the website offers.
+    private var years: [FilterOption] {
+        words.years(Calendar(identifier: .gregorian).component(.year, from: Date())).map { FilterOption(value: $0, label: $0) }
+    }
+
+    private func set(_ patch: [String: String?]) {
+        var f = filters
+        for (k, v) in patch { f[k] = (v?.isEmpty ?? true) ? nil : v }
+        apply(f)
+    }
+
+    private func n(_ v: Int?) -> String { SearchWords.count(v) }
+
+    @ViewBuilder
+    private func group(_ g: String, _ f: [String: String]) -> some View {
+        switch g {
+        case "category":
+            section(words["category"]) {
+                SelectBox(label: words["category"], options: [FilterOption(value: "", label: words["everything"] + n(facets?.total))]
+                    + categories.map { c in FilterOption(value: c.key, label: c.label + n(facets?.cats[c.key])) },
+                    selected: f["cat"] ?? "") { v in
+                    var patch: [String: String?] = ["cat": v]
+                    for k in words.categoryClears { patch[k] = "" }
+                    set(patch)
+                }
+                if let cat = f["cat"], let rule = words.categories[cat], cat != "cheap" {
+                    SelectBox(label: "Type", options: [FilterOption(value: "", label: words.anyType(rule.one))]
+                        + (kinds[cat] ?? []).map { FilterOption(value: $0.value, label: $0.label + n(facets?.types[$0.value])) },
+                        selected: f["type"] ?? "") { set(["type": $0]) }
+                }
+            }
+        case "make":
+            section(words["makeModel"]) {
+                SelectBox(label: "Make", options: [FilterOption(value: "", label: words["anyMake"])]
+                    + words.makes(f, facets).map { m in FilterOption(value: m, label: m + n(facets.map { $0.makes[m] ?? 0 })) },
+                    selected: f["make"] ?? "") { set(["make": $0, "model": ""]) }
+                if let make = f["make"], !make.isEmpty {
+                    SelectBox(label: "Model", options: [FilterOption(value: "", label: words["anyModel"])]
+                        + words.models(f, facets).map { m in FilterOption(value: m, label: m + n(facets?.models[make + "|" + m])) },
+                        selected: f["model"] ?? "") { set(["model": $0]) }
+                }
+            }
+        case "price":
+            section(words["price"]) {
+                pair("Minimum price", words["noMin"], words.prices, "min", "Maximum price", words["noMax"], words.prices, "max", f)
+            }
+        case "year":
+            section(words["year"]) { pair("Year from", words["from"], years, "ymin", "Year to", words["to"], years, "ymax", f) }
+        case "kms":
+            section(words["kms"]) { one("Maximum kilometres", words["anyKms"], words.kms(f["cat"]), "km", f) }
+        case "hours":
+            section(words["hours"]) { one("Maximum engine hours", words["anyHours"], words.hours, "hrs", f) }
+        case "cc":
+            section(words["engineSize"]) {
+                pair("Engine size from", words["from"], words.ccs, "ccmin", "Engine size to", words["to"], words.ccs, "ccmax", f)
+                tick(words["lams"], "lams", f)
+            }
+        case "lic":
+            section(words["licence"]) {
+                one("Licence", words["anyLicence"], words.licences, "lic", f)
+                Text(words["licenceHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+        case "berths":
+            section(words["sleeps"]) { one("Sleeps at least", words["any"], words.berths, "berths", f) }
+        case "length":
+            section(words["length"]) { pair("Length from", words["from"], words.lengths, "lenmin", "Length to", words["to"], words.lengths, "lenmax", f) }
+        case "trans":
+            section(words["trans"]) { chips(words.trans, "trans", f, counts: facets?.trans) }
+        case "fuel":
+            section(words["fuel"]) { chips(words.fuels, "fuel", f, counts: facets?.fuels) }
+        case "drive":
+            section(words["drive"]) { chips(words.drives, "drive", f, counts: facets?.drives) }
+        case "state":
+            section(words["location"]) {
+                SelectBox(label: "State", options: [FilterOption(value: "", label: words["allAustralia"])]
+                    + words.states.map { s in FilterOption(value: s, label: words.stateName(s) + n(facets.map { $0.states[s] ?? 0 })) },
+                    selected: f["state"] ?? "") { set(["state": $0]) }
+            }
+        case "seller":
+            section(words["seller"]) { chips(words.sellers, "seller", f, counts: nil) }
+        case "rego":
+            section(words["rego"]) { chips(words.regos, "rego", f, counts: nil) }
+        case "wo":
+            section(words["writeOff"]) { chips(words.writeOffs, "wo", f, counts: nil) }
+        case "auction":
+            section(words["auction"]) {
+                tick(words["nores"], "nores", f)
+                tick(words["buynow"], "buynow", f)
+                one("Closing", words["anyClose"], words.endings, "ending", f)
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func one(_ label: String, _ any: String, _ options: [FilterOption], _ key: String, _ f: [String: String]) -> some View {
+        SelectBox(label: label, options: [FilterOption(value: "", label: any)] + options, selected: f[key] ?? "") { set([key: $0]) }
+    }
+
+    private func pair(_ l1: String, _ any1: String, _ o1: [FilterOption], _ k1: String, _ l2: String, _ any2: String, _ o2: [FilterOption], _ k2: String,
+                      _ f: [String: String]) -> some View {
+        HStack(spacing: 10) {
+            one(l1, any1, o1, k1, f)
+            one(l2, any2, o2, k2, f)
+        }
+    }
+
+    private func chips(_ options: [FilterOption], _ key: String, _ f: [String: String], counts: [String: Int]?) -> some View {
+        var choices: [(value: String, label: String)] = [(value: "", label: words["any"])]
+        for o in options {
+            let count = counts.map { " " + Words.count($0[o.value] ?? 0) } ?? ""
+            choices.append((value: o.value, label: o.label + count))
+        }
+        let current = f[key]
+        return ChipRow(choices: choices, selected: current ?? "") { v in set([key: v == current ? "" : v]) }
+    }
+
+    private func tick(_ label: String, _ key: String, _ f: [String: String]) -> some View {
+        Toggle(isOn: Binding(get: { f[key] == "1" }, set: { set([key: $0 ? "1" : ""]) })) {
+            Text(label).font(Txt.body).foregroundStyle(Palette.ink)
+        }
+        .tint(Palette.blue)
+    }
+}
+
+/// A labelled choice in a soft grey box (the website's select): tap for the list, a tick beside the one chosen.
+struct SelectBox: View {
+    let label: String
+    let options: [FilterOption]
+    let selected: String
+    let pick: (String) -> Void
+
+    var body: some View {
+        Menu {
+            Picker(label, selection: Binding(get: { selected }, set: pick)) {
+                ForEach(options) { Text($0.label).tag($0.value) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(options.first { $0.value == selected }?.label ?? selected)
+                    .font(Txt.body).foregroundStyle(Palette.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(90))
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .accessibilityLabel(label)
+    }
+}

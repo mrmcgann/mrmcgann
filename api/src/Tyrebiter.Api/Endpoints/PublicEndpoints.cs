@@ -144,7 +144,9 @@ public static class PublicEndpoints
             ["page"] = page,
             ["facets"] = facets is null ? null : JsonNode.Parse(facets),
             ["filters"] = JsonNode.Parse(f),
-            ["parts"] = new JsonArray(),
+            ["parts"] = new JsonArray([.. Words.DescribeParts(filters).Select((x) => (JsonNode?)x)]),
+            ["heading"] = Words.SearchHeading(filters),
+            ["chips"] = new JsonArray([.. Words.SearchChips(filters).Select((c) => (JsonNode?)new JsonArray(c.Key, c.Label))]),
             ["fees"] = JsonNode.Parse(await FeesAsync(db, cache)),
         };
         Edge.Public(ctx, 15, 60);

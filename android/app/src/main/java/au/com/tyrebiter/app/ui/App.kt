@@ -5,7 +5,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
@@ -18,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,17 +30,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.appConfig
 import au.com.tyrebiter.app.push.Push
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Each tab's stack, saved as the routes' keys. */
@@ -56,8 +65,15 @@ private val MaybeRouteSaver = androidx.compose.runtime.saveable.Saver<Route?, St
  * The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own back stack, and signing in
  * or joining over the top. Tapping the tab you're on takes it back to its start, as Trade Me's app does.
  */
+/** What the API says at start-up (/api/app/config): the oldest version that may still be used, where to update, a notice. */
+val LocalAppConfig = compositionLocalOf<AppConfig?> { null }
+
 @Composable
-fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, onLinkHandled: () -> Unit = {}) {
+fun TyrebiterApp(
+    api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, version: String = "1.0.0", onLinkHandled: () -> Unit = {},
+) {
+    var config by remember { mutableStateOf<AppConfig?>(null) }
+    LaunchedEffect(api) { config = loadConfig(api) ?: config }
     val stacks = rememberSaveable(saver = StacksSaver) { Tab.entries.associateWith { mutableListOf(it.root).toMutableStateList() } }
     var tab by rememberSaveable { mutableStateOf(Tab.Discover) }
     /** Signing in, joining or a forgotten password, over the top. */
@@ -122,13 +138,22 @@ fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: Mem
     // back in the app: what's changed (the count on Notifications, say)
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(member) {
-        val job = scope.launch { if (member.state != MemberSession.State.Unknown) member.load() }
+        val job = scope.launch {
+            if (member.state != MemberSession.State.Unknown) member.load()
+            config = loadConfig(api) ?: config
+        }
         onPauseOrDispose { job.cancel() }
+    }
+
+    // too old to use: time for an update, and where to get it
+    config?.takeIf { AppConfig.older(version, it.minAndroid) }?.let { c ->
+        UpdateScreen(shared, c.androidStore)
+        return
     }
 
     BackHandler(enabled = auth == null && stack.size > 1) { stack.removeAt(stack.lastIndex) }
 
-    CompositionLocalProvider(LocalMember provides member) {
+    CompositionLocalProvider(LocalMember provides member, LocalAppConfig provides config) {
         Box(Modifier.fillMaxSize()) {
             Scaffold(
                 containerColor = C.bg,
@@ -150,6 +175,34 @@ fun TyrebiterApp(api: TyrebiterApi, shared: Shared, siteUrl: String, member: Mem
                 }
             }
         }
+    }
+}
+
+/** The API's settings for the app, or none when it can't be reached. */
+private suspend fun loadConfig(api: TyrebiterApi): AppConfig? = try {
+    api.appConfig()
+} catch (e: Exception) {
+    if (e is CancellationException) throw e
+    null
+}
+
+/** A build too old to use (the API's minimum version is newer): time for an update, and where to get it. */
+@Composable
+fun UpdateScreen(shared: Shared, store: String?) {
+    val words = shared.words.update
+    val context = LocalContext.current
+    Column(
+        Modifier.fillMaxSize().background(C.bg).padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        LogoMark(56.dp)
+        Text(words.title, style = T.d3, textAlign = TextAlign.Center)
+        Text(words.line, style = T.muted, textAlign = TextAlign.Center)
+        PillButton(words.button, {
+            val url = store ?: words.fallback["android"] ?: "market://details?id=au.com.tyrebiter.app"
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { Browser.open(context, "https://play.google.com/store/apps/details?id=au.com.tyrebiter.app") }
+        })
     }
 }
 
@@ -218,7 +271,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
     when (route) {
         Route.Discover -> DiscoverScreen(api, shared, nav)
         Route.Categories -> CategoriesScreen(api, shared, nav)
-        Route.Search -> SearchScreen(nav)
+        Route.Search -> SearchScreen(api, shared, nav)
         is Route.Results -> ResultsScreen(route, api, shared, nav)
         is Route.Listing -> ListingScreen(route.id, api, shared, nav)
         Route.Notifications -> Members(SignedOutKind.Notifications, shared, nav) { NotificationsScreen(shared, nav) }

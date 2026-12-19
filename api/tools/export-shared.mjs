@@ -4,6 +4,13 @@
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS } from '../../src/lib/search.ts';
+import {
+  BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
+  FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
+  filterModels, filterYears,
+} from '../../src/lib/search.ts';
+import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
+import { DRIVES } from '../../src/lib/vehicles.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
@@ -204,6 +211,22 @@ const apps = {
       edit: EDIT_WORDS, editNote: EDIT_NOTE, editNoteAsking: EDIT_NOTE_ASKING, editLockDays: EDIT_LOCK_DAYS,
       editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
     },
+    // search (search.ts): the orders, every filter's choices and words, what each category shows (filterGroups() from
+    // its usage and extras), every make's models by category (makesFor(), modelsFor()), what changing the category
+    // clears and what a chip takes with it, and saving a search; the heading and the chips come with each page of results
+    search: {
+      keys: FILTER_KEYS, sorts: SORTS.map(([key, label]) => ({ key, label })),
+      prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
+      lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
+      trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
+      noFuel: NO_FUEL_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
+      categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, { usage: c.usage, extras: c.extras, one: c.one }])),
+      // in order (a make's models without a category run through its categories in turn)
+      makes: Object.entries(MAKES).map(([make, byCat]) => ({ make, cats: Object.entries(byCat).map(([cat, models]) => ({ cat, models })) })),
+      words: statics(FILTER_WORDS), save: SAVE_SEARCH,
+    },
+    // the screen a build older than the API's minVersion shows (appConfig.ts), and where its button goes without a store link
+    update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
   },
 };
 
@@ -235,8 +258,25 @@ for (const status of ['live', 'passed', 'cancelled']) {
     watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: null, method: 'classified' });
   }
 }
+// the filter sheet's cases: the groups each category shows, the makes and models in their order (counts from a search's
+// facets, ties A to Z), the counts beside them, the years and the words with numbers in them; and the version check
+const facetSets = [
+  null, {}, { makes: { Toyota: 40, Ford: 40, Isuzu: 3, Mazda: 12, Kenworth: 1 }, models: { 'Toyota|HiLux': 30, 'Toyota|LandCruiser': 30, 'Toyota|Corolla': 2, 'Ford|Ranger': 40, 'toyota|Prado': 1 } },
+  { makes: { 'Zzz Custom': 2 }, models: { 'Zzz Custom|One-off': 2 } },
+];
+const filterSets = [{}, { cat: 'cars' }, { cat: 'trucks' }, { cat: 'boats' }, { cat: 'cheap' }, { cat: 'car-parts' }, { cat: 'nope' }, { cat: 'utes', make: 'Ford' }, { make: 'Toyota' }, { cat: 'cars', make: 'toyota' },
+  { cat: 'cars', make: 'Toyota', model: 'Supra' }, { cat: 'trucks', make: 'Isuzu' }, { make: 'Not A Make', model: 'X' }, { cat: 'motorbikes', make: 'Honda' }, { cat: 'caravans', make: 'Jayco' }];
 const appCases = {
   now: NOW,
+  filterGroups: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterGroups(cat) })),
+  filterMakes: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterMakes(f, facets) }))),
+  filterModels: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterModels(f, facets) }))),
+  filterCount: [null, 0, 1, 999, 1000, 1234567].map((n) => ({ n, out: filterCount(n) })),
+  filterYears: [2026, 2030].map((year) => ({ year, out: filterYears(year).map(([y]) => y) })),
+  filterWords: [null, 0, 1, 2, 1234].map((n) => ({ n, show: FILTER_WORDS.show(n), count: n == null ? null : FILTER_WORDS.count(n) }))
+    .concat(['car', 'truck', 'boat'].map((one) => ({ one, anyType: FILTER_WORDS.anyType(one) }))),
+  versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
+    ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
   money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [
     { n, cents: false, out: money(n, false) }, { n, cents: true, out: money(n, true) }, { n, auto: true, out: moneyAuto(n) },
   ]),

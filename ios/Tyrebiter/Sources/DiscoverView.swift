@@ -49,6 +49,15 @@ struct DiscoverView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 26) {
                 header
+                if let notice = app.config?.notice {
+                    // a notice for everyone, from the site's settings (as the first app shows it)
+                    Text(notice).font(Txt.strong).foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .accessibilityAddTraits(.isStaticText)
+                        .padding(.horizontal, Metrics.gutter)
+                }
                 categories
                 switch model.state {
                 case .loading:
@@ -80,7 +89,7 @@ struct DiscoverView: View {
             NavigationLink(value: Route.search) {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
-                    Text("Search cars, boats, bikes, parts…").font(Txt.body).lineLimit(1)
+                    Text(app.words.search?["placeholder"] ?? "Search").font(Txt.body).lineLimit(1)
                     Spacer()
                 }
                 .foregroundStyle(Palette.muted)

@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalCardPayer provides cards) {
                 TyrebiterTheme {
-                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link) { link = null }
+                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, version = BuildConfig.VERSION_NAME) { link = null }
                 }
             }
         }

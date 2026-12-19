@@ -53,12 +53,13 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "home") { LoadModel { api.home() } }
     val state by model.state.collectAsState()
     val refreshing by model.refreshing.collectAsState()
-    DiscoverContent(state, refreshing, shared, nav, model::reload)
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, model::reload)
 }
 
+/** Discover as it's drawn, with a notice for everyone from the site's settings (as the first app shows it). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, onRefresh: () -> Unit) {
+fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, onRefresh: () -> Unit) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
     val pad = Modifier.padding(horizontal = Shape.gutter)
@@ -72,7 +73,10 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        SearchPill(pad) { nav.go(Route.Search) }
+                        SearchPill(pad, shared.words.search["placeholder"]) { nav.go(Route.Search) }
+                        notice?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = T.strong, modifier = pad.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp))
+                        }
                         LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(TRY) { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
                         }
@@ -129,7 +133,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
 }
 
 @Composable
-private fun SearchPill(modifier: Modifier, onClick: () -> Unit) {
+private fun SearchPill(modifier: Modifier, placeholder: String, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
             .background(Color.White, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
@@ -137,7 +141,7 @@ private fun SearchPill(modifier: Modifier, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Glyph(Ico.Search, color = C.muted)
-        Text("Search cars, boats, bikes, parts…", style = T.body.copy(color = C.muted), maxLines = 1)
+        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1)
     }
 }
 

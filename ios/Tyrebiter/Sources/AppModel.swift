@@ -12,6 +12,8 @@ final class AppModel {
     let site: URL
     /// The clock the screens read (fixed in previews and screenshots, so they never change with the time of day).
     let now: @Sendable () -> Date
+    /// What the API says at start-up: the oldest version that may still be used, where to update, a notice for everyone.
+    var config: AppConfig?
 
     init(api: TyrebiterAPI, shared: Shared, site: URL, now: @escaping @Sendable () -> Date = { Date() }) {
         self.api = api
@@ -39,6 +41,17 @@ final class AppModel {
     }
 
     var words: SharedWords { shared.words }
+
+    /// This build's version ("1.4.0").
+    var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0" }
+
+    /// Too old to use: the API asks for a newer version than this one.
+    var mustUpdate: Bool { config.map { AppConfig.older(version, $0.minIOS) } ?? false }
+
+    /// Reads the API's settings for the app (kept as they were when it can't be reached).
+    func loadConfig() async {
+        if let fresh = try? await api.appConfig() { config = fresh }
+    }
 }
 
 /// Signing in, joining and a forgotten password: shown over whatever's on screen, the way Trade Me's app does.

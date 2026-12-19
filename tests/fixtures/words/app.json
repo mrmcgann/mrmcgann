@@ -1,5 +1,5609 @@
 {
   "now": "2026-12-18T06:00:00.000Z",
+  "filterGroups": [
+    {
+      "cat": null,
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "cheap",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "nope",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "cars",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "utes",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "vans",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "trucks",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "lic",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "trailers",
+      "out": [
+        "category",
+        "price",
+        "length",
+        "state",
+        "seller",
+        "auction"
+      ]
+    },
+    {
+      "cat": "buses",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "lic",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "motorbikes",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "cc",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "caravans",
+      "out": [
+        "category",
+        "price",
+        "berths",
+        "length",
+        "state",
+        "seller",
+        "auction"
+      ]
+    },
+    {
+      "cat": "boats",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "hours",
+        "length",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "aircraft",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "hours",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "car-parts",
+      "out": [
+        "category",
+        "price",
+        "state",
+        "seller",
+        "auction"
+      ]
+    },
+    {
+      "cat": "car-stereos",
+      "out": [
+        "category",
+        "price",
+        "state",
+        "seller",
+        "auction"
+      ]
+    },
+    {
+      "cat": "horse-floats",
+      "out": [
+        "category",
+        "price",
+        "state",
+        "seller",
+        "auction"
+      ]
+    },
+    {
+      "cat": "specialist-cars",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "drive",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "wrecked-cars",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "kms",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    },
+    {
+      "cat": "machinery",
+      "out": [
+        "category",
+        "make",
+        "price",
+        "year",
+        "hours",
+        "trans",
+        "fuel",
+        "state",
+        "seller",
+        "rego",
+        "wo",
+        "auction"
+      ]
+    }
+  ],
+  "filterMakes": [
+    {
+      "f": {},
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {},
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {},
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {},
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": null,
+      "out": [
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {},
+      "out": [
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Iveco",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": null,
+      "out": [
+        "Bar Crusher",
+        "Bayliner",
+        "Cruise Craft",
+        "Haines Hunter",
+        "Kawasaki",
+        "Quintrex",
+        "Riviera",
+        "Savage",
+        "Sea-Doo",
+        "Stacer",
+        "Whittley",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {},
+      "out": [
+        "Bar Crusher",
+        "Bayliner",
+        "Cruise Craft",
+        "Haines Hunter",
+        "Kawasaki",
+        "Quintrex",
+        "Riviera",
+        "Savage",
+        "Sea-Doo",
+        "Stacer",
+        "Whittley",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Bar Crusher",
+        "Bayliner",
+        "Cruise Craft",
+        "Haines Hunter",
+        "Kawasaki",
+        "Quintrex",
+        "Riviera",
+        "Savage",
+        "Sea-Doo",
+        "Stacer",
+        "Whittley",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Bar Crusher",
+        "Bayliner",
+        "Cruise Craft",
+        "Haines Hunter",
+        "Kawasaki",
+        "Quintrex",
+        "Riviera",
+        "Savage",
+        "Sea-Doo",
+        "Stacer",
+        "Whittley",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth"
+      ]
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom"
+      ]
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": null,
+      "out": [
+        "BYD",
+        "Chevrolet",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Isuzu",
+        "Jeep",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mitsubishi",
+        "Nissan",
+        "RAM",
+        "SsangYong",
+        "Toyota",
+        "Volkswagen"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {},
+      "out": [
+        "BYD",
+        "Chevrolet",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Isuzu",
+        "Jeep",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mitsubishi",
+        "Nissan",
+        "RAM",
+        "SsangYong",
+        "Toyota",
+        "Volkswagen"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "BYD",
+        "Chevrolet",
+        "GWM",
+        "Holden",
+        "Jeep",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Mercedes-Benz",
+        "Mitsubishi",
+        "Nissan",
+        "RAM",
+        "SsangYong",
+        "Volkswagen"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "BYD",
+        "Chevrolet",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Isuzu",
+        "Jeep",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mitsubishi",
+        "Nissan",
+        "RAM",
+        "SsangYong",
+        "Toyota",
+        "Volkswagen"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": null,
+      "out": [
+        "toyota",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {},
+      "out": [
+        "toyota",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "toyota",
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "toyota",
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": null,
+      "out": [
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {},
+      "out": [
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "Lexus",
+        "MG",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": null,
+      "out": [
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {},
+      "out": [
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Iveco",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "MAN",
+        "Mack",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": null,
+      "out": [
+        "Not A Make",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {},
+      "out": [
+        "Not A Make",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Not A Make",
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Not A Make",
+        "Zzz Custom",
+        "Alfa Romeo",
+        "Aprilia",
+        "Audi",
+        "Austrailers",
+        "Avan",
+        "BMW",
+        "BYD",
+        "Bar Crusher",
+        "Barker",
+        "Bayliner",
+        "Bobcat",
+        "Brian James",
+        "Bushtracker",
+        "CFMoto",
+        "Can-Am",
+        "Case",
+        "Caterpillar",
+        "Chevrolet",
+        "Chrysler",
+        "Coromal",
+        "Cruise Craft",
+        "Crusader",
+        "DAF",
+        "Daihatsu",
+        "Ducati",
+        "Ezytrail",
+        "Fiat",
+        "Ford",
+        "Freightliner",
+        "GWM",
+        "Haines Hunter",
+        "Harley-Davidson",
+        "Hino",
+        "Hitachi",
+        "Holden",
+        "Honda",
+        "Husqvarna",
+        "Hyster",
+        "Hyundai",
+        "Ifor Williams",
+        "Indian",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "JCB",
+        "Jayco",
+        "Jeep",
+        "John Deere",
+        "KTM",
+        "Kawasaki",
+        "Kenworth",
+        "Kia",
+        "Kobelco",
+        "Komatsu",
+        "Krueger",
+        "Kubota",
+        "LDV",
+        "Land Rover",
+        "Lexus",
+        "Lotus",
+        "MAN",
+        "MDC",
+        "MG",
+        "Mack",
+        "Mahindra",
+        "Manitou",
+        "Massey Ferguson",
+        "Maxitrans",
+        "Mazda",
+        "Mercedes-Benz",
+        "Mini",
+        "Mitsubishi",
+        "Mitsubishi Fuso",
+        "New Age",
+        "New Holland",
+        "Nissan",
+        "Peugeot",
+        "Piaggio",
+        "Polaris",
+        "Porsche",
+        "Quintrex",
+        "RAM",
+        "Renault",
+        "Riviera",
+        "Royal Enfield",
+        "Savage",
+        "Scania",
+        "Sea-Doo",
+        "Skoda",
+        "SsangYong",
+        "Stacer",
+        "Subaru",
+        "Sunliner",
+        "Supreme",
+        "Suzuki",
+        "Takeuchi",
+        "Tesla",
+        "Toyota",
+        "Triumph",
+        "UD",
+        "Vawdrey",
+        "Vespa",
+        "Volkswagen",
+        "Volvo",
+        "Western Star",
+        "Whittley",
+        "Windsor",
+        "Winnebago",
+        "Yamaha",
+        "Yanmar",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": null,
+      "out": [
+        "Aprilia",
+        "BMW",
+        "CFMoto",
+        "Can-Am",
+        "Ducati",
+        "Harley-Davidson",
+        "Honda",
+        "Husqvarna",
+        "Indian",
+        "KTM",
+        "Kawasaki",
+        "Piaggio",
+        "Polaris",
+        "Royal Enfield",
+        "Suzuki",
+        "Triumph",
+        "Vespa",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {},
+      "out": [
+        "Aprilia",
+        "BMW",
+        "CFMoto",
+        "Can-Am",
+        "Ducati",
+        "Harley-Davidson",
+        "Honda",
+        "Husqvarna",
+        "Indian",
+        "KTM",
+        "Kawasaki",
+        "Piaggio",
+        "Polaris",
+        "Royal Enfield",
+        "Suzuki",
+        "Triumph",
+        "Vespa",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Aprilia",
+        "BMW",
+        "CFMoto",
+        "Can-Am",
+        "Ducati",
+        "Harley-Davidson",
+        "Honda",
+        "Husqvarna",
+        "Indian",
+        "KTM",
+        "Kawasaki",
+        "Piaggio",
+        "Polaris",
+        "Royal Enfield",
+        "Suzuki",
+        "Triumph",
+        "Vespa",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Aprilia",
+        "BMW",
+        "CFMoto",
+        "Can-Am",
+        "Ducati",
+        "Harley-Davidson",
+        "Honda",
+        "Husqvarna",
+        "Indian",
+        "KTM",
+        "Kawasaki",
+        "Piaggio",
+        "Polaris",
+        "Royal Enfield",
+        "Suzuki",
+        "Triumph",
+        "Vespa",
+        "Yamaha"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": null,
+      "out": [
+        "Avan",
+        "Bushtracker",
+        "Coromal",
+        "Crusader",
+        "Ezytrail",
+        "Jayco",
+        "Lotus",
+        "MDC",
+        "New Age",
+        "Sunliner",
+        "Supreme",
+        "Windsor",
+        "Winnebago",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {},
+      "out": [
+        "Avan",
+        "Bushtracker",
+        "Coromal",
+        "Crusader",
+        "Ezytrail",
+        "Jayco",
+        "Lotus",
+        "MDC",
+        "New Age",
+        "Sunliner",
+        "Supreme",
+        "Windsor",
+        "Winnebago",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ford",
+        "Toyota",
+        "Mazda",
+        "Isuzu",
+        "Kenworth",
+        "Avan",
+        "Bushtracker",
+        "Coromal",
+        "Crusader",
+        "Ezytrail",
+        "Jayco",
+        "Lotus",
+        "MDC",
+        "New Age",
+        "Sunliner",
+        "Supreme",
+        "Windsor",
+        "Winnebago",
+        "Zone RV"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Zzz Custom",
+        "Avan",
+        "Bushtracker",
+        "Coromal",
+        "Crusader",
+        "Ezytrail",
+        "Jayco",
+        "Lotus",
+        "MDC",
+        "New Age",
+        "Sunliner",
+        "Supreme",
+        "Windsor",
+        "Winnebago",
+        "Zone RV"
+      ]
+    }
+  ],
+  "filterModels": [
+    {
+      "f": {},
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {},
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {},
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {},
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cars"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "boats"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "cheap"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "car-parts"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": null,
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {},
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "nope"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": []
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": null,
+      "out": [
+        "Ranger",
+        "Everest",
+        "Falcon Ute",
+        "F-150"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {},
+      "out": [
+        "Ranger",
+        "Everest",
+        "Falcon Ute",
+        "F-150"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Ranger",
+        "Everest",
+        "Falcon Ute",
+        "F-150"
+      ]
+    },
+    {
+      "f": {
+        "cat": "utes",
+        "make": "Ford"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Ranger",
+        "Everest",
+        "Falcon Ute",
+        "F-150"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": null,
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross",
+        "HiLux",
+        "LandCruiser",
+        "LandCruiser 70",
+        "LandCruiser Prado",
+        "Fortuner",
+        "FJ Cruiser",
+        "HiAce",
+        "Coaster",
+        "Forklift"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {},
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross",
+        "HiLux",
+        "LandCruiser",
+        "LandCruiser 70",
+        "LandCruiser Prado",
+        "Fortuner",
+        "FJ Cruiser",
+        "HiAce",
+        "Coaster",
+        "Forklift"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "HiLux",
+        "LandCruiser",
+        "Corolla",
+        "Prado",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross",
+        "LandCruiser 70",
+        "LandCruiser Prado",
+        "Fortuner",
+        "FJ Cruiser",
+        "HiAce",
+        "Coaster",
+        "Forklift"
+      ]
+    },
+    {
+      "f": {
+        "make": "Toyota"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross",
+        "HiLux",
+        "LandCruiser",
+        "LandCruiser 70",
+        "LandCruiser Prado",
+        "Fortuner",
+        "FJ Cruiser",
+        "HiAce",
+        "Coaster",
+        "Forklift"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": null,
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {},
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "HiLux",
+        "LandCruiser",
+        "Corolla",
+        "Prado",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "toyota"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": null,
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {},
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "HiLux",
+        "LandCruiser",
+        "Corolla",
+        "Prado",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Supra"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": null,
+      "out": [
+        "NPR",
+        "NLR",
+        "NNR",
+        "NQR",
+        "NPS",
+        "FRR",
+        "FSR",
+        "FVR",
+        "FVZ",
+        "FYH",
+        "Giga"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {},
+      "out": [
+        "NPR",
+        "NLR",
+        "NNR",
+        "NQR",
+        "NPS",
+        "FRR",
+        "FSR",
+        "FVR",
+        "FVZ",
+        "FYH",
+        "Giga"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "NPR",
+        "NLR",
+        "NNR",
+        "NQR",
+        "NPS",
+        "FRR",
+        "FSR",
+        "FVR",
+        "FVZ",
+        "FYH",
+        "Giga"
+      ]
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "make": "Isuzu"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "NPR",
+        "NLR",
+        "NNR",
+        "NQR",
+        "NPS",
+        "FRR",
+        "FSR",
+        "FVR",
+        "FVZ",
+        "FYH",
+        "Giga"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": null,
+      "out": [
+        "X"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {},
+      "out": [
+        "X"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "X"
+      ]
+    },
+    {
+      "f": {
+        "make": "Not A Make",
+        "model": "X"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "X"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": null,
+      "out": [
+        "CBR500R",
+        "CB650R",
+        "CRF250L",
+        "CRF300L",
+        "CRF450R",
+        "CRF110F",
+        "Africa Twin",
+        "NC750X",
+        "PCX150",
+        "CT125",
+        "XR150L",
+        "Rebel 500",
+        "Gold Wing",
+        "TRX420"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {},
+      "out": [
+        "CBR500R",
+        "CB650R",
+        "CRF250L",
+        "CRF300L",
+        "CRF450R",
+        "CRF110F",
+        "Africa Twin",
+        "NC750X",
+        "PCX150",
+        "CT125",
+        "XR150L",
+        "Rebel 500",
+        "Gold Wing",
+        "TRX420"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "CBR500R",
+        "CB650R",
+        "CRF250L",
+        "CRF300L",
+        "CRF450R",
+        "CRF110F",
+        "Africa Twin",
+        "NC750X",
+        "PCX150",
+        "CT125",
+        "XR150L",
+        "Rebel 500",
+        "Gold Wing",
+        "TRX420"
+      ]
+    },
+    {
+      "f": {
+        "cat": "motorbikes",
+        "make": "Honda"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "CBR500R",
+        "CB650R",
+        "CRF250L",
+        "CRF300L",
+        "CRF450R",
+        "CRF110F",
+        "Africa Twin",
+        "NC750X",
+        "PCX150",
+        "CT125",
+        "XR150L",
+        "Rebel 500",
+        "Gold Wing",
+        "TRX420"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": null,
+      "out": [
+        "Swan",
+        "Starcraft",
+        "Journey",
+        "Silverline",
+        "Expanda",
+        "Conquest",
+        "Penguin",
+        "Crosstrak"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {},
+      "out": [
+        "Swan",
+        "Starcraft",
+        "Journey",
+        "Silverline",
+        "Expanda",
+        "Conquest",
+        "Penguin",
+        "Crosstrak"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {
+        "makes": {
+          "Toyota": 40,
+          "Ford": 40,
+          "Isuzu": 3,
+          "Mazda": 12,
+          "Kenworth": 1
+        },
+        "models": {
+          "Toyota|HiLux": 30,
+          "Toyota|LandCruiser": 30,
+          "Toyota|Corolla": 2,
+          "Ford|Ranger": 40,
+          "toyota|Prado": 1
+        }
+      },
+      "out": [
+        "Swan",
+        "Starcraft",
+        "Journey",
+        "Silverline",
+        "Expanda",
+        "Conquest",
+        "Penguin",
+        "Crosstrak"
+      ]
+    },
+    {
+      "f": {
+        "cat": "caravans",
+        "make": "Jayco"
+      },
+      "facets": {
+        "makes": {
+          "Zzz Custom": 2
+        },
+        "models": {
+          "Zzz Custom|One-off": 2
+        }
+      },
+      "out": [
+        "Swan",
+        "Starcraft",
+        "Journey",
+        "Silverline",
+        "Expanda",
+        "Conquest",
+        "Penguin",
+        "Crosstrak"
+      ]
+    }
+  ],
+  "filterCount": [
+    {
+      "n": null,
+      "out": ""
+    },
+    {
+      "n": 0,
+      "out": " (0)"
+    },
+    {
+      "n": 1,
+      "out": " (1)"
+    },
+    {
+      "n": 999,
+      "out": " (999)"
+    },
+    {
+      "n": 1000,
+      "out": " (1,000)"
+    },
+    {
+      "n": 1234567,
+      "out": " (1,234,567)"
+    }
+  ],
+  "filterYears": [
+    {
+      "year": 2026,
+      "out": [
+        "2027",
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012",
+        "2011",
+        "2010",
+        "2009",
+        "2008",
+        "2007",
+        "2006",
+        "2005",
+        "2004",
+        "2003",
+        "2002",
+        "2001",
+        "2000",
+        "1999",
+        "1998",
+        "1997",
+        "1996",
+        "1995",
+        "1994",
+        "1993",
+        "1992",
+        "1991",
+        "1990",
+        "1989",
+        "1988",
+        "1987",
+        "1986",
+        "1985",
+        "1984",
+        "1983"
+      ]
+    },
+    {
+      "year": 2030,
+      "out": [
+        "2031",
+        "2030",
+        "2029",
+        "2028",
+        "2027",
+        "2026",
+        "2025",
+        "2024",
+        "2023",
+        "2022",
+        "2021",
+        "2020",
+        "2019",
+        "2018",
+        "2017",
+        "2016",
+        "2015",
+        "2014",
+        "2013",
+        "2012",
+        "2011",
+        "2010",
+        "2009",
+        "2008",
+        "2007",
+        "2006",
+        "2005",
+        "2004",
+        "2003",
+        "2002",
+        "2001",
+        "2000",
+        "1999",
+        "1998",
+        "1997",
+        "1996",
+        "1995",
+        "1994",
+        "1993",
+        "1992",
+        "1991",
+        "1990",
+        "1989",
+        "1988",
+        "1987"
+      ]
+    }
+  ],
+  "filterWords": [
+    {
+      "n": null,
+      "show": "Show listings",
+      "count": null
+    },
+    {
+      "n": 0,
+      "show": "Show 0 listings",
+      "count": "0 listings"
+    },
+    {
+      "n": 1,
+      "show": "Show 1 listing",
+      "count": "1 listing"
+    },
+    {
+      "n": 2,
+      "show": "Show 2 listings",
+      "count": "2 listings"
+    },
+    {
+      "n": 1234,
+      "show": "Show 1,234 listings",
+      "count": "1,234 listings"
+    },
+    {
+      "one": "car",
+      "anyType": "Any car type"
+    },
+    {
+      "one": "truck",
+      "anyType": "Any truck type"
+    },
+    {
+      "one": "boat",
+      "anyType": "Any boat type"
+    }
+  ],
+  "versionOlder": [
+    {
+      "a": "1.0.0",
+      "b": "1.0.0",
+      "out": false
+    },
+    {
+      "a": "1.0.0",
+      "b": "1.0.1",
+      "out": true
+    },
+    {
+      "a": "1.2",
+      "b": "1.2.0",
+      "out": false
+    },
+    {
+      "a": "1.10.0",
+      "b": "1.9.9",
+      "out": false
+    },
+    {
+      "a": "2",
+      "b": "1.99.99",
+      "out": false
+    },
+    {
+      "a": "1.0.0",
+      "b": "2.0",
+      "out": true
+    },
+    {
+      "a": "0.9.12",
+      "b": "0.10.0",
+      "out": true
+    },
+    {
+      "a": "1.0.0.5",
+      "b": "1.0.0.9",
+      "out": false
+    },
+    {
+      "a": "",
+      "b": "1.0.0",
+      "out": true
+    },
+    {
+      "a": "1.0.0",
+      "b": "",
+      "out": false
+    },
+    {
+      "a": "1.x.0",
+      "b": "1.1.0",
+      "out": true
+    }
+  ],
   "money": [
     {
       "n": 0,

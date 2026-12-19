@@ -63,8 +63,22 @@ promoting it. A listing fee's tax invoice opens in Quick Look. Every word is the
 held by `tests/fixtures/words/app.json` "mine"); the kit's tests read the API's own answer
 (`tests/fixtures/api/seller-listings.json`).
 
+## Search
+
+Search is the website's own (`SearchViews.swift`; the kit's `Search.swift`): suggestions as you type (the API's
+`/api/lots/search/suggest`), then the results with every category and its count, the order, the filters chosen as
+chips (the heading and the chips come with each page from the API), "Save this search", and the filters over the
+screen (`FilterSheet`): each group only where the category has it (`SearchWords.groups()` = `filterGroups()`), the
+makes and models in the website's order (`makes()`, `models()`), each change searched straight away. Every choice and
+word is the website's (shared.json `words.search`), the rules held by `tests/fixtures/words/app.json`; the kit's tests
+read the API's own answer (`tests/fixtures/api/search.json`).
+
+A build older than the API's minimum (`/api/app/config`'s `minVersion.ios`, the setting `app.min_ios`) shows only
+"Time for an update." and a button to the App Store (`stores.ios`, else a search for Tyrebiter), and the site's
+notice (`notice`) shows on Discover.
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), My
-listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet open in Safari.
+listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet (a store's, for now) open in Safari.

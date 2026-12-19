@@ -628,14 +628,29 @@ watchlist), with the selling side in the native apps to come with part 3.
   `SELLER_Q`, `SALE_WORDS`, `EDIT_WORDS`, `LIST_PAGE`, the failed sale's reasons and the seller's steps: shared.json
   `words.mine`), the sentences held by `tests/fixtures/words/app.json` "mine", and both apps read the API's own answer
   (`tests/fixtures/api/seller-listings.json`, `seller-questions.json`). `/sell/dashboard` (with `?tab=`) opens it.
+- **Part 4a, search and the forced update** (19 December 2026): in both apps, the website's search: suggestions as you
+  type (the search bar's own: a search, a make or model, a category, a state or a store, with what's live in each),
+  then the results the website's way: every category with its count, the count, the order, the filters chosen as
+  chips (a make takes its model with it), "Save this search" (signed out: sign in first), and the filters over the
+  screen, each group only where the category has it (a part has no make, year or kilometres; a truck asks the licence,
+  a bike the engine size, a boat its hours), every change searched straight away with the counts beside each choice,
+  then "Show 1,234 listings". Changing the category clears what only some categories have. The rules are the
+  website's own, moved into `src/lib/search.ts` for both websites and both apps: `filterGroups()`, `filterMakes()` and
+  `filterModels()` (listed makes first, most first, ties A to Z), `CATEGORY_CLEARS`, `CHIP_TAKES`, the choices and
+  `FILTER_WORDS`, exported to the apps (shared.json `words.search`) and held by `tests/fixtures/words/app.json`; the
+  heading and the chips come with each page of results from both APIs (`searchHeading()`, `searchChips()`; the C#
+  API's `parts` were empty until now, `Words.DescribeParts` fills them), held by exported cases. A build older than
+  the API's `minVersion` asks to be updated (`versionOlder()`, `UPDATE_WORDS` in `src/lib/appConfig.ts`; the first app
+  uses them too, and its button no longer searches the store for the old name), and the site's notice shows on
+  Discover. Both apps read the API's own answer for a search (`tests/fixtures/api/search.json`). The new website gained
+  "Save this search", as the first website has it.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1, 2, 3a and 3b done): the rest (search filters and saved searches, stores,
-   compare, Help and the legal pages from the API, finance and insurance, the forced update). The apps never hold legal
-   wording: the API serves it.
+3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b and 4a done): the rest (stores, compare, Help and the legal pages
+   from the API, finance and insurance). The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

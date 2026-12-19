@@ -24,6 +24,7 @@ import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
+import au.com.tyrebiter.app.data.SearchPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.Shared
@@ -32,6 +33,7 @@ import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.DiscoverContent
+import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.JoinFlow
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
@@ -52,6 +54,9 @@ import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
+import au.com.tyrebiter.app.ui.ResultsActions
+import au.com.tyrebiter.app.ui.ResultsContent
+import au.com.tyrebiter.app.ui.ResultsView
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -103,6 +108,25 @@ private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread:
 @Composable
 fun DiscoverPreview() = Frame(Tab.Discover) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
+}
+
+/** A search for cars under $40,000, as the API answered it (tests/fixtures/api/search.json). */
+private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(SearchPage.serializer(), fixture("search.json"))
+
+@PreviewTest
+@Preview(name = "Search results", widthDp = 412, heightDp = 1800, showBackground = true)
+@Composable
+fun ResultsPreview() = Frame(Tab.Discover) {
+    val page = searchPage()
+    ResultsContent(ResultsView(Load.Ready(Unit), page.lots, page.hasMore, page.filters, page.facets, page.heading, page.chips), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
+}
+
+@PreviewTest
+@Preview(name = "Search filters", widthDp = 412, heightDp = 2600, showBackground = true)
+@Composable
+fun FiltersPreview() = Frame(Tab.Discover) {
+    val page = searchPage()
+    FilterPanel(shared.words.search, shared, page.filters, page.facets, {}) {}
 }
 
 @PreviewTest

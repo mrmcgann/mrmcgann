@@ -2,7 +2,7 @@
 // ("hilux under 30k in qld diesel"), typeahead suggestions and labels.
 // Used in the browser (search bar, filters) and on the server (search API),
 // and mirrored by public.lots_matching() in the database.
-import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, type CategoryKey } from "./vehicles.ts";
+import { CATEGORIES, CAT, MAKES, MAKE_ALIASES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
@@ -419,6 +419,122 @@ export function describeParts(f: SearchFilters): string[] {
   return p;
 }
 export const describe = (f: SearchFilters) => describeParts(f).join(" · ");
+// ---------------------------------------------------------------------------
+// The results page's heading and its filters as chips (the new website's, and both apps' from the API's answer: each
+// page of results carries its `heading` and `chips`)
+// ---------------------------------------------------------------------------
+/** The heading, the way Trade Me words it: the make and model, else the words searched for, else the category, else
+ *  what the order shows. */
+export function searchHeading(f: SearchFilters): string {
+  const c = f.cat ? CAT[f.cat as CategoryKey] : null;
+  const mm = [f.make, f.model].filter(Boolean).join(" ");
+  if (mm) return mm;
+  if (f.q) return `Results for “${f.q}”`;
+  if (c) return c.label;
+  return f.sort === "ending" ? "Closing soon" : f.sort === "newest" ? "Just listed" : "Everything for sale";
+}
+/** The filters someone chose, as chips to take off one at a time: never the category (it has its own row), the order,
+ *  what's shown or the words typed (the search box has them). */
+export function searchChips(f: SearchFilters): [FilterKey, string][] {
+  return FILTER_KEYS.filter((k) => f[k] && !["cat", "sort", "view", "q"].includes(k))
+    .map((k): [FilterKey, string] => [k, describeParts({ [k]: f[k] } as SearchFilters)[0] || String(f[k])])
+    .filter(([, l]) => !!l);
+}
+
+// ---------------------------------------------------------------------------
+// The filters' choices and words (both websites' filter panels, and both apps' filter sheets through shared.json)
+// ---------------------------------------------------------------------------
+const en = (n: number) => n.toLocaleString("en-AU");
+export const FILTER_PRICES: [string, string][] = [1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 250000]
+  .map((p) => [String(p), `$${en(p)}`]);
+export const FILTER_KMS: [string, string][] = [10000, 30000, 50000, 75000, 100000, 150000, 200000, 300000, 500000].map((k) => [String(k), `Under ${en(k)} km`]);
+/** Trucks and buses: a million kilometres is ordinary. */
+export const FILTER_BIG_KMS: [string, string][] = [100000, 200000, 300000, 500000, 750000, 1000000, 1500000].map((k) => [String(k), `Under ${en(k)} km`]);
+export const BIG_KM_CATEGORIES = ["trucks", "buses"];
+export const FILTER_HOURS: [string, string][] = [100, 250, 500, 1000, 2000, 5000, 10000].map((h) => [String(h), `Under ${en(h)} hrs`]);
+export const FILTER_CCS: [string, string][] = [50, 125, 250, 300, 400, 500, 650, 750, 900, 1000, 1200, 1800].map((c) => [String(c), `${c} cc`]);
+export const FILTER_LENGTHS: [string, string][] = [3, 4, 5, 6, 7, 8, 10, 12, 15].map((l) => [String(l), `${l} m`]);
+export const FILTER_BERTHS: [string, string][] = [1, 2, 3, 4, 5, 6, 8].map((b) => [String(b), `${b}+`]);
+export const FILTER_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
+export const FILTER_SELLERS: [string, string][] = [["private", "Private"], ["business", "Business"]];
+export const FILTER_REGOS: [string, string][] = [["registered", "Registered"], ["unregistered", "Unregistered"]];
+/** Years to pick from: next year, then back this many. */
+export const FILTER_YEAR_SPAN = 45;
+export const filterYears = (year = new Date().getFullYear()): [string, string][] =>
+  Array.from({ length: FILTER_YEAR_SPAN }, (_, i) => String(year + 1 - i)).map((y) => [y, y]);
+/** Categories with nothing to fuel (no fuel filter). */
+export const NO_FUEL_CATEGORIES = ["trailers", "caravans", "horse-floats"];
+export const FILTER_WORDS = {
+  title: "Filters",
+  category: "Category", everything: "Everything", anyType: (one: string) => `Any ${one} type`,
+  makeModel: "Make & model", anyMake: "Any make", anyModel: "Any model",
+  price: "Price", noMin: "No min", noMax: "No max",
+  year: "Year", from: "From", to: "To",
+  kms: "Kilometres", anyKms: "Any kilometres", hours: "Engine hours", anyHours: "Any hours",
+  engineSize: "Engine size", lams: "LAMS approved (learners)",
+  licence: "Licence you hold", anyLicence: "Any licence", licenceHint: "Shows what you can drive on that licence.",
+  sleeps: "Sleeps", any: "Any", length: "Length",
+  trans: "Transmission", fuel: "Fuel", drive: "Drive",
+  location: "Location", allAustralia: "All of Australia",
+  seller: "Seller", rego: "Registration", writeOff: "Write-off history",
+  auction: "Auction", nores: "No reserve, or reserve met", buynow: "Buy Now available", anyClose: "Closing any time",
+  sort: "Order", clear: "Clear all", remove: "Remove", all: "All",
+  show: (n: number | null) => (n == null ? "Show listings" : `Show ${en(n)} ${n === 1 ? "listing" : "listings"}`),
+  count: (n: number) => `${en(n)} ${n === 1 ? "listing" : "listings"}`,
+  searching: "Searching…",
+  none: "Nothing matches that yet.", noneLine: "Remove a filter, or try different words.",
+  placeholder: "Search cars, boats, bikes, parts…",
+};
+/** What changing the category clears: its own kinds and the filters only some categories have. */
+export const CATEGORY_CLEARS: FilterKey[] = ["type", "lams", "lic", "berths", "ccmin", "ccmax", "lenmin", "lenmax", "hrs", "km"];
+/** What taking a chip off takes with it (a make takes its model); any other chip is just itself. */
+export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"] };
+export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || [k];
+
+/** The groups of filters a category shows, in order (a vehicle's make, year and kilometres; a part's none of them). */
+export type FilterGroup = "category" | "make" | "price" | "year" | "kms" | "hours" | "cc" | "lic" | "berths" | "length" | "trans" | "fuel" | "drive"
+  | "state" | "seller" | "rego" | "wo" | "auction";
+export function filterGroups(cat?: string | null): FilterGroup[] {
+  const c = cat && cat !== "cheap" ? CAT[cat as CategoryKey] || null : null;
+  const usage = c?.usage || "km";
+  const extras: string[] = c?.extras || [];
+  const vehicle = usage !== "none";
+  const g: (FilterGroup | false)[] = [
+    "category", vehicle && "make", "price", vehicle && "year", usage === "km" && "kms", (usage === "hours" || extras.includes("hours")) && "hours",
+    extras.includes("cc") && "cc", extras.includes("lic") && "lic", extras.includes("berths") && "berths", extras.includes("length") && "length",
+    vehicle && "trans", vehicle && !NO_FUEL_CATEGORIES.includes(cat || "") && "fuel", vehicle && (!c || extras.includes("drive")) && "drive",
+    "state", "seller", vehicle && "rego", vehicle && "wo", "auction",
+  ];
+  return g.filter((x): x is FilterGroup => !!x);
+}
+const byCount = (counts: Record<string, number> | null | undefined) =>
+  Object.entries(counts || {}).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+/** The makes to pick from: those with listings first (most first, then A to Z), then the rest of the category's A to Z;
+ *  the one chosen is always there. */
+export function filterMakes(f: SearchFilters, facets: Pick<Facets, "makes"> | null): string[] {
+  const cat = f.cat && f.cat !== "cheap" && CAT[f.cat as CategoryKey] ? f.cat : undefined;
+  const live = byCount(facets?.makes).map(([m]) => m);
+  const all = [...live, ...makesFor(cat).filter((m) => !live.includes(m)).sort()];
+  if (f.make && !all.includes(f.make)) all.unshift(f.make);
+  return all;
+}
+/** The chosen make's models: those with listings first (most first, then A to Z), then the rest it's known for; the one
+ *  chosen is always there. */
+export function filterModels(f: SearchFilters, facets: Pick<Facets, "models"> | null): string[] {
+  if (!f.make) return [];
+  const cat = f.cat && f.cat !== "cheap" && CAT[f.cat as CategoryKey] ? f.cat : undefined;
+  const lead = f.make.toLowerCase() + "|";
+  const live = byCount(Object.fromEntries(Object.entries(facets?.models || {}).filter(([k]) => k.toLowerCase().startsWith(lead)))).map(([k]) => k.split("|")[1]);
+  const all = [...live, ...modelsFor(f.make, cat).filter((m) => !live.some((x) => x.toLowerCase() === m.toLowerCase()))];
+  if (f.model && !all.some((m) => m.toLowerCase() === f.model!.toLowerCase())) all.unshift(f.model);
+  return all;
+}
+/** A count beside a choice: " (1,234)", or nothing before the counts are in. */
+export const filterCount = (n: number | null | undefined) => (n == null ? "" : ` (${en(n)})`);
+
+/** Saving a search, for an alert when something new matches (the first website's words). */
+export const SAVE_SEARCH = { save: "Save this search", saving: "Saving…", saved: "Saved. We’ll alert you to new matches" };
+
 export function heading(f: SearchFilters) {
   if (f.view === "offers") return "Make an offer.";
   if (f.view === "closed") return "Recently closed.";

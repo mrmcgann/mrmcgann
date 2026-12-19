@@ -21,6 +21,7 @@ import { Button, T } from "~/ui/kit";
 import { LogoMark } from "~/ui/art";
 import { C, F } from "~/ui/theme";
 import { sellNoun, type CategoryKey } from "@/lib/vehicles";
+import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from "@/lib/appConfig";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 watchAppErrors();
@@ -41,11 +42,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 // Opening a lot or invoice straight from a link or alert still puts the tabs underneath, so Back works.
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
-const older = (a: string, b: string) => {
-  const x = a.split(".").map(Number), y = b.split(".").map(Number);
-  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
-  return false;
-};
 
 function Shell() {
   const { ready, config, me } = useSession();
@@ -67,15 +63,15 @@ function Shell() {
 
   if (!show) return null;
   const min = config?.minVersion?.[Platform.OS === "ios" ? "ios" : "android"];
-  if (Platform.OS !== "web" && min && older(APP_VERSION, min)) {
+  if (Platform.OS !== "web" && min && versionOlder(APP_VERSION, min)) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 18, backgroundColor: C.bg }}>
         <LogoMark size={48} />
-        <T v="d3" style={{ textAlign: "center" }}>Time for an update.</T>
-        <T v="muted" style={{ textAlign: "center" }}>This version of Tyrebiter is too old to bid safely. Update to the latest version to keep going.</T>
-        <Button title="Update Tyrebiter" onPress={() => Linking.openURL(Platform.OS === "ios"
-          ? config?.stores?.ios || "https://apps.apple.com/au/search?term=super%20trucker"
-          : config?.stores?.android || "market://details?id=au.com.tyrebiter.app")} />
+        <T v="d3" style={{ textAlign: "center" }}>{UPDATE_WORDS.title}</T>
+        <T v="muted" style={{ textAlign: "center" }}>{UPDATE_WORDS.line}</T>
+        <Button title={UPDATE_WORDS.button} onPress={() => Linking.openURL(Platform.OS === "ios"
+          ? config?.stores?.ios || STORE_FALLBACK.ios
+          : config?.stores?.android || STORE_FALLBACK.android)} />
       </View>
     );
   }

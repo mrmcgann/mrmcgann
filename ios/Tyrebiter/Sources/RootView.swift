@@ -4,12 +4,21 @@ import TyrebiterKit
 /// The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own stack of screens, and
 /// signing in or joining over the top.
 struct RootView: View {
+    @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
 
     var body: some View {
+        if app.mustUpdate {
+            UpdateView()
+        } else {
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         @Bindable var nav = nav
-        TabView(selection: $nav.tab) {
+        return TabView(selection: $nav.tab) {
             stack(.discover, path: $nav.discover)
             stack(.notifications, path: $nav.notifications)
                 .badge(member.unread > 0 ? member.unread : 0)
@@ -31,6 +40,27 @@ struct RootView: View {
             Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
         }
         .tag(tab)
+    }
+}
+
+/// A build too old to use (the API's minimum version is newer): time for an update, and where to get it.
+struct UpdateView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let words = app.words.update
+        VStack(spacing: 18) {
+            LogoMark(size: 56)
+            Text(words?.title ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
+            Text(words?.line ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+            PillButton(title: words?.button ?? "") {
+                if let url = URL(string: app.config?.iosStore ?? words?.fallback["ios"] ?? "") { openURL(url) }
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.bg)
     }
 }
 

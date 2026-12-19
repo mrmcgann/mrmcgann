@@ -20,6 +20,20 @@ export interface AppEnv {
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
 
+/** Whether app version `a` is older than `b` ("1.2.3": the first three numbers, a missing one counting as 0). */
+export function versionOlder(a: string, b: string): boolean {
+  const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+  return false;
+}
+/** The screen a build older than "minVersion" shows, and where its button goes when the API gives no store link. */
+export const UPDATE_WORDS = {
+  title: "Time for an update.",
+  line: "This version of Tyrebiter is too old to bid safely. Update to the latest version to keep going.",
+  button: "Update Tyrebiter",
+};
+export const STORE_FALLBACK = { ios: "https://apps.apple.com/au/search?term=tyrebiter", android: "market://details?id=au.com.tyrebiter.app" };
+
 /** The app's settings. `raw` is the public settings (the marketplace's overlay is applied here, and applying it twice
  *  changes nothing). "minVersion" (settings key "app") asks people on a very old build to update. */
 export function appConfig(raw: Settings, env: AppEnv) {

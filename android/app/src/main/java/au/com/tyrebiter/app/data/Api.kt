@@ -130,6 +130,9 @@ class TyrebiterApi(
         throw ApiFailure(200, ApiFailure.FALLBACK)
     }
 
+    /** A public read (no token, so the edge can keep it). */
+    internal suspend fun publicGet(path: String): String = get(path)
+
     suspend fun home(): Home = parseHome(get("/api/home"))
 
     /** One page of results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending"). */

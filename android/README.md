@@ -91,10 +91,25 @@ sold", from `tests/fixtures/api/seller-listings.json`) never call the API. A lis
 phone's PDF viewer, read through the app's own `FileProvider` (`invoices/` in the cache). Every word is the website's
 (`assets/shared.json` `words.mine`, `MineLines` held by `tests/fixtures/words/app.json` "mine").
 
+## Search
+
+Search is the website's own (`ui/SearchScreens.kt`; `data/Search.kt`): suggestions as you type (the API's
+`/api/lots/search/suggest`), then the results with every category and its count, the order, the filters chosen as
+chips (the heading and the chips come with each page from the API), "Save this search", and the filters over the
+screen (`FilterDialog`): each group only where the category has it (`SearchWords.groups()` = `filterGroups()`), the
+makes and models in the website's order (`makes()`, `models()`), each change searched straight away. The screen runs
+the calls (`ResultsModel`) and `ResultsContent` and `FilterPanel` only draw, so the screenshots ("Search results",
+"Search filters", from `tests/fixtures/api/search.json`) never call the API. Every choice and word is the website's
+(`assets/shared.json` `words.search`), the rules held by `tests/fixtures/words/app.json`.
+
+A build older than the API's minimum (`/api/app/config`'s `minVersion.android`, the setting `app.min_android`) shows
+only "Time for an update." and a button to Google Play (`stores.android`, else the app's own page), and the site's
+notice (`notice`) shows on Discover.
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
 needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
 page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), signing in
 and joining.
-Pages the app doesn't have yet open in the phone's browser (`Browser.open`), never back into the app.
+Pages the app doesn't have yet (a store's, for now) open in the phone's browser (`Browser.open`), never back into the app.

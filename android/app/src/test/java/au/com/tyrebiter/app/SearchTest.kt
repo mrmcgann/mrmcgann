@@ -1,0 +1,112 @@
+package au.com.tyrebiter.app
+
+import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.Facets
+import au.com.tyrebiter.app.data.SearchPage
+import au.com.tyrebiter.app.data.SearchQuery
+import au.com.tyrebiter.app.data.SearchWords
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TyrebiterApi
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Search, word for word with the website (tests/fixtures/words/app.json, from src/lib/search.ts and appConfig.ts): the
+ * filter groups each category shows, the makes and models in their order, the counts and words, the years, and the
+ * version check; and the API's own answer for a search (tests/fixtures/api/search.json). The iPhone app's tests read the
+ * same cases.
+ */
+class SearchTest {
+    private val cases = TyrebiterApi.json.parseToJsonElement(File("../../tests/fixtures/words/app.json").readText()).jsonObject
+    private val shared = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText())
+    private val search: SearchWords = shared.words.search
+    private fun list(key: String) = cases.getValue(key).jsonArray.map { it.jsonObject }
+    private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.contentOrNull
+    private fun JsonObject.strings(k: String) = (this[k] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
+    private fun JsonObject.filters(k: String) = (this[k] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
+    private fun JsonObject.facets(k: String): Facets? = (this[k] as? JsonObject)?.let { TyrebiterApi.json.decodeFromJsonElement(Facets.serializer(), it) }
+
+    @Test fun theWordsAndChoicesCameAcross() {
+        assertTrue(search.keys.containsAll(listOf("q", "cat", "make", "model", "sort")))
+        assertEquals("Featured first", search.sorts.first().label)
+        assertEquals("1000" to "$1,000", search.prices.first().let { it.value to it.label })
+        assertEquals("Queensland", search.stateName("QLD"))
+        assertEquals("Any make", search["anyMake"])
+        assertEquals("Save this search", search.save["save"])
+        assertEquals(listOf("make", "model"), search.takes("make"))
+        assertEquals(listOf("max"), search.takes("max"))
+        assertTrue("km" in search.categoryClears && "type" in search.categoryClears)
+        assertEquals("Time for an update.", shared.words.update.title)
+        assertEquals("Update Tyrebiter", shared.words.update.button)
+    }
+
+    @Test fun eachCategoryShowsTheWebsitesFilters() {
+        assertTrue(list("filterGroups").size >= 15)
+        for (c in list("filterGroups")) assertEquals("groups ${c.str("cat")}", c.strings("out"), search.groups(c.str("cat")))
+        assertEquals("Under 1,000,000 km", search.kms("trucks").first { it.value == "1000000" }.label)
+        assertEquals(search.kms, search.kms("cars"))
+    }
+
+    @Test fun makesAndModelsComeInTheWebsitesOrder() {
+        assertTrue(list("filterMakes").size >= 40)
+        for (c in list("filterMakes")) assertEquals("makes $c", c.strings("out"), search.makes(c.filters("f"), c.facets("facets")))
+        for (c in list("filterModels")) assertEquals("models $c", c.strings("out"), search.models(c.filters("f"), c.facets("facets")))
+    }
+
+    @Test fun countsYearsAndWords() {
+        for (c in list("filterCount")) assertEquals(c.str("out"), SearchWords.count((c["n"] as? JsonPrimitive)?.intOrNull))
+        for (c in list("filterYears")) assertEquals(c.strings("out"), search.years(c.getValue("year").jsonPrimitive.content.toInt()))
+        for (c in list("filterWords")) {
+            val one = c.str("one")
+            if (one != null) { assertEquals(c.str("anyType"), search.anyType(one)); continue }
+            val n = (c["n"] as? JsonPrimitive)?.intOrNull
+            assertEquals(c.str("show"), search.show(n))
+            if (n != null) assertEquals(c.str("count"), search.count(n))
+        }
+    }
+
+    @Test fun anOldVersionIsAskedToUpdate() {
+        assertTrue(list("versionOlder").size >= 8)
+        for (c in list("versionOlder")) {
+            assertEquals("older(${c.str("a")}, ${c.str("b")})", (c["out"] as JsonPrimitive).booleanOrNull, AppConfig.older(c.str("a") ?: "", c.str("b") ?: ""))
+        }
+        val config = TyrebiterApi.json.decodeFromString(AppConfig.serializer(), """{"minVersion":{"ios":"1.2.0","android":"1.3.0"},"stores":{"ios":null,"android":"https://play.google.com/store/apps/details?id=au.com.tyrebiter.app"},"notice":null}""")
+        assertEquals("1.3.0", config.minAndroid)
+        assertEquals("https://play.google.com/store/apps/details?id=au.com.tyrebiter.app", config.androidStore)
+        assertEquals(null, config.notice)
+    }
+
+    @Test fun aSearchIsReadAndWrittenTheWebsitesWay() {
+        val f = SearchQuery.read("cat=cars&q=hilux+under+30k&make=Toyota&page=2&nope=1&max=&state=QLD&state=NSW", search.keys)
+        assertEquals(mapOf("cat" to "cars", "q" to "hilux under 30k", "make" to "Toyota", "state" to "QLD"), f)
+        assertEquals("q=hilux+under+30k&cat=cars&make=Toyota&state=QLD", SearchQuery.write(f, search.keys))
+        assertEquals(mapOf("q" to "bull bar & nudge"), SearchQuery.read("?q=bull%20bar%20%26%20nudge", search.keys))
+        assertEquals(emptyMap<String, String>(), SearchQuery.read("", search.keys))
+    }
+
+    @Test fun readsTheApisSearchAnswer() {
+        val page = TyrebiterApi.json.decodeFromString(SearchPage.serializer(), File("../../tests/fixtures/api/search.json").readText())
+        assertTrue(page.lots.isNotEmpty())
+        assertEquals("cars", page.filters["cat"])
+        assertEquals("40000", page.filters["max"])
+        assertEquals("Cars", page.heading)
+        assertEquals(listOf("max" to "Under $40,000"), page.chips.map { it.value to it.label })
+        val facets = page.facets!!
+        assertTrue((facets.total ?: 0) > 0)
+        assertTrue(facets.cats.isNotEmpty())
+        assertFalse(page.hasMore)
+    }
+}

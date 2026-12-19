@@ -5,7 +5,7 @@
 // website's, word for word.
 import fs from 'node:fs';
 import { memberNameProblem, commentProblem, COMMENT_MAX, FEEDBACK_ASK } from '../../src/lib/feedback.ts';
-import { describe, parseQuery, suggest } from '../../src/lib/search.ts';
+import { describe, parseQuery, searchChips, searchHeading, suggest } from '../../src/lib/search.ts';
 import { CATEGORIES, MAKES, STATE_NAMES } from '../../src/lib/vehicles.ts';
 import { dateLong } from '../../src/lib/format.ts';
 import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
@@ -644,6 +644,10 @@ const cases = [
   ...Object.keys(FEEDBACK_ASK).map((input) => ({ fn: 'feedbackAsk', input, expect: FEEDBACK_ASK[input] })),
   ...notes.map((input) => ({ fn: 'watchNote', input, expect: watchNote(input) })),
   ...filters.map((input) => ({ fn: 'describe', input, expect: describe(input) })),
+  ...[...filters, { sort: 'ending' }, { sort: 'newest' }, { sort: 'price_asc' }, { cat: 'nope' }, { cat: 'trucks', sort: 'ending' }, { model: 'Ranger', q: 'canopy' }]
+    .map((input) => ({ fn: 'searchHeading', input, expect: searchHeading(input) })),
+  ...[...filters, { type: 'ute' }, { wo: 'unknown' }, { store: 'kiwi-motors' }, { cat: 'trucks', sort: 'ending', view: 'closed', q: 'kenworth', state: 'WA' }]
+    .map((input) => ({ fn: 'searchChips', input, expect: searchChips(input) })),
   ...dates.map((input) => ({ fn: 'dateLong', input, expect: dateLong(input) })),
   ...won.map(([title, price, due]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due }, expect: buyerWonDirectLine(title, price, due) })),
   ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),

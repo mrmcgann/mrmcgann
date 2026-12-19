@@ -148,6 +148,28 @@ public static partial class Words
         return p;
     }
 
+    /// <summary>
+    /// searchHeading() in src/lib/search.ts: the results page's heading, the Trade Me way: the make and model, else the
+    /// words searched for, else the category, else what the order shows.
+    /// </summary>
+    public static string SearchHeading(IReadOnlyDictionary<string, string> f)
+    {
+        string? G(string k) => f.TryGetValue(k, out var v) && v.Length > 0 ? v : null;
+        var mm = string.Join(' ', new[] { G("make"), G("model") }.Where((x) => x is not null));
+        if (mm.Length > 0) return mm;
+        if (G("q") is { } q) return $"Results for “{q}”";
+        if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return label;
+        return G("sort") switch { "ending" => "Closing soon", "newest" => "Just listed", _ => "Everything for sale" };
+    }
+
+    /// <summary>
+    /// searchChips() in src/lib/search.ts: the filters chosen, as chips to take off one at a time ([key, words]), in the
+    /// filters' own order: never the category, the order, what's shown or the words typed.
+    /// </summary>
+    public static List<(string Key, string Label)> SearchChips(IReadOnlyDictionary<string, string> f) =>
+        [.. Search.SearchFilters.Keys.Where((k) => f.TryGetValue(k, out var v) && v.Length > 0 && k is not ("cat" or "sort" or "view" or "q"))
+            .Select((k) => (k, DescribeParts(new Dictionary<string, string> { [k] = f[k] }).FirstOrDefault() is { Length: > 0 } words ? words : f[k]))];
+
     /// <summary>kindLabel(): the category's own kinds, else every category's in turn, else the kind as it is.</summary>
     public static string? KindLabel(string? cat, string? kind)
     {

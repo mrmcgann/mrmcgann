@@ -346,10 +346,14 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var sell: SellWords?
     /// My listings: the tabs, each status, deciding, the reserve, questions, the sale and editing a live listing.
     public var mine: MineWords?
+    /// Search: the orders, every filter's choices and words, what each category shows, and saving a search.
+    public var search: SearchWords?
+    /// The screen an app too old to use shows.
+    public var update: UpdateWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine
+        case buy, feedback, sell, mine, search, update
     }
 
     public init(from decoder: Decoder) throws {
@@ -374,6 +378,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         feedback = c.maybe(.feedback)
         sell = c.maybe(.sell)
         mine = c.maybe(.mine)
+        search = c.maybe(.search)
+        update = c.maybe(.update)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

@@ -25,6 +25,9 @@ struct TyrebiterApp: App {
                 .tint(Palette.blue)
                 .task {
                     nav.site = app.site
+                    // the API's settings for the app (an update it needs, a notice), alongside signing in
+                    let app = app
+                    Task { await app.loadConfig() }
                     delegate.connect(member: member, nav: nav)
                     await member.start()
                     await Push.refresh()
@@ -32,7 +35,9 @@ struct TyrebiterApp: App {
                 .onChange(of: phase) { _, now in
                     // back to the front: what's new since (the unread count, the balance)
                     let member = member
+                    let app = app
                     if now == .active && member.signedIn { Task { await member.load() } }
+                    if now == .active { Task { await app.loadConfig() } }
                 }
         }
     }

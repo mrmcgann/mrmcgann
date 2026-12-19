@@ -6167,6 +6167,1129 @@
    "expect": "Honda · Motorbikes · 2018 or newer · Under $12,000 · LAMS approved · NSW · No reserve · Within the hour · “CBR”"
   },
   {
+   "fn": "searchHeading",
+   "input": {},
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars"
+   },
+   "expect": "Cars"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota"
+   },
+   "expect": "Toyota"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": "Toyota HiLux"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": "Toyota HiLux"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cheap"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars",
+    "type": "ute"
+   },
+   "expect": "Cars"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars",
+    "type": "mystery"
+   },
+   "expect": "Cars"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "boats",
+    "q": "tinny"
+   },
+   "expect": "Results for “tinny”"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ymin": "2015",
+    "ymax": "2015"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ymin": "2010",
+    "ymax": "2018"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ymin": "2010"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ymax": "2005"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "min": "5000",
+    "max": "30000"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "max": "30000"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "min": "1000"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "km": "150000"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "hrs": "2500"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ccmin": "250",
+    "ccmax": "660"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ccmax": "660"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ccmin": "1000"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lams": "1"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lic": "C"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lic": "LR"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "berths": "4"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lenmin": "4.5",
+    "lenmax": "6"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lenmax": "5.2"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "lenmin": "3"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "fuel": "diesel"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "fuel": "steam"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "trans": "manual"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "drive": "4WD"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "state": "QLD"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "seller": "private"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "seller": "business"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "rego": "registered"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "rego": "unregistered"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "runs": "drives"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "inspected": "1"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "wo": "writeoff"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "wo": "clear"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "how": "live"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "sale": "12"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "nores": "1"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "buynow": "1"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ending": "today"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "ending": "never"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "grade": "A"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "grade": "C"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "q": "bull bar"
+   },
+   "expect": "Results for “bull bar”"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "motorbikes",
+    "make": "Honda",
+    "ymin": "2018",
+    "max": "12000",
+    "lams": "1",
+    "state": "NSW",
+    "nores": "1",
+    "ending": "1h",
+    "q": "CBR"
+   },
+   "expect": "Honda"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "sort": "ending"
+   },
+   "expect": "Closing soon"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "sort": "newest"
+   },
+   "expect": "Just listed"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "sort": "price_asc"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "nope"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "trucks",
+    "sort": "ending"
+   },
+   "expect": "Trucks"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "model": "Ranger",
+    "q": "canopy"
+   },
+   "expect": "Ranger"
+  },
+  {
+   "fn": "searchChips",
+   "input": {},
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars"
+   },
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota"
+   },
+   "expect": [
+    [
+     "make",
+     "Toyota"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": [
+    [
+     "make",
+     "Toyota"
+    ],
+    [
+     "model",
+     "HiLux"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars",
+    "make": "Toyota",
+    "model": "HiLux"
+   },
+   "expect": [
+    [
+     "make",
+     "Toyota"
+    ],
+    [
+     "model",
+     "HiLux"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cheap"
+   },
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars",
+    "type": "ute"
+   },
+   "expect": [
+    [
+     "type",
+     "Ute"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars",
+    "type": "mystery"
+   },
+   "expect": [
+    [
+     "type",
+     "mystery"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "boats",
+    "q": "tinny"
+   },
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ymin": "2015",
+    "ymax": "2015"
+   },
+   "expect": [
+    [
+     "ymin",
+     "2015 or newer"
+    ],
+    [
+     "ymax",
+     "2015 or older"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ymin": "2010",
+    "ymax": "2018"
+   },
+   "expect": [
+    [
+     "ymin",
+     "2010 or newer"
+    ],
+    [
+     "ymax",
+     "2018 or older"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ymin": "2010"
+   },
+   "expect": [
+    [
+     "ymin",
+     "2010 or newer"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ymax": "2005"
+   },
+   "expect": [
+    [
+     "ymax",
+     "2005 or older"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "min": "5000",
+    "max": "30000"
+   },
+   "expect": [
+    [
+     "min",
+     "Over $5,000"
+    ],
+    [
+     "max",
+     "Under $30,000"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "max": "30000"
+   },
+   "expect": [
+    [
+     "max",
+     "Under $30,000"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "min": "1000"
+   },
+   "expect": [
+    [
+     "min",
+     "Over $1,000"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "km": "150000"
+   },
+   "expect": [
+    [
+     "km",
+     "Under 150,000 km"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "hrs": "2500"
+   },
+   "expect": [
+    [
+     "hrs",
+     "Under 2,500 hours"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ccmin": "250",
+    "ccmax": "660"
+   },
+   "expect": [
+    [
+     "ccmin",
+     "250 cc+"
+    ],
+    [
+     "ccmax",
+     "Up to 660 cc"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ccmax": "660"
+   },
+   "expect": [
+    [
+     "ccmax",
+     "Up to 660 cc"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ccmin": "1000"
+   },
+   "expect": [
+    [
+     "ccmin",
+     "1000 cc+"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lams": "1"
+   },
+   "expect": [
+    [
+     "lams",
+     "LAMS approved"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lic": "C"
+   },
+   "expect": [
+    [
+     "lic",
+     "Car licence"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lic": "LR"
+   },
+   "expect": [
+    [
+     "lic",
+     "LR licence or below"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "berths": "4"
+   },
+   "expect": [
+    [
+     "berths",
+     "Sleeps 4+"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lenmin": "4.5",
+    "lenmax": "6"
+   },
+   "expect": [
+    [
+     "lenmin",
+     "4.5 m+"
+    ],
+    [
+     "lenmax",
+     "Up to 6 m"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lenmax": "5.2"
+   },
+   "expect": [
+    [
+     "lenmax",
+     "Up to 5.2 m"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "lenmin": "3"
+   },
+   "expect": [
+    [
+     "lenmin",
+     "3 m+"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "fuel": "diesel"
+   },
+   "expect": [
+    [
+     "fuel",
+     "Diesel"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "fuel": "steam"
+   },
+   "expect": [
+    [
+     "fuel",
+     "steam"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "trans": "manual"
+   },
+   "expect": [
+    [
+     "trans",
+     "Manual"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "drive": "4WD"
+   },
+   "expect": [
+    [
+     "drive",
+     "4WD"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "state": "QLD"
+   },
+   "expect": [
+    [
+     "state",
+     "QLD"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "seller": "private"
+   },
+   "expect": [
+    [
+     "seller",
+     "Private sellers"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "seller": "business"
+   },
+   "expect": [
+    [
+     "seller",
+     "Business sellers"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "rego": "registered"
+   },
+   "expect": [
+    [
+     "rego",
+     "Registered"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "rego": "unregistered"
+   },
+   "expect": [
+    [
+     "rego",
+     "Unregistered"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "runs": "drives"
+   },
+   "expect": [
+    [
+     "runs",
+     "Starts and drives"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "inspected": "1"
+   },
+   "expect": [
+    [
+     "inspected",
+     "Inspected by a mechanic"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "wo": "writeoff"
+   },
+   "expect": [
+    [
+     "wo",
+     "Write-offs and salvage"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "wo": "clear"
+   },
+   "expect": [
+    [
+     "wo",
+     "Never written off"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "how": "live"
+   },
+   "expect": [
+    [
+     "how",
+     "Live auction"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "sale": "12"
+   },
+   "expect": [
+    [
+     "sale",
+     "In one sale"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "nores": "1"
+   },
+   "expect": [
+    [
+     "nores",
+     "No reserve"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "buynow": "1"
+   },
+   "expect": [
+    [
+     "buynow",
+     "Buy Now"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ending": "today"
+   },
+   "expect": [
+    [
+     "ending",
+     "Within 24 hours"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "ending": "never"
+   },
+   "expect": [
+    [
+     "ending",
+     "Ending soon"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "grade": "A"
+   },
+   "expect": [
+    [
+     "grade",
+     "Grade A"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "grade": "C"
+   },
+   "expect": [
+    [
+     "grade",
+     "Grade C or better"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "q": "bull bar"
+   },
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "motorbikes",
+    "make": "Honda",
+    "ymin": "2018",
+    "max": "12000",
+    "lams": "1",
+    "state": "NSW",
+    "nores": "1",
+    "ending": "1h",
+    "q": "CBR"
+   },
+   "expect": [
+    [
+     "make",
+     "Honda"
+    ],
+    [
+     "ymin",
+     "2018 or newer"
+    ],
+    [
+     "max",
+     "Under $12,000"
+    ],
+    [
+     "lams",
+     "LAMS approved"
+    ],
+    [
+     "state",
+     "NSW"
+    ],
+    [
+     "nores",
+     "No reserve"
+    ],
+    [
+     "ending",
+     "Within the hour"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "type": "ute"
+   },
+   "expect": [
+    [
+     "type",
+     "Ute"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "wo": "unknown"
+   },
+   "expect": [
+    [
+     "wo",
+     "unknown"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "store": "kiwi-motors"
+   },
+   "expect": []
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "trucks",
+    "sort": "ending",
+    "view": "closed",
+    "q": "kenworth",
+    "state": "WA"
+   },
+   "expect": [
+    [
+     "state",
+     "WA"
+    ]
+   ]
+  },
+  {
    "fn": "dateLong",
    "input": "2026-12-18T09:00:00Z",
    "expect": "Friday 18 December"
