@@ -660,13 +660,23 @@ watchlist), with the selling side in the native apps to come with part 3.
   (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`). `/stores`, `/stores/…` and `/compare?ids=` open
   them (the Android app's App Links; on an iPhone from an alert's link, as the website's association file still
   points at the first app).
+- **Part 4c, Help and the legal pages** (19 December 2026): in both apps, Help (the search as you type, a tile for each
+  section, every answer opened in place, how to reach us from the API's settings) and the four legal documents (the
+  marketplace terms with their sections a tap away and the short version as points, the seller terms, the website
+  terms and the privacy policy), every word of them the API's (`GET /api/legal/{doc}`, filled with the live fees),
+  never the app's: the pages' own words are both websites' (`LEGAL_PAGES`, `HELP_PAGE`, shared.json `words.legal`).
+  The copy's bold and links read the same way everywhere (`legalRuns()`, new in `src/lib/pageWords.ts`, for the apps;
+  the websites show the HTML), Help's search is `helpSearch()`, both held by `tests/fixtures/words/app.json` over the
+  documents themselves; both apps read the API's own answers (`tests/fixtures/api/legal-*.json`, `help.json`). My
+  Tyrebiter's Help, "How feedback works", "Your rights" on a listing and the seller terms open them in the app, and a
+  link to a section (`/terms#m-rights`, `/help#h-feedback`) opens at it.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b, 4a and 4b done): the rest (Help and the legal pages from the API,
-   finance and insurance). The apps never hold legal wording: the API serves it.
+3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b, 4a, 4b and 4c done): the rest (finance and insurance, with "Ask them
+   to call me"). The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

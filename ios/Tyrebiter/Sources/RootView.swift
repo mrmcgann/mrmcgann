@@ -140,6 +140,10 @@ struct Screen: View {
             StoreView(slug: slug, cat: cat, q: q)
         case let .compare(ids):
             CompareView(ids: ids)
+        case let .legal(doc, anchor):
+            LegalView(doc: doc, anchor: anchor)
+        case let .help(anchor):
+            HelpView(anchor: anchor)
         }
     }
 

@@ -218,6 +218,7 @@ struct ListingBody: View {
             Text(pay).font(Txt.muted).foregroundStyle(Palette.muted)
             Text(app.linked([(buy?.rights(listing.trade.sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
+                .environment(\.openURL, nav.readsInApp)
         }
     }
 

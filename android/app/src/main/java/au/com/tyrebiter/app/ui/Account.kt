@@ -136,7 +136,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             }
         }
         Column {
-            MenuRow("Help", { nav.web("/help") }, icon = Ico.Doc)
+            MenuRow("Help", { nav.go(Route.Help()) }, icon = Ico.Doc)
             MenuRow(if (signingOut) "Signing out…" else "Sign out", { if (!signingOut) signOut() }, icon = Ico.Back)
             MenuRow("Delete my account", { nav.go(Route.DeleteAccount) }, icon = Ico.Close, tint = C.badInk)
         }

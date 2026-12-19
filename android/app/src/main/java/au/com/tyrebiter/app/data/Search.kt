@@ -216,7 +216,14 @@ data class Suggestion(val kind: String = "keyword", val label: String = "", val 
 
 /** What the app reads when it starts (/api/app/config): the oldest version that may still be used, where to update, and a notice for everyone. */
 @Serializable
-data class AppConfig(val minVersion: Map<String, String> = emptyMap(), val stores: Map<String, String?> = emptyMap(), val notice: String? = null) {
+data class AppConfig(
+    val minVersion: Map<String, String> = emptyMap(),
+    val stores: Map<String, String?> = emptyMap(),
+    val notice: String? = null,
+    /** How to reach us (Help's "Still need help?"): the business's phone, when it has one, and its email. */
+    val phone: String? = null,
+    val supportEmail: String? = null,
+) {
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }
 

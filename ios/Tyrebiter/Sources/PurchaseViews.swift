@@ -253,7 +253,6 @@ struct FeedbackBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
-    @Environment(\.openURL) private var openURL
     let invoiceId: String
     let view: SaleFeedback
     /// "the seller" (for a buyer) or "the buyer" (for a seller).
@@ -302,7 +301,7 @@ struct FeedbackBox: View {
             if view.mine == nil && !isOpen { Text("Feedback for this sale has closed.").font(Txt.muted).foregroundStyle(Palette.muted) }
             if let theirs = view.theirs { theirsBox(theirs) }
             if let error { NoticeBox(text: error) }
-            Button("How feedback works ›") { openURL(app.web("/help#h-feedback")) }
+            Button("How feedback works ›") { nav.go(.help(anchor: "h-feedback")) }
                 .font(Txt.label).foregroundStyle(Palette.blue)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

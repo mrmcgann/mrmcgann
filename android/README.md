@@ -119,11 +119,22 @@ most, kept in the app's own `SharedPreferences` only (`Comparing`, `LocalCompari
 run the calls and `StoresContent`, `StoreContent` and `CompareContent` only draw, so the screenshots ("Stores", "A
 store", "Compare", from `tests/fixtures/api/stores.json`, `store.json` and `compare.json`) never call the API.
 
+## Help and the legal pages
+
+Help and the four legal documents are the API's (`GET /api/legal/{doc}`, filled with the live fees and the business's
+details): the app never holds legal wording. `ui/Legal.kt` shows them (`LegalScreen`, `HelpScreen`) with the pages' own
+words from `assets/shared.json`'s `words.legal` (`LEGAL_PAGES`, `HELP_PAGE`); the copy's bold and links are read by
+`LegalText.runs()` (= `legalRuns()`), Help's search by `LegalText.search()` (= `helpSearch()`), both held by
+`tests/fixtures/words/app.json`, and `LegalContent` and `HelpContent` only draw (screenshots "Marketplace terms" and
+"Help", from `tests/fixtures/api/legal-terms.json` and `help.json`). A link to one of them on a screen opens it in the
+app (`nav.open`); one in a dialog (confirming a bid, Buy Now, the Terms to accept) or over the top (joining) still opens
+the browser.
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
 needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
 page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), every
-store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), signing in and
-joining.
-Pages the app doesn't have yet (Help and the legal pages, for now) open in the phone's browser (`Browser.open`), never back into the app.
+store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
+`#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), signing in and joining.
+Pages the app doesn't have yet (finance and insurance, for now) open in the phone's browser (`Browser.open`), never back into the app.

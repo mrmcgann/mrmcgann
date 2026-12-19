@@ -101,6 +101,20 @@ ok('stores: the line under its name', pages.storeMeta({ suburb: 'Rocklea', state
 ok('stores: where it is in the list', pages.storePlace({ suburb: 'Wacol', state: 'QLD', licence: null }) === 'Wacol QLD' && pages.storePlace({ state: 'WA', licence: 'DL 77' }) === 'WA · DL 77' && pages.storePlace({}) === '');
 ok('stores: its record', pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }) === 'ID verified · Member since March 2026'
   && pages.storeRecord({ id_verified: false, since: null }) === '' && pages.storeRecord({ id_verified: true }) === STORE_PAGE.idVerified, pages.storeRecord({ id_verified: true, since: '2026-03-02T10:00:00+10:00' }));
+// the legal copy read as runs for the apps (legalRuns(): bold and links, the entities its filled values are escaped with)
+ok('legal runs: bold, links and entities', JSON.stringify(pages.legalRuns('A <b>bold</b> <a class="blue" href="/terms">link</a> &amp; &lt;x&gt; &quot;q&quot; &#39;s')) === JSON.stringify([
+  { text: 'A ' }, { text: 'bold', bold: true }, { text: ' ' }, { text: 'link', href: '/terms' }, { text: ' & <x> "q" \'s' },
+]), JSON.stringify(pages.legalRuns('A <b>bold</b> <a class="blue" href="/terms">link</a> &amp; &lt;x&gt; &quot;q&quot; &#39;s')));
+ok('legal runs: nested, joined, other tags dropped, stray < kept', JSON.stringify(pages.legalRuns('<a href="/x"><b>b</b> c</a><b>d</b><b>e</b> <br/>f < g')) === JSON.stringify([
+  { text: 'b', bold: true, href: '/x' }, { text: ' c', href: '/x' }, { text: 'de', bold: true }, { text: ' f < g' },
+]));
+ok('legal runs: unknown entities and impossible numbers stay as they are', pages.legalRuns('&bogus; &#0; &#xD800; &#1114112; &#65;')[0].text === '&bogus; &#0; &#xD800; &#1114112; A');
+for (const name of ['terms', 'seller-terms', 'website-terms']) {
+  const paras = legalDoc(name, S, site).sections.flatMap((x) => x[2]);
+  const bad = paras.find((p) => pages.legalRuns(p).map((r) => r.text).join('') !== p.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'));
+  ok(`legal runs: every paragraph of ${name} reads back as its text`, !bad, bad);
+}
+ok('legal runs: the website terms\' links are our own pages', legalDoc('website-terms', S, site).sections.flatMap((x) => x[2]).flatMap((p) => pages.legalRuns(p)).filter((r) => r.href).every((r) => /^\/[a-z-]+$/.test(r.href)));
 ok('both websites use the store\'s lines', read('web/src/app/pages/store.ts').includes('storeMeta') && read('web/src/app/pages/store.ts').includes('storeRecord') && read('web/src/app/pages/stores.ts').includes('storePlace')
   && read('src/app/stores/[slug]/page.tsx').includes('storeMeta') && read('src/app/stores/page.tsx').includes('storePlace'));
 

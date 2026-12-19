@@ -217,7 +217,7 @@ fun MyListingsContent(
                     if (shown.isEmpty()) Text(MineLines.noneInTab(w.tabs.firstOrNull { it.key == current }?.label.orEmpty()), style = T.muted)
                     shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } }
                 }
-                TextLink(w.words["terms"], { nav.web("/seller-agreement") })
+                TextLink(w.words["terms"], { nav.open("/seller-agreement") })
             }
             failed -> CantReach(retry)
             else -> Loading()

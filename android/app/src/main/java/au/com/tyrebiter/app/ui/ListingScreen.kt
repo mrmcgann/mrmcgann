@@ -181,7 +181,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
             val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else "noFees"]
             Text(if (listing.trade.gstStatus == "inc") "$fees ${buy.lot["gstInc"]}" else fees, style = T.muted)
-            Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
+            Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.open("/terms#m-rights") }, style = T.small)
         }
 
         listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad) }

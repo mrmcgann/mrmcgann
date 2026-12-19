@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import TyrebiterKit
 import UIKit
 
@@ -150,4 +151,18 @@ final class Navigator {
     }
 
     func open(link url: URL) { open(link: url.absoluteString) }
+
+    /// A link to Help or a legal document on our own website (in their copy, or from a page that points at them): read
+    /// in the app; any other link opens in Safari as usual.
+    func reading(_ url: URL) -> OpenURLAction.Result {
+        guard url.host == site.host, let route = Route.fromLink(url.absoluteString), route.isReading else { return .systemAction }
+        go(route)
+        return .handled
+    }
+
+    /// What tapping a link does on a page that reads Help and the legal documents in the app (`reading`): the handler
+    /// is made here, on the main actor, and SwiftUI runs it there.
+    var readsInApp: OpenURLAction {
+        OpenURLAction { url in self.reading(url) }
+    }
 }

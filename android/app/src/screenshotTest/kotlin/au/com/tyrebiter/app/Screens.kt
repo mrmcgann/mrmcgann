@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.FavouriteState
+import au.com.tyrebiter.app.data.HelpDoc
+import au.com.tyrebiter.app.data.LegalDoc
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMeAnswer
@@ -37,11 +39,13 @@ import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FilterPanel
+import au.com.tyrebiter.app.ui.HelpContent
 import au.com.tyrebiter.app.ui.JoinFlow
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
+import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
@@ -371,4 +375,20 @@ fun ComparePreview() = Frame(Tab.Discover, shopping) {
     val lots = TyrebiterApi.json.parseToJsonElement(fixture("compare.json")).jsonObject.getValue("lots").jsonArray
     val cards = lots.map { TyrebiterApi.json.decodeFromJsonElement(au.com.tyrebiter.app.data.CardLot.serializer(), it) }
     CompareContent(cards, lots.map { it as JsonObject }, shared, nav) {}
+}
+
+@PreviewTest
+@Preview(name = "Marketplace terms", widthDp = 412, heightDp = 2600, showBackground = true)
+@Composable
+fun TermsPreview() = Frame(Tab.Account, shopping) {
+    val doc = LegalDoc.parse(TyrebiterApi.json.parseToJsonElement(fixture("legal-terms.json")).jsonObject)
+    LegalContent(doc, shared.words.legal.pages.getValue("terms"), null, nav)
+}
+
+@PreviewTest
+@Preview(name = "Help", widthDp = 412, heightDp = 2200, showBackground = true)
+@Composable
+fun HelpPreview() = Frame(Tab.Account, shopping) {
+    val help = HelpDoc.parse(TyrebiterApi.json.parseToJsonElement(fixture("help.json")).jsonObject)
+    HelpContent(help, shared.words.legal.help, null, null, "help@tyrebiter.com.au", nav)
 }

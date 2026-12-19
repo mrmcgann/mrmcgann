@@ -6825,6 +6825,929 @@
       ]
     }
   ],
+  "legalPages": [
+    {
+      "doc": "terms",
+      "version": null,
+      "lede": "Plain English, because you should know exactly what you’re agreeing to before you bid or list.",
+      "notice": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "terms",
+      "version": "",
+      "lede": "Plain English, because you should know exactly what you’re agreeing to before you bid or list.",
+      "notice": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "terms",
+      "version": "Version 19 December 2026",
+      "lede": "Plain English, because you should know exactly what you’re agreeing to before you bid or list.",
+      "notice": "Version 19 December 2026. Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "seller-terms",
+      "version": null,
+      "lede": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).",
+      "notice": null
+    },
+    {
+      "doc": "seller-terms",
+      "version": "",
+      "lede": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).",
+      "notice": null
+    },
+    {
+      "doc": "seller-terms",
+      "version": "Version 19 December 2026",
+      "lede": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells). Version 19 December 2026.",
+      "notice": null
+    },
+    {
+      "doc": "website-terms",
+      "version": null,
+      "lede": "The rules for using the website and app: your account, fair use, our content, and when an account can be suspended.",
+      "notice": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "website-terms",
+      "version": "",
+      "lede": "The rules for using the website and app: your account, fair use, our content, and when an account can be suspended.",
+      "notice": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "website-terms",
+      "version": "Version 19 December 2026",
+      "lede": "The rules for using the website and app: your account, fair use, our content, and when an account can be suspended.",
+      "notice": "Version 19 December 2026. Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+    },
+    {
+      "doc": "privacy",
+      "version": null,
+      "lede": "How Tyrebiter collects, uses and protects your information under the Privacy Act 1988.",
+      "notice": "Draft for review by an Australian lawyer before launch."
+    },
+    {
+      "doc": "privacy",
+      "version": "",
+      "lede": "How Tyrebiter collects, uses and protects your information under the Privacy Act 1988.",
+      "notice": "Draft for review by an Australian lawyer before launch."
+    },
+    {
+      "doc": "privacy",
+      "version": "Version 19 December 2026",
+      "lede": "How Tyrebiter collects, uses and protects your information under the Privacy Act 1988.",
+      "notice": "Draft for review by an Australian lawyer before launch."
+    }
+  ],
+  "helpWords": [
+    {
+      "n": 0,
+      "answers": "0 answers ›"
+    },
+    {
+      "n": 1,
+      "answers": "1 answer ›"
+    },
+    {
+      "n": 2,
+      "answers": "2 answers ›"
+    },
+    {
+      "n": 12,
+      "answers": "12 answers ›"
+    },
+    {
+      "phone": null,
+      "email": "help@tyrebiter.com.au",
+      "still": "Email help@tyrebiter.com.au, and we’ll get back to you within a business day."
+    },
+    {
+      "phone": "",
+      "email": "help@example.com",
+      "still": "Email help@example.com, and we’ll get back to you within a business day."
+    },
+    {
+      "phone": "1300 897 324",
+      "email": "help@tyrebiter.com.au",
+      "still": "Call 1300 897 324, Monday to Friday, 8:30 am to 5 pm AEST, or email help@tyrebiter.com.au."
+    }
+  ],
+  "helpSearch": {
+    "items": [
+      {
+        "q": "Are there any buyer fees?",
+        "a": "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing."
+      },
+      {
+        "q": "Why do I need to be authenticated?",
+        "a": "To bid, buy, make an offer or ask a question, top up your Tyrebiter balance with $10 or more, once. It's how we know there's a real person with a card or bank account in their name behind every bid. The money stays yours: spend it on listing fees, or take it back."
+      },
+      {
+        "q": "Who am I buying from?",
+        "a": "The owner. Tyrebiter is a marketplace: members sell their own things, and the sale is between you and them. Every listing says whether the seller is private or a business."
+      },
+      {
+        "q": "What's an asking-price listing?",
+        "a": "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
+      },
+      {
+        "q": "How do I pay?",
+        "a": "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
+      },
+      {
+        "q": "How do I get it?",
+        "a": "The listing says: pick-up, shipping at the seller's price, or both. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave."
+      },
+      {
+        "q": "How long does an auction run?",
+        "a": "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 10 minutes pushes the close back 10 minutes, so nobody is sniped."
+      },
+      {
+        "q": "What does Featured mean?",
+        "a": "The seller paid for Premium, so their listing comes first in our default order, “Featured first”. It's not our recommendation. Choose “Closing soonest” or another order to see every listing alike."
+      },
+      {
+        "q": "Can I change my mind about a bid?",
+        "a": "You can withdraw it until bidding closes. Once it closes, the highest bid that meets the reserve is a binding sale."
+      },
+      {
+        "q": "What if it's below the reserve?",
+        "a": "Your bid goes to the seller, who has 2 business days to accept or decline it. It stays binding until they decide."
+      },
+      {
+        "q": "What are my rights?",
+        "a": "From a private seller: they own it, can sell it, and it's free of money owing you weren't told about. From a business: the consumer guarantees too, such as acceptable quality for its age, price and description. Ask questions, and look it over before you bid or buy."
+      },
+      {
+        "q": "What is the Tyrebiter balance?",
+        "a": "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+      },
+      {
+        "q": "How much does a top-up cost?",
+        "a": "A top-up fee of 2.5% of the top-up, at least $1 is added, the same whether you pay by card, PayID or bank transfer, and you see it before you pay. Top up $10 or more."
+      },
+      {
+        "q": "Can I get a tax invoice for my fees?",
+        "a": "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."
+      },
+      {
+        "q": "Can I get my money back?",
+        "a": "Yes. Take what's left back to a bank account in your name any time, less a $4.10 fee. We usually pay it the next business day."
+      },
+      {
+        "q": "Auction or asking price?",
+        "a": "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now."
+      },
+      {
+        "q": "What does it cost to sell?",
+        "a": "Vehicles, boats and aircraft from $9 including GST, paid when you list, depending on the package and its price. By auction: Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149 (for a vehicle under $5,000, from $5,000 to $19,999, and from $20,000, going by the reserve, or the Buy Now price if there's no reserve). With an asking price: Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000). Extras: a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29. Nothing comes off the price when it sells. Car parts and stereos are free to list, with a success fee of 9.9% (at most $409) when they sell."
+      },
+      {
+        "q": "What do the packages do?",
+        "a": "They change where and how your listing is shown: Standard comes above Basic in our default order with up to 20 photos and a subtitle; Premium comes first, marked Featured, with a highlighted card and a spot on the home page too. They don't change what buyers pay, and we don't promise a number of views or bids. You can promote a live listing later and pay only the difference."
+      },
+      {
+        "q": "How long does my auction run?",
+        "a": "You choose: 2 to 30 days after it goes live, closing at the hour you pick."
+      },
+      {
+        "q": "When does it go live?",
+        "a": "As soon as you list it. We don't check listings first, so describe it honestly, including its faults."
+      },
+      {
+        "q": "Can I change my listing once it's live?",
+        "a": "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and answer questions: tell us if anything else needs correcting."
+      },
+      {
+        "q": "What if it doesn't sell?",
+        "a": "List an auction again free within 90 days of when it first went live, from My listings. You can lower the reserve if you like. An asking-price listing that runs its 90 days can be renewed free on Basic within 45 days, for 30 more days."
+      },
+      {
+        "q": "How do I take my listing down?",
+        "a": "From My listings. Sold your asking-price listing? Choose Mark as sold, or Take it down if you're no longer selling it. An auction can be taken down before its first bid; after that, it stays up until bidding closes (tell us if it's been sold elsewhere, damaged or stolen)."
+      },
+      {
+        "q": "Who sees my phone number?",
+        "a": "With an asking price, signed-in members see your mobile on the listing if you choose to show it when you list (you can turn it off). Buyers can always email you from the listing instead: their message comes to your email, and you reply to them direct."
+      },
+      {
+        "q": "How do I get paid?",
+        "a": "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
+      },
+      {
+        "q": "How many vehicles can I sell?",
+        "a": "A private seller can list 3 in any 12 months: every state treats more as dealing, which needs a licence. A business can list what belongs to its own business. Parts and stereos don't count."
+      },
+      {
+        "q": "Who sees my address?",
+        "a": "After an auction, only your buyer, for a pick-up, once you've confirmed their payment. With an asking price, only the people you choose to give it to. Your listing shows your suburb."
+      },
+      {
+        "q": "What if my buyer doesn't pay?",
+        "a": "Tell us in My listings once their 3 business days are up. We ask them for their side, and if we cancel the sale, you list it again free and they can't buy on Tyrebiter again."
+      },
+      {
+        "q": "How do watchlist reminders work?",
+        "a": "Tap the heart on anything to watch it, then choose when we remind you: 24, 12 or 1 hour before it closes, or not at all. With 12 or 24 hours, we remind you again in its last hour. Tap “Always use this” to keep your choice for the next things you watch, or set it in your notification settings. Anything you bid on is added to your watchlist."
+      },
+      {
+        "q": "What are favourite sellers?",
+        "a": "Save a seller from About the seller on one of their listings, or from their profile, and we tell you when they list something new: at most once a day for each seller. They aren't told who saved them. See and remove them on your watchlist."
+      },
+      {
+        "q": "How do alerts reach me?",
+        "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+      },
+      {
+        "q": "How does feedback work?",
+        "a": "After a sale, the buyer and the seller can each leave the other feedback once: positive, neutral or negative, with a few words about the trade. It shows on their profile and beside their listings. You can change yours for 30 days, and leave it up to 60 days after the sale. The person it's about can reply once."
+      },
+      {
+        "q": "Will you take down bad feedback?",
+        "a": "Not because it's negative. We take feedback down when it breaks the rules (personal or contact details, abuse, threats, discrimination, nothing to do with the trade, used to pressure someone), or when a court or tribunal tells us to. Report it from your sale page: we decide within 7 days and tell you what we decided."
+      },
+      {
+        "q": "What's a member name?",
+        "a": "The name others see on your listings, profile and feedback. It doesn't have to be your real name. Set it on your account page; you can change it once every 30 days."
+      },
+      {
+        "q": "What's a store?",
+        "a": "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up), its banners and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."
+      },
+      {
+        "q": "How do I find a store?",
+        "a": "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
+      },
+      {
+        "q": "What does \"Was\" mean on a listing?",
+        "a": "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+      },
+      {
+        "q": "How much is a store?",
+        "a": "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
+      },
+      {
+        "q": "Can a licensed dealer have a store?",
+        "a": "Yes. You meet your dealer duties on each sale (warranty, cooling-off and notices where your state requires them), and we show your licence once we've checked it on your state's register."
+      },
+      {
+        "q": "How do I spot a scam?",
+        "a": "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+      },
+      {
+        "q": "Do you check sellers?",
+        "a": "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. We don't check listings or look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
+      }
+    ],
+    "cases": [
+      {
+        "query": "",
+        "words": [],
+        "hits": []
+      },
+      {
+        "query": " ",
+        "words": [],
+        "hits": []
+      },
+      {
+        "query": "a",
+        "words": [],
+        "hits": []
+      },
+      {
+        "query": "balance",
+        "words": [
+          "balance"
+        ],
+        "hits": [
+          1,
+          11,
+          13
+        ]
+      },
+      {
+        "query": "BALANCE",
+        "words": [
+          "balance"
+        ],
+        "hits": [
+          1,
+          11,
+          13
+        ]
+      },
+      {
+        "query": "  top   up  ",
+        "words": [
+          "top",
+          "up"
+        ],
+        "hits": [
+          1,
+          12,
+          13,
+          37,
+          40
+        ]
+      },
+      {
+        "query": "reserve met",
+        "words": [
+          "reserve",
+          "met"
+        ],
+        "hits": [
+          15
+        ]
+      },
+      {
+        "query": "pick-up",
+        "words": [
+          "pick-up"
+        ],
+        "hits": [
+          4,
+          5,
+          26,
+          34
+        ]
+      },
+      {
+        "query": "fee gst",
+        "words": [
+          "fee",
+          "gst"
+        ],
+        "hits": [
+          13,
+          16
+        ]
+      },
+      {
+        "query": "zzz",
+        "words": [
+          "zzz"
+        ],
+        "hits": []
+      },
+      {
+        "query": "a b",
+        "words": [],
+        "hits": []
+      },
+      {
+        "query": "buyer fees",
+        "words": [
+          "buyer",
+          "fees"
+        ],
+        "hits": [
+          0
+        ]
+      },
+      {
+        "query": "store",
+        "words": [
+          "store"
+        ],
+        "hits": [
+          13,
+          34,
+          35,
+          36,
+          37,
+          38
+        ]
+      },
+      {
+        "query": "feedback reply",
+        "words": [
+          "feedback",
+          "reply"
+        ],
+        "hits": [
+          31
+        ]
+      },
+      {
+        "query": "é",
+        "words": [],
+        "hits": []
+      },
+      {
+        "query": "the",
+        "words": [
+          "the"
+        ],
+        "hits": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    ]
+  },
+  "legalRuns": [
+    {
+      "html": "Plain text",
+      "runs": [
+        {
+          "text": "Plain text"
+        }
+      ]
+    },
+    {
+      "html": "A <b>bold</b> word",
+      "runs": [
+        {
+          "text": "A "
+        },
+        {
+          "text": "bold",
+          "bold": true
+        },
+        {
+          "text": " word"
+        }
+      ]
+    },
+    {
+      "html": "See our <a class=\"blue\" href=\"/terms\">marketplace terms</a>.",
+      "runs": [
+        {
+          "text": "See our "
+        },
+        {
+          "text": "marketplace terms",
+          "href": "/terms"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "html": "<b>One</b><b>Two</b>",
+      "runs": [
+        {
+          "text": "OneTwo",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "html": "Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; &#39;x&#39; &apos;y&apos; &#x2019; &#8217; &nbsp;|",
+      "runs": [
+        {
+          "text": "Bits & Bobs <Pty> \"Ltd\" 'x' 'y' ’ ’  |"
+        }
+      ]
+    },
+    {
+      "html": "<a href=\"/x\"><b>bold link</b> plain</a> after",
+      "runs": [
+        {
+          "text": "bold link",
+          "bold": true,
+          "href": "/x"
+        },
+        {
+          "text": " plain",
+          "href": "/x"
+        },
+        {
+          "text": " after"
+        }
+      ]
+    },
+    {
+      "html": "a < b and c > d",
+      "runs": [
+        {
+          "text": "a < b and c > d"
+        }
+      ]
+    },
+    {
+      "html": "<b1>no</b1> <br/>x<p>y</p>",
+      "runs": [
+        {
+          "text": "<b1>no</b1> xy"
+        }
+      ]
+    },
+    {
+      "html": "<A HREF='/privacy'>single</A>",
+      "runs": [
+        {
+          "text": "single",
+          "href": "/privacy"
+        }
+      ]
+    },
+    {
+      "html": "&bogus; &#0; &#xD800; &#1114112; &AMP; &Amp;",
+      "runs": [
+        {
+          "text": "&bogus; &#0; &#xD800; &#1114112; & &"
+        }
+      ]
+    },
+    {
+      "html": "</b>stray",
+      "runs": [
+        {
+          "text": "stray"
+        }
+      ]
+    },
+    {
+      "html": "<a href=\"/a\">open",
+      "runs": [
+        {
+          "text": "open",
+          "href": "/a"
+        }
+      ]
+    },
+    {
+      "html": "<a>none</a>",
+      "runs": [
+        {
+          "text": "none"
+        }
+      ]
+    },
+    {
+      "html": "<a href=\"\">empty</a>",
+      "runs": [
+        {
+          "text": "empty"
+        }
+      ]
+    },
+    {
+      "html": "<a data-href=\"/one\" href=\"/two\">which</a>",
+      "runs": [
+        {
+          "text": "which",
+          "href": "/one"
+        }
+      ]
+    },
+    {
+      "html": "<a href = \"/spaced\">spaced</a>",
+      "runs": [
+        {
+          "text": "spaced",
+          "href": "/spaced"
+        }
+      ]
+    },
+    {
+      "html": "<b>unclosed",
+      "runs": [
+        {
+          "text": "unclosed",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "html": "<strong>strong</strong> and <B>B</B>",
+      "runs": [
+        {
+          "text": "strong",
+          "bold": true
+        },
+        {
+          "text": " and "
+        },
+        {
+          "text": "B",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "html": "<a href=\"/a?x=1&amp;y=2\">query</a>",
+      "runs": [
+        {
+          "text": "query",
+          "href": "/a?x=1&y=2"
+        }
+      ]
+    },
+    {
+      "html": "<b>a</b><a href=\"/l\">b</a><b><a href=\"/l\">c</a></b>",
+      "runs": [
+        {
+          "text": "a",
+          "bold": true
+        },
+        {
+          "text": "b",
+          "href": "/l"
+        },
+        {
+          "text": "c",
+          "bold": true,
+          "href": "/l"
+        }
+      ]
+    },
+    {
+      "html": "",
+      "runs": []
+    },
+    {
+      "html": "<b></b>",
+      "runs": []
+    },
+    {
+      "html": "<a href=\"/t x\">nbsp</a>",
+      "runs": [
+        {
+          "text": "nbsp",
+          "href": "/t x"
+        }
+      ]
+    },
+    {
+      "html": "<i>italic</i> <em>em</em>",
+      "runs": [
+        {
+          "text": "italic em"
+        }
+      ]
+    },
+    {
+      "html": "x <b",
+      "runs": [
+        {
+          "text": "x <b"
+        }
+      ]
+    },
+    {
+      "html": "x <b>y",
+      "runs": [
+        {
+          "text": "x "
+        },
+        {
+          "text": "y",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "html": "<_b>no</_b>",
+      "runs": [
+        {
+          "text": "<_b>no</_b>"
+        }
+      ]
+    },
+    {
+      "html": "< b>no</ b>",
+      "runs": [
+        {
+          "text": "< b>no</ b>"
+        }
+      ]
+    },
+    {
+      "html": "<b\tclass=\"x\">tab</b>",
+      "runs": [
+        {
+          "text": "tab",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "html": "&#0000000000065; &#x0000000000041; &#X41; &#65abc; &#x; &x&amp; &amp &lt; &#99999999999; &#x110000; &#1114111;",
+      "runs": [
+        {
+          "text": "A A A &#65abc; &#x; &x& &amp < &#99999999999; &#x110000; 􏿿"
+        }
+      ]
+    },
+    {
+      "html": "Tyrebiter is run by Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, or with an asking price that buyers ring or email them about. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong.",
+      "runs": [
+        {
+          "text": "Tyrebiter is run by Bits & Bobs <Pty> \"Ltd\" (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, or with an asking price that buyers ring or email them about. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong."
+        }
+      ]
+    },
+    {
+      "html": "<b>We don’t sell or buy anything listed, and we don’t act for the seller or the buyer.</b> We aren’t a motor dealer or an auctioneer: the seller sells, the buyer buys, and the contract for the item is between them. Nobody at Tyrebiter negotiates a price for either side.",
+      "runs": [
+        {
+          "text": "We don’t sell or buy anything listed, and we don’t act for the seller or the buyer.",
+          "bold": true
+        },
+        {
+          "text": " We aren’t a motor dealer or an auctioneer: the seller sells, the buyer buys, and the contract for the item is between them. Nobody at Tyrebiter negotiates a price for either side."
+        }
+      ]
+    },
+    {
+      "html": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
+      "runs": [
+        {
+          "text": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees and a store’s fees. "
+        },
+        {
+          "text": "It never pays another member",
+          "bold": true
+        },
+        {
+          "text": ", and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money."
+        }
+      ]
+    },
+    {
+      "html": "<b>An asking-price listing isn’t a sale on Tyrebiter.</b> It shows the seller’s asking price (“or near offer” if they’re open to offers) and runs up to 90 days. Nobody bids, buys or makes an offer on it here: you ring the seller (signed-in members see their number, if they show it) or email them from the listing, and the price, the payment and the pick-up are between you and the seller. A deal is made when you and the seller agree it, off Tyrebiter, and the seller takes the listing down once it’s sold.",
+      "runs": [
+        {
+          "text": "An asking-price listing isn’t a sale on Tyrebiter.",
+          "bold": true
+        },
+        {
+          "text": " It shows the seller’s asking price (“or near offer” if they’re open to offers) and runs up to 90 days. Nobody bids, buys or makes an offer on it here: you ring the seller (signed-in members see their number, if they show it) or email them from the listing, and the price, the payment and the pick-up are between you and the seller. A deal is made when you and the seller agree it, off Tyrebiter, and the seller takes the listing down once it’s sold."
+        }
+      ]
+    },
+    {
+      "html": "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
+      "runs": [
+        {
+          "text": "Buyers pay no fees.",
+          "bold": true
+        },
+        {
+          "text": " The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice."
+        }
+      ]
+    },
+    {
+      "html": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the full price (and the shipping, if they chose it) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. <b>Never pay anywhere else.</b> Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us.",
+      "runs": [
+        {
+          "text": "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the full price (and the shipping, if they chose it) directly, within 3 business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. "
+        },
+        {
+          "text": "Never pay anywhere else.",
+          "bold": true
+        },
+        {
+          "text": " Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us."
+        }
+      ]
+    },
+    {
+      "html": "<b>From a private seller</b> (someone selling their own things, not in a business), the law guarantees that they own it and can sell it, that nobody will disturb your possession of it, and that it’s free of any money owing that you weren’t told about. Other things, such as its condition, are between you and the seller and what the listing and its answers say, so ask, and look it over or have it inspected first.",
+      "runs": [
+        {
+          "text": "From a private seller",
+          "bold": true
+        },
+        {
+          "text": " (someone selling their own things, not in a business), the law guarantees that they own it and can sell it, that nobody will disturb your possession of it, and that it’s free of any money owing that you weren’t told about. Other things, such as its condition, are between you and the seller and what the listing and its answers say, so ask, and look it over or have it inspected first."
+        }
+      ]
+    },
+    {
+      "html": "<b>From a business</b>, you also have the consumer guarantees from the seller: for example, that the item is of acceptable quality for its age, price and description, and matches the description. A sale on Tyrebiter isn’t a “sale by auction” for the consumer guarantees, because we don’t act for the seller, so the guarantees apply in an auction here too, and to a sale from an asking-price listing.",
+      "runs": [
+        {
+          "text": "From a business",
+          "bold": true
+        },
+        {
+          "text": ", you also have the consumer guarantees from the seller: for example, that the item is of acceptable quality for its age, price and description, and matches the description. A sale on Tyrebiter isn’t a “sale by auction” for the consumer guarantees, because we don’t act for the seller, so the guarantees apply in an auction here too, and to a sale from an asking-price listing."
+        }
+      ]
+    },
+    {
+      "html": "<b>From a licensed motor dealer</b>, you also have everything the dealer’s licence brings in its state, such as a statutory warranty or a cooling-off period where that state’s law gives one: the dealer tells you about them and meets them. We show a dealer’s licence beside its listings once we’ve checked it on the state’s register.",
+      "runs": [
+        {
+          "text": "From a licensed motor dealer",
+          "bold": true
+        },
+        {
+          "text": ", you also have everything the dealer’s licence brings in its state, such as a statutory warranty or a cooling-off period where that state’s law gives one: the dealer tells you about them and meets them. We show a dealer’s licence beside its listings once we’ve checked it on the state’s register."
+        }
+      ]
+    },
+    {
+      "html": "<b>We don’t take feedback down because it’s negative.</b> We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days.",
+      "runs": [
+        {
+          "text": "We don’t take feedback down because it’s negative.",
+          "bold": true
+        },
+        {
+          "text": " We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days."
+        }
+      ]
+    },
+    {
+      "html": "<b>With an asking price, there’s no bidding on Tyrebiter.</b> Buyers ring you (if you show your mobile) or email you through Tyrebiter, and you reply to them direct. Any deal is yours to make with the buyer, off Tyrebiter: agree the price, let them see it, take the payment before you hand it over, and do your part of the transfer. You can sell it anywhere you like while it’s listed, but take the listing down from My listings as soon as it’s sold.",
+      "runs": [
+        {
+          "text": "With an asking price, there’s no bidding on Tyrebiter.",
+          "bold": true
+        },
+        {
+          "text": " Buyers ring you (if you show your mobile) or email you through Tyrebiter, and you reply to them direct. Any deal is yours to make with the buyer, off Tyrebiter: agree the price, let them see it, take the payment before you hand it over, and do your part of the transfer. You can sell it anywhere you like while it’s listed, but take the listing down from My listings as soon as it’s sold."
+        }
+      ]
+    },
+    {
+      "html": "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+      "runs": [
+        {
+          "text": "Sale prices.",
+          "bold": true
+        },
+        {
+          "text": " You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law."
+        }
+      ]
+    },
+    {
+      "html": "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
+      "runs": [
+        {
+          "text": "Your numbers.",
+          "bold": true
+        },
+        {
+          "text": " Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
+        }
+      ]
+    },
+    {
+      "html": "These terms cover using tyrebiter.com.au and the Tyrebiter app. They’re between you and Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; (ABN 51 824 753 556) (“Tyrebiter”, “we”).",
+      "runs": [
+        {
+          "text": "These terms cover using tyrebiter.com.au and the Tyrebiter app. They’re between you and Bits & Bobs <Pty> \"Ltd\" (ABN 51 824 753 556) (“Tyrebiter”, “we”)."
+        }
+      ]
+    },
+    {
+      "html": "Buying and selling on Tyrebiter is covered by our <a class=\"blue\" href=\"/terms\">marketplace terms</a>, and listing by the <a class=\"blue\" href=\"/seller-agreement\">seller terms</a>. If these terms and those conflict about a sale, those apply.",
+      "runs": [
+        {
+          "text": "Buying and selling on Tyrebiter is covered by our "
+        },
+        {
+          "text": "marketplace terms",
+          "href": "/terms"
+        },
+        {
+          "text": ", and listing by the "
+        },
+        {
+          "text": "seller terms",
+          "href": "/seller-agreement"
+        },
+        {
+          "text": ". If these terms and those conflict about a sale, those apply."
+        }
+      ]
+    },
+    {
+      "html": "We handle your personal information under our <a class=\"blue\" href=\"/privacy\">privacy policy</a>. We send the account and sale messages you need, by email and app notification (never by text, apart from the code that checks your mobile), and marketing only if you opt in. Every marketing message has a one-click unsubscribe.",
+      "runs": [
+        {
+          "text": "We handle your personal information under our "
+        },
+        {
+          "text": "privacy policy",
+          "href": "/privacy"
+        },
+        {
+          "text": ". We send the account and sale messages you need, by email and app notification (never by text, apart from the code that checks your mobile), and marketing only if you opt in. Every marketing message has a one-click unsubscribe."
+        }
+      ]
+    }
+  ],
   "versionOlder": [
     {
       "a": "1.0.0",

@@ -1,0 +1,213 @@
+{
+ "doc": "help",
+ "version": null,
+ "html": false,
+ "sections": [
+  [
+   "h-buying",
+   "Buying",
+   [
+    [
+     "Are there any buyer fees?",
+     "No. The price you bid, offer or see is what you pay the seller. We add nothing to it. Shipping, if you choose it, is the seller's price on the listing."
+    ],
+    [
+     "Why do I need to be authenticated?",
+     "To bid, buy, make an offer or ask a question, top up your Tyrebiter balance with $10 or more, once. It's how we know there's a real person with a card or bank account in their name behind every bid. The money stays yours: spend it on listing fees, or take it back."
+    ],
+    [
+     "Who am I buying from?",
+     "The owner. Tyrebiter is a marketplace: members sell their own things, and the sale is between you and them. Every listing says whether the seller is private or a business."
+    ],
+    [
+     "What's an asking-price listing?",
+     "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
+    ],
+    [
+     "How do I pay?",
+     "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
+    ],
+    [
+     "How do I get it?",
+     "The listing says: pick-up, shipping at the seller's price, or both. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave."
+    ],
+    [
+     "How long does an auction run?",
+     "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 10 minutes pushes the close back 10 minutes, so nobody is sniped."
+    ],
+    [
+     "What does Featured mean?",
+     "The seller paid for Premium, so their listing comes first in our default order, “Featured first”. It's not our recommendation. Choose “Closing soonest” or another order to see every listing alike."
+    ],
+    [
+     "Can I change my mind about a bid?",
+     "You can withdraw it until bidding closes. Once it closes, the highest bid that meets the reserve is a binding sale."
+    ],
+    [
+     "What if it's below the reserve?",
+     "Your bid goes to the seller, who has 2 business days to accept or decline it. It stays binding until they decide."
+    ],
+    [
+     "What are my rights?",
+     "From a private seller: they own it, can sell it, and it's free of money owing you weren't told about. From a business: the consumer guarantees too, such as acceptable quality for its age, price and description. Ask questions, and look it over before you bid or buy."
+    ]
+   ]
+  ],
+  [
+   "h-balance",
+   "Your balance",
+   [
+    [
+     "What is the Tyrebiter balance?",
+     "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+    ],
+    [
+     "How much does a top-up cost?",
+     "A top-up fee of 2.5% of the top-up, at least $1 is added, the same whether you pay by card, PayID or bank transfer, and you see it before you pay. Top up $10 or more."
+    ],
+    [
+     "Can I get a tax invoice for my fees?",
+     "Yes. Each listing fee and promotion has its own tax invoice in your seller dashboard, and each month of a store has one on your store page. Your top-up, cash-out and success fees are on a GST receipt for each month, on your balance page once the month has ended."
+    ],
+    [
+     "Can I get my money back?",
+     "Yes. Take what's left back to a bank account in your name any time, less a $4.10 fee. We usually pay it the next business day."
+    ]
+   ]
+  ],
+  [
+   "h-selling",
+   "Selling",
+   [
+    [
+     "Auction or asking price?",
+     "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now."
+    ],
+    [
+     "What does it cost to sell?",
+     "Vehicles, boats and aircraft from $9 including GST, paid when you list, depending on the package and its price. By auction: Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149 (for a vehicle under $5,000, from $5,000 to $19,999, and from $20,000, going by the reserve, or the Buy Now price if there's no reserve). With an asking price: Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000). Extras: a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29. Nothing comes off the price when it sells. Car parts and stereos are free to list, with a success fee of 9.9% (at most $409) when they sell."
+    ],
+    [
+     "What do the packages do?",
+     "They change where and how your listing is shown: Standard comes above Basic in our default order with up to 20 photos and a subtitle; Premium comes first, marked Featured, with a highlighted card and a spot on the home page too. They don't change what buyers pay, and we don't promise a number of views or bids. You can promote a live listing later and pay only the difference."
+    ],
+    [
+     "How long does my auction run?",
+     "You choose: 2 to 30 days after it goes live, closing at the hour you pick."
+    ],
+    [
+     "When does it go live?",
+     "As soon as you list it. We don't check listings first, so describe it honestly, including its faults."
+    ],
+    [
+     "Can I change my listing once it's live?",
+     "Yes, until the first bid: open it from My listings and choose Edit listing. Its category, its state and when it closes stay as they are, and after 7 days a vehicle's make, model, year and kind do too. A Buy Now price can be changed or taken off, but not added. Changes to its details show on the listing and go to everyone watching it, and with less than a day to go it stays open 24 hours after a change. Raising the reserve into a higher price band costs the difference to list. Once there's a bid, you can still lower the reserve, change the photos and answer questions: tell us if anything else needs correcting."
+    ],
+    [
+     "What if it doesn't sell?",
+     "List an auction again free within 90 days of when it first went live, from My listings. You can lower the reserve if you like. An asking-price listing that runs its 90 days can be renewed free on Basic within 45 days, for 30 more days."
+    ],
+    [
+     "How do I take my listing down?",
+     "From My listings. Sold your asking-price listing? Choose Mark as sold, or Take it down if you're no longer selling it. An auction can be taken down before its first bid; after that, it stays up until bidding closes (tell us if it's been sold elsewhere, damaged or stolen)."
+    ],
+    [
+     "Who sees my phone number?",
+     "With an asking price, signed-in members see your mobile on the listing if you choose to show it when you list (you can turn it off). Buyers can always email you from the listing instead: their message comes to your email, and you reply to them direct."
+    ],
+    [
+     "How do I get paid?",
+     "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
+    ],
+    [
+     "How many vehicles can I sell?",
+     "A private seller can list 3 in any 12 months: every state treats more as dealing, which needs a licence. A business can list what belongs to its own business. Parts and stereos don't count."
+    ],
+    [
+     "Who sees my address?",
+     "After an auction, only your buyer, for a pick-up, once you've confirmed their payment. With an asking price, only the people you choose to give it to. Your listing shows your suburb."
+    ],
+    [
+     "What if my buyer doesn't pay?",
+     "Tell us in My listings once their 3 business days are up. We ask them for their side, and if we cancel the sale, you list it again free and they can't buy on Tyrebiter again."
+    ]
+   ]
+  ],
+  [
+   "h-alerts",
+   "Watchlist and alerts",
+   [
+    [
+     "How do watchlist reminders work?",
+     "Tap the heart on anything to watch it, then choose when we remind you: 24, 12 or 1 hour before it closes, or not at all. With 12 or 24 hours, we remind you again in its last hour. Tap “Always use this” to keep your choice for the next things you watch, or set it in your notification settings. Anything you bid on is added to your watchlist."
+    ],
+    [
+     "What are favourite sellers?",
+     "Save a seller from About the seller on one of their listings, or from their profile, and we tell you when they list something new: at most once a day for each seller. They aren't told who saved them. See and remove them on your watchlist."
+    ],
+    [
+     "How do alerts reach me?",
+     "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+    ]
+   ]
+  ],
+  [
+   "h-feedback",
+   "Feedback",
+   [
+    [
+     "How does feedback work?",
+     "After a sale, the buyer and the seller can each leave the other feedback once: positive, neutral or negative, with a few words about the trade. It shows on their profile and beside their listings. You can change yours for 30 days, and leave it up to 60 days after the sale. The person it's about can reply once."
+    ],
+    [
+     "Will you take down bad feedback?",
+     "Not because it's negative. We take feedback down when it breaks the rules (personal or contact details, abuse, threats, discrimination, nothing to do with the trade, used to pressure someone), or when a court or tribunal tells us to. Report it from your sale page: we decide within 7 days and tell you what we decided."
+    ],
+    [
+     "What's a member name?",
+     "The name others see on your listings, profile and feedback. It doesn't have to be your real name. Set it on your account page; you can change it once every 30 days."
+    ]
+   ]
+  ],
+  [
+   "h-stores",
+   "Stores",
+   [
+    [
+     "What's a store?",
+     "A business's own page on Tyrebiter, with its name, logo and colours, its contact details, its own pages (such as its opening hours, or payment and pick-up), its banners and every listing it has live, with a search box when it has a lot. Buying from a store works the same: bid or buy on an auction, or call or email the business about an asking price, and pay the business directly."
+    ],
+    [
+     "How do I find a store?",
+     "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
+    ],
+    [
+     "What does \"Was\" mean on a listing?",
+     "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+    ],
+    [
+     "How much is a store?",
+     "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
+    ],
+    [
+     "Can a licensed dealer have a store?",
+     "Yes. You meet your dealer duties on each sale (warranty, cooling-off and notices where your state requires them), and we show your licence once we've checked it on your state's register."
+    ]
+   ]
+  ],
+  [
+   "h-scams",
+   "Trading safely",
+   [
+    [
+     "How do I spot a scam?",
+     "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+    ],
+    [
+     "Do you check sellers?",
+     "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. We don't check listings or look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
+    ]
+   ]
+  ]
+ ]
+}

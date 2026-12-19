@@ -884,7 +884,7 @@ private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
         w.acks.forEach { a -> CheckRow(a.text, a.key in model.acks) { model.acks = if (a.key in model.acks) model.acks - a.key else model.acks + a.key } }
         val terms = w.list.list("terms")
         CheckRow(terms.joinToString(""), model.agree) { model.agree = !model.agree }
-        if (terms.size == 3) TextLink(terms[1], { nav.web("/seller-agreement") })
+        if (terms.size == 3) TextLink(terms[1], { nav.open("/seller-agreement") })
         model.problem?.let { Notice(it) }
         PillButton(if (model.busy) w.list["saving"] else w.list["confirmGo"], { model.confirm(asking) }, Modifier.fillMaxWidth())
         TextLink("‹ ${w.list["back"]}", { model.back { nav.back() } })

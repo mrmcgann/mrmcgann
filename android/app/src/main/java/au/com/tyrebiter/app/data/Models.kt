@@ -300,6 +300,8 @@ data class SharedWords(
     val stores: StoreWords = StoreWords(),
     /** Compare: the tick, the tray and the screen. */
     val compare: CompareWords = CompareWords(),
+    /** The legal documents' pages and Help: their own words (the documents are the API's). */
+    val legal: LegalWords = LegalWords(),
 ) {
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)

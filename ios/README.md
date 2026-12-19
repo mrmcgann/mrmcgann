@@ -90,8 +90,18 @@ and `CompareView`, the website's rows (`Compare.rows()` = `marketCompareRows()`)
 `words.stores` and `words.compare`, the rules held by `tests/fixtures/words/app.json`; the kit's tests read the API's
 own answers (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`).
 
+## Help and the legal pages
+
+Help and the four legal documents are the API's (`GET /api/legal/{doc}`, filled with the live fees and the business's
+details): the app never holds legal wording. `LegalViews.swift` shows them (`LegalView`, `HelpView`) with the pages' own
+words from shared.json's `words.legal` (`LEGAL_PAGES`, `HELP_PAGE`); the copy's bold and links are read by
+`LegalText.runs()` (= `legalRuns()`), Help's search by `LegalText.search()` (= `helpSearch()`), both held by
+`tests/fixtures/words/app.json`; the kit's tests read the API's own answers (`tests/fixtures/api/legal-*.json`,
+`help.json`). A link to one of them on our own site (in their copy, or "Your rights" on a listing) opens in the app
+(`Navigator.reading`); one inside a sheet (confirming a bid, Buy Now, the Terms to accept, joining) still opens Safari.
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), My
-listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`) or compare (`/compare?ids=`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Pages the app doesn't have yet (Help and the legal pages, for now) open in Safari.
+listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Pages the app doesn't have yet (finance and insurance, for now) open in Safari.

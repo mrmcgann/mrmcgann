@@ -90,6 +90,48 @@ export function helpSearch<T extends { q: string; a: string }>(items: T[], query
   return { words, hits };
 }
 
+/**
+ * A paragraph of the legal copy as runs of text, for the apps (the websites show it as HTML): bold (`<b>`) and links
+ * (`<a href>`), the copy's only markup, with the entities its filled values are escaped with read back. Any other tag
+ * is dropped and its text kept. Runs that look the same are joined.
+ */
+export type LegalRun = { text: string; bold?: true; href?: string };
+const ENTITY = /&(#\d+|#x[0-9a-f]+|amp|lt|gt|quot|apos|nbsp);/gi;
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00A0" };
+function unescapeHtml(s: string): string {
+  return s.replace(ENTITY, (m, e: string) => {
+    const k = e.toLowerCase();
+    if (!k.startsWith("#")) return NAMED[k];
+    const n = k.startsWith("#x") ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+    return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : m;
+  });
+}
+export function legalRuns(html: string): LegalRun[] {
+  const out: LegalRun[] = [];
+  let bold = 0;
+  let href: string | null = null;
+  const push = (raw: string) => {
+    const text = unescapeHtml(raw);
+    if (!text) return;
+    const last = out[out.length - 1];
+    if (last && !!last.bold === bold > 0 && (last.href ?? null) === href) { last.text += text; return; }
+    out.push({ text, ...(bold > 0 ? { bold: true as const } : {}), ...(href ? { href } : {}) });
+  };
+  let at = 0;
+  for (const m of html.matchAll(/<(\/?)([a-z]+)\b([^>]*)>/gi)) {
+    push(html.slice(at, m.index));
+    at = m.index + m[0].length;
+    const tag = m[2].toLowerCase();
+    if (tag === "b" || tag === "strong") bold = m[1] ? Math.max(0, bold - 1) : bold + 1;
+    else if (tag === "a") {
+      const link = /\bhref\s*=\s*"([^"]*)"/i.exec(m[3])?.[1] ?? /\bhref\s*=\s*'([^']*)'/i.exec(m[3])?.[1];
+      href = m[1] ? null : link ? unescapeHtml(link) : null;
+    }
+  }
+  push(html.slice(at));
+  return out;
+}
+
 /** Stores (/stores) and a store's own page (/stores/[slug]). */
 export const STORES_PAGE = {
   title: "Stores",

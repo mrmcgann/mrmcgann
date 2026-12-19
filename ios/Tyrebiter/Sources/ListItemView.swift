@@ -837,7 +837,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 struct ConfirmStep: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
-    @Environment(\.openURL) private var openURL
+    @Environment(Navigator.self) private var nav
     let id: Int64
     let asking: Bool
     let payMethods: [String]
@@ -895,7 +895,7 @@ struct ConfirmStep: View {
             let terms = w?.list.list("terms") ?? []
             CheckRow(label: terms.joined(), on: agree) { agree.toggle() }
             if terms.count == 3 {
-                Button(terms[1]) { openURL(app.web("/seller-agreement")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(terms[1]) { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
             if let problem { NoticeBox(text: problem) }
             PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["confirmGo"] ?? ""), wide: true) {

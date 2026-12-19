@@ -7,7 +7,6 @@ import TyrebiterKit
 struct MyListingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
-    @Environment(\.openURL) private var openURL
     /// The tab a link asked for (the website's ?tab=).
     let tab: String?
 
@@ -31,7 +30,7 @@ struct MyListingsView: View {
                     LoadingView()
                 }
                 if listings != nil {
-                    Button(w?.words["terms"] ?? "") { openURL(app.web("/seller-agreement")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(w?.words["terms"] ?? "") { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 }
             }
             .padding(.horizontal, Metrics.gutter)

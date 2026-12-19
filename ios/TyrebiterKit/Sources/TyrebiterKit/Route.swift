@@ -21,6 +21,9 @@ public enum Route: Hashable, Codable, Sendable {
     case store(slug: String, cat: String?, q: String?)
     /// Up to four listings side by side (the ones picked, or a link's `?ids=`).
     case compare(ids: [Int64])
+    /// A legal document (terms, seller-terms, website-terms or privacy), at a section when the link names one, and Help.
+    case legal(doc: String, anchor: String?)
+    case help(anchor: String?)
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
@@ -29,6 +32,17 @@ public enum Route: Hashable, Codable, Sendable {
         case .watchlists: .watchlists
         case .account, .details, .alerts, .balance, .deleteAccount, .purchases, .purchase, .myListings, .myListing: .account
         default: nil
+        }
+    }
+
+    /// The legal documents' pages on the website, by the document each shows (LEGAL_PAGES' paths).
+    static let legalDocs = ["terms": "terms", "seller-agreement": "seller-terms", "website-terms": "website-terms", "privacy": "privacy"]
+
+    /// Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them).
+    public var isReading: Bool {
+        switch self {
+        case .legal, .help: true
+        default: false
         }
     }
 
@@ -70,6 +84,9 @@ public enum Route: Hashable, Codable, Sendable {
             return p[1].isEmpty ? nil : .store(slug: p[1].lowercased(), cat: cat.flatMap { $0.isEmpty ? nil : $0 }, q: q.flatMap { $0.isEmpty ? nil : $0 })
         case ["compare"]:
             return .compare(ids: Compare.ids(URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "ids" }?.value))
+        case let p where p.count == 1 && Route.legalDocs[p[0]] != nil:
+            return .legal(doc: Route.legalDocs[p[0]]!, anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
+        case ["help"]: return .help(anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         default: return nil
         }
     }

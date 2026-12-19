@@ -303,11 +303,16 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var iosStore: String?
     public var androidStore: String?
     public var notice: String?
+    /// How to reach us (Help's "Still need help?"): the business's phone, when it has one, and its email.
+    public var phone: String?
+    public var supportEmail: String?
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail }
 
-    public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil) {
+    public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
+                phone: String? = nil, supportEmail: String? = nil) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
+        self.phone = phone; self.supportEmail = supportEmail
     }
 
     public init(from decoder: Decoder) throws {
@@ -319,6 +324,8 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         iosStore = stores["ios"]?.string.flatMap { $0.isEmpty ? nil : $0 }
         androidStore = stores["android"]?.string.flatMap { $0.isEmpty ? nil : $0 }
         notice = (c.maybe(.notice) as String?).flatMap { $0.isEmpty ? nil : $0 }
+        phone = (c.maybe(.phone) as String?).flatMap { $0.isEmpty ? nil : $0 }
+        supportEmail = (c.maybe(.supportEmail) as String?).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

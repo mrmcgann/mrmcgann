@@ -7,7 +7,6 @@ struct MyTyrebiterView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
-    @Environment(\.openURL) private var openURL
     @State private var signingOut = false
 
     private struct Row: Identifiable {
@@ -81,7 +80,7 @@ struct MyTyrebiterView: View {
                         }
                     }
                     VStack(spacing: 0) {
-                        menu("Help", icon: .doc) { openURL(app.web("/help")) }
+                        menu("Help", icon: .doc) { nav.go(.help(anchor: nil)) }
                         menu(signingOut ? "Signing out…" : "Sign out", icon: .back) {
                             signingOut = true
                             Task {

@@ -28,7 +28,7 @@ final class MemberProfileModel {
 struct MemberProfileView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+    @Environment(Navigator.self) private var nav
     let name: String
     @State private var model = MemberProfileModel()
 
@@ -79,7 +79,7 @@ struct MemberProfileView: View {
                     (Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. ")
                         + Text("How feedback works").foregroundColor(Palette.blue))
                         .font(Txt.small).foregroundStyle(Palette.muted)
-                        .onTapGesture { openURL(app.web("/help#h-feedback")) }
+                        .onTapGesture { nav.go(.help(anchor: "h-feedback")) }
                         .accessibilityAddTraits(.isLink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

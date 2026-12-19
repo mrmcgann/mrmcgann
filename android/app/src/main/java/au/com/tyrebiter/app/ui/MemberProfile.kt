@@ -94,7 +94,7 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
                 words.ratings.forEach { r -> Tag("${r.label} ${count(m.summary, r.key)}", Tone.of(r.tone), ink = Tone.on(r.tone)) }
             }
             Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.", style = T.small)
-            TextLink("How feedback works", { nav.web("/help#h-feedback") })
+            TextLink("How feedback works", { nav.open("/help#h-feedback") })
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (m.feedback.isEmpty()) Text(if (page > 1) "No feedback on this page." else "No feedback yet.", style = T.strong)

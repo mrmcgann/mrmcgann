@@ -11,6 +11,7 @@ import {
 } from '../../src/lib/search.ts';
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
 import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
+import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
@@ -25,7 +26,8 @@ import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
-import { MARKET_TERMS_VERSION, LEGAL_DOCS } from '../../src/content/marketplace.ts';
+import { MARKET_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
+import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
@@ -104,6 +106,8 @@ const metricsOf = (font) => ({
 // a set of words as the apps read them: the strings, lists and records (the sentences with a number in them are the apps'
 // own, held to these by the cases below)
 const statics = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+// where a legal page's line says the document's version
+const VERSION = '{version}';
 // a status's words and colour, the colour by the theme's own name ("var(--sun)" is "sun")
 const statusWords = (o) => Object.fromEntries(Object.entries(o).map(([k, [label, colour]]) => [k, { label, colour: colour.replace(/^var\(--(.+)\)$/, '$1') }]));
 // List an item's details step, as the apps draw it: each field of a category with its label, how it's entered, its choices
@@ -242,6 +246,17 @@ const apps = {
       ...statics(COMPARE_WORDS), page: COMPARE_PAGE, max: COMPARE_MAX, sellerTypes: SELLER_TYPE,
       categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),
     },
+    // the legal documents' pages and Help's (pageWords.ts): their own words, never the documents (the API serves those,
+    // filled with the live fees). A line with the document's version in it comes as it reads without one ("plain") and
+    // with one ("version", its {version} the document's own); the apps' lines are held by app.json
+    legal: {
+      pages: Object.fromEntries(Object.entries(LEGAL_PAGES).map(([doc, p]) => [doc, {
+        path: p.path, title: p.title, eyebrow: p.eyebrow, heading: p.heading, links: p.links,
+        lede: { plain: p.lede(null), version: p.lede(VERSION) },
+        notice: p.notice ? { plain: p.notice(null), version: p.notice(VERSION) } : null,
+      }])),
+      help: { ...statics(HELP_PAGE), tiles: HELP_TILES },
+    },
   },
 };
 
@@ -249,6 +264,9 @@ const apps = {
 // check word for word (tests/fixtures/words/app.json): money, times, the account's status, the watchlist's states, the
 // reminders and the balance. A change to one of these in src/lib changes the cases, and the apps' tests say so.
 const at = (s) => new Date(s).toISOString();
+// the documents as the API fills them: the marketplace's settings, and a business whose details need escaping
+const LEGAL_SETTINGS = marketplaceSettings({ selling: { model: 'platform' } });
+const LEGAL_SITE = { legalName: 'Bits & Bobs <Pty> "Ltd"', abn: '51 824 753 556', phone: '1300 897 324', email: 'help@tyrebiter.com.au', siteUrl: 'https://www.tyrebiter.com.au' };
 const NOW = '2026-12-18T06:00:00.000Z';
 const nowMs = Date.parse(NOW);
 const ago_s = (seconds) => new Date(nowMs - seconds * 1000).toISOString();
@@ -338,6 +356,30 @@ const appCases = {
     return [[auction, asking], [auction, asking, fresh, sold], [fresh, empty], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
       .map((lots) => ({ lots, rows: marketCompareRows(lots, when) }));
   })(),
+  // the legal documents' pages and Help (pageWords.ts): each page's lines with and without a version, Help's sentences,
+  // its search over the API's own answers, and the copy's bold and links read as runs (legalRuns(): every paragraph of
+  // the documents with any markup or an escaped value in it, filled the API's way, and the odd cases)
+  legalPages: Object.keys(LEGAL_PAGES).flatMap((doc) => [null, '', 'Version 19 December 2026'].map((version) => ({
+    doc, version, lede: LEGAL_PAGES[doc].lede(version), notice: LEGAL_PAGES[doc].notice ? LEGAL_PAGES[doc].notice(version) : null,
+  }))),
+  helpWords: [0, 1, 2, 12].map((n) => ({ n, answers: HELP_PAGE.answers(n) }))
+    .concat([[null, 'help@tyrebiter.com.au'], ['', 'help@example.com'], ['1300 897 324', 'help@tyrebiter.com.au']].map(([phone, email]) => ({ phone, email, still: HELP_PAGE.still(phone, email) }))),
+  helpSearch: (() => {
+    const help = legalDoc('help', LEGAL_SETTINGS, LEGAL_SITE);
+    const items = help.sections.flatMap(([, , qs]) => qs.map(([q, a]) => ({ q, a })));
+    const queries = ['', ' ', 'a', 'balance', 'BALANCE', '  top   up  ', 'reserve met', 'pick-up', 'fee gst', 'zzz', 'a b', 'buyer fees', 'store', 'feedback reply', 'é', 'the'];
+    return { items, cases: queries.map((query) => { const r = helpSearch(items, query); return { query, words: r.words, hits: r.hits.map((h) => items.indexOf(h)) }; }) };
+  })(),
+  legalRuns: [
+    'Plain text', 'A <b>bold</b> word', 'See our <a class="blue" href="/terms">marketplace terms</a>.', '<b>One</b><b>Two</b>',
+    'Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; &#39;x&#39; &apos;y&apos; &#x2019; &#8217; &nbsp;|', '<a href="/x"><b>bold link</b> plain</a> after',
+    'a < b and c > d', '<b1>no</b1> <br/>x<p>y</p>', "<A HREF='/privacy'>single</A>", '&bogus; &#0; &#xD800; &#1114112; &AMP; &Amp;', '</b>stray',
+    '<a href="/a">open', '<a>none</a>', '<a href="">empty</a>', '<a data-href="/one" href="/two">which</a>', '<a href = "/spaced">spaced</a>', '<b>unclosed',
+    '<strong>strong</strong> and <B>B</B>', '<a href="/a?x=1&amp;y=2">query</a>', '<b>a</b><a href="/l">b</a><b><a href="/l">c</a></b>', '', '<b></b>',
+    '<a href="/t\u00A0x">nbsp</a>', '<i>italic</i> <em>em</em>', 'x <b', 'x <b>y', '<_b>no</_b>', '< b>no</ b>', '<b\tclass="x">tab</b>',
+    '&#0000000000065; &#x0000000000041; &#X41; &#65abc; &#x; &x&amp; &amp &lt; &#99999999999; &#x110000; &#1114111;',
+    ...['terms', 'seller-terms', 'website-terms'].flatMap((doc) => legalDoc(doc, LEGAL_SETTINGS, LEGAL_SITE).sections.flatMap((sec) => sec[2]).filter((p) => /[<&]/.test(p))),
+  ].map((html) => ({ html, runs: legalRuns(html) })),
   versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
     ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
   money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [

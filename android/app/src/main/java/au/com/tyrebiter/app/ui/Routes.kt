@@ -53,6 +53,10 @@ sealed interface Route {
     /** Up to four listings side by side (the ones picked, or a link's ?ids=). */
     data class Compare(val ids: List<Long>) : Route { override val key = "compare:${ids.joinToString(",")}" }
 
+    /** A legal document (terms, seller-terms, website-terms or privacy), at a section when the link names one, and Help. */
+    data class Legal(val doc: String, val anchor: String? = null) : Route { override val key = "legal:$doc\u0000${anchor.orEmpty()}" }
+    data class Help(val anchor: String? = null) : Route { override val key = "help:${anchor.orEmpty()}" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -69,6 +73,9 @@ sealed interface Route {
 
     /** Opens over the top rather than on a tab. */
     val overlay: Boolean get() = this == SignIn || this == Forgot || this is Join
+
+    /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
+    val reading: Boolean get() = this is Legal || this is Help
 
     companion object {
         fun from(key: String): Route? = when {
@@ -95,6 +102,8 @@ sealed interface Route {
                 Store(it[0], it[1].ifEmpty { null }, it[2].ifEmpty { null })
             }
             key.startsWith("compare:") -> Compare(key.removePrefix("compare:").split(',').mapNotNull { it.toLongOrNull()?.takeIf { n -> n > 0 } })
+            key.startsWith("legal:") -> key.removePrefix("legal:").split('\u0000').takeIf { it.size == 2 && it[0].isNotEmpty() }?.let { Legal(it[0], it[1].ifEmpty { null }) }
+            key.startsWith("help:") -> Help(key.removePrefix("help:").ifEmpty { null })
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -134,9 +143,14 @@ sealed interface Route {
                 parts == listOf("stores") -> Stores
                 parts.size == 2 && parts[0] == "stores" -> query(uri, "cat").let { cat -> Store(parts[1].lowercase(), cat, query(uri, "q")) }
                 parts == listOf("compare") -> Compare(au.com.tyrebiter.app.data.Compare.ids(query(uri, "ids")))
+                parts.size == 1 && parts[0] in LEGAL_DOCS -> Legal(LEGAL_DOCS.getValue(parts[0]), uri.rawFragment?.ifEmpty { null })
+                parts == listOf("help") -> Help(uri.rawFragment?.ifEmpty { null })
                 else -> null
             }
         }
+
+        /** The legal documents' pages on the website, by the document each shows (LEGAL_PAGES' paths). */
+        val LEGAL_DOCS = mapOf("terms" to "terms", "seller-agreement" to "seller-terms", "website-terms" to "website-terms", "privacy" to "privacy")
     }
 }
 

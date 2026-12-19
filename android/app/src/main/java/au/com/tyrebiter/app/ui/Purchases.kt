@@ -353,7 +353,7 @@ fun FeedbackBox(invoiceId: String, view: SaleFeedback, other: String, shared: Sh
             )
         }
         error?.let { Notice(it) }
-        TextLink("How feedback works ›", { nav.web("/help#h-feedback") })
+        TextLink("How feedback works ›", { nav.open("/help#h-feedback") })
     }
 }
 

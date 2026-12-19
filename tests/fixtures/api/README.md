@@ -39,3 +39,11 @@ range kept for fiction, its website's on `.example` and its owner's id is a stan
 - `stores.json`: `GET /api/stores`
 - `store.json`: `GET /api/stores/westside-trucks`
 - `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)
+
+The legal documents and Help as the API serves them (`GET /api/legal/{doc}`), saved from the same API: its business
+details weren't set, so the copy shows the placeholders in [brackets] that the live site fills in.
+
+- `legal-terms.json`: `GET /api/legal/terms` (with bold)
+- `legal-website-terms.json`: `GET /api/legal/website-terms` (with links to our own pages)
+- `legal-privacy.json`: `GET /api/legal/privacy` (plain text, a heading and its text each)
+- `help.json`: `GET /api/legal/help`

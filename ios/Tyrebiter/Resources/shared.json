@@ -5438,6 +5438,124 @@
         "wrecked-cars": "Wrecked cars",
         "machinery": "Machinery & farm"
       }
+    },
+    "legal": {
+      "pages": {
+        "terms": {
+          "path": "/terms",
+          "title": "Marketplace terms",
+          "eyebrow": "Buying and selling on Tyrebiter",
+          "heading": "Marketplace terms.",
+          "links": [
+            [
+              "Search everything",
+              "/auctions"
+            ],
+            [
+              "Selling? See how it works",
+              "/sell"
+            ]
+          ],
+          "lede": {
+            "plain": "Plain English, because you should know exactly what you’re agreeing to before you bid or list.",
+            "version": "Plain English, because you should know exactly what you’re agreeing to before you bid or list."
+          },
+          "notice": {
+            "plain": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch.",
+            "version": "{version}. Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+          }
+        },
+        "seller-terms": {
+          "path": "/seller-agreement",
+          "title": "Seller terms",
+          "eyebrow": "Selling on Tyrebiter",
+          "heading": "Seller terms.",
+          "links": [
+            [
+              "List an item",
+              "/sell/new"
+            ],
+            [
+              "Marketplace terms",
+              "/terms"
+            ]
+          ],
+          "lede": {
+            "plain": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).",
+            "version": "What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells). {version}."
+          },
+          "notice": null
+        },
+        "website-terms": {
+          "path": "/website-terms",
+          "title": "Website terms",
+          "eyebrow": "Using Tyrebiter",
+          "heading": "Website terms.",
+          "links": [
+            [
+              "Marketplace terms",
+              "/terms"
+            ],
+            [
+              "Privacy policy",
+              "/privacy"
+            ]
+          ],
+          "lede": {
+            "plain": "The rules for using the website and app: your account, fair use, our content, and when an account can be suspended.",
+            "version": "The rules for using the website and app: your account, fair use, our content, and when an account can be suspended."
+          },
+          "notice": {
+            "plain": "Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch.",
+            "version": "{version}. Draft for review. Items in [brackets] need Tyrebiter’s details, and the whole document should be checked by an Australian lawyer before launch."
+          }
+        },
+        "privacy": {
+          "path": "/privacy",
+          "title": "Privacy policy",
+          "eyebrow": null,
+          "heading": "Privacy policy.",
+          "links": [
+            [
+              "Website terms",
+              "/website-terms"
+            ],
+            [
+              "Marketplace terms",
+              "/terms"
+            ]
+          ],
+          "lede": {
+            "plain": "How Tyrebiter collects, uses and protects your information under the Privacy Act 1988.",
+            "version": "How Tyrebiter collects, uses and protects your information under the Privacy Act 1988."
+          },
+          "notice": {
+            "plain": "Draft for review by an Australian lawyer before launch.",
+            "version": "Draft for review by an Australian lawyer before launch."
+          }
+        }
+      },
+      "help": {
+        "title": "Help centre",
+        "description": "How buying, selling, your balance, alerts, feedback and stores work on Tyrebiter, with answers to common questions.",
+        "eyebrow": "Help centre",
+        "heading": "How can we help?",
+        "lede": "Everything about buying and selling on Tyrebiter, in plain English.",
+        "search": "Search help, e.g. balance, reserve, pick-up",
+        "searchLabel": "Search the help centre",
+        "none": "No answers match. Try other words, or contact us.",
+        "stillTitle": "Still need help?",
+        "terms": "Read the marketplace terms",
+        "tiles": [
+          "sun",
+          "sky",
+          "lime",
+          "berry",
+          "mint",
+          "lilac",
+          "coral"
+        ]
+      }
     }
   }
 }
