@@ -67,7 +67,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
     Column(Modifier.fillMaxSize().background(C.bg)) {
         Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Wordmark()
-            PillButton("List an item", { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
+            PillButton(shared.words.header["list"].orEmpty(), { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
         }
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -128,7 +128,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                     }
                 }
                 item { StoresBand(shared, pad) { nav.go(Route.Stores) } }
-                item { SellBand(pad) { nav.go(Route.ListItem()) } }
+                item { SellBand(shared, pad) { nav.go(Route.ListItem()) } }
             }
         }
     }
@@ -173,7 +173,7 @@ private fun StoresBand(shared: Shared, modifier: Modifier, onOpen: () -> Unit) {
 
 /** The dark band at the foot of Discover: List an item. */
 @Composable
-private fun SellBand(modifier: Modifier, onList: () -> Unit) {
+private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
     Column(modifier.fillMaxWidth().background(C.ink, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             buildAnnotatedString {
@@ -186,6 +186,6 @@ private fun SellBand(modifier: Modifier, onList: () -> Unit) {
             "List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.",
             style = T.body.copy(color = Color.White.copy(alpha = 0.85f)),
         )
-        PillButton("List an item", onList, kind = ButtonKind.White)
+        PillButton(shared.words.header["list"].orEmpty(), onList, kind = ButtonKind.White)
     }
 }

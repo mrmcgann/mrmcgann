@@ -146,7 +146,7 @@ export const HOME_WORDS = {
   /** with the cheapest listing ("$9"), once the prices are known */
   sellLine: (from: string | null) =>
     `List in a few minutes from your phone, by auction or with an asking price.${from ? ` Vehicles from ${from} to list, parts and stereos free` : " Parts and stereos are free to list"} (a small success fee when they sell). Buyers pay you directly.`,
-  list: "List an item",
+  list: "Start a listing",
   fees: "See the fees",
 };
 

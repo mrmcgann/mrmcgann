@@ -12,7 +12,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const SELL_PAGE = {
   title: ["Sell it ", "yourself."] as const,
   lede: "List anything with tyres in a few minutes. Sell it by auction (you set the start, the reserve and how long it runs) or with an asking price that buyers ring or email you about. Either way, buyers pay you directly. No commission on vehicles.",
-  list: "List an item",
+  list: "Start a listing",
   fees: "See the fees ›",
   how: "How it works.",
   feesTitle: "The fees.",
@@ -329,7 +329,7 @@ export const MY_WORDS = {
   noneInTab: (label: string) => `No ${label.toLowerCase()} listings.`,
   empty: "Nothing listed yet.",
   emptyLine: "List something: it goes live as soon as you've paid to list it, and buyers pay you directly.",
-  emptyGo: "List an item",
+  emptyGo: "Start a listing",
   soldFor: "Sold for",
   currentBid: "Current bid",
   startingPrice: "Starting price",

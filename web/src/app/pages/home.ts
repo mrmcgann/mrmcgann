@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { ALL_CATEGORIES, DISCOVER_ORDER, HOME_TILES } from '@/lib/marketplace';
+import { ALL_CATEGORIES, DISCOVER_ORDER, HEADER_WORDS, HOME_TILES } from '@/lib/marketplace';
 import { FEATURED_NOTE } from '@/lib/listingPlans';
 
 import { HOME_WORDS, MARKET_PAGE_META, siteJsonLd } from '@/lib/seo';
@@ -31,7 +31,7 @@ import { HomeFinder } from '../shared/home-finder';
         <h1 class="d1">Anything with tyres.<br />Bought and <span class="serif" style="color:var(--blue)">sold.</span></h1>
         <p class="lede">{{ words.lede }}</p>
         <div style="width:min(780px,100%);margin-top:8px"><tb-search-box variant="hero" /></div>
-        <div class="ctas"><a class="more" routerLink="/sell/new">List an item ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a></div>
+        <div class="ctas"><a class="more" routerLink="/sell/new">{{ startListing }} ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a></div>
       </div>
     </div>
 
@@ -108,6 +108,7 @@ export class HomePage {
   readonly allCategories = ALL_CATEGORIES;
   readonly fewer = 'Fewer categories';
   readonly allCats = signal(false);
+  readonly startListing = HEADER_WORDS.list;
   readonly failed = signal(false);
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
 

@@ -445,6 +445,6 @@ export const MAKE_PAGE = {
   byState: (name: string) => `${name} by state.`,
   sellTitle: (name: string) => `Selling a ${name}?`,
   sell: "List it on Tyrebiter: you set the price, buyers bid or Buy Now, and they pay you directly.",
-  sellLink: "List an item ›",
+  sellLink: "Start a listing ›",
   crumbs: { home: "Home", makes: "Makes" },
 };

@@ -75,7 +75,7 @@ struct MyTyrebiterView: View {
                         Text("Selling.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         Text(app.words.account?.sellingLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                         HStack(spacing: 10) {
-                            PillButton(title: "List an item", icon: .plus, height: 46) { nav.push(.listItem(id: nil)) }
+                            PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 46) { nav.push(.listItem(id: nil)) }
                             PillButton(title: "My listings", kind: .soft, height: 46) { nav.go(.myListings(tab: nil)) }
                         }
                     }

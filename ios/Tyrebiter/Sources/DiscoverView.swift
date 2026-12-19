@@ -84,7 +84,7 @@ struct DiscoverView: View {
             HStack {
                 Wordmark()
                 Spacer()
-                PillButton(title: "List an item", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
+                PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
             }
             .padding(.horizontal, Metrics.gutter)
             NavigationLink(value: Route.search) {
@@ -203,7 +203,7 @@ struct DiscoverView: View {
                 .foregroundStyle(.white)
             Text("List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.")
                 .font(Txt.body).foregroundStyle(.white.opacity(0.85))
-            PillButton(title: "List an item", kind: .white) { nav.go(.listItem(id: nil)) }
+            PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
