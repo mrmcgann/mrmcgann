@@ -135,21 +135,21 @@ public static class PublicEndpoints
     }
 
     /// <summary>Search: a page of listings (48), whether there's another page, and the counts beside every filter.</summary>
-    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, SearchService search)
     {
         var q = ctx.Request.Query;
         var filters = SearchFilters.Clean(FromAddress(q));
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
-        var lotsJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon,
-            $"select coalesce(jsonb_agg({SearchCard("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
-            [site.Value.PhotoBase, Db.Json(f), PageSize + 1, (page - 1) * PageSize]));
-        var lots = JsonNode.Parse(lotsJson ?? "[]")!.AsArray();
-        var facets = q["facets"] == "0" ? null : await FacetsAsync(db, cache, filters);
+        // the search engine when there is one (Trade Me's way: SearchService), else the database
+        var pageJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), async () => await search.PageAsync(site.Value.PhotoBase, f, page, PageSize));
+        var found = JsonNode.Parse(pageJson ?? """{"lots":[],"more":false}""")!.AsObject();
+        var lots = found["lots"]!.AsArray();
+        var facets = q["facets"] == "0" ? null : await FacetsAsync(search, cache, filters);
         var body = new JsonObject
         {
-            ["lots"] = new JsonArray(lots.Take(PageSize).Select((n) => n!.DeepClone()).ToArray()),
-            ["hasMore"] = lots.Count > PageSize,
+            ["lots"] = new JsonArray(lots.Select((n) => n!.DeepClone()).ToArray()),
+            ["hasMore"] = found["more"]?.GetValue<bool>() == true,
             ["page"] = page,
             ["facets"] = facets is null ? null : JsonNode.Parse(facets),
             ["filters"] = JsonNode.Parse(f),
@@ -242,10 +242,10 @@ public static class PublicEndpoints
         q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.LastOrDefault()));
 
     /// <summary>The counts beside every filter. They don't depend on the order, so one entry serves every order.</summary>
-    private static Task<string?> FacetsAsync(Db db, PublicCache cache, IReadOnlyDictionary<string, string> filters)
+    private static Task<string?> FacetsAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters)
     {
         var key = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
-        return cache.GetAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => db.ScalarAsync(Caller.Anon, "select lot_facets($1)::text", [Db.Json(key)]));
+        return cache.GetAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => search.FacetsAsync(key));
     }
 
     /// <summary>A listing's last ten bids, by made-up bidder names (bid_history()); kept for two seconds.</summary>
@@ -264,9 +264,9 @@ public static class PublicEndpoints
     /// The search bar's suggestions as someone types (suggest() in src/lib/search.ts), with the live counts beside them
     /// (every live listing's, as the website's search bar shows them); kept at the edge as long as the counts are.
     /// </summary>
-    internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache)
+    internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache, SearchService search)
     {
-        var counts = await FacetsAsync(db, cache, new SortedDictionary<string, string>(StringComparer.Ordinal));
+        var counts = await FacetsAsync(search, cache, new SortedDictionary<string, string>(StringComparer.Ordinal));
         var facets = counts is null ? null : JsonNode.Parse(counts) as JsonObject;
         // the stores on show by name (migration 66): the search bar suggests them too
         if (facets is not null) facets["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));
@@ -279,10 +279,10 @@ public static class PublicEndpoints
     /// The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search; asked with nothing,
     /// the stores on show by name too (migration 66: the search bar suggests them), as the website's route answers.
     /// </summary>
-    internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache)
+    internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache, SearchService search)
     {
         var filters = SearchFilters.Clean(FromAddress(ctx.Request.Query));
-        var json = await FacetsAsync(db, cache, filters);
+        var json = await FacetsAsync(search, cache, filters);
         if (json is not null && ctx.Request.QueryString.Value is null or "" or "?" && JsonNode.Parse(json) is JsonObject all)
         {
             all["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));

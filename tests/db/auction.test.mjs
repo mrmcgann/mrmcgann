@@ -697,7 +697,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const masks = (r.rows || []).map((x) => x.bidder_mask);
   const names = (await c.query(`select distinct p.first_name, p.last_name from bids b join profiles p on p.id = b.bidder_id where b.lot_id = ${lot}`)).rows;
   ok('history: every bid has a name-shaped mask', masks.length > 0 && masks.every((m) => /^[A-Z][a-z]{3,7} [A-Z][a-z]{4,8}$/.test(m)), JSON.stringify(masks));
-  ok('history: masks are never real names', !masks.some((m) => names.some((n) => m.includes(n.first_name || '#') || m.includes(n.last_name || '#'))));
+  // a made-up name never uses a bidder's own first or last name ("Ashley" may happen to contain "Ash", which reveals nothing)
+  ok('history: masks are never real names', !masks.some((m) => names.some((n) => m.split(' ').some((w) => w === n.first_name || w === n.last_name))), JSON.stringify({ masks, names }));
   ok('history: different bidders get different masks', new Set(masks).size > 1);
   r = await as('anon', `select count(*)::int n from bid_history(${lot}, 100000)`); ok('history: capped at 100 rows', r.rows?.[0]?.n <= 100);
   r = await as('anon', `select bidder_mask('${U.A}', ${lot})`); ok('history: masks cannot be computed by the public', !!r.error);
@@ -4024,6 +4025,40 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     const FIRST_NONE = BN.findIndex((b) => b == null);
     ok('sort: highest Buy Now first, those without one last', BNN.length > 0 && BNN.every((b, i) => i === 0 || BNN[i - 1] >= b)
       && (FIRST_NONE === -1 || BN.slice(FIRST_NONE).every((b) => b == null)), JSON.stringify(BN));
+    // The search engine's feed (migration 69): each listing that changes is queued once, its document holds only what
+    // search reads, and the engine's answer is read back through the database's own rules
+    await c.query(`delete from search_queue`);
+    await c.query(`update lots set title = title where id = ${KA}`);
+    await c.query(`update lots set title = title where id = ${KA}`);
+    r = await c.query(`select lot_id from search_queue`);
+    ok('search engine: a listing that changes is queued, once however often it changes', r.rows.length === 1 && Number(r.rows[0].lot_id) === KA, JSON.stringify(r.rows));
+    r = await as('service', `select id, doc from search_docs(array[${KA}, 10999, 987654321]::bigint[]) order by id`);
+    const SD = Object.fromEntries((r.rows || []).map((x) => [Number(x.id), x.doc]));
+    const KD = SD[KA] || {};
+    ok('search engine: a live listing\'s document is what search reads (its price, its words, how it\'s sold)',
+      KD.status === 'live' && KD.method === 'classified' && Number(KD.price_live) === 12500 && /mazda/.test(KD.search || '') && KD.make_lc === String(KD.make).toLowerCase() && typeof KD.ends_at === 'string',
+      JSON.stringify(r.rows || r.error));
+    ok('search engine: nothing private goes to the engine (no seller, no reserve, no contact details)',
+      !Object.keys(KD).some((k) => /seller_id|reserve_price|phone|email|address|vin|plate/.test(k)), JSON.stringify(Object.keys(KD)));
+    ok('search engine: a draft or a listing that isn\'t there has no document (the engine drops it)', SD[10999] === null && SD[987654321] === null, JSON.stringify(SD));
+    r = await as('anon', `select search_queue_take(5)`); ok('search engine: the public can\'t take from the queue', !!r.error, JSON.stringify(r));
+    r = await as('anon', `select * from search_docs(array[${KA}]::bigint[])`); ok('search engine: the public can\'t read the documents', !!r.error, JSON.stringify(r));
+    r = await as('anon', `select * from search_queue`); ok('search engine: the public can\'t read the queue', !!r.error || r.rows?.length === 0, JSON.stringify(r));
+    r = await as('service', `select search_queue_take(10) t`);
+    ok('search engine: the indexer takes what\'s queued, and it\'s gone from the queue', (r.rows?.[0]?.t || []).map(Number).includes(KA), JSON.stringify(r.rows || r.error));
+    r = await as('service', `select search_queue_put(array[${KA}, ${KA}]::bigint[]) n, (search_queue_state()->>'waiting')::int w`);
+    ok('search engine: what the engine didn\'t take goes back, once', Number(r.rows?.[0]?.n) === 1, JSON.stringify(r.rows || r.error));
+    r = await as('service', `select search_queue_all() n`);
+    const QALL = Number(r.rows?.[0]?.n);
+    r = await c.query(`select count(*)::int n from lots where status in ('live', 'offers', 'sold', 'passed', 'referred')`);
+    ok('search engine: a new index starts with every listing a search can show', QALL === r.rows[0].n - 1, JSON.stringify({ QALL, all: r.rows[0].n }));
+    r = await as('service', `select search_queue_clear() n, (search_queue_state()->>'waiting')::int w`);
+    ok('search engine: with no engine the queue is only emptied', Number(r.rows?.[0]?.n) === QALL + 1, JSON.stringify(r.rows || r.error));
+    r = await as('anon', `select id from search_lots_by_ids($1::jsonb, $2::bigint[])`, [JSON.stringify({ how: 'classified' }), [10999, KA, AUC[0]]]);
+    ok('search engine: the engine\'s listings are read back by the database\'s rules (a draft and an auction drop out)',
+      JSON.stringify((r.rows || []).map((x) => Number(x.id))) === JSON.stringify([KA]), JSON.stringify(r.rows || r.error));
+    r = await as('anon', `select id from search_lots_by_ids('{}'::jsonb, $1::bigint[])`, [[AUC[1], AUC[0]]]);
+    ok('search engine: in the engine\'s order', JSON.stringify((r.rows || []).map((x) => Number(x.id))) === JSON.stringify([AUC[1], AUC[0]]), JSON.stringify(r.rows || r.error));
     r = await as('anon', `select ends_at - published_at d, method, asking_price::numeric a, near_offer, show_phone from lots where id = ${KA}`);
     ok('asking price: it runs 90 days, on show to everyone', r.rows?.[0]?.d?.days === 90 && r.rows[0].method === 'classified' && Number(r.rows[0].a) === 12500 && r.rows[0].near_offer === true && r.rows[0].show_phone === true,
       JSON.stringify(r.rows || r.error));

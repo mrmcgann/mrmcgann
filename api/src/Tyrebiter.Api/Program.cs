@@ -10,6 +10,7 @@ using Npgsql;
 using Tyrebiter.Api;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
 // The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
@@ -165,6 +166,23 @@ builder.Services.AddSingleton<IClaudeChat>((sp) => anthropicKey.Length > 0
     : new NoClaudeChat());
 builder.Services.AddSingleton<AskClaude>();
 builder.Services.AddSingleton<QuickFixes>();
+// The search engine, the way Trade Me's Search team runs search: Elasticsearch or OpenSearch, fed from the database
+// (migration 69: SearchIndexer sends what changed, SearchService asks it and reads the listings back from the database).
+// Without Search:Url (or with "none" in Secret Manager) search is the database's own, as before.
+builder.Services.Configure<SearchEngineOptions>(config.GetSection("Search"));
+builder.Services.PostConfigure<SearchEngineOptions>((o) =>
+{
+    o.Url = Set(o.Url);
+    o.ApiKey = Set(o.ApiKey);
+    o.Username = Set(o.Username);
+    o.Password = Set(o.Password);
+});
+builder.Services.AddHttpClient("search", (c) => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<ISearchEngine>((sp) => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SearchEngineOptions>>().Value is { Enabled: true } o
+    ? new HttpSearchEngine(sp.GetRequiredService<IHttpClientFactory>().CreateClient("search"), o)
+    : new NoSearchEngine());
+builder.Services.AddSingleton<SearchService>();
+builder.Services.AddSingleton<SearchIndexer>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
@@ -267,6 +285,20 @@ app.UseExceptionHandler((e) => e.Run(async (ctx) =>
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+
+// A change the API made (a bid, a listing saved or paid for, a sale) reaches the search engine in a moment rather than at
+// the clock's next minute (SearchIndexer.Kick; nothing happens without an engine). Visits, errors, sign-in and the clock
+// change no listing.
+var indexer = app.Services.GetRequiredService<SearchIndexer>();
+app.Use(async (ctx, next) =>
+{
+    await next();
+    var p = ctx.Request.Path;
+    if (indexer.Enabled && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
+        && ctx.Response.StatusCode < 400 && p.StartsWithSegments("/api")
+        && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")))
+        indexer.Kick();
+});
 
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();

@@ -286,6 +286,25 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Fcm__ProjectId"
         value = var.fcm_project_id != "" ? var.fcm_project_id : var.project_id
       }
+      # the search engine (README.md, step 12): "none" keeps search on the database
+      env {
+        name = "Search__Url"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["search-url"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "Search__ApiKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["search-api-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # Claude's summary of the week in the weekly briefing
       env {
         name = "Anthropic__ApiKey"

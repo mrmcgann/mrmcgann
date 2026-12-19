@@ -26,6 +26,11 @@ locals {
     # the iPhone app's alerts: the key from developer.apple.com > Keys (Apple Push Notifications service), the .p8 file
     # as it comes; "none" until the Apple Developer membership is in place
     "apns-private-key" = "api"
+    # the search engine (Elasticsearch or OpenSearch, as Trade Me's Search team runs search; README.md, step 12): its
+    # address (with a user name and password in it if it signs in that way) and an Elastic Cloud API key; "none" keeps
+    # search on the database
+    "search-url"     = "api"
+    "search-api-key" = "api"
   }
 }
 

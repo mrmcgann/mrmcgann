@@ -18,7 +18,7 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
    fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, and Ask Claude in Site
-   health) and `apns-private-key` (step 10). For a service you don't use yet, the word `none`: the API treats it as not
+   health), `apns-private-key` (step 10), and `search-url` and `search-api-key` (step 12). For a service you don't use yet, the word `none`: the API treats it as not
    set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url`, `edge-secret` and
    `link-secret` (which signs the links in emails) itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
@@ -62,12 +62,20 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
     and `/.well-known/assetlinks.json` from `android_cert_sha256` (Play Console → App integrity → App signing: the app
     signing key's and the upload key's SHA-256 fingerprints, comma separated). Until each is set the file isn't
     served, so a link opens the website instead of the app.
+12. **The search engine** (Elasticsearch or OpenSearch, the way Trade Me's Search team runs search): make one in
+    Sydney (`australia-southeast1`), either Elastic Cloud from the Google Cloud Marketplace (billed with the project;
+    put an API key in `search-api-key`) or OpenSearch from a host such as Aiven (put its address with the user name and
+    password in `search-url`). For Elastic Cloud, `search-url` is the deployment's Elasticsearch address. The API makes
+    the index (`tyrebiter-lots-v1`, read as `tyrebiter-lots`) and fills it with every listing on its first run, then
+    sends each change as it happens (migration 69). Until `search-url` is set, search runs on the database as it always
+    has; if the engine is slow or down, the database answers and Site health records it.
 
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies
 (`database_cpus`, `read_pool_nodes`), and grows with the traffic without downtime. Cloud Run keeps two instances of
-each service warm (`*_min_instances`) and adds more in a rush. Fastly's Next-Gen WAF and DDoS protection are on
+each service warm (`*_min_instances`) and adds more in a rush. The search engine is the host's price for two
+small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote.
 
 ## Checks

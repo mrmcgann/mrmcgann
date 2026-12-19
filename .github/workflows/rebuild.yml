@@ -47,9 +47,20 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+      # the search engine (Trade Me's: Elasticsearch/OpenSearch), so SearchEngineTests hold it to the database's answers;
+      # one node, no sign-in (the tests wait for it to start)
+      opensearch:
+        image: opensearchproject/opensearch:2.19.1
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
     env:
       # the tests build a fresh database from supabase/migrations and the seed
       TEST_PG: Host=localhost;Username=postgres;Password=postgres
+      TEST_SEARCH_URL: http://localhost:9200
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
     steps:

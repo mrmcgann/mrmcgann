@@ -16,7 +16,7 @@ what's done, and the rules for working on it.
 | Database | AlloyDB for PostgreSQL | Supabase (PostgreSQL) | AlloyDB for PostgreSQL: the same schema and rules |
 | Edge | Fastly (CDN, Next-Gen WAF) | Vercel's | Fastly: cache, Next-Gen WAF, DDoS protection |
 | Queues, data | Pub/Sub, Kafka, BigQuery | Postgres outbox | Pub/Sub, BigQuery (the outbox stays the record) |
-| Search | Elasticsearch/OpenSearch | Postgres (`search_lots`) | Postgres now; OpenSearch in phase 5 |
+| Search | Elasticsearch/OpenSearch, .NET, fed by events | Postgres (`search_lots`) | Elasticsearch or OpenSearch fed from the database (migration 69), on once `search-url` is set; the database answers until then |
 | Infrastructure as code | Terraform | none | Terraform (`infra/`) |
 
 ## What stays
@@ -704,6 +704,9 @@ nineteen fixes. Done so far:
   "Clear all refinements", "View N results"), the listing type (auctions or classifieds), Trade Me Motors' orders,
   the "for sale" headings, "Search within Cars", "Save this category", one column of results with the ads after the
   4th and 10th and the side ad from 1,440 px, on the new website and in both apps' filter sheets (migration 68).
+- **The search engine**: Elasticsearch or OpenSearch, the way Trade Me's Search team runs search, fed from the database
+  (migration 69: a queue of what changed, sent each minute and straight after the API's own changes); the engine finds
+  and counts, the database's rules decide what's shown, and the database answers when the engine is off, slow or down.
 - **Search, part 2**: Trade Me's result cards on the new website: the photo beside the details, who's selling, the facts
   row with its icons, and a live Premium listing larger, with its next two photos beside the cover (the API's search
   cards carry them as `more`).
@@ -718,8 +721,9 @@ nineteen fixes. Done so far:
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the
    database's rules don't change).
-5. **Search at scale** (phase 5): OpenSearch fed from the database, once listings are in the hundreds of thousands
-   (the database's own search stays the source of truth until then).
+5. **Search at scale** (phase 5): built (the audit's fix list, 19 December 2026): Elasticsearch or OpenSearch fed from
+   the database, held to the database's answers by the tests. Left: Rory makes the engine (`infra/README.md`, step 12),
+   then load tests at Trade Me's numbers. The database stays the record and answers whenever the engine doesn't.
 6. **Launch** (phase 6): load tests at several times Trade Me's traffic, the switch route by route behind Fastly,
    and the native apps replacing the Expo app in the same store listings (same bundle ids: `au.com.tyrebiter.app`).
 
@@ -730,11 +734,14 @@ nineteen fixes. Done so far:
 - An **Apple Developer** membership (the team id goes in `ios/project.yml` and the website's `APPLE_TEAM_ID`), with
   an APNs key for the apps' alerts, and a **Google Play** developer account, with Firebase added to the Google Cloud
   project for Android's alerts (`infra/README.md`, step 10; `android/README.md`).
+- A **search engine** in Sydney: Elastic Cloud from the Google Cloud Marketplace (billed with the project) or OpenSearch
+  from a host such as Aiven (`infra/README.md`, step 12). Search runs on the database until it's set up.
 - Access to the domain's **DNS**, to point it at Fastly when it's time.
 
 ## Running each piece
 
-- API: `cd api && dotnet test` (a local PostgreSQL; `TEST_PG` overrides the connection), `dotnet run --project
+- API: `cd api && dotnet test` (a local PostgreSQL; `TEST_PG` overrides the connection; `TEST_SEARCH_URL` an Elasticsearch
+  or OpenSearch for `SearchEngineTests`, which skip without one), `dotnet run --project
   src/Tyrebiter.Api` with `ConnectionStrings__Database` and `Auth__JwtSecret` set.
 - Website: `cd web && npx ng build && API_ORIGIN=http://localhost:5080 node dist/web/server/server.mjs`;
   `npx ng test --watch=false`.

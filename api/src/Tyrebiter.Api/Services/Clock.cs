@@ -26,7 +26,7 @@ public sealed class DatabaseErrorException : Exception
 /// health belongs to one clock at a time: once this one runs it, the website's stops (the two would word the setup
 /// checks for different hosts).
 /// </summary>
-public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes)
+public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -176,6 +176,14 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
 
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
+
+        // 4c. the search engine's index (migration 69): every listing that changed this minute (closed, bid on, edited, sold)
+        //     sent to it; without an engine the queue is only emptied
+        await Guard("search index", async () =>
+        {
+            var sent = await indexer.DrainAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 30_000)));
+            if (sent > 0) s["searchIndexed"] = sent;
+        });
 
         // 5. saved-search alerts (every 15 minutes)
         if (minute % 15 == 0) await Guard("saved-search alerts", async () => s["searchAlerts"] = await CountAsync("queue_search_alerts"));
