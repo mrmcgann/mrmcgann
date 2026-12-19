@@ -9632,7 +9632,8 @@
       "saleId",
       "jobId",
       "creatorId",
-      "bannerId"
+      "bannerId",
+      "account"
     ],
     "actions": {
       "words": {

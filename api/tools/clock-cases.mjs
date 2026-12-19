@@ -183,6 +183,9 @@ export function clockCases() {
   const ages = [20_000, 40_000, 100_000, 3 * 60_000, 8 * 60_000, 2 * 3600_000, 30 * 3600_000, 5 * 86400_000];
   const names = ['lots', 'bids', 'profiles', 'outbox', 'web_events', 'app_errors', 'invoices', 'stores'];
   const reasons = [null, 'Resend 401: API key is invalid', 'invalid number', `Twilio said 21610 for rory@example.com ${emoji}`, 'x'.repeat(300)];
+  const lr = rng(71);
+  const ledgerChecks = [{ total: 0, unbalanced: 0, unposted: 0, members_off: 0, members_gap: 0, journals: 120, held: 4521.5 }, { total: 0.01, unbalanced: 1, unposted: 0, members_off: 0 },
+    { total: 0, unbalanced: 0, unposted: 3, members_off: 1, members_gap: 10 }, { total: 0, unbalanced: 2, unposted: 1, members_off: 2, members_gap: 25.5 }, { total: -0.5 }, {}, { unposted: '2', members_off: null }];
   const snapshot = () => {
     const s = {};
     if (chance(0.5)) s.now = pick([iso(0), pgIso(0)]);
@@ -222,6 +225,11 @@ export function clockCases() {
       s.admin_mfa = chance(0.8); s.admins = pick([1, 2, 5]); s.admins_no_two_step = pick([0, 0, 1, 2]); s.admins_added_day = pick([0, 0, 0, 1]); s.admin_refused_hour = pick([0, 3, 20, 45]);
     }
     if (chance(0.6)) s.marks = { ...(chance(0.6) ? { stripe_webhook: { at: iso(pick(ages)), value: {} } } : {}), ...(chance(0.5) ? { stripe_webhook_bad: { at: iso(pick(ages)), value: {} } } : {}) };
+    // the money ledger's daily check (migration 71), from its own generator so the cases before it stay as they were
+    if (lr() < 0.4) {
+      const lpick = (a) => a[Math.floor(lr() * a.length)];
+      s.marks = { ...(s.marks || {}), ledger: { at: lpick([iso(lpick(ages)), pgIso(lpick(ages)), iso(60 * 3600_000), iso(48 * 3600_000)]), value: lpick(ledgerChecks) } };
+    }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);
     if (chance(0.8)) s.jobs = Object.fromEntries(['metrics_backfill', 'seo_audit', 'insights'].filter(() => chance(0.7)).map((k) => [k, pick(['2026-12-17', '2026-12-16'])]));

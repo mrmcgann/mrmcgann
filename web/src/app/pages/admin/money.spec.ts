@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { type Observable, of } from 'rxjs';
+import { Api } from '../../core/api';
+import { AdminMoneyPage, type LedgerAccount, type StaffMoney } from './money';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+const acct = (code: string, name: string, kind: LedgerAccount['kind'], closing: number, more: Partial<LedgerAccount> = {}): LedgerAccount =>
+  ({ code, name, kind, gst: kind === 'income', xero: code, about: `About ${name}`, opening: 0, debit: 0, credit: 0, closing, ...more });
+const books = (more: Partial<StaffMoney> = {}): StaffMoney => ({
+  month: '2026-12', from: '2026-12-01', to: '2026-12-31', ended: false, first: '2026-11', journals: 12, xero_lines: 9, xero_first_half: 4,
+  accounts: [
+    acct('1110', 'Card payments (Stripe)', 'asset', 100.25, { debit: 100.25 }),
+    acct('1120', 'PayID and bank transfers', 'asset', 35.15, { debit: 51.25, credit: 16.1 }),
+    acct('2110', "Members' balances", 'liability', -80.5, { debit: 20, credit: 100.5 }),
+    acct('2120', 'Withdrawals to pay', 'liability', 0, { debit: 20, credit: 20 }),
+    acct('2200', 'GST', 'liability', -4.9, { credit: 4.9, xero: '820' }),
+    acct('4110', 'Listing fees and promotions', 'income', -44.55, { credit: 44.55 }),
+    acct('4140', 'Top-up fees', 'income', -1.14, { credit: 1.14 }),
+    acct('4150', 'Withdrawal fees', 'income', -3.73, { credit: 3.73 }),
+    acct('6110', 'Balance adjustments', 'expense', 0),
+    acct('6190', 'Rounding', 'expense', 0, { xero: '860' }),
+  ],
+  check: { at: new Date(Date.now() - 3 * 60_000).toISOString(), value: { total: 0, unbalanced: 0, unposted: 0, members_off: 0, members_gap: 0, journals: 12 } },
+  ...more,
+});
+
+/** The page with GET /api/admin/money's answers in turn, and POSTs answered by action. */
+async function open(reads: StaffMoney[], posts: Record<string, (b: Record<string, unknown>) => Observable<unknown>> = {}) {
+  const asked: { path: string; params?: Record<string, unknown> }[] = [];
+  const sent: { path: string; body: Record<string, unknown> }[] = [];
+  let read = 0;
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: Api,
+        useValue: {
+          get: (path: string, params?: Record<string, unknown>) => { asked.push({ path, params }); return of(reads[Math.min(read++, reads.length - 1)]); },
+          post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return posts[path.split('/').pop()!](body); },
+        },
+      },
+    ],
+  });
+  const f = TestBed.createComponent(AdminMoneyPage);
+  f.detectChanges();
+  await wait();
+  await wait();
+  f.detectChanges();
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const settle = async () => { await wait(); await wait(); f.detectChanges(); };
+  return { f, el, q, asked, sent, settle };
+}
+
+describe('AdminMoneyPage', () => {
+  it("shows the month's totals, the books in each balance's own direction, the BAS figures and that it all adds up", async () => {
+    const { q, asked } = await open([books()]);
+    expect(asked[0]).toEqual({ path: '/api/admin/money', params: {} });
+    const totals = q('money-totals')!.textContent!;
+    expect(totals).toContain('Held for members');
+    expect(totals).toContain('$80.50');
+    expect(totals).toContain('$49.42');
+    expect(totals).toContain('$4.90');
+    expect(q('account-2110')!.textContent).toContain('$80.50');
+    expect(q('account-1120')!.textContent).toContain('$35.15');
+    expect(q('account-6190')).toBeNull();
+    expect(q('money-bas')!.textContent).toContain('$54.32');
+    expect(q('money-check')!.textContent).toContain('Everything adds up.');
+    expect(q('money-check')!.textContent).toContain('Checked 3 minutes ago');
+    expect(q('money-earlier')!.getAttribute('href')).toBe('/admin/money?m=2026-11');
+    expect(q('money-later')).toBeNull();
+  });
+
+  it("says what doesn't add up, the way Site health does", async () => {
+    const { q } = await open([books({ check: { at: new Date().toISOString(), value: { total: 0, unbalanced: 0, unposted: 2, members_off: 1, members_gap: 10 } } })]);
+    const text = q('money-check')!.textContent!;
+    expect(text).toContain("Something doesn't add up.");
+    expect(text).toContain("2 money rows aren't posted.");
+    expect(text).toContain("1 member's ledger isn't their balance.");
+    expect(text).toContain("Members' ledgers and their balances differ by $10.00 in all.");
+  });
+
+  it('runs the check now and shows the books again', async () => {
+    const { q, sent, settle, asked } = await open([books({ check: null }), books()], { 'ledger-check': () => of({ ok: true, check: { journals: 12 } }) });
+    expect(q('money-check')!.textContent).toContain('Not checked yet.');
+    (q('ledger-check-open')!.querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    expect(sent).toEqual([{ path: '/api/admin/ledger-check', body: {} }]);
+    expect(asked.length).toBe(2);
+    expect(q('money-notice')!.textContent).toBe('Checked.');
+    expect(q('money-check')!.textContent).toContain('Everything adds up.');
+  });
+
+  it("gives the month's file for Xero, in two when it's over Xero's 300 lines, and saves an account's Xero code", async () => {
+    let r = await open([books()]);
+    expect(r.q('xero-month')!.getAttribute('href')).toBe('/api/admin-export/ledger?from=2026-12-01&to=2026-12-31');
+    expect(r.q('xero-month')!.textContent).toBe('Download December 2026 for Xero (9 lines)');
+    expect(r.q('money-codes')!.textContent).not.toContain('GST');
+    TestBed.resetTestingModule();
+    r = await open([books({ xero_lines: 320, ended: true })], { 'ledger-account': () => of({ ok: true, account: { code: '4110', xero: '200' } }) });
+    expect(r.q('xero-month')).toBeNull();
+    expect(r.q('xero-first')!.getAttribute('href')).toBe('/api/admin-export/ledger?from=2026-12-01&to=2026-12-15');
+    expect(r.q('xero-second')!.getAttribute('href')).toBe('/api/admin-export/ledger?from=2026-12-16&to=2026-12-31');
+    expect(r.q('xero-second')!.textContent).toBe('16 to 31 December');
+    expect(r.q('money-later')!.getAttribute('href')).toBe('/admin/money?m=2027-01');
+    const form = r.q('xero-4110')!;
+    (form.querySelector('input') as HTMLInputElement).value = '200';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/ledger-account', body: { account: '4110', xero: '200' } }]);
+    expect(form.textContent).toContain('Saved.');
+  });
+});

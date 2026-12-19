@@ -34,7 +34,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     {
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
-        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers",
+        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check",
     };
 
     /// <summary>
@@ -334,6 +334,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("health_prune", 1, 5) && Left() > 60_000)
         {
             if (await Step("healthPrune", async () => JsonNode.Parse(await CallAsync("prune_health") ?? "null"))) await Done("health_prune");
+        }
+        // the money ledger's check (migration 71): once a day after 2 am, kept for Site health (Admin → Money runs it too)
+        if (Due("ledger_check", 2, 5) && Left() > 60_000)
+        {
+            if (await Step("ledgerCheck", async () => JsonNode.Parse(await CallAsync("ledger_check_mark") ?? "null"))) await Done("ledger_check");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

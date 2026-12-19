@@ -1,7 +1,7 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
-import { evaluate, overall, alertFor, ago, RANK, directAlert } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, alertFor, ago, RANK, directAlert, ledgerProblems } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
 let pass = 0, fail = 0;
@@ -189,6 +189,19 @@ c = get(run({ holidays: { days: 0, until: null, states: 0 } }), 'setup.holidays'
 ok('holidays: none listed is a failure that explains the cooling-off risk', c.status === 'fail' && /cooling-off/.test(c.detail) && /right to cancel/.test(c.detail), JSON.stringify(c));
 ok('holidays: too few states with their own dates is said out loud', /cooling-off period after an auction is counted in the buyer's state/.test(get(run({ holidays: { days: 10, until: '2027-12-31', states: 2 } }), 'setup.holidays').detail || ''));
 ok('holidays: no check at all when the database didn\'t answer', !get(run({}), 'setup.holidays'));
+
+// the money ledger (migration 71): checked once a day by the clock; nothing shown until it has been checked once
+const fine = { total: 0, unbalanced: 0, unposted: 0, members_off: 0, members_gap: 0, journals: 120, held: 4521.5 };
+c = get(run({ marks: { ledger: { at: iso(3 * 3600_000), value: fine } } }), 'money.ledger');
+ok('ledger: it adds up, and says when it was checked', c?.status === 'ok' && c.area === 'Money' && c.title === 'The money ledger adds up' && /^Checked 3 hours ago: every journal balances/.test(c.detail), JSON.stringify(c));
+c = get(run({ marks: { ledger: { at: iso(3 * 3600_000), value: { ...fine, unposted: 2, members_off: 1, members_gap: 10 } } } }), 'money.ledger');
+ok("ledger: anything that doesn't add up fails, saying what", c?.status === 'fail' && c.detail === "2 money rows aren't posted. 1 member's ledger isn't their balance." && /Admin → Money/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { ledger: { at: iso(60 * 3600_000), value: fine } } }), 'money.ledger');
+ok('ledger: not checked for over two days is a warning', c?.status === 'warn' && c.title === "The money ledger hasn't been checked for 3 days" && /Check now/.test(c.fix), JSON.stringify(c));
+ok('ledger: no check before it has run once', !get(run({}), 'money.ledger') && !get(run({ marks: { ledger: { value: fine } } }), 'money.ledger'));
+ok('ledger: a failure alerts the admins', alertFor({ key: 'money.ledger', from: 'ok', to: 'fail', title: "The money ledger doesn't add up" }, 'https://tyrebiter.com.au')?.urgent === true);
+ok('ledgerProblems: each, in words', JSON.stringify(ledgerProblems({ unbalanced: 1, unposted: 1, members_off: 3 })) === JSON.stringify(["1 journal doesn't balance.", "1 money row isn't posted.", "3 members' ledgers aren't their balance."])
+  && JSON.stringify(ledgerProblems({ total: 0.01 })) === JSON.stringify(["The books don't add up to nothing."]) && ledgerProblems(fine).length === 0 && ledgerProblems({}).length === 0);
 
 ok('nightly jobs: missed audit flagged after 5:10 am', /SEO audit/.test(get(evaluate({ ...healthy, jobs: { metrics_backfill: '2026-10-10', insights: '2026-10-10' } }, live, probe, { day: '2026-10-10', hour: 5, minute: 30 }, { now: NOW }), 'jobs.daily').title));
 ok('nightly jobs: not flagged before their time', get(evaluate({ ...healthy, jobs: {} }, live, probe, { day: '2026-10-10', hour: 1, minute: 0 }, { now: NOW }), 'jobs.daily').status === 'ok');

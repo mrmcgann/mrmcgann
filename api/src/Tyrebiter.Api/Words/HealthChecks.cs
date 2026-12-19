@@ -435,6 +435,23 @@ public static partial class HealthChecks
                         !market && states < 5 ? $"Only {Plural(states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state." : null));
         }
 
+        // ---- The money ledger (migration 71): checked once a day by the clock (and on Admin → Money); nothing shows until it
+        // has been checked once
+        if ((s["marks"] as JsonObject)?["ledger"] is JsonObject lg && Js.Truthy(lg["at"]))
+        {
+            const string AreaMoney = "Money";
+            var wrong = LedgerProblems(lg["value"] as JsonObject);
+            var age = now - Js.DateMs(Js.String(lg["at"]));
+            Add(wrong.Count > 0
+                ? new("money.ledger", AreaMoney, "fail", "The money ledger doesn't add up", string.Join(" ", wrong),
+                    "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing.")
+                : !(age <= 50 * 3600_000)
+                    ? new("money.ledger", AreaMoney, "warn", $"The money ledger hasn't been checked for {Ago(age)}", "The clock checks it once a day, after 2 am.",
+                        "Press Check now on Admin → Money. If the clock is running, look for its errors below.")
+                    : new("money.ledger", AreaMoney, "ok", "The money ledger adds up",
+                        $"Checked {Ago(age)} ago: every journal balances, every money row is posted, and each member's ledger is their balance."));
+        }
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)
@@ -481,6 +498,24 @@ public static partial class HealthChecks
     public static int Rank(string status) => Array.IndexOf(Ranks, status);
 
     /// <summary>overall(): one line for the top of the page.</summary>
+    /// <summary>ledgerProblems(): what doesn't add up in the money ledger's check (ledger_check()), a sentence each.</summary>
+    public static List<string> LedgerProblems(JsonObject? v)
+    {
+        double N(string k)
+        {
+            var x = Js.Number(v?[k]);
+            return double.IsNaN(x) ? 0 : Math.Max(0, Js.Round(x));
+        }
+        var output = new List<string>();
+        double unbalanced = N("unbalanced"), unposted = N("unposted"), members = N("members_off");
+        var total = Js.Number(v?["total"]);
+        if (unbalanced != 0) output.Add($"{Plural(unbalanced, "journal")} {(unbalanced == 1 ? "doesn't" : "don't")} balance.");
+        else if (total != 0 && !double.IsNaN(total)) output.Add("The books don't add up to nothing.");
+        if (unposted != 0) output.Add($"{Plural(unposted, "money row")} {(unposted == 1 ? "isn't" : "aren't")} posted.");
+        if (members != 0) output.Add(members == 1 ? "1 member's ledger isn't their balance." : $"{Plural(members, "member")}' ledgers aren't their balance.");
+        return output;
+    }
+
     public static (string Status, string Title) Overall(IReadOnlyCollection<HealthCheck> checks)
     {
         ArgumentNullException.ThrowIfNull(checks);

@@ -2,16 +2,20 @@
 // labels and buttons, and the two-step sign-in page that guards them. What an action says back, and the rules each
 // action checks, are in adminActions.ts and adminWords.ts (the API holds to those with exported cases). Pure, so the
 // first website, the new website and the unit tests share them (tests/unit/staff.test.mjs).
+import { MONTH_NAMES, gstMonthName } from "./balance.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites. */
+/** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites but NEW_STAFF_PAGES. */
 export const STAFF_NAV: [href: string, label: string][] = [
-  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
+  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
 ];
+
+/** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
+export const NEW_STAFF_PAGES = ["/admin/money"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -248,6 +252,70 @@ export const BALANCES_PAGE = {
   recentColumns: ["When", "Member", "What", "Amount", "Note"],
   onListing: (id: number) => `listing ${id}`,
 };
+
+/**
+ * Money (/admin/money; migration 71, the money engine's ledger): the books, every dollar posted twice as it moves, a month
+ * at a time; the fees and their GST; the check (what's out is worded by ledgerProblems() in healthChecks.ts, as Site
+ * health words it); and the file for Xero with each account's Xero code.
+ */
+export const MONEY_PAGE = {
+  title: "Money",
+  heading: "Money.",
+  lede: "Every dollar through Tyrebiter's books, posted twice as it moves: where it came from and where it went. Members' balances are kept member by member, our fees carry their GST, and each month goes to Xero as a journal a day.",
+  /** "2026-12" as "December 2026" */
+  month: gstMonthName,
+  earlier: "Earlier month",
+  later: "Later month",
+  held: "Held for members",
+  heldWhen: (ended: boolean) => (ended ? "at the end of the month" : "today"),
+  fees: "Our fees",
+  feesNote: "this month, before GST",
+  gst: "GST in them",
+  gstNote: "owed to the tax office",
+  toPay: "Withdrawals to pay",
+  toPayNote: "asked for, not paid yet",
+  books: (month: string) => `The books for ${month}`,
+  columns: ["Account", "At the start", "Debits", "Credits", "At the end"],
+  groups: { asset: "What we hold", liability: "What we owe", income: "Our fees, before GST", expense: "Costs" } as Record<string, string>,
+  booksNote: "Debits add to what we hold and to costs; credits add to what we owe and to our fees. Each balance is shown in its own direction.",
+  bas: "For the BAS",
+  sales: "Sales, GST included (G1)",
+  gstOnSales: "GST on sales (1A)",
+  basNote: "Xero works out its own GST from the file, line by line, so its figures can differ from these by a few cents.",
+  check: "Does it add up?",
+  checkOk: "Everything adds up.",
+  checkOkLine: (when: string) => `Checked ${when}: every journal balances, every money row is posted, and each member's ledger is their balance.`,
+  checkBad: "Something doesn't add up.",
+  gap: (amount: string) => `Members' ledgers and their balances differ by ${amount} in all.`,
+  checkFix: "Ask Claude on Site health, or tell a developer: something moved money without the ledger knowing.",
+  notChecked: "Not checked yet. The clock checks once a day.",
+  checkNow: "Check now",
+  checked: "Checked.",
+  xero: "Send it to Xero",
+  xeroHow: "In Xero, go to Accounting → Manual journals → Import, then choose the file. It brings in a journal a day.",
+  xeroTax: "Our fees come without their GST and marked GST on Income, so Xero works out the GST itself and its BAS is right. Everything else is BAS Excluded, and the cents between Xero's GST and ours go to rounding.",
+  download: (month: string, lines: number) => `Download ${month} for Xero (${plural(lines, "line")})`,
+  split: "Xero imports up to 300 lines at a time, so this month comes as two files:",
+  /** "1 to 15 December" */
+  half: (from: number, to: number, m: string) => `${from} to ${to} ${MONTH_NAMES[Number(String(m).split("-")[1]) - 1] ?? ""}`.trim(),
+  nothingYet: "Nothing has moved this month.",
+  codes: "Xero account codes",
+  codesNote: "Make these accounts in Xero with our codes, or put in the code each one has in Xero. Make Card payments (Stripe) and PayID and bank transfers current assets, not bank accounts: they hold money on its way to the bank. GST and rounding are Xero's own (820 and 860).",
+  codeColumns: ["Account", "Ours", "In Xero", ""],
+  codeLabel: (name: string) => `Xero code for ${name}`,
+  save: "Save",
+  saved: "Saved.",
+};
+
+/** A balance in its own direction: what we hold and costs as debits, what we owe and our fees as credits. */
+export const ledgerBalance = (kind: string, signed: number) => (kind === "asset" || kind === "expense" ? Number(signed) : -Number(signed));
+
+/** The month before or after "2026-12" ("2026-11", "2027-01"). */
+export function monthShift(m: string, by: number): string {
+  const [y, n] = String(m).split("-").map(Number);
+  const k = y * 12 + (n - 1) + by;
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+}
 
 /** A BSB as the bank prints it (062-000). */
 export const bsbText = (s: string) => s.replace(/^(\d{3})(\d{3})$/, "$1-$2");

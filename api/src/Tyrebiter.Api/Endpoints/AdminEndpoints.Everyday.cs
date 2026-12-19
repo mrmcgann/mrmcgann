@@ -45,6 +45,7 @@ public static partial class AdminEndpoints
         app.MapGet("/api/admin/leads", LeadsPage);
         app.MapGet("/api/admin/security", SecurityPage);
         MapListings(app);
+        MapMoney(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -256,6 +257,10 @@ public static partial class AdminEndpoints
                 // ---- The partners editor and the staff's tools for listings (migration 58; AdminEndpoints.Listings.cs) ----
                 case "partner-save" or "listing-withdraw" or "listing-correct" or "listing-fee-refund" or "remove-bidder":
                     return await ListingToolsAsync(ctx, db, who, action, b, Friendly);
+
+                // ---- Money: an account's Xero code, and the ledger's check run now (migration 71; AdminEndpoints.Money.cs) ----
+                case "ledger-account" or "ledger-check":
+                    return await MoneyActionAsync(ctx, db, who, action, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

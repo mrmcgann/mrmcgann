@@ -4,15 +4,16 @@ import { requireAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getFeesCached, getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
-import { STAFF_NAV, STAFF_SHELL } from "@/lib/staffWords";
+import { NEW_STAFF_PAGES, STAFF_NAV, STAFF_SHELL } from "@/lib/staffWords";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const NAV = [["/admin", "Dashboard"], ["/admin/balances", "Balances"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"], ["/admin/health", "Site health"], ["/admin/lots", "Vehicles"], ["/admin/import", "Bulk upload"], ["/admin/sale-events", "Sales & live auctions"], ["/admin/audits", "Listing audits"], ["/admin/check", "Rego & VIN check"], ["/admin/sales", "Referrals & offers"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/invoices", "Invoices"], ["/admin/deposits", "Deposits"], ["/admin/viewings", "Viewings & inspections"], ["/admin/transfers", "Transfers"], ["/admin/collections", "Collections"], ["/admin/transport", "Pickups (depot)"], ["/admin/depots", "Depots"], ["/admin/claims", "Claims"], ["/admin/payouts", "Seller payouts"], ["/admin/questions", "Questions"], ["/admin/videos", "Videos"], ["/admin/leads", "Leads"], ["/admin/partners", "Partners"], ["/admin/consultants", "Consultants"], ["/admin/appraisals", "Appraisals"], ["/admin/quotes", "Transport quotes"], ["/admin/messages", "Contact messages"], ["/admin/users", "Members"], ["/admin/dealers", "Dealers"], ["/admin/feedback", "Feedback"], ["/admin/stores", "Stores"], ["/admin/creators", "Creators"], ["/admin/ads", "Ads"],["/admin/reports", "Reports"], ["/admin/newsletter", "Newsletter"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"]];
 
-// The marketplace's staff pages, both websites' (STAFF_NAV; the agent model's stay reachable by address, and come back with it)
-const MARKET_NAV = STAFF_NAV;
+// The marketplace's staff pages, both websites' (STAFF_NAV; the agent model's stay reachable by address, and come back with
+// it), less the pages built since the move, which only the new website has (NEW_STAFF_PAGES)
+const MARKET_NAV = STAFF_NAV.filter(([href]) => !NEW_STAFF_PAGES.includes(href));
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();

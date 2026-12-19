@@ -35,9 +35,12 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty pages, each under /admin', STAFF_NAV.length === 20 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-one pages, each under /admin', STAFF_NAV.length === 21 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
-ok('menu: the first website\'s staff layout uses it', /MARKET_NAV = STAFF_NAV/.test(read('src/app/admin/layout.tsx')));
+ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
+ok('menu: the first website\'s staff layout uses it, less the pages only the new website has',
+  /MARKET_NAV = STAFF_NAV\.filter\(\(\[href\]\) => !NEW_STAFF_PAGES\.includes\(href\)\)/.test(read('src/app/admin/layout.tsx'))
+  && STAFF.NEW_STAFF_PAGES.every((h) => STAFF_NAV.some(([x]) => x === h)) && !fs.existsSync(new URL('../../src/app/admin/money', import.meta.url)));
 const staffRoutes = read('web/src/app/pages/admin/routes.ts');
 for (const [href] of STAFF_NAV.slice(1)) {
   const path = href.slice('/admin/'.length);
@@ -45,6 +48,23 @@ for (const [href] of STAFF_NAV.slice(1)) {
 }
 ok('menu: no page waits on the current website any more', !/moving|StaffMovingPage/.test(staffRoutes) && !('moving' in STAFF_SHELL));
 ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) === '2 broken');
+
+// ----- Money: the ledger's month (migration 71), in each balance's own direction, and the file for Xero -----
+{
+  const { MONEY_PAGE, ledgerBalance, monthShift } = STAFF;
+  ok('money: months before and after, across a year', monthShift('2026-12', 1) === '2027-01' && monthShift('2027-01', -1) === '2026-12' && monthShift('2026-06', -18) === '2024-12');
+  ok('money: what we hold and costs are debits, what we owe and our fees credits', ledgerBalance('asset', 12.5) === 12.5 && ledgerBalance('expense', -3) === -3
+    && ledgerBalance('liability', -80.5) === 80.5 && ledgerBalance('income', -44.55) === 44.55);
+  ok("money: the month's name, and Xero's two halves", MONEY_PAGE.month('2026-12') === 'December 2026' && MONEY_PAGE.half(1, 15, '2026-12') === '1 to 15 December'
+    && MONEY_PAGE.half(16, 28, '2027-02') === '16 to 28 February');
+  ok('money: the file, said with its lines', MONEY_PAGE.download('December 2026', 1) === 'Download December 2026 for Xero (1 line)' && MONEY_PAGE.download('December 2026', 9).endsWith('(9 lines)'));
+  ok('money: a kind for every account kind', ['asset', 'liability', 'income', 'expense'].every((k) => typeof MONEY_PAGE.groups[k] === 'string'));
+  const m71 = read('supabase/migrations/20261231000071_money_ledger.sql');
+  ok("money: Xero's manual journal columns, and its two tax rates", m71.includes("'*Narration', '*Date', 'Description', '*AccountCode', '*TaxRate', '*Amount'")
+    && m71.includes("'GST on Income'") && m71.includes("'BAS Excluded'") && /Xero imports up to 300/.test(MONEY_PAGE.split));
+  const xeroDefaults = [...m71.matchAll(/\('(\d{4})', '[^']+', '\w+', (?:true|false), '(\d+)'/g)].map((x) => `${x[1]}=${x[2]}`);
+  ok("money: GST and rounding are Xero's own accounts, as the page says", xeroDefaults.join() === '2200=820,6190=860' && /GST and rounding are Xero's own \(820 and 860\)/.test(MONEY_PAGE.codesNote), xeroDefaults);
+}
 
 // ----- the dashboard: admin_today()'s numbers (migration 58; "Stores to check" since migration 66), as the latest migration defines it -----
 const todaySql = fs.readdirSync(new URL('../../supabase/migrations/', import.meta.url)).sort().map((f) => read(`supabase/migrations/${f}`))

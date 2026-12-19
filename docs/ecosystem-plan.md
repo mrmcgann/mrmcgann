@@ -63,7 +63,7 @@ key (`X-Device`), made once and kept in the Keychain or sealed beside the sessio
 
 Next: the money engine (part 2, below).
 
-## Stage 1, part 2: the money engine (next)
+## Stage 1, part 2: the money engine (now)
 
 Every way Tyrebiter earns, priced and billed in one place, so a new price or product never means rebuilding the
 marketplace:
@@ -77,3 +77,17 @@ marketplace:
 
 Today's fees (listing fees, upgrades, stores, the parts success fee, top-up and cash-out fees) move onto it first,
 unchanged. A price changes only with the notice the Terms promise.
+
+Built so far (migration 71): **the double-entry ledger**. Every dollar through our own books is posted twice as it
+moves, by triggers on the tables that already record money, so today's fees didn't change: top-ups (the card or bank
+payment in, the member's balance up, the fee and its GST ours), withdrawals (asked for, paid, cancelled), listing fees
+and upgrades (from the balance or by card) and their refunds, stores' payments, the parts success fee and giving it
+back, and staff corrections. Members' balances are kept member by member, so each member's ledger is always their
+balance; a check proves it once a day, with every journal balanced and every money row posted (Site health shows it).
+Postings are never changed or deleted. Staff see each month's books on Admin → Money (each account's start, debits,
+credits and end; the figures for the BAS) and download it for Xero's manual journal import: a journal a day, our fees
+without their GST and marked GST on Income, so Xero works out the GST itself and its BAS is right, the cents between
+on rounding; each account's Xero code is set there.
+
+Next: the daily reconciliation with Stripe (its payouts and fees) and the bank, then the catalogue and entitlements,
+then billing.

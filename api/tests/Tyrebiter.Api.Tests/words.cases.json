@@ -179089,6 +179089,17 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "total": 0.01,
+        "unbalanced": 1,
+        "unposted": 0,
+        "members_off": 0
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -179313,6 +179324,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "1 journal doesn't balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -179331,7 +179350,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -179392,6 +179411,13 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
       }
      },
      "holidays": {
@@ -179664,6 +179690,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -179674,7 +179708,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -183001,6 +183035,20 @@
      },
      "errors_new_hour": 0,
      "errors_regressed": 1,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -183273,6 +183321,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -183359,6 +183414,18 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
       }
      },
      "holidays": {
@@ -183621,6 +183688,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -183706,6 +183780,17 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "total": 0.01,
+        "unbalanced": 1,
+        "unposted": 0,
+        "members_off": 0
+       }
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -183980,6 +184065,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "1 journal doesn't balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -183996,7 +184089,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -184347,6 +184440,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
       }
      },
      "jobs": {
@@ -184566,6 +184666,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -184576,7 +184684,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -185047,6 +185155,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -185272,6 +185389,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -185282,7 +185407,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -185718,7 +185843,12 @@
      "errors_by_source": {
       "web": 12
      },
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -185980,6 +186110,13 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 40 seconds ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "jobs.daily",
@@ -186418,6 +186555,12 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -186639,6 +186782,13 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 40 seconds ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -186715,6 +186865,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 3,
+        "members_off": 1,
+        "members_gap": 10
+       }
       }
      },
      "holidays": {
@@ -186942,6 +187102,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -186950,7 +187118,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -186995,7 +187163,18 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 3,
+        "members_off": 1,
+        "members_gap": 10
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2026-12-01"
@@ -187251,6 +187430,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -187269,7 +187456,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -187343,6 +187530,10 @@
      "marks": {
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
        "value": {}
       }
      },
@@ -187586,6 +187777,13 @@
       "title": "No public holidays are listed",
       "detail": "The date a buyer pays the seller by, and a buyer's 2 business days to answer when a sale falls through, count business days. With nothing listed, both count public holidays as ordinary working days.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "setup.form9",
@@ -188303,6 +188501,10 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {}
       }
      },
      "market": true
@@ -188534,6 +188736,13 @@
       "status": "ok",
       "title": "Sign-ins count each member's own address",
       "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 hours ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "jobs.daily",
@@ -189242,6 +189451,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "total": 0.01,
+        "unbalanced": 1,
+        "unposted": 0,
+        "members_off": 0
+       }
       }
      },
      "holidays": {
@@ -189480,6 +189698,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "1 journal doesn't balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -189498,7 +189724,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -189911,6 +190137,12 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "total": -0.5
+       }
       }
      },
      "holidays": {
@@ -190202,6 +190434,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -190220,7 +190460,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -191339,6 +191579,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
       }
      },
      "form9": {
@@ -191551,6 +191798,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -191569,7 +191824,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "2 problems need you now"
+     "title": "3 problems need you now"
     }
    }
   },
@@ -191635,6 +191890,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2028-06-30"
@@ -191919,6 +192183,14 @@
       "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -191935,7 +192207,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -192950,6 +193222,14 @@
      "errors_by_source": {
       "web": 25
      },
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": -0.5
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -193210,6 +193490,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -193218,7 +193506,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -193618,6 +193906,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2028-06-30"
@@ -193838,6 +194138,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -193852,7 +194160,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -194180,6 +194488,14 @@
       "clock": 1,
       "app": 2
      },
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "total": -0.5
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -194417,6 +194733,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -194433,7 +194757,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -194828,7 +195152,18 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-16",
       "insights": "2026-12-16"
@@ -195069,6 +195404,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -195079,7 +195422,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -195751,6 +196094,12 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -195989,6 +196338,14 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "warn",
+      "title": "The money ledger hasn't been checked for 3 days",
+      "detail": "The clock checks it once a day, after 2 am.",
+      "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -196373,6 +196730,12 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": -0.5
+       }
       }
      },
      "holidays": {
@@ -196613,6 +196976,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -196631,7 +197002,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -196684,6 +197055,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 3,
+        "members_off": 1,
+        "members_gap": 10
+       }
       }
      },
      "form9": {
@@ -196890,6 +197271,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -196906,7 +197295,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -197287,7 +197676,14 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": -0.5
+       }
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -197564,6 +197960,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -197582,7 +197986,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -197644,6 +198048,18 @@
      },
      "errors_new_hour": 0,
      "errors_regressed": 1,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -197872,6 +198288,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -197890,7 +198314,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -200274,6 +200698,17 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0.01,
+        "unbalanced": 1,
+        "unposted": 0,
+        "members_off": 0
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2027-01-20"
@@ -200504,6 +200939,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "1 journal doesn't balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -200522,7 +200965,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -202610,6 +203053,15 @@
       "clock": 1,
       "app": 2
      },
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -202863,6 +203315,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -202881,7 +203341,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -203306,6 +203766,10 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -203555,6 +204019,14 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "warn",
+      "title": "The money ledger hasn't been checked for 3 days",
+      "detail": "The clock checks it once a day, after 2 am.",
+      "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -203911,6 +204383,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -204200,6 +204681,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -204210,7 +204699,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -204289,6 +204778,10 @@
      "marks": {
       "stripe_webhook": {
        "at": "2026-12-12T10:00:00.000Z",
+       "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
        "value": {}
       }
      },
@@ -204571,6 +205064,13 @@
       "title": "Public holidays run out in 39 days",
       "detail": "The last one listed is 2027-01-26. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 3 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "setup.form9",
@@ -207037,6 +207537,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 3,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 3,
+        "members_off": 1,
+        "members_gap": 10
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -207323,6 +207835,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -207341,7 +207861,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -208060,6 +208580,18 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
       }
      },
      "holidays": {
@@ -208349,6 +208881,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Public holidays listed to 2027-12-31"
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 40 seconds ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "setup.form9",
@@ -209051,6 +209590,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
       }
      },
      "holidays": {
@@ -209302,6 +209851,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -209318,7 +209875,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -210357,7 +210914,12 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 0,
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -210654,6 +211216,13 @@
       "title": "Public holidays run out in 39 days",
       "detail": "The last one listed is 2027-01-26. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "setup.form9",
@@ -211974,6 +212543,16 @@
       "stripe_webhook": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 3,
+        "members_off": 1,
+        "members_gap": 10
+       }
       }
      },
      "form9": {
@@ -212193,6 +212772,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -212209,7 +212796,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -213196,6 +213783,14 @@
      },
      "errors_new_hour": 0,
      "errors_regressed": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "total": -0.5
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2027-01-20"
@@ -213466,6 +214061,14 @@
       "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -213484,7 +214087,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -213536,6 +214139,18 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
       }
      },
      "holidays": {
@@ -213765,6 +214380,14 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "warn",
+      "title": "The money ledger hasn't been checked for 3 days",
+      "detail": "The clock checks it once a day, after 2 am.",
+      "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -215835,6 +216458,18 @@
       "stripe_webhook": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
       }
      },
      "holidays": {
@@ -216080,6 +216715,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -216166,7 +216808,18 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
-     "marks": {},
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -216441,6 +217094,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -216459,7 +217120,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -217791,6 +218452,14 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {
+        "total": -0.5
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -218064,6 +218733,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "The books don't add up to nothing.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -218074,7 +218751,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -219468,6 +220145,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
       }
      },
      "holidays": {
@@ -219726,6 +220410,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -219744,7 +220436,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -221094,6 +221786,10 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -221298,6 +221994,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -221368,6 +222071,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "total": 0.01,
+        "unbalanced": 1,
+        "unposted": 0,
+        "members_off": 0
+       }
       }
      },
      "form9": {
@@ -221625,6 +222337,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "1 journal doesn't balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -221643,7 +222363,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -222039,6 +222759,12 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-15T10:00:00.000Z",
+       "value": {}
+      }
+     },
      "jobs": {
       "insights": "2026-12-17"
      },
@@ -222276,6 +223002,13 @@
       "title": "Every sign-in counts as one address",
       "detail": "Supabase limits sign-ins per address. With this key they all come from the API's address, so at busy times members are turned away.",
       "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
+     },
+     {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
       "key": "jobs.daily",
@@ -223692,6 +224425,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-14T22:00:00.000Z",
+       "value": {
+        "total": 0,
+        "unbalanced": 2,
+        "unposted": 1,
+        "members_off": 2,
+        "members_gap": 25.5
+       }
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-16",
       "seo_audit": "2026-12-17",
@@ -223914,6 +224659,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -223924,7 +224677,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -224003,6 +224756,18 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "ledger": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "total": 0,
+        "unbalanced": 0,
+        "unposted": 0,
+        "members_off": 0,
+        "members_gap": 0,
+        "journals": 120,
+        "held": 4521.5
+       }
       }
      },
      "jobs": {
@@ -224262,6 +225027,13 @@
       "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "ok",
+      "title": "The money ledger adds up",
+      "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -224348,6 +225120,15 @@
      ],
      "errors_new_hour": 0,
      "errors_regressed": 1,
+     "marks": {
+      "ledger": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "unposted": "2",
+        "members_off": null
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -224587,6 +225368,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.ledger",
+      "area": "Money",
+      "status": "fail",
+      "title": "The money ledger doesn't add up",
+      "detail": "2 money rows aren't posted.",
+      "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -224595,7 +225384,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },

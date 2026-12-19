@@ -4395,6 +4395,165 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   }
 }
 
+// ---------- the money ledger (migration 71): every dollar posted twice, each member's ledger their balance, Xero's journals ----------
+{
+  // everything every block above did with money (top-ups, withdrawals, listing fees and refunds, stores, success fees,
+  // corrections), posted as it happened
+  let r = await as('service', `select ledger_check() c`); let CK = r.rows?.[0]?.c || {};
+  ok('ledger: everything the tests above did adds up: every journal balanced, every money row posted, each member\'s ledger their balance',
+    Number(CK.journals) > 20 && Number(CK.total) === 0 && Number(CK.unbalanced) === 0 && Number(CK.unposted) === 0 && Number(CK.members_off) === 0 && Number(CK.held) !== 0, JSON.stringify(CK));
+  r = await as('service', `select count(*)::int n from ledger_journals j where j.source = 'store_payment'`);
+  ok('ledger: store payments are posted', r.rows?.[0]?.n > 0, JSON.stringify(r.rows));
+
+  Object.assign(U, { L1: 'b6b6b6b6-0000-4000-8000-0000000000b6', L2: 'b7b7b7b7-0000-4000-8000-0000000000b7' });
+  await c.query(`insert into auth.users (id, email) values ('${U.L1}', 'lena@x.au'), ('${U.L2}', 'leo@x.au')`);
+  for (const [k, first, mob] of [['L1', 'Lena', '0477000031'], ['L2', 'Leo', '0477000032']]) {
+    await c.query(`update profiles set details_done=true, first_name=$2, last_name='Ledger', mobile=$3, mobile_verified=true, terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, mob]);
+  }
+  // a journal's lines: account → amount (Members' balances with whose it is)
+  const lines = async (source, ref, event) => {
+    const q = await as('service', `select coalesce(jsonb_object_agg(l.account || coalesce(':' || l.member, ''), l.amount), '{}') l, min(j.day)::text d, min(j.memo) memo
+      from ledger_journals j join ledger_lines l on l.journal_id = j.id where j.source = $1 and j.ref = $2 and j.event = $3`, [source, String(ref), event]);
+    const o = q.rows?.[0] || {};
+    return { ...Object.fromEntries(Object.entries(o.l || {}).map(([k, v]) => [k.replace(/:.*/, (m) => m === `:${U.L1}` ? ':L1' : m === `:${U.L2}` ? ':L2' : ':?'), Number(v)])), _day: o.d, _memo: o.memo };
+  };
+  const same = (a, b) => JSON.stringify(Object.keys(b).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b).sort().map((k) => [k, b[k]]))
+    && Object.keys(a).filter((k) => !k.startsWith('_')).length === Object.keys(b).length;
+
+  // a card top-up: the payment waits in Stripe, the balance goes up, the fee and its GST are ours
+  r = await as('L1', `select topup_start(50, 'card') t`); const TC = r.rows?.[0]?.t || {};
+  await as('service', `select record_topup(${TC.id}, 'pi_ledger_1')`);
+  let J = await lines('topup', TC.id, 'paid');
+  ok('ledger: a $50 card top-up: $51.25 in at Stripe, $50 on her balance, the $1.25 fee $1.14 and GST $0.11',
+    same(J, { '1110': 51.25, '2110:L1': -50, '4140': -1.14, '2200': -0.11 }) && /^Top-up TU\d{7} \(card\)$/.test(J._memo || ''), JSON.stringify(J));
+  // a bank top-up matched by our team, short of what it should have been: the fee comes off what arrived
+  r = await as('L1', `select topup_start(20, 'bank') t`); const TB = r.rows?.[0]?.t || {};
+  await as('ADM', `select admin_record_topup('${TB.reference}', 15, 'CBA 777')`);
+  J = await lines('topup', TB.id, 'paid');
+  ok('ledger: a bank top-up of $15 that arrived: in as a bank transfer, $14 on her balance, the $1 fee $0.91 and GST $0.09',
+    same(J, { '1120': 15, '2110:L1': -14, '4140': -0.91, '2200': -0.09 }), JSON.stringify(J));
+  r = await as('service', `select ledger_topup(t) id from balance_topups t where id = ${TC.id}`);
+  ok('ledger: posting the same top-up again does nothing', r.rows?.[0]?.id === null, JSON.stringify(r.rows || r.error));
+
+  // listing fees: from the balance, by card, and refunded to the balance
+  const lot = async (title) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, ends_at, method, seller_id, registration, year)
+      values (${id}, 'draft', '${title}', 'cars', 'ute', 'ute', 'Toyota', 'HiLux', 'NSW', 'Penrith', '2750', 20000, now() + interval '30 days', 'auction', '${U.L1}', 'unregistered', 2018)`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, seller_address) values (${id}, 25000, 'Sample address, Penrith NSW 2750')`);
+    return id;
+  };
+  const LA = await lot('2018 Toyota HiLux SR'), LB = await lot('2019 Toyota HiLux SR5');
+  r = await as('L1', `select pay_listing_from_balance(${LA}, '{"package":"basic"}') q`);
+  r = await as('service', `select id, amount::numeric a, gst::numeric g from listing_fees where lot_id = ${LA} and kind = 'fee'`); const FA = r.rows?.[0] || {};
+  J = await lines('listing_fee', FA.id, 'paid');
+  ok('ledger: a listing fee from the balance: off her balance, the fee and its GST (the tax invoice\'s) ours',
+    Number(FA.a) > 0 && same(J, { '2110:L1': Number(FA.a), '4110': -(Number(FA.a) - Number(FA.g)), '2200': -Number(FA.g) }) && /from the balance/.test(J._memo || ''), JSON.stringify([FA, J]));
+  r = await as('service', `select record_listing_fee(${LB}, '${U.L1}', 49, 'pi_ledger_fee') id`); const FB = Number(r.rows?.[0]?.id);
+  J = await lines('listing_fee', FB, 'paid');
+  ok('ledger: a $49 listing fee by card: in at Stripe, $44.55 and GST $4.45', same(J, { '1110': 49, '4110': -44.55, '2200': -4.45 }), JSON.stringify(J));
+  r = await as('ADM', `select admin_refund_listing_fee(${LB}, 'We could not check the papers')::numeric a`);
+  J = await lines('listing_fee', FB, 'refunded');
+  ok('ledger: refunded to her balance: the fee and its GST given back', Number(r.rows?.[0]?.a) === 49 && same(J, { '4110': 44.55, '2200': 4.45, '2110:L1': -49 }), JSON.stringify([r.rows || r.error, J]));
+
+  // a correction by our team
+  r = await as('ADM', `select admin_balance_adjust('${U.L1}', 5, 'Sorry for the wait') id`); const ADJ = r.rows?.[0]?.id;
+  J = await lines('balance_entry', ADJ, 'posted');
+  ok('ledger: a $5 credit from our team is a balance adjustment', same(J, { '6110': 5, '2110:L1': -5 }) && J._memo === 'Balance adjustment: Sorry for the wait', JSON.stringify(J));
+
+  // withdrawals: asked for, then paid or cancelled
+  r = await as('L1', `select request_withdrawal(20, 'Lena Ledger', '062000', '12345678') w`); const W1 = r.rows?.[0]?.w || {};
+  J = await lines('withdrawal', W1.id, 'requested');
+  ok('ledger: asking to withdraw $20 moves it off her balance to withdrawals to pay', same(J, { '2110:L1': 20, '2120': -20 }), JSON.stringify(J));
+  await as('ADM', `select admin_withdrawal(${W1.id}, 'paid', 'NAB 4321')`);
+  J = await lines('withdrawal', W1.id, 'paid');
+  ok('ledger: paid: $15.90 out of the bank, the $4.10 fee $3.73 and GST $0.37 ours', same(J, { '2120': 20, '1120': -15.9, '4150': -3.73, '2200': -0.37 }) && J._memo === 'Withdrawal paid (NAB 4321)', JSON.stringify(J));
+  r = await as('L1', `select request_withdrawal(10, 'Lena Ledger', '062000', '12345678') w`); const W2 = r.rows?.[0]?.w || {};
+  await as('L1', `select cancel_withdrawal(${W2.id})`);
+  J = await lines('withdrawal', W2.id, 'cancelled');
+  ok('ledger: a cancelled withdrawal goes back on her balance, no fee', same(J, { '2120': 10, '2110:L1': -10 }), JSON.stringify(J));
+
+  // a success fee and giving it back, and a store's payment, as the blocks above posted them
+  r = await as('service', `select e.id, e.amount::numeric a, (select r.id from balance_entries r where r.invoice_id = e.invoice_id and r.kind = 'refund') back
+    from balance_entries e where e.kind = 'success_fee' and e.amount = -44.55 order by e.id limit 1`); const SF = r.rows?.[0] || {};
+  const sfl = async (id) => (await as('service', `select jsonb_object_agg(l.account, l.amount) l from ledger_journals j join ledger_lines l on l.journal_id = j.id
+    where j.source = 'balance_entry' and j.ref = $1`, [String(id)])).rows?.[0]?.l || {};
+  let SL = await sfl(SF.id);
+  ok('ledger: a $44.55 success fee: off the seller\'s balance, $40.50 and GST $4.05', Number(SL['2110']) === 44.55 && Number(SL['4130']) === -40.5 && Number(SL['2200']) === -4.05, JSON.stringify([SF, SL]));
+  SL = await sfl(SF.back);
+  ok('ledger: given back when the sale fell through', !!SF.back && Number(SL['2110']) === -44.55 && Number(SL['4130']) === 40.5 && Number(SL['2200']) === 4.05, JSON.stringify([SF, SL]));
+  r = await as('service', `select p.amount::numeric a, p.gst::numeric g, jsonb_object_agg(l.account, l.amount) l, min(j.member::text) m, (select owner_id::text from stores where id = p.store_id) o
+    from store_payments p join ledger_journals j on j.source = 'store_payment' and j.ref = p.id::text and j.event = 'paid' join ledger_lines l on l.journal_id = j.id
+    group by p.id order by p.id limit 1`); const SP = r.rows?.[0] || {};
+  ok("ledger: a store's payment: in at Stripe, the store fee and its GST", Number(SP.l?.['1110']) === Number(SP.a) && Number(SP.l?.['4120']) === -(Number(SP.a) - Number(SP.g))
+    && Number(SP.l?.['2200']) === -Number(SP.g) && SP.m === SP.o, JSON.stringify(SP));
+
+  // it can't be read by members, changed or deleted, and a journal has to add up
+  r = await as('L1', `select count(*) from ledger_lines`); ok('ledger: members can\'t read it', !!r.error, JSON.stringify(r));
+  r = await as('L1', `select ledger_check()`); ok('ledger: members can\'t run the check', !!r.error, r.error);
+  r = await as('service', `update ledger_lines set amount = amount * 2 where account = '4110'`); ok('ledger: a posting is never changed', r.error?.includes('The ledger is never changed'), r.error);
+  r = await as('service', `delete from ledger_journals where source = 'topup'`); ok('ledger: or deleted', !!r.error, r.error);
+  try { await c.query(`truncate ledger_lines, ledger_journals`); ok('ledger: or emptied', false); } catch (e) { ok('ledger: or emptied', /The ledger is never changed/.test(e.message), e.message); }
+  try { await c.query(`select ledger_post('topup', 'x1', 'paid', now(), null, null, 'one-sided', jsonb_build_array(ledger_line('1110', 10)))`); ok('ledger: a journal that doesn\'t add up is refused', false); }
+  catch (e) { ok('ledger: a journal that doesn\'t add up is refused', /The ledger didn't add up: topup x1 paid is out by 10/.test(e.message), e.message); }
+  try {
+    await c.query('begin');
+    const j = (await c.query(`insert into ledger_journals (at, day, source, ref, event, memo) values (now(), current_date, 'topup', 'x2', 'paid', 'by hand') returning id`)).rows[0].id;
+    await c.query(`insert into ledger_lines (journal_id, account, amount) values (${j}, '1110', 10)`);
+    await c.query('commit');
+    ok('ledger: lines written by hand that don\'t add up are refused when the transaction ends', false);
+  } catch (e) { await c.query('rollback').catch(() => {}); ok('ledger: lines written by hand that don\'t add up are refused when the transaction ends', /The ledger didn't add up: journal \d+/.test(e.message), e.message); }
+
+  // a row the triggers missed is found by the check and posted by the backfill, once
+  await c.query(`alter table balance_topups disable trigger zz_ledger`);
+  r = await as('L2', `select topup_start(10, 'card') t`); const TM = r.rows?.[0]?.t || {};
+  await as('service', `select record_topup(${TM.id}, 'pi_ledger_missed')`);
+  await c.query(`alter table balance_topups enable trigger zz_ledger`);
+  r = await as('service', `select ledger_check() c`); CK = r.rows?.[0]?.c || {};
+  ok('ledger: the check finds a top-up that wasn\'t posted, and his balance out', Number(CK.unposted) === 1 && Number(CK.members_off) === 1 && Number(CK.members_gap) === 10, JSON.stringify(CK));
+  r = await as('service', `select ledger_backfill() n`); ok('ledger: the backfill posts it', r.rows?.[0]?.n === 1, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select ledger_backfill() n`); ok('ledger: and posts nothing twice', r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select ledger_check_mark() c`); CK = r.rows?.[0]?.c || {};
+  const MK = (await as('service', `select value from health_marks where key = 'ledger'`)).rows?.[0]?.value;
+  ok('ledger: everything adds up again, and Site health keeps the check', Number(CK.unposted) === 0 && Number(CK.members_off) === 0 && Number(CK.unbalanced) === 0 && Number(CK.total) === 0
+    && JSON.stringify(MK) === JSON.stringify(CK), JSON.stringify([CK, MK]));
+
+  // staff: the month, the file for Xero, and each account's Xero code
+  r = await as('L1', `select ledger_month(null)`); ok('ledger: only staff see the books', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM_PW', `select ledger_month(null)`); ok('ledger: staff who passed two-step sign-in', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select ledger_month(null) m, (select coalesce(sum(amount), 0) from balance_entries)::numeric held`); const MO = r.rows?.[0]?.m || {};
+  const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
+  const cents = (n) => Math.round(Number(n) * 100);
+  ok("ledger: this month: every account, Members' balances owing exactly what members hold, and the latest check",
+    MO.accounts?.length === 12 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
+    && cents(acct('2110').opening) + cents(acct('2110').debit) - cents(acct('2110').credit) === cents(acct('2110').closing), JSON.stringify(MO).slice(0, 600));
+  ok('ledger: the accounts add up to nothing at the end of the month', (MO.accounts || []).reduce((s, a) => s + cents(a.closing), 0) === 0, JSON.stringify(MO.accounts));
+  r = await as('ADM', `select ledger_month('2020-01') m`); ok('ledger: a month before anything happened is empty', r.rows?.[0]?.m?.journals === 0 && r.rows[0].m.ended === true && r.rows[0].m.accounts.every((a) => Number(a.closing) === 0), JSON.stringify(r.rows?.[0]?.m).slice(0, 300));
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  r = await as('ADM', `select ledger_xero('${today}'::date - 30, '${today}'::date) x`); const X = r.rows?.[0]?.x || {};
+  ok("ledger: the file for Xero has Xero's manual journal columns", JSON.stringify(X.head) === JSON.stringify(['*Narration', '*Date', 'Description', '*AccountCode', '*TaxRate', '*Amount', 'TrackingName1', 'TrackingOption1', 'TrackingName2', 'TrackingOption2'])
+    && /^tyrebiter-xero-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.csv$/.test(X.name || ''), JSON.stringify(X.head));
+  const xdays = {};
+  for (const row of X.rows || []) (xdays[row[1]] ||= []).push(row);
+  ok('ledger: a journal a day, each with its date as Xero reads it, our fees marked GST on Income without their GST, and no GST line (Xero works it out)',
+    Object.keys(xdays).length > 0 && Object.entries(xdays).every(([d, rows]) => /^\d{2}\/\d{2}\/\d{4}$/.test(d) && rows.every((x) => x[0] === rows[0][0] && /^Tyrebiter marketplace, \d{1,2} [A-Z][a-z]+ \d{4}$/.test(x[0])))
+    && (X.rows || []).every((x) => x[3] !== '820' && x[3] !== '2200' && (x[4] === 'GST on Income') === ['4110', '4120', '4130', '4140', '4150'].includes(x[3]) && /^-?\d+\.\d{2}$/.test(x[5])),
+    JSON.stringify((X.rows || []).slice(0, 12)));
+  ok("ledger: each day balances once Xero adds the GST it works out (rounded line by line), the cents to rounding",
+    Object.values(xdays).every((rows) => rows.reduce((s, x) => s + cents(x[5]) + (x[4] === 'GST on Income' ? Math.sign(cents(x[5])) * Math.round(Math.abs(cents(x[5])) / 10) : 0), 0) === 0), JSON.stringify(xdays).slice(0, 800));
+  r = await as('ADM', `select ledger_xero('${today}'::date - 31, '${today}'::date)`); ok('ledger: up to 31 days at a time', r.error?.includes('ledger_range'), r.error);
+  r = await as('ADM', `select ledger_xero('${today}'::date, '${today}'::date - 1)`); ok('ledger: from a day to a later one', r.error?.includes('ledger_range'), r.error);
+  r = await as('L1', `select ledger_xero('${today}'::date, '${today}'::date)`); ok('ledger: only staff take the file', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_ledger_account('4110', '200') a`); ok("ledger: staff set an account's Xero code", r.rows?.[0]?.a?.xero === '200', JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select ledger_xero('${today}'::date - 30, '${today}'::date) x`);
+  ok("ledger: and the file uses it", (r.rows?.[0]?.x?.rows || []).some((x) => x[3] === '200' && x[2] === 'Listing fees and promotions') && !(r.rows[0].x.rows || []).some((x) => x[3] === '4110'), JSON.stringify(r.rows?.[0]?.x?.rows?.slice(0, 6)));
+  r = await as('ADM', `select admin_ledger_account('4110', '') a`); ok('ledger: an empty code goes back to ours', r.rows?.[0]?.a?.xero === '4110', JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_ledger_account('4110', 'not a code!')`); ok('ledger: a Xero code is up to 10 letters and numbers', r.error?.includes('xero_code'), r.error);
+  r = await as('ADM', `select admin_ledger_account('9999', '200')`); ok('ledger: of one of our accounts', r.error?.includes('no_ledger_account'), r.error);
+  r = await as('L1', `select admin_ledger_account('4110', '200')`); ok('ledger: only staff change the codes', r.error?.includes('not_admin'), r.error);
+  r = await as('service', `select count(*)::int n from admin_audit where target = 'ledger_accounts:4110'`); ok('ledger: a code change goes in the admin log', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows || r.error));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

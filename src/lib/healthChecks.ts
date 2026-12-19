@@ -404,6 +404,7 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
 
   // ---- Setup (the live site only)
   const AREA_SET = "Setup";
+  const AREA_MONEY = "Money";
   if (!setup.production) {
     add({ key: "setup.mode", area: AREA_SET, status: "off", title: "Setup is checked on the live site only", detail: setup.testMode ? "This copy is in test mode (no real payments, SMS or ID checks)." : undefined });
   } else {
@@ -493,6 +494,23 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: !market && hol.states < 5 ? `Only ${plural(hol.states, "state")} has its own dates; the cooling-off period after an auction is counted in the buyer's state.` : undefined });
   }
 
+  // ---- The money ledger (migration 71): every dollar posted twice. The clock checks it once a day (staff can, on Admin →
+  // Money) and keeps what it found; nothing shows here until it has been checked once, so a clock that doesn't run the
+  // check (the first website's) never warns about it.
+  const ledger = s.marks?.ledger;
+  if (ledger?.at) {
+    const wrong = ledgerProblems(ledger.value || {});
+    const age = now - new Date(ledger.at).getTime();
+    add(wrong.length
+      ? { key: "money.ledger", area: AREA_MONEY, status: "fail", title: "The money ledger doesn't add up", detail: wrong.join(" "),
+          fix: "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing." }
+      : !(age <= 50 * 3600_000)
+      ? { key: "money.ledger", area: AREA_MONEY, status: "warn", title: `The money ledger hasn't been checked for ${ago(age)}`,
+          detail: "The clock checks it once a day, after 2 am.", fix: "Press Check now on Admin → Money. If the clock is running, look for its errors below." }
+      : { key: "money.ledger", area: AREA_MONEY, status: "ok", title: "The money ledger adds up",
+          detail: `Checked ${ago(age)} ago: every journal balances, every money row is posted, and each member's ledger is their balance.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;
@@ -527,6 +545,19 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
 }
 
 export const RANK: Record<Status, number> = { fail: 0, warn: 1, ok: 2, off: 3 };
+
+/** What doesn't add up in the money ledger's check (ledger_check()), a sentence each; none when it all does. Admin →
+ *  Money says the same. */
+export function ledgerProblems(v: Record<string, unknown>): string[] {
+  const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+  const out: string[] = [];
+  const unbalanced = n("unbalanced"), unposted = n("unposted"), members = n("members_off");
+  if (unbalanced) out.push(`${plural(unbalanced, "journal")} ${unbalanced === 1 ? "doesn't" : "don't"} balance.`);
+  else if (Number(v.total)) out.push("The books don't add up to nothing.");
+  if (unposted) out.push(`${plural(unposted, "money row")} ${unposted === 1 ? "isn't" : "aren't"} posted.`);
+  if (members) out.push(members === 1 ? "1 member's ledger isn't their balance." : `${plural(members, "member")}' ledgers aren't their balance.`);
+  return out;
+}
 
 /** One line for the top of the page. */
 export function overall(checks: { status: Status }[]): { status: Status; title: string } {

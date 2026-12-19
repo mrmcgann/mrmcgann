@@ -295,7 +295,8 @@ public sealed class InformationTests(ApiFactory api)
         using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<ISiteFetch>(site)));
         var health = host.Services.GetRequiredService<Health>();
         var admin = await MemberAsync($"health.admin.{Guid.NewGuid():N}@example.com", admin: true);
-        await api.Database.RunAsync("delete from health_marks where key = 'probe'");
+        // (the money ledger's check is the other tests' books: other tests write money rows by hand, so it isn't this one's)
+        await api.Database.RunAsync("delete from health_marks where key in ('probe', 'ledger')");
 
         var (_, checks, _) = await health.RunAsync(DateTimeOffset.UtcNow);
         Assert.True(checks >= 25, $"{checks}");

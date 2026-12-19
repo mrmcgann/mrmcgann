@@ -83,6 +83,7 @@
    "invalid_amount": "Enter a whole-dollar amount.",
    "invite_not_found": "That seller link isn't valid. Ask us to send a new one.",
    "invite_used": "This listing is already linked to another seller account.",
+   "ledger_range": "Choose up to 31 days for Xero, from the first day to the last.",
    "listing_sold": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
    "listing_withdrawn": "That listing has already been taken down.",
    "live_paused": "The auctioneer has paused bidding for a moment. Try again when it's back.",
@@ -90,6 +91,7 @@
    "max_not_higher": "You're already winning. Enter a higher amount to raise your maximum.",
    "member_not_found": "We couldn't find that member.",
    "no_bids": "That member hasn't bid on this listing.",
+   "no_ledger_account": "We couldn't find that account.",
    "no_open_lot": "No vehicle is up right now.",
    "no_tender": "You don't have a tender on this vehicle.",
    "not_a_tender": "This vehicle isn't sold by tender.",
@@ -153,7 +155,8 @@
    "viewing_too_many": "You have a lot of viewings waiting. Cancel one you don't need, or call us.",
    "withdrawal_closed": "That withdrawal has already been paid or cancelled.",
    "withdrawal_open": "You already have a withdrawal on its way. Wait for it, or cancel it first.",
-   "wrong_code": "That release code doesn't match. Check it with the person collecting."
+   "wrong_code": "That release code doesn't match. Check it with the person collecting.",
+   "xero_code": "A Xero account code is up to 10 letters and numbers."
   },
   "passthrough": {
    "after_agreed": {

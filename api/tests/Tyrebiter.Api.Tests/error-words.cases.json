@@ -13881,6 +13881,90 @@
  },
  {
   "fn": "friendly",
+  "input": "ledger_range",
+  "expect": "Choose up to 31 days for Xero, from the first day to the last.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ledger_range",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ledger_range",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "ledger_range",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ledger_range:123",
+  "expect": "Choose up to 31 days for Xero, from the first day to the last.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ledger_range:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ledger_range:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "ledger_range:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ledger_range:4500:1200",
+  "expect": "Choose up to 31 days for Xero, from the first day to the last.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ledger_range:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ledger_range:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "ledger_range:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "ledger_range:the seller has until Friday 5pm",
+  "expect": "Choose up to 31 days for Xero, from the first day to the last.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "ledger_range:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "ledger_range:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "ledger_range:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "length_m",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -15725,6 +15809,90 @@
  {
   "fn": "balance",
   "input": "no_contact_details:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_ledger_account",
+  "expect": "We couldn't find that account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_ledger_account",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_ledger_account",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "no_ledger_account",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_ledger_account:123",
+  "expect": "We couldn't find that account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_ledger_account:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_ledger_account:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "no_ledger_account:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_ledger_account:4500:1200",
+  "expect": "We couldn't find that account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_ledger_account:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_ledger_account:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "no_ledger_account:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_ledger_account:the seller has until Friday 5pm",
+  "expect": "We couldn't find that account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_ledger_account:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_ledger_account:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "no_ledger_account:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -30253,6 +30421,90 @@
  {
   "fn": "balance",
   "input": "wrong_contract:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "xero_code",
+  "expect": "A Xero account code is up to 10 letters and numbers.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "xero_code",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "xero_code",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "xero_code",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "xero_code:123",
+  "expect": "A Xero account code is up to 10 letters and numbers.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "xero_code:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "xero_code:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "xero_code:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "xero_code:4500:1200",
+  "expect": "A Xero account code is up to 10 letters and numbers.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "xero_code:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "xero_code:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "xero_code:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "xero_code:the seller has until Friday 5pm",
+  "expect": "A Xero account code is up to 10 letters and numbers.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "xero_code:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "xero_code:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "xero_code:the seller has until Friday 5pm",
   "expect": null
  },
  {

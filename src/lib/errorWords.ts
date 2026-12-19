@@ -88,6 +88,10 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("refund_live")) return say("Only the fees of a listing that never went live, or that we took down, can be refunded.");
   if (m.includes("nothing_to_refund")) return say("There's no fee to refund on that listing.");
   if (m.includes("reason_needed")) return say("Say why, in a few words.");
+  // the money ledger (migration 71): Admin → Money
+  if (m.includes("ledger_range")) return say("Choose up to 31 days for Xero, from the first day to the last.");
+  if (m.includes("xero_code")) return say("A Xero account code is up to 10 letters and numbers.");
+  if (m.includes("no_ledger_account")) return say("We couldn't find that account.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
