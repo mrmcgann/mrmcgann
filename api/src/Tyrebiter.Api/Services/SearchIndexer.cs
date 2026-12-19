@@ -15,7 +15,8 @@ public sealed class SearchIndexer(Db db, ISearchEngine engine, ILogger<SearchInd
     private const int Batch = 500;
     private readonly SemaphoreSlim running = new(1, 1);
     private int kicked;
-    private long indexCheckedAt = long.MinValue;
+    /// <summary>When the index is next looked for (Environment.TickCount64; 0: straight away).</summary>
+    private long nextIndexCheck;
 
     public bool Enabled => engine.Enabled;
 
@@ -53,10 +54,10 @@ public sealed class SearchIndexer(Db db, ISearchEngine engine, ILogger<SearchInd
         try
         {
             // whether the index is there, checked every five minutes (a new one is filled with every listing)
-            if (Environment.TickCount64 - Interlocked.Read(ref indexCheckedAt) > 300_000)
+            if (Environment.TickCount64 >= Interlocked.Read(ref nextIndexCheck))
             {
                 if (await engine.EnsureIndexAsync(ct)) await db.ScalarAsync(Caller.Service, "select search_queue_all()", null, ct);
-                Interlocked.Exchange(ref indexCheckedAt, Environment.TickCount64);
+                Interlocked.Exchange(ref nextIndexCheck, Environment.TickCount64 + 300_000);
             }
             var sent = 0;
             while (Environment.TickCount64 < stop)
@@ -72,7 +73,7 @@ public sealed class SearchIndexer(Db db, ISearchEngine engine, ILogger<SearchInd
                 {
                     await db.ScalarAsync(Caller.Service, "select search_queue_put($1)", [ids], CancellationToken.None);
                     // the index may have gone (a new cluster): look again on the next run
-                    Interlocked.Exchange(ref indexCheckedAt, long.MinValue);
+                    Interlocked.Exchange(ref nextIndexCheck, 0);
                     throw;
                 }
                 if (ids.Length < Batch) break;
