@@ -259,7 +259,7 @@ public static partial class AdminEndpoints
                     return await ListingToolsAsync(ctx, db, who, action, b, Friendly);
 
                 // ---- Money: an account's Xero code, the ledger's check, matching with Stripe (migrations 71 and 72; AdminEndpoints.Money.cs) ----
-                case "ledger-account" or "ledger-check" or "stripe-match" or "stripe-resolve":
+                case "ledger-account" or "ledger-check" or "stripe-match" or "stripe-resolve" or "bank-statement" or "bank-resolve":
                     return await MoneyActionAsync(ctx, db, who, action, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----

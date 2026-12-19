@@ -536,6 +536,25 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `Matched ${ago(age)} ago: every card payment Stripe took is recorded, and its fees and payouts are in the books.` });
   }
 
+  // ---- Matching the bank statement (migration 73): staff upload the statement on Admin → Money; each line is matched to
+  // a top-up, a cash-out or one of Stripe's payouts, or left for a person. Nothing shows until the first upload.
+  const banked = s.marks?.bank;
+  if (banked?.at) {
+    const v = banked.value || {};
+    const open = Math.max(0, Math.round(Number(v.problems) || 0));
+    const age = now - new Date(banked.at).getTime();
+    add(open
+      ? { key: "money.bank", area: AREA_MONEY, status: "fail", title: `${plural(open, "line")} on the bank statement ${open === 1 ? "needs" : "need"} a person`,
+          detail: "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+          fix: "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how." }
+      : !(age <= 4 * 24 * 3600_000)
+      ? { key: "money.bank", area: AREA_MONEY, status: "warn", title: `The bank statement hasn't been uploaded for ${ago(age)}`,
+          detail: "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+          fix: "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money." }
+      : { key: "money.bank", area: AREA_MONEY, status: "ok", title: "The bank statement matches our books",
+          detail: `Uploaded ${ago(age)} ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;

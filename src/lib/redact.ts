@@ -3,7 +3,7 @@
 // logs the same (Words/AdminWords.cs AuditDetail), held to this by exported cases.
 import { cutText } from "./askWords.ts";
 
-export const SECRET = /account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature/i;
+export const SECRET = /account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature|statement_?text/i;
 
 export function auditDetail(body: unknown, depth = 0): Record<string, unknown> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return {};

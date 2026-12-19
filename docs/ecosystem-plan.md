@@ -97,5 +97,10 @@ else (a payment we haven't recorded, an amount that doesn't match, a refund, a d
 person, who puts it right and says how; Site health fails while one waits. The file for Xero carries Stripe's fees as a
 cost marked GST on Expenses, and leaves the payouts to Xero's bank feed.
 
-Next: matching the bank (PayID top-ups, cash-outs and Stripe's payouts against the statement), then the catalogue and
-entitlements, then billing.
+Then (migration 73): **matching the bank statement**. Staff upload the statement from internet banking on Admin →
+Money (each Australian bank's own layout is read). Money in that names a top-up's reference records that PayID or
+bank top-up straight away, so a member who pays by PayID no longer waits for someone to type it in; cash-outs and
+Stripe's payouts are matched to what we paid and what Stripe sent; anything else waits on Money for a person. The
+bank account in the books follows the statement, and the same days uploaded twice add nothing.
+
+Next: the catalogue and entitlements, then billing.

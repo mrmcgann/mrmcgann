@@ -96,6 +96,12 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("stripe_note")) return say("Say how it was put right, in a few words.");
   if (m.includes("stripe_line_closed")) return say("That line has already been dealt with.");
   if (m.includes("stripe_line")) return say("We couldn't read that line from Stripe.");
+  // matching the bank statement (migration 73): Admin → Money
+  if (m.includes("bank_note")) return say("Say how it was put right, in a few words.");
+  if (m.includes("bank_line_closed")) return say("That line has already been dealt with.");
+  if (m.includes("bank_line")) return say("A line of that file has a date or an amount we couldn't read.");
+  if (m.includes("bank_empty")) return say("That file has no lines to read.");
+  if (m.includes("bank_too_many")) return say("That's over 5,000 lines. Download a shorter range of dates.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

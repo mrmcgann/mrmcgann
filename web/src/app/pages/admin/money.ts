@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { dateTime, money } from '@/lib/format';
+import { dateTime, dayShort, money } from '@/lib/format';
 import { ledgerProblems } from '@/lib/healthChecks';
 import { agoFrom } from '@/lib/staffViews';
 import { MONEY_PAGE, ledgerBalance, monthShift } from '@/lib/staffWords';
@@ -18,6 +18,8 @@ export interface LedgerAccount {
   code: string; name: string; kind: LedgerKind; gst: boolean; xero: string; about: string;
   opening: number; debit: number; credit: number; closing: number;
 }
+/** A line of the bank's statement that needs a person (bank_lines, migration 73). */
+export interface BankLineOpen { id: number; day: string; amount: number; description: string; balance: number | null; problem: string }
 /** One of Stripe's balance lines that needs a person (stripe_lines, migration 72). */
 export interface StripeLine { id: string; created: string; type: string; amount: number; description: string | null; problem: string; intent: string | null }
 /** GET /api/admin/money?m=: ledger_month(), a month of the books (debits positive, credits negative). */
@@ -27,7 +29,12 @@ export interface StaffMoney {
   check: { at: string; value: Record<string, unknown> } | null;
   /** matching with Stripe: when the clock last matched, and the lines left for a person (oldest first) */
   stripe?: { mark: { at: string; value: Record<string, unknown> } | null; open: StripeLine[] };
+  /** the bank's statement: the last upload, and the lines left for a person (oldest first) */
+  bank?: { mark: { at: string; value: Record<string, unknown> } | null; open: BankLineOpen[] };
 }
+
+/** The most a statement file may be (the API reads up to 1 MiB). */
+const STATEMENT_MAX = 1_000_000;
 
 /** The order the books are shown in, by kind. */
 const KINDS: LedgerKind[] = ['asset', 'liability', 'income', 'expense'];
@@ -80,16 +87,61 @@ export class LedgerCodeForm {
   }
 }
 
+/** The bank's statement uploaded (POST /api/admin/bank-statement): the file read here as text, read and matched by the API. */
+@Component({
+  selector: 'tb-bank-upload',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form (submit)="send($event)" novalidate style="display:flex;gap:10px;align-items:center;flex-wrap:wrap" data-testid="bank-upload">
+      <label class="hint" style="display:flex;flex-direction:column;gap:4px">{{ w.bankFile }}
+        <input type="file" name="statement" accept=".csv,text/csv,text/plain" (change)="pick($event)" data-testid="bank-file" />
+      </label>
+      <button class="btn btn-dark" style="height:40px;font-size:14px;padding:0 16px" [disabled]="busy()">{{ busy() ? w.bankReading : w.bankUpload }}</button>
+      @if (error(); as e) { <span class="errmsg" role="alert">{{ e }}</span> }
+    </form>
+  `,
+})
+export class BankUploadForm {
+  private readonly api = inject(Api);
+  readonly w = MONEY_PAGE;
+  readonly uploaded = output<unknown>();
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+  private file: File | null = null;
+
+  pick(e: Event): void {
+    this.file = (e.target as HTMLInputElement).files?.[0] ?? null;
+    this.error.set(null);
+  }
+
+  async send(e: Event): Promise<void> {
+    e.preventDefault();
+    const f = this.file;
+    if (!f) { this.error.set(this.w.bankChoose); return; }
+    if (f.size > STATEMENT_MAX) { this.error.set(this.w.bankTooBig); return; }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const statementText = await f.text();
+      this.uploaded.emit(await firstValueFrom(this.api.post<unknown>('/api/admin/bank-statement', { name: f.name, statementText })));
+    } catch (x) {
+      this.error.set(errorText(x));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
+
 /**
  * Money (/admin/money?m=YYYY-MM; migrations 71 and 72, the money engine's ledger): every dollar through Tyrebiter's
  * books, posted twice as it moves, a month at a time. The month's totals, whether it all adds up (the clock checks once
- * a day; Check now runs it here), matching with Stripe (hourly; the lines left for a person, each dealt with here and
- * said how), the books account by account, the figures for the BAS, and the file for Xero's manual journal import with
+ * a day; Check now runs it here), matching with Stripe (hourly) and the bank's statement (uploaded here), each with the
+ * lines left for a person, dealt with here and said how, the books account by account, the figures for the BAS, and the file for Xero's manual journal import with
  * each account's code in Xero.
  */
 @Component({
   selector: 'tb-admin-money',
-  imports: [RouterLink, StaffAction, StaffState, LedgerCodeForm],
+  imports: [RouterLink, StaffAction, StaffState, LedgerCodeForm, BankUploadForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -159,6 +211,33 @@ export class LedgerCodeForm {
           } @else if (d.stripe?.mark) { <p style="margin:0"><b>{{ w.stripeAllOk }}</b></p> }
         }
         <span><tb-staff-action action="stripe-match" [label]="w.stripeMatch" tone="soft" testid="stripe-match" (done)="matched($event)" /></span>
+      </div>
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:10px;overflow-x:auto" data-testid="money-bank">
+        <h2 style="font-size:22px;font-weight:800">{{ w.bank }}</h2>
+        <p class="muted" style="margin:0">{{ w.bankLede }}</p>
+        @if (d.bank?.mark; as m) {
+          <p style="margin:0">{{ w.bankWhen(since(m.at), text(m.value['file']), count(m.value['lines'])) }}</p>
+        } @else { <p class="muted" style="margin:0">{{ w.bankNever }}</p> }
+        <tb-bank-upload (uploaded)="banked($event)" />
+        @if (d.bank?.open; as open) {
+          @if (open.length) {
+            <div class="notice bad" role="alert">{{ w.bankOpen(open.length) }}</div>
+            <table class="table" data-testid="bank-open">
+              <thead><tr>@for (c of w.bankColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <tbody>@for (l of open; track l.id) {
+                <tr [attr.data-testid]="'bank-' + l.id">
+                  <td>{{ onDay(l.day) }}</td>
+                  <td>{{ l.description }}</td>
+                  <td style="font-variant-numeric:tabular-nums">{{ amount(l.amount) }}</td>
+                  <td>{{ l.problem }}</td>
+                  <td><tb-staff-action action="bank-resolve" [payload]="{ id: l.id }" [label]="w.stripeDeal" tone="soft" [field]="{ name: 'note', placeholder: w.stripeHow }"
+                    [testid]="'bank-resolve-' + l.id" (done)="resolved($event)" /></td>
+                </tr>
+              }</tbody>
+            </table>
+          } @else if (d.bank?.mark) { <p style="margin:0"><b>{{ w.bankAllOk }}</b></p> }
+        }
       </div>
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
@@ -282,6 +361,22 @@ export class AdminMoneyPage {
   /** when one of Stripe's lines happened, on Brisbane's clock */
   when(iso: string): string {
     return dateTime(iso);
+  }
+
+  /** a statement line's day ("Fri 18 Dec"), the bank's own date */
+  onDay(day: string): string {
+    return dayShort(`${day}T12:00:00+10:00`);
+  }
+
+  text(v: unknown): string {
+    return typeof v === 'string' ? v : '';
+  }
+
+  /** what an upload did, then the books again */
+  banked(answer: unknown): void {
+    const r = (answer as { bank?: Record<string, unknown> } | null)?.bank ?? {};
+    this.notice.set(this.w.bankRead(r));
+    void this.page.load();
   }
 
   problems(v: Record<string, unknown>): string[] {

@@ -213,6 +213,14 @@ c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 0, hea
 ok("stripe: payments its webhook missed are a warning, with how to fix the webhook for the host", c?.status === 'warn' && c.title === "Stripe's webhook missed 2 card payments"
   && /from Stripe's own record when we matched 20 minutes ago/.test(c.detail) && /Secret Manager as stripe-webhook-secret/.test(c.fix), JSON.stringify(c));
 ok('stripe: no check before it has run once', !get(run({}), 'money.stripe') && !get(run({ marks: { stripe: { value: { problems: 3 } } } }), 'money.stripe'));
+// the bank statement (migration 73): staff upload it; nothing shown until the first upload
+c = get(run({ marks: { bank: { at: iso(26 * 3600_000), value: { problems: 0, lines: 40, file: 'CSVData.csv' } } } }), 'money.bank');
+ok('bank: it matches, and says when it was uploaded', c?.status === 'ok' && c.area === 'Money' && c.title === 'The bank statement matches our books' && /^Uploaded 26 hours ago: every line is matched/.test(c.detail), JSON.stringify(c));
+c = get(run({ marks: { bank: { at: iso(26 * 3600_000), value: { problems: 3 } } } }), 'money.bank');
+ok('bank: lines that need a person fail, saying where to deal with them', c?.status === 'fail' && c.title === '3 lines on the bank statement need a person' && /Admin → Money/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { bank: { at: iso(5 * 86400_000), value: { problems: 0 } } } }), 'money.bank');
+ok('bank: no statement for over four days is a warning', c?.status === 'warn' && c.title === "The bank statement hasn't been uploaded for 5 days" && /CSV file/.test(c.fix), JSON.stringify(c));
+ok('bank: no check before the first upload', !get(run({}), 'money.bank') && !get(run({ marks: { bank: { value: { problems: 2 } } } }), 'money.bank'));
 ok('ledgerProblems: each, in words', JSON.stringify(ledgerProblems({ unbalanced: 1, unposted: 1, members_off: 3 })) === JSON.stringify(["1 journal doesn't balance.", "1 money row isn't posted.", "3 members' ledgers aren't their balance."])
   && JSON.stringify(ledgerProblems({ total: 0.01 })) === JSON.stringify(["The books don't add up to nothing."]) && ledgerProblems(fine).length === 0 && ledgerProblems({}).length === 0);
 

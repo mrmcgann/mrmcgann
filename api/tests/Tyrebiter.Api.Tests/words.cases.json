@@ -179809,6 +179809,19 @@
         "problems": 0,
         "healed": 1
        }
+      },
+      "bank": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "holidays": {
@@ -180039,6 +180052,14 @@
       "title": "Stripe's webhook missed 1 card payment",
       "detail": "We recorded it from Stripe's own record when we matched 20 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
       "key": "setup.form9",
@@ -180503,6 +180524,15 @@
      },
      "errors_new_hour": 3,
      "errors_regressed": 0,
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -180727,6 +180757,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -180735,7 +180773,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -181121,6 +181159,12 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "problems": 1
+       }
       }
      },
      "form9": {
@@ -181354,6 +181398,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -181372,7 +181424,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -182084,6 +182136,19 @@
         "problems": 0,
         "healed": 1
        }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "holidays": {
@@ -182370,6 +182435,14 @@
       "title": "Stripe's webhook missed 1 card payment",
       "detail": "We recorded it from Stripe's own record when we matched 40 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
       "key": "setup.form9",
@@ -185975,6 +186048,13 @@
       "ledger": {
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
       }
      },
      "holidays": {
@@ -186247,6 +186327,14 @@
       "detail": "Checked 40 seconds ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -186255,7 +186343,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -187322,6 +187410,13 @@
         "problems": 1,
         "healed": 0
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "form9": {
@@ -187593,6 +187688,13 @@
       "title": "1 line from Stripe needs a person",
       "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -188355,6 +188457,10 @@
         "problems": 0,
         "healed": 1
        }
+      },
+      "bank": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {}
       }
      },
      "holidays": {
@@ -188616,6 +188722,13 @@
       "title": "Stripe's webhook missed 1 card payment",
       "detail": "We recorded it from Stripe's own record when we matched 3 hours ago, so nobody is out of pocket, but they waited up to an hour.",
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 2 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -189285,7 +189398,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
+      }
+     },
      "form9": {
       "no": "",
       "expiry": ""
@@ -189568,6 +189689,14 @@
       "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -189586,7 +189715,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -189668,6 +189797,12 @@
        "value": {
         "problems": 0,
         "healed": 1
+       }
+      },
+      "bank": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "problems": "2"
        }
       }
      },
@@ -189923,6 +190058,14 @@
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -189941,7 +190084,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -189999,6 +190142,14 @@
      },
      "errors_new_hour": 0,
      "errors_regressed": 0,
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "problems": "2"
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": ""
@@ -190257,6 +190408,14 @@
       "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -190275,7 +190434,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -190741,6 +190900,12 @@
         "problems": "2",
         "healed": null
        }
+      },
+      "bank": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "problems": 1
+       }
       }
      },
      "holidays": {
@@ -191029,6 +191194,14 @@
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -191043,7 +191216,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -191822,6 +191995,12 @@
       "stripe": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "problems": -1
+       }
       }
      },
      "form9": {
@@ -192047,6 +192226,13 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 8 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -194216,6 +194402,12 @@
         "problems": 4,
         "healed": 2
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": -1
+       }
       }
      },
      "form9": {
@@ -194452,6 +194644,13 @@
       "title": "4 lines from Stripe need a person",
       "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -195805,6 +196004,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -196020,6 +196228,14 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
       "key": "jobs.daily",
@@ -197096,6 +197312,10 @@
         "problems": 1,
         "healed": 0
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -197350,6 +197570,13 @@
       "title": "1 line from Stripe needs a person",
       "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -197760,6 +197987,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
       }
      },
      "jobs": {
@@ -198000,6 +198234,14 @@
       "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -198010,7 +198252,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -198069,6 +198311,12 @@
       "stripe": {
        "at": "2026-12-17T07:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "problems": "2"
+       }
       }
      },
      "holidays": {
@@ -198362,6 +198610,14 @@
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -198380,7 +198636,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -198451,6 +198707,12 @@
         "unposted": 1,
         "members_off": 2,
         "members_gap": 25.5
+       }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": -1
        }
       }
      },
@@ -198690,6 +198952,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -198750,6 +199020,12 @@
       "stripe": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 1
+       }
       }
      },
      "holidays": {
@@ -199009,6 +199285,14 @@
       "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -199025,7 +199309,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -201145,6 +201429,12 @@
         "unposted": 0,
         "members_off": 0
        }
+      },
+      "bank": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "problems": "2"
+       }
       }
      },
      "form9": {
@@ -201385,6 +201675,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -201403,7 +201701,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -201471,6 +201769,12 @@
        "value": {
         "problems": 0,
         "healed": 1
+       }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 1
        }
       }
      },
@@ -201751,6 +202055,14 @@
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -201769,7 +202081,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -202900,6 +203212,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
       }
      },
      "holidays": {
@@ -203128,6 +203447,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -203138,7 +203465,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -203553,6 +203880,12 @@
         "unposted": "2",
         "members_off": null
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": -1
+       }
       }
      },
      "holidays": {
@@ -203816,6 +204149,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -203906,6 +204246,10 @@
       },
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:40.000Z",
+       "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
        "value": {}
       }
      },
@@ -204183,6 +204527,14 @@
       "title": "Public holidays run out in 39 days",
       "detail": "The last one listed is 2027-01-26. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
       "key": "jobs.daily",
@@ -205287,6 +205639,12 @@
       "ledger": {
        "at": "2026-12-17T09:57:00.000456+00:00",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "problems": "2"
+       }
       }
      },
      "holidays": {
@@ -205577,6 +205935,14 @@
       "detail": "Checked 3 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -205595,7 +205961,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -206361,6 +206727,19 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "jobs": {
@@ -206633,6 +207012,14 @@
       "title": "Members can't sign in",
       "detail": "The API has no sign-in service, so joining, signing in and resetting a password through it don't work.",
       "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
       "key": "jobs.daily",
@@ -207032,6 +207419,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
       }
      },
      "holidays": {
@@ -207291,6 +207685,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -207307,7 +207709,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -207370,6 +207772,19 @@
        "value": {
         "problems": 4,
         "healed": 2
+       }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
        }
       }
      },
@@ -207630,6 +208045,14 @@
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -207717,6 +208140,12 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": -1
+       }
       }
      },
      "holidays": {
@@ -207980,6 +208409,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -208080,6 +208517,13 @@
         "unposted": 3,
         "members_off": 1,
         "members_gap": 10
+       }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
        }
       }
      },
@@ -208375,6 +208819,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "3 money rows aren't posted. 1 member's ledger isn't their balance.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -208796,6 +209247,14 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "problems": "2"
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -209077,6 +209536,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -209095,7 +209562,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -209540,6 +210007,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "holidays": {
@@ -209751,6 +210225,13 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 2 hours ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "jobs.daily",
@@ -210188,6 +210669,13 @@
         "problems": 4,
         "healed": 2
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "holidays": {
@@ -210453,6 +210941,13 @@
       "title": "4 lines from Stripe need a person",
       "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -211241,6 +211736,19 @@
       "stripe": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "form9": {
@@ -211475,6 +211983,13 @@
       "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -211562,6 +212077,19 @@
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "holidays": {
@@ -211869,6 +212397,14 @@
       "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -211945,6 +212481,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
+     "marks": {
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 3,
+        "lines": 40
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -212166,6 +212711,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -212184,7 +212737,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -212581,6 +213134,19 @@
         "problems": 0,
         "healed": 1
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "holidays": {
@@ -212809,6 +213375,13 @@
       "title": "Stripe's webhook missed 1 card payment",
       "detail": "We recorded it from Stripe's own record when we matched 40 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -214216,6 +214789,12 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": "2"
+       }
       }
      },
      "jobs": {},
@@ -214431,6 +215010,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -214441,7 +215028,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -215562,6 +216149,19 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
       }
      },
      "jobs": {
@@ -215810,6 +216410,13 @@
       "fix": "Add a separate LINK_SECRET (any long random text) in Vercel. Existing unsubscribe links will stop working, so do it before launch."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -215878,6 +216485,13 @@
        "value": {
         "problems": 4,
         "healed": 2
+       }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 3,
+        "lines": 40
        }
       }
      },
@@ -216116,6 +216730,14 @@
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "3 lines on the bank statement need a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -216134,7 +216756,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -216189,6 +216811,10 @@
      "marks": {
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
        "value": {}
       }
      },
@@ -216453,6 +217079,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -216524,6 +217158,12 @@
         "read": 14,
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
+       }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 1
        }
       }
      },
@@ -216760,6 +217400,14 @@
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -216770,7 +217418,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -216845,6 +217493,14 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "problems": 1
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -217128,6 +217784,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line on the bank statement needs a person",
+      "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+      "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -217144,7 +217808,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -217242,6 +217906,13 @@
       "stripe": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "holidays": {
@@ -217500,6 +218171,13 @@
       "title": "We haven't matched with Stripe for 5 days",
       "detail": "The clock matches with Stripe every hour.",
       "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 2 hours ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -217960,6 +218638,21 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
+       }
+      }
+     },
      "form9": {
       "no": "1",
       "expiry": "30/06/2028"
@@ -218235,6 +218928,14 @@
       "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -218331,6 +219032,19 @@
        "value": {
         "problems": 1,
         "healed": 0
+       }
+      },
+      "bank": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "problems": 0,
+        "lines": 240,
+        "last_day": "2026-12-16",
+        "file": "CSVData.csv",
+        "read": 12,
+        "added": 9,
+        "recorded": 3,
+        "matched_now": 4
        }
       }
      },
@@ -218591,6 +219305,13 @@
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 3 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -218666,6 +219387,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "jobs": {
@@ -218898,6 +219626,13 @@
       "title": "Email links can't be signed",
       "detail": "Without the link secret, emails that carry an unsubscribe or alert-settings link can't be sent.",
       "fix": "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "jobs.daily",
@@ -221607,6 +222342,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 1,
      "admin_refused_hour": 20,
+     "marks": {
+      "bank": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -221882,6 +222626,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Public holidays listed to 2027-12-31"
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 2 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -222645,6 +223396,13 @@
         "problems": "2",
         "healed": null
        }
+      },
+      "bank": {
+       "at": "2026-12-12T22:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "holidays": {
@@ -222864,6 +223622,14 @@
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
      },
      {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "warn",
+      "title": "The bank statement hasn't been uploaded for 5 days",
+      "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+      "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -222942,6 +223708,13 @@
         "unbalanced": 1,
         "unposted": 0,
         "members_off": 0
+       }
+      },
+      "bank": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
        }
       }
      },
@@ -223206,6 +223979,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "1 journal doesn't balance.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 40 seconds ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "setup.form9",
@@ -225327,6 +226107,13 @@
         "members_off": 2,
         "members_gap": 25.5
        }
+      },
+      "bank": {
+       "at": "2026-12-13T10:00:00.000Z",
+       "value": {
+        "problems": 0.4,
+        "recorded": 2
+       }
       }
      },
      "jobs": {
@@ -225557,6 +226344,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "2 journals don't balance. 1 money row isn't posted. 2 members' ledgers aren't their balance.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.bank",
+      "area": "Money",
+      "status": "ok",
+      "title": "The bank statement matches our books",
+      "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
       "key": "jobs.daily",

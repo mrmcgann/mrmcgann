@@ -4893,6 +4893,342 @@
  },
  {
   "fn": "friendly",
+  "input": "bank_empty",
+  "expect": "That file has no lines to read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_empty",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_empty",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_empty",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_empty:123",
+  "expect": "That file has no lines to read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_empty:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_empty:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_empty:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_empty:4500:1200",
+  "expect": "That file has no lines to read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_empty:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_empty:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_empty:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_empty:the seller has until Friday 5pm",
+  "expect": "That file has no lines to read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_empty:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_empty:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_empty:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line",
+  "expect": "A line of that file has a date or an amount we couldn't read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line:123",
+  "expect": "A line of that file has a date or an amount we couldn't read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line:4500:1200",
+  "expect": "A line of that file has a date or an amount we couldn't read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line:the seller has until Friday 5pm",
+  "expect": "A line of that file has a date or an amount we couldn't read.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line_closed",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line_closed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line_closed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line_closed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line_closed:123",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line_closed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line_closed:4500:1200",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line_closed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_line_closed:the seller has until Friday 5pm",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_line_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_line_closed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_line_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_note",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_note",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_note",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_note",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_note:123",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_note:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_note:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_note:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_note:4500:1200",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_note:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_note:the seller has until Friday 5pm",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_note:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "bank_ref_needed",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -4973,6 +5309,90 @@
  {
   "fn": "balance",
   "input": "bank_ref_needed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_too_many",
+  "expect": "That's over 5,000 lines. Download a shorter range of dates.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_too_many",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_too_many",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_too_many",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_too_many:123",
+  "expect": "That's over 5,000 lines. Download a shorter range of dates.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_too_many:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_too_many:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_too_many:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_too_many:4500:1200",
+  "expect": "That's over 5,000 lines. Download a shorter range of dates.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_too_many:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_too_many:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_too_many:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bank_too_many:the seller has until Friday 5pm",
+  "expect": "That's over 5,000 lines. Download a shorter range of dates.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bank_too_many:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bank_too_many:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bank_too_many:the seller has until Friday 5pm",
   "expect": null
  },
  {

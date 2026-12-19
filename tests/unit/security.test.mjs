@@ -53,6 +53,10 @@ ok('audit: a setting name is kept', d.key === 'security', d.key);
 ok('audit: small objects one level deep', d.value.admin_mfa === false && d.value.nested === '{…}', JSON.stringify(d.value));
 ok('audit: lists counted, not copied', d.list === '[3 items]');
 ok('audit: not an object → empty', JSON.stringify(auditDetail('x')) === '{}' && JSON.stringify(auditDetail(null)) === '{}' && JSON.stringify(auditDetail([1])) === '{}');
+ok("audit: a bank statement uploaded is never kept (it's bank details), its file name is", (() => {
+  const a = auditDetail({ name: 'CSVData.csv', statementText: '18/12/2026,"+26.00","FAST TRANSFER FROM L LEDGER TU0000021"' });
+  return a.statementText === '•••' && a.name === 'CSVData.csv' && auditDetail({ noAbnStatement: true }).noAbnStatement === true;
+})());
 ok('audit: at most 30 fields', Object.keys(auditDetail(Object.fromEntries([...Array(50)].map((_, i) => [`f${i}`, i])))).length === 30);
 
 // ---------- the new website's headers (web/src/server.ts) ----------

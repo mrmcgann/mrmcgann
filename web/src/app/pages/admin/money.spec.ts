@@ -156,4 +156,49 @@ describe('AdminMoneyPage', () => {
     expect(r.q('stripe-open')).toBeNull();
     expect(r.q('money-stripe')!.textContent).toContain('Nothing needs a person.');
   });
+
+  it("uploads the bank's statement, says what it did, and marks a line dealt with", async () => {
+    const mark = { at: new Date(Date.now() - 2 * 3600_000).toISOString(), value: { problems: 1, lines: 14, file: 'CSVData.csv' } };
+    const fee = { id: 7, day: '2026-12-18', amount: -2.5, description: 'MONTHLY ACCOUNT FEE', balance: 1289.6, problem: "A payment out we can't match to a cash-out" };
+    const withBank = (open: typeof fee[]) => books({ bank: { mark, open } });
+    let r = await open([books()]);
+    expect(r.q('money-bank')!.textContent).toContain('No statement uploaded yet.');
+    TestBed.resetTestingModule();
+    r = await open([withBank([fee]), withBank([fee]), withBank([])], {
+      'bank-statement': () => of({ ok: true, bank: { read: 14, added: 14, recorded: 2, matched_now: 3, problems: 1 } }),
+      'bank-resolve': () => of({ ok: true, line: { id: 7 } }),
+    });
+    const text = r.q('money-bank')!.textContent!;
+    expect(text).toContain('Last uploaded 2 hours ago (CSVData.csv), 14 lines kept so far.');
+    expect(text).toContain('1 line on the statement needs a person.');
+    expect(r.q('bank-7')!.textContent).toContain('MONTHLY ACCOUNT FEE');
+    expect(r.q('bank-7')!.textContent).toContain('18 Dec');
+    expect(r.q('bank-7')!.textContent).toContain('\u2212$2.50');
+    // nothing chosen says so; a file chosen is read here and sent as it is
+    const form = r.q('bank-upload') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await r.settle();
+    expect(form.textContent).toContain('Choose the statement\u2019s CSV file first.'.replace('\u2019', "'"));
+    const input = r.q('bank-file') as HTMLInputElement;
+    const csv = '18/12/2026,-2.50,MONTHLY ACCOUNT FEE\n';
+    Object.defineProperty(input, 'files', { value: [new File([csv], 'CSVData.csv', { type: 'text/csv' })] });
+    input.dispatchEvent(new Event('change'));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await r.settle();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/bank-statement', body: { name: 'CSVData.csv', statementText: csv } }]);
+    expect(r.q('money-notice')!.textContent).toBe('Read 14 lines, 14 new: 2 top-ups recorded, 3 matched. 1 line needs a person.');
+    // dealt with, saying how
+    r.q('bank-resolve-7')!.click();
+    r.f.detectChanges();
+    const box = r.q('bank-resolve-7-open')!;
+    const note = box.querySelector('input') as HTMLInputElement;
+    note.value = "The bank's account fee";
+    note.dispatchEvent(new Event('input'));
+    (box.querySelector('button') as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent[1]).toEqual({ path: '/api/admin/bank-resolve', body: { id: 7, note: "The bank's account fee" } });
+    expect(r.q('money-notice')!.textContent).toBe('Marked dealt with.');
+    expect(r.q('money-bank')!.textContent).toContain('Nothing needs a person.');
+  });
 });

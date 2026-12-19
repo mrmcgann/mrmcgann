@@ -38,8 +38,11 @@ export const ACTION_WORDS = {
   creatorPaidTitle: "We've paid you {amount}",
   creatorPaidBody: "Your creator commission ({number}) is on its way to your account.{withheld} Your statements are on your creator page.",
   creatorWithheld: " We withheld {amount} for the ATO because we don't have your ABN.",
-  // Money: matching with Stripe now (migration 72)
+  // Money: matching with Stripe now (migration 72), and the bank's statement (migration 73)
   stripeNoAnswer: "Stripe didn't answer, or it isn't set up here. Try again in a minute.",
+  bankEmpty: "That file is empty. Download your statement from internet banking as a CSV file, then choose it here.",
+  bankUnreadable: "We couldn't read that file as a bank statement. Each line needs a date and an amount (or debit and credit columns): download it from internet banking as a CSV file.",
+  bankTooMany: "That's over 5,000 lines. Download a shorter range of dates.",
   // Partner leads
   notFound: "Not found",
   leadFee: "Enter the fee as a number.",

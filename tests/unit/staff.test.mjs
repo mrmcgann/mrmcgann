@@ -71,6 +71,12 @@ ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) =
   ok('money: lines from Stripe, counted in words', MONEY_PAGE.stripeOpen(1) === '1 line from Stripe needs a person. Put each one right (on Stripe or here), then say how.'
     && MONEY_PAGE.stripeOpen(3).startsWith('3 lines from Stripe need a person.') && MONEY_PAGE.stripeWhen('5 minutes ago', 1) === 'Matched 5 minutes ago, 1 line from Stripe so far.'
     && MONEY_PAGE.stripeHealed(2) === "Its webhook missed 2 card payments last time: they're recorded now, from Stripe's own record.");
+  ok('money: what an upload of the bank statement did, in words', MONEY_PAGE.bankRead({ read: 14, added: 14, recorded: 2, matched_now: 3, problems: 1 }) === 'Read 14 lines, 14 new: 2 top-ups recorded, 3 matched. 1 line needs a person.'
+    && MONEY_PAGE.bankRead({ read: 1, added: 0, recorded: 1, matched_now: 0, problems: 0 }) === 'Read 1 line, 0 new: 1 top-up recorded, 0 matched. Nothing needs a person.'
+    && MONEY_PAGE.bankRead({}) === 'Read 0 lines, 0 new: 0 top-ups recorded, 0 matched. Nothing needs a person.'
+    && MONEY_PAGE.bankWhen('2 hours ago', 'CSVData.csv', 14) === 'Last uploaded 2 hours ago (CSVData.csv), 14 lines kept so far.');
+  const m73 = read('supabase/migrations/20261231000073_bank_matching.sql');
+  ok("money: the bank's lines are left out of the file for Xero, as the page says", m73.includes("and j.source <> 'bank'") && /bank feed/.test(MONEY_PAGE.codesNote));
 }
 
 // ----- the dashboard: admin_today()'s numbers (migration 58; "Stores to check" since migration 66), as the latest migration defines it -----

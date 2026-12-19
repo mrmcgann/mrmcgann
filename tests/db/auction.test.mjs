@@ -4664,6 +4664,98 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     Object.values(days).every((rows) => rows.reduce((s, x) => s + cents(x[5]) + (x[4] !== 'BAS Excluded' ? Math.sign(cents(x[5])) * Math.round(Math.abs(cents(x[5])) / 10) : 0), 0) === 0), JSON.stringify(days).slice(0, 800));
 }
 
+// ---------- matching the bank statement (migration 73): each line kept once, top-ups recorded from it, cash-outs and Stripe's payouts matched, the rest for a person ----------
+{
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  const start = async (who, amount, method) => (await as(who, `select topup_start(${amount}, '${method}') t`)).rows?.[0]?.t || {};
+  const PAY = await start('L2', 25, 'payid'), BNK = await start('L2', 40, 'bank'), HAND = await start('L2', 30, 'bank'), ODD = await start('L2', 30, 'bank');
+  const SMALL = await start('L2', 10, 'payid'), GONE = await start('L1', 15, 'payid');
+  await as('L1', `select cancel_topup(${GONE.id})`);
+  await as('ADM', `select admin_record_topup('${HAND.reference}', 31, 'CBA 1')`);
+  await as('ADM', `select admin_record_topup('${ODD.reference}', 31, 'CBA 2')`);
+  const CARD = (await as('service', `select reference from balance_topups where provider_ref = 'pi_ledger_1'`)).rows?.[0] || {};
+  const W = (await as('L2', `select request_withdrawal(23, 'Leo Ledger', '062000', '87654321') w`)).rows?.[0]?.w || {};
+  await as('ADM', `select admin_withdrawal(${W.id}, 'paid', 'NAB 99')`);
+  const digits = (ref) => String(Number(String(ref).slice(2)));
+  const lines = [
+    { day: today, amount: 26, description: `FAST TRANSFER FROM L LEDGER ${PAY.reference}`, balance: 1026 },
+    { day: today, amount: 41, description: `Direct Credit 012345 tu-${digits(BNK.reference)}`, balance: 1067 },
+    { day: today, amount: 26, description: `FAST TRANSFER FROM L LEDGER ${PAY.reference} AGAIN`, balance: 1093 },
+    { day: today, amount: 15, description: `PAYID FROM LENA ${GONE.reference}`, balance: 1108 },
+    { day: today, amount: -18.9, description: 'OSKO PAYMENT TO LEO LEDGER', balance: 1089.1 },
+    { day: today, amount: 200, description: 'STRIPE PAYOUT', balance: 1292.1 },
+    { day: today, amount: -2.5, description: 'MONTHLY ACCOUNT FEE', balance: 1289.6 },
+    { day: today, amount: 55.55, description: 'TRANSFER FROM J CITIZEN', balance: 1345.15 },
+    { day: today, amount: 4.5, description: 'REFUND', balance: null },
+    { day: today, amount: 4.5, description: 'REFUND', balance: null },
+    { day: today, amount: 50, description: `DEPOSIT ${CARD.reference}`, balance: 1404.15 },
+    { day: today, amount: 31, description: `DEPOSIT ${HAND.reference}`, balance: 1435.15 },
+    { day: today, amount: 35, description: `DEPOSIT ${ODD.reference}`, balance: 1470.15 },
+    { day: today, amount: 0.5, description: `DEPOSIT ${SMALL.reference}`, balance: 1470.65 },
+  ];
+  const upload = (who, l, name = 'CSVData.csv') => as(who, `select bank_statement($1, $2::jsonb) r`, [name, JSON.stringify(l)]);
+  let r = await upload('L1', lines); ok('bank: only staff upload a statement', r.error?.includes('not_admin'), r.error);
+  r = await upload('ADM', lines); const R = r.rows?.[0]?.r || {};
+  ok('bank: a statement of 14 lines: all kept, 2 top-ups recorded from it, 3 more lines matched, 9 for a person',
+    R.read === 14 && R.added === 14 && R.recorded === 2 && R.matched_now === 3 && R.problems === 9 && R.file === 'CSVData.csv' && R.last_day === today, JSON.stringify(r.rows || r.error));
+  const line = async (d, nth = 1) => (await as('service', `select matched, problem from bank_lines where description = $1 order by id offset ${nth - 1} limit 1`, [d])).rows?.[0] || {};
+  let L = await line(lines[0].description);
+  const T1 = (await as('service', `select status, provider_ref, amount::numeric a from balance_topups where id = ${PAY.id}`)).rows?.[0] || {};
+  ok("bank: a deposit naming a PayID top-up's reference records it, as staff would (the fee off what arrived)", L.matched === `topup:${PAY.id}` && L.problem === null
+    && T1.status === 'paid' && /^bank:statement line \d+$/.test(T1.provider_ref) && Number(T1.a) === 25, JSON.stringify([L, T1]));
+  L = await line(lines[1].description);
+  ok('bank: the reference found however it was typed (tu-, no leading zeros)', L.matched === `topup:${BNK.id}`, JSON.stringify(L));
+  L = await line(lines[2].description);
+  ok('bank: a second deposit for the same top-up is for a person', L.problem === `A second payment in for top-up ${PAY.reference}`, JSON.stringify(L));
+  L = await line(lines[3].description);
+  ok('bank: a deposit for a cancelled top-up is for a person', L.problem === `A payment in for top-up ${GONE.reference}, which was cancelled`, JSON.stringify(L));
+  L = await line(lines[4].description);
+  ok("bank: a payment out of a cash-out's payout, around when it was paid, is that cash-out", L.matched === `withdrawal:${W.id}`, JSON.stringify(L));
+  L = await line(lines[5].description);
+  ok("bank: a deposit of one of Stripe's payouts is that payout", L.matched === 'stripe:txn_sm_payout', JSON.stringify(L));
+  L = await line(lines[6].description);
+  ok("bank: a payment out that isn't a cash-out is for a person", L.problem === "A payment out we can't match to a cash-out", JSON.stringify(L));
+  L = await line(lines[7].description);
+  ok('bank: a deposit that names no top-up is for a person', L.problem === "A payment in we can't match: it names no top-up", JSON.stringify(L));
+  r = await as('service', `select count(*)::int n from bank_lines where description = 'REFUND'`);
+  ok('bank: two identical lines on a day are both kept', r.rows?.[0]?.n === 2, JSON.stringify(r.rows));
+  L = await line(lines[10].description);
+  ok("bank: a deposit naming a card top-up's reference is for a person", L.problem === `A payment in naming ${CARD.reference}, which isn't a PayID or bank top-up`, JSON.stringify(L));
+  L = await line(lines[11].description);
+  ok('bank: a top-up already recorded by hand is matched to its deposit', L.matched === `topup:${HAND.id}` && L.problem === null, JSON.stringify(L));
+  L = await line(lines[12].description);
+  ok("bank: one recorded by hand for a different amount is for a person, saying both", L.problem === `Top-up ${ODD.reference} was recorded as $31.00; this payment in is $35.00`, JSON.stringify(L));
+  L = await line(lines[13].description);
+  ok('bank: a deposit smaller than its fee is for a person', L.problem === `A payment in for top-up ${SMALL.reference} smaller than its $1.00 fee`
+    && (await as('service', `select status from balance_topups where id = ${SMALL.id}`)).rows?.[0]?.status === 'pending', JSON.stringify(L));
+
+  // the books: what the statement matched moves from on its way to the bank account; Xero has the bank from its feed
+  r = await as('service', `select l.account, sum(l.amount)::numeric a from ledger_journals j join ledger_lines l on l.journal_id = j.id where j.source = 'bank' group by 1 order by 1`);
+  ok('bank: the matched top-ups and cash-out move between PayID and bank transfers and the bank account: $79.10 in all',
+    JSON.stringify((r.rows || []).map((x) => [x.account, Number(x.a)])) === JSON.stringify([['1100', 79.1], ['1120', -79.1]]), JSON.stringify(r.rows || r.error));
+  r = await as('service', `select ledger_check() c`); const CK = r.rows?.[0]?.c || {};
+  ok('bank: the ledger still adds up, each member\'s ledger their balance', Number(CK.total) === 0 && Number(CK.unbalanced) === 0 && Number(CK.unposted) === 0 && Number(CK.members_off) === 0, JSON.stringify(CK));
+  r = await as('ADM', `select ledger_xero('${today}'::date - 2, '${today}'::date) x`);
+  ok("bank: the file for Xero leaves the bank account to Xero's feed", (r.rows?.[0]?.x?.rows || []).length > 0 && !(r.rows[0].x.rows || []).some((x) => x[3] === '1100'), JSON.stringify(r.rows?.[0]?.x?.rows?.slice(0, 12)));
+
+  // the same days again add nothing; staff deal with what's left and say how
+  r = await upload('ADM', lines.slice(4, 9), 'CSVData (1).csv');
+  ok('bank: the same days uploaded again add nothing', r.rows?.[0]?.r?.added === 0 && r.rows[0].r.recorded === 0 && r.rows[0].r.problems === 9, JSON.stringify(r.rows || r.error));
+  r = await upload('ADM', [{ day: today, amount: 'lots', description: 'x' }]); ok('bank: a line it can\'t read is refused, and nothing of the file kept', r.error?.includes('bank_line'), r.error);
+  r = await upload('ADM', []); ok('bank: an empty statement is refused', r.error?.includes('bank_empty'), r.error);
+  r = await as('L1', `select count(*) from bank_lines`); ok('bank: members can\'t read the lines', !!r.error, r.error);
+  const FEE = (await as('service', `select id from bank_lines where description = 'MONTHLY ACCOUNT FEE'`)).rows?.[0]?.id;
+  r = await as('L1', `select admin_bank_resolve(${FEE}, 'The bank\'\'s monthly fee')`); ok('bank: only staff deal with a line', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_bank_resolve(${FEE}, 'fee')`); ok('bank: saying how, in a few words', r.error?.includes('bank_note'), r.error);
+  r = await as('ADM', `select admin_bank_resolve(${FEE}, 'The bank''s monthly fee, in Xero') x`); ok('bank: staff deal with it', !!r.rows?.[0]?.x?.resolved_at, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_bank_resolve(${FEE}, 'The bank''s monthly fee, in Xero')`); ok('bank: once', r.error?.includes('bank_line_closed'), r.error);
+  const M = (await as('service', `select value from health_marks where key = 'bank'`)).rows?.[0]?.value || {};
+  r = await as('ADM', `select ledger_month(null) m`); const MO = r.rows?.[0]?.m || {};
+  ok("bank: Site health's mark and the month's open lines count it straight away, oldest first", M.problems === 8 && M.lines === 14
+    && (MO.bank?.open || []).length === 8 && MO.bank.open.every((x) => x.problem) && MO.bank.open[0].description.endsWith(' AGAIN') && MO.bank?.mark?.value?.problems === 8,
+    JSON.stringify([M, MO.bank]).slice(0, 600));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

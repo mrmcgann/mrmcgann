@@ -320,6 +320,25 @@ export const MONEY_PAGE = {
   stripeDeal: "Dealt with",
   stripeHow: "How was it put right?",
   stripeDone: "Marked dealt with.",
+  // matching the bank statement (migration 73)
+  bank: "The bank statement",
+  bankLede: "Upload the statement from internet banking (a CSV file) as often as you like: each line is kept once, money in that names a top-up's reference records that top-up, cash-outs and Stripe's payouts are matched, and anything else waits here for a person.",
+  bankNever: "No statement uploaded yet.",
+  bankWhen: (when: string, file: string, lines: number) => `Last uploaded ${when} (${file}), ${plural(lines, "line")} kept so far.`,
+  bankFile: "Bank statement (CSV)",
+  bankUpload: "Upload statement",
+  bankReading: "Reading…",
+  bankChoose: "Choose the statement's CSV file first.",
+  bankTooBig: "That file is over 1 MB. Download a shorter range of dates.",
+  /** what an upload did */
+  bankRead: (r: { read?: unknown; added?: unknown; recorded?: unknown; matched_now?: unknown; problems?: unknown }) => {
+    const n = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+    const p = n(r.problems);
+    return `Read ${plural(n(r.read), "line")}, ${n(r.added)} new: ${plural(n(r.recorded), "top-up")} recorded, ${n(r.matched_now)} matched. ${p ? `${plural(p, "line")} ${p === 1 ? "needs" : "need"} a person.` : "Nothing needs a person."}`;
+  },
+  bankOpen: (n: number) => `${plural(n, "line")} on the statement ${n === 1 ? "needs" : "need"} a person. Put each one right (a top-up recorded on Balances, a word with the member), then say how.`,
+  bankAllOk: "Nothing needs a person.",
+  bankColumns: ["Day", "What the bank says", "Amount", "Why", ""],
 };
 
 /** A balance in its own direction: what we hold and costs as debits, what we owe and our fees as credits. */

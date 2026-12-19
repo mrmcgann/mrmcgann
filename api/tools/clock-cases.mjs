@@ -185,6 +185,9 @@ export function clockCases() {
   const reasons = [null, 'Resend 401: API key is invalid', 'invalid number', `Twilio said 21610 for rory@example.com ${emoji}`, 'x'.repeat(300)];
   const lr = rng(71);
   const sr = rng(72);
+  const br = rng(73);
+  const bankMarks = [{ problems: 0, lines: 240, last_day: '2026-12-16', file: 'CSVData.csv', read: 12, added: 9, recorded: 3, matched_now: 4 }, { problems: 1 }, { problems: 3, lines: 40 },
+    {}, { problems: '2' }, { problems: -1 }, { problems: 0.4, recorded: 2 }];
   const stripeMarks = [{ problems: 0, healed: 0, read: 14, lines: 120, last: '2026-12-17T09:41:00Z' }, { problems: 1, healed: 0 }, { problems: 4, healed: 2 }, { problems: 0, healed: 1 },
     { problems: 0, healed: 3, read: 2 }, {}, { problems: '2', healed: null }, { problems: -1, healed: 0.4 }];
   const ledgerChecks = [{ total: 0, unbalanced: 0, unposted: 0, members_off: 0, members_gap: 0, journals: 120, held: 4521.5 }, { total: 0.01, unbalanced: 1, unposted: 0, members_off: 0 },
@@ -237,6 +240,11 @@ export function clockCases() {
     if (sr() < 0.4) {
       const spick = (a) => a[Math.floor(sr() * a.length)];
       s.marks = { ...(s.marks || {}), stripe: { at: spick([iso(spick(ages)), pgIso(spick(ages)), iso(2.5 * 3600_000), iso(3 * 3600_000)]), value: spick(stripeMarks) } };
+    }
+    // matching the bank statement (migration 73), from its own generator too
+    if (br() < 0.4) {
+      const bpick = (a) => a[Math.floor(br() * a.length)];
+      s.marks = { ...(s.marks || {}), bank: { at: bpick([iso(bpick(ages)), pgIso(bpick(ages)), iso(4 * 86400_000), iso(4.5 * 86400_000)]), value: bpick(bankMarks) } };
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

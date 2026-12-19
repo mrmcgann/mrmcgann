@@ -480,6 +480,25 @@ public static partial class HealthChecks
                             $"Matched {Ago(age)} ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."));
         }
 
+        // ---- Matching the bank statement (migration 73): staff upload it on Admin → Money; nothing shows until the first upload
+        if ((s["marks"] as JsonObject)?["bank"] is JsonObject bk && Js.Truthy(bk["at"]))
+        {
+            const string AreaMoney = "Money";
+            var x = Js.Number((bk["value"] as JsonObject)?["problems"]);
+            var open = double.IsNaN(x) ? 0 : Math.Max(0, Js.Round(x));
+            var age = now - Js.DateMs(Js.String(bk["at"]));
+            Add(open != 0
+                ? new("money.bank", AreaMoney, "fail", $"{Plural(open, "line")} on the bank statement {(open == 1 ? "needs" : "need")} a person",
+                    "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
+                    "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how.")
+                : !(age <= 4 * 24 * 3600_000)
+                    ? new("money.bank", AreaMoney, "warn", $"The bank statement hasn't been uploaded for {Ago(age)}",
+                        "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
+                        "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money.")
+                    : new("money.bank", AreaMoney, "ok", "The bank statement matches our books",
+                        $"Uploaded {Ago(age)} ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."));
+        }
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)

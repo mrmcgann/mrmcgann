@@ -9361,7 +9361,7 @@
       "- Finish with a short summary for the owner, who isn't a programmer: what was wrong, what you changed, how you tested it, and anything they need to do ({fixSettings})."
     ],
     "secret": {
-      "source": "account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature",
+      "source": "account|bsb|password|passwd|secret|token|api_?key|private_?key|code|card|cvv|dob|birth|licen[cs]e_?number|signature|statement_?text",
       "flags": "i"
     },
     "sensitive": {
@@ -9663,6 +9663,9 @@
         "creatorPaidBody": "Your creator commission ({number}) is on its way to your account.{withheld} Your statements are on your creator page.",
         "creatorWithheld": " We withheld {amount} for the ATO because we don't have your ABN.",
         "stripeNoAnswer": "Stripe didn't answer, or it isn't set up here. Try again in a minute.",
+        "bankEmpty": "That file is empty. Download your statement from internet banking as a CSV file, then choose it here.",
+        "bankUnreadable": "We couldn't read that file as a bank statement. Each line needs a date and an amount (or debit and credit columns): download it from internet banking as a CSV file.",
+        "bankTooMany": "That's over 5,000 lines. Download a shorter range of dates.",
         "notFound": "Not found",
         "leadFee": "Enter the fee as a number.",
         "leadReport": "The report link must start with https://",

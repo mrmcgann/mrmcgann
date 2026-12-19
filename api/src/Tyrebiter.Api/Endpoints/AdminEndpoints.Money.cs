@@ -9,8 +9,10 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Money (migrations 71 and 72, the money engine's ledger: every dollar posted twice as it moves, and matched with
-/// Stripe). A month of the books (GET /api/admin/money?m=YYYY-MM: ledger_month(), with what Stripe left for a person),
+/// Money (migrations 71 to 73, the money engine's ledger: every dollar posted twice as it moves, matched with Stripe
+/// and with the bank's statement). The bank's statement is uploaded as staff download it ('bank-statement':
+/// <see cref="BankStatement"/> reads it, bank_statement() keeps and matches each line once) and a line that needed a
+/// person is dealt with ('bank-resolve': admin_bank_resolve()). A month of the books (GET /api/admin/money?m=YYYY-MM: ledger_month(), with what Stripe left for a person),
 /// the file for Xero's manual journal import (GET /api/admin-export/ledger?from=&amp;to=: ledger_xero(), up to 31
 /// days), each account's code in Xero ('ledger-account': admin_ledger_account()), the check run now ('ledger-check':
 /// ledger_check_mark(), which Site health shows; the clock runs it once a day), matching with Stripe now
@@ -99,6 +101,25 @@ public static partial class AdminEndpoints
             {
                 var r = await db.ScalarAsync(who, "select admin_stripe_resolve($1::text, $2::text)::text",
                     [Js.String(b["id"]), b.Truthy("note") ? Js.String(b["note"]) : ""], cancel);
+                return Done(new JsonObject { ["line"] = JsonNode.Parse(r ?? "null") });
+            }
+            case "bank-statement":
+            {
+                // the bank's statement as internet banking exports it: read here, kept and matched by the database as the admin
+                var (lines, problem) = BankStatement.Read(b.Text("statementText"));
+                if (lines is null) return Refuse(AdminActions.Word(problem ?? "bankUnreadable"));
+                var rows = new JsonArray([.. lines.Select((l) => (JsonNode)new JsonObject
+                {
+                    ["day"] = l.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["amount"] = l.Amount, ["description"] = l.Description, ["balance"] = l.Balance,
+                })]);
+                var r = await db.ScalarAsync(who, "select bank_statement($1::text, $2::jsonb)::text",
+                    [b.Truthy("name") ? Js.String(b["name"]) : "", Db.Json(rows.ToJsonString())], cancel);
+                return Done(new JsonObject { ["bank"] = JsonNode.Parse(r ?? "null") });
+            }
+            case "bank-resolve":
+            {
+                if (Js.Id(Js.StringToNumber(Js.String(b["id"]))) is not { } id) return Refuse(ErrorWords.Friendly("bank_line_closed").Text);
+                var r = await db.ScalarAsync(who, "select admin_bank_resolve($1::bigint, $2::text)::text", [id, b.Truthy("note") ? Js.String(b["note"]) : ""], cancel);
                 return Done(new JsonObject { ["line"] = JsonNode.Parse(r ?? "null") });
             }
         }
