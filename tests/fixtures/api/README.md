@@ -47,3 +47,9 @@ details weren't set, so the copy shows the placeholders in [brackets] that the l
 - `legal-website-terms.json`: `GET /api/legal/website-terms` (with links to our own pages)
 - `legal-privacy.json`: `GET /api/legal/privacy` (plain text, a heading and its text each)
 - `help.json`: `GET /api/legal/help`
+
+Finance and insurance, saved from the same API in test mode (`Site:TestMode`, so the seed's sample partners show: three
+lenders and brokers, three insurers and the rest, each a made-up "Sample" business with `example.com` links):
+
+- `partners.json`: `GET /api/partners`
+- `lot-finance.json`: `GET /api/lots/10599` (a live auction, with its finance estimate at the lowest advertised rate)

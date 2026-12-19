@@ -302,6 +302,8 @@ data class SharedWords(
     val compare: CompareWords = CompareWords(),
     /** The legal documents' pages and Help: their own words (the documents are the API's). */
     val legal: LegalWords = LegalWords(),
+    /** Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them). */
+    val finance: FinanceWords = FinanceWords(),
 ) {
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)
@@ -390,6 +392,8 @@ data class LotBundle(
     /** The questions the seller has answered. */
     val questions: List<AnsweredQuestion> = emptyList(),
     val relist: Relist? = null,
+    /** While it's for sale: what it'd cost a week on finance at the lowest advertised rate (none when no lender fits). */
+    val finance: FinanceEstimate? = null,
 )
 
 /**

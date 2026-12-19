@@ -3,17 +3,14 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap } from 'rxjs';
 import type { Partner } from '@/lib/types';
-import { COMPARISON_WARNING, FREQ_LABEL, loan, type Frequency } from '@/lib/finance';
+import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, loan, type Frequency } from '@/lib/finance';
 import { REFERRER_NOTE } from '@/lib/partners';
-import { FINANCE_PAGE } from '@/lib/pageWords';
+import { FINANCE_PAGE, financeLink, financeStartPrice, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '@/lib/pageWords';
 import { money } from '@/lib/format';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LeadForm } from '../shared/lead-form';
 
-const TERMS = [1, 2, 3, 4, 5, 6, 7];
-const BALLOONS = [0, 10, 20, 30, 40];
-const FREQS: Frequency[] = ['weekly', 'fortnightly', 'monthly'];
 const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
 
 /**
@@ -87,12 +84,12 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
                 <article class="partner">
                   <div class="ph-head">
                     <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:20px">{{ p.name }}</b><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
-                    @if (p.sponsored) { <span class="tag" style="background:var(--panel)">Sponsored</span> }
+                    @if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ w.sponsored }}</span> }
                   </div>
                   <div class="nums">
-                    <div><span>{{ w.rateFrom }}</span><b>{{ p.rate_from != null ? p.rate_from + '% p.a.' : 'N/A' }}</b></div>
-                    <div><span>{{ w.comparison }}</span><b>{{ p.comparison_rate != null ? p.comparison_rate + '% p.a.*' : 'N/A' }}</b></div>
-                    <div><span>{{ w.perPeriod(freq()) }}</span><b>{{ est ? money(round(est.perPeriod)) : 'N/A' }}</b></div>
+                    <div><span>{{ w.rateFrom }}</span><b>{{ p.rate_from != null ? p.rate_from + '% p.a.' : w.na }}</b></div>
+                    <div><span>{{ w.comparison }}</span><b>{{ p.comparison_rate != null ? p.comparison_rate + '% p.a.*' : w.na }}</b></div>
+                    <div><span>{{ w.perPeriod(freq()) }}</span><b>{{ est ? money(round(est.perPeriod)) : w.na }}</b></div>
                     <div><span>{{ w.fees }}</span><b>{{ fees(p) }}</b></div>
                   </div>
                   @if (!fits(p)) { <span class="hint">{{ w.outside(range(p)) }}</span> }
@@ -125,9 +122,9 @@ export class FinancePage {
   readonly w = FINANCE_PAGE;
   readonly warning = COMPARISON_WARNING;
   readonly referrer = REFERRER_NOTE.finance;
-  readonly terms = TERMS;
-  readonly balloons = BALLOONS;
-  readonly freqs = FREQS;
+  readonly terms = FINANCE_TERMS;
+  readonly balloons = FINANCE_BALLOONS;
+  readonly freqs = FINANCE_FREQS;
   readonly money = money;
   readonly round = Math.round;
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
@@ -156,7 +153,7 @@ export class FinancePage {
   readonly months = computed(() => this.years() * 12);
   readonly mine = computed(() => loan(this.amount(), num(this.rate()), this.months(), this.freq(), this.balloon()));
   readonly per = computed(() => FREQ_LABEL[this.freq()]);
-  readonly lotTitle = computed(() => { const l = this.lot(); return l ? `${l.title} (Listing #${l.id})` : null; });
+  readonly lotTitle = computed(() => { const l = this.lot(); return l ? listingFor(l) : null; });
   readonly details = computed(() => ({ amount: this.amount(), deposit: num(this.deposit()), term_months: this.months(), balloon: this.balloon(), frequency: this.freq() }));
 
   constructor() {
@@ -164,10 +161,9 @@ export class FinancePage {
     // the price to start from: the listing's, else ?price= (between $1,000 and $2,000,000), else $25,000
     effect(() => {
       const l = this.lot();
-      const q = Number(this.query().get('price'));
+      const q = this.query().get('price');
       // an asking price (migration 64) is the price; an auction's is its Buy Now, else the bid
-      untracked(() => this.price.set(String(Math.round(l ? (l.method === 'classified' ? Number(l.asking_price ?? l.start_price ?? 0) : l.buy_now_price || Math.max(l.current_bid || 0, l.start_price || 0))
-        : Math.min(Math.max(q || 25000, 1000), 2000000)))));
+      untracked(() => this.price.set(String(financeStartPrice(l, q))));
     });
     // the rate to start from: the lowest advertised one
     effect(() => {
@@ -178,30 +174,18 @@ export class FinancePage {
 
   shown(v: string): string { return Number(num(v)).toLocaleString('en-AU'); }
 
-  about(p: Partner): string { return [p.licence, p.blurb].filter(Boolean).join(' · '); }
+  about(p: Partner): string { return partnerAbout(p); }
 
   estimate(p: Partner) {
     return p.rate_from != null ? loan(this.amount(), p.rate_from, this.months(), this.freq(), this.balloon(), p.establishment_fee || 0, p.monthly_fee || 0) : null;
   }
 
-  fits(p: Partner): boolean {
-    const a = this.amount(), m = this.months();
-    return (p.min_amount == null || a >= p.min_amount) && (p.max_amount == null || a <= p.max_amount) && (p.max_term_months == null || m <= p.max_term_months) && (p.min_term_months == null || m >= p.min_term_months);
-  }
+  fits(p: Partner): boolean { return partnerFits(p, this.amount(), this.months()); }
 
-  range(p: Partner): string {
-    return `${p.min_amount ? money(p.min_amount) : 'any'} to ${p.max_amount ? money(p.max_amount) : 'any'}, ${p.min_term_months || 12} to ${p.max_term_months || 84} months`;
-  }
+  range(p: Partner): string { return partnerRange(p); }
 
-  fees(p: Partner): string {
-    return [p.establishment_fee ? `${money(p.establishment_fee)} ${FINANCE_PAGE.upfront}` : null, p.monthly_fee ? `${money(p.monthly_fee)}/month` : null].filter(Boolean).join(', ') || FINANCE_PAGE.feesNone;
-  }
+  fees(p: Partner): string { return partnerFees(p); }
 
   /** the partner's link through /go (counted once in a while), with the loan and the listing */
-  go(p: Partner): string {
-    const l = this.lot();
-    const q = new URLSearchParams({ src: 'finance', amount: String(this.amount()), term: String(this.months()) });
-    if (l) { q.set('lot', String(l.id)); q.set('make', l.make || ''); q.set('model', l.model || ''); q.set('year', l.year ? String(l.year) : ''); }
-    return `/go/${p.slug}?${q.toString()}`;
-  }
+  go(p: Partner): string { return financeLink(p.slug, this.amount(), this.months(), this.lot()); }
 }

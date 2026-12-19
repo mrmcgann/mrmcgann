@@ -5,8 +5,7 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import type { Partner } from '@/lib/types';
 import { INSURANCE_FEATURES } from '@/lib/finance';
 import { REFERRER_NOTE } from '@/lib/partners';
-import { INSURANCE_PAGE } from '@/lib/pageWords';
-import { money } from '@/lib/format';
+import { INSURANCE_PAGE, insuranceFeature, insuranceFor, insuranceLink, partnerAbout } from '@/lib/pageWords';
 import { Api, type CardLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LeadForm } from '../shared/lead-form';
@@ -56,7 +55,7 @@ import { LeadForm } from '../shared/lead-form';
                 <article class="partner">
                   <div class="ph-head">
                     <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:20px">{{ p.name }}</b><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
-                    @if (p.sponsored) { <span class="tag" style="background:var(--panel)">Sponsored</span> }
+                    @if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ w.sponsored }}</span> }
                   </div>
                   <div class="feat">@for (f of features; track f[0]) { <div><span>{{ f[1] }}</span><b>{{ shown(p.features?.[f[0]], f[0]) }}</b></div> }</div>
                   <div class="acts">
@@ -64,7 +63,7 @@ import { LeadForm } from '../shared/lead-form';
                     @if (p.accepts_leads) { <button type="button" [class]="p.referral_url ? 'btn btn-soft' : 'btn btn-blue'" (click)="asking.set(p)" [attr.data-testid]="'lead-' + p.slug">{{ w.call }}</button> }
                   </div>
                   <span class="hint">
-                    @if (p.pds_url) { <a class="blue" [href]="p.pds_url" target="_blank" rel="noopener noreferrer">PDS</a> }@if (p.pds_url && p.tmd_url) {<span> · </span>}@if (p.tmd_url) { <a class="blue" [href]="p.tmd_url" target="_blank" rel="noopener noreferrer">TMD</a> }@if (p.pds_url || p.tmd_url) {<span>. </span>}{{ p.commission_note }}
+                    @if (p.pds_url) { <a class="blue" [href]="p.pds_url" target="_blank" rel="noopener noreferrer">{{ w.pds }}</a> }@if (p.pds_url && p.tmd_url) {<span> · </span>}@if (p.tmd_url) { <a class="blue" [href]="p.tmd_url" target="_blank" rel="noopener noreferrer">{{ w.tmd }}</a> }@if (p.pds_url || p.tmd_url) {<span>. </span>}{{ p.commission_note }}
                   </span>
                 </article>
               }
@@ -113,7 +112,7 @@ export class InsurancePage {
   readonly asking = signal<Partner | null>(null);
 
   /** what the insurer hears it's about: the listing, or what's typed */
-  readonly what = computed(() => { const l = this.lot(); return l ? `${l.title} (Listing #${l.id})` : [this.year(), this.make(), this.model()].filter(Boolean).join(' ') || null; });
+  readonly what = computed(() => insuranceFor(this.lot(), this.year(), this.make(), this.model()));
   readonly details = computed((): Record<string, string> => ({ cover: this.cover(), ...(this.year() ? { vehicle: `${this.year()} ${this.make()} ${this.model()}`.trim() } : {}) }));
 
   constructor() {
@@ -132,16 +131,10 @@ export class InsurancePage {
 
   digits(v: string): string { return v.replace(/\D/g, ''); }
 
-  about(p: Partner): string { return [p.licence, p.blurb].filter(Boolean).join(' · '); }
+  about(p: Partner): string { return partnerAbout(p); }
 
   /** a feature as the insurer publishes it */
-  shown(v: string | number | boolean | undefined, k: string): string {
-    return v == null || v === '' ? INSURANCE_PAGE.notStated : k === 'excess_from' && typeof v === 'number' ? money(v) : v === true ? INSURANCE_PAGE.yes : v === false ? INSURANCE_PAGE.no : String(v);
-  }
+  shown(v: string | number | boolean | undefined, k: string): string { return insuranceFeature(v, k); }
 
-  go(p: Partner): string {
-    const l = this.lot();
-    const q = new URLSearchParams({ src: 'insurance', make: this.make(), model: this.model(), year: this.year(), postcode: this.postcode(), ...(l ? { lot: String(l.id) } : {}) });
-    return `/go/${p.slug}?${q.toString()}`;
-  }
+  go(p: Partner): string { return insuranceLink(p.slug, { make: this.make(), model: this.model(), year: this.year(), postcode: this.postcode() }, this.lot()); }
 }

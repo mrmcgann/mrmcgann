@@ -100,8 +100,21 @@ words from shared.json's `words.legal` (`LEGAL_PAGES`, `HELP_PAGE`); the copy's 
 `help.json`). A link to one of them on our own site (in their copy, or "Your rights" on a listing) opens in the app
 (`Navigator.reading`); one inside a sheet (confirming a bid, Buy Now, the Terms to accept, joining) still opens Safari.
 
+## Finance and insurance
+
+`FinanceViews.swift`: a listing's "Finance and insurance." box (`FinanceBox`, while it's for sale and isn't parts: the
+API's estimate, `Listing.finance`), finance (`FinanceView`: the repayment calculator, then the lenders we compare) and
+insurance (`InsuranceView`: what's being insured, then the insurers' features, their PDS and TMD), each partner from
+`GET /api/partners` (`Partner`, the kit's `Finance.swift`). "Check your rate" and "Get a quote" open the partner's own
+site through `/go` in Safari; "Ask them to call me" is `LeadSheet` (sign in or finish joining first, then the member's
+verified details, a postcode and the consent ticked: `POST /api/leads`, `sendLead`). The sums and sentences are the
+website's (`FinanceLines`: `loan()`, `consentText()`, the partners' lines, the start price, the `/go` links), the words
+shared.json's `words.finance` (the comparison rate warning and the referrer notes word for word), all held by
+`tests/fixtures/words/app.json`; the kit's tests read the API's own answers (`tests/fixtures/api/partners.json`,
+`lot-finance.json`).
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), My
-listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Pages the app doesn't have yet (finance and insurance, for now) open in Safari.
+listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`, with `?lot=` or `?price=`) or insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Any other page of the website opens in Safari.

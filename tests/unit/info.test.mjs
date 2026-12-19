@@ -3,6 +3,7 @@
 // compare.ts, compareRows.ts, ads.ts, partners.ts), both websites', and the make pages in the marketplace's sitemap.
 import fs from 'fs';
 import { ALERTS_PAGE, COMPARE_PAGE, CONTACT_PAGE, DELETE_PAGE, FINANCE_PAGE, INSURANCE_PAGE, MAKE_PAGE, MAKES_PAGE, SECURITY_PAGE } from '../../src/lib/pageWords.ts';
+import { financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
 import { COMPARE_KEY, COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareHref, compareIds } from '../../src/lib/compare.ts';
 import { comparePrice, compareStatus, marketCompareRows } from '../../src/lib/compareRows.ts';
 import { AD_ASK, AD_SPOT_KEYS, AD_SPOT_MAPS, ADVERTISE_PAGE } from '../../src/lib/ads.ts';
@@ -45,6 +46,22 @@ ok('alerts link: who it is for, and an invalid link sends them to sign in', ALER
 ok("finance and insurance: no agent words (it can be anything, and there's no buyer's premium)", !/\btrucks?\b|premium|all-in|collect/i.test(text(FINANCE_PAGE) + text(INSURANCE_PAGE)), (text(FINANCE_PAGE) + text(INSURANCE_PAGE)).match(/\btrucks?\b|premium|all-in|collect/i)?.[0]);
 ok('finance: a listing, with no buyer fees', FINANCE_PAGE.listing(10716, true) === '(Listing #10716). The price shown is its Buy Now price. You pay the seller directly: there are no buyer fees.');
 ok('insurance: a model a car buyer knows', INSURANCE_PAGE.modelHint === 'e.g. HiLux' && INSURANCE_PAGE.types.length === 4);
+// the lenders' and insurers' lines, both websites' and (exported, app.json) both apps'
+const loanPartner = { licence: 'ACL 123456', blurb: 'Car and boat loans', min_amount: 5000, max_amount: 100000, min_term_months: 12, max_term_months: 60, establishment_fee: 350, monthly_fee: 10 };
+ok('finance: a lender\'s line, range and fees', partnerAbout(loanPartner) === 'ACL 123456 · Car and boat loans' && partnerAbout({ licence: null, blurb: '' }) === ''
+  && partnerRange(loanPartner) === '$5,000 to $100,000, 12 to 60 months' && partnerRange({}) === 'any to any, 12 to 84 months'
+  && partnerFees(loanPartner) === '$350 upfront, $10/month' && partnerFees({ establishment_fee: 0, monthly_fee: null }) === 'None listed', partnerFees(loanPartner));
+ok('finance: a loan inside a lender\'s amounts and terms', partnerFits(loanPartner, 25000, 60) && !partnerFits(loanPartner, 2000, 60) && !partnerFits(loanPartner, 25000, 84) && partnerFits({}, 1, 1));
+ok('finance: where it starts', financeStartPrice(null, null) === 25000 && financeStartPrice(null, '500') === 1000 && financeStartPrice(null, '9000000') === 2000000 && financeStartPrice(null, 'x') === 25000
+  && financeStartPrice({ method: 'classified', asking_price: 18500, start_price: 18000 }, '5') === 18500 && financeStartPrice({ buy_now_price: 9000, current_bid: 4000 }, null) === 9000
+  && financeStartPrice({ buy_now_price: null, current_bid: 4000.4, start_price: 5000 }, null) === 5000);
+ok('finance and insurance: the links through /go', financeLink('sample-lender-a', 25000, 60, null) === '/go/sample-lender-a?src=finance&amount=25000&term=60'
+  && financeLink('l', 9000, 36, { id: 7, make: 'Toyota', model: 'HiLux SR5', year: 2018 }) === '/go/l?src=finance&amount=9000&term=36&lot=7&make=Toyota&model=HiLux+SR5&year=2018'
+  && insuranceLink('i', { make: 'Ford', model: '', year: '2016', postcode: '4006' }, { id: 9 }) === '/go/i?src=insurance&make=Ford&model=&year=2016&postcode=4006&lot=9');
+ok('insurance: a feature as the insurer publishes it', insuranceFeature(700, 'excess_from') === '$700' && insuranceFeature(true, 'hire_car') === 'Yes' && insuranceFeature(false, 'roadside') === 'No'
+  && insuranceFeature('', 'x') === 'Not stated' && insuranceFeature(undefined, 'x') === 'Not stated' && insuranceFeature('Agreed', 'agreed_value') === 'Agreed' && insuranceFeature(700, 'hire_car') === '700');
+ok('finance and insurance: what it\'s about', listingFor({ id: 7, title: 'A boat' }) === 'A boat (Listing #7)' && insuranceFor(null, '2016', 'Ford', '') === '2016 Ford' && insuranceFor(null, '', '', '') === null
+  && insuranceFor({ id: 7, title: 'A boat' }, '2016', 'Ford', 'Ranger') === 'A boat (Listing #7)');
 const lender = { name: 'Lend Co', licence: 'ACL 1', commission_note: 'We may receive $150', kind: 'finance' };
 ok('consent: finance for anything, about the item they are looking at', KIND_NOUN.finance === 'finance' && consentText(lender, true).includes(", the item I'm looking at, the loan amount")
   && consentText(lender, true).includes('about finance. We may receive $150.') && !/vehicle|car finance/.test(consentText(lender, true)), consentText(lender, true));

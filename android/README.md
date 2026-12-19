@@ -130,11 +130,26 @@ words from `assets/shared.json`'s `words.legal` (`LEGAL_PAGES`, `HELP_PAGE`); th
 app (`nav.open`); one in a dialog (confirming a bid, Buy Now, the Terms to accept) or over the top (joining) still opens
 the browser.
 
+## Finance and insurance
+
+`ui/Finance.kt`: a listing's "Finance and insurance." box (`FinanceBox`, while it's for sale and isn't parts: the API's
+estimate, `LotBundle.finance`), finance (`FinanceScreen`/`FinanceContent`: the repayment calculator, then the lenders
+we compare; screenshot "Finance") and insurance (`InsuranceScreen`/`InsuranceContent`: what's being insured, then the
+insurers' features, their PDS and TMD; screenshot "Insurance"). The figures are kept in `PartnerForm` (a ViewModel, so a
+listing opened from the page and back keeps them), the partners come from `GET /api/partners` (`data/Finance.kt`).
+"Check your rate" and "Get a quote" open the partner's own site through `/go` in the browser; "Ask them to call me" is
+`LeadDialog` (sign in or finish joining first, then the member's verified details, a postcode and the consent ticked:
+`POST /api/leads`, `sendLead`). The sums and sentences are the website's (`FinanceLines`), the words shared.json's
+`words.finance` (the comparison rate warning and the referrer notes word for word), all held by
+`tests/fixtures/words/app.json` and `FinanceTest`, which reads the API's own answers (`partners.json`,
+`lot-finance.json`).
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
 needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
 page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), every
 store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
-`#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), signing in and joining.
-Pages the app doesn't have yet (finance and insurance, for now) open in the phone's browser (`Browser.open`), never back into the app.
+`#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`,
+with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), signing in and
+joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.

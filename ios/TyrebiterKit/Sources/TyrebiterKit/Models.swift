@@ -306,4 +306,6 @@ public struct Listing: Sendable {
     public var questions: [AnsweredQuestion] = []
     /// The listing that replaced this one, once the seller listed it again.
     public var relist: Int64?
+    /// While it's for sale: what it'd cost a week on finance at the lowest advertised rate (none when no lender fits).
+    public var finance: FinanceEstimate?
 }

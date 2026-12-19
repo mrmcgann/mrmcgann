@@ -21,6 +21,7 @@ import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
@@ -58,9 +59,12 @@ import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
 import au.com.tyrebiter.app.ui.PhotoActions
+import au.com.tyrebiter.app.ui.PartnerForm
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
+import au.com.tyrebiter.app.ui.FinanceContent
+import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
@@ -392,3 +396,38 @@ fun HelpPreview() = Frame(Tab.Account, shopping) {
     val help = HelpDoc.parse(TyrebiterApi.json.parseToJsonElement(fixture("help.json")).jsonObject)
     HelpContent(help, shared.words.legal.help, null, null, "help@tyrebiter.com.au", nav)
 }
+
+/** The seed's sample lenders and insurers (tests/fixtures/api/partners.json), and the listing they're compared for. */
+private fun partners(kind: String) = parsePartners(fixture("partners.json")).filter { it.kind == kind }
+private fun financeLot() = TyrebiterApi.parseListing(fixture("lot-finance.json")).bundle.lot
+
+@PreviewTest
+@Preview(name = "Finance", widthDp = 412, heightDp = 3400, showBackground = true)
+@Composable
+fun FinancePreview() = Frame(Tab.Discover, shopping) {
+    val lenders = partners("finance")
+    val lot = financeLot()
+    val form = remember {
+        PartnerForm().also { f ->
+            f.seedPrice(lot, null)
+            f.seedRate(lenders.mapNotNull { it.rateFrom }.minOrNull())
+        }
+    }
+    FinanceContent(lot, lenders, false, form, shared.words.finance, nav)
+}
+
+@PreviewTest
+@Preview(name = "Insurance", widthDp = 412, heightDp = 3800, showBackground = true)
+@Composable
+fun InsurancePreview() = Frame(Tab.Discover, shopping) {
+    val lot = financeLot()
+    val w = shared.words.finance
+    val form = remember {
+        PartnerForm().also { f ->
+            f.seedVehicle(lot, null, null, null)
+            f.cover = w.covers.first()
+        }
+    }
+    InsuranceContent(lot, partners("insurance"), false, form, w, nav)
+}
+

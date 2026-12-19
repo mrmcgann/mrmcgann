@@ -6,6 +6,10 @@ import { money } from "./format.ts";
 export type Frequency = "weekly" | "fortnightly" | "monthly";
 export const PERIODS: Record<Frequency, number> = { weekly: 52, fortnightly: 26, monthly: 12 };
 export const FREQ_LABEL: Record<Frequency, string> = { weekly: "week", fortnightly: "fortnight", monthly: "month" };
+/** The finance page's choices: loan terms in years, balloon payments as a share of the loan, and how often to repay. */
+export const FINANCE_TERMS = [1, 2, 3, 4, 5, 6, 7];
+export const FINANCE_BALLOONS = [0, 10, 20, 30, 40];
+export const FINANCE_FREQS: Frequency[] = ["weekly", "fortnightly", "monthly"];
 
 /** Repayment per period for a loan with an optional balloon (final lump sum). Rate is % p.a. */
 export function repayment(amount: number, ratePct: number, months: number, freq: Frequency = "weekly", balloon = 0): number {

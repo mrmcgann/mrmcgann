@@ -75,12 +75,12 @@ export function FinanceTool({ lenders, initialPrice, lot, market = false }: { le
                 <article className="partner" key={p.id}>
                   <div className="ph-head">
                     <span style={{ display: "flex", flexDirection: "column", gap: 2 }}><b style={{ fontSize: 20 }}>{p.name}</b><span className="muted" style={{ fontSize: 13 }}>{[p.licence, p.blurb].filter(Boolean).join(" · ")}</span></span>
-                    {p.sponsored && <span className="tag" style={{ background: "var(--panel)" }}>Sponsored</span>}
+                    {p.sponsored && <span className="tag" style={{ background: "var(--panel)" }}>{W.sponsored}</span>}
                   </div>
                   <div className="nums">
-                    <div><span>{W.rateFrom}</span><b>{p.rate_from != null ? `${p.rate_from}% p.a.` : "N/A"}</b></div>
-                    <div><span>{W.comparison}</span><b>{p.comparison_rate != null ? `${p.comparison_rate}% p.a.*` : "N/A"}</b></div>
-                    <div><span>{W.perPeriod(freq)}</span><b>{est ? money(Math.round(est.perPeriod)) : "N/A"}</b></div>
+                    <div><span>{W.rateFrom}</span><b>{p.rate_from != null ? `${p.rate_from}% p.a.` : W.na}</b></div>
+                    <div><span>{W.comparison}</span><b>{p.comparison_rate != null ? `${p.comparison_rate}% p.a.*` : W.na}</b></div>
+                    <div><span>{W.perPeriod(freq)}</span><b>{est ? money(Math.round(est.perPeriod)) : W.na}</b></div>
                     <div><span>{W.fees}</span><b>{[p.establishment_fee ? `${money(p.establishment_fee)} ${W.upfront}` : null, p.monthly_fee ? `${money(p.monthly_fee)}/month` : null].filter(Boolean).join(", ") || W.feesNone}</b></div>
                   </div>
                   {!fits && <span className="hint">{W.outside(`${p.min_amount ? money(p.min_amount) : "any"} to ${p.max_amount ? money(p.max_amount) : "any"}, ${p.min_term_months || 12} to ${p.max_term_months || 84} months`)}</span>}

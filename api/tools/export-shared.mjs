@@ -12,6 +12,9 @@ import {
 import { STORE_FALLBACK, UPDATE_WORDS, versionOlder } from '../../src/lib/appConfig.ts';
 import { STORES_PAGE, STORE_PAGE, COMPARE_PAGE, storeMeta, storePlace, storeRecord } from '../../src/lib/pageWords.ts';
 import { HELP_PAGE, HELP_TILES, LEGAL_PAGES, helpSearch, legalRuns } from '../../src/lib/pageWords.ts';
+import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
+import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
+import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/lib/partners.ts';
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
@@ -257,6 +260,16 @@ const apps = {
       }])),
       help: { ...statics(HELP_PAGE), tiles: HELP_TILES },
     },
+    // finance and insurance (pageWords.ts, finance.ts, partners.ts): the pages' words, the listing's box, the comparison
+    // rate warning and the referrer notes word for word (never retyped: they're the law's), the insurers' features, the
+    // calculator's choices, and "Ask them to call me"; the sentences and sums the apps write their own way (loan(),
+    // consentText(), the partners' lines, the links), held by app.json
+    finance: {
+      page: statics(FINANCE_PAGE), insurance: statics(INSURANCE_PAGE), box: statics(FINANCE_BOX), lead: statics(LEAD_WORDS),
+      warning: COMPARISON_WARNING, referrer: { finance: REFERRER_NOTE.finance, insurance: REFERRER_NOTE.insurance },
+      features: INSURANCE_FEATURES.map(([key, label]) => ({ key, label })),
+      terms: FINANCE_TERMS, balloons: FINANCE_BALLOONS, freqs: FINANCE_FREQS, periods: PERIODS, freqLabel: FREQ_LABEL, kindNoun: KIND_NOUN,
+    },
   },
 };
 
@@ -380,6 +393,63 @@ const appCases = {
     '&#0000000000065; &#x0000000000041; &#X41; &#65abc; &#x; &x&amp; &amp &lt; &#99999999999; &#x110000; &#1114111;',
     ...['terms', 'seller-terms', 'website-terms'].flatMap((doc) => legalDoc(doc, LEGAL_SETTINGS, LEGAL_SITE).sections.flatMap((sec) => sec[2]).filter((p) => /[<&]/.test(p))),
   ].map((html) => ({ html, runs: legalRuns(html) })),
+  // finance and insurance (pageWords.ts, finance.ts, partners.ts)
+  loan: [[25000, 9, 60, 'weekly', 0, 0, 0], [25000, 9, 60, 'monthly', 5000, 350, 10], [8000, 0, 24, 'fortnightly', 0, 0, 0], [0, 9, 60, 'weekly', 0, 0, 0],
+    [120000, 7.49, 84, 'monthly', 48000, 0, 0], [5000, 12.5, 12, 'weekly', 9000, 0, 0], [37650, 8.99, 36, 'fortnightly', 3765, 495, 8.5], [100, 30, 6, 'weekly', 0, 0, 0],
+    [1999999, 5.25, 84, 'weekly', 0, 0, 0], [25000, 9, 1, 'monthly', 0, 0, 0]]
+    .map(([amount, rate, months, freq, balloon, est, monthly]) => ({ amount, rate, months, freq, balloon, est, monthly, out: loan(amount, rate, months, freq, balloon, est, monthly) })),
+  financeLines: [
+    ...[[10716, true, false], [10716, false, false], [9, false, true], [9, true, true]].map(([id, buyNow, asking]) => ({ id, buyNow, asking, listing: FINANCE_PAGE.listing(id, buyNow, asking) })),
+    ...[1, 2, 7].map((n) => ({ n, years: FINANCE_PAGE.years(n), interest: FINANCE_PAGE.interest(n) })),
+    ...[true, false].map((lowest) => ({ lowest, rateHint: FINANCE_PAGE.rateHint(lowest) })),
+    ...['week', 'fortnight', 'month'].map((freq) => ({ freq, perPeriod: FINANCE_PAGE.perPeriod(freq) })),
+    ...['$5,000 to $100,000, 12 to 60 months'].map((range) => ({ range, outside: FINANCE_PAGE.outside(range) })),
+    ...[null, '', 'a $25,000 secured loan over 3 years'].map((basis) => ({ basis, basisLine: FINANCE_PAGE.basis(basis) })),
+    ...[10716, 7].map((id) => ({ insuranceId: id, insuranceListing: INSURANCE_PAGE.listing(id) })),
+  ],
+  partnerLines: [
+    { licence: 'ACL 123456', blurb: 'Car and boat loans', min_amount: 5000, max_amount: 100000, min_term_months: 12, max_term_months: 60, establishment_fee: 350, monthly_fee: 10 },
+    { licence: null, blurb: null, min_amount: null, max_amount: null, min_term_months: null, max_term_months: null, establishment_fee: null, monthly_fee: null },
+    { licence: '', blurb: 'Brokers', min_amount: 0, max_amount: 2500.5, min_term_months: 0, max_term_months: 84, establishment_fee: 0, monthly_fee: 9.95 },
+    { licence: 'AFSL 1', blurb: '', min_amount: 10000, max_amount: null, min_term_months: 24, max_term_months: null, establishment_fee: 1250.5, monthly_fee: 0 },
+  ].map((p) => ({ p, about: partnerAbout(p), range: partnerRange(p), fees: partnerFees(p),
+    fits: [[25000, 60], [2000, 60], [25000, 84], [10000, 24], [2500.5, 12], [100000, 12]].map(([amount, months]) => ({ amount, months, out: partnerFits(p, amount, months) })) })),
+  financeStart: [[null, null], [null, '500'], [null, '9000000'], [null, 'x'], [null, '37650.6'], [null, ''],
+    [{ method: 'classified', asking_price: 18500, start_price: 18000 }, '5'], [{ method: 'classified', asking_price: null, start_price: 18000 }, null],
+    [{ buy_now_price: 9000, current_bid: 4000 }, null], [{ buy_now_price: null, current_bid: 4000.4, start_price: 5000 }, null], [{ buy_now_price: 0, current_bid: 0, start_price: 0 }, null],
+    [{ current_bid: 4500.5, start_price: 100 }, null]].map(([lot, price]) => ({ lot, price, out: financeStartPrice(lot, price) })),
+  financeLinks: [
+    { slug: 'sample-lender-a', amount: 25000, months: 60, lot: null },
+    { slug: 'l', amount: 9000, months: 36, lot: { id: 7, make: 'Toyota', model: 'HiLux SR5', year: 2018 } },
+    { slug: 'l', amount: 0, months: 12, lot: { id: 8, make: null, model: 'A&B / C+D', year: null } },
+    { slug: 'l', amount: 1, months: 84, lot: { id: 9, make: 'Ūte*-._~!', model: 'Ç 50%', year: 0 } },
+  ].map((c) => ({ ...c, out: financeLink(c.slug, c.amount, c.months, c.lot) }))
+    .concat([
+      { slug: 'i', v: { make: 'Ford', model: '', year: '2016', postcode: '4006' }, lot: { id: 9 } },
+      { slug: 'sample-insurer-a', v: { make: 'Land Rover', model: 'Defender 110', year: '', postcode: '' }, lot: null },
+      { slug: 'i', v: { make: 'A&B=C', model: 'x+y z', year: '20%', postcode: '#1' }, lot: null },
+    ].map((c) => ({ ...c, insurance: true, out: insuranceLink(c.slug, c.v, c.lot) }))),
+  insuranceFeature: [[700, 'excess_from'], [700.5, 'excess_from'], ['700', 'excess_from'], [true, 'hire_car'], [false, 'roadside'], ['', 'x'], [null, 'x'],
+    ['Agreed', 'agreed_value'], [700, 'hire_car'], [0, 'excess_from'], [12.5, 'x']].map(([v, key]) => ({ v, key, out: insuranceFeature(v, key) })),
+  insuranceFor: [[{ id: 7, title: 'A boat' }, '2016', 'Ford', 'Ranger'], [null, '2016', 'Ford', ''], [null, '', '', ''], [null, '', 'Isuzu', 'NPR']]
+    .map(([lot, year, make, model]) => ({ lot, year, make, model, out: insuranceFor(lot, year, make, model), listing: lot ? listingFor(lot) : null })),
+  consentText: [
+    { name: 'Sample Lender A', licence: 'Australian Credit Licence 123456', commission_note: 'We may receive a referral fee of up to $150.', kind: 'finance' },
+    { name: 'Sample Broker C', licence: null, commission_note: 'We may receive $150 ', kind: 'finance' },
+    { name: 'Sample Insurer A', licence: 'AFSL 654321', commission_note: null, kind: 'insurance' },
+    { name: 'Sample Insurer B', licence: '', commission_note: 'Commission: 10% of the first year', kind: 'insurance' },
+    { name: 'Sample Mobile Inspections', licence: null, commission_note: null, kind: 'inspection' },
+    { name: 'Sample Heavy Haulage', licence: null, commission_note: 'Referral fee $50.', kind: 'transport' },
+    { name: 'Sample Warranty Co', licence: 'AFSL 1', commission_note: null, kind: 'warranty' },
+  ].flatMap((p) => [true, false].map((withVehicle) => ({ p, withVehicle, out: consentText(p, withVehicle) }))),
+  leadWords: ['finance', 'insurance', 'inspection', 'transport', 'warranty'].map((kind) => ({
+    kind, title: LEAD_WORDS.title(kind, 'Sample Lender A'), sent: LEAD_WORDS.sent('Sample Lender A', kind), send: LEAD_WORDS.send(kind),
+    postcode: LEAD_WORDS.postcode(kind, true), postcodeOptional: LEAD_WORDS.postcode(kind, false),
+  })).concat([{ name: 'Sample Insurer A', mobile: LEAD_WORDS.mobile('Sample Insurer A'), direct: LEAD_WORDS.direct('Sample Insurer A'), theirPrivacy: LEAD_WORDS.theirPrivacy('Sample Insurer A') }]),
+  financeBox: [[{ amount: 25000, months: 60, rate: 8.99, basis: 'a $30,000 secured loan over 5 years' }, false, false],
+    [{ amount: 18500, months: 84, rate: 7.5, basis: 'a $25,000 loan over 3 years' }, true, false], [{ amount: 9000.4, months: 36, rate: 12, basis: 'x' }, false, true]]
+    .map(([e, buyNow, asking]) => ({ e, buyNow, asking, out: FINANCE_BOX.note(e, buyNow, asking) })),
+  isPostcode: ['4006', '400', '40066', 'abcd', ' 4006', '０４００', ''].map((v) => ({ v, out: isPostcode(v) })),
   versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
     ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
   money: [0, 1, 10, 10.25, 0.81, 49, 1234567, -5, -0.5, 99.999, 1000000.5, 4.1, 12.5, 359.7].flatMap((n) => [

@@ -97,6 +97,8 @@ struct ListingBody: View {
                     BidPanel(listing: listing, model: bid)
                     BidHistoryView(rows: bid.history)
                 }
+                // finance and insurance while it's for sale (parts aren't financed)
+                if open && app.shared.category(lot.category)?.parts != true { FinanceBox(listing: listing) }
                 Group {
                     details
                     if let take = listing.facts.take, !take.isEmpty {

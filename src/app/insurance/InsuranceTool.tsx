@@ -43,7 +43,7 @@ export function InsuranceTool({ insurers, lot, initial, market = false }: { insu
               <article className="partner" key={p.id}>
                 <div className="ph-head">
                   <span style={{ display: "flex", flexDirection: "column", gap: 2 }}><b style={{ fontSize: 20 }}>{p.name}</b><span className="muted" style={{ fontSize: 13 }}>{[p.licence, p.blurb].filter(Boolean).join(" · ")}</span></span>
-                  {p.sponsored && <span className="tag" style={{ background: "var(--panel)" }}>Sponsored</span>}
+                  {p.sponsored && <span className="tag" style={{ background: "var(--panel)" }}>{W.sponsored}</span>}
                 </div>
                 <div className="feat">{INSURANCE_FEATURES.map(([k, label]) => <div key={k}><span>{label}</span><b>{shown(p.features?.[k], k)}</b></div>)}</div>
                 <div className="acts">
@@ -51,7 +51,7 @@ export function InsuranceTool({ insurers, lot, initial, market = false }: { insu
                   {p.accepts_leads && <LeadButton partner={p} kind="insurance" lotId={lot?.id} details={{ cover, ...(year ? { vehicle: `${year} ${make} ${model}`.trim() } : {}) }} vehicle={vehicle} needPostcode label={W.call} className={p.referral_url ? "btn btn-soft" : "btn btn-blue"} />}
                 </div>
                 <span className="hint">
-                  {p.pds_url && <a className="blue" href={p.pds_url} target="_blank" rel="noopener noreferrer">PDS</a>}{p.pds_url && p.tmd_url ? " · " : ""}{p.tmd_url && <a className="blue" href={p.tmd_url} target="_blank" rel="noopener noreferrer">TMD</a>}{(p.pds_url || p.tmd_url) ? ". " : ""}{p.commission_note}
+                  {p.pds_url && <a className="blue" href={p.pds_url} target="_blank" rel="noopener noreferrer">{W.pds}</a>}{p.pds_url && p.tmd_url ? " · " : ""}{p.tmd_url && <a className="blue" href={p.tmd_url} target="_blank" rel="noopener noreferrer">{W.tmd}</a>}{(p.pds_url || p.tmd_url) ? ". " : ""}{p.commission_note}
                 </span>
               </article>
             ))}

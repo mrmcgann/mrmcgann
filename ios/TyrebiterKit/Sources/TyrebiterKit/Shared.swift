@@ -356,10 +356,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var compare: CompareWords?
     /// The legal documents' pages and Help: their own words (the documents are the API's).
     public var legal: LegalWords?
+    /// Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them).
+    public var finance: FinanceWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance
     }
 
     public init(from decoder: Decoder) throws {
@@ -389,6 +391,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         stores = c.maybe(.stores)
         compare = c.maybe(.compare)
         legal = c.maybe(.legal)
+        finance = c.maybe(.finance)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

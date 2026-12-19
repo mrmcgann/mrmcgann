@@ -144,6 +144,10 @@ struct Screen: View {
             LegalView(doc: doc, anchor: anchor)
         case let .help(anchor):
             HelpView(anchor: anchor)
+        case let .finance(lot, price):
+            FinanceView(lotId: lot, startPrice: price)
+        case let .insurance(lot, make, model, year):
+            InsuranceView(lotId: lot, startMake: make, startModel: model, startYear: year)
         }
     }
 

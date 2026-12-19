@@ -5556,6 +5556,201 @@
           "coral"
         ]
       }
+    },
+    "finance": {
+      "page": {
+        "title": "Finance",
+        "description": "Work out repayments, then compare lenders and brokers side by side.",
+        "eyebrow": "Finance",
+        "heading": "Finance it your way.",
+        "lede": "Work out your repayments, then compare lenders and brokers side by side. Get pre-approved before you bid, so you know exactly what you can spend.",
+        "listingLabel": "Listing:",
+        "price": "Price",
+        "priceLabel": "Price in dollars",
+        "deposit": "Deposit or trade-in",
+        "depositLabel": "Deposit in dollars",
+        "term": "Loan term",
+        "rate": "Interest rate (% p.a.)",
+        "balloon": "Balloon payment",
+        "balloonNone": "None",
+        "repayments": "Repayments",
+        "result": "Estimated repayments",
+        "borrowed": "Amount borrowed",
+        "balloonEnd": "Balloon at the end",
+        "total": "Total repaid",
+        "estimate": "Estimate only, excluding lender fees. Not an offer of credit.",
+        "compare": "Compare lenders.",
+        "empty": "Lender comparisons are coming soon.",
+        "emptySub": "Use the calculator above in the meantime.",
+        "rateFrom": "Rate from",
+        "comparison": "Comparison rate",
+        "fees": "Fees",
+        "feesNone": "None listed",
+        "upfront": "upfront",
+        "check": "Check your rate",
+        "sponsored": "Sponsored",
+        "na": "N/A",
+        "call": "Ask them to call me",
+        "importantTitle": "Important information",
+        "important": [
+          "Repayments are estimates only, based on the figures you enter and each lender’s advertised “from” rate. They aren’t offers or approvals of credit. Your rate depends on your circumstances and the lender’s criteria. Fees and charges apply.",
+          "Comparison rates are each lender’s, based on the example shown (usually a $30,000 secured loan over 5 years)."
+        ],
+        "notEvery": "We don’t compare every lender in the market."
+      },
+      "insurance": {
+        "title": "Insurance",
+        "description": "Compare insurance side by side, then get a quote.",
+        "eyebrow": "Insurance",
+        "heading": "Covered from day one.",
+        "lede": "Compare what insurers offer side by side, then get a quote, so it’s covered from the day it’s yours.",
+        "listingLabel": "Listing:",
+        "make": "Make",
+        "model": "Model",
+        "modelHint": "e.g. HiLux",
+        "makeHint": "e.g. Toyota",
+        "year": "Year",
+        "postcode": "Where it’ll be kept (postcode)",
+        "cover": "Cover",
+        "covers": [
+          "Comprehensive",
+          "Third party, fire and theft",
+          "Third party property damage"
+        ],
+        "compare": "Compare insurers.",
+        "empty": "Insurance comparisons are coming soon.",
+        "emptySub": "Arrange cover with your insurer before you pick it up.",
+        "quote": "Get a quote",
+        "call": "Ask them to call me",
+        "notStated": "Not stated",
+        "yes": "Yes",
+        "no": "No",
+        "sponsored": "Sponsored",
+        "pds": "PDS",
+        "tmd": "TMD",
+        "typesTitle": "Types of cover.",
+        "types": [
+          [
+            "Comprehensive",
+            "Covers damage to what you’ve insured and to other people’s property, plus theft, fire, storm and flood, whoever is at fault."
+          ],
+          [
+            "Third party, fire and theft",
+            "Covers damage you cause to other people’s property, plus what you’ve insured if it’s stolen or burnt. Usually not accident damage to it."
+          ],
+          [
+            "Third party property damage",
+            "Covers damage you cause to other people’s property. Doesn’t cover what you’ve insured."
+          ],
+          [
+            "CTP (green slip)",
+            "Compulsory with registration, and covers injury to people, not damage to property."
+          ]
+        ],
+        "importantTitle": "Important information",
+        "important": "Features are as published by each insurer and can change. Prices aren’t shown because they depend on you and what you’re insuring; each insurer quotes for itself. Cover is subject to the insurer’s terms, conditions, limits and exclusions."
+      },
+      "box": {
+        "title": "Finance and insurance.",
+        "repayments": "Est. repayments",
+        "comparisonFrom": "Comparison rate from",
+        "none": "Work out your repayments and compare lenders before you buy.",
+        "compare": "Compare finance",
+        "insurance": "Insurance options"
+      },
+      "lead": {
+        "sentTitle": "Sent.",
+        "signIn": "Sign in or join first. We only pass on details you've verified, and only with your permission.",
+        "verify": "Finish setting up your account (your mobile and ID) before ordering an inspection. It's the same check as bidding.",
+        "signInButton": "Sign in",
+        "joinButton": "Join free",
+        "continueButton": "Continue",
+        "reference": "Your reference is",
+        "emailed": "We've emailed you a copy.",
+        "done": "Done",
+        "about": "For:",
+        "name": "Name",
+        "mobileLabel": "Mobile",
+        "email": "Email",
+        "ourPrivacy": "Our privacy policy ›",
+        "badPostcode": "Enter a 4-digit postcode.",
+        "tick": "Tick the box so we can pass your details on.",
+        "failed": "Couldn't send that. Please try again.",
+        "sending": "Sending…"
+      },
+      "warning": "WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate.",
+      "referrer": {
+        "finance": "Tyrebiter isn't a lender or credit broker and doesn't hold an Australian Credit Licence. We don't recommend any loan. We can refer you to the licensed lenders and brokers shown, and may receive a fee from them, as stated.",
+        "insurance": "Any advice here is general and doesn't take into account your objectives, financial situation or needs, so consider whether it's right for you. Tyrebiter isn't an insurer and doesn't recommend any policy. Read the Product Disclosure Statement (PDS) and Target Market Determination (TMD) before you buy. We don't compare every insurer, and may receive a commission from those shown."
+      },
+      "features": [
+        {
+          "key": "agreed_value",
+          "label": "Agreed or market value"
+        },
+        {
+          "key": "new_car_replacement",
+          "label": "New vehicle replacement"
+        },
+        {
+          "key": "choice_of_repairer",
+          "label": "Choice of repairer"
+        },
+        {
+          "key": "hire_car",
+          "label": "Hire vehicle"
+        },
+        {
+          "key": "excess_from",
+          "label": "Basic excess from"
+        },
+        {
+          "key": "monthly_payments",
+          "label": "Pay monthly"
+        },
+        {
+          "key": "roadside",
+          "label": "Roadside assistance"
+        }
+      ],
+      "terms": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "balloons": [
+        0,
+        10,
+        20,
+        30,
+        40
+      ],
+      "freqs": [
+        "weekly",
+        "fortnightly",
+        "monthly"
+      ],
+      "periods": {
+        "weekly": 52,
+        "fortnightly": 26,
+        "monthly": 12
+      },
+      "freqLabel": {
+        "weekly": "week",
+        "fortnightly": "fortnight",
+        "monthly": "month"
+      },
+      "kindNoun": {
+        "finance": "finance",
+        "insurance": "an insurance quote",
+        "inspection": "a mechanical inspection of this vehicle",
+        "transport": "a transport quote for this vehicle",
+        "warranty": "a warranty or roadside assistance quote"
+      }
     }
   }
 }

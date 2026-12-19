@@ -204,6 +204,7 @@ public struct TyrebiterAPI: Sendable {
             var history: [BidRow]?
             var questions: [AnsweredQuestion]?
             var relist: Relist?
+            var finance: FinanceEstimate?
         }
         struct Facts: Decodable { var lot: ListingFacts }
         struct Trade: Decodable { var lot: ListingTrade }
@@ -214,6 +215,7 @@ public struct TyrebiterAPI: Sendable {
         listing.history = b.history ?? []
         listing.questions = b.questions ?? []
         listing.relist = b.relist?.id
+        listing.finance = b.finance
         return listing
     }
 

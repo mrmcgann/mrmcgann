@@ -2,8 +2,10 @@
 // src/content/marketplace.ts, served by the API), the help centre and the stores. The marketplace's: anything with tyres
 // (never "vehicle" where it can be anything), owners selling, buyers paying the seller. Pure: no Next or Node imports.
 import type { LegalDocName } from "../content/marketplace.ts";
+import type { Partner } from "./types.ts";
 import { formatAbn } from "./abn.ts";
 import { sinceLine } from "./feedback.ts";
+import { money } from "./format.ts";
 
 type LegalPageName = Exclude<LegalDocName, "help">;
 
@@ -296,6 +298,10 @@ export const FINANCE_PAGE = {
   upfront: "upfront",
   outside: (range: string) => `Outside this lender’s usual loan amounts or terms (${range}).`,
   check: "Check your rate",
+  /** a lender that pays to be shown first, said on its card */
+  sponsored: "Sponsored",
+  /** a figure a lender doesn't publish */
+  na: "N/A",
   call: "Ask them to call me",
   basis: (basis: string | null | undefined) => `*Comparison rate based on ${basis || "a $30,000 secured loan over 5 years"}. `,
   importantTitle: "Important information",
@@ -305,6 +311,50 @@ export const FINANCE_PAGE = {
   ],
   notEvery: "We don’t compare every lender in the market.",
 };
+
+/** A lender's or insurer's line under its name: its licence and what it says about itself. */
+export function partnerAbout(p: Pick<Partner, "licence" | "blurb">): string {
+  return [p.licence, p.blurb].filter(Boolean).join(" · ");
+}
+/** Whether a loan is inside a lender's usual amounts and terms. */
+export function partnerFits(p: Pick<Partner, "min_amount" | "max_amount" | "min_term_months" | "max_term_months">, amount: number, months: number): boolean {
+  return (p.min_amount == null || amount >= p.min_amount) && (p.max_amount == null || amount <= p.max_amount)
+    && (p.max_term_months == null || months <= p.max_term_months) && (p.min_term_months == null || months >= p.min_term_months);
+}
+/** A lender's usual amounts and terms, as FINANCE_PAGE.outside() names them: "$5,000 to $100,000, 12 to 84 months". */
+export function partnerRange(p: Pick<Partner, "min_amount" | "max_amount" | "min_term_months" | "max_term_months">): string {
+  return `${p.min_amount ? money(p.min_amount) : "any"} to ${p.max_amount ? money(p.max_amount) : "any"}, ${p.min_term_months || 12} to ${p.max_term_months || 84} months`;
+}
+/** A lender's fees: "$350 upfront, $10/month", or "None listed". */
+export function partnerFees(p: Pick<Partner, "establishment_fee" | "monthly_fee">): string {
+  return [p.establishment_fee ? `${money(p.establishment_fee)} ${FINANCE_PAGE.upfront}` : null, p.monthly_fee ? `${money(p.monthly_fee)}/month` : null]
+    .filter(Boolean).join(", ") || FINANCE_PAGE.feesNone;
+}
+/** Where the finance page starts: a listing's price (an asking price; an auction's Buy Now, else its bid or starting
+ *  price), else ?price= (between $1,000 and $2,000,000), else $25,000. */
+export function financeStartPrice(
+  lot: { method?: string | null; asking_price?: number | null; start_price?: number | null; buy_now_price?: number | null; current_bid?: number | null } | null,
+  price: string | null,
+): number {
+  if (lot) return Math.round(lot.method === "classified" ? Number(lot.asking_price ?? lot.start_price ?? 0) : lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0));
+  return Math.round(Math.min(Math.max(Number(price) || 25000, 1000), 2000000));
+}
+type LinkLot = { id: number; make?: string | null; model?: string | null; year?: number | null } | null;
+/** A lender's link through /go (counted once in a while), with the loan and the listing. */
+export function financeLink(slug: string, amount: number, months: number, lot: LinkLot): string {
+  const q = new URLSearchParams({ src: "finance", amount: String(amount), term: String(months) });
+  if (lot) { q.set("lot", String(lot.id)); q.set("make", lot.make || ""); q.set("model", lot.model || ""); q.set("year", lot.year ? String(lot.year) : ""); }
+  return `/go/${slug}?${q.toString()}`;
+}
+/** An insurer's link through /go, with what's being insured and where it'll be kept. */
+export function insuranceLink(slug: string, v: { make: string; model: string; year: string; postcode: string }, lot: { id: number } | null): string {
+  const q = new URLSearchParams({ src: "insurance", make: v.make, model: v.model, year: v.year, postcode: v.postcode, ...(lot ? { lot: String(lot.id) } : {}) });
+  return `/go/${slug}?${q.toString()}`;
+}
+/** What a lender or insurer hears the enquiry is about: the listing ("2018 Toyota HiLux SR5 (Listing #10599)"). */
+export function listingFor(lot: { id: number; title: string }): string {
+  return `${lot.title} (Listing #${lot.id})`;
+}
 
 /** Insurance (/insurance): what insurers offer, side by side, and a quote. */
 export const INSURANCE_PAGE = {
@@ -331,6 +381,10 @@ export const INSURANCE_PAGE = {
   notStated: "Not stated",
   yes: "Yes",
   no: "No",
+  sponsored: "Sponsored",
+  /** an insurer's Product Disclosure Statement and Target Market Determination, linked by these names */
+  pds: "PDS",
+  tmd: "TMD",
   typesTitle: "Types of cover.",
   types: [
     ["Comprehensive", "Covers damage to what you’ve insured and to other people’s property, plus theft, fire, storm and flood, whoever is at fault."],
@@ -341,6 +395,15 @@ export const INSURANCE_PAGE = {
   importantTitle: "Important information",
   important: "Features are as published by each insurer and can change. Prices aren’t shown because they depend on you and what you’re insuring; each insurer quotes for itself. Cover is subject to the insurer’s terms, conditions, limits and exclusions.",
 };
+/** An insurer's feature as it publishes it: "Not stated", "$700" (an excess), "Yes", "No", or its own words. */
+export function insuranceFeature(v: string | number | boolean | null | undefined, key: string): string {
+  return v == null || v === "" ? INSURANCE_PAGE.notStated : key === "excess_from" && typeof v === "number" ? money(v)
+    : v === true ? INSURANCE_PAGE.yes : v === false ? INSURANCE_PAGE.no : String(v);
+}
+/** What an insurer hears it's about: the listing, or the year, make and model typed (nothing when none is). */
+export function insuranceFor(lot: { id: number; title: string } | null, year: string, make: string, model: string): string | null {
+  return lot ? listingFor(lot) : [year, make, model].filter(Boolean).join(" ") || null;
+}
 
 /** Compare (/compare): up to four side by side. */
 export const COMPARE_PAGE = {

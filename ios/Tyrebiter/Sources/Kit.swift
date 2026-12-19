@@ -85,7 +85,7 @@ struct TagView: View {
     }
 }
 
-enum ButtonKind { case blue, soft, white, danger }
+enum ButtonKind { case blue, soft, white, danger, dark }
 
 struct PillButton: View {
     let title: String
@@ -101,10 +101,11 @@ struct PillButton: View {
         case .soft: Palette.panel
         case .white: .white
         case .danger: Palette.badInk
+        case .dark: Palette.ink
         }
     }
 
-    private var fg: Color { kind == .blue || kind == .danger ? .white : Palette.ink }
+    private var fg: Color { kind == .blue || kind == .danger || kind == .dark ? .white : Palette.ink }
 
     var body: some View {
         Button(action: action) {

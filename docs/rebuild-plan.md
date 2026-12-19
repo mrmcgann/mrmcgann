@@ -670,13 +670,34 @@ watchlist), with the selling side in the native apps to come with part 3.
   documents themselves; both apps read the API's own answers (`tests/fixtures/api/legal-*.json`, `help.json`). My
   Tyrebiter's Help, "How feedback works", "Your rights" on a listing and the seller terms open them in the app, and a
   link to a section (`/terms#m-rights`, `/help#h-feedback`) opens at it.
+- **Part 4d, finance and insurance** (19 December 2026): in both apps, the listing's "Finance and insurance." box (while
+  it's for sale and isn't parts: the API's estimate a week at the lowest advertised rate with its comparison rate and
+  the law's warning, then Compare finance and Insurance options), finance (the repayment calculator: price, deposit,
+  term, rate, balloon, how often; then the lenders we compare side by side, each rate with its comparison rate beside
+  it, its fees, whether the loan's inside its usual amounts and terms, "Check your rate" on their own site through
+  `/go`, and the comparison rate warning and that we're a referrer, not a lender) and insurance (what's being insured,
+  where it'll be kept and the cover; the insurers' features as each publishes them, their PDS and TMD, "Get a quote"
+  through `/go`; the types of cover and the general advice warning). "Ask them to call me" is the website's: signed out,
+  sign in or join first; details or mobile still to do, finish joining first; then the member's verified name, mobile
+  and email (the API sends its own copy), a postcode, and the consent in so many words, ticked before anything's sent
+  (`POST /api/leads`), with the reference after. The sums and sentences are the website's own (`loan()`,
+  `consentText()`, and the partners' lines, start price and `/go` links moved into `src/lib/pageWords.ts` for both
+  websites: `partnerAbout()`, `partnerFits()`, `partnerRange()`, `partnerFees()`, `financeStartPrice()`,
+  `financeLink()`, `insuranceLink()`, `insuranceFeature()`, `listingFor()`, `insuranceFor()`; the calculator's choices
+  `FINANCE_TERMS`, `FINANCE_BALLOONS`, `FINANCE_FREQS` in `finance.ts`), the words exported to the apps (shared.json
+  `words.finance`: `FINANCE_PAGE`, `INSURANCE_PAGE`, `FINANCE_BOX`, `LEAD_WORDS`, `KIND_NOUN`, and the comparison rate
+  warning and the referrer notes word for word, never retyped) and held by `tests/fixtures/words/app.json`; both apps
+  read the API's own answers (`tests/fixtures/api/partners.json`, the seed's sample partners; `lot-finance.json`, a
+  listing with its estimate). The cards' "Sponsored", "N/A", "PDS" and "TMD" are both websites' words now too.
+  `/finance?lot=&price=` and `/insurance?lot=&make=&model=&year=` open them (read as the website's `URLSearchParams`
+  reads them).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1, 2, 3a, 3b, 4a, 4b and 4c done): the rest (finance and insurance, with "Ask them
-   to call me"). The apps never hold legal wording: the API serves it.
+3. **Apps parity** (phase 3 done: parts 1, 2, 3a, 3b, 4a, 4b, 4c and 4d): every screen the website has for buyers and
+   sellers is in both apps; the staff pages stay on the website. The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

@@ -165,4 +165,16 @@ final class Navigator {
     var readsInApp: OpenURLAction {
         OpenURLAction { url in self.reading(url) }
     }
+
+    /// A link on a screen to one of our own pages the app has (the listing a finance page is for, say): opened here;
+    /// any other link opens in Safari as usual.
+    func inApp(_ url: URL) -> OpenURLAction.Result {
+        guard url.host == site.host, let route = Route.fromLink(url.absoluteString) else { return .systemAction }
+        go(route)
+        return .handled
+    }
+
+    var opensInApp: OpenURLAction {
+        OpenURLAction { url in self.inApp(url) }
+    }
 }

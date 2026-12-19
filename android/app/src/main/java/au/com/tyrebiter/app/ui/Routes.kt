@@ -57,6 +57,15 @@ sealed interface Route {
     data class Legal(val doc: String, val anchor: String? = null) : Route { override val key = "legal:$doc\u0000${anchor.orEmpty()}" }
     data class Help(val anchor: String? = null) : Route { override val key = "help:${anchor.orEmpty()}" }
 
+    /**
+     * Finance (a repayment calculator, then the lenders we compare) and insurance (the insurers we compare), from a
+     * listing (?lot=), a price (?price=) or what's being insured (?make=&model=&year=).
+     */
+    data class Finance(val lot: Long? = null, val price: String? = null) : Route { override val key = "finance:${lot ?: ""}\u0000${price.orEmpty()}" }
+    data class Insurance(val lot: Long? = null, val make: String? = null, val model: String? = null, val year: String? = null) : Route {
+        override val key = "insurance:${lot ?: ""}\u0000${make.orEmpty()}\u0000${model.orEmpty()}\u0000${year.orEmpty()}"
+    }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -104,6 +113,12 @@ sealed interface Route {
             key.startsWith("compare:") -> Compare(key.removePrefix("compare:").split(',').mapNotNull { it.toLongOrNull()?.takeIf { n -> n > 0 } })
             key.startsWith("legal:") -> key.removePrefix("legal:").split('\u0000').takeIf { it.size == 2 && it[0].isNotEmpty() }?.let { Legal(it[0], it[1].ifEmpty { null }) }
             key.startsWith("help:") -> Help(key.removePrefix("help:").ifEmpty { null })
+            key.startsWith("finance:") -> key.removePrefix("finance:").split('\u0000').takeIf { it.size == 2 }?.let {
+                Finance(it[0].toLongOrNull()?.takeIf { n -> n > 0 }, it[1].ifEmpty { null })
+            }
+            key.startsWith("insurance:") -> key.removePrefix("insurance:").split('\u0000').takeIf { it.size == 4 }?.let {
+                Insurance(it[0].toLongOrNull()?.takeIf { n -> n > 0 }, it[1].ifEmpty { null }, it[2].ifEmpty { null }, it[3].ifEmpty { null })
+            }
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -145,6 +160,8 @@ sealed interface Route {
                 parts == listOf("compare") -> Compare(au.com.tyrebiter.app.data.Compare.ids(query(uri, "ids")))
                 parts.size == 1 && parts[0] in LEGAL_DOCS -> Legal(LEGAL_DOCS.getValue(parts[0]), uri.rawFragment?.ifEmpty { null })
                 parts == listOf("help") -> Help(uri.rawFragment?.ifEmpty { null })
+                parts == listOf("finance") -> Finance(lotParam(uri), query(uri, "price"))
+                parts == listOf("insurance") -> Insurance(lotParam(uri), query(uri, "make"), query(uri, "model"), query(uri, "year"))
                 else -> null
             }
         }
@@ -158,6 +175,10 @@ sealed interface Route {
 private fun query(uri: URI, name: String): String? = (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p ->
     p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == name }?.get(1)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
 }?.ifEmpty { null }
+
+/** The listing's number in a link (?lot=) as the website reads it (Number(), a whole number above nought), else none. */
+private fun lotParam(uri: URI): Long? = query(uri, "lot")?.let { au.com.tyrebiter.app.data.FinanceLines.jsNumber(it) }
+    ?.takeIf { it.isFinite() && it > 0 && it == Math.floor(it) && it <= 9_007_199_254_740_991.0 }?.toLong()
 
 /** A new number each time a screen is opened afresh (List an item). */
 private object Nonces {

@@ -24,6 +24,19 @@ public enum Route: Hashable, Codable, Sendable {
     /// A legal document (terms, seller-terms, website-terms or privacy), at a section when the link names one, and Help.
     case legal(doc: String, anchor: String?)
     case help(anchor: String?)
+    /// Finance (a repayment calculator, then the lenders we compare) and insurance (the insurers we compare), from a
+    /// listing (`?lot=`), a price (`?price=`) or what's being insured (`?make=&model=&year=`).
+    case finance(lot: Int64?, price: String?)
+    case insurance(lot: Int64?, make: String?, model: String?, year: String?)
+
+    /// A link's value for `name`, read the way the website's URLSearchParams reads it ("+" is a space), or nil when it's
+    /// missing or empty.
+    static func formValue(_ url: URL?, _ name: String) -> String? {
+        guard let url, let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQueryItems,
+              let raw = items.first(where: { $0.name == name })?.value else { return nil }
+        let value = raw.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? raw
+        return value.isEmpty ? nil : value
+    }
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
@@ -87,6 +100,15 @@ public enum Route: Hashable, Codable, Sendable {
         case let p where p.count == 1 && Route.legalDocs[p[0]] != nil:
             return .legal(doc: Route.legalDocs[p[0]]!, anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         case ["help"]: return .help(anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
+        case ["finance"], ["insurance"]:
+            func item(_ name: String) -> String? { formValue(url, name) }
+            // the listing's number as the website reads it (Number(), a whole number above nought), else none
+            let lot = item("lot").flatMap { s -> Int64? in
+                let n = JSON.string(s).jsNumber
+                return n.isFinite && n > 0 && n.rounded() == n && n <= 9_007_199_254_740_991 ? Int64(n) : nil
+            }
+            return parts[0] == "finance" ? .finance(lot: lot, price: item("price"))
+                : .insurance(lot: lot, make: item("make"), model: item("model"), year: item("year"))
         default: return nil
         }
     }

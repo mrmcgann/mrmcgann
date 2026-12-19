@@ -152,6 +152,8 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             BidPanel(listing, bid, shared, nav, pad)
             BidHistory(bid.history, shared, pad)
         }
+        // finance and insurance while it's for sale (parts aren't financed)
+        if (lot.status in listOf("live", "scheduled", "referred", "offers") && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
 
         // the details
         val rows = listOfNotNull(

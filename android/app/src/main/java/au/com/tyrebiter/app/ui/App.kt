@@ -298,6 +298,8 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.Compare -> CompareScreen(route, api, shared, nav)
         is Route.Legal -> LegalScreen(route, api, shared, nav)
         is Route.Help -> HelpScreen(route, api, shared, nav)
+        is Route.Finance -> FinanceScreen(route, api, shared, nav)
+        is Route.Insurance -> InsuranceScreen(route, api, shared, nav)
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

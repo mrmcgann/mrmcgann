@@ -88,7 +88,7 @@ fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color 
     }
 }
 
-enum class ButtonKind { Blue, Soft, White, Danger }
+enum class ButtonKind { Blue, Soft, White, Danger, Dark }
 
 @Composable
 fun PillButton(
@@ -100,6 +100,7 @@ fun PillButton(
         ButtonKind.Soft -> C.panel to C.ink
         ButtonKind.White -> Color.White to C.ink
         ButtonKind.Danger -> C.badInk to Color.White
+        ButtonKind.Dark -> C.ink to Color.White
     }
     Button(
         onClick = onClick, modifier = modifier.height(height), shape = RoundedCornerShape(50), enabled = enabled,
