@@ -109,7 +109,7 @@ class SearchTest {
         assertTrue(page.lots.isNotEmpty())
         assertEquals("cars", page.filters["cat"])
         assertEquals("40000", page.filters["max"])
-        assertEquals("Cars", page.heading)
+        assertEquals("Cars for sale", page.heading)
         assertEquals(listOf("max" to "Under $40,000"), page.chips.map { it.value to it.label })
         val facets = page.facets!!
         assertTrue((facets.total ?: 0) > 0)

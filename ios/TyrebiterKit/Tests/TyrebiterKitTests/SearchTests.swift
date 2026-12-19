@@ -98,7 +98,7 @@ struct SearchTests {
         let page = try JSONDecoder().decode(SearchPage.self, from: try Fixture.api("search.json"))
         #expect(!page.lots.isEmpty)
         #expect(page.filters == ["cat": "cars", "max": "40000"])
-        #expect(page.heading == "Cars")
+        #expect(page.heading == "Cars for sale")
         #expect(page.chips == [FilterOption(value: "max", label: "Under $40,000")])
         let facets = try #require(page.facets)
         #expect((facets.total ?? 0) > 0)

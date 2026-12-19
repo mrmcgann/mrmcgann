@@ -704,6 +704,9 @@ nineteen fixes. Done so far:
   "Clear all refinements", "View N results"), the listing type (auctions or classifieds), Trade Me Motors' orders,
   the "for sale" headings, "Search within Cars", "Save this category", one column of results with the ads after the
   4th and 10th and the side ad from 1,440 px, on the new website and in both apps' filter sheets (migration 68).
+- **Search, part 2**: Trade Me's result cards on the new website: the photo beside the details, who's selling, the facts
+  row with its icons, and a live Premium listing larger, with its next two photos beside the cover (the API's search
+  cards carry them as `more`).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

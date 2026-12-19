@@ -176,6 +176,35 @@ public sealed class PublicApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task APremiumListingsSearchCardCarriesItsNextTwoPhotos()
+    {
+        // Trade Me gives Premium a larger search card with three photos: the cover and the next two
+        var lot = (await GetAsync("/api/home"))["ending"]![0]!;
+        var id = (long)lot["id"]!;
+        await api.Database.RunAsync("""
+            insert into lot_photos (lot_id, path, sort) values ($1, 'test/premium-1.jpg', -3), ($1, 'test/premium-2.jpg', -2), ($1, 'test/premium-3.jpg', -1)
+            """, id);
+        var package = (string?)await api.Database.RunAsync("select package from lots where id = $1", id);
+        await api.Database.RunAsync("update lots set package = 'premium' where id = $1", id);
+        try
+        {
+            var found = await GetAsync($"/api/lots/search?cat={lot["category"]}&sort=year_asc");
+            var card = found["lots"]!.AsArray().First((l) => (long)l!["id"]! == id)!;
+            var more = card["more"]!.AsArray().Select((p) => (string?)p).ToArray();
+            Assert.Equal(2, more.Length);
+            Assert.All(more, (u) => Assert.StartsWith("https://photos.example/storage/lot-photos/test/premium-", u, StringComparison.Ordinal));
+            Assert.DoesNotContain((string?)card["cover_url"], more);
+            // a Basic or Standard listing's card carries none
+            Assert.All(found["lots"]!.AsArray().Where((l) => (string?)l!["package"] != "premium"), (l) => Assert.Null(l!["more"]));
+        }
+        finally
+        {
+            await api.Database.RunAsync("update lots set package = $2 where id = $1", id, package ?? "basic");
+            await api.Database.RunAsync("delete from lot_photos where lot_id = $1 and path like 'test/premium-%'", id);
+        }
+    }
+
+    [Fact]
     public void FiltersMatchTheSharedLists() => Assert.Contains("ending", Search.SearchFilters.Keys);
 
     [Fact]

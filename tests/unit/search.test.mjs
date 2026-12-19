@@ -2,7 +2,7 @@
 import { parseQuery, suggest, cleanFilters, describe, toQueryString } from '../../src/lib/search.ts';
 import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES, sortsFor, saveLabel, filterTypeTitle, SORTS, VEHICLE_SORTS } from '../../src/lib/search.ts';
 import { versionOlder, UPDATE_WORDS, STORE_FALLBACK } from '../../src/lib/appConfig.ts';
-import { specLine, CATEGORIES, CATEGORY_GROUPS, CAT, groupCats } from '../../src/lib/vehicles.ts';
+import { specLine, cardFacts, CATEGORIES, CATEGORY_GROUPS, CAT, groupCats } from '../../src/lib/vehicles.ts';
 
 let pass = 0, fail = 0;
 const sortObj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sortObj(o[k])])) : o);
@@ -185,6 +185,14 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(filterModels({}, facets).length === 0, 'no models without a make');
   ok(filterCount(null) === '' && filterCount(1234) === ' (1,234)', 'counts beside a choice');
   ok(filterYears(2026)[0][0] === '2027' && filterYears(2026).length === 45, 'years from next year back');
+  // a result card's facts, Trade Me's row under the title
+  const facts = (l) => cardFacts(l).map((f) => `${f.icon}:${f.text}`).join('|');
+  ok(facts({ category: 'cars', suburb: 'Dandenong', state: 'VIC', kind: 'ute', odometer: 142000, fuel: 'Diesel', transmission: 'Auto', engine_cc: 3200, registration: 'registered' })
+    === 'place:Dandenong VIC|odometer:142,000 km|fuel:Diesel|gearbox:Auto|engine:3,200 cc', "a car's facts: where, kilometres, fuel, gearbox and engine, never its body");
+  ok(facts({ category: 'boats', suburb: 'Hobart', state: 'TAS', hours: 320, length_m: 5.2, odometer: 9 }) === 'place:Hobart TAS|hours:320 hrs|length:5.2 m', 'a boat has hours and length, never kilometres');
+  ok(facts({ category: 'trailers', suburb: 'Dubbo', state: 'NSW', kind: 'box', gvm_kg: 750, registration: 'unregistered' }) === 'place:Dubbo NSW|kind:Box trailer|weight:ATM 750 kg|plates:Unregistered', "a trailer's ATM, and unregistered");
+  ok(facts({ category: 'car-parts', suburb: 'Perth', state: 'WA', condition: 'used' }) === 'place:Perth WA|condition:Used', "a part's condition");
+  ok(facts({ category: 'motorbikes', lams: true, engine_cc: 660 }) === 'engine:660 cc|lams:LAMS approved' && facts({ category: 'cars', lams: true }) === '', 'LAMS only where it means something');
   ok(FILTER_WORDS.show(1) === 'View 1 result' && FILTER_WORDS.show(1234) === 'View 1,234 results' && FILTER_WORDS.show(null) === 'View results', 'the show button, in Trade Me\'s words');
   ok(FILTER_WORDS.count(1) === 'Showing 1 result' && FILTER_WORDS.count(74105) === 'Showing 74,105 results', 'the count, in Trade Me\'s words');
   // Refine: Trade Me's order for each kind of category, and the orders only a vehicle has

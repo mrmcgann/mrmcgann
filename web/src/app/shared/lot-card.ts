@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
-import { specLine, kindLabel } from '@/lib/vehicles';
+import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicles';
+import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
@@ -10,55 +12,127 @@ import { CarArt } from './car-art';
 import { Countdown } from './countdown';
 import { CompareTick } from './compare';
 
+/** A fact's icon on a search result's card (cardFacts()): our own simple line drawings, in the text's colour. */
+@Component({
+  selector: 'tb-fact-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display:contents' },
+  template: `
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      @switch (icon()) {
+        @case ('place') { <path d="M8 14.5s4.8-4.4 4.8-8.1a4.8 4.8 0 0 0-9.6 0C3.2 10.1 8 14.5 8 14.5Z" /><circle cx="8" cy="6.4" r="1.7" /> }
+        @case ('odometer') { <path d="M2.4 11.8a5.6 5.6 0 1 1 11.2 0" /><path d="M8 11.8 10.9 8.4" /> }
+        @case ('hours') { <circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.4" /> }
+        @case ('fuel') { <path d="M3 14V3.6C3 2.7 3.7 2 4.6 2h3.8c.9 0 1.6.7 1.6 1.6V14M2 14h9M3 7h7" /><path d="M10 6.2 12.2 8v3.6a.9.9 0 0 0 1.8 0V6.4L12.4 4.6" /> }
+        @case ('gearbox') { <path d="M4 3v10M8 3v10M12 3v5H4" /> }
+        @case ('engine') { <path d="M2.5 6.5h2.2L6 4.5h4l1.3 2h2.2v5.5h-2.2L10 13.5H6L4.7 12H2.5z" /> }
+        @case ('kind') { <path d="M2.5 8.6V3c0-.3.2-.5.5-.5h5.6l5 5-6 6z" /><circle cx="5.6" cy="5.6" r="1" /> }
+        @case ('condition') { <path d="M8 2.2l1.7 3.4 3.7.5-2.7 2.6.6 3.7L8 10.6l-3.3 1.8.6-3.7-2.7-2.6 3.7-.5z" /> }
+        @case ('lams') { <rect x="2.5" y="2.5" width="11" height="11" rx="2" /><path d="M6.5 5v6h3.5" /> }
+        @case ('berths') { <path d="M2 12.5V4M2 9.5h12v3M14 12.5V10a2.5 2.5 0 0 0-2.5-2.5H7v2" /> }
+        @case ('length') { <path d="M1.9 10.6 10.6 1.9l3.5 3.5-8.7 8.7z" /><path d="M5 9.6l1.2 1.2M7.1 7.5l1.6 1.6M9.2 5.4l1.2 1.2" /> }
+        @case ('weight') { <path d="M4.4 6.2h7.2l1.6 7.8H2.8z" /><circle cx="8" cy="4" r="1.7" /> }
+        @case ('plates') { <rect x="2" y="5" width="12" height="6" rx="1.3" /><path d="M3 13.5 13 2.5" /> }
+      }
+    </svg>
+  `,
+})
+export class FactIcon {
+  readonly icon = input.required<CardFactIcon>();
+}
+
 /**
  * A listing's card, the Trade Me way (the first website's LotCard, marketplace branch): the photo with the time left,
  * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now (no buyer fees, so no
  * all-in line), and the tick to compare it. An asking price (migration 64) shows its price and when it was listed, never
  * a countdown, a reserve or bids; on a store's sale (migration 67), how much off and the price it was.
+ *
+ * `wide` is a search result's card, laid out as Trade Me's: the photo beside the details (on top on a phone), and a
+ * live Premium listing larger, with its next two photos beside the cover (Trade Me's "4x larger photos"), then who's
+ * selling, the title, the facts row with its icons (cardFacts()) and the prices.
  */
 @Component({
   selector: 'tb-lot-card',
-  imports: [RouterLink, CarArt, Countdown, CompareTick],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, Countdown, CompareTick, FactIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
     @let l = lot();
+    @if (wide()) {
+      <article class="card mcard rcard" [class.big]="big()" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
+        <div class="rc-pics">
+          <a [routerLink]="['/lot', l.id]" [class]="'stage rc-main bg-' + l.backdrop" [attr.aria-label]="l.title"><ng-container *ngTemplateOutlet="photo" /></a>
+          @if (big()) {
+            <a class="rc-more" [routerLink]="['/lot', l.id]" tabindex="-1" aria-hidden="true">
+              @for (src of more(); track src) { <span [class]="'stage bg-' + l.backdrop"><img class="lotimg" [src]="src" alt="" loading="lazy" /></span> }
+            </a>
+          }
+        </div>
+        <div class="rc-body">
+          <a [routerLink]="['/lot', l.id]" class="meta">
+            <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
+            <span class="ttl">{{ l.title }}</span>
+            @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
+            @if (facts().length) {
+              <span class="rc-facts" data-testid="card-facts">@for (f of facts(); track f.icon) {<span class="rc-fact"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</span>
+            }
+            <ng-container *ngTemplateOutlet="prices" />
+          </a>
+          @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
+        </div>
+      </article>
+    } @else {
     <article class="card mcard" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
-      <a [routerLink]="['/lot', l.id]" [class]="'stage bg-' + l.backdrop" [attr.aria-label]="l.title" style="display:block">
-        @if (cover(); as src) { <img class="lotimg" [src]="src" alt="" loading="lazy" /> } @else { <tb-car-art [type]="l.vehicle_type" /> }
-        @if (listed(); as text) {
-          <span class="time" data-testid="card-listed">{{ text }}</span>
-        } @else if (label(); as text) {
-          <span class="time ended">{{ text }}</span>
-        } @else {
-          <span class="time" [class.soon]="soon()"><tb-countdown [endsAt]="l.ends_at" /></span>
-        }
-        @if (reserve(); as r) {
-          <span class="status-tag" data-testid="card-reserve" [style.background]="r === 'No reserve' ? 'var(--lime)' : 'var(--mint)'" style="color:var(--ink)">{{ r }}</span>
-        }
-        @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
-      </a>
+      <a [routerLink]="['/lot', l.id]" [class]="'stage bg-' + l.backdrop" [attr.aria-label]="l.title" style="display:block"><ng-container *ngTemplateOutlet="photo" /></a>
       <a [routerLink]="['/lot', l.id]" class="meta">
         <span class="loc">{{ l.suburb }} {{ l.state }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
         <span class="ttl">{{ l.title }}</span>
         @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
         @if (spec()) { <span class="muted">{{ spec() }}</span> }
-        <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : null">
-          <span><span>{{ priceLabel() }}</span><b>{{ price() }}</b></span>
-          @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
-          @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
-        </span>
+        <ng-container *ngTemplateOutlet="prices" />
       </a>
       @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
     </article>
+    }
+
+    <ng-template #photo>
+      @if (cover(); as src) { <img class="lotimg" [src]="src" alt="" loading="lazy" /> } @else { <tb-car-art [type]="lot().vehicle_type" /> }
+      @if (listed(); as text) {
+        <span class="time" data-testid="card-listed">{{ text }}</span>
+      } @else if (label(); as text) {
+        <span class="time ended">{{ text }}</span>
+      } @else {
+        <span class="time" [class.soon]="soon()"><tb-countdown [endsAt]="lot().ends_at" /></span>
+      }
+      @if (reserve(); as r) {
+        <span class="status-tag" data-testid="card-reserve" [style.background]="r === 'No reserve' ? 'var(--lime)' : 'var(--mint)'" style="color:var(--ink)">{{ r }}</span>
+      }
+      @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
+    </ng-template>
+    <ng-template #prices>
+      <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : null">
+        <span><span>{{ priceLabel() }}</span><b>{{ price() }}</b></span>
+        @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
+        @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
+      </span>
+    </ng-template>
   `,
 })
 export class LotCard {
-  readonly lot = input.required<Lot & { cover_url?: string | null }>();
+  /** a card as the API gives it: the cover's address, and on a live Premium listing in search its next two photos (`more`) */
+  readonly lot = input.required<Lot & { cover_url?: string | null; more?: (string | null)[] | null }>();
+  /** a search result's card, laid out as Trade Me's (above) */
+  readonly wide = input(false);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
 
   readonly parts = computed(() => isParts(this.lot().category));
+  /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */
+  readonly more = computed(() => (this.lot().more || []).filter((x): x is string => !!x).slice(0, 2));
+  readonly big = computed(() => this.wide() && this.look().featured && this.more().length === 2);
+  /** who's selling, where Trade Me shows "Private seller" or the dealer */
+  readonly seller = computed(() => SELLER_TYPE[this.lot().seller_type === 'business' ? 'business' : 'private']);
+  readonly facts = computed(() => cardFacts(this.lot()));
   readonly asking = computed(() => this.lot().method === 'classified');
   readonly listed = computed(() => (this.asking() && this.lot().status === 'live' ? listedAgo(this.lot().starts_at) : null));
   /** a store's sale (migration 67): how much off on the photo, the price it was under the price */

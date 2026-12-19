@@ -27,6 +27,15 @@ public static class PublicEndpoints
     /// <summary>A listing for a card: the listing and its cover photo's address.</summary>
     internal static string Card(string alias) => $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}))";
 
+    /// <summary>
+    /// A search result's card: a card, and on a live Premium listing its next two photos (<c>more</c>), for the larger card
+    /// with three photos that Trade Me gives Premium in search. Other cards carry no <c>more</c>.
+    /// </summary>
+    internal static string SearchCard(string alias) =>
+        $"({Card(alias)} || case when {alias}.status = 'live' and {alias}.package = 'premium' then jsonb_build_object('more', " +
+        $"(select coalesce(jsonb_agg({Photo("p.path")} order by p.sort, p.created_at), '[]'::jsonb) from (select path, sort, created_at " +
+        $"from lot_photos where lot_id = {alias}.id and path is distinct from {alias}.cover_path order by sort, created_at limit 2) p)) else '{{}}'::jsonb end)";
+
     public static void MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/home", Home);
@@ -133,7 +142,7 @@ public static class PublicEndpoints
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
         var lotsJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon,
-            $"select coalesce(jsonb_agg({Card("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
+            $"select coalesce(jsonb_agg({SearchCard("s")} order by s.ordinality), '[]')::text from search_lots($2, $3, $4) with ordinality s",
             [site.Value.PhotoBase, Db.Json(f), PageSize + 1, (page - 1) * PageSize]));
         var lots = JsonNode.Parse(lotsJson ?? "[]")!.AsArray();
         var facets = q["facets"] == "0" ? null : await FacetsAsync(db, cache, filters);

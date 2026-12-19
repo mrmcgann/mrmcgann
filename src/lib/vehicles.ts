@@ -381,6 +381,41 @@ export function canonicalMake(s: string | null | undefined) {
   return Object.keys(MAKES).find((m) => m.toLowerCase() === t) || MAKE_ALIASES[t] || null;
 }
 
+/** A fact on a search result's card, with the icon drawn beside it. */
+export type CardFactIcon = "place" | "kind" | "condition" | "odometer" | "hours" | "fuel" | "gearbox" | "engine" | "lams" | "berths" | "length" | "weight" | "plates";
+export type CardFact = { icon: CardFactIcon; text: string };
+/**
+ * The facts under a search result's title, the row Trade Me shows ("New Plymouth, Taranaki · 127,287 km · Petrol ·
+ * Automatic · 1,798 cc"): where it is, what it is (never a car's body), then what the category measures and the
+ * listing has: kilometres or hours, fuel, gearbox, engine size, berths, length and weight, and "Unregistered".
+ */
+export function cardFacts(l: {
+  category?: string | null; suburb?: string | null; state?: string | null; kind?: string | null; condition?: string | null; odometer?: number | null;
+  hours?: number | null; fuel?: string | null; transmission?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null;
+  length_m?: number | null; gvm_kg?: number | null; registration?: string | null;
+}): CardFact[] {
+  const c = CATEGORIES.find((x) => x.key === l.category);
+  const n = (v: number) => v.toLocaleString("en-AU");
+  const usage = c?.usage;
+  const extras: string[] = c?.extras || [];
+  const facts: [CardFactIcon, string | null | false | undefined][] = [
+    ["place", [l.suburb, l.state].filter(Boolean).join(" ")],
+    ["kind", l.category !== "cars" && kindLabel(l.category, l.kind)],
+    ["condition", l.condition === "new" ? "New" : l.condition === "used" ? "Used" : null],
+    ["odometer", usage === "km" && l.odometer != null && `${n(l.odometer)} km`],
+    ["hours", (usage === "hours" || extras.includes("hours")) && l.hours != null && `${n(l.hours)} hrs`],
+    ["fuel", l.fuel],
+    ["gearbox", l.transmission],
+    ["engine", !!l.engine_cc && `${n(l.engine_cc)} cc`],
+    ["lams", extras.includes("lams") && !!l.lams && "LAMS approved"],
+    ["berths", extras.includes("berths") && !!l.berths && `Sleeps ${l.berths}`],
+    ["length", extras.includes("length") && !!l.length_m && `${l.length_m} m`],
+    ["weight", extras.includes("gvm") && !!l.gvm_kg && `${l.category === "trailers" ? "ATM" : "GVM"} ${n(l.gvm_kg)} kg`],
+    ["plates", l.registration === "unregistered" && "Unregistered"],
+  ];
+  return facts.filter((f): f is [CardFactIcon, string] => !!f[1]).map(([icon, text]) => ({ icon, text }));
+}
+
 /** One-line summary under a listing's title, suited to the kind of vehicle. */
 export function specLine(l: { category?: string | null; odometer?: number | null; hours?: number | null; transmission?: string | null; fuel?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null; length_m?: number | null; kind?: string | null; gvm_kg?: number | null; year?: number | null }) {
   const n = (v: number) => v.toLocaleString("en-AU");

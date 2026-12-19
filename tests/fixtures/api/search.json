@@ -38,6 +38,7 @@
    "kind": "ute",
    "lams": null,
    "make": "Ford",
+   "more": [],
    "runs": "drives",
    "take": "PX2 Ranger XLT dual cab 4x4 with the 3.2-litre five-cylinder turbo-diesel and six-speed automatic. Former fleet vehicle with a full logbook service history. Fitted with a towbar and tub liner.",
    "year": 2017,
@@ -447,7 +448,7 @@
   "Cars",
   "Under $40,000"
  ],
- "heading": "Cars",
+ "heading": "Cars for sale",
  "chips": [
   [
    "max",

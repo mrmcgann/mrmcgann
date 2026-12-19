@@ -11,6 +11,38 @@ const lot = {
 } as never;
 
 describe('LotCard', () => {
+  it("lays out a search result as Trade Me's: who's selling, the facts with their icons, the prices", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), fuel: 'Diesel', transmission: 'Auto', seller_type: 'business' });
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.rcard')).not.toBeNull();
+    expect(el.querySelector('.rcard.big')).toBeNull();
+    expect(el.querySelector('[data-testid="card-seller"]')?.textContent?.trim()).toBe('Business seller');
+    expect(Array.from(el.querySelectorAll('.rc-fact')).map((x) => x.textContent?.trim())).toEqual(['Fortitude Valley QLD', '142,000 km', 'Diesel', 'Auto']);
+    expect(el.querySelectorAll('.rc-fact svg').length).toBe(4);
+    expect(el.textContent).toContain('$34,000');
+  });
+  it('gives a live Premium listing the larger card with three photos, as Trade Me does', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    const premium = { ...(lot as object), package: 'premium', cover_url: '/p/1.jpg', more: ['/p/2.jpg', '/p/3.jpg'] };
+    f.componentRef.setInput('lot', premium);
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.rcard.big')).not.toBeNull();
+    expect(Array.from(el.querySelectorAll('.rcard img')).map((i) => i.getAttribute('src'))).toEqual(['/p/1.jpg', '/p/2.jpg', '/p/3.jpg']);
+    // one photo more isn't enough for the larger card, and a closed listing never gets it
+    f.componentRef.setInput('lot', { ...premium, more: ['/p/2.jpg'] });
+    await f.whenStable();
+    expect(el.querySelector('.rcard.big')).toBeNull();
+    f.componentRef.setInput('lot', { ...premium, status: 'sold', sold_price: 30000 });
+    await f.whenStable();
+    expect(el.querySelector('.rcard.big')).toBeNull();
+  });
   it('shows the price the buyer pays and Buy Now, with no all-in line', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

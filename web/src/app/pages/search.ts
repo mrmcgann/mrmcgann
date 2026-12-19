@@ -82,9 +82,9 @@ import { errorText } from '../core/errors';
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" /> }
+              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" /> }
             } @else if (!failed()) {
-              @for (i of skeleton; track i) { <div class="card" style="min-height:360px;background:var(--panel);border-radius:32px"></div> }
+              @for (i of skeleton; track i) { <div class="card" style="min-height:240px;background:var(--panel);border-radius:28px"></div> }
             }
           </div>
           @if (result(); as r) {
