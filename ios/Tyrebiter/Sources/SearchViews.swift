@@ -355,7 +355,7 @@ struct ResultsView: View {
 struct FilterSheet: View {
     let words: SearchWords
     /// The categories in Discover's order.
-    let categories: [Category]
+    let categories: [TyrebiterKit.Category]
     /// Each category's kinds, in order (List an item's own list).
     let kinds: [String: [Choice<String>]]
     let filters: [String: String]
