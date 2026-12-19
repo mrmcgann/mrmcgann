@@ -145,7 +145,7 @@ fun Empty(title: String, sub: String, modifier: Modifier = Modifier, actions: @C
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, style = T.h)
-        Text(sub, style = T.muted)
+        if (sub.isNotEmpty()) Text(sub, style = T.muted)
         actions()
     }
 }

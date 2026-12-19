@@ -1,0 +1,24 @@
+{
+  "questions": [
+    {
+      "at": "2026-12-19T02:07:48.461467+00:00",
+      "id": "b1835580-ac11-405d-a73f-b2d4b93317fc",
+      "title": "Toyota HiLux SR5 dual cab",
+      "answer": null,
+      "lot_id": 10717,
+      "status": "open",
+      "question": "Has the timing belt been done?",
+      "answered_at": null
+    },
+    {
+      "at": "2026-12-19T02:07:48.483535+00:00",
+      "id": "764fd1e9-579b-434f-9f19-90ecda96638d",
+      "title": "Toyota HiLux SR5 dual cab",
+      "answer": "Yes, both sides and the rear lock with the one key.",
+      "lot_id": 10717,
+      "status": "answered",
+      "question": "Is the canopy lockable?",
+      "answered_at": "2026-12-19T02:07:48.50692+00:00"
+    }
+  ]
+}

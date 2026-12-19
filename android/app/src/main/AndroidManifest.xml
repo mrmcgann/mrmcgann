@@ -52,6 +52,7 @@
                 <data android:pathPrefix="/account/invoices/" />
                 <data android:pathPrefix="/members/" />
                 <data android:path="/sell/new" />
+                <data android:path="/sell/dashboard" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>

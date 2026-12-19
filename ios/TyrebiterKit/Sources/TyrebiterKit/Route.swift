@@ -12,15 +12,17 @@ public enum Route: Hashable, Codable, Sendable {
     case details, alerts, balance, deleteAccount
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
-    /// Selling: List an item (a new listing, or a draft of theirs to finish).
+    /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), and one of them.
     case listItem(id: Int64?)
+    case myListings(tab: String?)
+    case myListing(id: Int64)
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
         switch self {
         case .notifications: .notifications
         case .watchlists: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .purchases, .purchase: .account
+        case .account, .details, .alerts, .balance, .deleteAccount, .purchases, .purchase, .myListings, .myListing: .account
         default: nil
         }
     }
@@ -50,6 +52,9 @@ public enum Route: Hashable, Codable, Sendable {
         case ["sell", "new"]:
             let id = URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "id" }?.value.flatMap { Int64($0) }
             return .listItem(id: id.flatMap { $0 > 0 ? $0 : nil })
+        case ["sell", "dashboard"]:
+            let tab = URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "tab" }?.value
+            return .myListings(tab: tab.flatMap { $0.isEmpty ? nil : $0 })
         case ["signin"]: return .signIn
         case ["join"]: return .join(step: 1)
         case ["forgot"]: return .forgot

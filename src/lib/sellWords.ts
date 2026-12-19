@@ -377,6 +377,9 @@ export const RESERVE_WORDS = {
   lowered: (to: number, met: boolean) => `Reserve lowered to ${money(to)}.${met ? " The bidding has reached it, so it sells to the highest bidder when it closes." : ""}`,
   failed: "Couldn't change the reserve.",
 };
+/** The day a buyer asked: "18 Dec" (Brisbane time). */
+export const askedDay = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" }) : "–";
 /** Questions from buyers (migration 51), answered for everyone to see. */
 export const SELLER_Q = {
   title: (open: number) => `Questions from buyers${open ? ` (${open} to answer)` : ""}`,

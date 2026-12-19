@@ -1,0 +1,842 @@
+package au.com.tyrebiter.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.MineLines
+import au.com.tyrebiter.app.data.MineWords
+import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.Relisted
+import au.com.tyrebiter.app.data.SellerOffer
+import au.com.tyrebiter.app.data.SellerQuestion
+import au.com.tyrebiter.app.data.SellerSale
+import au.com.tyrebiter.app.data.SellingDays
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.WordSet
+import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.answerQuestion
+import au.com.tyrebiter.app.data.confirmPaid
+import au.com.tyrebiter.app.data.decide
+import au.com.tyrebiter.app.data.deleteListing
+import au.com.tyrebiter.app.data.endListing
+import au.com.tyrebiter.app.data.listingFeeInvoice
+import au.com.tyrebiter.app.data.relistListing
+import au.com.tyrebiter.app.data.reportFailedSale
+import au.com.tyrebiter.app.data.sellerListings
+import au.com.tyrebiter.app.data.sellerQuestions
+import au.com.tyrebiter.app.data.sellerReserve
+import au.com.tyrebiter.app.data.sellingDays
+import au.com.tyrebiter.app.data.setReserve
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// My listings in the app (phase 3, part 3b), the website's My listings: buyers' questions to answer, the seller's
+// listings by where they're at, and each one's page with what it needs next. Read and changed through the API; every
+// word is the website's (shared.json "words.mine", and the `MineLines` sentences).
+
+/** What My listings does: the screens run the calls, and the screenshots never press them. */
+class MineActions(
+    val answer: suspend (id: String, text: String) -> Unit = { _, _ -> },
+    val reserve: suspend (lotId: Long) -> Double? = { null },
+    val setReserve: suspend (lotId: Long, to: Double?) -> Boolean = { _, _ -> false },
+    val decide: suspend (lotId: Long, action: String, offerId: String?) -> Unit = { _, _, _ -> },
+    val confirmPaid: suspend (invoiceId: String) -> Unit = {},
+    val report: suspend (invoiceId: String, reason: String, note: String) -> Unit = { _, _, _ -> },
+    val end: suspend (lotId: Long, reason: String) -> Unit = { _, _ -> },
+    val relist: suspend (lotId: Long) -> Long? = { null },
+    val delete: suspend (lotId: Long) -> Unit = {},
+    /** A listing fee's tax invoice, opened in the phone's PDF viewer. */
+    val invoice: suspend (feeId: Long) -> Unit = {},
+    /** Reads the listings again after a change. */
+    val reload: suspend () -> Unit = {},
+)
+
+/** The calls as the member signed in, each followed by reading the listings again. */
+private fun mineActions(member: MemberSession, context: Context, reload: suspend () -> Unit) = MineActions(
+    answer = { id, text -> member.api.answerQuestion(id, text) },
+    reserve = { member.api.sellerReserve(it) },
+    setReserve = { lot, to -> member.api.setReserve(lot, to) },
+    decide = { lot, action, offer -> member.api.decide(lot, action, offer) },
+    confirmPaid = { member.api.confirmPaid(it) },
+    report = { invoice, reason, note -> member.api.reportFailedSale(invoice, reason, note) },
+    end = { lot, reason -> member.api.endListing(lot, reason) },
+    relist = { member.api.relistListing(it) },
+    delete = { member.api.deleteListing(it) },
+    invoice = { openPdf(context, member.api.listingFeeInvoice(it), it) },
+    reload = reload,
+)
+
+/** A tax invoice's PDF in the phone's PDF viewer, read through the app's own file provider (never the whole cache). */
+private suspend fun openPdf(context: Context, pdf: ByteArray, id: Long) {
+    val file = withContext(Dispatchers.IO) {
+        File(context.cacheDir, "invoices").apply { mkdirs() }.resolve("tyrebiter-tax-invoice-$id.pdf").apply { writeBytes(pdf) }
+    }
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        context.startActivity(view)
+    } catch (_: ActivityNotFoundException) {
+        // no PDF viewer: the system's chooser says so
+        context.startActivity(Intent.createChooser(view, null))
+    }
+}
+
+/** A colour by the theme's own name ("panel", "sun", "mint"): a listing's status tag. */
+fun statusColour(key: String?): Color = when (key) {
+    "panel" -> C.panel
+    "panel2" -> C.panel2
+    else -> backdrop(key)
+}
+
+/** The website's notice: the yellow box of what to do next. */
+private val NoticeFill = C.sun.copy(alpha = 0.35f)
+
+// ---- My listings
+
+/** My listings: the screen runs the calls; [MyListingsContent] only draws. */
+@Composable
+fun MyListingsScreen(tab: String?, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    var listings by remember { mutableStateOf<List<MyListing>?>(null) }
+    var questions by remember { mutableStateOf<List<SellerQuestion>>(emptyList()) }
+    var failed by remember { mutableStateOf(false) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+
+    suspend fun load() {
+        try {
+            coroutineScope {
+                val mine = async { member.api.sellerListings() }
+                val asked = async { member.api.sellerQuestions() }
+                listings = mine.await()
+                questions = asked.await()
+            }
+            failed = false
+        } catch (c: CancellationException) {
+            throw c
+        } catch (x: Exception) {
+            if (listings == null) failed = true
+            member.words(x)
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar(shared.words.mine.words["eyebrow"], nav)
+        Refreshable(::load) {
+            MyListingsContent(
+                listings, questions, failed, picked ?: tab, shared, nav,
+                pick = { picked = it },
+                answer = { id, text ->
+                    member.api.answerQuestion(id, text)
+                    load()
+                },
+            ) { scope.launch { load() } }
+        }
+    }
+}
+
+/** My listings as it's drawn: buyers' questions, the tabs with their counts, and each listing in the tab. */
+@Composable
+fun MyListingsContent(
+    listings: List<MyListing>?, questions: List<SellerQuestion>, failed: Boolean, tab: String?, shared: Shared, nav: Nav,
+    pick: (String) -> Unit = {}, answer: suspend (String, String) -> Unit = { _, _ -> }, retry: () -> Unit = {},
+) {
+    val w = shared.words.mine
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(w.words["title"], style = T.d2, modifier = Modifier.semantics { heading() })
+        PillButton(w.words["emptyGo"], { nav.go(Route.ListItem()) }, Modifier.fillMaxWidth(), icon = Ico.Plus)
+        when {
+            listings != null -> {
+                if (questions.isNotEmpty() || listings.any { it.status == "live" }) SellerQuestionsBox(questions, true, shared, answer)
+                if (listings.isEmpty()) {
+                    Empty(w.words["empty"], w.words["emptyLine"])
+                } else {
+                    val counts = w.counts(listings)
+                    val current = MineLines.tab(tab, counts, w.tabs.map { it.key })
+                    ChipRow(w.tabs.map { it.key to "${it.label} (${counts[it.key] ?: 0})" }, current, pick = pick)
+                    val shown = w.listings(listings, current)
+                    if (shown.isEmpty()) Text(MineLines.noneInTab(w.tabs.firstOrNull { it.key == current }?.label.orEmpty()), style = T.muted)
+                    shown.forEach { l -> MyListingRow(l, shared) { nav.push(Route.MyListing(l.id)) } }
+                }
+                TextLink(w.words["terms"], { nav.web("/seller-agreement") })
+            }
+            failed -> CantReach(retry)
+            else -> Loading()
+        }
+        Box(Modifier.heightIn(min = 40.dp))
+    }
+}
+
+/** A listing's photo, or its silhouette on its backdrop colour while it has none. */
+@Composable
+private fun MyListingThumb(l: MyListing, shared: Shared, modifier: Modifier) {
+    val member = LocalMember.current
+    Box(modifier.background(backdrop(l.backdrop)), contentAlignment = Alignment.Center) {
+        val cover = l.coverUrl
+        if (cover != null) {
+            // the API may give the photo's path on the website ("/lot-photos/…")
+            AsyncImage(model = member.api.address(cover), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            CarArt(l.vehicleType ?: shared.category(l.category)?.silhouette, Modifier.fillMaxWidth().padding(8.dp))
+        }
+    }
+}
+
+/** One of the seller's listings in My listings: its photo, title, price and where it's at. */
+@Composable
+private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
+    val w = shared.words.mine
+    val st = w.status(l)
+    Row(
+        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).border(1.dp, C.line, RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button, onClick = open).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        MyListingThumb(l, shared, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title(l, shared), style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(priceLine(l, w.words), style = T.small, maxLines = 2)
+            Tag(st.label, statusColour(st.colour))
+        }
+        Glyph(Ico.Chevron, size = 16.dp, color = C.muted)
+    }
+}
+
+private fun title(l: MyListing, shared: Shared) = l.title.ifEmpty { shared.category(l.category)?.label.orEmpty() }
+
+/** The price as the facts name it ("Current bid $15,000"), or what a draft needs. */
+private fun priceLine(l: MyListing, words: WordSet): String {
+    if (l.status == "draft") return words[if (l.feePaid) "draftPaid" else "draftNew"]
+    return "${priceLabel(l, words)} ${Words.money(l.shownPrice)}"
+}
+
+private fun priceLabel(l: MyListing, words: WordSet) = when {
+    l.asking -> words["asking"]
+    l.status == "sold" -> words["soldFor"]
+    l.bidCount > 0 -> words["currentBid"]
+    else -> words["startingPrice"]
+}
+
+/** Buyers' questions, answered here for everyone to see (on My listings, every listing's; on a listing's page, its own). */
+@Composable
+fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, shared: Shared, answer: suspend (String, String) -> Unit) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val w = shared.words.mine.questions
+    val open = questions.filter { it.open }
+    val done = questions.filter { it.status == "answered" }
+    val text = remember { mutableStateMapOf<String, String>() }
+    val errors = remember { mutableStateMapOf<String, String>() }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var showDone by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(MineLines.questionsTitle(open.size), style = T.title, modifier = Modifier.semantics { heading() })
+        if (questions.isEmpty()) Text(w["none"], style = T.muted)
+        open.forEach { q ->
+            val typed = text[q.id].orEmpty()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
+                Text(q.question, style = T.strong)
+                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], w["placeholder"], fill = Color.White)
+                errors[q.id]?.let { Notice(it) }
+                PillButton(if (busy == q.id) w["sending"] else w["answer"], {
+                    busy = q.id
+                    errors.remove(q.id)
+                    scope.launch {
+                        try {
+                            answer(q.id, typed)
+                            text.remove(q.id)
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (x: Exception) {
+                            errors[q.id] = member.words(x)
+                        } finally {
+                            busy = null
+                        }
+                    }
+                }, enabled = busy == null && typed.trim().length >= 2, height = 46.dp)
+            }
+        }
+        if (done.isNotEmpty()) {
+            TextLink(MineLines.answered(done.size), { showDone = !showDone }, colour = C.muted)
+            if (showDone) {
+                done.forEach { q ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (showListing) "${q.title}: ${q.question}" else q.question, style = T.strong)
+                        Text(q.answer.orEmpty(), style = T.muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---- one listing
+
+/** One of the seller's own listings: the screen runs the calls; [MyListingContent] only draws. */
+@Composable
+fun MyListingScreen(id: Long, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var state by remember(id) { mutableStateOf<Load<MyListing>>(Load.Loading) }
+    var questions by remember(id) { mutableStateOf<List<SellerQuestion>>(emptyList()) }
+    var days by remember { mutableStateOf(SellingDays()) }
+
+    suspend fun load() {
+        try {
+            coroutineScope {
+                val mine = async { member.api.sellerListings() }
+                val asked = async { member.api.sellerQuestions() }
+                state = mine.await().firstOrNull { it.id == id }?.let { Load.Ready(it) } ?: Load.Missing
+                questions = asked.await().filter { it.lotId == id }
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (x: Exception) {
+            member.words(x)
+            if (state !is Load.Ready) state = Load.Failed
+        }
+        days = member.api.sellingDays()
+    }
+
+    LaunchedEffect(id) { load() }
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar(shared.words.mine.words["eyebrow"], nav)
+        when (val s = state) {
+            Load.Loading -> Loading()
+            Load.Missing -> Empty(shared.words.mine.edit["edit_not_yours"].orEmpty(), "", Modifier.padding(Shape.gutter))
+            Load.Failed -> CantReach({ scope.launch { load() } }, Modifier.padding(Shape.gutter))
+            is Load.Ready<MyListing> -> Refreshable(::load) {
+                MyListingContent(s.value, questions, days, shared, nav, mineActions(member, context) { load() })
+            }
+        }
+    }
+}
+
+/** Accepting or declining, asked on the page first (never a pop-up). */
+private data class Decision(val action: String, val offerId: String?, val text: String)
+
+/**
+ * One listing as it's drawn: its facts and tax invoices, then what it needs next by where it's at (finishing it or
+ * paying to list it, editing it until the first bid, promoting it, the reserve, a decision, the sale, taking it down,
+ * listing it again), its buyers' questions, the bids and feedback.
+ */
+@Composable
+fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: SellingDays, shared: Shared, nav: Nav, actions: MineActions) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val now = LocalNow.current
+    val w = shared.words.mine
+    val words = w.words
+    var busy by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var planOpen by remember(l.id) { mutableStateOf(false) }
+    var deleting by remember(l.id) { mutableStateOf(false) }
+    var ending by remember(l.id) { mutableStateOf<String?>(null) }
+    var deciding by remember(l.id) { mutableStateOf<Decision?>(null) }
+    var bidsOpen by remember(l.id) { mutableStateOf<Boolean?>(null) }
+    var fetching by remember { mutableStateOf<Long?>(null) }
+
+    /** Does it, says how it went, and reads the listing again. */
+    fun act(ok: String?, after: () -> Unit = {}, work: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                work()
+                after()
+                if (ok != null) said = ok to true
+                actions.reload()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                said = member.words(x) to false
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun relist() = act(null) {
+        val again = actions.relist(l.id)
+        if (again != null) nav.push(Route.MyListing(again))
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Header(l, shared, nav)
+        if (l.status != "draft") Facts(l, words)
+        l.fees.forEachIndexed { k, fee ->
+            TextLink(if (fetching == fee.id) "…" else MineLines.feeInvoice(fee.raised, k > 0, fee.status == "refunded"), {
+                if (fetching == null) {
+                    fetching = fee.id
+                    scope.launch {
+                        try {
+                            actions.invoice(fee.id)
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (x: Exception) {
+                            said = member.words(x) to false
+                        } finally {
+                            fetching = null
+                        }
+                    }
+                }
+            })
+        }
+        said?.let { (text, ok) -> Notice(text, ok = ok) }
+        if ((l.status == "live" || l.status == "scheduled") && l.hasReserve) ReserveBox(l, shared, actions)
+
+        val plan: @Composable () -> Unit = {
+            val holder = remember(l.id) { PlanState(member, shared.words.sell, l.id, scope) }
+            LaunchedEffect(holder) { holder.load() }
+            PlanPicker(holder, nav) { live, message ->
+                said = message to live
+                planOpen = false
+                scope.launch { actions.reload() }
+            }
+        }
+        when (l.status) {
+            "draft" -> NextBox(C.panel) {
+                Text(words[if (l.feePaid) "draftPaid" else "draftNew"], style = T.strong)
+                Text(words[if (l.feePaid) "draftPaidLine" else "draftNewLine"], style = T.muted)
+                PillButton(words[if (l.feePaid) "checkAndList" else "finish"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth())
+                if (!l.feePaid) {
+                    if (deleting) {
+                        Text(words["deleteAsk"], style = T.body)
+                        PillButton(if (busy) words["deleting"] else words["deleteYes"], {
+                            act(null, after = { nav.back() }) { actions.delete(l.id) }
+                        }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
+                        PillButton(words["keep"], { deleting = false }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+                    } else {
+                        PillButton(words["deleteDraft"], { deleting = true }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+                    }
+                }
+            }
+            "scheduled" -> if (l.feePaid) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LinkLine(MineLines.paidFor(planName(l, shared), run(l, shared, days)) + " ", words["change"]) { planOpen = !planOpen }
+                    if (planOpen) plan()
+                }
+            } else {
+                NextBox(C.panel) {
+                    Text(words[if (l.relistedFrom != null) "relisting" else "oneStep"], style = T.strong)
+                    Text(words["oneStepLine"], style = T.muted)
+                    plan()
+                }
+            }
+            "live" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (l.editState(now())) {
+                    "open" -> PillButton(words["edit"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+                    "bids" -> Text(w.edit["edit_bids"].orEmpty(), style = T.muted)
+                }
+                LinkLine(planName(l, shared) + ". ", words["promote"]) { planOpen = !planOpen }
+                if (planOpen) plan()
+                if (l.asking) Text(words["enquiriesNote"], style = T.muted)
+                if (l.asking || l.bidCount == 0) {
+                    val reason = ending
+                    if (reason != null) {
+                        NextBox(C.panel) {
+                            Text(if (reason == "sold") words["soldAsk"] else if (l.asking) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
+                            PillButton(if (busy) "…" else if (reason == "sold") words["soldIt"] else words["takeDown"], {
+                                act(MineLines.takenDown(reason == "sold"), after = { ending = null }) { actions.end(l.id, reason) }
+                            }, Modifier.fillMaxWidth(), enabled = !busy)
+                            PillButton(w.decide["no"], { ending = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+                        }
+                    } else {
+                        if (l.asking) PillButton(words["soldIt"], { ending = "sold" }, Modifier.fillMaxWidth())
+                        PillButton(words["takeDown"], { ending = "not_selling" }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+                    }
+                }
+            }
+            "referred" -> NextBox(NoticeFill) {
+                Text(MineLines.referred(l.currentBid, l.decisionBy), style = T.strong)
+                Text(words["referredLine"], style = T.body)
+                Decide(l.currentBid, null, deciding, busy, w, { deciding = it }) { d ->
+                    act(null, after = { deciding = null }) { actions.decide(l.id, d.action, d.offerId) }
+                }
+            }
+            "offers" -> NextBox(NoticeFill) {
+                Text(MineLines.offers(l.decisionBy), style = T.strong)
+                if (l.pendingOffers.isEmpty()) Text(words["noOffers"], style = T.body)
+                l.pendingOffers.forEach { o ->
+                    Text(MineLines.offerAt(o.amount, o.createdAt), style = T.strong)
+                    Decide(o.amount, o, deciding, busy, w, { deciding = it }) { d ->
+                        act(null, after = { deciding = null }) { actions.decide(l.id, d.action, d.offerId) }
+                    }
+                }
+            }
+            "passed" -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val again = l.relist
+                if (l.asking) {
+                    if (again != null) {
+                        RelistedLink(again, words, nav)
+                    } else {
+                        val inTime = days.renewable(l.endsAt, now())
+                        Text(if (inTime) MineLines.ended(days.renewWindow, days.renew) else words["endedLate"], style = T.muted)
+                        PillButton(words[if (inTime) "renew" else "listAgain"], { relist() }, enabled = !busy)
+                    }
+                } else {
+                    Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
+                    if (again != null) RelistedLink(again, words, nav) else PillButton(words["listAgain"], { relist() }, enabled = !busy)
+                }
+            }
+            "cancelled" -> l.ended?.let { by ->
+                Text(words[if (by == "sold") "endedSold" else if (by == "taken") "endedTaken" else "endedStaff"], style = T.muted)
+            }
+            "sold" -> l.sale?.let { SaleBox(it, shared, actions) }
+        }
+
+        if (questions.isNotEmpty()) SellerQuestionsBox(questions, false, shared) { id, text ->
+            actions.answer(id, text)
+            actions.reload()
+        }
+        if (l.bids.isNotEmpty()) Bids(l, words, bidsOpen ?: (l.status == "live")) { bidsOpen = it }
+        l.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
+        Box(Modifier.heightIn(min = 40.dp))
+    }
+}
+
+/** A box of what to do next: the website's yellow notice, or grey. */
+@Composable
+private fun NextBox(fill: Color, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(fill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+}
+
+/** Grey words, then a blue link at the end ("Paid for: Basic. … Change ›"). */
+@Composable
+private fun LinkLine(lead: String, link: String, onClick: () -> Unit) {
+    Text(
+        buildAnnotatedString {
+            append(lead)
+            withStyle(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold)) { append(link) }
+        },
+        style = T.body.copy(color = C.muted),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+    )
+}
+
+/** The photo, the title and its status, and a link to see it as buyers do. */
+@Composable
+private fun Header(l: MyListing, shared: Shared, nav: Nav) {
+    val st = shared.words.mine.status(l)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+            MyListingThumb(l, shared, Modifier.size(width = 120.dp, height = 90.dp).clip(RoundedCornerShape(18.dp)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title(l, shared), style = T.title, modifier = Modifier.semantics { heading() })
+                Tag(st.label, statusColour(st.colour))
+            }
+        }
+        if (l.status != "draft") TextLink(shared.words.sell.list["seeIt"], { nav.push(Route.Listing(l.id)) })
+    }
+}
+
+/** The numbers, the website's facts: the price, bids, who's watching, views, and when it ends or its reserve. */
+@Composable
+private fun Facts(l: MyListing, words: WordSet) {
+    val rows = buildList {
+        add(priceLabel(l, words) to Words.money(l.shownPrice))
+        if (!l.asking) add(words["bids"] to "${l.bidCount}")
+        add(words["watching"] to "${l.watchers}")
+        add(words["views"] to Words.count(l.views))
+        when {
+            l.asking -> add((if (l.status == "live") words["runsUntil"] else words["endedOn"]) to MemberWords.dateTime(if (l.status == "cancelled") l.withdrawnAt ?: l.endsAt else l.endsAt))
+            l.status == "live" -> add(words["ends"] to MemberWords.dateTime(l.endsAt))
+            else -> add(words["reserve"] to MineLines.reserveMet(if (l.hasReserve) l.reserveMet else null))
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (k, v) ->
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 58.dp).background(C.panel, RoundedCornerShape(16.dp)).padding(12.dp)
+                            .semantics(mergeDescendants = true) {},
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(k, style = T.small)
+                        Text(v, style = T.price, maxLines = 2)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Accept or decline: the top bid below the reserve, or an offer, asked on the page first. */
+@Composable
+private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy: Boolean, w: MineWords, ask: (Decision?) -> Unit, yes: (Decision) -> Unit) {
+    val kind = if (offer == null) "referral" else "offer"
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(MineLines.accept(amount, offer == null), { ask(Decision("accept_$kind", offer?.id, MineLines.acceptAsk(amount))) }, height = 44.dp)
+        PillButton(w.decide["decline"], { ask(Decision("decline_$kind", offer?.id, MineLines.declineAsk(amount))) }, kind = ButtonKind.White, height = 44.dp)
+    }
+    if (asking != null && asking.offerId == offer?.id) {
+        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(asking.text, style = T.body)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
+                PillButton(w.decide["no"], { ask(null) }, kind = ButtonKind.White, height = 44.dp)
+            }
+        }
+    }
+}
+
+/** "It's listed again: see it." A draft is finished in My listings; once it's listed, buyers' page. */
+@Composable
+private fun RelistedLink(again: Relisted, words: WordSet, nav: Nav) {
+    val parts = words.list("listedAgain")
+    Text(
+        buildAnnotatedString {
+            append(parts.getOrElse(0) { "" })
+            withStyle(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold)) { append(parts.getOrElse(1) { "" }) }
+            append(parts.getOrElse(2) { "" })
+        },
+        style = T.body,
+        modifier = Modifier.clickable(role = Role.Button) { nav.push(if (again.status == "draft") Route.MyListing(again.id) else Route.Listing(again.id)) }
+            .padding(vertical = 4.dp),
+    )
+}
+
+/** The bids so far: made-up names, blurred (never who they are). Open while it's live, as on the website. */
+@Composable
+private fun Bids(l: MyListing, words: WordSet, open: Boolean, toggle: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            MineLines.bidsTitle(l.bids.size), style = T.title,
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { toggle(!open) }.padding(vertical = 4.dp).semantics { heading() },
+        )
+        if (open) {
+            l.bids.forEach { b ->
+                Column {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (b.isAuto) "Bidder (name hidden), auto" else "Bidder (name hidden)" },
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(b.bidder, style = T.muted.copy(color = C.ink), modifier = Modifier.blur(4.dp))
+                            if (b.isAuto) Text("· auto", style = T.small)
+                        }
+                        Text(Words.money(b.amount), style = T.strong)
+                        Text(MemberWords.dateTime(b.createdAt), style = T.small, modifier = Modifier.widthIn(min = 110.dp))
+                    }
+                    HorizontalDivider(color = C.line)
+                }
+            }
+            Text(words["bidsHint"], style = T.small)
+        }
+    }
+}
+
+private fun planName(l: MyListing, shared: Shared) = MineLines.planName(l.plan, shared.words.sell)
+
+/** How it runs: an asking price's days, or an auction's days and closing hour. */
+private fun run(l: MyListing, shared: Shared, days: SellingDays) =
+    if (l.asking) MineLines.listedFor(days.classified) else MineLines.runLine(l.runDays, l.endHour, shared.words.sell.defaultRunDays, shared.words.sell.defaultEndHour)
+
+/** The seller's side of a sale: who bought it, confirming the money's in, or a sale that fell through. */
+@Composable
+private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val mine = shared.words.mine
+    val w = mine.sale
+    var reporting by remember { mutableStateOf(false) }
+    var reason by remember { mutableStateOf("no_pay") }
+    var note by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun act(work: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                work()
+                reporting = false
+                actions.reload()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                error = member.words(x)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(if (sale.paid) w["paid"] else MineLines.sold(sale.price, sale.dueAt), style = T.title)
+        sale.buyer?.let { b ->
+            Text(
+                buildAnnotatedString {
+                    append(w["buyer"] + " ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(b.company?.takeIf { it.isNotEmpty() } ?: b.name) }
+                    if (!b.company.isNullOrEmpty()) append(" (${b.name})")
+                },
+                style = T.body,
+            )
+            b.mobile?.takeIf { it.isNotEmpty() }?.let { mobile ->
+                // shown as words too: a phone link may do nothing on some devices
+                TextLink(mobile, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${mobile.filter { it.isDigit() || it == '+' }}".toUri())) } })
+            }
+            b.email?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+        }
+        if (!sale.paid && sale.buyerSaysPaidAt != null) Notice(w["saysPaid"], ok = true)
+        mine.paidSteps.forEachIndexed { n, step ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${n + 1}.", style = T.label)
+                Text(step, style = T.muted.copy(color = C.ink))
+            }
+        }
+        if (sale.problemOpen) Text(w["problemOpen"], style = T.muted)
+        if (!sale.paid && !sale.problemOpen) {
+            PillButton(if (busy) "…" else w["confirmPaid"], { act { actions.confirmPaid(sale.invoice) } }, Modifier.fillMaxWidth(), enabled = !busy)
+            PillButton(w["fellThrough"], { reporting = !reporting }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+        }
+        if (reporting && !sale.problemOpen) {
+            Text(w["what"], style = T.label)
+            mine.failedReasons.forEach { r -> RadioRow(r.label, reason == r.id) { reason = r.id } }
+            LongField(w["note"], note, { note = it.take(1000) })
+            PillButton(if (busy) "…" else w["tell"], { act { actions.report(sale.invoice, reason, note) } }, Modifier.fillMaxWidth(), enabled = !busy)
+            Text(w["tellHint"], style = T.small)
+        }
+        error?.let { Notice(it) }
+    }
+}
+
+/** The reserve while it's live: lowered, met by selling at the current bid, or removed, until it closes. Never raised. */
+@Composable
+private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
+    val member = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val mine = shared.words.mine
+    val w = mine.reserve
+    var reserve by remember(l.id) { mutableStateOf<Double?>(null) }
+    var amount by remember(l.id) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var ask by remember(l.id) { mutableStateOf<Pair<Double?, String>?>(null) }
+    var said by remember(l.id) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    LaunchedEffect(l.id) {
+        reserve = try {
+            actions.reserve(l.id)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val r = reserve ?: return
+    val typed = BidModel.digits(amount)
+
+    fun change(to: Double?) {
+        if (busy) return
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                val met = actions.setReserve(l.id, to)
+                ask = null
+                amount = ""
+                // removed: there's no reserve to show, so the box goes and the listing says "None"
+                said = (if (to == null) w["removed"] else MineLines.lowered(to, met)) to true
+                reserve = to
+                actions.reload()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                said = member.words(x) to false
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(MineLines.reserveTitle(r, l.currentBid >= r), style = T.strong)
+        Text(w["line"], style = T.muted.copy(color = C.ink))
+        MoneyField(w["placeholder"], amount, { amount = it }, fill = Color.White)
+        PillButton(w["lower"], { if (typed > 0 && typed < r) ask = typed to MineLines.lowerAsk(typed) }, Modifier.fillMaxWidth(), enabled = typed > 0 && typed < r)
+        if (l.bidCount > 0 && l.currentBid > 0 && l.currentBid < r) {
+            PillButton(MineLines.sellAt(l.currentBid), { ask = l.currentBid to MineLines.sellAsk(l.currentBid) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+        }
+        PillButton(w["remove"], { ask = null to w["removeAsk"] }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
+        ask?.let { (to, text) ->
+            Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text, style = T.body)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)
+                    PillButton(mine.decide["no"], { ask = null }, kind = ButtonKind.White, height = 44.dp)
+                }
+            }
+        }
+        said?.let { (text, ok) -> Notice(text, ok = ok) }
+    }
+}

@@ -77,7 +77,7 @@ struct MyTyrebiterView: View {
                         Text(app.words.account?.sellingLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                         HStack(spacing: 10) {
                             PillButton(title: "List an item", icon: .plus, height: 46) { nav.push(.listItem(id: nil)) }
-                            PillButton(title: "My listings", kind: .soft, height: 46) { openURL(app.web("/sell/dashboard")) }
+                            PillButton(title: "My listings", kind: .soft, height: 46) { nav.go(.myListings(tab: nil)) }
                         }
                     }
                     VStack(spacing: 0) {

@@ -155,7 +155,7 @@ struct EmptyBox<Actions: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(Txt.h).foregroundStyle(Palette.ink)
-            Text(sub).font(Txt.muted).foregroundStyle(Palette.muted)
+            if !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
             actions()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

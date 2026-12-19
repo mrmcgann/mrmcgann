@@ -1,0 +1,530 @@
+import Foundation
+
+// My listings in the app (phase 3, part 3b), the website's own: the seller's listings with their side of each (GET
+// /api/seller/listings), buyers' questions, the reserve, a decision below the reserve or on an offer, the sale, taking a
+// listing down and listing it again. Every rule is the database's; every word is the website's (shared.json
+// "words.mine"; the sentences with a number, a name or a date in them are the `Words` lines below, held to the website's
+// by tests/fixtures/words/app.json "mine").
+
+// MARK: the words
+
+/// A tab of My listings and the statuses in it ("Referred": referred and offers).
+public struct MyTab: Decodable, Sendable, Hashable {
+    public var key: String
+    public var label: String
+    public var statuses: [String]
+}
+
+/// What a listing's status is called, and its colour by the theme's name ("sun", "mint").
+public struct StatusWords: Decodable, Sendable, Hashable {
+    public var label: String
+    public var colour: String
+
+    public init(label: String, colour: String) {
+        self.label = label
+        self.colour = colour
+    }
+}
+
+/// My listings' words (MY_WORDS, MY_TABS, MY_STATUS, DECIDE, RESERVE_WORDS, SELLER_Q, SALE_WORDS, the failed sale's
+/// reasons and the seller's steps once it's sold, and editing a live listing's words).
+public struct MineWords: Decodable, Sendable, Hashable {
+    public var words: WordSet
+    public var tabs: [MyTab]
+    public var status: [String: StatusWords]
+    public var statusAsking: [String: StatusWords]
+    public var decide: WordSet
+    public var reserve: WordSet
+    public var questions: WordSet
+    public var sale: WordSet
+    public var failedReasons: [Choice<String>]
+    public var paidSteps: [String]
+    public var relistLine: String
+    public var edit: [String: String]
+    public var editNote: String
+    public var editNoteAsking: String
+    public var editLockDays: Int
+    public var editLocks: [String: String]
+
+    enum CodingKeys: String, CodingKey {
+        case words, tabs, status, statusAsking, decide, reserve, questions, sale, failedReasons, paidSteps, relistLine
+        case edit, editNote, editNoteAsking, editLockDays, editLocks
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        words = c.or(.words, WordSet())
+        tabs = c.or(.tabs, [])
+        status = c.or(.status, [:])
+        statusAsking = c.or(.statusAsking, [:])
+        decide = c.or(.decide, WordSet())
+        reserve = c.or(.reserve, WordSet())
+        questions = c.or(.questions, WordSet())
+        sale = c.or(.sale, WordSet())
+        failedReasons = c.or(.failedReasons, [])
+        paidSteps = c.or(.paidSteps, [])
+        relistLine = c.or(.relistLine, "")
+        edit = c.or(.edit, [:])
+        editNote = c.or(.editNote, "")
+        editNoteAsking = c.or(.editNoteAsking, "")
+        editLockDays = c.or(.editLockDays, 7)
+        editLocks = c.or(.editLocks, [:])
+    }
+
+    /// A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here).
+    public func status(of listing: MyListing) -> StatusWords {
+        (listing.asking ? statusAsking[listing.status] : nil) ?? status[listing.status] ?? StatusWords(label: listing.status, colour: "panel")
+    }
+
+    /// How many of the listings are in each tab.
+    public func counts(_ listings: [MyListing]) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: tabs.map { t in (t.key, listings.filter { t.statuses.contains($0.status) }.count) })
+    }
+
+    /// The listings in a tab, newest first (as the API gives them).
+    public func listings(_ listings: [MyListing], in tab: String) -> [MyListing] {
+        let statuses = tabs.first { $0.key == tab }?.statuses ?? []
+        return listings.filter { statuses.contains($0.status) }
+    }
+}
+
+// MARK: the seller's listings
+
+/// A bid's money and time as the seller sees it (seller_lot_bids(): the bidder's made-up name, never who they are).
+public typealias SellerBid = BidRow
+
+/// An offer once it's closed below the reserve (seller_lot_offers()).
+public struct SellerOffer: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var amount: Double
+    public var status: String
+    public var createdAt: String?
+
+    enum CodingKeys: String, CodingKey { case id, amount, status, createdAt = "created_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, "")
+        amount = c.amount(.amount) ?? 0
+        status = c.or(.status, "")
+        createdAt = c.maybe(.createdAt)
+    }
+}
+
+/// The seller's side of a sale (seller_lot_sale()): who bought it, the money arriving, or a sale that fell through.
+public struct SellerSale: Decodable, Sendable, Hashable {
+    public struct Buyer: Decodable, Sendable, Hashable {
+        public var name: String
+        public var company: String?
+        public var mobile: String?
+        public var email: String?
+
+        enum CodingKeys: String, CodingKey { case name, company, mobile, email }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = c.or(.name, "")
+            company = c.maybe(.company)
+            mobile = c.maybe(.mobile)
+            email = c.maybe(.email)
+        }
+    }
+
+    public struct Problem: Decodable, Sendable, Hashable {
+        public var reason: String
+        public var status: String
+        public var at: String?
+
+        enum CodingKeys: String, CodingKey { case reason, status, at }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            reason = c.or(.reason, "")
+            status = c.or(.status, "")
+            at = c.maybe(.at)
+        }
+    }
+
+    public var invoice: String
+    public var ref: String
+    public var price: Double
+    public var dueAt: String?
+    public var status: String
+    public var buyerSaysPaidAt: String?
+    public var buyer: Buyer?
+    public var problem: Problem?
+
+    enum CodingKeys: String, CodingKey { case invoice, ref, price, status, buyer, problem, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        invoice = c.or(.invoice, "")
+        ref = c.or(.ref, "")
+        price = c.amount(.price) ?? 0
+        dueAt = c.maybe(.dueAt)
+        status = c.or(.status, "")
+        buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
+        buyer = c.maybe(.buyer)
+        problem = c.maybe(.problem)
+    }
+
+    /// The buyer's money is in: arrange the pick-up.
+    public var paid: Bool { status == "paid" }
+    /// The seller has told us it fell through, and we're asking the buyer.
+    public var problemOpen: Bool { problem?.status == "open" }
+}
+
+/// A listing fee's tax invoice (one per payment: the listing, an upgrade, a higher price band).
+public struct ListingFeeRow: Decodable, Sendable, Hashable {
+    public var id: Int64
+    public var status: String
+    public var raised: Bool
+
+    enum CodingKeys: String, CodingKey { case id, status, raised }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = Int64(c.amount(.id) ?? 0)
+        status = c.or(.status, "")
+        raised = c.or(.raised, false)
+    }
+}
+
+/// The feedback both ways once it's sold (seller_lot_feedback()).
+public struct MyFeedback: Decodable, Sendable, Hashable {
+    public var invoice: String
+    public var view: SaleFeedback
+}
+
+/// A listing listed again from this one: the draft, or the listing once it's live.
+public struct Relisted: Decodable, Sendable, Hashable {
+    public var id: Int64
+    public var status: String
+}
+
+/// One of the seller's listings with their side of it (GET /api/seller/listings: the listing's own row and the card's
+/// cover, who's watching, the bids, offers, the sale, its fees, feedback, how it came down and its relist).
+public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
+    public var id: Int64
+    public var title: String
+    public var status: String
+    public var category: String
+    public var backdrop: String?
+    public var vehicleType: String?
+    public var coverUrl: String?
+    public var state: String?
+    public var currentBid: Double
+    public var startPrice: Double?
+    public var soldPrice: Double?
+    public var bidCount: Int
+    public var endsAt: String?
+    public var views: Int
+    public var hasReserve: Bool
+    public var reserveMet: Bool
+    public var buyNowPrice: Double?
+    public var relistedFrom: Int64?
+    public var decisionBy: String?
+    public var liveState: String?
+    public var method: String?
+    public var askingPrice: Double?
+    public var package: String
+    public var extras: [String]
+    public var runDays: Int?
+    public var endHour: Int?
+    public var withdrawnAt: String?
+    public var watchers: Int
+    public var bids: [SellerBid]
+    public var offers: [SellerOffer]
+    public var sale: SellerSale?
+    public var feePaid: Bool
+    public var fees: [ListingFeeRow]
+    public var feedback: MyFeedback?
+    public var ended: String?
+    public var relist: Relisted?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, feedback, ended, relist
+        case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
+        case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
+        case relistedFrom = "relisted_from", decisionBy = "decision_by", liveState = "live_state", askingPrice = "asking_price", runDays = "run_days"
+        case endHour = "end_hour", withdrawnAt = "withdrawn_at", feePaid = "fee_paid"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = Int64(c.amount(.id) ?? 0)
+        title = c.or(.title, "")
+        status = c.or(.status, "")
+        category = c.or(.category, "")
+        backdrop = c.maybe(.backdrop)
+        vehicleType = c.maybe(.vehicleType)
+        coverUrl = c.maybe(.coverUrl)
+        state = c.maybe(.state)
+        currentBid = c.amount(.currentBid) ?? 0
+        startPrice = c.amount(.startPrice)
+        soldPrice = c.amount(.soldPrice)
+        bidCount = Int(c.amount(.bidCount) ?? 0)
+        endsAt = c.maybe(.endsAt)
+        views = Int(c.amount(.views) ?? 0)
+        hasReserve = c.or(.hasReserve, false)
+        reserveMet = c.or(.reserveMet, false)
+        buyNowPrice = c.amount(.buyNowPrice)
+        relistedFrom = c.amount(.relistedFrom).map { Int64($0) }
+        decisionBy = c.maybe(.decisionBy)
+        liveState = c.maybe(.liveState)
+        method = c.maybe(.method)
+        askingPrice = c.amount(.askingPrice)
+        package = c.or(.package, "basic")
+        extras = c.or(.extras, [])
+        runDays = c.amount(.runDays).map { Int($0) }
+        endHour = c.amount(.endHour).map { Int($0) }
+        withdrawnAt = c.maybe(.withdrawnAt)
+        watchers = Int(c.amount(.watchers) ?? 0)
+        bids = c.or(.bids, [])
+        offers = c.or(.offers, [])
+        sale = c.maybe(.sale)
+        feePaid = c.or(.feePaid, true)
+        fees = c.or(.fees, [])
+        feedback = c.maybe(.feedback)
+        ended = c.maybe(.ended)
+        relist = c.maybe(.relist)
+    }
+
+    /// An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time.
+    public var asking: Bool { method == "classified" }
+    /// What it's shown with now.
+    public var plan: ListingPlan { ListingPlan(package: package, extras: extras) }
+    /// The offers still waiting on the seller.
+    public var pendingOffers: [SellerOffer] { offers.filter { $0.status == "pending" } }
+    /// The price to show: its asking price, what it sold for, the current bid, or where it starts.
+    public var shownPrice: Double? {
+        if asking { return askingPrice ?? startPrice }
+        if status == "sold" { return soldPrice }
+        return bidCount > 0 ? currentBid : startPrice
+    }
+}
+
+/// A question a buyer asked on one of the seller's listings (seller_questions(), migration 51).
+public struct SellerQuestion: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var lotId: Int64
+    public var title: String
+    public var question: String
+    public var answer: String?
+    public var status: String
+    public var at: String?
+    public var answeredAt: String?
+
+    enum CodingKeys: String, CodingKey { case id, title, question, answer, status, at, lotId = "lot_id", answeredAt = "answered_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, "")
+        lotId = Int64(c.amount(.lotId) ?? 0)
+        title = c.or(.title, "")
+        question = c.or(.question, "")
+        answer = c.maybe(.answer)
+        status = c.or(.status, "")
+        at = c.maybe(.at)
+        answeredAt = c.maybe(.answeredAt)
+    }
+
+    public var open: Bool { status == "open" }
+}
+
+// MARK: the sentences
+
+extension Words {
+    // My listings (MY_WORDS)
+
+    public static func myNoneInTab(_ label: String) -> String { "No \(label.lowercased()) listings." }
+    public static func myReserveMet(_ met: Bool?) -> String { met.map { $0 ? "Met" : "Not met" } ?? "None" }
+    public static func myPassedBids(_ bid: Double) -> String { "Passed in at \(money(bid)), below your reserve." }
+    public static func myPaidFor(plan: String, run: String) -> String { "Paid for: \(plan). \(run)." }
+    public static func myReferred(_ bid: Double, by: String?) -> String { "Bidding ended at \(money(bid)), below your reserve. Decide by \(dateLong(by))." }
+    public static func myOffers(by: String?) -> String { "Offers are open until \(dateLong(by))." }
+    public static func myBidsTitle(_ n: Int) -> String { "Bids (\(n))" }
+    /// A listing fee's tax invoice: the first payment, an upgrade, or the higher price band an edit moved it into.
+    public static func myFeeInvoice(raised: Bool, upgrade: Bool, refunded: Bool) -> String {
+        "\(raised ? "Higher price band tax invoice" : upgrade ? "Upgrade tax invoice" : "Listing tax invoice")\(refunded ? " (refunded)" : "") ›"
+    }
+    public static func myListedFor(_ days: Int) -> String { "Listed for \(days) days" }
+    public static func myEnded(window: Int, days: Int) -> String {
+        "It's run its time. Still for sale? Renew it free on Basic within \(window) days of ending: it runs another \(days) days."
+    }
+    public static func myTakenDown(sold: Bool) -> String { sold ? "Marked as sold. Congratulations." : "Taken down." }
+
+    // deciding on the top bid below the reserve, or an offer (DECIDE)
+
+    public static func decideAccept(_ amount: Double, referral: Bool) -> String { "Accept\(referral ? " \(money(amount))" : "")" }
+    public static func decideAcceptAsk(_ amount: Double) -> String {
+        "Accept \(money(amount))? It's binding: it's sold at this price, and the buyer pays you directly."
+    }
+    public static func decideDeclineAsk(_ amount: Double) -> String { "Decline \(money(amount))?" }
+    public static func decideOfferAt(_ amount: Double, when: String?) -> String { "\(money(amount))\(when.map { " · \(dateTime($0))" } ?? "")" }
+
+    // the reserve while it's live (RESERVE_WORDS)
+
+    public static func reserveTitle(_ reserve: Double, met: Bool) -> String { "Your reserve: \(money(reserve))\(met ? " (met)" : "")" }
+    public static func reserveSellAt(_ bid: Double) -> String { "Sell at \(money(bid))" }
+    public static func reserveLowerAsk(_ to: Double) -> String { "Lower your reserve to \(money(to))? Once it's lowered it can't go back up." }
+    public static func reserveSellAsk(_ bid: Double) -> String {
+        "Sell at the current bid of \(money(bid))? Your reserve becomes \(money(bid)), so it sells to the highest bid at or above it when it closes."
+    }
+    public static func reserveLowered(_ to: Double, met: Bool) -> String {
+        "Reserve lowered to \(money(to)).\(met ? " The bidding has reached it, so it sells to the highest bidder when it closes." : "")"
+    }
+
+    // the sale (SALE_WORDS) and buyers' questions (SELLER_Q)
+
+    public static func saleSold(_ price: Double, by: String?) -> String {
+        "Sold for \(money(price)). Your buyer pays you directly\(by.map { " by \(dateLong($0))" } ?? "")."
+    }
+    public static func questionsTitle(_ open: Int) -> String { "Questions from buyers\(open > 0 ? " (\(open) to answer)" : "")" }
+    public static func questionsAnswered(_ n: Int) -> String { "Answered in the last 30 days (\(n))" }
+    public static func questionsAsked(_ day: String) -> String { "asked \(day)" }
+
+    /// askedDay(): "18 Dec", Brisbane's day.
+    public static func askedDay(_ iso: String?) -> String {
+        guard let at = instant(iso) else { return "–" }
+        let c = parts(at)
+        return "\(c.day ?? 1) \(shortMonths[(c.month ?? 1) - 1])"
+    }
+
+    /// myListingsTab(): the tab asked for if there's one, else a decision first, then what's live, sold or waiting.
+    public static func myListingsTab(asked: String?, counts: [String: Int], tabs: [String]) -> String {
+        if let asked, tabs.contains(asked) { return asked }
+        for k in ["referred", "active", "sold", "pending"] where (counts[k] ?? 0) > 0 { return k }
+        return "active"
+    }
+
+    /// editState(): whether a live listing can still be changed by its seller ("open"), has a bid ("bids"), or isn't
+    /// live ("closed").
+    public static func editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, now: Date) -> String {
+        guard status == "live", liveState == nil || liveState == "", let end = instant(endsAt), end > now else { return "closed" }
+        return bidCount > 0 ? "bids" : "open"
+    }
+
+    /// planName(): "Basic", "Standard + Highlight".
+    public static func planName(_ plan: ListingPlan, words: SellWords) -> String {
+        let p = Plans.clean(plan, included: words.included)
+        let name = { (k: String) in words.packages.first { $0.key == k }?.name ?? k }
+        return ([name(p.package)] + p.extras.map { e in words.extras.first { $0.key == e }?.name ?? e }).joined(separator: " + ")
+    }
+
+    /// runLine(): "Runs 7 days, closing at 7pm".
+    public static func runLine(days: Int?, hour: Int?, defaultDays: Int = 14, defaultHour: Int = 19) -> String {
+        "Runs \(days.flatMap { $0 == 0 ? nil : $0 } ?? defaultDays) days, closing at \(hourLabel(hour ?? defaultHour))"
+    }
+}
+
+extension MyListing {
+    /// Whether the seller can still edit it (editState()).
+    public func editState(now: Date) -> String {
+        Words.editState(status: status, liveState: liveState, endsAt: endsAt, bidCount: Double(bidCount), now: now)
+    }
+}
+
+/// How long an asking price runs, and its free renewal: how long it runs again, and within how long of ending (the
+/// site's settings selling.classified_days, renew_days and renew_window_days, as /api/app/config gives them).
+public struct SellingDays: Sendable, Equatable {
+    public var classified: Int
+    public var renew: Int
+    public var renewWindow: Int
+
+    public init(classified: Int = 90, renew: Int = 30, renewWindow: Int = 45) {
+        self.classified = classified
+        self.renew = renew
+        self.renewWindow = renewWindow
+    }
+
+    /// An asking price that ran its time is renewed free within the window of ending.
+    public func renewable(endsAt: String?, now: Date) -> Bool {
+        guard let end = Words.instant(endsAt) else { return false }
+        return end > now.addingTimeInterval(-Double(renewWindow) * 86_400)
+    }
+}
+
+// MARK: the calls
+
+extension TyrebiterAPI {
+    /// The listing days from the site's settings (the usual ones if it can't be read).
+    public func sellingDays() async -> SellingDays {
+        guard let data = try? await get("/api/app/config"), let config = try? JSONDecoder().decode(JSON.self, from: data) else { return SellingDays() }
+        let prices = config["prices"] ?? .null
+        func days(_ key: String, _ fallback: Int) -> Int {
+            let n = prices[key]?.jsNumber ?? 0
+            return n > 0 && n.isFinite ? Int(n) : fallback
+        }
+        return SellingDays(classified: days("classified_days", 90), renew: days("renew_days", 30), renewWindow: days("renew_window_days", 45))
+    }
+
+    /// GET /api/seller/listings: the seller's latest 50, with their side of each.
+    public func sellerListings() async throws -> [MyListing] {
+        struct Answer: Decodable { var listings: [MyListing]? }
+        return try decode(Answer.self, try await call("GET", "/api/seller/listings")).listings ?? []
+    }
+
+    /// GET /api/seller/questions: buyers' questions on their listings, waiting and answered.
+    public func sellerQuestions() async throws -> [SellerQuestion] {
+        struct Answer: Decodable { var questions: [SellerQuestion]? }
+        return try decode(Answer.self, try await call("GET", "/api/seller/questions")).questions ?? []
+    }
+
+    /// Answers a question, for everyone to see on the listing.
+    public func answerQuestion(_ id: String, answer: String) async throws {
+        _ = try await call("POST", "/api/seller/questions", body: ["id": .string(id), "answer": .string(answer)])
+    }
+
+    /// GET /api/seller/reserve?lot=: the listing's reserve (nil: none).
+    public func sellerReserve(lotId: Int64) async throws -> Double? {
+        let answer = try decode(JSON.self, try await call("GET", "/api/seller/reserve?lot=\(lotId)"))
+        guard let r = answer["reserve"], !r.isNull else { return nil }
+        let n = r.jsNumber
+        return n.isFinite ? n : nil
+    }
+
+    /// Lowers the reserve, or removes it (nil): whether the bidding has reached it now.
+    @discardableResult
+    public func setReserve(lotId: Int64, reserve: Double?) async throws -> Bool {
+        let answer = try decode(JSON.self, try await call("POST", "/api/seller/reserve", body: ["lotId": .number(Double(lotId)), "reserve": reserve.map(JSON.number) ?? .null]))
+        return answer["reserve_met"]?.bool ?? false
+    }
+
+    /// Accepts or declines the top bid below the reserve ("accept_referral", "decline_referral") or an offer
+    /// ("accept_offer", "decline_offer" with its id).
+    public func decide(lotId: Int64, action: String, offerId: String? = nil) async throws {
+        var body: [String: JSON] = ["lotId": .number(Double(lotId)), "action": .string(action)]
+        if let offerId { body["offerId"] = .string(offerId) }
+        _ = try await call("POST", "/api/seller/decide", body: .object(body))
+    }
+
+    /// The money's in their account: the buyer gets the pick-up address.
+    public func confirmPaid(invoiceId: String) async throws {
+        _ = try await call("POST", "/api/seller/sale", body: ["action": "confirm_paid", "invoiceId": .string(invoiceId)])
+    }
+
+    /// The sale has fallen through: we ask the buyer for their side.
+    public func reportFailedSale(invoiceId: String, reason: String, note: String) async throws {
+        _ = try await call("POST", "/api/seller/sale", body: ["action": "report", "invoiceId": .string(invoiceId), "reason": .string(reason), "note": .string(note)])
+    }
+
+    /// Takes a live listing down: an asking price once it's sold or isn't for sale ("sold", "not_selling"), or an auction
+    /// before its first bid.
+    public func endListing(lotId: Int64, reason: String) async throws {
+        _ = try await call("POST", "/api/seller/sale", body: ["action": "end", "lotId": .number(Double(lotId)), "reason": .string(reason)])
+    }
+
+    /// A listing fee's tax invoice as a PDF (GET /api/listing-fee/{id}: the member's own only).
+    public func listingFeeInvoice(_ id: Int64) async throws -> Data {
+        try await call("GET", "/api/listing-fee/\(id)")
+    }
+
+    /// Lists it again (free within the window): the new listing's id, ready to pay for.
+    @discardableResult
+    public func relistListing(lotId: Int64) async throws -> Int64? {
+        let answer = try decode(JSON.self, try await call("POST", "/api/seller/sale", body: ["action": "relist", "lotId": .number(Double(lotId))]))
+        guard let id = answer["lotId"], !id.isNull else { return nil }
+        return Int64(id.jsNumber)
+    }
+}

@@ -92,7 +92,7 @@ extension Words {
     /// The way en-AU shortens them (June, July and Sept as written).
     static let shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
-    private static func parts(_ at: Date) -> DateComponents {
+    static func parts(_ at: Date) -> DateComponents {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = brisbane
         return cal.dateComponents([.year, .month, .day, .weekday, .hour, .minute], from: at)

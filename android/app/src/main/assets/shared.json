@@ -956,6 +956,18 @@
         "makeCover": "Make cover",
         "remove": "Remove photo"
       },
+      "page": {
+        "new": "List an item.",
+        "yours": "Your listing.",
+        "edit": "Edit your listing.",
+        "mine": "My listings ›",
+        "authNote": "You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more.",
+        "topUp": "Top up",
+        "planTitle": "How it's shown, and listing it.",
+        "planLine": "Choose a package and any extras, then pay from your balance or by card. It goes live straight away.",
+        "changeDetails": "Change the details",
+        "seeListing": "See your listing ›"
+      },
       "steps": [
         {
           "key": "category",
@@ -2494,6 +2506,234 @@
         20,
         21
       ]
+    },
+    "mine": {
+      "words": {
+        "eyebrow": "Selling",
+        "title": "Your listings.",
+        "empty": "Nothing listed yet.",
+        "emptyLine": "List something: it goes live as soon as you've paid to list it, and buyers pay you directly.",
+        "emptyGo": "List an item",
+        "soldFor": "Sold for",
+        "currentBid": "Current bid",
+        "startingPrice": "Starting price",
+        "bids": "Bids",
+        "watching": "Watching",
+        "views": "Views",
+        "ends": "Ends",
+        "reserve": "Reserve",
+        "passedNone": "Nobody bid this time.",
+        "listedAgain": [
+          "It's listed again: ",
+          "see it",
+          "."
+        ],
+        "listAgain": "List it again",
+        "draftPaid": "Paid for, but not live yet.",
+        "draftNew": "You haven't finished this listing.",
+        "draftPaidLine": "Something it needs is missing. Open it to check each step, then list it.",
+        "draftNewLine": "Pick up where you left off: it goes live as soon as you list it.",
+        "checkAndList": "Check and list it",
+        "finish": "Finish listing",
+        "deleteDraft": "Delete it",
+        "deleteAsk": "Delete this listing and its photos?",
+        "deleting": "Deleting…",
+        "deleteYes": "Yes, delete it",
+        "keep": "Keep it",
+        "change": "Change ›",
+        "relisting": "Listing it again.",
+        "oneStep": "One step to go: how it runs, and paying to list.",
+        "oneStepLine": "Choose how long your auction runs, when it closes and how it's shown, then pay from your balance or by card. Nothing comes off the price when it sells.",
+        "edit": "Edit listing",
+        "promote": "Promote it or change the subtitle ›",
+        "bidsHint": "Bidder names are hidden. Every bidder has checked their mobile and been authenticated.",
+        "referredLine": "If you accept, it's sold: the buyer pays you directly. If you decline (or don't answer in time), offers open.",
+        "noOffers": "No offers yet. We'll let you know as each one arrives.",
+        "report": "Download a report of all your listings (CSV) ›",
+        "paidNote": "Paid, thanks. Your listing shows below, with its tax invoice.",
+        "terms": "Read the seller terms ›",
+        "asking": "Asking price",
+        "runsUntil": "Runs until",
+        "endedOn": "Ended",
+        "soldIt": "Mark as sold",
+        "takeDown": "Take it down",
+        "soldAsk": "Mark it sold? It comes down straight away, and buyers can't ring or email you about it any more.",
+        "takeDownAsk": "Take it down? It comes down straight away.",
+        "takeDownAuction": "Take it down? It comes down straight away, before anyone bids.",
+        "endedSold": "Sold. You took it down.",
+        "endedTaken": "You took it down.",
+        "endedStaff": "Our team took it down, and emailed you why.",
+        "endedLate": "It's run its time. List it again with a new listing fee.",
+        "renew": "Renew it",
+        "enquiriesNote": "Buyers' emails come straight to your email: reply to them from there."
+      },
+      "tabs": [
+        {
+          "key": "pending",
+          "label": "Pending",
+          "statuses": [
+            "draft",
+            "scheduled"
+          ]
+        },
+        {
+          "key": "active",
+          "label": "Active",
+          "statuses": [
+            "live"
+          ]
+        },
+        {
+          "key": "referred",
+          "label": "Referred",
+          "statuses": [
+            "referred",
+            "offers"
+          ]
+        },
+        {
+          "key": "sold",
+          "label": "Sold",
+          "statuses": [
+            "sold"
+          ]
+        },
+        {
+          "key": "unsold",
+          "label": "Unsold",
+          "statuses": [
+            "passed",
+            "cancelled"
+          ]
+        }
+      ],
+      "status": {
+        "draft": {
+          "label": "Getting ready",
+          "colour": "panel"
+        },
+        "scheduled": {
+          "label": "Ready to list",
+          "colour": "sky"
+        },
+        "live": {
+          "label": "Live",
+          "colour": "mint"
+        },
+        "referred": {
+          "label": "Decision needed",
+          "colour": "sun"
+        },
+        "offers": {
+          "label": "Taking offers",
+          "colour": "sun"
+        },
+        "sold": {
+          "label": "Sold",
+          "colour": "lime"
+        },
+        "passed": {
+          "label": "Didn't sell",
+          "colour": "panel"
+        },
+        "cancelled": {
+          "label": "Withdrawn",
+          "colour": "panel"
+        }
+      },
+      "statusAsking": {
+        "passed": {
+          "label": "Ended",
+          "colour": "panel"
+        },
+        "cancelled": {
+          "label": "Taken down",
+          "colour": "panel"
+        }
+      },
+      "decide": {
+        "decline": "Decline",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "reserve": {
+        "line": "You can lower it, or remove it, until it closes, and it then sells to the highest bid that reaches it. Once it's live it can only go down.",
+        "placeholder": "New reserve",
+        "lower": "Lower my reserve",
+        "remove": "Remove my reserve",
+        "removeAsk": "Remove your reserve? It then sells to the highest bid, whatever it is.",
+        "removed": "Reserve removed: it sells to the highest bid.",
+        "failed": "Couldn't change the reserve."
+      },
+      "questions": {
+        "none": "No questions yet. When a buyer asks one, we'll tell you, and you answer it here.",
+        "placeholder": "Your answer. Everyone sees it on the listing.",
+        "answer": "Answer",
+        "sending": "Sending…"
+      },
+      "sale": {
+        "paid": "Paid. Arrange the pickup with your buyer.",
+        "buyer": "Your buyer:",
+        "saysPaid": "Your buyer says they've paid. Check your bank account before you confirm.",
+        "problemOpen": "You've told us the sale has fallen through. We've asked the buyer for their side and will let you know what happens next.",
+        "confirmPaid": "The money's in my account",
+        "fellThrough": "The sale has fallen through",
+        "what": "What happened?",
+        "note": "Anything we should know (optional)",
+        "tell": "Tell Tyrebiter",
+        "tellHint": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free."
+      },
+      "failedReasons": [
+        {
+          "key": "no_pay",
+          "label": "The buyer hasn't paid"
+        },
+        {
+          "key": "pulled_out",
+          "label": "The buyer pulled out"
+        },
+        {
+          "key": "no_contact",
+          "label": "I can't reach the buyer"
+        },
+        {
+          "key": "other",
+          "label": "Something else"
+        }
+      ],
+      "paidSteps": [
+        "The buyer pays you directly into the account in your dashboard.",
+        "Check your bank: confirm here only once the money is in your account (not on a screenshot, an email or a call).",
+        "Arrange the pickup with the buyer, and hand over the keys and papers.",
+        "Lodge your notice of disposal with your state's transport department within the time it allows."
+      ],
+      "relistLine": "You can list it again from your seller dashboard, free within 90 days of when it first went live, and change the reserve if you like.",
+      "edit": {
+        "edit_not_yours": "We couldn't find that listing in your account.",
+        "edit_closed": "It isn't live now, so it can't be changed.",
+        "edit_bids": "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and answer questions. If something else has changed, tell us.",
+        "edit_category": "The category can't change once it's live. If it's in the wrong one, tell us.",
+        "edit_state": "The state can't change once it's live: it closes on that state's clock.",
+        "edit_close": "How long it runs and when it closes can't change once it's live.",
+        "edit_buy_now": "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
+        "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
+        "edit_method": "How it's sold (by auction or with an asking price) can't change once it's live."
+      },
+      "editNote": "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.",
+      "editNoteAsking": "You can change it while it's listed. Changes to its details are shown on the listing and sent to everyone watching it, and a lower asking price tells them too.",
+      "editLockDays": 7,
+      "editLocks": {
+        "category": "It can't change once it's live.",
+        "state": "It can't change once it's live: it closes on this state's clock.",
+        "sale": "How it's sold can't change once it's live.",
+        "run_days": "It can't change once it's live.",
+        "end_hour": "It can't change once it's live.",
+        "buy_now": "A Buy Now price can't be added once it's live.",
+        "kind": "It can't change after 7 days live.",
+        "make": "It can't change after 7 days live.",
+        "model": "It can't change after 7 days live.",
+        "year": "It can't change after 7 days live."
+      }
     }
   }
 }

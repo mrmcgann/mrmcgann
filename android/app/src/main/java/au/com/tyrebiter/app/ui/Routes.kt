@@ -39,6 +39,11 @@ sealed interface Route {
      */
     data class ListItem(val id: Long? = null, val nonce: Long = Nonces.next()) : Route { override val key = "list:${id ?: ""}:$nonce" }
 
+    /** My listings, at a tab ("referred", the website's ?tab=) or the one that needs them first. */
+    data class MyListings(val tab: String? = null) : Route { override val key = "mine:${tab.orEmpty()}" }
+    /** One of the seller's own listings, with what it needs next. */
+    data class MyListing(val id: Long) : Route { override val key = "my-listing:$id" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -49,7 +54,7 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Purchases, is Purchase -> Tab.Account
+        Account, Details, Alerts, Balance, DeleteAccount, Purchases, is Purchase, is MyListings, is MyListing -> Tab.Account
         else -> null
     }
 
@@ -74,6 +79,8 @@ sealed interface Route {
             key.startsWith("list:") -> key.removePrefix("list:").split(':').takeIf { it.size == 2 }?.let { (id, nonce) ->
                 nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it) }
             }
+            key.startsWith("mine:") -> MyListings(key.removePrefix("mine:").ifEmpty { null })
+            key.startsWith("my-listing:") -> key.removePrefix("my-listing:").toLongOrNull()?.takeIf { it > 0 }?.let(::MyListing)
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -84,8 +91,8 @@ sealed interface Route {
 
         /**
          * A link to the website that the app opens itself (App Links, an alert's link): a listing, a search, the
-         * watchlist, the account's pages, a member's page, List an item, signing in and joining. The iPhone app reads
-         * them the same way.
+         * watchlist, the account's pages, a member's page, List an item, My listings, signing in and joining. The iPhone
+         * app reads them the same way.
          */
         fun fromLink(link: String?): Route? {
             if (link == null || !(link.startsWith("/") || link.startsWith("http"))) return null
@@ -103,6 +110,9 @@ sealed interface Route {
                 parts == listOf("sell", "new") -> ListItem(
                     (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "id" }?.get(1)?.toLongOrNull() }
                         ?.takeIf { it > 0 },
+                )
+                parts == listOf("sell", "dashboard") -> MyListings(
+                    (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "tab" }?.get(1) }?.ifEmpty { null },
                 )
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)

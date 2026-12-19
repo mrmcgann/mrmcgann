@@ -88,6 +88,10 @@ struct Screen: View {
             MemberProfileView(name: name)
         case let .listItem(id):
             members(.selling) { ListItemView(draftId: id) }
+        case let .myListings(tab):
+            members(.selling) { MyListingsView(tab: tab) }
+        case let .myListing(id):
+            members(.selling) { MyListingView(id: id) }
         }
     }
 

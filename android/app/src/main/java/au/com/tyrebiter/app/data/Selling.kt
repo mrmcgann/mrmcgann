@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -60,6 +61,8 @@ data class SellWords(
     val gate: WordSet = WordSet(),
     val done: WordSet = WordSet(),
     val photos: WordSet = WordSet(),
+    /** List an item's headings and links (LIST_PAGE): a new listing, theirs, or editing it once it's live. */
+    val page: WordSet = WordSet(),
     val steps: List<Choice> = emptyList(),
     val saleKinds: List<SaleKindWords> = emptyList(),
     val pickups: List<Choice> = emptyList(),
@@ -248,6 +251,13 @@ object SellLines {
     fun askingRuns(days: Int) = "It runs $days days from when you list it. Take it down from My listings as soon as it's sold."
     fun days(d: Int, usual: Int) = "$d days${if (d == usual) " (most choose this)" else ""}"
     fun closesLine(whenText: String) = "Listed now, it closes $whenText. A bid in the last minutes pushes the close back a little, so nobody is sniped."
+
+    // a live listing, changed until the first bid (migration 57)
+    fun kindLive(label: String, one: String) = "$label: what kind of $one?"
+    fun closesLive(whenText: String) = "It closes $whenText. How long it runs and when it closes can't change once it's live."
+    fun saved(paid: String?, closes: String?) =
+        "Saved: your listing shows the changes now.${if (paid != null) " $paid came off your balance; the tax invoice is in My listings." else ""}${if (closes != null) " It now closes $closes." else ""}"
+    fun payAndSave(due: Double) = "Pay ${MemberWords.moneyAuto(due)} and save"
     fun takeTitle(t: String) = "Use “$t”"
     fun titleExample(parts: Boolean, suggestion: String?) = if (parts) "Steel bull bar to suit HiLux N80" else suggestion?.takeIf { it.isNotEmpty() } ?: "2018 Toyota HiLux SR5"
 
@@ -314,6 +324,28 @@ suspend fun TyrebiterApi.saveListing(id: Long?, step: String, form: ListingForm)
     })
     return TyrebiterApi.json.parseToJsonElement(text).jsonObject["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: throw ApiFailure(200, ApiFailure.FALLBACK)
 }
+
+/** A live listing's change, saved (seller_edit_listing()): what a higher price band cost, and when it closes now. */
+@Serializable
+data class EditSaved(
+    val paid: Double = 0.0,
+    @SerialName("ends_at") val endsAt: String? = null,
+    /** Saved in the last minutes before the close, so the close moved back, as a bid's would. */
+    val extended: Boolean = false,
+)
+
+/**
+ * Saves a change to their live listing until its first bid (migration 57), every part together, checked by the API in the
+ * website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`, it comes
+ * off their balance.
+ */
+suspend fun TyrebiterApi.saveEdit(id: Long, form: ListingForm, pay: Double? = null): EditSaved =
+    decode(EditSaved.serializer(), call("POST", "/api/listings", buildJsonObject {
+        put("op", "edit")
+        put("id", id)
+        put("form", form.json)
+        if (pay != null && pay > 0) put("pay", pay)
+    }))
 
 /** The promises, the seller terms, where it is and the account the buyer pays (an auction only), and a member name. */
 suspend fun TyrebiterApi.confirmListing(id: Long, c: ListingConfirm) {

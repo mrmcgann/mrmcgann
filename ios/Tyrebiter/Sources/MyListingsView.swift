@@ -1,0 +1,229 @@
+import SwiftUI
+import TyrebiterKit
+
+/// My listings, the Trade Me way (the website's My listings, phase 3 part 3b): buyers' questions to answer, then the
+/// seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each opening its own page
+/// with what it needs next. Read and changed through the API; every word is the website's (shared.json "words.mine").
+struct MyListingsView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    /// The tab a link asked for (the website's ?tab=).
+    let tab: String?
+
+    @State private var listings: [MyListing]?
+    @State private var questions: [SellerQuestion] = []
+    @State private var failed = false
+    @State private var picked: String?
+
+    private var w: MineWords? { app.words.mine }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(w?.words["title"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                PillButton(title: w?.words["emptyGo"] ?? "", icon: .plus, wide: true) { nav.push(.listItem(id: nil)) }
+                if let listings {
+                    content(listings)
+                } else if failed {
+                    CantReach { Task { await load() } }
+                } else {
+                    LoadingView()
+                }
+                if listings != nil {
+                    Button(w?.words["terms"] ?? "") { openURL(app.web("/seller-agreement")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .background(Palette.bg)
+        .navigationTitle(w?.words["eyebrow"] ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await load() }
+        .onAppear { Task { await load() } }
+    }
+
+    @ViewBuilder
+    private func content(_ all: [MyListing]) -> some View {
+        if !questions.isEmpty || all.contains(where: { $0.status == "live" }) {
+            SellerQuestionsBox(questions: questions, showListing: true) { await load() }
+        }
+        if all.isEmpty {
+            EmptyBox(title: w?.words["empty"] ?? "", sub: w?.words["emptyLine"] ?? "")
+        } else {
+            let tabs = w?.tabs ?? []
+            let counts = w?.counts(all) ?? [:]
+            let current = Words.myListingsTab(asked: picked ?? tab, counts: counts, tabs: tabs.map(\.key))
+            let choices: [(value: String, label: String)] = tabs.map { (value: $0.key, label: "\($0.label) (\(counts[$0.key] ?? 0))") }
+            ChipRow(choices: choices, selected: current) { picked = $0 }
+            let shown = w?.listings(all, in: current) ?? []
+            if shown.isEmpty {
+                Text(Words.myNoneInTab(tabs.first { $0.key == current }?.label ?? "")).font(Txt.muted).foregroundStyle(Palette.muted)
+            }
+            ForEach(shown) { l in
+                NavigationLink(value: Route.myListing(id: l.id)) { MyListingRow(listing: l) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func load() async {
+        do {
+            async let mine = app.api.sellerListings()
+            async let asked = app.api.sellerQuestions()
+            let (l, q) = try await (mine, asked)
+            listings = l
+            questions = q
+            failed = false
+        } catch {
+            if listings == nil { failed = true }
+        }
+    }
+}
+
+/// A listing's photo, or its silhouette on its backdrop colour while it has none.
+struct MyListingThumb: View {
+    @Environment(AppModel.self) private var app
+    let listing: MyListing
+
+    var body: some View {
+        ZStack {
+            Palette.backdrop(listing.backdrop)
+            // the API may give the photo's path on the website ("/lot-photos/…")
+            if let cover = listing.coverUrl, let url = URL(string: cover.hasPrefix("/") ? app.web(cover).absoluteString : cover) {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
+                }
+            } else {
+                CarArt(type: listing.vehicleType ?? app.shared.category(listing.category)?.silhouette).padding(8)
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// One of the seller's listings in My listings: its photo, title, price and where it's at.
+struct MyListingRow: View {
+    @Environment(AppModel.self) private var app
+    let listing: MyListing
+
+    private var w: MineWords? { app.words.mine }
+
+    var body: some View {
+        let st = w?.status(of: listing) ?? StatusWords(label: listing.status, colour: "panel")
+        HStack(spacing: 14) {
+            MyListingThumb(listing: listing)
+                .frame(width: 96, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(listing.title.isEmpty ? (app.shared.category(listing.category)?.label ?? "") : listing.title)
+                    .font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(2)
+                TagView(label: st.label, colour: Palette.named(st.colour))
+            }
+            Spacer(minLength: 0)
+            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+        }
+        .padding(12)
+        .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The price as the facts name it ("Current bid $15,000"), or what a draft needs.
+    private var line: String {
+        let words = w?.words ?? WordSet()
+        if listing.status == "draft" { return words[listing.feePaid ? "draftPaid" : "draftNew"] }
+        let label = listing.asking ? words["asking"] : listing.status == "sold" ? words["soldFor"] : listing.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
+        return "\(label) \(Words.money(listing.shownPrice))"
+    }
+}
+
+/// Buyers' questions on the seller's listings, answered here for everyone to see (on My listings, every listing's; on a
+/// listing's own page, its own).
+struct SellerQuestionsBox: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    let questions: [SellerQuestion]
+    /// Which listing each is on (My listings); a listing's own page leaves it out.
+    var showListing = false
+    let changed: () async -> Void
+
+    @State private var text: [String: String] = [:]
+    @State private var errors: [String: String] = [:]
+    @State private var busy: String?
+
+    private var w: WordSet { app.words.mine?.questions ?? WordSet() }
+
+    var body: some View {
+        let open = questions.filter(\.open), done = questions.filter { $0.status == "answered" }
+        VStack(alignment: .leading, spacing: 14) {
+            Text(Words.questionsTitle(open.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if questions.isEmpty { Text(w["none"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+            ForEach(open) { q in answerForm(q) }
+            if !done.isEmpty {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(done) { q in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(showListing ? "\(q.title): \(q.question)" : q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                                Text(q.answer ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(.top, 8)
+                } label: {
+                    Text(Words.questionsAnswered(done.count)).font(Txt.muted).foregroundStyle(Palette.muted)
+                }
+                .tint(Palette.ink)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+    }
+
+    private func answerForm(_ q: SellerQuestion) -> some View {
+        let typed = text[q.id] ?? ""
+        return VStack(alignment: .leading, spacing: 8) {
+            Text([showListing ? q.title : nil, Words.questionsAsked(Words.askedDay(q.at))].compactMap { $0 }.joined(separator: " · "))
+                .font(Txt.small).foregroundStyle(Palette.muted)
+            Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+            TextEditor(text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = String($0.prefix(2000)) }))
+                .font(Txt.body)
+                .scrollContentBackground(.hidden)
+                .padding(8)
+                .frame(minHeight: 90)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    if typed.isEmpty {
+                        Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)
+                    }
+                }
+                .accessibilityLabel(w["placeholder"])
+            if let e = errors[q.id] { NoticeBox(text: e) }
+            PillButton(title: busy == q.id ? w["sending"] : w["answer"], kind: .blue, height: 46) {
+                guard busy == nil, typed.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
+                Task { await send(q) }
+            }
+            .opacity(typed.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 ? 0.5 : 1)
+        }
+    }
+
+    private func send(_ q: SellerQuestion) async {
+        busy = q.id
+        errors[q.id] = nil
+        defer { busy = nil }
+        do {
+            try await app.api.answerQuestion(q.id, answer: text[q.id] ?? "")
+            text[q.id] = nil
+            await changed()
+        } catch {
+            errors[q.id] = member.words(error)
+        }
+    }
+}

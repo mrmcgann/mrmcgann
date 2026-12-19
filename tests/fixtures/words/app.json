@@ -5689,6 +5689,56 @@
         "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time. A bid in the last minutes pushes the close back a little, so nobody is sniped."
       }
     ],
+    "kindLive": [
+      {
+        "label": "Cars",
+        "one": "car",
+        "out": "Cars: what kind of car?"
+      },
+      {
+        "label": "Car parts",
+        "one": "part",
+        "out": "Car parts: what kind of part?"
+      }
+    ],
+    "closesLive": [
+      {
+        "when": "Saturday 26 December at 7pm Melbourne time",
+        "out": "It closes Saturday 26 December at 7pm Melbourne time. How long it runs and when it closes can't change once it's live."
+      }
+    ],
+    "saved": [
+      {
+        "paid": null,
+        "closes": null,
+        "out": "Saved: your listing shows the changes now."
+      },
+      {
+        "paid": "$20",
+        "closes": null,
+        "out": "Saved: your listing shows the changes now. $20 came off your balance; the tax invoice is in My listings."
+      },
+      {
+        "paid": null,
+        "closes": "Monday 28 December at 7pm Brisbane time",
+        "out": "Saved: your listing shows the changes now. It now closes Monday 28 December at 7pm Brisbane time."
+      },
+      {
+        "paid": "$9.50",
+        "closes": "Monday 28 December at 7pm Brisbane time",
+        "out": "Saved: your listing shows the changes now. $9.50 came off your balance; the tax invoice is in My listings. It now closes Monday 28 December at 7pm Brisbane time."
+      }
+    ],
+    "payAndSave": [
+      {
+        "due": 20,
+        "out": "Pay $20 and save"
+      },
+      {
+        "due": 9.5,
+        "out": "Pay $9.50 and save"
+      }
+    ],
     "titleExample": [
       {
         "parts": true,
@@ -6090,5 +6140,492 @@
         }
       ]
     }
+  },
+  "mine": {
+    "noneInTab": [
+      {
+        "label": "Pending",
+        "out": "No pending listings."
+      },
+      {
+        "label": "Active",
+        "out": "No active listings."
+      },
+      {
+        "label": "Referred",
+        "out": "No referred listings."
+      },
+      {
+        "label": "Sold",
+        "out": "No sold listings."
+      },
+      {
+        "label": "Unsold",
+        "out": "No unsold listings."
+      }
+    ],
+    "reserveMet": [
+      {
+        "met": null,
+        "out": "None"
+      },
+      {
+        "met": true,
+        "out": "Met"
+      },
+      {
+        "met": false,
+        "out": "Not met"
+      }
+    ],
+    "passedBids": [
+      {
+        "bid": 16000,
+        "out": "Passed in at $16,000, below your reserve."
+      },
+      {
+        "bid": 999.5,
+        "out": "Passed in at $1,000, below your reserve."
+      }
+    ],
+    "paidFor": [
+      {
+        "plan": "Basic",
+        "run": "Runs 7 days, closing at 7pm",
+        "out": "Paid for: Basic. Runs 7 days, closing at 7pm."
+      },
+      {
+        "plan": "Premium + Highlight",
+        "run": "Listed for 90 days",
+        "out": "Paid for: Premium + Highlight. Listed for 90 days."
+      }
+    ],
+    "referred": [
+      {
+        "bid": 16000,
+        "by": "2026-12-20T09:00:00Z",
+        "out": "Bidding ended at $16,000, below your reserve. Decide by Sunday 20 December."
+      },
+      {
+        "bid": 16000,
+        "by": null,
+        "out": "Bidding ended at $16,000, below your reserve. Decide by –."
+      },
+      {
+        "bid": 8250,
+        "by": "2026-12-31T14:30:00Z",
+        "out": "Bidding ended at $8,250, below your reserve. Decide by Friday 1 January."
+      }
+    ],
+    "offers": [
+      {
+        "by": "2026-12-21T01:00:00Z",
+        "out": "Offers are open until Monday 21 December."
+      },
+      {
+        "by": null,
+        "out": "Offers are open until –."
+      }
+    ],
+    "bidsTitle": [
+      {
+        "n": 1,
+        "out": "Bids (1)"
+      },
+      {
+        "n": 12,
+        "out": "Bids (12)"
+      }
+    ],
+    "feeInvoice": [
+      {
+        "raised": false,
+        "upgrade": false,
+        "refunded": false,
+        "out": "Listing tax invoice ›"
+      },
+      {
+        "raised": false,
+        "upgrade": true,
+        "refunded": false,
+        "out": "Upgrade tax invoice ›"
+      },
+      {
+        "raised": true,
+        "upgrade": true,
+        "refunded": false,
+        "out": "Higher price band tax invoice ›"
+      },
+      {
+        "raised": false,
+        "upgrade": false,
+        "refunded": true,
+        "out": "Listing tax invoice (refunded) ›"
+      },
+      {
+        "raised": true,
+        "upgrade": false,
+        "refunded": true,
+        "out": "Higher price band tax invoice (refunded) ›"
+      }
+    ],
+    "listedFor": [
+      {
+        "days": 90,
+        "out": "Listed for 90 days"
+      },
+      {
+        "days": 30,
+        "out": "Listed for 30 days"
+      }
+    ],
+    "ended": [
+      {
+        "window": 45,
+        "days": 30,
+        "out": "It's run its time. Still for sale? Renew it free on Basic within 45 days of ending: it runs another 30 days."
+      }
+    ],
+    "takenDown": [
+      {
+        "sold": true,
+        "out": "Marked as sold. Congratulations."
+      },
+      {
+        "sold": false,
+        "out": "Taken down."
+      }
+    ],
+    "accept": [
+      {
+        "amount": 16000,
+        "referral": true,
+        "out": "Accept $16,000"
+      },
+      {
+        "amount": 16000,
+        "referral": false,
+        "out": "Accept"
+      }
+    ],
+    "acceptAsk": [
+      {
+        "amount": 16000,
+        "out": "Accept $16,000? It's binding: it's sold at this price, and the buyer pays you directly."
+      }
+    ],
+    "declineAsk": [
+      {
+        "amount": 16000,
+        "out": "Decline $16,000?"
+      }
+    ],
+    "offerAt": [
+      {
+        "amount": 14500,
+        "when": "2026-12-19T03:15:00Z",
+        "out": "$14,500 · Sat, 19 Dec, 1:15 pm"
+      },
+      {
+        "amount": 14500,
+        "when": null,
+        "out": "$14,500"
+      }
+    ],
+    "reserveTitle": [
+      {
+        "reserve": 20000,
+        "met": false,
+        "out": "Your reserve: $20,000"
+      },
+      {
+        "reserve": 15000,
+        "met": true,
+        "out": "Your reserve: $15,000 (met)"
+      }
+    ],
+    "sellAt": [
+      {
+        "bid": 16000,
+        "out": "Sell at $16,000"
+      }
+    ],
+    "lowerAsk": [
+      {
+        "to": 18000,
+        "out": "Lower your reserve to $18,000? Once it's lowered it can't go back up."
+      }
+    ],
+    "sellAsk": [
+      {
+        "bid": 16000,
+        "out": "Sell at the current bid of $16,000? Your reserve becomes $16,000, so it sells to the highest bid at or above it when it closes."
+      }
+    ],
+    "lowered": [
+      {
+        "to": 18000,
+        "met": false,
+        "out": "Reserve lowered to $18,000."
+      },
+      {
+        "to": 16000,
+        "met": true,
+        "out": "Reserve lowered to $16,000. The bidding has reached it, so it sells to the highest bidder when it closes."
+      }
+    ],
+    "sold": [
+      {
+        "price": 25000,
+        "by": "2026-12-22T00:00:00Z",
+        "out": "Sold for $25,000. Your buyer pays you directly by Tuesday 22 December."
+      },
+      {
+        "price": 25000,
+        "by": null,
+        "out": "Sold for $25,000. Your buyer pays you directly."
+      }
+    ],
+    "questionsTitle": [
+      {
+        "open": 0,
+        "out": "Questions from buyers"
+      },
+      {
+        "open": 1,
+        "out": "Questions from buyers (1 to answer)"
+      },
+      {
+        "open": 3,
+        "out": "Questions from buyers (3 to answer)"
+      }
+    ],
+    "answered": [
+      {
+        "n": 2,
+        "out": "Answered in the last 30 days (2)"
+      }
+    ],
+    "askedDay": [
+      {
+        "iso": "2026-12-18T06:00:00Z",
+        "out": "18 Dec"
+      },
+      {
+        "iso": "2026-12-18T14:30:00Z",
+        "out": "19 Dec"
+      },
+      {
+        "iso": "2026-01-01T13:59:00Z",
+        "out": "1 Jan"
+      },
+      {
+        "iso": null,
+        "out": "–"
+      }
+    ],
+    "asked": [
+      {
+        "day": "18 Dec",
+        "out": "asked 18 Dec"
+      }
+    ],
+    "tab": [
+      {
+        "asked": null,
+        "counts": {},
+        "out": "active"
+      },
+      {
+        "asked": null,
+        "counts": {
+          "referred": 1,
+          "active": 2
+        },
+        "out": "referred"
+      },
+      {
+        "asked": null,
+        "counts": {
+          "active": 2,
+          "sold": 1
+        },
+        "out": "active"
+      },
+      {
+        "asked": null,
+        "counts": {
+          "sold": 1,
+          "pending": 1
+        },
+        "out": "sold"
+      },
+      {
+        "asked": null,
+        "counts": {
+          "pending": 1
+        },
+        "out": "pending"
+      },
+      {
+        "asked": "sold",
+        "counts": {
+          "active": 3
+        },
+        "out": "sold"
+      },
+      {
+        "asked": "nope",
+        "counts": {
+          "active": 3
+        },
+        "out": "active"
+      },
+      {
+        "asked": "",
+        "counts": {
+          "unsold": 2
+        },
+        "out": "active"
+      }
+    ],
+    "editState": [
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "open"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 2
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "bids"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-18T05:59:00Z",
+          "bid_count": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "closed"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": "open",
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "closed"
+      },
+      {
+        "lot": {
+          "status": "sold",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "closed"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": null,
+          "bid_count": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "closed"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": "3"
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "bids"
+      }
+    ],
+    "planName": [
+      {
+        "plan": {
+          "package": "basic",
+          "extras": []
+        },
+        "out": "Basic"
+      },
+      {
+        "plan": {
+          "package": "premium",
+          "extras": [
+            "highlight",
+            "feature"
+          ]
+        },
+        "out": "Premium"
+      },
+      {
+        "plan": {
+          "package": "standard",
+          "extras": [
+            "subtitle",
+            "highlight"
+          ]
+        },
+        "out": "Standard + Highlight"
+      },
+      {
+        "plan": {
+          "package": "nope",
+          "extras": [
+            "feature",
+            "feature",
+            "nope"
+          ]
+        },
+        "out": "Basic + Home page"
+      },
+      {
+        "plan": {},
+        "out": "Basic"
+      }
+    ],
+    "runLine": [
+      {
+        "days": 7,
+        "hour": 19,
+        "out": "Runs 7 days, closing at 7pm"
+      },
+      {
+        "days": null,
+        "hour": null,
+        "out": "Runs 14 days, closing at 7pm"
+      },
+      {
+        "days": 30,
+        "hour": 0,
+        "out": "Runs 30 days, closing at 12am"
+      },
+      {
+        "days": 14,
+        "hour": 12,
+        "out": "Runs 14 days, closing at 12pm"
+      }
+    ]
   }
 }

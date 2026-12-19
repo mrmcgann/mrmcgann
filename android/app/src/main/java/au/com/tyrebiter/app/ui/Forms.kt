@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
@@ -77,26 +78,29 @@ object Tone {
     fun on(css: String): Color = if (css == "var(--berry)") Color.White else C.ink
 }
 
-/** A labelled text box with its problem under it, in the website's style (a soft grey box, a red line when it's wrong). */
+/**
+ * A labelled text box with its problem under it, in the website's style (a soft grey box, a red line when it's wrong).
+ * Not [enabled]: what stays as it is (a live listing's state, say), greyed.
+ */
 @Composable
 fun Field(
     label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, error: String? = null, hint: String? = null,
-    kind: FieldKind = FieldKind.Text, placeholder: String = "",
+    kind: FieldKind = FieldKind.Text, placeholder: String = "", enabled: Boolean = true,
 ) {
     val code = kind == FieldKind.Code
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = T.label)
         TextField(
-            value = value, onValueChange = onChange, singleLine = true,
+            value = value, onValueChange = onChange, singleLine = true, enabled = enabled,
             placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, style = (if (code) T.h else T.body).copy(color = C.muted)) }),
             textStyle = if (code) T.h.copy(fontSize = 26.sp, letterSpacing = 8.sp) else T.body,
             visualTransformation = if (kind == FieldKind.Password || kind == FieldKind.NewPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(capitalization = capitals(kind), autoCorrectEnabled = kind == FieldKind.Text || kind == FieldKind.Street || kind == FieldKind.Suburb, keyboardType = keyboard(kind)),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel, errorContainerColor = C.panel,
+                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel, errorContainerColor = C.panel, disabledContainerColor = C.panel,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
-                cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
+                disabledIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink, disabledTextColor = C.muted,
             ),
             modifier = Modifier.fillMaxWidth().heightIn(min = if (code) 60.dp else 52.dp)
                 .then(if (error.isNullOrEmpty()) Modifier else Modifier.border(1.5.dp, C.badInk, RoundedCornerShape(Shape.field)))
@@ -152,15 +156,21 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
     )
 }
 
-/** A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. */
+/**
+ * A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Not [enabled]: what
+ * stays as it is (a live listing's state, say), greyed.
+ */
 @Composable
-fun <V> ChipRow(choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = Color.White, pick: (V) -> Unit) {
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+fun <V> ChipRow(
+    choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = Color.White, enabled: Boolean = true,
+    pick: (V) -> Unit,
+) {
+    Row(modifier.horizontalScroll(rememberScrollState()).alpha(if (enabled) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { (value, label) ->
             val on = value == selected
             Box(
                 Modifier.heightIn(min = 40.dp).background(if (on) colour else C.panel, RoundedCornerShape(50))
-                    .clickable(role = Role.Button) { pick(value) }
+                    .clickable(enabled = enabled, role = Role.Button) { pick(value) }
                     .semantics { this.selected = on }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,

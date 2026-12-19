@@ -18,11 +18,14 @@ import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
+import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
 import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
+import au.com.tyrebiter.app.data.SellerQuestion
+import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.ui.BalanceContent
@@ -39,6 +42,9 @@ import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
 import au.com.tyrebiter.app.ui.MemberProfileContent
 import au.com.tyrebiter.app.ui.MemberSession
+import au.com.tyrebiter.app.ui.MineActions
+import au.com.tyrebiter.app.ui.MyListingContent
+import au.com.tyrebiter.app.ui.MyListingsContent
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
@@ -56,6 +62,7 @@ import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
 import com.android.tools.screenshot.PreviewTest
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -257,3 +264,54 @@ fun ListItemPlanPreview() = Listing(
         classifiedDays = 90,
     ),
 )
+
+/** Her HiLux auction, live with no bids, changed on its price tab: what stays once it's live shows as it is. */
+@PreviewTest
+@Preview(name = "Edit a live listing", widthDp = 412, heightDp = 1300, showBackground = true)
+@Composable
+fun EditListingPreview() = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            id = 10717
+            loaded = true
+            step = "price"
+            editState = "open"
+            locks = listOf("category", "state", "sale", "run_days", "end_hour", "buy_now")
+            closes = "2026-12-26T08:00:00+00:00"
+            form = ListingForm(words.blank).with("category", "cars").with("kind", "ute").with("state", "VIC").with("suburb", "Geelong")
+                .with("sale", "auction").with("start_price", "12000").with("reserve", "18000").with("title", "Toyota HiLux SR5 dual cab")
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+/** Tia's listings as a seller sees them (tests/fixtures/api/seller-listings.json), and buyers' questions on them. */
+private fun mine(): List<MyListing> = TyrebiterApi.json.parseToJsonElement(fixture("seller-listings.json")).jsonObject.getValue("listings")
+    .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }
+private fun asked(): List<SellerQuestion> = TyrebiterApi.json.parseToJsonElement(fixture("seller-questions.json")).jsonObject.getValue("questions")
+    .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(SellerQuestion.serializer()), it) }
+
+@PreviewTest
+@Preview(name = "My listings", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun MyListingsPreview() = Frame(Tab.Account, members, me()) {
+    // the tab that needs her first: three listings waiting on a decision
+    MyListingsContent(mine(), asked(), false, null, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "My listing, live auction", widthDp = 412, heightDp = 2000, showBackground = true)
+@Composable
+fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
+    val live = mine().first { it.id == 10717L }
+    MyListingContent(live, asked().filter { it.lotId == live.id }, SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "My listing, sold", widthDp = 412, heightDp = 1600, showBackground = true)
+@Composable
+fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
+    MyListingContent(mine().first { it.id == 10719L }, emptyList(), SellingDays(), shared, nav, MineActions())
+}

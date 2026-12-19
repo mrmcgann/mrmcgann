@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app
 
+import au.com.tyrebiter.app.data.EditSaved
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.PlanPaid
@@ -12,6 +13,7 @@ import au.com.tyrebiter.app.data.addListingPhoto
 import au.com.tyrebiter.app.data.listingDraft
 import au.com.tyrebiter.app.data.payPlan
 import au.com.tyrebiter.app.data.planView
+import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.ui.Route
 import kotlinx.coroutines.runBlocking
@@ -63,6 +65,12 @@ class SellingTest {
         for (c in list("takeTitle")) assertEquals(c.str("out"), SellLines.takeTitle(c.str("t")!!))
         for (c in list("closesLine")) assertEquals(c.str("out"), SellLines.closesLine(c.str("when")!!))
         for (c in list("titleExample")) assertEquals(c.str("out"), SellLines.titleExample(c.bool("parts"), c.str("suggestion")))
+        // a live listing, changed until the first bid
+        assertEquals(4, list("saved").size)
+        for (c in list("kindLive")) assertEquals(c.str("out"), SellLines.kindLive(c.str("label")!!, c.str("one")!!))
+        for (c in list("closesLive")) assertEquals(c.str("out"), SellLines.closesLive(c.str("when")!!))
+        for (c in list("saved")) assertEquals("$c", c.str("out"), SellLines.saved(c.str("paid"), c.str("closes")))
+        for (c in list("payAndSave")) assertEquals(c.str("out"), SellLines.payAndSave(c.num("due")))
     }
 
     @Test fun aSuggestedTitle() {
@@ -115,6 +123,8 @@ class SellingTest {
         assertEquals(3, words.list.list("terms").size)
         assertTrue(words.plan["noPromise"].isNotEmpty() && words.done["liveLineAsking"].isNotEmpty() && words.gate["authNote"].isNotEmpty())
         assertEquals("auction", words.blank["sale"]?.jsonPrimitive?.content)
+        assertEquals("Edit your listing.", words.page["edit"])
+        assertTrue(words.page["yours"].isNotEmpty() && words.list["keepPrice"].isNotEmpty())
     }
 
     @Test fun aPlansPrice() {
@@ -139,7 +149,14 @@ class SellingTest {
     @Test fun listingAnItemsCalls() = runBlocking {
         val fake = FakeApi { r ->
             when (r.method to r.path) {
-                "POST" to "/api/listings" -> 200 to """{"ok":true,"id":42}"""
+                // a higher price band: the amount, until it's sent back as pay
+                "POST" to "/api/listings" -> if (r.str("op") == "edit") {
+                    if (r.json?.containsKey("pay") == true) 200 to """{"ok":true,"paid":20,"ends_at":"2026-12-26T08:00:00+00:00","extended":false}"""
+                    else 402 to """{"error":"It's now in a higher price band: ${'$'}20 to pay.","code":"edit_fee","due":20}"""
+                } else {
+                    200 to """{"ok":true,"id":42}"""
+                }
+                "GET" to "/api/listings?id=43" -> 200 to """{"id":43,"status":"live","form":{"category":"cars","sale":"auction"},"photos":[],"confirmed":true,"mediaMax":10,"edit":{"state":"open","locks":["category","state","sale","run_days","end_hour"],"closes":"2026-12-26T08:00:00+00:00"}}"""
                 "GET" to "/api/listings?id=42" -> 200 to """{"id":42,"status":"draft","form":{"category":"cars","sale":"classified","asking_price":"32500","near_offer":true,"shipping":[{"label":"Brisbane","cost":0}]},"photos":[{"id":"b","path":"42/b.jpg","sort":1,"url":"https://p/b.jpg"},{"id":"a","path":"42/a.jpg","sort":0,"url":"https://p/a.jpg"}],"confirmed":true,"address":"","addressNotes":"","bank":{"name":"T Trader","bsb":"064000","account":"12345678","payid":""},"mediaMax":20,"edit":null}"""
                 "POST" to "/api/listings/photos" -> 200 to """{"ok":true,"photo":{"id":"c","path":"42/c.jpg","sort":2,"url":"https://p/c.jpg"}}"""
                 "GET" to "/api/listing-fee?lotId=42" -> 200 to """{"lotId":42,"status":"draft","state":"QLD","band":4,"bandText":"Under $5,000","prices":{"classified_days":60},"current":{"package":"basic","extras":[]},"paid":0,"hasPaid":false,"runDays":null,"endHour":null,"subtitle":null,"balance":"51.00","authenticated":true,"asking":true,"packagePrices":{"basic":9,"standard":29,"premium":59},"extraPrices":{"subtitle":5,"highlight":9,"feature":29}}"""
@@ -179,6 +196,17 @@ class SellingTest {
         val pay = fake.requests.last()
         assertEquals("balance", pay.str("method"))
         assertEquals("standard", pay.json?.get("plan")?.jsonObject?.get("package")?.jsonPrimitive?.content)
+
+        // a live listing until its first bid: what stays and when it closes; a change into a higher price band asks first
+        val live = api.listingDraft(43)
+        assertTrue(live.status == "live" && live.edit?.state == "open" && live.edit.locks.contains("state"))
+        assertEquals("2026-12-26T08:00:00+00:00", live.edit?.closes)
+        val fee = failure { api.saveEdit(43, live.form) }
+        assertTrue(fee.code == "edit_fee" && fee.due == 20.0 && fee.message.contains("$20"))
+        assertTrue(fake.requests.last().str("op") == "edit" && fake.requests.last().str("id") == "43" && fake.requests.last().json?.containsKey("pay") == false)
+        val saved = api.saveEdit(43, live.form, 20.0)
+        assertEquals(EditSaved(20.0, "2026-12-26T08:00:00+00:00", false), saved)
+        assertEquals("20.0", fake.requests.last().str("pay"))
     }
 
     @Test fun linksToListAnItem() {
@@ -186,7 +214,7 @@ class SellingTest {
         assertNull(fresh.id)
         assertEquals(10599L, (Route.fromLink("https://tyrebiter.com.au/sell/new?id=10599") as Route.ListItem).id)
         assertNull((Route.fromLink("/sell/new?id=0") as Route.ListItem).id)
-        assertNull(Route.fromLink("/sell/dashboard"))
+        assertNull(Route.fromLink("/sell"))
         // each opening is its own, and comes back as itself when the phone turns
         val draft = Route.ListItem(10599, 42)
         assertEquals(draft, Route.from(draft.key))

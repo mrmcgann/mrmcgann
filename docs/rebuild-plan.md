@@ -603,16 +603,29 @@ watchlist), with the selling side in the native apps to come with part 3.
   place can be finished in another. Its words are the website's, shared (`LIST_GATE`, `LIST_DONE`, `LIST_PHOTOS`,
   `RUN_DAY_CHIPS`, `END_HOUR_CHIPS`, `bandPrices()`, the plan picker's last three lines in `PLAN_WORDS`), and held by
   `tests/fixtures/words/app.json` (when a listing closes, daylight saving included). Links to `/sell/new` open it, a
-  draft with `?id=`. My listings and the sale open on the website until part 3b.
+  draft with `?id=`.
+- **Part 3b, My listings and the sale** (19 December 2026): in both apps, the website's My listings: buyers' questions
+  to answer, the tabs (pending, active, referred, sold, unsold) with their counts, opening on the one that needs the
+  seller first, and each listing's own page: its facts and tax invoices (the PDF in the phone's own viewer), finishing
+  or deleting a draft, paying to list, the reserve (lowered, sold at the current bid or removed, never raised),
+  accepting or declining the top bid below the reserve or an offer (asked on the page, never a pop-up), the sale (the
+  buyer's details, the steps once it's sold, "the money's in my account", or a sale that fell through), feedback for
+  the buyer, taking a listing down (an asking price once it's sold, an auction before its first bid), renewing an
+  asking price or listing an auction again, and promoting a live listing through the plan picker. And List an item
+  changes a live listing until its first bid, as the website does: each part a tab, what stays once it's live shown as
+  it is (`editLockHint()`), saved together, a higher price band paid from the balance once the seller agrees. Every
+  rule is the API's; the words are the website's (`MY_WORDS`, `MY_TABS`, `MY_STATUS`, `DECIDE`, `RESERVE_WORDS`,
+  `SELLER_Q`, `SALE_WORDS`, `EDIT_WORDS`, `LIST_PAGE`, the failed sale's reasons and the seller's steps: shared.json
+  `words.mine`), the sentences held by `tests/fixtures/words/app.json` "mine", and both apps read the API's own answer
+  (`tests/fixtures/api/seller-listings.json`, `seller-questions.json`). `/sell/dashboard` (with `?tab=`) opens it.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1, 2 and 3a done): selling's part 3b (My listings, the sale, editing a live listing
-   until its first bid, promoting it) and the rest (search
-   filters and saved searches, stores, compare, Help and the legal pages from the API, finance and insurance, the
-   forced update). The apps never hold legal wording: the API serves it.
+3. **Apps parity** (phase 3, parts 1, 2, 3a and 3b done): the rest (search filters and saved searches, stores,
+   compare, Help and the legal pages from the API, finance and insurance, the forced update). The apps never hold legal
+   wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the
    switch), photos and files to Cloud Storage, live prices from Supabase's Realtime to Pub/Sub and a small live
    service, and sign-in to Google's Identity Platform (its tokens carry the member's id the same way, so the

@@ -20,13 +20,16 @@ public struct APIFailure: Error, Equatable, Sendable {
     public var fields: [String: String]
     /// What has to finish first (deleting an account).
     public var blockers: [String]
+    /// What it costs to go ahead (a live listing's change into a higher price band: code "edit_fee").
+    public var due: Double?
 
-    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = []) {
+    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil) {
         self.status = status
         self.message = message
         self.code = code
         self.fields = fields
         self.blockers = blockers
+        self.due = due
     }
 
     public static let offline = APIFailure(status: 0, message: "You're offline. Check your connection and try again.")
@@ -37,18 +40,20 @@ public struct APIFailure: Error, Equatable, Sendable {
     /// Not signed in (or not any more): the member signs in again.
     public var isSignedOut: Bool { status == 401 && code != "two_step" }
 
-    /// The API's refusal as it sent it: { error, code, errors, blockers }.
+    /// The API's refusal as it sent it: { error, code, errors, blockers, due }.
     static func from(_ data: Data, status: Int) -> APIFailure {
         struct Answer: Decodable {
             var error: String?
             var code: String?
             var errors: [String: String]?
             var blockers: [String]?
+            var due: JSON?
         }
         let a = try? JSONDecoder().decode(Answer.self, from: data)
         let fields = a?.errors ?? [:]
         let message = a?.error ?? fields.values.sorted().first ?? fallback
-        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [])
+        let due = a?.due.map(\.jsNumber).flatMap { $0.isFinite ? $0 : nil }
+        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due)
     }
 }
 

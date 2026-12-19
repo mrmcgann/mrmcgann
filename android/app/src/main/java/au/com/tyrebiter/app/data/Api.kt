@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -84,6 +85,31 @@ class TyrebiterApi(
         }
         if (status !in 200..299) throw ApiFailure.from(text, status)
         return text
+    }
+
+    /** A file the member may have (a tax invoice's PDF), refreshed the same way: its bytes as they came. */
+    suspend fun callBytes(path: String): ByteArray {
+        val token = auth.tokens?.access
+        var (bytes, status) = rawBytes(path, token)
+        if (status == 401 && token != null) {
+            when (val answer = auth.refresh(token) { refreshed(it) }) {
+                is RefreshAnswer.Fresh -> rawBytes(path, answer.tokens.access).let { bytes = it.first; status = it.second }
+                RefreshAnswer.SignedOut -> throw ApiFailure.signedOut()
+                RefreshAnswer.Offline -> throw ApiFailure.offline()
+            }
+        }
+        if (status !in 200..299) throw ApiFailure.from(bytes.decodeToString(), status)
+        return bytes
+    }
+
+    private suspend fun rawBytes(path: String, token: String?): Pair<ByteArray, Int> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(siteUrl.trimEnd('/') + path)
+            .apply { if (token != null) header("Authorization", "Bearer $token") }.build()
+        try {
+            client.newCall(request).execute().use { res -> res.body.bytes() to res.code }
+        } catch (_: IOException) {
+            throw ApiFailure.offline()
+        }
     }
 
     /** POST /api/auth/refresh with the refresh token: a new session, signed out, or not now. */
@@ -370,6 +396,8 @@ class ApiFailure(
     val fields: Map<String, String> = emptyMap(),
     /** What has to finish first (deleting an account). */
     val blockers: List<String> = emptyList(),
+    /** What it costs to go ahead (a live listing's change into a higher price band: code "edit_fee"). */
+    val due: Double? = null,
 ) : IOException(message) {
     val offline: Boolean get() = status == 0
     /** Not signed in (or not any more): the member signs in again. */
@@ -382,13 +410,14 @@ class ApiFailure(
         fun offline() = ApiFailure(0, OFFLINE)
         fun signedOut() = ApiFailure(401, "Sign in again.", "signed_out")
 
-        /** The API's refusal as it sent it: { error, code, errors, blockers }. */
+        /** The API's refusal as it sent it: { error, code, errors, blockers, due }. */
         fun from(text: String, status: Int): ApiFailure {
             val o = runCatching { TyrebiterApi.json.parseToJsonElement(text).jsonObject }.getOrNull()
             val fields = (o?.get("errors") as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap() ?: emptyMap()
             val message = (o?.get("error") as? JsonPrimitive)?.contentOrNull ?: fields.values.sorted().firstOrNull() ?: FALLBACK
             val blockers = (o?.get("blockers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
-            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers)
+            val due = (o?.get("due") as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }?.takeIf { it.isFinite() }
+            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due)
         }
     }
 }

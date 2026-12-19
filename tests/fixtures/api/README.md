@@ -20,3 +20,12 @@ search, saved a favourite seller and got three notifications:
 - `delete-blockers.json`: `GET /api/account/delete`
 
 The member's id and email are replaced with stand-ins too.
+
+A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
+sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its
+reserve and two questions (one answered), a live asking price, one bought with Buy Now, one that closed below its
+reserve waiting on the seller's decision, one taking offers with an offer waiting, one taking offers with none, and an
+asking price its seller marked sold. The seller's and buyer's ids and emails are replaced with stand-ins.
+
+- `seller-listings.json`: `GET /api/seller/listings`
+- `seller-questions.json`: `GET /api/seller/questions`

@@ -121,6 +121,12 @@ object MemberWords {
         return "${WEEKDAYS[t.dayOfWeek.value - 1]} ${t.dayOfMonth} ${MONTHS[t.monthValue - 1]}"
     }
 
+    /** askedDay(): "18 Dec". */
+    fun dayMonth(iso: String?): String {
+        val t = local(Words.instant(iso) ?: return "–")
+        return "${t.dayOfMonth} ${SHORT_MONTHS[t.monthValue - 1]}"
+    }
+
     /** The balance page's dates: "18 Dec 2026". */
     fun day(iso: String?): String {
         val t = local(Words.instant(iso) ?: return "–")

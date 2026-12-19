@@ -280,6 +280,8 @@ data class SharedWords(
     val feedback: FeedbackWords = FeedbackWords(),
     /** Selling: List an item's steps, fields and words, and how a listing is shown. */
     val sell: SellWords = SellWords(),
+    /** My listings: the tabs, each status, deciding, the reserve, questions, the sale and editing a live listing. */
+    val mine: MineWords = MineWords(),
     /** The states a member's address can be in. */
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"),
 ) {

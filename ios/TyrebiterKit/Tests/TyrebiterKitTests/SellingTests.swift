@@ -30,6 +30,12 @@ struct SellingTests {
         for c in Self.list("titleExample") {
             #expect(Words.listTitleExample(parts: c["parts"]?.bool ?? false, suggestion: c["suggestion"]?.string) == c["out"]?.string)
         }
+        // a live listing, changed until the first bid
+        #expect(Self.list("saved").count == 4)
+        for c in Self.list("kindLive") { #expect(Words.listKindLive(c["label"]?.string ?? "", one: c["one"]?.string ?? "") == c["out"]?.string) }
+        for c in Self.list("closesLive") { #expect(Words.listClosesLive(c["when"]?.string ?? "") == c["out"]?.string) }
+        for c in Self.list("saved") { #expect(Words.listSaved(paid: c["paid"]?.string, closes: c["closes"]?.string) == c["out"]?.string, "\(c)") }
+        for c in Self.list("payAndSave") { #expect(Words.listPayAndSave(c["due"]?.number ?? 0) == c["out"]?.string) }
     }
 
     @Test func aSuggestedTitle() {
@@ -85,6 +91,7 @@ struct SellingTests {
         #expect(sell.included("premium") == ["subtitle", "highlight", "feature"] && sell.included("basic").isEmpty)
         #expect(sell.list["saleHow"] == "How do you want to sell it?" && sell.list.list("terms").count == 3)
         #expect(!sell.plan["noPromise"].isEmpty && !sell.done["liveLineAsking"].isEmpty && !sell.gate["authNote"].isEmpty)
+        #expect(sell.page["edit"] == "Edit your listing." && !sell.page["yours"].isEmpty && !sell.list["keepPrice"].isEmpty)
         #expect(sell.blank["sale"]?.string == "auction" && sell.blank["show_phone"]?.bool == true)
     }
 
@@ -110,7 +117,13 @@ struct SellingTests {
     @Test func listingAnItemsCalls() async throws {
         let fake = FakeAPI { r in
             switch (r.method, r.path) {
+            case ("POST", "/api/listings") where r.json?["op"]?.string == "edit":
+                // a higher price band: the amount, until it's sent back as pay
+                return r.json?["pay"] == nil ? (402, #"{"error":"It's now in a higher price band: $20 to pay.","code":"edit_fee","due":20}"#)
+                    : (200, #"{"ok":true,"paid":20,"ends_at":"2026-12-26T08:00:00+00:00","extended":false}"#)
             case ("POST", "/api/listings"): return (200, #"{"ok":true,"id":42}"#)
+            case ("GET", "/api/listings?id=43"):
+                return (200, #"{"id":43,"status":"live","form":{"category":"cars","sale":"auction"},"photos":[],"confirmed":true,"mediaMax":10,"edit":{"state":"open","locks":["category","state","sale","run_days","end_hour"],"closes":"2026-12-26T08:00:00+00:00"}}"#)
             case ("GET", "/api/listings?id=42"):
                 return (200, #"{"id":42,"status":"draft","form":{"category":"cars","sale":"classified","asking_price":"32500","near_offer":true,"shipping":[{"label":"Brisbane","cost":0}]},"photos":[{"id":"b","path":"42/b.jpg","sort":1,"url":"https://p/b.jpg"},{"id":"a","path":"42/a.jpg","sort":0,"url":"https://p/a.jpg"}],"confirmed":true,"address":"","addressNotes":"","bank":{"name":"T Trader","bsb":"064000","account":"12345678","payid":""},"mediaMax":20,"edit":null}"#)
             case ("POST", "/api/listings/photos"): return (200, #"{"ok":true,"photo":{"id":"c","path":"42/c.jpg","sort":2,"url":"https://p/c.jpg"}}"#)
@@ -148,5 +161,15 @@ struct SellingTests {
         #expect(paid == PlanPaid(live: false, liveError: "it needs at least one photo"))
         let pay = try #require(fake.requests.last?.json)
         #expect(pay["method"]?.string == "balance" && pay["plan"]?["package"]?.string == "standard" && pay["lotId"]?.number == 42)
+
+        // a live listing until its first bid: what stays and when it closes; a change into a higher price band asks first
+        let live = try await api.listingDraft(43)
+        #expect(live.status == "live" && live.editState == "open" && live.locks.contains("state") && live.closes == "2026-12-26T08:00:00+00:00")
+        let fee = await #expect(throws: APIFailure.self) { try await api.saveEdit(43, form: live.form) }
+        #expect(fee?.code == "edit_fee" && fee?.due == 20 && fee?.message.contains("$20") == true)
+        #expect(fake.requests.last?.json?["op"]?.string == "edit" && fake.requests.last?.json?["id"]?.number == 43 && fake.requests.last?.json?["pay"] == nil)
+        let saved = try await api.saveEdit(43, form: live.form, pay: 20)
+        #expect(saved.paid == 20 && saved.endsAt == "2026-12-26T08:00:00+00:00" && !saved.extended)
+        #expect(fake.requests.last?.json?["pay"]?.number == 20)
     }
 }

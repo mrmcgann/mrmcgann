@@ -1,0 +1,604 @@
+import QuickLook
+import SwiftUI
+import TyrebiterKit
+
+/// One of the seller's own listings (the website's My listings, one listing at a time): its facts, then what it needs
+/// next: finishing it or paying to list it, editing it until the first bid, promoting it, the reserve, a decision below
+/// the reserve or on an offer, the sale and the buyer's details, feedback, taking it down, and listing it again. An asking
+/// price (migration 64) shows its price, is marked sold or taken down by its seller, and is renewed when it runs its time.
+struct MyListingView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    @Environment(\.dismiss) private var dismiss
+    let id: Int64
+
+    @State private var listing: MyListing?
+    @State private var missing = false
+    @State private var failed = false
+    @State private var questions: [SellerQuestion] = []
+    @State private var days = SellingDays()
+    @State private var busy = false
+    @State private var said: Said?
+    @State private var planOpen = false
+    @State private var deleting = false
+    @State private var ending: String?
+    @State private var deciding: Decision?
+    @State private var bidsOpen: Bool?
+    /// A tax invoice, downloaded to show (Quick Look).
+    @State private var invoiceFile: URL?
+    @State private var fetching: Int64?
+
+    /// What the last action said: done (green) or a problem (red).
+    struct Said: Equatable {
+        var ok: Bool
+        var text: String
+    }
+
+    /// Accepting or declining, asked on the page first (never a pop-up).
+    struct Decision: Equatable {
+        var action: String
+        var offerId: String?
+        var text: String
+    }
+
+    private var w: MineWords? { app.words.mine }
+    private var words: WordSet { w?.words ?? WordSet() }
+
+    var body: some View {
+        Group {
+            if let listing {
+                page(listing)
+            } else if missing {
+                ScrollView { EmptyBox(title: w?.edit["edit_not_yours"] ?? "", sub: "").padding(Metrics.gutter) }
+            } else if failed {
+                ScrollView { CantReach { Task { await load() } }.padding(Metrics.gutter) }
+            } else {
+                LoadingView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Palette.bg)
+        .navigationTitle(words["eyebrow"])
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { Task { await load() } }
+        .quickLookPreview($invoiceFile)
+    }
+
+    private func page(_ l: MyListing) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header(l)
+                if l.status != "draft" { facts(l) }
+                ForEach(Array(l.fees.enumerated()), id: \.offset) { k, fee in
+                    Button(fetching == fee.id ? "…" : Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
+                        Task { await openInvoice(fee.id) }
+                    }
+                    .font(Txt.label).foregroundStyle(Palette.blue)
+                }
+                if let said { NoticeBox(text: said.text, ok: said.ok) }
+                if (l.status == "live" || l.status == "scheduled") && l.hasReserve {
+                    ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
+                }
+                next(l)
+                let mineAsked = questions.filter { $0.lotId == l.id }
+                if !mineAsked.isEmpty {
+                    SellerQuestionsBox(questions: mineAsked) { await load() }
+                }
+                if !l.bids.isEmpty { bidsBox(l) }
+                if let fb = l.feedback {
+                    FeedbackBox(invoiceId: fb.invoice, view: fb.view, other: "the buyer") { await load() }
+                }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await load() }
+    }
+
+    // MARK: the parts
+
+    private func header(_ l: MyListing) -> some View {
+        let st = w?.status(of: l) ?? StatusWords(label: l.status, colour: "panel")
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                MyListingThumb(listing: l)
+                    .frame(width: 120, height: 90)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(l.title.isEmpty ? (app.shared.category(l.category)?.label ?? "") : l.title)
+                        .font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    TagView(label: st.label, colour: Palette.named(st.colour))
+                }
+            }
+            if l.status != "draft" {
+                Button(app.words.sell?.list["seeIt"] ?? "") { nav.push(.listing(id: l.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
+    /// The numbers, the website's facts: the price, bids, who's watching, views, and when it ends or its reserve.
+    private func facts(_ l: MyListing) -> some View {
+        var rows: [(String, String)] = []
+        if l.asking {
+            rows.append((words["asking"], Words.money(l.shownPrice)))
+            rows.append((words["watching"], String(l.watchers)))
+            rows.append((words["views"], Words.count(l.views)))
+            let ended: String? = l.status == "cancelled" ? (l.withdrawnAt ?? l.endsAt) : l.endsAt
+            rows.append((l.status == "live" ? words["runsUntil"] : words["endedOn"], Words.dateTime(ended)))
+        } else {
+            let priceLabel = l.status == "sold" ? words["soldFor"] : l.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
+            rows.append((priceLabel, Words.money(l.shownPrice)))
+            rows.append((words["bids"], String(l.bidCount)))
+            rows.append((words["watching"], String(l.watchers)))
+            rows.append((words["views"], Words.count(l.views)))
+            if l.status == "live" {
+                rows.append((words["ends"], Words.dateTime(l.endsAt)))
+            } else {
+                rows.append((words["reserve"], Words.myReserveMet(l.hasReserve ? l.reserveMet : nil)))
+            }
+        }
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.0).font(Txt.small).foregroundStyle(Palette.muted)
+                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                .padding(12)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    /// What the listing needs next, by where it's at.
+    @ViewBuilder
+    private func next(_ l: MyListing) -> some View {
+        switch l.status {
+        case "draft": draftBox(l)
+        case "scheduled": scheduledBox(l)
+        case "live": liveBox(l)
+        case "referred":
+            box {
+                Text(Words.myReferred(l.currentBid, by: l.decisionBy)).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(words["referredLine"]).font(Txt.body).foregroundStyle(Palette.ink)
+                decide(l, kind: "referral", amount: l.currentBid, offer: nil)
+            }
+        case "offers":
+            box {
+                Text(Words.myOffers(by: l.decisionBy)).font(Txt.strong).foregroundStyle(Palette.ink)
+                if l.pendingOffers.isEmpty { Text(words["noOffers"]).font(Txt.body).foregroundStyle(Palette.ink) }
+                ForEach(l.pendingOffers) { o in
+                    Text(Words.decideOfferAt(o.amount, when: o.createdAt)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    decide(l, kind: "offer", amount: o.amount, offer: o)
+                }
+            }
+        case "passed": passedBox(l)
+        case "cancelled":
+            if let by = l.ended {
+                Text(words[by == "sold" ? "endedSold" : by == "taken" ? "endedTaken" : "endedStaff"]).font(Txt.muted).foregroundStyle(Palette.muted)
+            }
+        case "sold":
+            if let sale = l.sale { SaleBox(sale: sale) { await load() } }
+        default: EmptyView()
+        }
+    }
+
+    private func draftBox(_ l: MyListing) -> some View {
+        box(fill: Palette.panel) {
+            Text(words[l.feePaid ? "draftPaid" : "draftNew"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            Text(words[l.feePaid ? "draftPaidLine" : "draftNewLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
+            PillButton(title: words[l.feePaid ? "checkAndList" : "finish"], wide: true) { nav.push(.listItem(id: l.id)) }
+            if !l.feePaid {
+                if deleting {
+                    Text(words["deleteAsk"]).font(Txt.body).foregroundStyle(Palette.ink)
+                    PillButton(title: busy ? words["deleting"] : words["deleteYes"], kind: .danger, wide: true) {
+                        Task { await act(ok: nil) { try await app.api.deleteListing(l.id) } after: { dismiss() } }
+                    }
+                    PillButton(title: words["keep"], kind: .white, wide: true) { deleting = false }
+                } else {
+                    PillButton(title: words["deleteDraft"], kind: .white, wide: true) { deleting = true }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func scheduledBox(_ l: MyListing) -> some View {
+        if l.feePaid {
+            VStack(alignment: .leading, spacing: 12) {
+                Button {
+                    planOpen.toggle()
+                } label: {
+                    (Text(Words.myPaidFor(plan: planName(l), run: run(l)) + " ").foregroundColor(Palette.muted) + Text(words["change"]).foregroundColor(Palette.blue).bold())
+                        .font(Txt.body).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+                if planOpen { picker(l) }
+            }
+        } else {
+            box(fill: Palette.panel) {
+                Text(words[l.relistedFrom != nil ? "relisting" : "oneStep"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Text(words["oneStepLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                picker(l)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func liveBox(_ l: MyListing) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            let edit = l.editState(now: app.now())
+            if edit == "open" {
+                PillButton(title: words["edit"], kind: .soft, wide: true) { nav.push(.listItem(id: l.id)) }
+            } else if edit == "bids" {
+                Text(w?.edit["edit_bids"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+            }
+            Button {
+                planOpen.toggle()
+            } label: {
+                (Text(planName(l) + ". ").foregroundColor(Palette.muted) + Text(words["promote"]).foregroundColor(Palette.blue).bold())
+                    .font(Txt.body).multilineTextAlignment(.leading)
+            }
+            .buttonStyle(.plain)
+            if planOpen { picker(l) }
+            if l.asking { Text(words["enquiriesNote"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+            if l.asking || l.bidCount == 0 { endBox(l) }
+        }
+    }
+
+    /// Taking a live listing down: an asking price once it's sold (or isn't for sale any more), or an auction before
+    /// its first bid. Asked on the page first; it comes down straight away.
+    @ViewBuilder
+    private func endBox(_ l: MyListing) -> some View {
+        if let reason = ending {
+            box(fill: Palette.panel) {
+                Text(reason == "sold" ? words["soldAsk"] : l.asking ? words["takeDownAsk"] : words["takeDownAuction"]).font(Txt.body).foregroundStyle(Palette.ink)
+                PillButton(title: busy ? "…" : reason == "sold" ? words["soldIt"] : words["takeDown"], wide: true) {
+                    Task {
+                        await act(ok: Words.myTakenDown(sold: reason == "sold")) { try await app.api.endListing(lotId: l.id, reason: reason) } after: { ending = nil }
+                    }
+                }
+                PillButton(title: w?.decide["no"] ?? "", kind: .white, wide: true) { ending = nil }
+            }
+        } else {
+            if l.asking { PillButton(title: words["soldIt"], wide: true) { ending = "sold" } }
+            PillButton(title: words["takeDown"], kind: .soft, wide: true) { ending = "not_selling" }
+        }
+    }
+
+    @ViewBuilder
+    private func passedBox(_ l: MyListing) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if l.asking {
+                if let again = l.relist {
+                    relistedLink(again)
+                } else {
+                    let inTime = days.renewable(endsAt: l.endsAt, now: app.now())
+                    Text(inTime ? Words.myEnded(window: days.renewWindow, days: days.renew) : words["endedLate"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                    PillButton(title: words[inTime ? "renew" : "listAgain"]) { Task { await relist(l) } }
+                }
+            } else {
+                Text((l.bidCount > 0 ? Words.myPassedBids(l.currentBid) : words["passedNone"]) + (l.relist == nil ? " " + (w?.relistLine ?? "") : ""))
+                    .font(Txt.muted).foregroundStyle(Palette.muted)
+                if let again = l.relist {
+                    relistedLink(again)
+                } else {
+                    PillButton(title: words["listAgain"]) { Task { await relist(l) } }
+                }
+            }
+        }
+    }
+
+    /// "It's listed again: see it."
+    private func relistedLink(_ again: Relisted) -> some View {
+        let parts = words.list("listedAgain")
+        return Button {
+            // a draft is finished here, in My listings; once it's listed, buyers' page
+            nav.push(again.status == "draft" ? .myListing(id: again.id) : .listing(id: again.id))
+        } label: {
+            (Text(parts.first ?? "").foregroundColor(Palette.ink) + Text(parts.count > 1 ? parts[1] : "").foregroundColor(Palette.blue).bold()
+                + Text(parts.count > 2 ? parts[2] : "").foregroundColor(Palette.ink))
+                .font(Txt.body)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Accept or decline: the top bid below the reserve, or an offer, asked on the page first.
+    @ViewBuilder
+    private func decide(_ l: MyListing, kind: String, amount: Double, offer: SellerOffer?) -> some View {
+        let d = w?.decide ?? WordSet()
+        HStack(spacing: 10) {
+            PillButton(title: Words.decideAccept(amount, referral: kind == "referral"), height: 44) {
+                deciding = Decision(action: "accept_\(kind)", offerId: offer?.id, text: Words.decideAcceptAsk(amount))
+            }
+            PillButton(title: d["decline"], kind: .white, height: 44) {
+                deciding = Decision(action: "decline_\(kind)", offerId: offer?.id, text: Words.decideDeclineAsk(amount))
+            }
+        }
+        if let ask = deciding, ask.offerId == offer?.id {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ask.text).font(Txt.body).foregroundStyle(Palette.ink)
+                HStack(spacing: 10) {
+                    PillButton(title: busy ? "…" : d["yes"], height: 44) {
+                        Task {
+                            await act(ok: nil) { try await app.api.decide(lotId: l.id, action: ask.action, offerId: ask.offerId) } after: { deciding = nil }
+                        }
+                    }
+                    PillButton(title: d["no"], kind: .white, height: 44) { deciding = nil }
+                }
+            }
+            .padding(12)
+            .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    private func bidsBox(_ l: MyListing) -> some View {
+        // open while it's live, as on the website
+        DisclosureGroup(isExpanded: Binding(get: { bidsOpen ?? (l.status == "live") }, set: { bidsOpen = $0 })) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(l.bids.enumerated()), id: \.offset) { _, b in
+                    HStack(spacing: 8) {
+                        HStack(spacing: 4) {
+                            Text(b.bidder).font(Txt.muted).foregroundStyle(Palette.ink).blur(radius: 4).accessibilityHidden(true)
+                            if b.isAuto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted) }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(b.isAuto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
+                        Spacer()
+                        Text(Words.money(b.amount)).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(Words.dateTime(b.createdAt)).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 120, alignment: .trailing)
+                    }
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Divider() }
+                }
+                Text(words["bidsHint"]).font(Txt.small).foregroundStyle(Palette.muted).padding(.top, 8)
+            }
+            .padding(.top, 6)
+        } label: {
+            Text(Words.myBidsTitle(l.bids.count)).font(Txt.title).foregroundStyle(Palette.ink)
+        }
+        .tint(Palette.ink)
+    }
+
+    private func picker(_ l: MyListing) -> some View {
+        PlanPickerView(lotId: l.id) { live, message in
+            said = Said(ok: live, text: message)
+            planOpen = false
+            Task { await load() }
+        }
+    }
+
+    /// A box of what to do, the website's notice (sun yellow, or grey).
+    private func box<Content: View>(fill: Color = Palette.sun.opacity(0.35), @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) { content() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func planName(_ l: MyListing) -> String {
+        guard let sell = app.words.sell else { return l.package }
+        return Words.planName(l.plan, words: sell)
+    }
+
+    /// How it runs: an asking price's days, or an auction's days and closing hour.
+    private func run(_ l: MyListing) -> String {
+        if l.asking { return Words.myListedFor(days.classified) }
+        return Words.runLine(days: l.runDays, hour: l.endHour, defaultDays: app.words.sell?.defaultRunDays ?? 14, defaultHour: app.words.sell?.defaultEndHour ?? 19)
+    }
+
+    // MARK: the calls
+
+    private func load() async {
+        do {
+            async let mine = app.api.sellerListings()
+            async let asked = app.api.sellerQuestions()
+            let (all, q) = try await (mine, asked)
+            listing = all.first { $0.id == id }
+            missing = listing == nil
+            questions = q
+            failed = false
+        } catch {
+            if listing == nil { failed = true }
+        }
+        days = await app.api.sellingDays()
+    }
+
+    /// Does it, says how it went, and reads the listing again.
+    private func act(ok: String?, _ work: () async throws -> Void, after: () -> Void = {}) async {
+        guard !busy else { return }
+        busy = true
+        said = nil
+        defer { busy = false }
+        do {
+            try await work()
+            after()
+            if let ok { said = Said(ok: true, text: ok) }
+            await load()
+        } catch {
+            said = Said(ok: false, text: member.words(error))
+        }
+    }
+
+    /// A listing fee's tax invoice (the member's own), shown with Quick Look.
+    private func openInvoice(_ id: Int64) async {
+        guard fetching == nil else { return }
+        fetching = id
+        defer { fetching = nil }
+        do {
+            let data = try await app.api.listingFeeInvoice(id)
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tyrebiter tax invoice \(id).pdf")
+            try data.write(to: file, options: .atomic)
+            invoiceFile = file
+        } catch {
+            said = Said(ok: false, text: member.words(error))
+        }
+    }
+
+    private func relist(_ l: MyListing) async {
+        guard !busy else { return }
+        busy = true
+        said = nil
+        defer { busy = false }
+        do {
+            let again = try await app.api.relistListing(lotId: l.id)
+            await load()
+            if let again { nav.push(.myListing(id: again)) }
+        } catch {
+            said = Said(ok: false, text: member.words(error))
+        }
+    }
+}
+
+/// The seller's side of a sale on the marketplace: who bought it, confirming the money's in, or a sale that fell through.
+struct SaleBox: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(\.openURL) private var openURL
+    let sale: SellerSale
+    let changed: () async -> Void
+
+    @State private var reporting = false
+    @State private var reason = "no_pay"
+    @State private var note = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    private var w: WordSet { app.words.mine?.sale ?? WordSet() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(sale.paid ? w["paid"] : Words.saleSold(sale.price, by: sale.dueAt)).font(Txt.title).foregroundStyle(Palette.ink)
+            if let b = sale.buyer {
+                (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
+                    .font(Txt.body).foregroundStyle(Palette.ink)
+                if let mobile = b.mobile, !mobile.isEmpty {
+                    Button(mobile) {
+                        if let url = URL(string: "tel:" + mobile.filter { $0.isNumber || $0 == "+" }) { openURL(url) }
+                    }
+                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+                if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
+            }
+            if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: w["saysPaid"], ok: true) }
+            ForEach(Array((app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
+                Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
+            }
+            if sale.problemOpen { Text(w["problemOpen"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+            if !sale.paid && !sale.problemOpen {
+                PillButton(title: busy ? "…" : w["confirmPaid"], wide: true) { Task { await act { try await app.api.confirmPaid(invoiceId: sale.invoice) } } }
+                PillButton(title: w["fellThrough"], kind: .white, wide: true) { reporting.toggle() }
+            }
+            if reporting && !sale.problemOpen {
+                Text(w["what"]).font(Txt.label).foregroundStyle(Palette.ink)
+                ForEach(app.words.mine?.failedReasons ?? [], id: \.value) { r in
+                    RadioRow(label: r.label, on: reason == r.value) { reason = r.value }
+                }
+                LongText(label: w["note"], text: $note)
+                PillButton(title: busy ? "…" : w["tell"], wide: true) {
+                    Task { await act { try await app.api.reportFailedSale(invoiceId: sale.invoice, reason: reason, note: note) } }
+                }
+                Text(w["tellHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            if let error { NoticeBox(text: error) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func act(_ work: () async throws -> Void) async {
+        guard !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            try await work()
+            reporting = false
+            await changed()
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+}
+
+/// The reserve while it's live: lowered, met by selling at the current bid, or removed, until it closes. Never raised.
+struct ReserveBox: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    let lotId: Int64
+    let currentBid: Double
+    let bidCount: Int
+    let changed: () async -> Void
+
+    @State private var reserve: Double?
+    @State private var amount = ""
+    @State private var busy = false
+    @State private var ask: Ask?
+    @State private var said: MyListingView.Said?
+
+    struct Ask: Equatable {
+        var to: Double?
+        var text: String
+    }
+
+    private var w: WordSet { app.words.mine?.reserve ?? WordSet() }
+    private var typed: Double { BidModel.digits(amount) }
+
+    var body: some View {
+        Group {
+            if let r = reserve {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Words.reserveTitle(r, met: currentBid >= r)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text(w["line"]).font(Txt.muted).foregroundStyle(Palette.ink)
+                    MoneyField(label: w["placeholder"], text: $amount, fill: .white)
+                    PillButton(title: w["lower"], kind: .blue, wide: true) {
+                        guard typed > 0, typed < r else { return }
+                        ask = Ask(to: typed, text: Words.reserveLowerAsk(typed))
+                    }
+                    .opacity(typed > 0 && typed < r ? 1 : 0.5)
+                    if bidCount > 0 && currentBid > 0 && currentBid < r {
+                        PillButton(title: Words.reserveSellAt(currentBid), kind: .soft, wide: true) { ask = Ask(to: currentBid, text: Words.reserveSellAsk(currentBid)) }
+                    }
+                    PillButton(title: w["remove"], kind: .white, wide: true) { ask = Ask(to: nil, text: w["removeAsk"]) }
+                    if let ask {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(ask.text).font(Txt.body).foregroundStyle(Palette.ink)
+                            HStack(spacing: 10) {
+                                PillButton(title: busy ? "…" : (app.words.mine?.decide["yes"] ?? ""), height: 44) { Task { await change(ask.to) } }
+                                PillButton(title: app.words.mine?.decide["no"] ?? "", kind: .white, height: 44) { self.ask = nil }
+                            }
+                        }
+                        .padding(12)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    if let said { NoticeBox(text: said.text, ok: said.ok) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+        }
+        .task(id: lotId) { reserve = try? await app.api.sellerReserve(lotId: lotId) }
+    }
+
+    private func change(_ to: Double?) async {
+        guard !busy else { return }
+        busy = true
+        said = nil
+        defer { busy = false }
+        do {
+            let met = try await app.api.setReserve(lotId: lotId, reserve: to)
+            ask = nil
+            amount = ""
+            // removed: there's no reserve to show, so the box goes and the listing says "None"
+            said = MyListingView.Said(ok: true, text: to.map { Words.reserveLowered($0, met: met) } ?? w["removed"])
+            reserve = to
+            await changed()
+        } catch {
+            said = MyListingView.Said(ok: false, text: member.words(error))
+        }
+    }
+}

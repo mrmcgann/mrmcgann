@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
-import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q } from '@/lib/sellWords';
+import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -14,8 +14,6 @@ export type SaleView = {
   buyer: { name: string; company: string | null; mobile: string | null; email: string | null } | null;
   problem: { id: number; reason: string; status: string; at: string } | null;
 };
-
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Brisbane' });
 
 /** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. */
 @Component({
@@ -52,7 +50,7 @@ export class SellerQuestions {
   readonly questions = input<SellerQuestion[]>([]);
   readonly answered = output<void>();
   readonly w = SELLER_Q;
-  readonly day = day;
+  readonly day = askedDay;
   readonly open = computed(() => this.questions().filter((q) => q.status === 'open'));
   readonly done = computed(() => this.questions().filter((q) => q.status === 'answered'));
   readonly text = signal<Record<string, string>>({});

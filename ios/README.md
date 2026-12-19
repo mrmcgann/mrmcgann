@@ -51,10 +51,20 @@ draft and checked by the API in the website's words, so a draft can be finished 
 from the phone's library (the system's picker, which asks for no permission) or the camera (`NSCameraUsageDescription`
 in `project.yml`), and each is redrawn on the phone as a JPEG before it goes, so where and when it was taken stays
 behind. Every word is the website's (shared.json `words.sell`, the kit's `Words` held by `tests/fixtures/words/app.json`);
-each listing's prices come from the API. My listings and the sale open on the website until part 3b.
+each listing's prices come from the API. A live listing is changed here too until its first bid (`ListItemView`'s edit
+mode: each part a tab, what stays once it's live shown as it is, saved together, a higher price band paid once the
+seller agrees).
+
+My listings is the website's own (`MyListingsView.swift`, `MyListingView.swift`; the kit's `Mine.swift`): buyers'
+questions to answer, the tabs with their counts, and each listing's page with what it needs next: finishing or
+deleting a draft, paying to list, the reserve, accepting or declining a bid below the reserve or an offer (asked on the
+page, never a pop-up), the sale and the buyer's details, feedback, taking it down, renewing or listing it again, and
+promoting it. A listing fee's tax invoice opens in Quick Look. Every word is the website's (shared.json `words.mine`,
+held by `tests/fixtures/words/app.json` "mine"); the kit's tests read the API's own answer
+(`tests/fixtures/api/seller-listings.json`).
 
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
-search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), signing
-in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet open in Safari.
+search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), My
+listings (`/sell/dashboard`, a tab with `?tab=`), signing in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet open in Safari.

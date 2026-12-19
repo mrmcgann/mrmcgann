@@ -67,10 +67,12 @@ import androidx.core.graphics.scale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPhoto
+import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
@@ -83,6 +85,7 @@ import au.com.tyrebiter.app.data.confirmListing
 import au.com.tyrebiter.app.data.listingDraft
 import au.com.tyrebiter.app.data.orderListingPhotos
 import au.com.tyrebiter.app.data.removeListingPhoto
+import au.com.tyrebiter.app.data.saveEdit
 import au.com.tyrebiter.app.data.saveListing
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
@@ -97,11 +100,18 @@ import kotlin.math.roundToInt
 // List an item, the Trade Me way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: a category and
 // its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
 // seller's promises and how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft
-// as it's done and the API checks it in the website's words, so a draft can be finished here or on the website. Every
-// word is the website's (shared.json "words.sell").
+// as it's done and the API checks it in the website's words, so a draft can be finished here or on the website. And
+// (migration 57) a change to their live listing until the first bid: every part in one place, saved together, what stays
+// once it's live shown as it is. Every word is the website's (shared.json "words.sell", and "words.mine" for editing).
 
 /** What List an item ended with: live, or paid but not live yet (and why). */
 data class ListDone(val live: Boolean, val message: String)
+
+/** A live listing's change into a higher price band: what it costs, asked before it comes off the balance. */
+data class EditFee(val due: Double, val text: String)
+
+/** The parts of a live listing that can change, each its own tab (the website's EDIT_STEPS). */
+val EDIT_STEPS = listOf("details", "photos", "price", "delivery")
 
 /**
  * List an item's state, kept while the phone turns or the balance is topped up on the way: the draft as the website
@@ -140,6 +150,18 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     var agree by mutableStateOf(false)
     /** How it's shown and paying, once the promises are made. */
     var plan by mutableStateOf<PlanState?>(null)
+    /**
+     * A live listing until its first bid (migration 57): "open" to change it, "bids" or "closed" once it can't be; null
+     * for a draft. What stays once it's live, and when it closes.
+     */
+    var editState by mutableStateOf<String?>(null)
+    var locks by mutableStateOf<List<String>>(emptyList())
+    var closes by mutableStateOf<String?>(null)
+    var fee by mutableStateOf<EditFee?>(null)
+    var saved by mutableStateOf<String?>(null)
+
+    val editing: Boolean get() = editState == "open"
+    fun isLocked(key: String): Boolean = editing && key in locks
 
     val order: List<String> get() = w.steps.map { it.id }.ifEmpty { listOf("category", "details", "photos", "price", "delivery", "confirm") }
     val at: Int get() = order.indexOf(step).coerceAtLeast(0)
@@ -168,9 +190,13 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 address = d.address
                 addressNotes = d.addressNotes
                 bank = d.bank ?: SellerBank()
-                listed = d.status != "draft"
-                step = if (d.confirmed) "confirm" else "details"
-                if (d.confirmed) plan = PlanState(member, w, d.id, viewModelScope)
+                editState = d.edit?.state
+                locks = d.edit?.locks ?: emptyList()
+                closes = d.edit?.closes
+                listed = d.status != "draft" && d.edit == null
+                // a live listing opens on its details (its category stays, and it's listed already)
+                step = if (d.confirmed && d.edit == null) "confirm" else "details"
+                if (d.confirmed && d.edit == null) plan = PlanState(member, w, d.id, viewModelScope)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -204,6 +230,11 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         acks = emptySet()
         agree = false
         plan = null
+        editState = null
+        locks = emptyList()
+        closes = null
+        fee = null
+        saved = null
         fillAddress(profile)
     }
 
@@ -354,6 +385,46 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         }
     }
 
+    /** A part of a live listing, as a tab (nothing's saved until they save it all). */
+    fun show(part: String) {
+        problem = null
+        step = part
+    }
+
+    /**
+     * Saves a live listing's change, every part together, checked by the API in the website's words; a higher price band
+     * asks to pay the difference first ([fee]), then [pay] is sent back to take it from the balance.
+     */
+    fun saveEdit(pay: Double? = null, closeLabel: (String?) -> String) {
+        val lotId = id ?: return
+        if (busy) return
+        busy = true
+        problem = null
+        saved = null
+        viewModelScope.launch {
+            try {
+                val d = api.saveEdit(lotId, form, pay)
+                fee = null
+                d.endsAt?.let { closes = it }
+                saved = SellLines.saved(if (d.paid > 0) MemberWords.moneyAuto(d.paid) else null, if (d.extended && d.endsAt != null) closeLabel(d.endsAt) else null)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: ApiFailure) {
+                if (e.code == "edit_fee") {
+                    fee = EditFee(e.due ?: 0.0, e.message)
+                } else {
+                    fee = null
+                    problem = member.words(e)
+                }
+            } catch (e: Exception) {
+                fee = null
+                problem = member.words(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     /** Paid for: live, or why not yet. */
     fun finish(live: Boolean, message: String) {
         done = ListDone(live, message)
@@ -401,7 +472,7 @@ fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: Phot
     val id = model.id
     val done = model.done
     Column(Modifier.fillMaxSize().background(C.bg)) {
-        TopBar("List an item", nav)
+        TopBar(if (model.editState == null) "List an item" else shared.words.mine.words["edit"], nav)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -412,6 +483,8 @@ fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: Phot
                         PillButton("Continue", { nav.go(Route.Join(if (profile.detailsDone) 3 else 2)) }, Modifier.fillMaxWidth())
                     }
                 !model.loaded -> Loading()
+                model.editState != null && !model.editing && id != null -> LockedView(model, id, model.editState == "bids", shared, nav)
+                model.editing && id != null -> EditView(model, id, shared, nav, photos)
                 model.listed && id != null -> Empty(w.done["live"], "") {
                     PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
                 }
@@ -456,10 +529,14 @@ private fun StepHead(text: String) {
     Text(text, style = T.d3, modifier = Modifier.semantics { heading() })
 }
 
-/** Continue (the API checks the step as it's saved), back a step, and "Save and finish later" once there's a draft. */
+/**
+ * Continue (the API checks the step as it's saved), back a step, and "Save and finish later" once there's a draft. A live
+ * listing's change is saved all together instead ([EditView]).
+ */
 @Composable
 private fun StepNav(model: ListItemModel, next: String, nav: Nav, onNext: () -> Unit) {
     val w = model.w
+    if (model.editing) return
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         model.problem?.let { Notice(it) }
         PillButton(if (model.busy) w.list["saving"] else next, { if (!model.busy) onNext() }, Modifier.fillMaxWidth())
@@ -503,7 +580,16 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
     fun set(key: String) = { v: String -> model.form = model.form.with(key, v) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHead(w.list["details"])
-        w.fields[form.category].orEmpty().forEach { f -> DetailField(model, f) }
+        val kinds = w.kinds[form.category].orEmpty()
+        if (model.editing && kinds.isNotEmpty()) {
+            // its category stays once it's live; its kind can change until it's been live a week
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(SellLines.kindLive(shared.category(form.category)?.label.orEmpty(), w.ones[form.category] ?: "item"), style = T.label)
+                ChipRow(kinds.map { it.id to it.label }, form.text("kind"), enabled = !model.isLocked("kind")) { model.form = model.form.with("kind", it) }
+                Text(if (model.isLocked("kind")) lockHint(shared, "kind") else w.list["categoryStays"], style = T.small)
+            }
+        }
+        w.fields[form.category].orEmpty().forEach { f -> DetailField(model, f, shared) }
         if (form.text("registration") == "registered") {
             Field(w.list["plate"], form.text("rego_plate"), set("rego_plate"))
             Field(w.list["regoExpiry"], form.text("rego_expiry"), set("rego_expiry"), placeholder = "YYYY-MM-DD")
@@ -516,7 +602,8 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
         Field(w.list["suburb"], form.text("suburb"), set("suburb"), kind = FieldKind.Suburb)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(w.list["state"], style = T.label)
-            ChipRow(w.states.map { it to it }, form.text("state")) { model.form = model.form.with("state", it) }
+            ChipRow(w.states.map { it to it }, form.text("state"), enabled = !model.isLocked("state")) { model.form = model.form.with("state", it) }
+            if (model.isLocked("state")) Text(lockHint(shared, "state"), style = T.small)
         }
         Field(w.list["postcode"], form.text("postcode"), set("postcode"), kind = FieldKind.Postcode)
         Text(w.list["where"], style = T.small)
@@ -524,24 +611,32 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
     }
 }
 
-/** One of a category's details: typed, or picked from its choices. */
+/** What stays once it's live, in words ("The state can't change once it's live: …"). */
+private fun lockHint(shared: Shared, key: String) = shared.words.mine.editLocks[key].orEmpty()
+
+/**
+ * One of a category's details: typed, or picked from its choices. Once it's been live a week, a vehicle's make, model and
+ * year stay as they are (the hint says so).
+ */
 @Composable
-private fun DetailField(model: ListItemModel, f: ListField) {
+private fun DetailField(model: ListItemModel, f: ListField, shared: Shared) {
     val value = model.form.text(f.key)
+    val locked = model.isLocked(f.key)
     if (f.input == "choice") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(f.label, style = T.label)
-            ChipRow(f.choices.map { it.id to it.label }, value) { model.form = model.form.with(f.key, it) }
+            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked) { model.form = model.form.with(f.key, it) }
+            if (locked) Text(lockHint(shared, f.key), style = T.small)
         }
     } else {
         Field(
-            f.label, value, { model.form = model.form.with(f.key, it) }, hint = f.hint.ifEmpty { null },
+            f.label, value, { model.form = model.form.with(f.key, it) }, hint = if (locked) lockHint(shared, f.key) else f.hint.ifEmpty { null },
             kind = when (f.input) {
                 "number" -> FieldKind.Number
                 "decimal" -> FieldKind.Decimal
                 else -> FieldKind.Text
             },
-            placeholder = f.placeholder,
+            placeholder = f.placeholder, enabled = !locked,
         )
     }
 }
@@ -609,15 +704,17 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val hour = form.text("end_hour").toIntOrNull() ?: w.defaultEndHour
     fun set(key: String) = { v: String -> model.form = model.form.with(key, v) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepHead(w.list["price"])
+        StepHead(if (model.editing) w.list["priceLive"] else w.list["price"])
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(w.list["saleHow"], style = T.label)
             if (parts) {
                 Text(w.list["partsAuction"], style = T.small)
             } else {
+                // how it's sold stays once it's live (migration 64)
                 val kind = if (asking) "classified" else "auction"
-                ChipRow(w.saleKinds.map { it.key to it.label }, kind) { model.form = model.form.with("sale", it) }
-                Text(w.saleKinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
+                val locked = model.isLocked("sale")
+                ChipRow(w.saleKinds.map { it.key to it.label }, kind, enabled = !locked) { model.form = model.form.with("sale", it) }
+                Text(if (locked) w.list["saleStays"] else w.saleKinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
             }
         }
         if (asking) {
@@ -625,7 +722,17 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             SwitchRow(w.list["nearOffer"], form.flag("near_offer")) { model.form = model.form.with("near_offer", it) }
             SwitchRow(w.list["showPhone"], form.flag("show_phone")) { model.form = model.form.with("show_phone", it) }
             Text(SellLines.showPhoneHint(SellLines.phoneShown(member.profile?.mobile.orEmpty())), style = T.small)
-            Text(SellLines.askingRuns(model.askingDays), style = T.small)
+            if (!model.editing) Text(SellLines.askingRuns(model.askingDays), style = T.small)
+        } else if (model.editing) {
+            Field(w.list["start"], form.text("start_price"), set("start_price"), hint = w.list["startHint"], kind = FieldKind.Number)
+            Field(w.list["reserve"], form.text("reserve"), set("reserve"), hint = w.list["reserveHintLive"], kind = FieldKind.Number)
+            // a Buy Now price can be changed or taken off once it's live, never added
+            val locked = model.isLocked("buy_now")
+            Field(
+                w.list["buyNow"], form.text("buy_now"), set("buy_now"), hint = if (locked) lockHint(shared, "buy_now") else w.list["buyNowHintLive"],
+                kind = FieldKind.Number, enabled = !locked,
+            )
+            Text(SellLines.closesLive(Words.closeLabel(model.closes, zone)), style = T.small)
         } else {
             Field(w.list["start"], form.text("start_price"), set("start_price"), hint = w.list["startHint"], kind = FieldKind.Number)
             Field(w.list["reserve"], form.text("reserve"), set("reserve"), hint = w.list["reserveHint"], kind = FieldKind.Number)
@@ -643,6 +750,56 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             }
         }
         StepNav(model, w.list["next"], nav) { model.save("delivery") }
+    }
+}
+
+/** A live listing, changed until the first bid (migration 57): every part in one place, each a tab, saved together. */
+@Composable
+private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, photos: PhotoActions) {
+    val w = model.w
+    val mine = shared.words.mine
+    val closeLabel = { ends: String? -> Words.closeLabel(ends, shared.zone(model.form.text("state").ifEmpty { null })) }
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Text(w.page["edit"], style = T.d2, modifier = Modifier.semantics { heading() })
+        Text(if (model.asking(shared)) mine.editNoteAsking else mine.editNote, style = T.muted)
+        ChipRow(EDIT_STEPS.map { it to w.step(it) }, model.step) { model.show(it) }
+        when (model.step) {
+            "photos" -> PhotosStep(model, shared, nav, photos)
+            "price" -> PriceStep(model, shared, nav)
+            "delivery" -> DeliveryStep(model, shared, nav)
+            else -> DetailsStep(model, shared, nav)
+        }
+        model.problem?.let { Notice(it) }
+        model.fee?.let { fee ->
+            Column(Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(fee.text, style = T.body)
+                PillButton(if (model.busy) w.list["saving"] else SellLines.payAndSave(fee.due), { model.saveEdit(fee.due, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
+                PillButton(w.list["keepPrice"], { model.fee = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
+            }
+        }
+        model.saved?.let { saved ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Notice(saved, ok = true)
+                TextLink(w.list["seeIt"], { nav.push(Route.Listing(id)) })
+            }
+        }
+        PillButton(if (model.busy) w.list["saving"] else w.list["save"], { model.saveEdit(null, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
+        PillButton(w.page["mine"].removeSuffix(" ›"), { nav.go(Route.MyListings("active")) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}
+
+/** It has a bid (or has closed), so it stays as bidders saw it: what they can still do, and where. */
+@Composable
+private fun LockedView(model: ListItemModel, id: Long, bids: Boolean, shared: Shared, nav: Nav) {
+    val w = model.w
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(w.page["yours"], style = T.d2, modifier = Modifier.semantics { heading() })
+        Text(
+            shared.words.mine.edit[if (bids) "edit_bids" else "edit_closed"].orEmpty(), style = T.body,
+            modifier = Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp),
+        )
+        TextLink(w.page["seeListing"], { nav.push(Route.Listing(id)) })
+        TextLink(w.page["mine"], { nav.go(Route.MyListings()) })
     }
 }
 
@@ -746,7 +903,7 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
         Text(if (done.live) w.done["live"] else w.done["nearly"], style = T.d2, modifier = Modifier.semantics { heading() })
         Text(done.message, style = T.body.copy(color = C.muted))
         if (done.live && id != null) PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
-        PillButton(w.done["mine"], { nav.web("/sell/dashboard") }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+        PillButton(w.done["mine"], { nav.go(Route.MyListings()) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
         PillButton(w.done["another"], { model.startAgain(member.profile) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
     }
 }

@@ -1,0 +1,333 @@
+package au.com.tyrebiter.app.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.time.Instant
+
+// My listings in the app (phase 3, part 3b), the iPhone app's in Kotlin and the website's own: the seller's listings with
+// their side of each (GET /api/seller/listings), buyers' questions, the reserve, a decision below the reserve or on an
+// offer, the sale, taking a listing down and listing it again. Every rule is the database's; every word is the
+// website's (shared.json "words.mine"; the sentences with a number, a name or a date in them are MineLines, held to the
+// website's by tests/fixtures/words/app.json "mine").
+
+// ---- the words
+
+/** A tab of My listings and the statuses in it ("Referred": referred and offers). */
+@Serializable
+data class MyTab(val key: String = "", val label: String = "", val statuses: List<String> = emptyList())
+
+/** What a listing's status is called, and its colour by the theme's name ("sun", "mint"). */
+@Serializable
+data class StatusWords(val label: String = "", val colour: String = "panel")
+
+/** My listings' words (MY_WORDS, MY_TABS, MY_STATUS, DECIDE, RESERVE_WORDS, SELLER_Q, SALE_WORDS and editing's). */
+@Serializable
+data class MineWords(
+    val words: WordSet = WordSet(),
+    val tabs: List<MyTab> = emptyList(),
+    val status: Map<String, StatusWords> = emptyMap(),
+    val statusAsking: Map<String, StatusWords> = emptyMap(),
+    val decide: WordSet = WordSet(),
+    val reserve: WordSet = WordSet(),
+    val questions: WordSet = WordSet(),
+    val sale: WordSet = WordSet(),
+    val failedReasons: List<Choice> = emptyList(),
+    val paidSteps: List<String> = emptyList(),
+    val relistLine: String = "",
+    val edit: Map<String, String> = emptyMap(),
+    val editNote: String = "",
+    val editNoteAsking: String = "",
+    val editLockDays: Int = 7,
+    val editLocks: Map<String, String> = emptyMap(),
+) {
+    /** A listing's status in words and colour: an asking price's own where it differs (it ends rather than selling here). */
+    fun status(of: MyListing): StatusWords =
+        (if (of.asking) statusAsking[of.status] else null) ?: status[of.status] ?: StatusWords(of.status, "panel")
+
+    /** How many of the listings are in each tab. */
+    fun counts(listings: List<MyListing>): Map<String, Int> = tabs.associate { t -> t.key to listings.count { it.status in t.statuses } }
+
+    /** The listings in a tab, newest first (as the API gives them). */
+    fun listings(listings: List<MyListing>, tab: String): List<MyListing> {
+        val statuses = tabs.firstOrNull { it.key == tab }?.statuses ?: emptyList()
+        return listings.filter { it.status in statuses }
+    }
+}
+
+// ---- the seller's listings
+
+/** An offer once it's closed below the reserve (seller_lot_offers()). */
+@Serializable
+data class SellerOffer(val id: String = "", val amount: Double = 0.0, val status: String = "", @SerialName("created_at") val createdAt: String? = null)
+
+/** The seller's side of a sale (seller_lot_sale()): who bought it, the money arriving, or a sale that fell through. */
+@Serializable
+data class SellerSale(
+    val invoice: String = "",
+    val ref: String = "",
+    val price: Double = 0.0,
+    @SerialName("due_at") val dueAt: String? = null,
+    val status: String = "",
+    @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
+    val buyer: Buyer? = null,
+    val problem: Problem? = null,
+) {
+    @Serializable
+    data class Buyer(val name: String = "", val company: String? = null, val mobile: String? = null, val email: String? = null)
+
+    @Serializable
+    data class Problem(val reason: String = "", val status: String = "", val at: String? = null)
+
+    /** The buyer's money is in: arrange the pick-up. */
+    val paid: Boolean get() = status == "paid"
+    /** The seller has told us it fell through, and we're asking the buyer. */
+    val problemOpen: Boolean get() = problem?.status == "open"
+}
+
+/** A listing fee's tax invoice (one per payment: the listing, an upgrade, a higher price band). */
+@Serializable
+data class ListingFeeRow(val id: Long = 0, val status: String = "", val raised: Boolean = false)
+
+/** The feedback both ways once it's sold (seller_lot_feedback()). */
+@Serializable
+data class MyFeedback(val invoice: String = "", val view: SaleFeedback = SaleFeedback())
+
+/** A listing listed again from this one: the draft, or the listing once it's live. */
+@Serializable
+data class Relisted(val id: Long = 0, val status: String = "")
+
+/**
+ * One of the seller's listings with their side of it (GET /api/seller/listings: the listing's own row and the card's
+ * cover, who's watching, the bids, offers, the sale, its fees, feedback, how it came down and its relist).
+ */
+@Serializable
+data class MyListing(
+    val id: Long = 0,
+    val title: String = "",
+    val status: String = "",
+    val category: String = "",
+    val backdrop: String? = null,
+    @SerialName("vehicle_type") val vehicleType: String? = null,
+    @SerialName("cover_url") val coverUrl: String? = null,
+    val state: String? = null,
+    @SerialName("current_bid") val currentBid: Double = 0.0,
+    @SerialName("start_price") val startPrice: Double? = null,
+    @SerialName("sold_price") val soldPrice: Double? = null,
+    @SerialName("bid_count") val bidCount: Int = 0,
+    @SerialName("ends_at") val endsAt: String? = null,
+    val views: Int = 0,
+    @SerialName("has_reserve") val hasReserve: Boolean = false,
+    @SerialName("reserve_met") val reserveMet: Boolean = false,
+    @SerialName("buy_now_price") val buyNowPrice: Double? = null,
+    @SerialName("relisted_from") val relistedFrom: Long? = null,
+    @SerialName("decision_by") val decisionBy: String? = null,
+    @SerialName("live_state") val liveState: String? = null,
+    val method: String? = null,
+    @SerialName("asking_price") val askingPrice: Double? = null,
+    @SerialName("package") val pkg: String = "basic",
+    val extras: List<String> = emptyList(),
+    @SerialName("run_days") val runDays: Int? = null,
+    @SerialName("end_hour") val endHour: Int? = null,
+    @SerialName("withdrawn_at") val withdrawnAt: String? = null,
+    val watchers: Int = 0,
+    val bids: List<BidRow> = emptyList(),
+    val offers: List<SellerOffer> = emptyList(),
+    val sale: SellerSale? = null,
+    @SerialName("fee_paid") val feePaid: Boolean = true,
+    val fees: List<ListingFeeRow> = emptyList(),
+    val feedback: MyFeedback? = null,
+    val ended: String? = null,
+    val relist: Relisted? = null,
+) {
+    /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
+    val asking: Boolean get() = method == "classified"
+    /** What it's shown with now. */
+    val plan: ListingPlan get() = ListingPlan(pkg, extras)
+    /** The offers still waiting on the seller. */
+    val pendingOffers: List<SellerOffer> get() = offers.filter { it.status == "pending" }
+    /** The price to show: its asking price, what it sold for, the current bid, or where it starts. */
+    val shownPrice: Double? get() = when {
+        asking -> askingPrice ?: startPrice
+        status == "sold" -> soldPrice
+        bidCount > 0 -> currentBid
+        else -> startPrice
+    }
+
+    /** Whether the seller can still edit it (editState()). */
+    fun editState(now: Instant): String = MineLines.editState(status, liveState, endsAt, bidCount.toDouble(), now)
+}
+
+/** A question a buyer asked on one of the seller's listings (seller_questions(), migration 51). */
+@Serializable
+data class SellerQuestion(
+    val id: String = "",
+    @SerialName("lot_id") val lotId: Long = 0,
+    val title: String = "",
+    val question: String = "",
+    val answer: String? = null,
+    val status: String = "",
+    val at: String? = null,
+    @SerialName("answered_at") val answeredAt: String? = null,
+) {
+    val open: Boolean get() = status == "open"
+}
+
+@Serializable
+private data class ListingsAnswer(val listings: List<MyListing> = emptyList())
+
+@Serializable
+private data class QuestionsAnswer(val questions: List<SellerQuestion> = emptyList())
+
+// ---- the sentences
+
+object MineLines {
+    private fun money(n: Double) = MemberWords.money(n, cents = false)
+
+    // My listings (MY_WORDS)
+    fun noneInTab(label: String) = "No ${label.lowercase()} listings."
+    fun reserveMet(met: Boolean?) = when (met) { null -> "None"; true -> "Met"; false -> "Not met" }
+    fun passedBids(bid: Double) = "Passed in at ${money(bid)}, below your reserve."
+    fun paidFor(plan: String, run: String) = "Paid for: $plan. $run."
+    fun referred(bid: Double, by: String?) = "Bidding ended at ${money(bid)}, below your reserve. Decide by ${MemberWords.dateLong(by)}."
+    fun offers(by: String?) = "Offers are open until ${MemberWords.dateLong(by)}."
+    fun bidsTitle(n: Int) = "Bids ($n)"
+    /** A listing fee's tax invoice: the first payment, an upgrade, or the higher price band an edit moved it into. */
+    fun feeInvoice(raised: Boolean, upgrade: Boolean, refunded: Boolean) =
+        "${if (raised) "Higher price band tax invoice" else if (upgrade) "Upgrade tax invoice" else "Listing tax invoice"}${if (refunded) " (refunded)" else ""} ›"
+    fun listedFor(days: Int) = "Listed for $days days"
+    fun ended(window: Int, days: Int) = "It's run its time. Still for sale? Renew it free on Basic within $window days of ending: it runs another $days days."
+    fun takenDown(sold: Boolean) = if (sold) "Marked as sold. Congratulations." else "Taken down."
+
+    // deciding on the top bid below the reserve, or an offer (DECIDE)
+    fun accept(amount: Double, referral: Boolean) = "Accept${if (referral) " ${money(amount)}" else ""}"
+    fun acceptAsk(amount: Double) = "Accept ${money(amount)}? It's binding: it's sold at this price, and the buyer pays you directly."
+    fun declineAsk(amount: Double) = "Decline ${money(amount)}?"
+    fun offerAt(amount: Double, at: String?) = "${money(amount)}${if (at != null) " · ${MemberWords.dateTime(at)}" else ""}"
+
+    // the reserve while it's live (RESERVE_WORDS)
+    fun reserveTitle(reserve: Double, met: Boolean) = "Your reserve: ${money(reserve)}${if (met) " (met)" else ""}"
+    fun sellAt(bid: Double) = "Sell at ${money(bid)}"
+    fun lowerAsk(to: Double) = "Lower your reserve to ${money(to)}? Once it's lowered it can't go back up."
+    fun sellAsk(bid: Double) = "Sell at the current bid of ${money(bid)}? Your reserve becomes ${money(bid)}, so it sells to the highest bid at or above it when it closes."
+    fun lowered(to: Double, met: Boolean) =
+        "Reserve lowered to ${money(to)}.${if (met) " The bidding has reached it, so it sells to the highest bidder when it closes." else ""}"
+
+    // the sale (SALE_WORDS) and buyers' questions (SELLER_Q)
+    fun sold(price: Double, by: String?) = "Sold for ${money(price)}. Your buyer pays you directly${if (by != null) " by ${MemberWords.dateLong(by)}" else ""}."
+    fun questionsTitle(open: Int) = "Questions from buyers${if (open > 0) " ($open to answer)" else ""}"
+    fun answered(n: Int) = "Answered in the last 30 days ($n)"
+    fun asked(day: String) = "asked $day"
+    /** askedDay(): "18 Dec", Brisbane's day. */
+    fun askedDay(iso: String?) = MemberWords.dayMonth(iso)
+
+    /** myListingsTab(): the tab asked for if there's one, else a decision first, then what's live, sold or waiting. */
+    fun tab(asked: String?, counts: Map<String, Int>, tabs: List<String>): String {
+        if (asked != null && asked in tabs) return asked
+        return listOf("referred", "active", "sold", "pending").firstOrNull { (counts[it] ?: 0) > 0 } ?: "active"
+    }
+
+    /** editState(): whether a live listing can still be changed by its seller ("open"), has a bid ("bids"), or isn't live. */
+    fun editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, now: Instant): String {
+        val end = Words.instant(endsAt)
+        if (status != "live" || !liveState.isNullOrEmpty() || end == null || !end.isAfter(now)) return "closed"
+        return if (bidCount > 0) "bids" else "open"
+    }
+
+    /** planName(): "Basic", "Standard + Highlight". */
+    fun planName(plan: ListingPlan, words: SellWords): String {
+        val p = Plans.clean(plan) { words.included(it) }
+        val name = { k: String -> words.packages.firstOrNull { it.key == k }?.name ?: k }
+        return (listOf(name(p.pkg)) + p.extras.map { e -> words.extras.firstOrNull { it.key == e }?.name ?: e }).joinToString(" + ")
+    }
+
+    /** runLine(): "Runs 7 days, closing at 7pm". */
+    fun runLine(days: Int?, hour: Int?, defaultDays: Int = 14, defaultHour: Int = 19) =
+        "Runs ${days?.takeIf { it != 0 } ?: defaultDays} days, closing at ${SellLines.hourLabel(hour ?: defaultHour)}"
+}
+
+/**
+ * How long an asking price runs, and its free renewal: how long it runs again, and within how long of ending (the site's
+ * settings selling.classified_days, renew_days and renew_window_days, as /api/app/config gives them).
+ */
+data class SellingDays(val classified: Int = 90, val renew: Int = 30, val renewWindow: Int = 45) {
+    /** An asking price that ran its time is renewed free within the window of ending. */
+    fun renewable(endsAt: String?, now: Instant): Boolean {
+        val end = Words.instant(endsAt) ?: return false
+        return end.isAfter(now.minusSeconds(renewWindow * 86_400L))
+    }
+}
+
+// ---- the calls
+
+/** The listing days from the site's settings (the usual ones if it can't be read). */
+suspend fun TyrebiterApi.sellingDays(): SellingDays = try {
+    val prices = TyrebiterApi.json.parseToJsonElement(call("GET", "/api/app/config")).jsonObject["prices"] as? JsonObject
+    fun days(key: String, fallback: Int) = ((prices?.get(key) as? JsonPrimitive)?.doubleOrNull ?: (prices?.get(key) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull())
+        ?.takeIf { it > 0 && it.isFinite() }?.toInt() ?: fallback
+    SellingDays(days("classified_days", 90), days("renew_days", 30), days("renew_window_days", 45))
+} catch (c: kotlinx.coroutines.CancellationException) {
+    throw c
+} catch (_: Exception) {
+    SellingDays()
+}
+
+/** GET /api/seller/listings: the seller's latest 50, with their side of each. */
+suspend fun TyrebiterApi.sellerListings(): List<MyListing> = decode(ListingsAnswer.serializer(), call("GET", "/api/seller/listings")).listings
+
+/** GET /api/seller/questions: buyers' questions on their listings, waiting and answered. */
+suspend fun TyrebiterApi.sellerQuestions(): List<SellerQuestion> = decode(QuestionsAnswer.serializer(), call("GET", "/api/seller/questions")).questions
+
+/** Answers a question, for everyone to see on the listing. */
+suspend fun TyrebiterApi.answerQuestion(id: String, answer: String) {
+    call("POST", "/api/seller/questions", buildJsonObject { put("id", id); put("answer", answer) })
+}
+
+/** GET /api/seller/reserve?lot=: the listing's reserve (null: none). */
+suspend fun TyrebiterApi.sellerReserve(lotId: Long): Double? {
+    val answer = TyrebiterApi.json.parseToJsonElement(call("GET", "/api/seller/reserve?lot=$lotId")) as? JsonObject
+    return (answer?.get("reserve") as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }
+}
+
+/** Lowers the reserve, or removes it (null): whether the bidding has reached it now. */
+suspend fun TyrebiterApi.setReserve(lotId: Long, reserve: Double?): Boolean {
+    val text = call("POST", "/api/seller/reserve", buildJsonObject { put("lotId", lotId); put("reserve", if (reserve == null) JsonNull else JsonPrimitive(reserve)) })
+    return ((TyrebiterApi.json.parseToJsonElement(text) as? JsonObject)?.get("reserve_met") as? JsonPrimitive)?.booleanOrNull ?: false
+}
+
+/** Accepts or declines the top bid below the reserve ("accept_referral", "decline_referral") or an offer ("…_offer"). */
+suspend fun TyrebiterApi.decide(lotId: Long, action: String, offerId: String? = null) {
+    call("POST", "/api/seller/decide", buildJsonObject { put("lotId", lotId); put("action", action); if (offerId != null) put("offerId", offerId) })
+}
+
+/** The money's in their account: the buyer gets the pick-up address. */
+suspend fun TyrebiterApi.confirmPaid(invoiceId: String) {
+    call("POST", "/api/seller/sale", buildJsonObject { put("action", "confirm_paid"); put("invoiceId", invoiceId) })
+}
+
+/** The sale has fallen through: we ask the buyer for their side. */
+suspend fun TyrebiterApi.reportFailedSale(invoiceId: String, reason: String, note: String) {
+    call("POST", "/api/seller/sale", buildJsonObject { put("action", "report"); put("invoiceId", invoiceId); put("reason", reason); put("note", note) })
+}
+
+/** Takes a live listing down: an asking price once it's sold or isn't for sale ("sold", "not_selling"), or an auction before a bid. */
+suspend fun TyrebiterApi.endListing(lotId: Long, reason: String) {
+    call("POST", "/api/seller/sale", buildJsonObject { put("action", "end"); put("lotId", lotId); put("reason", reason) })
+}
+
+/** A listing fee's tax invoice as a PDF (GET /api/listing-fee/{id}: the member's own only). */
+suspend fun TyrebiterApi.listingFeeInvoice(id: Long): ByteArray = callBytes("/api/listing-fee/$id")
+
+/** Lists it again (free within the window): the new listing's id, ready to pay for. */
+suspend fun TyrebiterApi.relistListing(lotId: Long): Long? {
+    val text = call("POST", "/api/seller/sale", buildJsonObject { put("action", "relist"); put("lotId", lotId) })
+    return ((TyrebiterApi.json.parseToJsonElement(text).jsonObject["lotId"]) as? JsonPrimitive)?.doubleOrNull?.toLong()
+}

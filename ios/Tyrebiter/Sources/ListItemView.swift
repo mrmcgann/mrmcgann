@@ -6,14 +6,14 @@ import UIKit
 /// List an item, the Trade Me way, in the app (migration 52; phase 3, part 3): a category and its kind, the details,
 /// photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the seller's promises and
 /// how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft as it's done and the
-/// API checks it in the website's words, so a draft can be finished here or on the website. Every word is the website's
-/// (shared.json "words.sell").
+/// API checks it in the website's words, so a draft can be finished here or on the website. And (migration 57) a change to
+/// their live listing until the first bid: every part in one place, saved together, what stays once it's live shown as it
+/// is. Every word is the website's (shared.json "words.sell", and "words.mine" for editing).
 struct ListItemView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     let draftId: Int64?
 
     @State private var id: Int64?
@@ -31,22 +31,42 @@ struct ListItemView: View {
     @State private var problem: String?
     @State private var finished: Finished?
     @State private var askingDays = 90
+    /// A live listing until its first bid (migration 57): "open" to change it, "bids" or "closed" once it can't be; nil
+    /// for a draft. What stays once it's live, and when it closes.
+    @State private var editState: String?
+    @State private var locks: [String] = []
+    @State private var closes: String?
+    /// A change into a higher price band: what it costs, asked before it comes off the balance.
+    @State private var fee: Fee?
+    @State private var saved: String?
 
     struct Finished: Equatable {
         var live: Bool
         var message: String
     }
 
+    struct Fee: Equatable {
+        var due: Double
+        var text: String
+    }
+
+    /// The parts of a live listing that can change, each its own tab (the website's EDIT_STEPS).
+    private static let editSteps = ["details", "photos", "price", "delivery"]
+
     private var w: SellWords? { app.words.sell }
     private var order: [String] { w.map { $0.steps.map(\.value) } ?? ["category", "details", "photos", "price", "delivery", "confirm"] }
     private var at: Int { order.firstIndex(of: step) ?? 0 }
     private var parts: Bool { app.shared.category(form.category)?.parts ?? false }
     private var asking: Bool { form.text("sale") == "classified" && !parts }
+    private var editing: Bool { editState == "open" }
+    private var mine: MineWords? { app.words.mine }
+    private func isLocked(_ key: String) -> Bool { editing && locks.contains(key) }
+    private func lockHint(_ key: String) -> String { mine?.editLocks[key] ?? "" }
 
     var body: some View {
         content
             .background(Palette.bg)
-            .navigationTitle("List an item")
+            .navigationTitle(editState == nil ? "List an item" : (mine?.words["edit"] ?? ""))
             .navigationBarTitleDisplayMode(.inline)
             .task { await load() }
     }
@@ -62,6 +82,10 @@ struct ListItemView: View {
             }
         } else if !loaded {
             LoadingView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let state = editState, state != "open", let id {
+            lockedView(id, bids: state == "bids")
+        } else if editing, let id {
+            editView(id)
         } else if listed, let id {
             ScrollView {
                 EmptyBox(title: w?.done["live"] ?? "", sub: "") {
@@ -154,6 +178,16 @@ struct ListItemView: View {
         let suggestion = Words.suggestTitle(year: form.text("year"), make: form.text("make"), model: form.text("model"), variant: form.text("variant"), parts: parts)
         return VStack(alignment: .leading, spacing: 16) {
             Text(w?.list["details"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if editing, let kinds = w?.kinds[form.category], !kinds.isEmpty {
+                // its category stays once it's live; its kind can change until it's been live a week
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Words.listKindLive(app.shared.category(form.category)?.label ?? "", one: w?.ones[form.category] ?? "item")).font(Txt.label).foregroundStyle(Palette.ink)
+                    ChipRow(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
+                        .disabled(isLocked("kind"))
+                        .opacity(isLocked("kind") ? 0.6 : 1)
+                    Text(isLocked("kind") ? lockHint("kind") : (w?.list["categoryStays"] ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
+                }
+            }
             ForEach(fields) { f in field(f) }
             if form.text("registration") == "registered" {
                 FieldBox(label: w?.list["plate"] ?? "", text: text("rego_plate"))
@@ -171,6 +205,9 @@ struct ListItemView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["state"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                 ChipRow(choices: (w?.states ?? []).map { (value: $0, label: $0) }, selected: form.text("state")) { form.set("state", $0) }
+                    .disabled(isLocked("state"))
+                    .opacity(isLocked("state") ? 0.6 : 1)
+                if isLocked("state") { Text(lockHint("state")).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             FieldBox(label: w?.list["postcode"] ?? "", text: text("postcode"), kind: .postcode)
             Text(w?.list["where"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
@@ -178,17 +215,24 @@ struct ListItemView: View {
         }
     }
 
-    /// One of a category's details: typed, or picked from its choices.
+    /// One of a category's details: typed, or picked from its choices. Once it's been live a week, a vehicle's make,
+    /// model and year stay as they are (the hint says so).
     @ViewBuilder
     private func field(_ f: ListField) -> some View {
+        let locked = isLocked(f.key)
         if f.input == "choice" {
             VStack(alignment: .leading, spacing: 8) {
                 Text(f.label).font(Txt.label).foregroundStyle(Palette.ink)
                 ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key)) { form.set(f.key, $0) }
+                    .disabled(locked)
+                    .opacity(locked ? 0.6 : 1)
+                if locked { Text(lockHint(f.key)).font(Txt.small).foregroundStyle(Palette.muted) }
             }
         } else {
-            FieldBox(label: f.label, text: text(f.key), hint: f.hint.isEmpty ? nil : f.hint,
+            FieldBox(label: f.label, text: text(f.key), hint: locked ? lockHint(f.key) : (f.hint.isEmpty ? nil : f.hint),
                      kind: f.input == "number" ? .number : f.input == "decimal" ? .decimal : .text, placeholder: f.placeholder)
+                .disabled(locked)
+                .opacity(locked ? 0.6 : 1)
         }
     }
 
@@ -203,14 +247,18 @@ struct ListItemView: View {
         let saleChoices: [(value: String, label: String)] = (w?.saleKinds ?? []).map { (value: $0.key, label: $0.label) }
         let closes = Words.closeLabel(Words.closeAt(app.now(), days: days, hour: hour, zone: zone), zone: zone)
         return VStack(alignment: .leading, spacing: 16) {
-            Text(w?.list["price"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text((editing ? w?.list["priceLive"] : w?.list["price"]) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["saleHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                 if parts {
                     Text(w?.list["partsAuction"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 } else {
+                    // how it's sold stays once it's live (migration 64)
                     ChipRow(choices: saleChoices, selected: asking ? "classified" : "auction") { form.set("sale", $0) }
-                    Text(w?.saleKinds.first { $0.key == (asking ? "classified" : "auction") }?.detail ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                        .disabled(isLocked("sale"))
+                        .opacity(isLocked("sale") ? 0.6 : 1)
+                    Text((isLocked("sale") ? w?.list["saleStays"] : w?.saleKinds.first { $0.key == (asking ? "classified" : "auction") }?.detail) ?? "")
+                        .font(Txt.small).foregroundStyle(Palette.muted)
                 }
             }
             if asking {
@@ -218,7 +266,15 @@ struct ListItemView: View {
                 Toggle(w?.list["nearOffer"] ?? "", isOn: flag("near_offer")).font(Txt.body).tint(Palette.blue)
                 Toggle(w?.list["showPhone"] ?? "", isOn: flag("show_phone")).font(Txt.body).tint(Palette.blue)
                 Text(Words.listShowPhoneHint(Words.phoneShown(member.profile?.mobile ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
-                Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted)
+                if !editing { Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted) }
+            } else if editing {
+                FieldBox(label: w?.list["start"] ?? "", text: text("start_price"), hint: w?.list["startHint"], kind: .number)
+                FieldBox(label: w?.list["reserve"] ?? "", text: text("reserve"), hint: w?.list["reserveHintLive"], kind: .number)
+                // a Buy Now price can be changed or taken off once it's live, never added
+                FieldBox(label: w?.list["buyNow"] ?? "", text: text("buy_now"), hint: isLocked("buy_now") ? lockHint("buy_now") : w?.list["buyNowHintLive"], kind: .number)
+                    .disabled(isLocked("buy_now"))
+                    .opacity(isLocked("buy_now") ? 0.6 : 1)
+                Text(Words.listClosesLive(Words.closeLabel(closes, zone: zone))).font(Txt.small).foregroundStyle(Palette.muted)
             } else {
                 FieldBox(label: w?.list["start"] ?? "", text: text("start_price"), hint: w?.list["startHint"], kind: .number)
                 FieldBox(label: w?.list["reserve"] ?? "", text: text("reserve"), hint: w?.list["reserveHint"], kind: .number)
@@ -305,17 +361,102 @@ struct ListItemView: View {
                 if f.live, let id {
                     PillButton(title: w?.done["see"] ?? "", wide: true) { nav.push(.listing(id: id)) }
                 }
-                PillButton(title: w?.done["mine"] ?? "", kind: .soft, wide: true) { openURL(app.web("/sell/dashboard")) }
+                PillButton(title: w?.done["mine"] ?? "", kind: .soft, wide: true) { nav.go(.myListings(tab: nil)) }
                 PillButton(title: w?.done["another"] ?? "", kind: .soft, wide: true) { startAgain() }
             }
             .padding(Metrics.gutter)
         }
     }
 
+    // MARK: a live listing, changed until the first bid (migration 57)
+
+    /// Every part of it in one place, each part a tab, saved together.
+    private func editView(_ id: Int64) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(w?.page["edit"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text((asking ? mine?.editNoteAsking : mine?.editNote) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+                ChipRow(choices: Self.editSteps.map { (value: $0, label: w?.step($0) ?? $0) }, selected: step) {
+                    problem = nil
+                    step = $0
+                }
+                stepBody
+                if let problem { NoticeBox(text: problem) }
+                if let fee {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(fee.text).font(Txt.body).foregroundStyle(Palette.ink)
+                        PillButton(title: busy ? (w?.list["saving"] ?? "") : Words.listPayAndSave(fee.due), wide: true) { Task { await saveEdit(pay: fee.due) } }
+                        PillButton(title: w?.list["keepPrice"] ?? "", kind: .white, wide: true) { self.fee = nil }
+                    }
+                    .padding(16)
+                    .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                if let saved {
+                    VStack(alignment: .leading, spacing: 6) {
+                        NoticeBox(text: saved, ok: true)
+                        Button(w?.list["seeIt"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                }
+                PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["save"] ?? ""), wide: true) { Task { await saveEdit() } }
+                PillButton(title: (w?.page["mine"] ?? "").replacingOccurrences(of: " ›", with: ""), kind: .soft, wide: true) { nav.go(.myListings(tab: "active")) }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// It has a bid (or has closed), so it stays as bidders saw it: what they can still do, and where.
+    private func lockedView(_ id: Int64, bids: Bool) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(w?.page["yours"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(mine?.edit[bids ? "edit_bids" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            .padding(Metrics.gutter)
+        }
+    }
+
+    /// Saves every part together, checked by the API in the website's words; a higher price band asks to pay the
+    /// difference first.
+    private func saveEdit(pay: Double? = nil) async {
+        guard let id, !busy else { return }
+        busy = true
+        problem = nil
+        saved = nil
+        defer { busy = false }
+        do {
+            let d = try await app.api.saveEdit(id, form: form, pay: pay)
+            fee = nil
+            if let ends = d.endsAt { closes = ends }
+            let state = form.text("state")
+            let zone = app.shared.zone(state.isEmpty ? nil : state)
+            saved = Words.listSaved(paid: d.paid > 0 ? Words.moneyAuto(d.paid) : nil, closes: d.extended && d.endsAt != nil ? Words.closeLabel(d.endsAt, zone: zone) : nil)
+        } catch let f as APIFailure where f.code == "edit_fee" {
+            fee = Fee(due: f.due ?? 0, text: f.message)
+        } catch {
+            fee = nil
+            problem = member.words(error)
+        }
+    }
+
     // MARK: moving between steps
 
-    /// Back a step and Continue (the API checks the step as it's saved); "Save and finish later" once there's a draft.
+    /// Back a step and Continue (the API checks the step as it's saved); "Save and finish later" once there's a draft. A
+    /// live listing's change is saved all together instead (editView).
+    @ViewBuilder
     private func stepNav(next: String, action: @escaping () async -> Void) -> some View {
+        if !editing {
+            stepButtons(next: next, action: action)
+        }
+    }
+
+    private func stepButtons(next: String, action: @escaping () async -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if let problem { NoticeBox(text: problem) }
             PillButton(title: busy ? (w?.list["saving"] ?? "") : next, wide: true) {
@@ -375,8 +516,12 @@ struct ListItemView: View {
                 address = d.address
                 addressNotes = d.addressNotes
                 bank = d.bank ?? SellerBank()
-                listed = d.status != "draft"
-                step = d.confirmed ? "confirm" : "details"
+                editState = d.editState
+                locks = d.locks
+                closes = d.closes
+                listed = d.status != "draft" && d.editState == nil
+                // a live listing opens on its details (its category stays, and it's listed already)
+                step = d.confirmed && d.editState == nil ? "confirm" : "details"
             } catch {
                 problem = member.words(error)
                 form = blank()

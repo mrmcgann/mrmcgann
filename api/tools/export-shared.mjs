@@ -60,7 +60,11 @@ import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
 import { nextBid } from '../../src/lib/live.ts';
 import { SALE_KINDS, detailFields, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
-import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
+import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
+import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
+import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
+import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
+import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
@@ -86,6 +90,8 @@ const metricsOf = (font) => ({
 // a set of words as the apps read them: the strings, lists and records (the sentences with a number in them are the apps'
 // own, held to these by the cases below)
 const statics = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+// a status's words and colour, the colour by the theme's own name ("var(--sun)" is "sun")
+const statusWords = (o) => Object.fromEntries(Object.entries(o).map(([k, [label, colour]]) => [k, { label, colour: colour.replace(/^var\(--(.+)\)$/, '$1') }]));
 // List an item's details step, as the apps draw it: each field of a category with its label, how it's entered, its choices
 // and example (the websites draw the same fields from detailFields() and LIST_WORDS)
 function appFields(category) {
@@ -174,7 +180,7 @@ const apps = {
     // sold, picked up and paid for, the seller's promises, how it's shown, and the words of each step; the seller terms
     // themselves come from the API (/api/legal/seller-terms)
     sell: {
-      list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS,
+      list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS, page: LIST_PAGE,
       steps: LIST_STEPS.map(([key, label]) => ({ key, label })),
       saleKinds: SALE_KINDS.map(([key, label, detail]) => ({ key, label, detail })),
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
@@ -186,6 +192,16 @@ const apps = {
       extras: EXTRA_KEYS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
       runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, defaultRunDays: DEFAULT_RUN_DAYS, defaultEndHour: DEFAULT_END_HOUR, subtitleMax: SUBTITLE_MAX,
       classifiedBand: CLASSIFIED_BAND, partsBand: PARTS_BAND, dayChips: RUN_DAY_CHIPS, hourChips: END_HOUR_CHIPS,
+    },
+    // My listings (sellWords.ts, marketplace.ts, listItem.ts): the tabs and what each status is called (its colour by the
+    // theme's name), deciding on a bid or an offer, the reserve, buyers' questions, the sale, and editing a live listing
+    mine: {
+      words: statics(MY_WORDS), tabs: MY_TABS.map(([key, label, statuses]) => ({ key, label, statuses })),
+      status: statusWords(MY_STATUS), statusAsking: statusWords(MY_STATUS_ASKING),
+      decide: statics(DECIDE), reserve: statics(RESERVE_WORDS), questions: statics(SELLER_Q), sale: statics(SALE_WORDS),
+      failedReasons: FAILED_SALE_REASONS.map(([key, label]) => ({ key, label })), paidSteps: SELLER_PAID_STEPS, relistLine: MARKET_RELIST_LINE,
+      edit: EDIT_WORDS, editNote: EDIT_NOTE, editNoteAsking: EDIT_NOTE_ASKING, editLockDays: EDIT_LOCK_DAYS,
+      editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
     },
   },
 };
@@ -318,6 +334,11 @@ const appCases = {
     days: [[14, 14], [7, 14], [30, 14]].map(([d, usual]) => ({ d, usual, out: LIST_WORDS.days(d, usual) })),
     takeTitle: ['2018 Toyota HiLux SR5'].map((t) => ({ t, out: LIST_WORDS.takeTitle(t) })),
     closesLine: ['Friday 25 December at 7pm Brisbane time'].map((when) => ({ when, out: LIST_WORDS.closesLine(when) })),
+    // a live listing, changed until the first bid (migration 57)
+    kindLive: [['Cars', 'car'], ['Car parts', 'part']].map(([label, one]) => ({ label, one, out: LIST_WORDS.kindLive(label, one) })),
+    closesLive: ['Saturday 26 December at 7pm Melbourne time'].map((when) => ({ when, out: LIST_WORDS.closesLive(when) })),
+    saved: [[null, null], ['$20', null], [null, 'Monday 28 December at 7pm Brisbane time'], ['$9.50', 'Monday 28 December at 7pm Brisbane time']].map(([paid, closes]) => ({ paid, closes, out: LIST_WORDS.saved(paid, closes) })),
+    payAndSave: [20, 9.5].map((due) => ({ due, out: LIST_WORDS.payAndSave(due) })),
     titleExample: [[true, null], [false, null], [false, '2019 Isuzu NPR 300']].map(([parts, suggestion]) => ({ parts, suggestion, out: LIST_WORDS.titleExample(parts, suggestion) })),
     suggestTitle: [
       { category: 'cars', year: '2018', make: 'Toyota', model: 'HiLux', variant: 'SR5', kind: 'ute' },
@@ -346,6 +367,48 @@ const appCases = {
       go: [[49, true, false], [0, true, false], [12.5, true, true], [0, true, true], [49, false, false], [0.45, true, false]].map(([due, fromBalance, live]) => ({ due, fromBalance, live, out: PLAN_WORDS.go(due, fromBalance, live) })),
       notLive: ['it needs at least one photo'].map((why) => ({ why, out: PLAN_WORDS.notLive(why) })),
     },
+  },
+  // My listings (sellWords.ts, listItem.ts, listingPlans.ts): the sentences with a number, a name or a date in them, the
+  // tab it opens on, whether a live listing can still be edited, and what a plan and a run are called
+  mine: {
+    noneInTab: MY_TABS.map(([, label]) => ({ label, out: MY_WORDS.noneInTab(label) })),
+    reserveMet: [null, true, false].map((met) => ({ met, out: MY_WORDS.reserveMet(met) })),
+    passedBids: [16000, 999.5].map((bid) => ({ bid, out: MY_WORDS.passedBids(bid) })),
+    paidFor: [['Basic', 'Runs 7 days, closing at 7pm'], ['Premium + Highlight', 'Listed for 90 days']].map(([plan, run]) => ({ plan, run, out: MY_WORDS.paidFor(plan, run) })),
+    referred: [[16000, '2026-12-20T09:00:00Z'], [16000, null], [8250, '2026-12-31T14:30:00Z']].map(([bid, by]) => ({ bid, by, out: MY_WORDS.referred(bid, by) })),
+    offers: ['2026-12-21T01:00:00Z', null].map((by) => ({ by, out: MY_WORDS.offers(by) })),
+    bidsTitle: [1, 12].map((n) => ({ n, out: MY_WORDS.bidsTitle(n) })),
+    feeInvoice: [[false, false, false], [false, true, false], [true, true, false], [false, false, true], [true, false, true]].map(([raised, upgrade, refunded]) => ({ raised, upgrade, refunded, out: MY_WORDS.feeInvoice(raised, upgrade, refunded) })),
+    listedFor: [90, 30].map((days) => ({ days, out: MY_WORDS.listedFor(days) })),
+    ended: [[45, 30]].map(([window, days]) => ({ window, days, out: MY_WORDS.ended(window, days) })),
+    takenDown: [true, false].map((sold) => ({ sold, out: MY_WORDS.takenDown(sold) })),
+    accept: [[16000, true], [16000, false]].map(([amount, referral]) => ({ amount, referral, out: DECIDE.accept(amount, referral) })),
+    acceptAsk: [16000].map((amount) => ({ amount, out: DECIDE.acceptAsk(amount) })),
+    declineAsk: [16000].map((amount) => ({ amount, out: DECIDE.declineAsk(amount) })),
+    offerAt: [[14500, '2026-12-19T03:15:00Z'], [14500, null]].map(([amount, when]) => ({ amount, when, out: DECIDE.offerAt(amount, when) })),
+    reserveTitle: [[20000, false], [15000, true]].map(([reserve, met]) => ({ reserve, met, out: RESERVE_WORDS.title(reserve, met) })),
+    sellAt: [16000].map((bid) => ({ bid, out: RESERVE_WORDS.sellAt(bid) })),
+    lowerAsk: [18000].map((to) => ({ to, out: RESERVE_WORDS.lowerAsk(to) })),
+    sellAsk: [16000].map((bid) => ({ bid, out: RESERVE_WORDS.sellAsk(bid) })),
+    lowered: [[18000, false], [16000, true]].map(([to, met]) => ({ to, met, out: RESERVE_WORDS.lowered(to, met) })),
+    sold: [[25000, '2026-12-22T00:00:00Z'], [25000, null]].map(([price, by]) => ({ price, by, out: SALE_WORDS.sold(price, by) })),
+    questionsTitle: [0, 1, 3].map((open) => ({ open, out: SELLER_Q.title(open) })),
+    answered: [2].map((n) => ({ n, out: SELLER_Q.answered(n) })),
+    askedDay: ['2026-12-18T06:00:00Z', '2026-12-18T14:30:00Z', '2026-01-01T13:59:00Z', null].map((iso) => ({ iso, out: askedDay(iso) })),
+    asked: ['18 Dec'].map((day) => ({ day, out: SELLER_Q.asked(day) })),
+    tab: [
+      [null, {}], [null, { referred: 1, active: 2 }], [null, { active: 2, sold: 1 }], [null, { sold: 1, pending: 1 }], [null, { pending: 1 }],
+      ['sold', { active: 3 }], ['nope', { active: 3 }], ['', { unsold: 2 }],
+    ].map(([asked, counts]) => ({ asked, counts, out: myListingsTab(asked, counts) })),
+    editState: [
+      { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 0 }, { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 2 },
+      { status: 'live', live_state: null, ends_at: '2026-12-18T05:59:00Z', bid_count: 0 }, { status: 'live', live_state: 'open', ends_at: '2026-12-25T09:00:00Z', bid_count: 0 },
+      { status: 'sold', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 0 }, { status: 'live', live_state: null, ends_at: null, bid_count: 0 },
+      { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: '3' },
+    ].map((lot) => ({ lot, now: NOW, out: editState(lot, nowMs) })),
+    planName: [{ package: 'basic', extras: [] }, { package: 'premium', extras: ['highlight', 'feature'] }, { package: 'standard', extras: ['subtitle', 'highlight'] },
+      { package: 'nope', extras: ['feature', 'feature', 'nope'] }, {}].map((plan) => ({ plan, out: planName(plan) })),
+    runLine: [[7, 19], [null, null], [30, 0], [14, 12]].map(([days, hour]) => ({ days, hour, out: runLine(days, hour) })),
   },
 };
 

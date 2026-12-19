@@ -77,12 +77,24 @@ the API in the website's words, so a draft can be finished here or on the websit
 Photos come from Android's photo picker (no permission asked) or the camera app (`TakePicture`, writing to the app's
 own cache through `FileProvider`: `res/xml/photo_paths.xml`), and each is redrawn on the phone as a JPEG before it
 goes, so where and when it was taken stays behind. Every word is the website's (`assets/shared.json` `words.sell`,
-`SellLines` held by `tests/fixtures/words/app.json`); each listing's prices come from the API. Screenshots: "List an
-item, asking price" and "List an item, how it's shown". My listings and the sale open on the website until part 3b.
+`SellLines` held by `tests/fixtures/words/app.json`); each listing's prices come from the API. A live listing is
+changed here too until its first bid (`ListItemModel.editState`: each part a tab, what stays once it's live shown as
+it is, saved together, a higher price band paid once the seller agrees). Screenshots: "List an item, asking price",
+"List an item, how it's shown" and "Edit a live listing".
+
+My listings is the website's own (`ui/MyListings.kt`; `data/Mine.kt`): buyers' questions to answer, the tabs with their
+counts, and each listing's page with what it needs next: finishing or deleting a draft, paying to list, the reserve,
+accepting or declining a bid below the reserve or an offer (asked on the page, never a pop-up), the sale and the
+buyer's details, feedback, taking it down, renewing or listing it again, and promoting it. The screens run the calls
+(`MineActions`) and the content only draws, so the screenshots ("My listings", "My listing, live auction", "My listing,
+sold", from `tests/fixtures/api/seller-listings.json`) never call the API. A listing fee's tax invoice opens in the
+phone's PDF viewer, read through the app's own `FileProvider` (`invoices/` in the cache). Every word is the website's
+(`assets/shared.json` `words.mine`, `MineLines` held by `tests/fixtures/words/app.json` "mine").
 
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
 needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
-page, List an item (`/sell/new`, a draft with `?id=`), signing in and joining.
+page, List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with `?tab=`), signing in
+and joining.
 Pages the app doesn't have yet open in the phone's browser (`Browser.open`), never back into the app.

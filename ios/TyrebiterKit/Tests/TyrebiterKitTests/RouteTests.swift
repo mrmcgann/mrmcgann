@@ -22,6 +22,10 @@ struct RouteTests {
         #expect(Route.fromLink("/sell/new") == .listItem(id: nil))
         #expect(Route.fromLink("https://tyrebiter.com.au/sell/new?id=42&step=photos") == .listItem(id: 42))
         #expect(Route.fromLink("/sell/new?id=nope") == .listItem(id: nil))
+        // My listings too, at the tab a link asks for, on My Tyrebiter
+        #expect(Route.fromLink("/sell/dashboard") == .myListings(tab: nil))
+        #expect(Route.fromLink("https://tyrebiter.com.au/sell/dashboard?tab=referred") == .myListings(tab: "referred"))
+        #expect(Route.myListings(tab: nil).home == .account && Route.myListing(id: 3).home == .account && Route.listItem(id: nil).home == nil)
         #expect(Route.fromLink(nil) == nil)
     }
 

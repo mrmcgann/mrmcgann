@@ -1,12 +1,10 @@
 "use client";
 import { useState } from "react";
-import { SELLER_Q } from "@/lib/sellWords";
+import { SELLER_Q, askedDay as day } from "@/lib/sellWords";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
-
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" });
 
 // Questions buyers asked on the seller's listings (migration 51), answered here for everyone to see, the Trade Me way.
 export function SellerQuestions({ questions }: { questions: SellerQuestion[] }) {

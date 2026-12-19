@@ -38,6 +38,15 @@ enum Palette {
         }
     }
 
+    /// A colour by the theme's own name ("panel", "sun", "mint"): a listing's status tag (shared.json "words.mine").
+    static func named(_ key: String?) -> Color {
+        switch key {
+        case "panel": panel
+        case "panel2": panel2
+        default: backdrop(key)
+        }
+    }
+
     /// White words go on the two dark backdrops; ink on the rest.
     static func onBackdrop(_ key: String?) -> Color { key == "grape" || key == "blueberry" ? .white : ink }
 }

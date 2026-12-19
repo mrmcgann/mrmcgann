@@ -68,6 +68,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var gate: WordSet
     public var done: WordSet
     public var photos: WordSet
+    /// List an item's headings and links (LIST_PAGE): a new listing, theirs, or editing it once it's live.
+    public var page: WordSet
     public var steps: [Choice<String>]
     public var saleKinds: [SaleKindWords]
     public var pickups: [Choice<String>]
@@ -91,7 +93,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var hourChips: [Int]
 
     enum CodingKeys: String, CodingKey {
-        case list, plan, gate, done, photos, steps, saleKinds, pickups, payMethods, states, kinds, ones, fields, acks, blank, packages, extras
+        case list, plan, gate, done, photos, page, steps, saleKinds, pickups, payMethods, states, kinds, ones, fields, acks, blank, packages, extras
         case runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
     }
 
@@ -102,6 +104,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         gate = c.or(.gate, WordSet())
         done = c.or(.done, WordSet())
         photos = c.or(.photos, WordSet())
+        page = c.or(.page, WordSet())
         steps = c.or(.steps, [])
         saleKinds = c.or(.saleKinds, [])
         pickups = c.or(.pickups, [])
@@ -254,6 +257,23 @@ public struct ListingDraft: Decodable, Sendable {
         editState = edit?.state
         locks = edit?.locks ?? []
         closes = edit?.closes
+    }
+}
+
+/// A live listing's change, saved (seller_edit_listing()): what a higher price band cost, and when it closes now.
+public struct EditSaved: Decodable, Sendable, Equatable {
+    public var paid: Double
+    public var endsAt: String?
+    /// Saved in the last minutes before the close, so the close moved back, as a bid's would.
+    public var extended: Bool
+
+    enum CodingKeys: String, CodingKey { case paid, extended, endsAt = "ends_at" }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        paid = c.amount(.paid) ?? 0
+        endsAt = c.maybe(.endsAt)
+        extended = c.or(.extended, false)
     }
 }
 
@@ -444,6 +464,17 @@ extension Words {
 
     public static func listDays(_ d: Int, usual: Int) -> String { "\(d) days\(d == usual ? " (most choose this)" : "")" }
 
+    // a live listing, changed until the first bid (migration 57)
+
+    public static func listKindLive(_ label: String, one: String) -> String { "\(label): what kind of \(one)?" }
+    public static func listClosesLive(_ when: String) -> String {
+        "It closes \(when). How long it runs and when it closes can't change once it's live."
+    }
+    public static func listSaved(paid: String?, closes: String?) -> String {
+        "Saved: your listing shows the changes now.\(paid.map { " \($0) came off your balance; the tax invoice is in My listings." } ?? "")\(closes.map { " It now closes \($0)." } ?? "")"
+    }
+    public static func listPayAndSave(_ due: Double) -> String { "Pay \(moneyAuto(due)) and save" }
+
     public static func listClosesLine(_ when: String) -> String {
         "Listed now, it closes \(when). A bid in the last minutes pushes the close back a little, so nobody is sniped."
     }
@@ -536,6 +567,15 @@ extension TyrebiterAPI {
         var body: [String: JSON] = ["op": "save", "step": .string(step), "form": form.json]
         if let id { body["id"] = .number(Double(id)) }
         return try decode(Saved.self, try await call("POST", "/api/listings", body: .object(body))).id
+    }
+
+    /// Saves a change to their live listing until its first bid (migration 57), every part together, checked by the API in
+    /// the website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`,
+    /// it comes off their balance.
+    public func saveEdit(_ id: Int64, form: ListingForm, pay: Double? = nil) async throws -> EditSaved {
+        var body: [String: JSON] = ["op": "edit", "id": .number(Double(id)), "form": form.json]
+        if let pay, pay > 0 { body["pay"] = .number(pay) }
+        return try decode(EditSaved.self, try await call("POST", "/api/listings", body: .object(body)))
     }
 
     /// The promises, the seller terms, where it is and the account the buyer pays (an auction only), and a member name.
