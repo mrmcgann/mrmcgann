@@ -15,6 +15,16 @@ export const DISCOVER_ORDER = ["cars", "motorbikes", "boats", "car-parts", "airc
 /** Trade Me Motors' six home tiles, in its order, then "All categories" (the home page and the apps' Discover). */
 export const HOME_TILES = ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"];
 export const ALL_CATEGORIES = "All categories";
+/** The tiles' and tabs' names, Trade Me's ("Boats", "Car parts"; "Caravans & motorhomes" in full). */
+export const HOME_TILE_NAMES: Record<string, string> = { cars: "Cars", motorbikes: "Motorbikes", caravans: "Caravans & motorhomes", boats: "Boats", trucks: "Trucks", "car-parts": "Car parts" };
+/** The home page's structured search, Trade Me's "Find your next car": a tab for each home tile and All categories,
+ *  then the category's make and model, kind, where, year and price, and keywords. */
+export const FINDER_WORDS = {
+  heading: (one: string | null | undefined) => (one ? `Find your next ${one}` : "Find anything with tyres"),
+  keywords: "Keywords",
+  keywordsHint: "e.g. bull bar, one owner",
+  tabs: "What you're after",
+};
 /** platform_fees() in the database: nothing added to any price, and the buyer pays the seller. */
 export const MARKET_FEES = { premium_rate: 0, premium_rate_high: 0, premium_tier: 0, premium_min: 0, admin_fee: 0, admin_gst: false, transport: 0,
   pay_mode: "direct", seller_fee_rate: 0, seller_fee_min: 0, withdrawal_fee: 0 } as const;

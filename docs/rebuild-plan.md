@@ -731,6 +731,9 @@ nineteen fixes. Done so far:
 - **One category order**: Trade Me Motors' own (Cars, Motorbikes, Boats & marine, Car parts & accessories, then A to Z)
   on the website and in both apps, and its six home tiles (Cars, Motorbikes, Caravans & motorhomes, Boats, Trucks, Car
   parts) then "All categories" on the home page and the apps' Discover.
+- **The home page's "Find your next car"**: Trade Me's structured search under our headline: a tab for each home tile
+  and All categories, then make and model, the kind, where, year, price and keywords, counting what matches as you
+  choose ("View 1,234 results").
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

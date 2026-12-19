@@ -15,6 +15,7 @@ import { CarArt } from '../shared/car-art';
 import { SearchBox } from '../shared/search-box';
 import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
+import { HomeFinder } from '../shared/home-finder';
 
 /**
  * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
@@ -22,7 +23,7 @@ import { AdSlot } from '../shared/ad-slot';
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -35,6 +36,8 @@ import { AdSlot } from '../shared/ad-slot';
     </div>
 
     @let h = home();
+    <section class="wrap mh-finder" aria-labelledby="hf-h"><tb-home-finder /></section>
+
     <section class="wrap mh-cats" aria-labelledby="mh-cats-h" data-testid="home-categories">
       <div class="mh-rowhead">
         <h2 class="d3" id="mh-cats-h">Browse by category</h2>

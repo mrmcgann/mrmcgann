@@ -5,6 +5,7 @@ import { MARKET_PASSED_IN_TOP, marketPassedInTop, MARKET_RELIST_LINE, MARKET_VIE
   NO_BUYER_FEES, PAY_SELLER_WARNING, PAY_SELLER_STEPS, FAILED_SALE_REASONS, MARKET_RESERVE_NOTE, listingFeeLine, privateLimitLine, isMarketplace,
   listingFee, privateLimit, marketplaceError } from '../../src/lib/marketplace.ts';
 import { timeLeft } from '../../src/lib/format.ts';
+import { ALL_CATEGORIES, DISCOVER_ORDER, FINDER_WORDS, HOME_TILES, HOME_TILE_NAMES, MARKET_CATEGORIES as ALL_CATS } from '../../src/lib/marketplace.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
@@ -179,6 +180,13 @@ const LP = await import('../../src/lib/listingPlans.ts');
     [LP.closesLine('2026-12-10T12:19:00Z', 'WA'), LP.closesLine('2027-01-02T08:19:00Z', 'NSW'), LP.closesLine('2026-09-23T14:05:00Z', 'QLD')].join(' | '));
   ok('closes: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd, 31st', [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map((d) => LP.closesLine(`2026-12-${String(d).padStart(2, '0')}T02:00:00Z`, 'QLD').split(' ')[2]).join(' ')
     === '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 31st');
+  // one category order (Trade Me Motors' own), its six home tiles and the home page's "Find your next car"
+  ok('categories: one order, every category once, Cars first', DISCOVER_ORDER.length === 13 && new Set(DISCOVER_ORDER).size === 13 && DISCOVER_ORDER.every((c) => ALL_CATS.includes(c))
+    && DISCOVER_ORDER.slice(0, 4).join() === 'cars,motorbikes,boats,car-parts' && JSON.stringify(DISCOVER_ORDER.slice(4)) === JSON.stringify([...DISCOVER_ORDER.slice(4)].sort()));
+  ok('home tiles: Trade Me\'s six, each named, then All categories', HOME_TILES.join() === 'cars,motorbikes,caravans,boats,trucks,car-parts'
+    && HOME_TILES.every((k) => DISCOVER_ORDER.includes(k) && HOME_TILE_NAMES[k]) && HOME_TILE_NAMES.boats === 'Boats' && ALL_CATEGORIES === 'All categories');
+  ok('finder: "Find your next car", and never "vehicle" for everything', FINDER_WORDS.heading('car') === 'Find your next car' && FINDER_WORDS.heading(null) === 'Find anything with tyres'
+    && !/vehicle/i.test(FINDER_WORDS.heading(null)));
   ok('time left: in words, as Trade Me counts it down', timeLeft(((13 * 24 + 23) * 60 + 56) * 60_000 + 30_000) === '13 days, 23 hours, 56 minutes'
     && timeLeft(((24 + 1) * 60 + 1) * 60_000) === '1 day, 1 hour, 1 minute' && timeLeft((5 * 3600 + 3 * 60 + 9) * 1000) === '5 hours, 3 minutes, 9 seconds'
     && timeLeft((3 * 60 + 1) * 1000) === '3 minutes, 1 second' && timeLeft(999) === '0 minutes, 0 seconds' && timeLeft(0) === 'Closed' && timeLeft(-5) === 'Closed');
