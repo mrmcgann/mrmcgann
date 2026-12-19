@@ -6,7 +6,7 @@ import {
   FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterCount, filterGroups, filterMakes, filterModels, filterYears,
   groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { DISCOVER_ORDER } from '@/lib/marketplace';
 
 /**
  * Refine, the way Trade Me's has it: every filter the category has, in Trade Me's order (filterGroups(): both websites
@@ -128,7 +128,7 @@ export class SearchFilterPanel {
   readonly changed = output<SearchFilters>();
 
   readonly w = FILTER_WORDS;
-  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly years = filterYears(); readonly prices = FILTER_PRICES; readonly hours = FILTER_HOURS; readonly ccs = FILTER_CCS; readonly lengths = FILTER_LENGTHS;
   readonly berths = FILTER_BERTHS; readonly licences = LICENCES; readonly trans = TRANS; readonly fuels = FUELS; readonly drives = DRIVES;
   readonly writeOffs = WRITE_OFFS; readonly endings = ENDINGS; readonly states = FILTER_STATES;

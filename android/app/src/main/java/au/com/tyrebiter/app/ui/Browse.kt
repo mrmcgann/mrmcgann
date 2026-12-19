@@ -52,7 +52,7 @@ fun CategoriesScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val state by model.state.collectAsState()
     val cats = (state as? Load.Ready<Home>)?.value?.cats
     Column(Modifier.fillMaxSize().background(C.bg)) {
-        TopBar("All categories", nav)
+        TopBar(shared.words.allCategories, nav)
         LazyColumn(contentPadding = PaddingValues(horizontal = Shape.gutter, vertical = 8.dp)) {
             items(shared.categories, key = { it.key }) { c ->
                 Row(

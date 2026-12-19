@@ -728,6 +728,9 @@ nineteen fixes. Done so far:
 - **The listing page in Trade Me's order**: "18 others watchlisted" under the views, the key facts as chips under the
   photos, the price and bidding straight after the photos on a phone, and the finance and insurance box as "Before you
   buy." (website; the line and the box in both apps too).
+- **One category order**: Trade Me Motors' own (Cars, Motorbikes, Boats & marine, Car parts & accessories, then A to Z)
+  on the website and in both apps, and its six home tiles (Cars, Motorbikes, Caravans & motorhomes, Boats, Trucks, Car
+  parts) then "All categories" on the home page and the apps' Discover.
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

@@ -57,6 +57,10 @@ class ApiTest {
         // the 13 categories of Trade Me Motors, cars first
         assertEquals(13, shared.categories.size)
         assertEquals("cars", shared.categories.first().key)
+        // one order everywhere, Trade Me Motors' own, and its six home tiles
+        assertEquals(listOf("cars", "motorbikes", "boats", "car-parts"), shared.categories.take(4).map { it.key })
+        assertEquals(listOf("cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"), shared.tiles.map { it.key })
+        assertEquals("All categories", shared.words.allCategories)
         assertEquals("Perth", shared.zone("wa").name)
         assertEquals("Brisbane", shared.zone(null).name)
         assertEquals("PayID", shared.words.pay["payid"])

@@ -24,7 +24,7 @@ import { DRIVES } from '../../src/lib/vehicles.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
-import { DISCOVER_ORDER, HEADER_WORDS, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
+import { ALL_CATEGORIES, DISCOVER_ORDER, HEADER_WORDS, HOME_TILES, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
 import { MECHANIC_FEE_DEFAULT } from '../../src/lib/inspections.ts';
 import { BLANK_LISTING, LIST_STEPS, STATES as LIST_STATES, PAY_METHODS, PICKUP, isRoadVehicle } from '../../src/lib/listItem.ts';
@@ -145,10 +145,12 @@ const apps = {
     parts: isPartsCategory(k), kinds: Object.fromEntries(CAT[k].kinds),
   })),
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
+  // Trade Me Motors' six home tiles, in its order: Discover's row, then "All categories"
+  homeTiles: HOME_TILES,
   words: {
     pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL,
     // the header's words (src/lib/marketplace.ts), Trade Me's: the apps log in, sign up and log out in them too
-    header: HEADER_WORDS,
+    header: HEADER_WORDS, allCategories: ALL_CATEGORIES,
     // signing in and joining (src/lib/authWords.ts, memberWords.ts): the API answers in these words too
     auth: AUTH_WORDS, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
     join: {

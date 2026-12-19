@@ -20,36 +20,6 @@
       }
     },
     {
-      "key": "trucks",
-      "label": "Trucks",
-      "short": "Trucks",
-      "backdrop": "lime",
-      "silhouette": "truck",
-      "parts": false,
-      "kinds": {
-        "prime-mover": "Prime mover",
-        "tipper": "Tipper",
-        "curtainsider": "Curtainsider",
-        "tray": "Tray / tabletop",
-        "pantech": "Pantech",
-        "refrigerated": "Refrigerated",
-        "cab-chassis": "Cab chassis",
-        "tilt-tray": "Tilt tray",
-        "beavertail": "Beavertail",
-        "crane": "Crane truck",
-        "tanker": "Tanker",
-        "agitator": "Concrete agitator",
-        "hook-lift": "Hook lift / skip",
-        "waste": "Waste / compactor",
-        "vacuum": "Vacuum / sucker",
-        "service": "Service body",
-        "livestock": "Livestock",
-        "car-carrier": "Car carrier",
-        "light": "Light truck",
-        "rigid": "Rigid truck"
-      }
-    },
-    {
       "key": "motorbikes",
       "label": "Motorbikes",
       "short": "Motorbikes",
@@ -85,22 +55,6 @@
       }
     },
     {
-      "key": "caravans",
-      "label": "Caravans & motorhomes",
-      "short": "Caravans",
-      "backdrop": "mint",
-      "silhouette": "caravan",
-      "parts": false,
-      "kinds": {
-        "caravan": "Caravan",
-        "pop-top": "Pop-top",
-        "camper": "Camper trailer",
-        "motorhome": "Motorhome",
-        "campervan": "Campervan",
-        "fifth-wheeler": "Fifth wheeler"
-      }
-    },
-    {
       "key": "car-parts",
       "label": "Car parts & accessories",
       "short": "Car parts",
@@ -118,6 +72,96 @@
         "accessories": "Accessories",
         "tools": "Tools & car care",
         "other": "Other parts"
+      }
+    },
+    {
+      "key": "aircraft",
+      "label": "Aircraft",
+      "short": "Aircraft",
+      "backdrop": "sky",
+      "silhouette": "plane",
+      "parts": false,
+      "kinds": {
+        "aeroplane": "Aeroplanes",
+        "helicopter": "Helicopters",
+        "glider": "Gliders",
+        "microlight": "Microlights & gyrocopters"
+      }
+    },
+    {
+      "key": "buses",
+      "label": "Buses",
+      "short": "Buses",
+      "backdrop": "sun",
+      "silhouette": "bus",
+      "parts": false,
+      "kinds": {
+        "minibus": "Minibus",
+        "bus": "Bus",
+        "coach": "Coach"
+      }
+    },
+    {
+      "key": "car-stereos",
+      "label": "Car stereos",
+      "short": "Car stereos",
+      "backdrop": "grape",
+      "silhouette": "stereo",
+      "parts": true,
+      "kinds": {
+        "head-unit": "Head units",
+        "speakers": "Speakers",
+        "amplifiers": "Amplifiers",
+        "subwoofers": "Subwoofers",
+        "navigation": "GPS & navigation",
+        "other": "Other"
+      }
+    },
+    {
+      "key": "caravans",
+      "label": "Caravans & motorhomes",
+      "short": "Caravans",
+      "backdrop": "mint",
+      "silhouette": "caravan",
+      "parts": false,
+      "kinds": {
+        "caravan": "Caravan",
+        "pop-top": "Pop-top",
+        "camper": "Camper trailer",
+        "motorhome": "Motorhome",
+        "campervan": "Campervan",
+        "fifth-wheeler": "Fifth wheeler"
+      }
+    },
+    {
+      "key": "horse-floats",
+      "label": "Horse floats",
+      "short": "Horse floats",
+      "backdrop": "mint",
+      "silhouette": "float",
+      "parts": false,
+      "kinds": {
+        "one-horse": "1 horse",
+        "two-horse": "2 horse",
+        "three-plus": "3 horse or more",
+        "gooseneck": "Gooseneck",
+        "horse-truck": "Horse truck"
+      }
+    },
+    {
+      "key": "specialist-cars",
+      "label": "Specialist cars",
+      "short": "Specialist cars",
+      "backdrop": "tangerine",
+      "silhouette": "classic",
+      "parts": false,
+      "kinds": {
+        "classic": "Classic",
+        "muscle": "Muscle & performance",
+        "hot-rod": "Hot rods & customs",
+        "race": "Race & rally",
+        "kit": "Kit & replica",
+        "vintage": "Vintage"
       }
     },
     {
@@ -139,32 +183,33 @@
       }
     },
     {
-      "key": "buses",
-      "label": "Buses",
-      "short": "Buses",
-      "backdrop": "sun",
-      "silhouette": "bus",
+      "key": "trucks",
+      "label": "Trucks",
+      "short": "Trucks",
+      "backdrop": "lime",
+      "silhouette": "truck",
       "parts": false,
       "kinds": {
-        "minibus": "Minibus",
-        "bus": "Bus",
-        "coach": "Coach"
-      }
-    },
-    {
-      "key": "specialist-cars",
-      "label": "Specialist cars",
-      "short": "Specialist cars",
-      "backdrop": "tangerine",
-      "silhouette": "classic",
-      "parts": false,
-      "kinds": {
-        "classic": "Classic",
-        "muscle": "Muscle & performance",
-        "hot-rod": "Hot rods & customs",
-        "race": "Race & rally",
-        "kit": "Kit & replica",
-        "vintage": "Vintage"
+        "prime-mover": "Prime mover",
+        "tipper": "Tipper",
+        "curtainsider": "Curtainsider",
+        "tray": "Tray / tabletop",
+        "pantech": "Pantech",
+        "refrigerated": "Refrigerated",
+        "cab-chassis": "Cab chassis",
+        "tilt-tray": "Tilt tray",
+        "beavertail": "Beavertail",
+        "crane": "Crane truck",
+        "tanker": "Tanker",
+        "agitator": "Concrete agitator",
+        "hook-lift": "Hook lift / skip",
+        "waste": "Waste / compactor",
+        "vacuum": "Vacuum / sucker",
+        "service": "Service body",
+        "livestock": "Livestock",
+        "car-carrier": "Car carrier",
+        "light": "Light truck",
+        "rigid": "Rigid truck"
       }
     },
     {
@@ -178,51 +223,6 @@
         "repairable": "Repairable",
         "parts": "For parts",
         "statutory": "Statutory write-off"
-      }
-    },
-    {
-      "key": "car-stereos",
-      "label": "Car stereos",
-      "short": "Car stereos",
-      "backdrop": "grape",
-      "silhouette": "stereo",
-      "parts": true,
-      "kinds": {
-        "head-unit": "Head units",
-        "speakers": "Speakers",
-        "amplifiers": "Amplifiers",
-        "subwoofers": "Subwoofers",
-        "navigation": "GPS & navigation",
-        "other": "Other"
-      }
-    },
-    {
-      "key": "horse-floats",
-      "label": "Horse floats",
-      "short": "Horse floats",
-      "backdrop": "mint",
-      "silhouette": "float",
-      "parts": false,
-      "kinds": {
-        "one-horse": "1 horse",
-        "two-horse": "2 horse",
-        "three-plus": "3 horse or more",
-        "gooseneck": "Gooseneck",
-        "horse-truck": "Horse truck"
-      }
-    },
-    {
-      "key": "aircraft",
-      "label": "Aircraft",
-      "short": "Aircraft",
-      "backdrop": "sky",
-      "silhouette": "plane",
-      "parts": false,
-      "kinds": {
-        "aeroplane": "Aeroplanes",
-        "helicopter": "Helicopters",
-        "glider": "Gliders",
-        "microlight": "Microlights & gyrocopters"
       }
     }
   ],
@@ -260,6 +260,14 @@
       "name": "Perth"
     }
   },
+  "homeTiles": [
+    "cars",
+    "motorbikes",
+    "caravans",
+    "boats",
+    "trucks",
+    "car-parts"
+  ],
   "words": {
     "pickup": {
       "allowed": "Pick-up available",
@@ -292,6 +300,7 @@
       "menu": "Menu",
       "backToLogIn": "Back to log in"
     },
+    "allCategories": "All categories",
     "auth": {
       "enterBoth": "Enter your email and password.",
       "badLogin": "That email and password don't match. Try again or reset your password.",
@@ -1132,6 +1141,278 @@
             "label": "Van"
           }
         ],
+        "motorbikes": [
+          {
+            "key": "road",
+            "label": "Road"
+          },
+          {
+            "key": "sport",
+            "label": "Sport"
+          },
+          {
+            "key": "cruiser",
+            "label": "Cruiser"
+          },
+          {
+            "key": "adventure",
+            "label": "Adventure"
+          },
+          {
+            "key": "dirt",
+            "label": "Dirt & off-road"
+          },
+          {
+            "key": "scooter",
+            "label": "Scooter"
+          },
+          {
+            "key": "atv",
+            "label": "Quad / ATV"
+          },
+          {
+            "key": "utv",
+            "label": "Side-by-side"
+          }
+        ],
+        "boats": [
+          {
+            "key": "runabout",
+            "label": "Runabout"
+          },
+          {
+            "key": "tinny",
+            "label": "Tinny"
+          },
+          {
+            "key": "fishing",
+            "label": "Fishing boat"
+          },
+          {
+            "key": "cabin",
+            "label": "Cabin cruiser"
+          },
+          {
+            "key": "jet-ski",
+            "label": "Jet ski"
+          },
+          {
+            "key": "yacht",
+            "label": "Yacht"
+          },
+          {
+            "key": "pontoon",
+            "label": "Pontoon"
+          }
+        ],
+        "car-parts": [
+          {
+            "key": "wheels-tyres",
+            "label": "Wheels & tyres"
+          },
+          {
+            "key": "engine",
+            "label": "Engine & drivetrain"
+          },
+          {
+            "key": "exterior",
+            "label": "Body & exterior"
+          },
+          {
+            "key": "lighting",
+            "label": "Lights"
+          },
+          {
+            "key": "interior",
+            "label": "Interior"
+          },
+          {
+            "key": "performance",
+            "label": "Performance"
+          },
+          {
+            "key": "towing",
+            "label": "Towing & racks"
+          },
+          {
+            "key": "accessories",
+            "label": "Accessories"
+          },
+          {
+            "key": "tools",
+            "label": "Tools & car care"
+          },
+          {
+            "key": "other",
+            "label": "Other parts"
+          }
+        ],
+        "aircraft": [
+          {
+            "key": "aeroplane",
+            "label": "Aeroplanes"
+          },
+          {
+            "key": "helicopter",
+            "label": "Helicopters"
+          },
+          {
+            "key": "glider",
+            "label": "Gliders"
+          },
+          {
+            "key": "microlight",
+            "label": "Microlights & gyrocopters"
+          }
+        ],
+        "buses": [
+          {
+            "key": "minibus",
+            "label": "Minibus"
+          },
+          {
+            "key": "bus",
+            "label": "Bus"
+          },
+          {
+            "key": "coach",
+            "label": "Coach"
+          }
+        ],
+        "car-stereos": [
+          {
+            "key": "head-unit",
+            "label": "Head units"
+          },
+          {
+            "key": "speakers",
+            "label": "Speakers"
+          },
+          {
+            "key": "amplifiers",
+            "label": "Amplifiers"
+          },
+          {
+            "key": "subwoofers",
+            "label": "Subwoofers"
+          },
+          {
+            "key": "navigation",
+            "label": "GPS & navigation"
+          },
+          {
+            "key": "other",
+            "label": "Other"
+          }
+        ],
+        "caravans": [
+          {
+            "key": "caravan",
+            "label": "Caravan"
+          },
+          {
+            "key": "pop-top",
+            "label": "Pop-top"
+          },
+          {
+            "key": "camper",
+            "label": "Camper trailer"
+          },
+          {
+            "key": "motorhome",
+            "label": "Motorhome"
+          },
+          {
+            "key": "campervan",
+            "label": "Campervan"
+          },
+          {
+            "key": "fifth-wheeler",
+            "label": "Fifth wheeler"
+          }
+        ],
+        "horse-floats": [
+          {
+            "key": "one-horse",
+            "label": "1 horse"
+          },
+          {
+            "key": "two-horse",
+            "label": "2 horse"
+          },
+          {
+            "key": "three-plus",
+            "label": "3 horse or more"
+          },
+          {
+            "key": "gooseneck",
+            "label": "Gooseneck"
+          },
+          {
+            "key": "horse-truck",
+            "label": "Horse truck"
+          }
+        ],
+        "specialist-cars": [
+          {
+            "key": "classic",
+            "label": "Classic"
+          },
+          {
+            "key": "muscle",
+            "label": "Muscle & performance"
+          },
+          {
+            "key": "hot-rod",
+            "label": "Hot rods & customs"
+          },
+          {
+            "key": "race",
+            "label": "Race & rally"
+          },
+          {
+            "key": "kit",
+            "label": "Kit & replica"
+          },
+          {
+            "key": "vintage",
+            "label": "Vintage"
+          }
+        ],
+        "trailers": [
+          {
+            "key": "box",
+            "label": "Box trailer"
+          },
+          {
+            "key": "car",
+            "label": "Car trailer"
+          },
+          {
+            "key": "plant",
+            "label": "Plant trailer"
+          },
+          {
+            "key": "tipping",
+            "label": "Tipping trailer"
+          },
+          {
+            "key": "flat-top",
+            "label": "Flat top"
+          },
+          {
+            "key": "semi",
+            "label": "Semi-trailer"
+          },
+          {
+            "key": "horse",
+            "label": "Horse float"
+          },
+          {
+            "key": "boat",
+            "label": "Boat trailer"
+          }
+        ],
         "trucks": [
           {
             "key": "prime-mover",
@@ -1214,212 +1495,6 @@
             "label": "Rigid truck"
           }
         ],
-        "motorbikes": [
-          {
-            "key": "road",
-            "label": "Road"
-          },
-          {
-            "key": "sport",
-            "label": "Sport"
-          },
-          {
-            "key": "cruiser",
-            "label": "Cruiser"
-          },
-          {
-            "key": "adventure",
-            "label": "Adventure"
-          },
-          {
-            "key": "dirt",
-            "label": "Dirt & off-road"
-          },
-          {
-            "key": "scooter",
-            "label": "Scooter"
-          },
-          {
-            "key": "atv",
-            "label": "Quad / ATV"
-          },
-          {
-            "key": "utv",
-            "label": "Side-by-side"
-          }
-        ],
-        "boats": [
-          {
-            "key": "runabout",
-            "label": "Runabout"
-          },
-          {
-            "key": "tinny",
-            "label": "Tinny"
-          },
-          {
-            "key": "fishing",
-            "label": "Fishing boat"
-          },
-          {
-            "key": "cabin",
-            "label": "Cabin cruiser"
-          },
-          {
-            "key": "jet-ski",
-            "label": "Jet ski"
-          },
-          {
-            "key": "yacht",
-            "label": "Yacht"
-          },
-          {
-            "key": "pontoon",
-            "label": "Pontoon"
-          }
-        ],
-        "caravans": [
-          {
-            "key": "caravan",
-            "label": "Caravan"
-          },
-          {
-            "key": "pop-top",
-            "label": "Pop-top"
-          },
-          {
-            "key": "camper",
-            "label": "Camper trailer"
-          },
-          {
-            "key": "motorhome",
-            "label": "Motorhome"
-          },
-          {
-            "key": "campervan",
-            "label": "Campervan"
-          },
-          {
-            "key": "fifth-wheeler",
-            "label": "Fifth wheeler"
-          }
-        ],
-        "car-parts": [
-          {
-            "key": "wheels-tyres",
-            "label": "Wheels & tyres"
-          },
-          {
-            "key": "engine",
-            "label": "Engine & drivetrain"
-          },
-          {
-            "key": "exterior",
-            "label": "Body & exterior"
-          },
-          {
-            "key": "lighting",
-            "label": "Lights"
-          },
-          {
-            "key": "interior",
-            "label": "Interior"
-          },
-          {
-            "key": "performance",
-            "label": "Performance"
-          },
-          {
-            "key": "towing",
-            "label": "Towing & racks"
-          },
-          {
-            "key": "accessories",
-            "label": "Accessories"
-          },
-          {
-            "key": "tools",
-            "label": "Tools & car care"
-          },
-          {
-            "key": "other",
-            "label": "Other parts"
-          }
-        ],
-        "trailers": [
-          {
-            "key": "box",
-            "label": "Box trailer"
-          },
-          {
-            "key": "car",
-            "label": "Car trailer"
-          },
-          {
-            "key": "plant",
-            "label": "Plant trailer"
-          },
-          {
-            "key": "tipping",
-            "label": "Tipping trailer"
-          },
-          {
-            "key": "flat-top",
-            "label": "Flat top"
-          },
-          {
-            "key": "semi",
-            "label": "Semi-trailer"
-          },
-          {
-            "key": "horse",
-            "label": "Horse float"
-          },
-          {
-            "key": "boat",
-            "label": "Boat trailer"
-          }
-        ],
-        "buses": [
-          {
-            "key": "minibus",
-            "label": "Minibus"
-          },
-          {
-            "key": "bus",
-            "label": "Bus"
-          },
-          {
-            "key": "coach",
-            "label": "Coach"
-          }
-        ],
-        "specialist-cars": [
-          {
-            "key": "classic",
-            "label": "Classic"
-          },
-          {
-            "key": "muscle",
-            "label": "Muscle & performance"
-          },
-          {
-            "key": "hot-rod",
-            "label": "Hot rods & customs"
-          },
-          {
-            "key": "race",
-            "label": "Race & rally"
-          },
-          {
-            "key": "kit",
-            "label": "Kit & replica"
-          },
-          {
-            "key": "vintage",
-            "label": "Vintage"
-          }
-        ],
         "wrecked-cars": [
           {
             "key": "repairable",
@@ -1433,88 +1508,22 @@
             "key": "statutory",
             "label": "Statutory write-off"
           }
-        ],
-        "car-stereos": [
-          {
-            "key": "head-unit",
-            "label": "Head units"
-          },
-          {
-            "key": "speakers",
-            "label": "Speakers"
-          },
-          {
-            "key": "amplifiers",
-            "label": "Amplifiers"
-          },
-          {
-            "key": "subwoofers",
-            "label": "Subwoofers"
-          },
-          {
-            "key": "navigation",
-            "label": "GPS & navigation"
-          },
-          {
-            "key": "other",
-            "label": "Other"
-          }
-        ],
-        "horse-floats": [
-          {
-            "key": "one-horse",
-            "label": "1 horse"
-          },
-          {
-            "key": "two-horse",
-            "label": "2 horse"
-          },
-          {
-            "key": "three-plus",
-            "label": "3 horse or more"
-          },
-          {
-            "key": "gooseneck",
-            "label": "Gooseneck"
-          },
-          {
-            "key": "horse-truck",
-            "label": "Horse truck"
-          }
-        ],
-        "aircraft": [
-          {
-            "key": "aeroplane",
-            "label": "Aeroplanes"
-          },
-          {
-            "key": "helicopter",
-            "label": "Helicopters"
-          },
-          {
-            "key": "glider",
-            "label": "Gliders"
-          },
-          {
-            "key": "microlight",
-            "label": "Microlights & gyrocopters"
-          }
         ]
       },
       "ones": {
         "cars": "car",
-        "trucks": "truck",
         "motorbikes": "motorbike",
         "boats": "boat",
-        "caravans": "caravan",
         "car-parts": "part",
-        "trailers": "trailer",
+        "aircraft": "aircraft",
         "buses": "bus",
-        "specialist-cars": "car",
-        "wrecked-cars": "car",
         "car-stereos": "stereo",
+        "caravans": "caravan",
         "horse-floats": "horse float",
-        "aircraft": "aircraft"
+        "specialist-cars": "car",
+        "trailers": "trailer",
+        "trucks": "truck",
+        "wrecked-cars": "car"
       },
       "fields": {
         "cars": [
@@ -1600,117 +1609,6 @@
                 "label": "Other"
               }
             ]
-          },
-          {
-            "key": "colour",
-            "label": "Colour",
-            "input": "text"
-          },
-          {
-            "key": "registration",
-            "label": "Registration",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "registered",
-                "label": "Registered"
-              },
-              {
-                "value": "unregistered",
-                "label": "Unregistered"
-              }
-            ]
-          }
-        ],
-        "trucks": [
-          {
-            "key": "make",
-            "label": "Make",
-            "input": "text",
-            "placeholder": "Isuzu"
-          },
-          {
-            "key": "model",
-            "label": "Model",
-            "input": "text"
-          },
-          {
-            "key": "variant",
-            "label": "Variant or badge (optional)",
-            "input": "text"
-          },
-          {
-            "key": "year",
-            "label": "Year",
-            "input": "number",
-            "placeholder": "2018",
-            "max": 4
-          },
-          {
-            "key": "odometer",
-            "label": "Odometer (km)",
-            "input": "number",
-            "placeholder": "84000"
-          },
-          {
-            "key": "transmission",
-            "label": "Transmission",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Auto",
-                "label": "Automatic"
-              },
-              {
-                "value": "Manual",
-                "label": "Manual"
-              },
-              {
-                "value": "CVT",
-                "label": "CVT (automatic)"
-              },
-              {
-                "value": "Automated manual",
-                "label": "Dual-clutch or automated manual"
-              }
-            ]
-          },
-          {
-            "key": "fuel",
-            "label": "Fuel",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Petrol",
-                "label": "Petrol"
-              },
-              {
-                "value": "Diesel",
-                "label": "Diesel"
-              },
-              {
-                "value": "Hybrid",
-                "label": "Hybrid"
-              },
-              {
-                "value": "Electric",
-                "label": "Electric"
-              },
-              {
-                "value": "LPG",
-                "label": "LPG"
-              },
-              {
-                "value": "Other",
-                "label": "Other"
-              }
-            ]
-          },
-          {
-            "key": "gvm_kg",
-            "label": "GVM or ATM (kg)",
-            "input": "number",
-            "hint": "From the compliance plate."
           },
           {
             "key": "colour",
@@ -1844,61 +1742,6 @@
             "input": "text"
           }
         ],
-        "caravans": [
-          {
-            "key": "make",
-            "label": "Make",
-            "input": "text",
-            "placeholder": "Toyota"
-          },
-          {
-            "key": "model",
-            "label": "Model",
-            "input": "text"
-          },
-          {
-            "key": "variant",
-            "label": "Variant or badge (optional)",
-            "input": "text"
-          },
-          {
-            "key": "year",
-            "label": "Year",
-            "input": "number",
-            "placeholder": "2018",
-            "max": 4
-          },
-          {
-            "key": "berths",
-            "label": "Sleeps",
-            "input": "number"
-          },
-          {
-            "key": "length_m",
-            "label": "Length (m)",
-            "input": "decimal"
-          },
-          {
-            "key": "colour",
-            "label": "Colour",
-            "input": "text"
-          },
-          {
-            "key": "registration",
-            "label": "Registration",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "registered",
-                "label": "Registered"
-              },
-              {
-                "value": "unregistered",
-                "label": "Unregistered"
-              }
-            ]
-          }
-        ],
         "car-parts": [
           {
             "key": "condition",
@@ -1928,7 +1771,7 @@
             "placeholder": "HiLux"
           }
         ],
-        "trailers": [
+        "aircraft": [
           {
             "key": "make",
             "label": "Make",
@@ -1953,248 +1796,12 @@
             "max": 4
           },
           {
-            "key": "gvm_kg",
-            "label": "GVM or ATM (kg)",
-            "input": "number",
-            "hint": "From the compliance plate."
-          },
-          {
-            "key": "length_m",
-            "label": "Length (m)",
-            "input": "decimal"
-          },
-          {
-            "key": "colour",
-            "label": "Colour",
-            "input": "text"
-          },
-          {
-            "key": "registration",
-            "label": "Registration",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "registered",
-                "label": "Registered"
-              },
-              {
-                "value": "unregistered",
-                "label": "Unregistered"
-              }
-            ]
+            "key": "hours",
+            "label": "Airframe hours",
+            "input": "number"
           }
         ],
         "buses": [
-          {
-            "key": "make",
-            "label": "Make",
-            "input": "text",
-            "placeholder": "Toyota"
-          },
-          {
-            "key": "model",
-            "label": "Model",
-            "input": "text"
-          },
-          {
-            "key": "variant",
-            "label": "Variant or badge (optional)",
-            "input": "text"
-          },
-          {
-            "key": "year",
-            "label": "Year",
-            "input": "number",
-            "placeholder": "2018",
-            "max": 4
-          },
-          {
-            "key": "odometer",
-            "label": "Odometer (km)",
-            "input": "number",
-            "placeholder": "84000"
-          },
-          {
-            "key": "transmission",
-            "label": "Transmission",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Auto",
-                "label": "Automatic"
-              },
-              {
-                "value": "Manual",
-                "label": "Manual"
-              },
-              {
-                "value": "CVT",
-                "label": "CVT (automatic)"
-              },
-              {
-                "value": "Automated manual",
-                "label": "Dual-clutch or automated manual"
-              }
-            ]
-          },
-          {
-            "key": "fuel",
-            "label": "Fuel",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Petrol",
-                "label": "Petrol"
-              },
-              {
-                "value": "Diesel",
-                "label": "Diesel"
-              },
-              {
-                "value": "Hybrid",
-                "label": "Hybrid"
-              },
-              {
-                "value": "Electric",
-                "label": "Electric"
-              },
-              {
-                "value": "LPG",
-                "label": "LPG"
-              },
-              {
-                "value": "Other",
-                "label": "Other"
-              }
-            ]
-          },
-          {
-            "key": "colour",
-            "label": "Colour",
-            "input": "text"
-          },
-          {
-            "key": "registration",
-            "label": "Registration",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "registered",
-                "label": "Registered"
-              },
-              {
-                "value": "unregistered",
-                "label": "Unregistered"
-              }
-            ]
-          }
-        ],
-        "specialist-cars": [
-          {
-            "key": "make",
-            "label": "Make",
-            "input": "text",
-            "placeholder": "Toyota"
-          },
-          {
-            "key": "model",
-            "label": "Model",
-            "input": "text"
-          },
-          {
-            "key": "variant",
-            "label": "Variant or badge (optional)",
-            "input": "text"
-          },
-          {
-            "key": "year",
-            "label": "Year",
-            "input": "number",
-            "placeholder": "2018",
-            "max": 4
-          },
-          {
-            "key": "odometer",
-            "label": "Odometer (km)",
-            "input": "number",
-            "placeholder": "84000"
-          },
-          {
-            "key": "transmission",
-            "label": "Transmission",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Auto",
-                "label": "Automatic"
-              },
-              {
-                "value": "Manual",
-                "label": "Manual"
-              },
-              {
-                "value": "CVT",
-                "label": "CVT (automatic)"
-              },
-              {
-                "value": "Automated manual",
-                "label": "Dual-clutch or automated manual"
-              }
-            ]
-          },
-          {
-            "key": "fuel",
-            "label": "Fuel",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "Petrol",
-                "label": "Petrol"
-              },
-              {
-                "value": "Diesel",
-                "label": "Diesel"
-              },
-              {
-                "value": "Hybrid",
-                "label": "Hybrid"
-              },
-              {
-                "value": "Electric",
-                "label": "Electric"
-              },
-              {
-                "value": "LPG",
-                "label": "LPG"
-              },
-              {
-                "value": "Other",
-                "label": "Other"
-              }
-            ]
-          },
-          {
-            "key": "colour",
-            "label": "Colour",
-            "input": "text"
-          },
-          {
-            "key": "registration",
-            "label": "Registration",
-            "input": "choice",
-            "choices": [
-              {
-                "value": "registered",
-                "label": "Registered"
-              },
-              {
-                "value": "unregistered",
-                "label": "Unregistered"
-              }
-            ]
-          }
-        ],
-        "wrecked-cars": [
           {
             "key": "make",
             "label": "Make",
@@ -2328,6 +1935,61 @@
             "placeholder": "HiLux"
           }
         ],
+        "caravans": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "berths",
+            "label": "Sleeps",
+            "input": "number"
+          },
+          {
+            "key": "length_m",
+            "label": "Length (m)",
+            "input": "decimal"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
         "horse-floats": [
           {
             "key": "make",
@@ -2379,7 +2041,7 @@
             ]
           }
         ],
-        "aircraft": [
+        "specialist-cars": [
           {
             "key": "make",
             "label": "Make",
@@ -2404,9 +2066,356 @@
             "max": 4
           },
           {
-            "key": "hours",
-            "label": "Airframe hours",
-            "input": "number"
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "trailers": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "gvm_kg",
+            "label": "GVM or ATM (kg)",
+            "input": "number",
+            "hint": "From the compliance plate."
+          },
+          {
+            "key": "length_m",
+            "label": "Length (m)",
+            "input": "decimal"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "trucks": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Isuzu"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "gvm_kg",
+            "label": "GVM or ATM (kg)",
+            "input": "number",
+            "hint": "From the compliance plate."
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "wrecked-cars": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
           }
         ]
       },

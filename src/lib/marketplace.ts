@@ -6,11 +6,15 @@ import { money, dateLong } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
-// Trade Me Motors' categories, in its order (word for word with selling_categories() in the marketplace, migration 50)
+// Trade Me Motors' categories, A to Z (word for word with selling_categories() in the marketplace, migration 50)
 export const MARKET_CATEGORIES = ["aircraft", "boats", "buses", "car-parts", "car-stereos", "caravans", "cars", "horse-floats", "motorbikes", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
 export const MARKET_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
-/** The categories as the apps' Discover and List an item show them: Trade Me Motors' order (busiest first). */
-export const DISCOVER_ORDER = ["cars", "trucks", "motorbikes", "boats", "caravans", "car-parts", "trailers", "buses", "specialist-cars", "wrecked-cars", "car-stereos", "horse-floats", "aircraft"];
+/** The categories in Trade Me Motors' own order, as its "All categories" lists them (Cars, Motorbikes, Boats & marine,
+ *  Car parts & accessories, then the rest A to Z): every list of them on the website and in both apps. */
+export const DISCOVER_ORDER = ["cars", "motorbikes", "boats", "car-parts", "aircraft", "buses", "car-stereos", "caravans", "horse-floats", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
+/** Trade Me Motors' six home tiles, in its order, then "All categories" (the home page and the apps' Discover). */
+export const HOME_TILES = ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"];
+export const ALL_CATEGORIES = "All categories";
 /** platform_fees() in the database: nothing added to any price, and the buyer pays the seller. */
 export const MARKET_FEES = { premium_rate: 0, premium_rate_high: 0, premium_tier: 0, premium_min: 0, admin_fee: 0, admin_gst: false, transport: 0,
   pay_mode: "direct", seller_fee_rate: 0, seller_fee_min: 0, withdrawal_fee: 0 } as const;

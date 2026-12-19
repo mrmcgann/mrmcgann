@@ -328,6 +328,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var featured: String
     /// The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing".
     public var header: [String: String]
+    /// "All categories", after Discover's six tiles.
+    public var allCategories: String
     /// Signing in and joining's words (src/lib/authWords.ts): the API answers in them too.
     public var auth: [String: String]
     public var passwordMin: Int
@@ -362,7 +364,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var finance: FinanceWords?
 
     enum CodingKeys: String, CodingKey {
-        case pickup, pay, authFree, featured, header, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+        case pickup, pay, authFree, featured, header, allCategories, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
         case buy, feedback, sell, mine, search, update, stores, compare, legal, finance
     }
 
@@ -373,6 +375,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         authFree = c.or(.authFree, "")
         featured = c.or(.featured, "Featured")
         header = c.or(.header, [:])
+        allCategories = c.or(.allCategories, "All categories")
         auth = c.or(.auth, [:])
         passwordMin = c.or(.passwordMin, 10)
         emailPattern = c.or(.emailPattern, #"^\S+@\S+\.\S+$"#)
@@ -408,6 +411,21 @@ public struct Shared: Decodable, Sendable {
     public var categories: [Category]
     public var zones: [String: Zone]
     public var words: SharedWords
+    /// Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories".
+    public var homeTiles: [String] = []
+
+    enum CodingKeys: String, CodingKey { case categories, zones, words, homeTiles }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        categories = try c.decode([Category].self, forKey: .categories)
+        zones = try c.decode([String: Zone].self, forKey: .zones)
+        words = try c.decode(SharedWords.self, forKey: .words)
+        homeTiles = (try? c.decodeIfPresent([String].self, forKey: .homeTiles)) ?? []
+    }
+
+    /// The home tiles' categories, in their order.
+    public var tiles: [Category] { homeTiles.compactMap { category($0) } }
 
     public static func load(_ data: Data) throws -> Shared { try JSONDecoder().decode(Shared.self, from: data) }
 

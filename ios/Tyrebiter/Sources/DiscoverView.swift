@@ -122,7 +122,7 @@ struct DiscoverView: View {
     private var categories: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionHead(title: "Motors.", more: "All categories ›", to: .categories)
+                SectionHead(title: "Motors.", more: app.shared.words.allCategories + " ›", to: .categories)
                 if let home = model.home {
                     Text("\(Words.count(home.cats.values.reduce(0, +))) listings live now").font(Txt.small).foregroundStyle(Palette.muted)
                 }
@@ -130,7 +130,8 @@ struct DiscoverView: View {
             .padding(.horizontal, Metrics.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    ForEach(app.shared.categories) { category in
+                    // Trade Me Motors' six home tiles; every category is a tap away under "All categories"
+                    ForEach(app.shared.tiles) { category in
                         NavigationLink(value: Route.results(query: "cat=\(category.key)", title: category.label)) {
                             CategoryTile(category: category, live: model.home.map { $0.cats[category.key] ?? 0 })
                         }

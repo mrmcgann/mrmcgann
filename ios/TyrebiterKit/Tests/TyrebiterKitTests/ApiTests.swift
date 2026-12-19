@@ -52,6 +52,10 @@ struct ApiTests {
         // the 13 categories of Trade Me Motors, cars first
         #expect(shared.categories.count == 13)
         #expect(shared.categories.first?.key == "cars")
+        // one order everywhere, Trade Me Motors' own, and its six home tiles
+        #expect(shared.categories.prefix(4).map(\.key) == ["cars", "motorbikes", "boats", "car-parts"])
+        #expect(shared.tiles.map(\.key) == ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"])
+        #expect(shared.words.allCategories == "All categories")
         #expect(shared.zone("wa").name == "Perth")
         #expect(shared.zone(nil).name == "Brisbane")
         #expect(shared.words.pay["payid"] == "PayID")

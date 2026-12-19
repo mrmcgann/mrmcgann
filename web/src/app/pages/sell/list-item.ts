@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CAT, CATEGORIES, makesFor, modelsFor } from '@/lib/vehicles';
 import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
-import { MARKET_CATEGORIES, MARKET_SELLER_ACKS } from '@/lib/marketplace';
+import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
   isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
@@ -424,7 +424,7 @@ export class ListItemPage {
   readonly mineLabel = LIST_PAGE.mine.replace(' ›', '');
   readonly steps = LIST_STEPS;
   readonly editSteps = EDIT_STEPS;
-  readonly categories = CATEGORIES.filter((c) => MARKET_CATEGORIES.includes(c.key));
+  readonly categories = DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)).filter((c) => !!c);
   readonly transmissions = TRANSMISSIONS;
   readonly fuels = FUELS;
   readonly states = STATES;

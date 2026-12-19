@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CATEGORIES } from '@/lib/vehicles';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { DISCOVER_ORDER } from '@/lib/marketplace';
 import type { Facets, Suggestion } from '@/lib/search';
 import { Api } from '../core/api';
 
@@ -88,7 +88,7 @@ export class SearchBox {
   /** what the API read the whole line as (its first line, when it understood filters in it) */
   readonly understood = computed(() => { const s = this.items()[0]; return s?.kind === 'smart' ? s.label : ''; });
   readonly icon = ICON;
-  readonly cats = CATEGORIES.filter((c) => MARKET_CATEGORIES.includes(c.key));
+  readonly cats = DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)).filter((c) => !!c);
   readonly listId = `sb-${++boxes}`;
   private readonly router = inject(Router);
   private readonly api = inject(Api);

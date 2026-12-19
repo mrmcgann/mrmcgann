@@ -23,7 +23,7 @@ struct CategoriesView: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("All categories")
+        .navigationTitle(app.shared.words.allCategories)
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load(app.api) }
     }

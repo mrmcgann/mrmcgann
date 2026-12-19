@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { ALL_CATEGORIES, DISCOVER_ORDER, HOME_TILES } from '@/lib/marketplace';
 import { FEATURED_NOTE } from '@/lib/listingPlans';
 
 import { HOME_WORDS, MARKET_PAGE_META, siteJsonLd } from '@/lib/seo';
@@ -40,9 +40,9 @@ import { AdSlot } from '../shared/ad-slot';
         <h2 class="d3" id="mh-cats-h">Browse by category</h2>
         <a class="more" routerLink="/auctions">All {{ count(h?.total) }} listings ›</a>
       </div>
-      <ul class="mh-catlist">
-        @for (c of cats; track c.key) {
-          <li>
+      <ul class="mh-catlist" [class.all]="allCats()" id="mh-catlist">
+        @for (c of cats; track c.key; let i = $index) {
+          <li [class.more]="i >= tiles">
             <a routerLink="/auctions" [queryParams]="{ cat: c.key }" [attr.data-testid]="'home-cat-' + c.key">
               <span [class]="'stage bg-' + c.backdrop" aria-hidden="true"><tb-car-art [type]="c.silhouette" /></span>
               <span class="mh-catname">{{ c.label }}</span>
@@ -51,6 +51,7 @@ import { AdSlot } from '../shared/ad-slot';
           </li>
         }
       </ul>
+      <button type="button" class="linkbtn mh-allcats" (click)="allCats.set(!allCats())" [attr.aria-expanded]="allCats()" aria-controls="mh-catlist" data-testid="home-all-categories">{{ allCats() ? fewer : allCategories }}</button>
     </section>
 
     <div class="wrap"><tb-ad-slot spot="home" extra="ad-band" /></div>
@@ -98,7 +99,12 @@ export class HomePage {
   readonly count = count;
   readonly featuredNote = FEATURED_NOTE;
   readonly words = HOME_WORDS;
-  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  /** Trade Me Motors' six home tiles, then (under "All categories") the rest in its order */
+  readonly cats = [...HOME_TILES, ...DISCOVER_ORDER.filter((k) => !HOME_TILES.includes(k))].map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  readonly tiles = HOME_TILES.length;
+  readonly allCategories = ALL_CATEGORIES;
+  readonly fewer = 'Fewer categories';
+  readonly allCats = signal(false);
   readonly failed = signal(false);
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
 

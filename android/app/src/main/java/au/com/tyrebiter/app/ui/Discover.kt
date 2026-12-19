@@ -85,11 +85,12 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(pad) {
-                            SectionHead("Motors.", "All categories ›") { nav.go(Route.Categories) }
+                            SectionHead("Motors.", "${shared.words.allCategories} ›") { nav.go(Route.Categories) }
                             if (home != null) Text("${Words.count(home.cats.values.sum())} listings live now", style = T.small, modifier = Modifier.padding(top = 4.dp))
                         }
                         LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(shared.categories, key = { it.key }) { c ->
+                            // Trade Me Motors' six home tiles; every category is a tap away under "All categories"
+                            items(shared.tiles, key = { it.key }) { c ->
                                 CategoryTile(c.short, c.backdrop, c.silhouette, home?.cats?.get(c.key) ?: if (home == null) null else 0) {
                                     nav.go(Route.Results("cat=${c.key}", c.label))
                                 }

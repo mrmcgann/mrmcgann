@@ -274,6 +274,8 @@ data class SharedWords(
     val featured: String = "Featured",
     /** The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing". */
     val header: Map<String, String> = emptyMap(),
+    /** "All categories", after Discover's six tiles. */
+    val allCategories: String = "All categories",
     /** Signing in and joining's words (src/lib/authWords.ts): the API answers in them too. */
     val auth: Map<String, String> = emptyMap(),
     val passwordMin: Int = 10,
@@ -313,8 +315,17 @@ data class SharedWords(
 
 /** What the app shares with the website (assets/shared.json, exported from src/lib): categories, clocks and words. */
 @Serializable
-data class Shared(val categories: List<Category>, val zones: Map<String, Zone> = emptyMap(), val words: SharedWords = SharedWords()) {
+data class Shared(
+    val categories: List<Category>,
+    val zones: Map<String, Zone> = emptyMap(),
+    val words: SharedWords = SharedWords(),
+    /** Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories". */
+    val homeTiles: List<String> = emptyList(),
+) {
     fun category(key: String?): Category? = categories.firstOrNull { it.key == key }
+
+    /** The home tiles' categories, in their order. */
+    val tiles: List<Category> get() = homeTiles.mapNotNull { category(it) }
 
     /** A kind's label ("dual-cab" -> "Dual cab ute"), as the website's kindLabel(): the kind itself when unknown. */
     fun kindLabel(category: String?, kind: String?): String? {

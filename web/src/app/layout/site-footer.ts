@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { DISCOVER_ORDER } from '@/lib/marketplace';
 import { Site } from '../core/site';
 import { routeOf } from '../shared/links';
 
@@ -35,7 +35,7 @@ export class SiteFooter {
   readonly site = inject(Site);
   readonly year = new Date().getFullYear();
   readonly routeOf = routeOf;
-  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly cols: Col[] = [
     { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance']] },
     { title: 'Sell', links: [['Start a listing', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard'], ['Advertise with us', '/advertise']] },

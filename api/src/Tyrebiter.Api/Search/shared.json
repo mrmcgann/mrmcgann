@@ -9089,18 +9089,18 @@
     ],
     "discover": [
       "cars",
-      "trucks",
       "motorbikes",
       "boats",
-      "caravans",
       "car-parts",
-      "trailers",
+      "aircraft",
       "buses",
-      "specialist-cars",
-      "wrecked-cars",
       "car-stereos",
+      "caravans",
       "horse-floats",
-      "aircraft"
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
     ],
     "hostWords": {
       "vercel": {
