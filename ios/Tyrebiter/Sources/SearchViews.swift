@@ -152,10 +152,8 @@ final class ResultsModel {
         do {
             try await api.saveSearch(filters, label: label)
             savedFor = filters
-        } catch let failure as APIFailure {
-            saveError = failure.message
         } catch {
-            saveError = APIFailure.fallback
+            saveError = (error as? APIFailure)?.message ?? APIFailure.offline.message
         }
     }
 }
