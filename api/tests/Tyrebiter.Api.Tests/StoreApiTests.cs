@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -44,6 +45,24 @@ public sealed class StoreApiTests(ApiFactory api)
     private static Task<HttpResponseMessage> Post(HttpClient client, string path, object body) => client.PostAsJsonAsync(new Uri(path, UriKind.Relative), body);
 
     private static string Slug() => "tia-" + Guid.NewGuid().ToString("N")[..10];
+
+    private static string Words(string code) => ErrorWords.Friendly(code).Text;
+
+    /// <summary>A store on show: set up, approved by our team, and paid for this month.</summary>
+    private async Task<long> LiveStoreAsync(HttpClient client, string slug, string name)
+    {
+        var id = (long)(await Json(await Post(client, "/api/stores", new { slug, name })))["id"]!;
+        await ApproveAsync(id);
+        await api.Database.RunAsync("update stores set status = 'active', paid_until = now() + interval '1 month' where id = $1", id);
+        return id;
+    }
+
+    /// <summary>One of the seller's asking-price listings, live for a month, its price the same for 30 days.</summary>
+    private async Task<long> AskingAsync(Guid seller, string title, int price) => (long)(await api.Database.RunAsync("""
+        insert into lots (status, title, category, state, method, asking_price, starts_at, published_at, price_since, ends_at, seller_id, fees)
+        values ('live', $2, 'trucks', 'QLD', 'classified', $3, now() - interval '30 days', now() - interval '30 days', now() - interval '30 days',
+                now() + interval '60 days', $1, '{"pay_mode":"direct"}') returning id
+        """, seller, title, price))!;
 
     /// <summary>Our team approves the store (migration 66), as Admin → Stores does.</summary>
     private async Task ApproveAsync(long store) => await api.Database.RunAsync("update stores set approval = 'approved', decided_at = now() where id = $1", store);
@@ -436,5 +455,92 @@ public sealed class StoreApiTests(ApiFactory api)
         var refused = await Post(client, "/api/identity/start", new { });
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         Assert.Equal("Too many ID checks today. Try again tomorrow, or call us.", await ErrorOf(refused));
+    }
+
+    [Fact]
+    public async Task ASaleOnAStoresAskingPriceListing()
+    {
+        // was/now (migration 67): a store's own asking-price listing, its price held 28 days, then a sale of up to 28 days,
+        // lower during it, ended early or by the clock
+        var owner = await MemberAsync("store-sale@example.com");
+        var client = api.MemberClient(owner, "store-sale@example.com");
+        var lot = await AskingAsync(owner, "Sale Test Hino 500", 20000);
+        Task<HttpResponseMessage> Sale(object body) => Post(client, "/api/seller/sale-price", body);
+        var mine = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/seller/listings", UriKind.Relative)))!;
+        Assert.False((bool)mine["store"]!);
+        Assert.Equal(Words("sale_store:sale prices are for stores"), await ErrorOf(await Sale(new { lotId = lot, price = 18000, days = 14 })));
+        await LiveStoreAsync(client, Slug(), "Sale Trades");
+        mine = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/seller/listings", UriKind.Relative)))!;
+        Assert.True((bool)mine["store"]!);
+        var row = mine["listings"]!.AsArray().Single((x) => (long)x!["id"]! == lot)!;
+        Assert.True(DateTimeOffset.Parse((string)row["sale_from"]!, CultureInfo.InvariantCulture) < DateTimeOffset.UtcNow, row.ToJsonString());
+        Assert.Equal("Which listing?", await ErrorOf(await Sale(new { lotId = "x", price = 18000, days = 14 })));
+        Assert.Equal(Words("sale_days:a sale runs 1 to 28 days"), await ErrorOf(await Sale(new { lotId = lot, price = 18000, days = 29 })));
+        Assert.Equal(Words("sale_days:a sale runs 1 to 28 days"), await ErrorOf(await Sale(new { lotId = lot, price = 18000, days = 1e12 })));
+        Assert.Equal(Words("sale_price:a sale price is whole dollars, at least 5% off the price before the sale"), await ErrorOf(await Sale(new { lotId = lot, price = 18000.5, days = 14 })));
+        var other = api.MemberClient(await MemberAsync("store-sale-2@example.com"), "store-sale-2@example.com");
+        Assert.Equal(Words("not_found"), await ErrorOf(await Post(other, "/api/seller/sale-price", new { lotId = lot, price = 18000, days = 14 })));
+
+        var res = await Sale(new { lotId = lot, price = "18000", days = 14 });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var sale = (await Json(res))["sale"]!;
+        Assert.Equal((18000d, 20000d), ((double)sale["price"]!, (double)sale["was"]!));
+        Assert.InRange(DateTimeOffset.Parse((string)sale["ends_at"]!, CultureInfo.InvariantCulture) - DateTimeOffset.UtcNow, TimeSpan.FromDays(14) - TimeSpan.FromMinutes(1), TimeSpan.FromDays(14));
+        var listing = await api.CreateClient().GetStringAsync(new Uri($"/api/lots/{lot}", UriKind.Relative));
+        Assert.Contains("\"was_price\":20000", listing, StringComparison.Ordinal);
+        Assert.Contains("\"asking_price\":18000", listing, StringComparison.Ordinal);
+        Assert.Equal(Words("sale_lower:to change a sale price, go lower"), await ErrorOf(await Sale(new { lotId = lot, price = 19000 })));
+        res = await Sale(new { lotId = lot, price = 17000, days = 3 });
+        Assert.Equal("17000|20000|t", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', asking_price::int, was_price::int, sale_ends_at > now() + interval '13 days') from lots where id = $1", lot));
+        res = await Sale(new { lotId = lot, end = true });
+        Assert.True((bool)(await Json(res))["ended"]!);
+        Assert.Equal("20000", (string?)await api.Database.RunAsync("select concat_ws('|', asking_price::int, was_price, sale_ends_at) from lots where id = $1", lot));
+        Assert.False((bool)(await Json(await Sale(new { lotId = lot, end = true })))["ended"]!);
+        Assert.StartsWith("It can go on sale from ", await ErrorOf(await Sale(new { lotId = lot, price = 18000, days = 7 })), StringComparison.Ordinal);
+        // the clock ends a sale that has run its time
+        await api.Database.RunAsync("update lots set price_since = now() - interval '29 days' where id = $1", lot);
+        Assert.Equal(Words("sale_price:a sale price is whole dollars, at least 5% off the price before the sale"), await ErrorOf(await Sale(new { lotId = lot, price = 19001, days = 7 })));
+        Assert.Equal(HttpStatusCode.OK, (await Sale(new { lotId = lot, price = 19000, days = 7 })).StatusCode);
+        await api.Database.RunAsync("update lots set sale_ends_at = now() - interval '1 minute' where id = $1", lot);
+        await api.Database.RunAsync("select end_due_sales()");
+        Assert.Equal("20000", (string?)await api.Database.RunAsync("select concat_ws('|', asking_price::int, was_price) from lots where id = $1", lot));
+    }
+
+    [Fact]
+    public async Task EachStoreHearsHowItsMonthWent()
+    {
+        // the monthly stats email (migration 67): last month's numbers for a store on show, in words, once a month, unless
+        // the store turns it off
+        var owner = await MemberAsync("store-stats@example.com");
+        var client = api.MemberClient(owner, "store-stats@example.com");
+        var slug = Slug();
+        var store = await LiveStoreAsync(client, slug, "Stats Trades");
+        var lot = await AskingAsync(owner, "Stats Test Isuzu NPR", 30000);
+        await api.Database.RunAsync("update lots set published_at = '2026-11-05T00:00:00Z' where id = $1", lot);
+        await api.Database.RunAsync("""
+            insert into web_events (at, kind, path, page, lot_id, visitor, source, device, region)
+            select '2026-11-10T02:00:00Z', 'view', '/lot/' || $1, 'lot', $1, 'v' || g, 'google', 'mobile', 'QLD' from generate_series(1, 25) g
+            """, lot);
+        var clock = api.Services.GetRequiredService<Clock>();
+        Assert.True(await clock.StoreStatsAsync("2026-11") >= 1);
+        var stats = JsonNode.Parse((string)(await api.Database.RunAsync("select store_month_stats($1, '2026-11-01')::text", store))!) as JsonObject;
+        var body = StoreStats.Body(stats, "2026-11");
+        Assert.Equal($"Your store in November 2026|{body}|{owner}", (string?)await api.Database.RunAsync(
+            "select concat_ws('|', title, body, user_id) from outbox where dedupe_key = $1 and kind = 'store_stats'", $"store-stats:{store}:2026-11:email"));
+        Assert.Equal(
+            "Here's how your store did in November 2026.\nYour listings were viewed 25 times.\n1 new listing went live, and you have 1 live now.\nWhere they looked from: Queensland 100%.\n"
+            + "What they looked on: a phone 100%.\nHow they found your listings: search engines 100%.\nYour most viewed listing:\n1. Stats Test Isuzu NPR: 25 views\n"
+            + "A visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store.", body);
+        Assert.Equal(0L, await clock.StoreStatsAsync("2026-11"));
+        // turned off on Your store: none the next month
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/api/stores", new { slug, name = "Stats Trades", stats_email = false })).StatusCode);
+        Assert.False((bool)(await api.Database.RunAsync("select stats_email from stores where id = $1", store))!);
+        Assert.False((bool)JsonNode.Parse(await client.GetStringAsync(new Uri("/api/account/store", UriKind.Relative)))!["store"]!["stats_email"]!);
+        await clock.StoreStatsAsync("2026-12");
+        Assert.Equal(0L, await api.Database.RunAsync("select count(*) from outbox where dedupe_key = $1", $"store-stats:{store}:2026-12:email"));
+        // anything but a yes or no leaves it as it is
+        await Post(client, "/api/stores", new { slug, name = "Stats Trades", stats_email = "yes" });
+        Assert.False((bool)(await api.Database.RunAsync("select stats_email from stores where id = $1", store))!);
     }
 }

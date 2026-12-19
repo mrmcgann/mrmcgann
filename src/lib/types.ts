@@ -113,6 +113,11 @@ export interface Lot {
   withdrawn_at?: string | null;
   near_offer?: boolean;
   show_phone?: boolean;
+  /** a store's sale (migration 67): the price it came down from and when the sale ends (both, or neither), and when the
+   *  asking price started (it must hold 28 days before a sale) */
+  was_price?: number | null;
+  sale_ends_at?: string | null;
+  price_since?: string | null;
   /** in a live auction: waiting its turn, up now, or done */
   live_state?: "waiting" | "open" | "closed" | null;
   sale_order?: number | null;

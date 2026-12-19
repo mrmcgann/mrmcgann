@@ -26,7 +26,7 @@ interface Mine {
 }
 
 const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
-const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages', 'promos'];
+const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour', 'phone', 'website', 'suburb', 'state', 'dealer_licence', 'dealer_licence_state', 'logo_path', 'banner_path', 'pages', 'promos', 'stats_email'];
 
 /**
  * Your store (the first website's /account/store), for a business: its business details and ID first, then the store's
@@ -175,6 +175,10 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <label class="field"><span>{{ w.licenceState }}</span>
                     <select class="input" [value]="f.dealer_licence_state || ''" (change)="set('dealer_licence_state', $event)"><option value="">{{ w.choose }}</option>@for (s of states; track s) { <option [value]="s" [selected]="f.dealer_licence_state === s">{{ s }}</option> }</select>
                     <span class="hint">{{ w.licenceHint }}</span></label>
+                </div>
+                <div class="field">
+                  <label class="checkrow"><input type="checkbox" [checked]="f.stats_email !== false" (change)="patch({ stats_email: $any($event.target).checked })" data-testid="store-stats-email" />{{ w.statsEmail }}</label>
+                  <span class="hint">{{ w.statsEmailHint }}</span>
                 </div>
                 <button class="btn btn-blue" [disabled]="busy()" data-testid="store-save">{{ busy() ? w.saving : w.save }}</button>
               </form>

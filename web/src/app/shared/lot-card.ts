@@ -4,7 +4,7 @@ import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
 import { specLine, kindLabel } from '@/lib/vehicles';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
-import { ASKING_WORDS, listedAgo } from '@/lib/buyWords';
+import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
@@ -14,7 +14,7 @@ import { CompareTick } from './compare';
  * A listing's card, the Trade Me way (the first website's LotCard, marketplace branch): the photo with the time left,
  * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now (no buyer fees, so no
  * all-in line), and the tick to compare it. An asking price (migration 64) shows its price and when it was listed, never
- * a countdown, a reserve or bids.
+ * a countdown, a reserve or bids; on a store's sale (migration 67), how much off and the price it was.
  */
 @Component({
   selector: 'tb-lot-card',
@@ -36,6 +36,7 @@ import { CompareTick } from './compare';
         @if (reserve(); as r) {
           <span class="status-tag" data-testid="card-reserve" [style.background]="r === 'No reserve' ? 'var(--lime)' : 'var(--mint)'" style="color:var(--ink)">{{ r }}</span>
         }
+        @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
       </a>
       <a [routerLink]="['/lot', l.id]" class="meta">
         <span class="loc">{{ l.suburb }} {{ l.state }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
@@ -45,6 +46,7 @@ import { CompareTick } from './compare';
         <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : null">
           <span><span>{{ priceLabel() }}</span><b>{{ price() }}</b></span>
           @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
+          @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
         </span>
       </a>
       @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
@@ -59,6 +61,9 @@ export class LotCard {
   readonly parts = computed(() => isParts(this.lot().category));
   readonly asking = computed(() => this.lot().method === 'classified');
   readonly listed = computed(() => (this.asking() && this.lot().status === 'live' ? listedAgo(this.lot().starts_at) : null));
+  /** a store's sale (migration 67): how much off on the photo, the price it was under the price */
+  readonly sale = computed(() => (this.asking() && this.lot().status === 'live' ? saleLines(this.lot()) : null));
+  readonly onSale = ON_SALE;
   readonly look = computed(() => (this.lot().status === 'live' ? cardLook(this.lot()) : { featured: false, highlighted: false, subtitle: false }));
   readonly cover = computed(() => this.lot().cover_url || this.site.photo(this.lot().cover_path));
   readonly label = computed(() => {

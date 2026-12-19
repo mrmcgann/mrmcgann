@@ -45,11 +45,15 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var nearOffer: Bool
     public var showPhone: Bool
     public var startsAt: String?
+    /// A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither).
+    public var wasPrice: Double?
+    public var saleEndsAt: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
         case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
         case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at"
+        case wasPrice = "was_price", saleEndsAt = "sale_ends_at"
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
@@ -106,10 +110,17 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         nearOffer = try c.decodeIfPresent(Bool.self, forKey: .nearOffer) ?? false
         showPhone = try c.decodeIfPresent(Bool.self, forKey: .showPhone) ?? true
         startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
+        wasPrice = try c.decodeIfPresent(Double.self, forKey: .wasPrice)
+        saleEndsAt = try c.decodeIfPresent(String.self, forKey: .saleEndsAt)
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.
     public var isAsking: Bool { method == "classified" }
+
+    /// On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January".
+    public func sale(now: Date) -> Words.Sale? {
+        status == "live" ? Words.saleLines(method: method, price: askingPrice, was: wasPrice, endsAt: saleEndsAt, now: now) : nil
+    }
 
     /// What it's at now: the asking price; else the current bid, or the starting price before anyone bids.
     public var price: Double { isAsking ? askingPrice ?? startPrice ?? 0 : max(currentBid ?? 0, startPrice ?? 0) }

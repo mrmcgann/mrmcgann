@@ -83,6 +83,8 @@ struct LotCardView: View {
                         if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white) }
                         Spacer()
                         if let reserve = lot.reserveLabel { TagView(label: reserve, colour: reserve == "No reserve" ? Palette.lime : Palette.mint) }
+                        // a store's sale (migration 67): how much off, or "On sale"
+                        if let sale = lot.sale(now: app.now()) { TagView(label: sale.off ?? (app.words.buy?.onSale ?? ""), colour: Palette.sun) }
                     }
                     .padding(12)
                 }
@@ -94,6 +96,9 @@ struct LotCardView: View {
                 }
                 if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
                 PriceRow(label: priceLabel, value: Words.money(lot.shownPrice))
+                if let sale = lot.sale(now: app.now()) {
+                    Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
+                }
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
             }
             .padding(.horizontal, 4)

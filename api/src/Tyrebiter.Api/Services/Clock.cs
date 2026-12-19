@@ -34,8 +34,26 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     {
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
-        ["healthPrune"] = "health tidy-up",
+        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers",
     };
+
+    /// <summary>
+    /// sendStoreStats(): each store on show that wants it gets last month's numbers by email (store_stats_due(), the words
+    /// StoreStats.Body(), queue_store_stats(): once a store a month). How many were queued.
+    /// </summary>
+    public async Task<long> StoreStatsAsync(string month)
+    {
+        var first = $"{month}-01";
+        var due = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select store_stats_due($1::date)::text", [first]) ?? "[]") as JsonArray ?? [];
+        long queued = 0;
+        foreach (var store in due.OfType<JsonObject>())
+        {
+            if (await db.ScalarAsync(Caller.Service, "select queue_store_stats($1, $2::date, $3, $4)::text",
+                    [(long)store["id"]!, first, StoreStats.Title(month), StoreStats.Body(store["stats"] as JsonObject, month)]) == "true")
+                queued++;
+        }
+        return queued;
+    }
 
     private async Task<long?> BeginRunAsync(string job)
     {
@@ -155,6 +173,9 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 4. watchlist reminders, and the buyer's own registration transfer (the agent model's)
         await Guard("ending reminders", async () => s["reminders"] = await CountAsync("queue_ending_reminders", "p_limit => 50000"));
         await Guard("transfer reminders", async () => s["transferNudges"] = await CountAsync("queue_transfer_reminders", "p_limit => 2000"));
+
+        // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
+        await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
 
         // 5. saved-search alerts (every 15 minutes)
         if (minute % 15 == 0) await Guard("saved-search alerts", async () => s["searchAlerts"] = await CountAsync("queue_search_alerts"));
@@ -289,6 +310,17 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             await Step("health", async () => (await health.RunAsync(now)).Alerts);
         }
         if (b.Minute % 5 == 4 && Left() > 60_000) await Step("claudeCode", async () => await fixes.SyncOpenAsync(now));
+        // each store's numbers for last month, by email (migration 67): once a month, from 9 am Brisbane time (marked
+        // first: an overlapping minute can't queue it twice, and each store's email counts once anyway)
+        var statsMonth = StoreStats.MonthFor(now);
+        if ((string?)jobs["store_stats"] != statsMonth && b.Hour >= 9 && Left() > 120_000)
+        {
+            jobs["store_stats"] = statsMonth;
+            await db.ScalarAsync(Caller.Service, """
+                insert into settings (key, value) values ('jobs', $1) on conflict (key) do update set value = settings.value || excluded.value
+                """, [Db.Json(new JsonObject { ["store_stats"] = statsMonth }.ToJsonString())]);
+            await Step("storeStats", async () => await StoreStatsAsync(statsMonth));
+        }
         if (Due("health_prune", 1, 5) && Left() > 60_000)
         {
             if (await Step("healthPrune", async () => JsonNode.Parse(await CallAsync("prune_health") ?? "null"))) await Done("health_prune");

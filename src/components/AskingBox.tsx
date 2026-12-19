@@ -7,7 +7,7 @@ import { useViewer } from "@/components/Viewer";
 import { WatchButton } from "@/components/WatchButton";
 import { ReportButton } from "@/components/LotExtras";
 import { useLotMe } from "@/components/LotInteractive";
-import { ASKING_WORDS as A } from "@/lib/buyWords";
+import { ASKING_WORDS as A, saleLines } from "@/lib/buyWords";
 import { money } from "@/lib/format";
 
 // An asking-price listing (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of a bid
@@ -18,6 +18,8 @@ export function AskingBox({ lot, listed }: { lot: Lot; listed: string }) {
   const userId = v.user?.id || null;
   const { state: me } = useLotMe(lot.id, userId);
   const open = lot.status === "live";
+  // a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends
+  const sale = open ? saleLines(lot) : null;
   const signIn = `/signin?next=/lot/${lot.id}%23bid`;
   return (
     <>
@@ -27,9 +29,10 @@ export function AskingBox({ lot, listed }: { lot: Lot; listed: string }) {
             <div className="k">{A.label}</div>
             <div className="v" data-testid="asking-price">{money(lot.asking_price ?? lot.start_price)}</div>
             {lot.near_offer && <div className="muted" style={{ fontSize: 15, fontWeight: 600 }} data-testid="asking-near">{A.nearOffer}</div>}
+            {sale && <div className="sale-line" suppressHydrationWarning data-testid="asking-was"><span className="was-price">{sale.was}</span>{sale.off && <span className="tag" style={{ background: "var(--sun)" }}>{sale.off}</span>}</div>}
           </div>
         </div>
-        {listed && <div className="timeline"><span>{listed}</span></div>}
+        {(listed || sale) && <div className="timeline">{listed && <span>{listed}</span>}{sale && <span suppressHydrationWarning data-testid="asking-sale-ends">{sale.ends}</span>}</div>}
         {!open ? (
           <div className="soft" style={{ background: "var(--panel)" }}><b>{A.closed}</b></div>
         ) : me?.is_seller ? (

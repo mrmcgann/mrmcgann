@@ -220,6 +220,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var lot: WordSet
     /// An asking-price listing's (migration 64): its price, contacting the seller, buying safely.
     public var asking: WordSet
+    /// The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off).
+    public var onSale: String
     public var seePurchase: String
     public var reserveNote: String
     public var safe: String
@@ -230,7 +232,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var rightsLine: [String: String]
 
     enum CodingKeys: String, CodingKey {
-        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
     }
 
     public init(from decoder: Decoder) throws {
@@ -246,6 +248,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         purchase = c.or(.purchase, WordSet())
         lot = c.or(.lot, WordSet())
         asking = c.or(.asking, WordSet())
+        onSale = c.or(.onSale, "")
         seePurchase = c.or(.seePurchase, "")
         reserveNote = c.or(.reserveNote, "")
         safe = c.or(.safe, "")

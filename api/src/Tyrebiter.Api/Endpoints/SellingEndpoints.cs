@@ -28,6 +28,7 @@ public static class SellingEndpoints
         app.MapGet("/api/seller/reserve", Reserve);
         app.MapPost("/api/seller/reserve", SetReserve).RequireRateLimiting("member");
         app.MapPost("/api/seller/sale", Sale).RequireRateLimiting("member");
+        app.MapPost("/api/seller/sale-price", SalePrice).RequireRateLimiting("member");
         app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
         app.MapGet("/api/seller/report", Report);
         app.MapGet("/api/seller/listings", Listings);
@@ -53,8 +54,10 @@ public static class SellingEndpoints
     /// GET: My listings, everything the seller's dashboard shows (their latest 50, as the first website's does), each as a
     /// listing's card with their side of it: how many watch it, its bids (names hidden), offers below the reserve, the sale
     /// (who bought it and whether they've paid), whether the listing fee is paid, its tax invoices, the feedback both ways
-    /// and the listing it was relisted as. A relist they said no to, and a draft they deleted, aren't theirs to show. Read
-    /// as the seller, so a member only ever gets their own.
+    /// and the listing it was relisted as; for an asking price that's live and not on sale, when it can go on sale
+    /// (migration 67: `sale_from`), and whether the seller has a store on show (`store`: sale prices are a store's). A
+    /// relist they said no to, and a draft they deleted, aren't theirs to show. Read as the seller, so a member only ever
+    /// gets their own.
     /// </summary>
     internal static async Task<IResult> Listings(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
@@ -78,10 +81,12 @@ public static class SellingEndpoints
                 'feedback', case when l.status in ('sold', 'passed') then seller_lot_feedback(l.id) end,
                 'ended', case when l.status = 'cancelled' then seller_lot_ended(l.id) end,
                 'relist', (select jsonb_build_object('id', x.id, 'status', x.status) from lots x
-                             where x.relisted_from = l.id and x.status <> 'cancelled' order by x.id desc limit 1))
-                order by l.created_at desc) from mine l), '[]'::jsonb))::text
+                             where x.relisted_from = l.id and x.status <> 'cancelled' order by x.id desc limit 1),
+                'sale_from', case when l.method = 'classified' and l.status = 'live' and l.was_price is null then lot_sale_from(l) end)
+                order by l.created_at desc) from mine l), '[]'::jsonb),
+              'store', exists (select 1 from stores s where s.owner_id = auth.uid() and store_live(s)))::text
             """, [site.Value.PhotoBase], ctx.RequestAborted);
-        return Edge.Json(json ?? """{"listings":[]}""");
+        return Edge.Json(json ?? """{"listings":[],"store":false}""");
     }
 
     /// <summary>
@@ -289,6 +294,44 @@ public static class SellingEndpoints
         catch (PostgresException e)
         {
             return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
+    }
+
+    /// <summary>
+    /// A store's sale price on its own asking-price listing (migration 67; src/app/api/seller/sale-price): { lotId, price,
+    /// days } puts it on sale (or lower during a sale), { lotId, end: true } ends the sale. The database decides it all
+    /// (seller_sale_price(), seller_sale_end()); the listing's page here shows it straight away.
+    /// </summary>
+    internal static async Task<IResult> SalePrice(HttpContext ctx, Db db, Limits limits, PublicCache cache)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (!await limits.AllowAsync($"sale-price:{who.UserId}", 30, 3600)) return Members.Fail("Too many changes. Try again in a while.", 429);
+        if (Js.Id(b.Number("lotId")) is not { } lot || lot <= 0) return Members.Fail("Which listing?");
+        var end = b["end"] is JsonValue e && e.GetValueKind() == JsonValueKind.True;
+        try
+        {
+            string json;
+            if (end)
+            {
+                var ended = await db.ScalarAsync(who, "select seller_sale_end($1)::text", [lot]);
+                json = $"{{\"ok\":true,\"sale\":null,\"ended\":{(ended == "true" ? "true" : "false")}}}";
+            }
+            else
+            {
+                var price = b.Number("price");
+                var days = Js.Id(b.Number("days"));
+                var sale = await db.ScalarAsync(who, "select seller_sale_price($1, $2::numeric, $3::int)::text",
+                    [lot, double.IsFinite(price) ? price : null, days is { } d && d is >= int.MinValue and <= int.MaxValue ? (int)d : null]);
+                json = $"{{\"ok\":true,\"sale\":{sale ?? "null"}}}";
+            }
+            cache.Forget($"lot:{lot}");
+            return Edge.Json(json);
+        }
+        catch (PostgresException ex)
+        {
+            return Members.Fail(Members.Friendly(ex, Log(ctx)));
         }
     }
 

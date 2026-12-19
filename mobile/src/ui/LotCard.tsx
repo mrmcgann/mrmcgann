@@ -12,7 +12,7 @@ import { CAT, kindLabel, specLine } from "@/lib/vehicles";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { FEATURED_LABEL, cardLook } from "@/lib/listingPlans";
-import { ASKING_WORDS, listedAgo } from "@/lib/buyWords";
+import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from "@/lib/buyWords";
 import type { AppLot } from "~/lib/types";
 import { photoUrl } from "~/lib/env";
 import { CarArt, Icon } from "./art";
@@ -45,13 +45,15 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
   const bid = asking ? Number(lot.asking_price ?? lot.start_price) || 0 : Math.max(Number(lot.current_bid) || 0, Number(lot.start_price) || 0);
   const bn = !asking && live && lot.buy_now_price && (Number(lot.current_bid) || 0) < Number(lot.buy_now_price) ? Number(lot.buy_now_price) : null;
   const reserve = !live || asking ? null : !lot.has_reserve ? "No reserve" : lot.reserve_met ? "Reserve met" : null;
+  // a store's sale (migration 67): how much off on the photo, the price it was under the price
+  const sale = asking && live ? saleLines(lot) : null;
   const parts = isPartsCategory(lot.category);
   const spec = parts ? [lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null, kindLabel(lot.category, lot.kind)].filter(Boolean).join(" · ")
     : [specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ");
   const label = asking ? (lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label)
     : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
   return (
-    <Pressable testID={`lot-${lot.id}`} accessibilityRole="button" accessibilityLabel={`${lot.title}, ${label.toLowerCase()} ${money(lot.status === "sold" ? lot.sold_price : bid)}${bn ? `, Buy Now ${money(bn)}` : ""}`}
+    <Pressable testID={`lot-${lot.id}`} accessibilityRole="button" accessibilityLabel={`${lot.title}, ${label.toLowerCase()} ${money(lot.status === "sold" ? lot.sold_price : bid)}${sale ? `, ${sale.was.toLowerCase()}` : ""}${bn ? `, Buy Now ${money(bn)}` : ""}`}
       onPress={() => router.push(`/lot/${lot.id}`)} style={[{ gap: 12 }, look.highlighted && s.hl]}>
       <View style={[s.stage, { backgroundColor: backdrop(lot.backdrop), height: compact ? 170 : 220 }]}>
         {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors /> : (
@@ -68,6 +70,7 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
         <View style={s.bottomRow}>
           {look.featured ? <Tag label={FEATURED_LABEL} color={C.ink} ink="#FFFFFF" testID={`card-featured-${lot.id}`} /> : <View />}
           {reserve ? <Tag label={reserve} color={reserve === "No reserve" ? C.lime : C.mint} testID={`card-reserve-${lot.id}`} /> : null}
+          {sale ? <Tag label={sale.off || ON_SALE} color={C.sun} testID={`card-sale-${lot.id}`} /> : null}
         </View>
       </View>
       <View style={{ gap: 3, paddingHorizontal: 4 }}>
@@ -76,6 +79,7 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
         {look.subtitle && lot.subtitle ? <T v="body" numberOfLines={1} style={{ fontSize: 15, color: C.ink2, fontFamily: F.semibold }}>{lot.subtitle}</T> : null}
         {spec ? <T v="small" numberOfLines={1}>{spec}</T> : null}
         <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{money(lot.status === "sold" && !asking ? lot.sold_price : bid)}</Text></View>
+        {sale ? <T v="small" style={{ alignSelf: "flex-end" }} testID={`card-was-${lot.id}`}>{sale.was}</T> : null}
         {bn ? <View style={s.row}><T v="small">Buy Now</T><Text style={s.price2} testID={`card-buynow-${lot.id}`}>{money(bn)}</Text></View> : null}
       </View>
     </Pressable>

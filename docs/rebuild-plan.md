@@ -192,6 +192,14 @@ viewings, the live room, deposits) stay on the Next.js site, switched off, and a
   19 December 2026 (migration 66) a store on show is suggested by its name too (the counts carry the stores when asked
   with nothing), and the new website's search box drops these suggestions down as someone types.
 
+- **A store's sale prices and its monthly numbers** (`POST /api/seller/sale-price`, migration 67; 19 December 2026):
+  new on both APIs and both websites. A store puts one of its asking-price listings on sale from My listings (the
+  database decides when and how far: `seller_sale_price()`, `seller_sale_end()`), and both clocks end sales that have
+  run their time every minute (`end_due_sales()`). Once a month, from 9 am Brisbane time, both clocks email each store
+  last month's numbers in the website's words (`src/lib/storeStats.ts` = `Words/StoreStats.cs`, held by exported
+  cases; `store_stats_due()`, `queue_store_stats()`: once a store a month, whichever clock gets there first). The
+  cards and listings of both websites and all three apps show a sale (`saleLines()`, held by app.json's cases).
+
 - **Editing a live listing** (`POST /api/listings` op `edit`, and `edit` on the GET; 17 December 2026): new on both,
   the last piece of the Trade Me spec. Until the first bid the seller changes their own live listing; what it was listed
   under stays, a higher price band costs the difference from the balance once agreed, and the database decides it all

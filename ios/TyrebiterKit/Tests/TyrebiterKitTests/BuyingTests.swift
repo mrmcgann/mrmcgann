@@ -147,6 +147,16 @@ struct BuyingTests {
         for c in Self.list("listedAgo") {
             #expect(Words.listedAgo(c["iso"]?.string, now: Words.instant(c["now"]?.string)!) == c["out"]?.string, "\(c["iso"] ?? .null)")
         }
+        // a store's sale (migration 67): was, how much off and its end, word for word
+        #expect(buy.onSale == "On sale" && Self.list("saleLines").count >= 8)
+        for c in Self.list("saleLines") {
+            let l = c["lot"]
+            let sale = Words.saleLines(method: l?["method"]?.string, price: Self.num(l?["asking_price"]), was: Self.num(l?["was_price"]), endsAt: l?["sale_ends_at"]?.string,
+                                       now: Words.instant(c["now"]?.string)!)
+            let out = c["out"]
+            #expect(sale?.was == out?["was"]?.string && sale?.off == out?["off"]?.string && sale?.ends == out?["ends"]?.string, "\(l ?? .null)")
+            #expect((sale == nil) == (out?.isNull ?? true))
+        }
     }
 
     @Test func anAskingPriceListing() throws {

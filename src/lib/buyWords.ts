@@ -49,6 +49,26 @@ export const ASKING_WORDS = {
 /** "$12,500" or "$12,500 or near offer". */
 export const askingLine = (price: number, near: boolean) => `${money(price)}${near ? ` ${ASKING_WORDS.nearOffer}` : ""}`;
 
+/**
+ * A store's sale price on an asking-price listing (migration 67; Trade Me Stores' was/now prices): the price it was
+ * (its asking price for the 28 days before the sale), how much off, rounded down and only from 5% (Trade Me's), and when
+ * the sale ends. Null while there's no sale on.
+ */
+export function saleOn(lot: { method?: string | null; asking_price?: number | string | null; was_price?: number | string | null; sale_ends_at?: string | null }, now = Date.now()): { was: number; off: number | null; ends: string } | null {
+  const price = Number(lot?.asking_price), was = Number(lot?.was_price);
+  const ends = new Date(String(lot?.sale_ends_at ?? "")).getTime();
+  if (lot?.method !== "classified" || !(price > 0) || !(was > price) || !Number.isFinite(ends) || ends <= now) return null;
+  const off = Math.floor(((was - price) * 100) / was);
+  return { was, off: off >= 5 ? off : null, ends: String(lot.sale_ends_at) };
+}
+/** What a listing on sale shows beside its price: "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". */
+export function saleLines(lot: Parameters<typeof saleOn>[0], now = Date.now()): { was: string; off: string | null; ends: string } | null {
+  const s = saleOn(lot, now);
+  return s ? { was: `Was ${money(s.was)}`, off: s.off ? `${s.off}% off` : null, ends: `Sale ends ${dateLong(s.ends)}` } : null;
+}
+/** The card's mark for a listing on sale. */
+export const ON_SALE = "On sale";
+
 /** When an asking-price listing went up, as a card says it (Trade Me: "Listed more than a month ago"), on Brisbane days. */
 export function listedAgo(iso: string | null | undefined, now = Date.now()): string {
   const t = new Date(String(iso || "")).getTime();

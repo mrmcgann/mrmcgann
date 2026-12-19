@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,12 +54,15 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     // "Asking price, or near offer" (migration 64), else the bidding's own label
     val asking = shared.words.buy.asking
     val label = if (lot.isAsking) (if (lot.nearOffer) "${asking["label"]}, ${asking["nearOffer"]}" else asking["label"]) else lot.priceLabel
+    // a store's sale (migration 67): how much off on the photo, the price it was under the price
+    val sale = lot.sale(LocalNow.current())
     Column(
         modifier
             .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
             .clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
-                contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
+                contentDescription = "${lot.title}, ${label.lowercase()} ${Words.money(price)}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
+                    (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "")
             },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -68,6 +72,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (featured) Tag(shared.words.featured, C.ink, ink = Color.White) else Box(Modifier)
                 lot.reserveLabel?.let { Tag(it, if (it == "No reserve") C.lime else C.mint) }
+                sale?.let { Tag(it.off ?: shared.words.buy.onSale, C.sun) }
             }
         }
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -78,6 +83,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             }
             Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             PriceRow(label, Words.money(price))
+            sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
         }
     }

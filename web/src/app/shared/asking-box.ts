@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
-import { ASKING_WORDS } from '@/lib/buyWords';
+import { ASKING_WORDS, saleLines } from '@/lib/buyWords';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { errorText } from '../core/errors';
@@ -30,9 +30,14 @@ import type { LotMe } from './bid-panel';
           <div class="k">{{ w.label }}</div>
           <div class="v" data-testid="asking-price">{{ money(l.asking_price ?? l.start_price) }}</div>
           @if (l.near_offer) { <div class="muted" style="font-size:15px;font-weight:600" data-testid="asking-near">{{ w.nearOffer }}</div> }
+          @if (sale(); as s) {
+            <div class="sale-line" data-testid="asking-was"><span class="was-price">{{ s.was }}</span>@if (s.off) {<span class="tag" style="background:var(--sun)">{{ s.off }}</span>}</div>
+          }
         </div>
       </div>
-      @if (listed()) { <div class="timeline"><span>{{ listed() }}</span></div> }
+      @if (listed() || sale()) {
+        <div class="timeline">@if (listed()) {<span>{{ listed() }}</span>}@if (sale(); as s) {<span data-testid="asking-sale-ends">{{ s.ends }}</span>}</div>
+      }
       @if (l.status !== 'live') {
         <div class="soft" style="background:var(--panel)"><b>{{ w.closed }}</b></div>
       } @else if (me()?.is_seller) {
@@ -84,6 +89,8 @@ export class AskingBox {
   /** "Listed 3 days ago", worked out once by the page */
   readonly listed = input('');
   readonly changed = output<void>();
+  /** a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends */
+  readonly sale = computed(() => (this.lot().status === 'live' ? saleLines(this.lot()) : null));
   readonly w = ASKING_WORDS;
   readonly money = money;
   readonly phone = signal<{ phone: string; tel: string } | null>(null);

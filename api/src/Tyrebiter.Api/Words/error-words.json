@@ -450,6 +450,12 @@
     "punct": true,
     "trim": true
    },
+   "sale_days": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "sale_early": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
@@ -468,6 +474,12 @@
     "punct": true,
     "trim": true
    },
+   "sale_lower": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "sale_mode_locked": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
@@ -480,9 +492,21 @@
     "punct": true,
     "trim": true
    },
+   "sale_not_open": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "sale_not_started": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_price": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },
@@ -495,6 +519,18 @@
    "sale_started": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_store": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "sale_too_soon": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },

@@ -6,6 +6,8 @@ export interface StoreForm {
   slug: string; name: string; tagline?: string | null; about?: string | null; colour?: string | null; phone?: string | null; website?: string | null;
   suburb?: string | null; state?: string | null; dealer_licence?: string | null; dealer_licence_state?: string | null; logo_path?: string | null; banner_path?: string | null;
   pages?: StoreInfoPage[] | null; promos?: StorePromo[] | null;
+  /** the monthly stats email (migration 67): on unless the store turns it off */
+  stats_email?: boolean | null;
 }
 /** One of a store's own pages (migration 65; Trade Me Stores' help panel): a title and what it says, as plain text. */
 export interface StoreInfoPage { title: string; body: string }
@@ -77,6 +79,8 @@ export const STORE_PERKS: string[] = [
   "A search box on your store, so buyers find what they're after among your listings",
   "Up to 5 banners of your own above your listings, each taking buyers to a category or a search of what you sell",
   "Your store's name among the search bar's suggestions, for buyers who type it",
+  "Sale prices on your asking-price listings, shown beside the price they were",
+  "An email each month with how your listings did: how often they were looked at, where from, watchers, questions and your most viewed",
   "Your motor dealer licence shown, once we've checked it on your state's register",
 ];
 export const STORE_PAY_LINE = (price: number, setup = 0) =>
@@ -150,6 +154,9 @@ export const STORE_WORDS = {
   promoUp: "Move up",
   promoRemove: "Remove this banner",
   promosFull: "That's 5 banners, the most a store has.",
+  // the monthly stats email (migration 67)
+  statsEmail: "Email me my store's numbers each month",
+  statsEmailHint: "How your listings did last month: how often they were looked at, where people looked from and on what, watchers, questions, what sold and your most viewed.",
   imageFailed: "That image didn't upload.",
   saveFailed: "That didn't save.",
   /** paying by the month: the first payment carries the setup */

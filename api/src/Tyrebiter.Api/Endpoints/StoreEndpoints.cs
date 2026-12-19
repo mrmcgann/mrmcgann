@@ -149,6 +149,8 @@ public static partial class StoreEndpoints
         // takes only banners from the owner's own uploads)
         if (b["pages"] is JsonArray pages) clean["pages"] = pages.DeepClone();
         if (b["promos"] is JsonArray promos) clean["promos"] = promos.DeepClone();
+        // the monthly stats email (migration 67), when it's said
+        if (b["stats_email"] is JsonValue stats && stats.GetValueKind() is JsonValueKind.True or JsonValueKind.False) clean["stats_email"] = stats.GetValueKind() == JsonValueKind.True;
         // pictures only from our own upload (the path it gave back), or none
         var mine = $"{who.UserId}/";
         foreach (var k in Pictures)

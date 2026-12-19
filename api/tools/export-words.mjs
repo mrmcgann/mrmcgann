@@ -20,6 +20,7 @@ import { phoneShown, phoneTel } from '../../src/lib/buyWords.ts';
 import { isAbn, cleanAbn } from '../../src/lib/abn.ts';
 import { stripImageMetadata } from '../../src/lib/mediaPrivacy.ts';
 import { storeProblem, storeError, storePrice, storeSetup, promoSizeOk } from '../../src/lib/stores.ts';
+import { statsMonthFor, statsMonthName, storeStatsBody, storeStatsTitle } from '../../src/lib/storeStats.ts';
 import { imageInfo, adLinkOk, withUtm, adTarget } from '../../src/lib/ads.ts';
 import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
 import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
@@ -571,6 +572,28 @@ const suggestions = [
   ...['hil', 'toyota', 'ute', 'qld', 'hilux under 30k qld', '10432', 'tr'].flatMap((text) => [1, 2, 4, 12].map((limit) => ({ text, counts: true, limit }))),
 ];
 
+// a store's monthly stats email (storeStats.ts; StoreStats.cs): a busy month, a quiet one, too few views for shares, ties,
+// one of each, odd numbers and odd lists, and the month before at each turn of the year
+const busyMonth = { views: 1284, visitors: 412, store_views: 96, watchers: 37, questions: 5, enquiries: 8, sold: 3, sold_value: 54500, listed: 4, live: 24,
+  regions: { QLD: 590, NSW: 360, VIC: 154, overseas: 40, '': 140 }, devices: { mobile: 783, desktop: 424, tablet: 0, 'ios-app': 50, 'android-app': 27 },
+  sources: { google: 600, bing: 55, direct: 411, facebook: 100, referral: 118 },
+  top: [{ id: 1, title: '2019 Isuzu NPR 300 tipper', views: 412, watchers: 9 }, { id: 2, title: ' Hino 500 tray ', views: 300, watchers: 0 }, { id: 3, title: 'Tag trailer', views: 1, watchers: 1 }] };
+const statsCases = [
+  [busyMonth, '2026-11'],
+  [{ ...busyMonth, views: 19, store_views: 0, top: [] }, '2026-12'],
+  [{ views: 0, store_views: 0, watchers: 0, questions: 0, enquiries: 0, sold: 0, sold_value: 0, listed: 0, live: 0, regions: {}, devices: {}, sources: {}, top: [] }, '2027-01'],
+  [{ views: 0, store_views: 7, live: 1, listed: 1, regions: {}, devices: {}, sources: {}, top: [] }, '2026-02'],
+  [{ views: 20, watchers: 1, questions: 1, enquiries: 1, sold: 1, sold_value: 12345.5, listed: 1, live: 1, regions: { QLD: 5, NSW: 5, VIC: 5, WA: 5 },
+    devices: { mobile: 7, desktop: 7, tablet: 6 }, sources: { google: 10, x: 10 }, top: [{ id: 9, title: 'Bull bar', views: 20, watchers: 1 }] }, '2026-09'],
+  [{ views: 21, regions: { QLD: 7, NSW: 7, VIC: 7 }, devices: { mobile: 21 }, sources: { direct: 20, newsletter: 1 }, top: [] }, '2026-10'],
+  [{ views: 200, regions: { QLD: 198, TAS: 1, NT: 1 }, devices: { desktop: 199 }, sources: { referral: 1 }, top: [{ id: 1, title: 'A', views: '150', watchers: '2' }] }, '2026-08'],
+  [{ views: '50', store_views: '3', watchers: -2, live: 'many', regions: { QLD: '30', overseas: '20' }, devices: null, sources: [], top: 'none' }, '2026-07'],
+  [{ views: 40, regions: null, devices: { mobile: 40 }, sources: { google: 40 }, top: [null, { title: 7, views: 9 }, ['x'], { title: 'Kept', views: 0 }, { title: 'Shown', views: 3 }] }, '2026-06'],
+  [null, '2026-05'], [busyMonth, '2026-13'], [busyMonth, 'nope'],
+];
+const statsInstants = ['2026-12-01T00:00:00Z', '2026-11-30T13:59:59Z', '2026-11-30T14:00:00Z', '2027-01-01T05:00:00Z', '2026-12-31T13:59:59Z', '2026-12-31T14:00:00Z',
+  '2027-02-28T15:00:00Z', '2026-06-15T00:00:00+10:00'];
+
 // monthly GST receipts (gstReceipt() in src/lib/paper.ts, words in src/lib/balance.ts; Invoices.GstReceipt): every kind
 // of fee, the year's turn, a month that's only a refund (an adjustment note), and a long listing title
 const gstWho = { id: 'a1b2c3d4-e5f6-4789-9abc-def012345678', first_name: 'Sam', last_name: 'Seller', email: 'sam@example.com', company_name: 'Seller & Sons Pty Ltd', abn: '51 824 753 556' };
@@ -648,6 +671,10 @@ const cases = [
   ...storeMessages.map((input) => ({ fn: 'storeError', input, expect: storeError(input) })),
   ...storeSettings.map((input) => ({ fn: 'storePrice', input, expect: String(storePrice(input)) })),
   ...promoSizes.map((input) => ({ fn: 'promoSizeOk', input, expect: String(promoSizeOk(input[0], input[1])) })),
+  ...statsCases.map(([stats, month]) => ({ fn: 'storeStatsBody', input: { stats, month }, expect: storeStatsBody(stats, month) })),
+  ...statsCases.map(([, month]) => ({ fn: 'storeStatsTitle', input: month, expect: storeStatsTitle(month) })),
+  ...statsInstants.map((iso) => ({ fn: 'statsMonthFor', input: iso, expect: statsMonthFor(iso) })),
+  ...['2026-01', '2026-12', '1999-07', '2026-00', '2026-1', 'x'].map((m) => ({ fn: 'statsMonthName', input: m, expect: statsMonthName(m) })),
   ...storeSettings.map((input) => ({ fn: 'storeSetup', input, expect: String(storeSetup(input)) })),
   ...dobCases,
   ...htmlCases.map((c) => ({ fn: 'mailHtml', input: c, expect: mailHtmlFor(c.b, c.title, c.body, c.link, c.label, c.footer) })),

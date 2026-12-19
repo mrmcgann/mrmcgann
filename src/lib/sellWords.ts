@@ -282,6 +282,47 @@ export const MY_STATUS: Record<string, [label: string, colour: string]> = {
 export const MY_STATUS_ASKING: Record<string, [label: string, colour: string]> = {
   passed: ["Ended", "var(--panel)"], cancelled: ["Taken down", "var(--panel)"],
 };
+/**
+ * A store's sale price on My listings (migration 67; Trade Me Stores' was/now prices): an asking-price listing goes on sale
+ * once its price has been the same for SALE_HOLD_DAYS, for up to SALE_MAX_DAYS, showing the price it was; going lower
+ * keeps that price and the end, and when the sale ends it goes back to its price. The database decides
+ * (seller_sale_price(), lot_sale_from()).
+ */
+export const SALE_HOLD_DAYS = 28;
+export const SALE_MAX_DAYS = 28;
+/** A sale is at least this much off the price before it (Trade Me: "as a minimum reductions should be greater than 5%"). */
+export const SALE_MIN_OFF = 5;
+/** The most a sale price can be (seller_sale_price()): 5% off the asking price, in whole dollars, or during a sale, a
+ *  dollar under the sale price. */
+export const saleMost = (price: number, onSale: boolean) => (onSale ? price - 1 : Math.floor((price * (100 - SALE_MIN_OFF)) / 100));
+/** When a listing can go on sale (lot_sale_from()): 28 days after its price last changed, or it went live if that's later. */
+export function saleFrom(lot: { price_since?: string | null; published_at?: string | null }): string | null {
+  const pub = new Date(String(lot?.published_at ?? "")).getTime();
+  if (!Number.isFinite(pub)) return null;
+  const since = new Date(String(lot?.price_since ?? "")).getTime();
+  return new Date(Math.max(Number.isFinite(since) ? since : pub, pub) + SALE_HOLD_DAYS * 86_400_000).toISOString();
+}
+export const SALE_PRICE = {
+  title: "Put it on sale",
+  lede: (was: number) => `Show a lower price, at least ${SALE_MIN_OFF}% off, for up to ${SALE_MAX_DAYS} days. The listing shows it beside ${money(was)}, the price it's had for the last ${SALE_HOLD_DAYS} days, and goes back to ${money(was)} when the sale ends. Everyone watching it is told the price dropped.`,
+  price: "Sale price",
+  days: "For",
+  dayChoices: [7, 14, 21, 28],
+  dayLabel: (n: number) => `${n} days`,
+  start: "Start the sale",
+  starting: "Starting…",
+  on: (price: number, was: number, ends: string) => `On sale at ${money(price)}, was ${money(was)}, until ${dateLong(ends)}.`,
+  lower: "Go lower",
+  lowerLede: "Lower again: it still shows the price it was before the sale, and the sale ends when it was going to.",
+  end: "End the sale",
+  ending: "Ending…",
+  notYet: (from: string) => `It can go on sale from ${dateLong(from)}, once its price has been the same for ${SALE_HOLD_DAYS} days.`,
+  started: "It's on sale. Everyone watching it has been told the price dropped.",
+  ended: "The sale's over: it's back to its price.",
+  priceProblem: (most: number) => `A sale price is whole dollars, ${money(most)} or less.`,
+  failed: "That didn't work. Try again.",
+};
+
 export const MY_WORDS = {
   eyebrow: "Selling",
   title: "Your listings.",

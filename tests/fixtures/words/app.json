@@ -5477,6 +5477,114 @@
       "out": ""
     }
   ],
+  "saleLines": [
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9000,
+        "was_price": 10000,
+        "sale_ends_at": "2027-01-02T09:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": {
+        "was": "Was $10,000",
+        "off": "10% off",
+        "ends": "Sale ends Saturday 2 January"
+      }
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": "9500",
+        "was_price": "9999",
+        "sale_ends_at": "2026-12-31T13:59:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": {
+        "was": "Was $9,999",
+        "off": null,
+        "ends": "Sale ends Thursday 31 December"
+      }
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9500,
+        "was_price": 10000,
+        "sale_ends_at": "2026-12-31T14:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": {
+        "was": "Was $10,000",
+        "off": "5% off",
+        "ends": "Sale ends Friday 1 January"
+      }
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 1,
+        "was_price": 1250000,
+        "sale_ends_at": "2027-01-15T00:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": {
+        "was": "Was $1,250,000",
+        "off": "99% off",
+        "ends": "Sale ends Friday 15 January"
+      }
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9000,
+        "was_price": 10000,
+        "sale_ends_at": "2026-12-18T05:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": null
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9000,
+        "was_price": 9000,
+        "sale_ends_at": "2027-01-02T09:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": null
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9000,
+        "was_price": null,
+        "sale_ends_at": null
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": null
+    },
+    {
+      "lot": {
+        "method": "auction",
+        "asking_price": null,
+        "was_price": 10000,
+        "sale_ends_at": "2027-01-02T09:00:00Z"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": null
+    },
+    {
+      "lot": {
+        "method": "classified",
+        "asking_price": 9000,
+        "was_price": 10000,
+        "sale_ends_at": "not a date"
+      },
+      "now": "2026-12-18T05:00:00Z",
+      "out": null
+    }
+  ],
   "textOn": [
     {
       "hex": "#FFFFFF",

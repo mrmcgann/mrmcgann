@@ -11,7 +11,7 @@ export const maxDuration = 300;
 
 const STEP_LABELS: Record<string, string> = { metrics: "today's numbers", metricsYesterday: "overnight numbers", indexNow: "search engine ping",
   seoAudit: "SEO audit", searchConsole: "Google Search Console", insights: "insights", health: "health checks", claudeCode: "Claude Code updates",
-  healthPrune: "health tidy-up" };
+  healthPrune: "health tidy-up", storeStats: "stores' monthly numbers" };
 
 // The auction clock. Runs every minute. Every step works in batches and is safe
 // to run twice at once (rows are locked and skipped), so a slow minute never
@@ -83,6 +83,9 @@ export async function GET(req: Request) {
   await guard("ending reminders", async () => { s.reminders = Number((await call("queue_ending_reminders", { p_limit: 50000 })) || 0); });
   // The buyer's own registration transfer is chased here rather than by a person, and never gates their vehicle.
   await guard("transfer reminders", async () => { s.transferNudges = Number((await call("queue_transfer_reminders", { p_limit: 2000 })) || 0); });
+
+  // 4b. A store's sale price that has run its time goes back to the listing's price (migration 67)
+  await guard("sale prices", async () => { s.salesEnded = Number((await call("end_due_sales")) || 0); });
 
   // 5. Saved-search alerts (every 15 minutes)
   if (new Date().getMinutes() % 15 === 0) {
@@ -218,6 +221,18 @@ export async function GET(req: Request) {
   if (mm % 5 === 4 && left() > 60_000) {
     const { syncOpenFixes } = await import("@/lib/fixes");
     await step("claudeCode", async () => syncOpenFixes());
+  }
+  // each store's numbers for last month, by email (migration 67): once a month, from 9 am Brisbane time (marked first:
+  // an overlapping minute can't queue it twice, and each store's email counts once anyway)
+  {
+    const { statsMonthFor } = await import("@/lib/storeStats");
+    const month = statsMonthFor(Date.now());
+    if (jobs.store_stats !== month && hh >= 9 && left() > 120_000) {
+      jobs.store_stats = month;
+      await db.from("settings").upsert({ key: "jobs", value: jobs });
+      const { sendStoreStats } = await import("@/lib/storeStatsServer");
+      await step("storeStats", async () => sendStoreStats(month));
+    }
   }
   if (due("health_prune", 1, 5) && left() > 60_000) {
     if (await step("healthPrune", async () => call("prune_health"))) await done("health_prune");

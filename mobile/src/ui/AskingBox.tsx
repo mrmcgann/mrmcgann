@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import { router } from "expo-router";
 import type { Lot } from "@/lib/types";
 import { money } from "@/lib/format";
-import { ASKING_WORDS as A, listedAgo } from "@/lib/buyWords";
+import { ASKING_WORDS as A, listedAgo, saleLines } from "@/lib/buyWords";
 import { api, errText } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import type { MyLotState } from "~/lib/types";
-import { Button, Field, Notice, Soft, T } from "./kit";
+import { Button, Field, Notice, Soft, T, Tag } from "./kit";
 import { C } from "./theme";
 
 /** An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of
@@ -23,6 +23,8 @@ export function AskingBox({ lot, mine }: { lot: Lot; mine: MyLotState | null }) 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const join = () => router.push(`/join?next=${encodeURIComponent(`/lot/${lot.id}`)}`);
   const listed = lot.status === "live" ? listedAgo(lot.starts_at) : "";
+  // a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends
+  const sale = lot.status === "live" ? saleLines(lot) : null;
 
   async function showPhone() {
     if (!signedIn) { join(); return; }
@@ -44,7 +46,14 @@ export function AskingBox({ lot, mine }: { lot: Lot; mine: MyLotState | null }) 
       <T v="small">{A.label}</T>
       <T v="d2" testID="asking-price">{money(lot.asking_price ?? lot.start_price)}</T>
       {lot.near_offer ? <T v="strong" testID="asking-near">{A.nearOffer}</T> : null}
+      {sale ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }} testID="asking-was">
+          <T v="muted">{sale.was}</T>
+          {sale.off ? <Tag label={sale.off} color={C.sun} /> : null}
+        </View>
+      ) : null}
       {listed ? <T v="small">{listed}</T> : null}
+      {sale ? <T v="small" testID="asking-sale-ends">{sale.ends}</T> : null}
       {lot.status !== "live" ? <T v="strong">{A.closed}</T>
         : mine?.is_seller ? <Notice kind="ok" testID="asking-own">{A.own}</Notice>
         : (

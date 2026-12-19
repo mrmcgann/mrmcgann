@@ -15,6 +15,7 @@ import { errorText } from '../../core/errors';
 import { PlanPicker } from '../../shared/plan-picker';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { MarketSale, SellerQuestions, SellerReserve, type SaleView, type SellerQuestion } from '../../shared/seller-parts';
+import { SalePrice } from '../../shared/sale-price';
 
 /** GET /api/seller/listings: one of the seller's listings with their side of it. */
 export type MyListing = CardLot & {
@@ -24,6 +25,8 @@ export type MyListing = CardLot & {
   relist: { id: number; status: string } | null;
   /** a listing that came down (migration 64): its seller marked it sold or took it down, or our team did */
   ended?: 'sold' | 'taken' | 'staff' | null;
+  /** an asking price that's live and not on sale: when it can go on sale (migration 67) */
+  sale_from?: string | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -33,11 +36,12 @@ type Prices = Parameters<typeof classifiedDays>[0];
  * seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each with what it needs next:
  * finishing or paying to list, editing until the first bid, promoting, the reserve, the bids, a decision below the
  * reserve, the sale and the buyer's details, feedback, listing it again. An asking price (migration 64) shows its price,
- * is marked sold or taken down by its seller, and is renewed when it runs its time. Read and changed through the API.
+ * is marked sold or taken down by its seller, and is renewed when it runs its time; a store's goes on sale (migration
+ * 67). Read and changed through the API.
  */
 @Component({
   selector: 'tb-my-listings-page',
-  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve],
+  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -133,6 +137,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                   <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
                   @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" (done)="load()" /></div> }
                 </div>
+                @if (asking(l) && (store() || l.was_price != null)) { <tb-sale-price [lot]="l" (done)="load()" /> }
                 @if (asking(l)) { <span class="muted" [attr.data-testid]="'enquiries-' + l.id">{{ w.enquiriesNote }}</span> }
                 @if (asking(l) || !l.bid_count) {
                   @if (ending()?.lot === l.id) {
@@ -253,6 +258,8 @@ export class MyListingsPage {
   readonly dateTime = dateTime;
 
   readonly listings = signal<MyListing[] | null>(null);
+  /** whether the seller has a store on show: sale prices are a store's (migration 67) */
+  readonly store = signal(false);
   readonly questions = signal<SellerQuestion[]>([]);
   readonly asked = signal(this.query.get('tab'));
   readonly busy = signal(false);
@@ -306,8 +313,9 @@ export class MyListingsPage {
 
   async load() {
     try {
-      const d = await firstValueFrom(this.api.get<{ listings: MyListing[] }>('/api/seller/listings'));
+      const d = await firstValueFrom(this.api.get<{ listings: MyListing[]; store?: boolean }>('/api/seller/listings'));
       this.listings.set(d.listings);
+      this.store.set(d.store === true);
     } catch (x) {
       this.listings.set(this.listings() ?? []);
       this.err.update((e) => ({ ...e, 0: errorText(x) }));

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -58,10 +60,19 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             Text(w["label"], style = T.label)
             Text(Words.money(lot.price), style = T.d3)
             if (lot.nearOffer) Text(w["nearOffer"], style = T.strong.copy(color = C.ink2))
+            // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
+            val sale = lot.sale(now())
+            sale?.let {
+                Row(Modifier.testTag("asking-was"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(it.was, style = T.muted)
+                    it.off?.let { off -> Tag(off, C.sun) }
+                }
+            }
             if (lot.status == "live") {
                 val listed = BuyLines.listedAgo(lot.startsAt, now())
                 if (listed.isNotEmpty()) Text(listed, style = T.small)
             }
+            sale?.let { Text(it.ends, style = T.small, modifier = Modifier.testTag("asking-sale-ends")) }
         }
         when {
             lot.status != "live" -> Text(w["closed"], style = T.strong)

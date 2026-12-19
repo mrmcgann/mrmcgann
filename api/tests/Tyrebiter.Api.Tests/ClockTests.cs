@@ -217,6 +217,9 @@ public sealed class ClockTests(ApiFactory api) : IDisposable
         var at = new DateTimeOffset(2031, 3, 14, 1, 30, 0, TimeSpan.FromHours(10));
         var first = await clock.ProcessAsync(at);
         Assert.True(first["metricsYesterday"] is not null && first["healthPrune"] is not null, first.ToJsonString());
+        // every minute: a store's sale that has run its time goes back to its price (migration 67); the stores' monthly
+        // numbers wait for 9 am
+        Assert.True(first["salesEnded"] is not null && first["storeStats"] is null, first.ToJsonString());
         Assert.Equal("2031-03-14|2031-03-14", await Row("select (value->>'metrics_backfill') || '|' || (value->>'health_prune') from settings where key = 'jobs'"));
         var again = await clock.ProcessAsync(at.AddMinutes(1));
         Assert.Null(again["metricsYesterday"]);

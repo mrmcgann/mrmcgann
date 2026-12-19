@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MY_STATUS, MY_STATUS_ASKING, MY_WORDS } from "@/lib/sellWords";
+import { MY_STATUS, MY_STATUS_ASKING, MY_WORDS, saleFrom } from "@/lib/sellWords";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -22,6 +22,7 @@ import { getSettingsCached } from "@/lib/cache";
 import { auctionFormat } from "@/lib/auctionFormat";
 import { sellCategories, sellNoun } from "@/lib/vehicles";
 import { EndListing, MarketSale, MarketRelist, type SaleView } from "./MarketSale";
+import { SalePrice } from "./SalePrice";
 import { ListingPlanPicker } from "@/components/seller/ListingPlanPicker";
 import { SellerQuestions, type SellerQuestion } from "@/components/seller/SellerQuestions";
 import { FeedbackBox, type SaleFeedbackView } from "@/components/feedback/FeedbackBox";
@@ -59,6 +60,9 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
   // the marketplace (migration 44): the owner sells, the buyer pays them, they pay us to list
   const market = isMarketplace(siteSettings.selling as SellingSettings);
   const { data: rows } = await supabase.from("lots").select("*").eq("seller_id", user.id).order("created_at", { ascending: false }).limit(50);
+  // sale prices are a store's (migration 67): the seller's store, on show (store_live())
+  const { data: myStore } = market ? await supabase.from("stores").select("status, approval, paid_until").eq("owner_id", user.id).maybeSingle() : { data: null };
+  const storeLive = !!myStore && myStore.status === "active" && myStore.approval === "approved" && !!myStore.paid_until && Date.parse(myStore.paid_until) > Date.now();
   // a relist the seller said no to isn't a listing of theirs any more: the vehicle that didn't sell says so instead; and
   // a draft they deleted (cancelled before it ever went live) is gone from their list
   const all = ((rows || []) as Lot[]).filter((l) => !(l.status === "cancelled" && (l.relisted_from || !l.starts_at)));
@@ -230,6 +234,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {market && l.status === "live" && (editState(l) === "open"
               ? <Link className="btn btn-soft" style={{ alignSelf: "flex-start", height: 44 }} href={`/sell/new?id=${l.id}&step=details`} data-testid={`edit-${l.id}`}>{MY_WORDS.edit}</Link>
               : editState(l) === "bids" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS.edit_bids}</span> : null)}
+            {asking && l.status === "live" && (storeLive || l.was_price != null) && <SalePrice lotId={l.id} price={Number(l.asking_price ?? l.start_price)} was={l.was_price ?? null} endsAt={l.sale_ends_at ?? null} from={saleFrom(l)} />}
             {asking && l.status === "live" && <span className="muted" data-testid={`enquiries-${l.id}`}>{MY_WORDS.enquiriesNote}</span>}
             {market && l.status === "live" && (asking || !l.bid_count) && <EndListing lotId={l.id} asking={asking} />}
             {market && l.status === "live" && mk.plan && (

@@ -61,9 +61,15 @@ data class CardLot(
     @SerialName("near_offer") val nearOffer: Boolean = false,
     @SerialName("show_phone") val showPhone: Boolean = true,
     @SerialName("starts_at") val startsAt: String? = null,
+    /** A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither). */
+    @SerialName("was_price") val wasPrice: Double? = null,
+    @SerialName("sale_ends_at") val saleEndsAt: String? = null,
 ) {
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
+
+    /** On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". */
+    fun sale(now: java.time.Instant): BuyLines.Sale? = if (status == "live") BuyLines.saleLines(method, askingPrice, wasPrice, saleEndsAt, now) else null
 
     /** What it's at now: the asking price; else the current bid, or the starting price before anyone bids. */
     val price: Double get() = if (isAsking) askingPrice ?: startPrice ?: 0.0 else maxOf(currentBid ?: 0.0, startPrice ?: 0.0)
@@ -226,6 +232,8 @@ data class BuyWords(
     val lot: WordSet = WordSet(),
     /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
     val asking: WordSet = WordSet(),
+    /** The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off). */
+    val onSale: String = "",
     val seePurchase: String = "",
     val reserveNote: String = "",
     val safe: String = "",

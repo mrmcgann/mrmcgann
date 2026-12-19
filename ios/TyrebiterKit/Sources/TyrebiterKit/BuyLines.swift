@@ -20,6 +20,25 @@ extension Words {
         return "Listed more than a month ago"
     }
 
+    // ---- a store's sale on an asking price (migration 67)
+
+    /// What a listing on sale shows beside its price (saleLines()).
+    public struct Sale: Sendable, Hashable {
+        /// "Was $10,000": the price it had for the 28 days before the sale
+        public var was: String
+        /// "10% off", from 5% (rounded down), else nil
+        public var off: String?
+        /// "Sale ends Saturday 3 January"
+        public var ends: String
+    }
+
+    /// An asking-price listing on sale until a time still to come, below the price it was (saleOn() and saleLines()).
+    public static func saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, now: Date) -> Sale? {
+        guard method == "classified", let price, price > 0, let was, was > price, let end = instant(endsAt), end > now else { return nil }
+        let off = Int(((was - price) * 100 / was).rounded(.down))
+        return Sale(was: "Was \(money(was))", off: off >= 5 ? "\(off)% off" : nil, ends: "Sale ends \(dateLong(endsAt))")
+    }
+
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
     /// The step between bids: $100 under $5,000, $250 under $20,000, then $500.

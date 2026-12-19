@@ -30,10 +30,20 @@ struct AskingBox: View {
                 Text(w["label"]).font(Txt.label).foregroundStyle(Palette.muted)
                 Text(Words.money(lot.price)).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityIdentifier("asking-price")
                 if lot.nearOffer { Text(w["nearOffer"]).font(Txt.strong).foregroundStyle(Palette.ink2) }
+                // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
+                let sale = lot.sale(now: now)
+                if let sale {
+                    HStack(spacing: 8) {
+                        Text(sale.was).font(Txt.muted).foregroundStyle(Palette.muted)
+                        if let off = sale.off { TagView(label: off, colour: Palette.sun) }
+                    }
+                    .accessibilityIdentifier("asking-was")
+                }
                 if lot.status == "live" {
                     let listed = Words.listedAgo(lot.startsAt, now: now)
                     if !listed.isEmpty { Text(listed).font(Txt.small).foregroundStyle(Palette.muted) }
                 }
+                if let sale { Text(sale.ends).font(Txt.small).foregroundStyle(Palette.muted).accessibilityIdentifier("asking-sale-ends") }
             }
             if lot.status != "live" {
                 Text(w["closed"]).font(Txt.strong).foregroundStyle(Palette.ink)

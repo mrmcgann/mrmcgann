@@ -171,6 +171,14 @@ class BuyingTest {
         assertTrue(list("askingLine").size >= 3 && list("listedAgo").size >= 8)
         for (c in list("askingLine")) assertEquals("$c", c.str("out"), BuyLines.askingLine(c.num("price")!!, c.bool("near"), buy.asking["nearOffer"]))
         for (c in list("listedAgo")) assertEquals("$c", c.str("out"), BuyLines.listedAgo(c.str("iso"), Instant.parse(c.str("now"))))
+        // a store's sale (migration 67): was, how much off and its end, word for word
+        assertTrue(buy.onSale == "On sale" && list("saleLines").size >= 8)
+        for (c in list("saleLines")) {
+            val l = c["lot"] as JsonObject
+            val sale = BuyLines.saleLines(l.str("method"), l.num("asking_price"), l.num("was_price"), l.str("sale_ends_at"), Instant.parse(c.str("now")))
+            val out = c["out"] as? JsonObject
+            assertEquals("$c", out?.let { BuyLines.Sale(it.str("was")!!, it.str("off"), it.str("ends")!!) }, sale)
+        }
     }
 
     @Test fun anAskingPriceListing() {

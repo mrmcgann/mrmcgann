@@ -94,7 +94,7 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-18' && /"buyer_version": "2026-12-18", "seller_version": "2026-12-18"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261224000064_asking_price.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-19' && /"buyer_version": "2026-12-19", "seller_version": "2026-12-19"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261227000067_store_sales_stats.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)
@@ -261,6 +261,33 @@ const read2 = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'ut
     && /two business days/.test(m66.slice(m66.indexOf("'We''ve got your store'"))) && STO.STORE_WORDS.declined('No ABN on the register.').startsWith('We can\'t approve your store yet: No ABN on the register.')
     && read2('src/lib/storesServer.ts').includes('STORE_SERVER_WORDS.notApproved') && read2('api/src/Tyrebiter.Api/Services/StoreBilling.cs').includes('ServerWords("notApproved")'));
   ok('stores: what a store gives a business, including its banners and its name among the suggestions', /Up to 5 banners/.test(perks) && /search bar's suggestions/.test(perks));
+  // was/now sale prices and the monthly stats email (migration 67; Trade Me Stores, and Motors' discounted vehicle policy)
+  const m67 = fs.readFileSync(new URL('../../supabase/migrations/20261227000067_store_sales_stats.sql', import.meta.url), 'utf8');
+  const SW = await import('../../src/lib/sellWords.ts'), BW = await import('../../src/lib/buyWords.ts'), SS = await import('../../src/lib/storeStats.ts');
+  ok('sale price: the same rules as the database: the price held 28 days, at least 5% off, up to 28 days',
+    SW.SALE_HOLD_DAYS === 28 && SW.SALE_MAX_DAYS === 28 && SW.SALE_MIN_OFF === 5 && m67.includes("+ interval '28 days'") && m67.includes('p_days < 1 or p_days > 28')
+    && m67.includes('p_price > trunc(v_was * 95 / 100)') && SW.saleMost(10000, false) === 9500 && SW.saleMost(9999, false) === 9499 && SW.saleMost(9000, true) === 8999
+    && SW.SALE_PRICE.dayChoices.every((d) => d >= 1 && d <= SW.SALE_MAX_DAYS) && SW.SALE_PRICE.priceProblem(9500) === 'A sale price is whole dollars, $9,500 or less.');
+  ok('sale price: when it can go on sale, as lot_sale_from() says', SW.saleFrom({ published_at: '2026-12-01T00:00:00Z', price_since: '2026-12-05T00:00:00Z' }) === '2027-01-02T00:00:00.000Z'
+    && SW.saleFrom({ published_at: '2026-12-01T00:00:00Z', price_since: '2026-11-01T00:00:00Z' }) === '2026-12-29T00:00:00.000Z'
+    && SW.saleFrom({ published_at: '2026-12-01T00:00:00Z', price_since: null }) === '2026-12-29T00:00:00.000Z' && SW.saleFrom({ published_at: null }) === null
+    && m67.includes("greatest(coalesce(l.price_since, l.published_at), l.published_at) + interval '28 days'"));
+  const now = Date.parse('2026-12-18T05:00:00Z');
+  ok('sale price: what a listing on sale shows, only while the sale runs', JSON.stringify(BW.saleLines({ method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' }, now))
+      === '{"was":"Was $10,000","off":"10% off","ends":"Sale ends Saturday 2 January"}'
+    && BW.saleLines({ method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: '2026-12-18T05:00:00Z' }, now) === null
+    && BW.saleLines({ method: 'auction', asking_price: 9000, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' }, now) === null
+    && BW.saleLines({ method: 'classified', asking_price: 9800, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' }, now).off === null && BW.ON_SALE === 'On sale');
+  ok('sale price: the legal copy says it, and the "Was" price is a fact the database makes true', /for the 28 days before the sale, for at least 5% off and for up to 28 days/.test(T)
+    && /Sale prices\.<\/b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days/.test(SL2)
+    && /you answer for your prices under the Australian Consumer Law/.test(SL2) && /What does \\"Was\\" mean on a listing\?/.test(H2)
+    && m67.includes("'sale_too_soon:it can go on sale from %, once its price has been the same for 28 days'"));
+  ok('stats: a store hears its month by email, counts only, and can turn it off', /never who anyone is\. Turn the email off on Your store/.test(SL2) && /never who viewed them/.test(P2)
+    && /Turn these emails off on Your store\.$/.test(SS.storeStatsBody({ views: 0 }, '2026-11')) && SS.storeStatsTitle('2026-11') === 'Your store in November 2026'
+    && SS.statsMonthFor('2026-12-01T00:00:00Z') === '2026-11' && SS.statsMonthFor('2027-01-01T05:00:00Z') === '2026-12' && SS.STATS_SHARES_FROM === 20
+    && m67.includes("'store-stats:' || s.id || ':' || to_char(p_month, 'YYYY-MM') || ':email'") && m67.includes('stats_email boolean not null default true'));
+  ok('stats: every source and device the traffic counts has its group', (await import('../../src/lib/traffic.ts')).SOURCES.every((x) => SS.STATS_SOURCES.some(([, keys]) => keys.includes(x)))
+    && ['mobile', 'tablet', 'desktop', 'ios-app', 'android-app'].every((d) => SS.STATS_DEVICES.some(([, keys]) => keys.includes(d))));
 }
 
 console.log(`marketplace: ${pass} passed, ${fail} failed`);

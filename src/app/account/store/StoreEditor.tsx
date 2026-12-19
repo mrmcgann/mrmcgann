@@ -149,6 +149,10 @@ export function StoreEditor({ initial, live, approval, session }: { initial: Sto
         <label className="field"><span>{W.licenceState}</span><select className="input" value={f.dealer_licence_state || ""} onChange={set("dealer_licence_state")}><option value="">{W.choose}</option>{STORE_STATES.map((s) => <option key={s}>{s}</option>)}</select>
           <span className="hint">{W.licenceHint}</span></label>
       </div>
+      <div className="field">
+        <label className="checkrow"><input type="checkbox" checked={f.stats_email !== false} onChange={(e) => setF({ ...f, stats_email: e.target.checked })} data-testid="store-stats-email" /> {W.statsEmail}</label>
+        <span className="hint">{W.statsEmailHint}</span>
+      </div>
       <button className="btn btn-blue" disabled={busy} data-testid="store-save">{busy ? W.saving : W.save}</button>
       {msg && <div className={`notice ${msg.kind}`} role="status">{msg.text}</div>}
     </form>

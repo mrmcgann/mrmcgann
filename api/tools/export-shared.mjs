@@ -20,6 +20,7 @@ import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
+import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
 import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
@@ -50,7 +51,7 @@ import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
-  ASKING_WORDS, askingLine, listedAgo, phoneShown,
+  ASKING_WORDS, askingLine, listedAgo, phoneShown, ON_SALE, saleLines,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -167,7 +168,7 @@ const apps = {
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
-      lot: LOT_WORDS, asking: ASKING_WORDS, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
+      lot: LOT_WORDS, asking: ASKING_WORDS, onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
     },
@@ -318,6 +319,18 @@ const appCases = {
   askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
   listedAgo: ['2026-12-18T01:00:00Z', '2026-12-17T13:59:00Z', '2026-12-17T14:01:00Z', '2026-12-16T05:00:00Z', '2026-11-18T05:00:00Z', '2026-11-17T05:00:00Z',
     '2026-10-01T00:00:00Z', '2026-12-19T00:00:00Z', null, 'not a date'].map((iso) => ({ iso, now: '2026-12-18T05:00:00Z', out: listedAgo(iso, Date.parse('2026-12-18T05:00:00Z')) })),
+  // a store's sale price on an asking-price listing (migration 67): was, how much off (from 5%, rounded down) and its end
+  saleLines: [
+    { method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' },
+    { method: 'classified', asking_price: '9500', was_price: '9999', sale_ends_at: '2026-12-31T13:59:00Z' },
+    { method: 'classified', asking_price: 9500, was_price: 10000, sale_ends_at: '2026-12-31T14:00:00Z' },
+    { method: 'classified', asking_price: 1, was_price: 1250000, sale_ends_at: '2027-01-15T00:00:00Z' },
+    { method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: '2026-12-18T05:00:00Z' },
+    { method: 'classified', asking_price: 9000, was_price: 9000, sale_ends_at: '2027-01-02T09:00:00Z' },
+    { method: 'classified', asking_price: 9000, was_price: null, sale_ends_at: null },
+    { method: 'auction', asking_price: null, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' },
+    { method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: 'not a date' },
+  ].map((lot) => ({ lot, now: '2026-12-18T05:00:00Z', out: saleLines(lot, Date.parse('2026-12-18T05:00:00Z')) })),
   // white or dark words on a store's own colour
   textOn: ['#FFFFFF', '#1D1D1F', '#FF7A2F', '#3558F0', '#B8E62E', '#7a42e0', 'FFC93C', '#777777', '#767676', null, 'nope', '#FFF'].map((hex) => ({ hex, out: textOn(hex) })),
   // List an item (sellWords.ts, listItem.ts, listingPlans.ts): the sentences with a number or a name in them, a suggested
@@ -463,6 +476,8 @@ const out = {
   profile: { states: PROFILE_STATES },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
+  // a store's monthly stats email (src/lib/storeStats.ts; StoreStats.cs): when shares show, the state names and the groups
+  storeStats: { sharesFrom: STATS_SHARES_FROM, stateNames: STATE_NAMES, sources: STATS_SOURCES, devices: STATS_DEVICES },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
   appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the

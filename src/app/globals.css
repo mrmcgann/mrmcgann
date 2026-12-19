@@ -1190,6 +1190,10 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .card .pricerows > span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .card .pricerows > span > span{font-size:14px;font-weight:600;color:var(--muted)}
 .card .pricerows b{font-size:20px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap}
+/* a store's sale (migration 67): the price it was, quieter than the price */
+.was-price{font-size:14px;font-weight:600;color:var(--muted)}
+.sale-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sale-line .tag{font-size:13px}
 .card .cardterms{font-size:13px;line-height:1.4;color:var(--muted)}
 .estbox{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:22px;background:var(--panel)}
 .estbox .big2 .v{font-size:26px;letter-spacing:-0.03em}

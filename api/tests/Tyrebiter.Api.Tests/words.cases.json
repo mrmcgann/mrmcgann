@@ -614,7 +614,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -741,7 +741,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -777,7 +778,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -865,7 +866,9 @@
        "A business can have a store page for $71.50 a month and a one-off setup fee of $359.70, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -1014,7 +1017,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -1248,6 +1251,10 @@
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
        ],
        [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+       ],
+       [
         "How much is a store?",
         "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
        ],
@@ -1340,7 +1347,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -1467,7 +1474,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -1554,7 +1562,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -1642,7 +1650,9 @@
        "A business can have a store page for $71.50 a month and a one-off setup fee of $359.70, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -1893,7 +1903,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -2178,6 +2188,10 @@
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
        ],
        [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+       ],
+       [
         "How much is a store?",
         "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
        ],
@@ -2266,7 +2280,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -2393,7 +2407,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -2476,7 +2491,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -2564,7 +2579,9 @@
        "A business can have a store page for $99 a month and a one-off setup fee of $0, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -2807,7 +2824,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -3088,6 +3105,10 @@
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
        ],
        [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+       ],
+       [
         "How much is a store?",
         "$99 a month and $0 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
        ],
@@ -3155,7 +3176,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -3282,7 +3303,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -3344,7 +3366,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -3432,7 +3454,9 @@
        "A business can have a store page for $71.50 a month and a one-off setup fee of $359.70, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -3633,7 +3657,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -3893,6 +3917,10 @@
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
        ],
        [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+       ],
+       [
         "How much is a store?",
         "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
        ],
@@ -3946,7 +3974,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -4073,7 +4101,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -4121,7 +4150,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -4209,7 +4238,9 @@
        "A business can have a store page for $71.50 a month and a one-off setup fee of $359.70, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -4382,7 +4413,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -4628,6 +4659,10 @@
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
        ],
        [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
+       ],
+       [
         "How much is a store?",
         "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
        ],
@@ -4682,7 +4717,7 @@
    },
    "expect": {
     "doc": "terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -4809,7 +4844,8 @@
       "14. Stores",
       [
        "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
-       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business."
+       "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+       "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
       ]
      ],
      [
@@ -4858,7 +4894,7 @@
    },
    "expect": {
     "doc": "seller-terms",
-    "version": "Version 18 December 2026",
+    "version": "Version 19 December 2026",
     "html": true,
     "sections": [
      [
@@ -4946,7 +4982,9 @@
        "A business can have a store page for $1,999.95 a month and a one-off setup fee of $359.70, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
        "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
        "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
-       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it."
+       "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+       "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
+       "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
       ]
      ],
      [
@@ -5121,7 +5159,7 @@
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -5366,6 +5404,10 @@
        [
         "How do I find a store?",
         "Type its name in the search bar: stores show among the suggestions. Or see every store on the Stores page, and a store's name beside each of its listings."
+       ],
+       [
+        "What does \"Was\" mean on a listing?",
+        "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."
        ],
        [
         "How much is a store?",
@@ -47693,6 +47735,551 @@
     1001
    ],
    "expect": "false"
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 1284,
+     "visitors": 412,
+     "store_views": 96,
+     "watchers": 37,
+     "questions": 5,
+     "enquiries": 8,
+     "sold": 3,
+     "sold_value": 54500,
+     "listed": 4,
+     "live": 24,
+     "regions": {
+      "QLD": 590,
+      "NSW": 360,
+      "VIC": 154,
+      "overseas": 40,
+      "": 140
+     },
+     "devices": {
+      "mobile": 783,
+      "desktop": 424,
+      "tablet": 0,
+      "ios-app": 50,
+      "android-app": 27
+     },
+     "sources": {
+      "google": 600,
+      "bing": 55,
+      "direct": 411,
+      "facebook": 100,
+      "referral": 118
+     },
+     "top": [
+      {
+       "id": 1,
+       "title": "2019 Isuzu NPR 300 tipper",
+       "views": 412,
+       "watchers": 9
+      },
+      {
+       "id": 2,
+       "title": " Hino 500 tray ",
+       "views": 300,
+       "watchers": 0
+      },
+      {
+       "id": 3,
+       "title": "Tag trailer",
+       "views": 1,
+       "watchers": 1
+      }
+     ]
+    },
+    "month": "2026-11"
+   },
+   "expect": "Here's how your store did in November 2026.\nYour listings were viewed 1,284 times, and your store's page 96 times.\n37 new watchers, 5 questions and 8 emails from buyers.\nYou sold 3 listings for $54,500 in all.\n4 new listings went live, and you have 24 live now.\nWhere they looked from: Queensland 52%, New South Wales 31%, Victoria 13% and the rest 4%.\nWhat they looked on: a phone 61%, a computer 33% and our app 6%.\nHow they found your listings: search engines 51%, Tyrebiter itself 32%, other websites 9% and the rest 8%.\nYour 3 most viewed listings:\n1. 2019 Isuzu NPR 300 tipper: 412 views, 9 watching\n2. Hino 500 tray: 300 views\n3. Tag trailer: 1 view, 1 watching\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 19,
+     "visitors": 412,
+     "store_views": 0,
+     "watchers": 37,
+     "questions": 5,
+     "enquiries": 8,
+     "sold": 3,
+     "sold_value": 54500,
+     "listed": 4,
+     "live": 24,
+     "regions": {
+      "QLD": 590,
+      "NSW": 360,
+      "VIC": 154,
+      "overseas": 40,
+      "": 140
+     },
+     "devices": {
+      "mobile": 783,
+      "desktop": 424,
+      "tablet": 0,
+      "ios-app": 50,
+      "android-app": 27
+     },
+     "sources": {
+      "google": 600,
+      "bing": 55,
+      "direct": 411,
+      "facebook": 100,
+      "referral": 118
+     },
+     "top": []
+    },
+    "month": "2026-12"
+   },
+   "expect": "Here's how your store did in December 2026.\nYour listings were viewed 19 times.\n37 new watchers, 5 questions and 8 emails from buyers.\nYou sold 3 listings for $54,500 in all.\n4 new listings went live, and you have 24 live now.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 0,
+     "store_views": 0,
+     "watchers": 0,
+     "questions": 0,
+     "enquiries": 0,
+     "sold": 0,
+     "sold_value": 0,
+     "listed": 0,
+     "live": 0,
+     "regions": {},
+     "devices": {},
+     "sources": {},
+     "top": []
+    },
+    "month": "2027-01"
+   },
+   "expect": "Here's how your store did in January 2027.\nNobody viewed your listings this month.\nYou have 0 listings live now.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 0,
+     "store_views": 7,
+     "live": 1,
+     "listed": 1,
+     "regions": {},
+     "devices": {},
+     "sources": {},
+     "top": []
+    },
+    "month": "2026-02"
+   },
+   "expect": "Here's how your store did in February 2026.\nNobody viewed your listings, but your store's page was viewed 7 times.\n1 new listing went live, and you have 1 live now.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 20,
+     "watchers": 1,
+     "questions": 1,
+     "enquiries": 1,
+     "sold": 1,
+     "sold_value": 12345.5,
+     "listed": 1,
+     "live": 1,
+     "regions": {
+      "QLD": 5,
+      "NSW": 5,
+      "VIC": 5,
+      "WA": 5
+     },
+     "devices": {
+      "mobile": 7,
+      "desktop": 7,
+      "tablet": 6
+     },
+     "sources": {
+      "google": 10,
+      "x": 10
+     },
+     "top": [
+      {
+       "id": 9,
+       "title": "Bull bar",
+       "views": 20,
+       "watchers": 1
+      }
+     ]
+    },
+    "month": "2026-09"
+   },
+   "expect": "Here's how your store did in September 2026.\nYour listings were viewed 20 times.\n1 new watcher, 1 question and 1 email from a buyer.\nYou sold 1 listing for $12,346 in all.\n1 new listing went live, and you have 1 live now.\nWhere they looked from: Queensland 25%, New South Wales 25%, Victoria 25% and the rest 25%.\nWhat they looked on: a phone 35%, a computer 35% and a tablet 30%.\nHow they found your listings: search engines 50% and social media 50%.\nYour most viewed listing:\n1. Bull bar: 20 views, 1 watching\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 21,
+     "regions": {
+      "QLD": 7,
+      "NSW": 7,
+      "VIC": 7
+     },
+     "devices": {
+      "mobile": 21
+     },
+     "sources": {
+      "direct": 20,
+      "newsletter": 1
+     },
+     "top": []
+    },
+    "month": "2026-10"
+   },
+   "expect": "Here's how your store did in October 2026.\nYour listings were viewed 21 times.\nYou have 0 listings live now.\nWhere they looked from: Queensland 34%, New South Wales 33% and Victoria 33%.\nWhat they looked on: a phone 100%.\nHow they found your listings: Tyrebiter itself 95% and email 5%.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 200,
+     "regions": {
+      "QLD": 198,
+      "TAS": 1,
+      "NT": 1
+     },
+     "devices": {
+      "desktop": 199
+     },
+     "sources": {
+      "referral": 1
+     },
+     "top": [
+      {
+       "id": 1,
+       "title": "A",
+       "views": "150",
+       "watchers": "2"
+      }
+     ]
+    },
+    "month": "2026-08"
+   },
+   "expect": "Here's how your store did in August 2026.\nYour listings were viewed 200 times.\nYou have 0 listings live now.\nWhere they looked from: Queensland 99% and Tasmania 1%.\nWhat they looked on: a computer 100%.\nYour most viewed listing:\n1. A: 150 views, 2 watching\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": "50",
+     "store_views": "3",
+     "watchers": -2,
+     "live": "many",
+     "regions": {
+      "QLD": "30",
+      "overseas": "20"
+     },
+     "devices": null,
+     "sources": [],
+     "top": "none"
+    },
+    "month": "2026-07"
+   },
+   "expect": "Here's how your store did in July 2026.\nYour listings were viewed 50 times, and your store's page 3 times.\nYou have 0 listings live now.\nWhere they looked from: Queensland 60% and overseas 40%.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 40,
+     "regions": null,
+     "devices": {
+      "mobile": 40
+     },
+     "sources": {
+      "google": 40
+     },
+     "top": [
+      null,
+      {
+       "title": 7,
+       "views": 9
+      },
+      [
+       "x"
+      ],
+      {
+       "title": "Kept",
+       "views": 0
+      },
+      {
+       "title": "Shown",
+       "views": 3
+      }
+     ]
+    },
+    "month": "2026-06"
+   },
+   "expect": "Here's how your store did in June 2026.\nYour listings were viewed 40 times.\nYou have 0 listings live now.\nWhat they looked on: a phone 100%.\nHow they found your listings: search engines 100%.\nYour most viewed listing:\n1. Shown: 3 views\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": null,
+    "month": "2026-05"
+   },
+   "expect": "Here's how your store did in May 2026.\nNobody viewed your listings this month.\nYou have 0 listings live now.\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 1284,
+     "visitors": 412,
+     "store_views": 96,
+     "watchers": 37,
+     "questions": 5,
+     "enquiries": 8,
+     "sold": 3,
+     "sold_value": 54500,
+     "listed": 4,
+     "live": 24,
+     "regions": {
+      "QLD": 590,
+      "NSW": 360,
+      "VIC": 154,
+      "overseas": 40,
+      "": 140
+     },
+     "devices": {
+      "mobile": 783,
+      "desktop": 424,
+      "tablet": 0,
+      "ios-app": 50,
+      "android-app": 27
+     },
+     "sources": {
+      "google": 600,
+      "bing": 55,
+      "direct": 411,
+      "facebook": 100,
+      "referral": 118
+     },
+     "top": [
+      {
+       "id": 1,
+       "title": "2019 Isuzu NPR 300 tipper",
+       "views": 412,
+       "watchers": 9
+      },
+      {
+       "id": 2,
+       "title": " Hino 500 tray ",
+       "views": 300,
+       "watchers": 0
+      },
+      {
+       "id": 3,
+       "title": "Tag trailer",
+       "views": 1,
+       "watchers": 1
+      }
+     ]
+    },
+    "month": "2026-13"
+   },
+   "expect": "Here's how your store did in 2026-13.\nYour listings were viewed 1,284 times, and your store's page 96 times.\n37 new watchers, 5 questions and 8 emails from buyers.\nYou sold 3 listings for $54,500 in all.\n4 new listings went live, and you have 24 live now.\nWhere they looked from: Queensland 52%, New South Wales 31%, Victoria 13% and the rest 4%.\nWhat they looked on: a phone 61%, a computer 33% and our app 6%.\nHow they found your listings: search engines 51%, Tyrebiter itself 32%, other websites 9% and the rest 8%.\nYour 3 most viewed listings:\n1. 2019 Isuzu NPR 300 tipper: 412 views, 9 watching\n2. Hino 500 tray: 300 views\n3. Tag trailer: 1 view, 1 watching\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsBody",
+   "input": {
+    "stats": {
+     "views": 1284,
+     "visitors": 412,
+     "store_views": 96,
+     "watchers": 37,
+     "questions": 5,
+     "enquiries": 8,
+     "sold": 3,
+     "sold_value": 54500,
+     "listed": 4,
+     "live": 24,
+     "regions": {
+      "QLD": 590,
+      "NSW": 360,
+      "VIC": 154,
+      "overseas": 40,
+      "": 140
+     },
+     "devices": {
+      "mobile": 783,
+      "desktop": 424,
+      "tablet": 0,
+      "ios-app": 50,
+      "android-app": 27
+     },
+     "sources": {
+      "google": 600,
+      "bing": 55,
+      "direct": 411,
+      "facebook": 100,
+      "referral": 118
+     },
+     "top": [
+      {
+       "id": 1,
+       "title": "2019 Isuzu NPR 300 tipper",
+       "views": 412,
+       "watchers": 9
+      },
+      {
+       "id": 2,
+       "title": " Hino 500 tray ",
+       "views": 300,
+       "watchers": 0
+      },
+      {
+       "id": 3,
+       "title": "Tag trailer",
+       "views": 1,
+       "watchers": 1
+      }
+     ]
+    },
+    "month": "nope"
+   },
+   "expect": "Here's how your store did in nope.\nYour listings were viewed 1,284 times, and your store's page 96 times.\n37 new watchers, 5 questions and 8 emails from buyers.\nYou sold 3 listings for $54,500 in all.\n4 new listings went live, and you have 24 live now.\nWhere they looked from: Queensland 52%, New South Wales 31%, Victoria 13% and the rest 4%.\nWhat they looked on: a phone 61%, a computer 33% and our app 6%.\nHow they found your listings: search engines 51%, Tyrebiter itself 32%, other websites 9% and the rest 8%.\nYour 3 most viewed listings:\n1. 2019 Isuzu NPR 300 tipper: 412 views, 9 watching\n2. Hino 500 tray: 300 views\n3. Tag trailer: 1 view, 1 watching\nA visitor counts once a day, and nothing here says who anyone is. Turn these emails off on Your store."
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-11",
+   "expect": "Your store in November 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-12",
+   "expect": "Your store in December 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2027-01",
+   "expect": "Your store in January 2027"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-02",
+   "expect": "Your store in February 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-09",
+   "expect": "Your store in September 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-10",
+   "expect": "Your store in October 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-08",
+   "expect": "Your store in August 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-07",
+   "expect": "Your store in July 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-06",
+   "expect": "Your store in June 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-05",
+   "expect": "Your store in May 2026"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "2026-13",
+   "expect": "Your store in 2026-13"
+  },
+  {
+   "fn": "storeStatsTitle",
+   "input": "nope",
+   "expect": "Your store in nope"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-12-01T00:00:00Z",
+   "expect": "2026-11"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-11-30T13:59:59Z",
+   "expect": "2026-10"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-11-30T14:00:00Z",
+   "expect": "2026-11"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2027-01-01T05:00:00Z",
+   "expect": "2026-12"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-12-31T13:59:59Z",
+   "expect": "2026-11"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-12-31T14:00:00Z",
+   "expect": "2026-12"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2027-02-28T15:00:00Z",
+   "expect": "2027-02"
+  },
+  {
+   "fn": "statsMonthFor",
+   "input": "2026-06-15T00:00:00+10:00",
+   "expect": "2026-05"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "2026-01",
+   "expect": "January 2026"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "2026-12",
+   "expect": "December 2026"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "1999-07",
+   "expect": "July 1999"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "2026-00",
+   "expect": "2026-00"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "2026-1",
+   "expect": "2026-1"
+  },
+  {
+   "fn": "statsMonthName",
+   "input": "x",
+   "expect": "x"
   },
   {
    "fn": "storeSetup",

@@ -292,6 +292,21 @@ object BuyLines {
         }
     }
 
+    // ---- a store's sale on an asking price (migration 67)
+
+    /** What a listing on sale shows beside its price (saleLines()): "Was $10,000", "10% off" (from 5%, rounded down, else
+     *  null) and "Sale ends Saturday 3 January". */
+    data class Sale(val was: String, val off: String?, val ends: String)
+
+    /** An asking-price listing on sale until a time still to come, below the price it was (saleOn() and saleLines()). */
+    fun saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, now: java.time.Instant): Sale? {
+        if (method != "classified" || price == null || !(price > 0) || was == null || !(was > price)) return null
+        val end = Words.instant(endsAt) ?: return null
+        if (!end.isAfter(now)) return null
+        val off = Math.floor((was - price) * 100 / was).toInt()
+        return Sale("Was ${money(was)}", if (off >= 5) "$off% off" else null, "Sale ends ${MemberWords.dateLong(endsAt)}")
+    }
+
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
     /** The step between bids: $100 under $5,000, $250 under $20,000, then $500. */

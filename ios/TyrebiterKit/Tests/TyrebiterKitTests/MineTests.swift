@@ -99,7 +99,9 @@ struct MineTests {
     @Test func theSellersListingsAsTheAPIGivesThem() throws {
         let shared = try Fixture.shared()
         let mine = try #require(shared.words.mine)
-        let listings = try JSONDecoder().decode([String: [MyListing]].self, from: Fixture.api("seller-listings.json"))["listings"] ?? []
+        // the answer carries more than the listings (whether the seller has a store on show: migration 67)
+        struct Answer: Decodable { var listings: [MyListing]? }
+        let listings = try JSONDecoder().decode(Answer.self, from: Fixture.api("seller-listings.json")).listings ?? []
         #expect(listings.count == 8)
         let counts = mine.counts(listings)
         #expect(counts == ["pending": 1, "active": 2, "referred": 3, "sold": 1, "unsold": 1])

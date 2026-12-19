@@ -24,6 +24,8 @@ export async function POST(req: Request) {
   // only banners from the owner's own uploads)
   if (Array.isArray(b.pages)) clean.pages = b.pages;
   if (Array.isArray(b.promos)) clean.promos = b.promos;
+  // the monthly stats email (migration 67), when it's said
+  if (typeof b.stats_email === "boolean") clean.stats_email = b.stats_email;
   // pictures only from our own upload (the path it gave back), or none
   for (const k of ["logo_path", "banner_path"] as const) {
     const v = b[k];

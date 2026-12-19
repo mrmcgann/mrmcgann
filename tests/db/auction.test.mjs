@@ -3140,7 +3140,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (18 December 2026: asking-price listings, the Trade Me Motors way), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-18' && TERMS_REAL.seller_version === '2026-12-18', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (19 December 2026: stores approved by our team, banners, sale prices and a monthly email), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-19' && TERMS_REAL.seller_version === '2026-12-19', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -3452,6 +3452,94 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: then it\'s shown', r.rows?.[0]?.p?.store?.licence === 'QLD motor dealer licence 3401234', JSON.stringify(r.rows));
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","dealer_licence":"3409999","dealer_licence_state":"QLD"}'::jsonb) id`);
   r = await as('anon', `select store_page('bea-trucks') p`); ok('stores: a changed licence is checked again before it\'s shown', r.rows?.[0]?.p?.store?.licence === null, JSON.stringify(r.rows));
+  // was/now sale prices on a store's asking-price listings (migration 67): the price held 28 days first, a sale of up to 28
+  // days, lower again during it, then back to its price (which holds another 28 days before the next sale)
+  const SA = await mkp(U.BS, { start: 1, gst: 'inc' });
+  await c.query(`update lots set title = 'Isuzu NPR tipper', method = 'classified', asking_price = 10000 where id = ${SA}`);
+  await pay(SA, U.BS); r = await as('service', `update lots set status = 'live' where id = ${SA} returning status`);
+  ok("sale price: a store's asking-price listing goes live (published by the server, as List an item does)", r.rows?.[0]?.status === 'live', r.error);
+  await c.query(`insert into watchlist (user_id, lot_id) values ('${U.B2}', ${SA}) on conflict do nothing`);
+  r = await as('B1', `select seller_sale_price(${SA}, 9000, 14)`); ok("sale price: only the listing's own seller puts it on sale", r.error?.includes('not_found'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 14)`);
+  ok('sale price: not before its price has been the same for 28 days (and it says when it can)', /sale_too_soon:it can go on sale from \w+ \d+ \w+, once its price has been the same for 28 days/.test(r.error || ''), r.error);
+  await c.query(`update lots set price_since = now() - interval '30 days', published_at = now() - interval '30 days' where id = ${SA}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 0) a`); ok('sale price: a sale runs 1 to 28 days', r.error?.includes('sale_days'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 29) a`); ok('sale price: never more than 28', r.error?.includes('sale_days'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 10000, 14) a`); ok('sale price: below the price it is', r.error?.includes('sale_price'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 9501, 14) a`); ok('sale price: at least 5% off ($9,500 or less from $10,000)', r.error?.includes('sale_price:a sale price is whole dollars, at least 5% off'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 8999.5, 14) a`); ok('sale price: in whole dollars', r.error?.includes('sale_price'), r.error);
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${ST}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 14) a`); ok('sale price: only while the store is on show', r.error?.includes('sale_store'), r.error);
+  await c.query(`update stores set paid_until = now() + interval '1 month' where id = ${ST}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 14) x`); let SSX = r.rows?.[0]?.x || {};
+  ok('sale price: on sale at $9,000, was $10,000, for 14 days', Number(SSX.price) === 9000 && Number(SSX.was) === 10000 && Math.abs(Date.parse(SSX.ends_at) - Date.now() - 14 * 86400000) < 60000, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select asking_price::numeric a, start_price::numeric s, was_price::numeric w, sale_ends_at is not null e, price_since < now() - interval '29 days' held from lots where id = ${SA}`);
+  ok('sale price: everyone sees the sale price and the price it was (and search reads the sale price)', Number(r.rows?.[0]?.a) === 9000 && Number(r.rows[0].s) === 9000 && Number(r.rows[0].w) === 10000
+    && r.rows[0].e === true && r.rows[0].held === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select body from notifications where user_id = '${U.B2}' and kind = 'price_drop' and link = '/lot/${SA}' order by created_at desc limit 1`);
+  ok('sale price: everyone watching hears the price dropped', r.rows?.[0]?.body === 'The asking price is down to $9,000, from $10,000.', JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select seller_sale_price(${SA}, 9500, null)`); ok('sale price: during a sale, only lower', r.error?.includes('sale_lower'), r.error);
+  r = await as('BS', `select seller_sale_price(${SA}, 8500, 3) x`); SSX = r.rows?.[0]?.x || {};
+  ok('sale price: lower again keeps the price it was and the end', Number(SSX.price) === 8500 && Number(SSX.was) === 10000 && Math.abs(Date.parse(SSX.ends_at) - Date.now() - 14 * 86400000) < 60000, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select seller_sale_end(${SA}) x`); ok('sale price: the seller ends it early', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select asking_price::numeric a, was_price, sale_ends_at, price_since > now() - interval '1 minute' fresh from lots where id = ${SA}`);
+  ok('sale price: back to its price, which holds another 28 days', Number(r.rows?.[0]?.a) === 10000 && r.rows[0].was_price === null && r.rows[0].sale_ends_at === null && r.rows[0].fresh === true, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select seller_sale_end(${SA}) x`); ok('sale price: ending a sale that isn\'t on is nothing', r.rows?.[0]?.x === false, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 7)`); ok('sale price: no sale straight after one', r.error?.includes('sale_too_soon'), r.error);
+  await c.query(`update lots set price_since = now() - interval '29 days' where id = ${SA}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9000, 7) x`); ok('sale price: 28 days later, another', Number(r.rows?.[0]?.x?.price) === 9000, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set sale_ends_at = now() - interval '1 minute' where id = ${SA}`);
+  r = await as('BS', `select end_due_sales()`); ok('sale price: only the clock ends sales that have run their time', !!r.error, r.error);
+  r = await as('service', `select end_due_sales() n`); ok('sale price: the clock ends a sale that has run its time', r.rows?.[0]?.n >= 1, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select asking_price::numeric a, was_price from lots where id = ${SA}`); ok('sale price: and it goes back to its price', Number(r.rows?.[0]?.a) === 10000 && r.rows[0].was_price === null, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set price_since = now() - interval '29 days' where id = ${SA}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9200, 28) x`); ok('sale price: on sale again', Number(r.rows?.[0]?.x?.was) === 10000, JSON.stringify(r.rows || r.error));
+  r = await as('service', `update lots set asking_price = 9900 where id = ${SA} returning was_price, sale_ends_at, price_since > now() - interval '1 minute' fresh`);
+  ok('sale price: any other change of the price ends the sale (a new price, from now)', r.rows?.[0]?.was_price === null && r.rows[0].sale_ends_at === null && r.rows[0].fresh === true, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set price_since = now() - interval '29 days' where id = ${SA}`);
+  r = await as('BS', `select seller_sale_price(${SA}, 9400, 28) x`); ok('sale price: and once more', Number(r.rows?.[0]?.x?.was) === 9900, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select relist_core(${SA}) id`).catch((e) => ({ error: e.message }));
+  ok('sale price: a listing on sale is relisted only once it has come down', r.error?.includes('not_relistable'), r.error);
+  // a store's numbers for the month (Trade Me Stores' monthly email): counts only
+  const ev = (o) => c.query(`insert into web_events (at, kind, path, page, lot_id, visitor, source, device, region) values (now(), 'view', $1, $2, $3, $4, $5, $6, $7)`,
+    [o.path ?? `/lot/${SA}`, o.page ?? 'lot', 'lot' in o ? o.lot : SA, o.v ?? 'v1', o.src ?? 'google', o.dev ?? 'mobile', o.region === undefined ? 'QLD' : o.region]);
+  for (const [v, src, dev, region] of [['v1', 'google', 'mobile', 'QLD'], ['v1', 'google', 'mobile', 'QLD'], ['v2', 'direct', 'desktop', 'NSW'], ['v3', 'facebook', 'ios-app', null]]) await ev({ v, src, dev, region });
+  await ev({ path: '/stores/bea-trucks', page: 'other', lot: null, v: 'v4' });
+  const SMONTH = `(now() at time zone 'Australia/Brisbane')::date`;
+  r = await as('BS', `select store_month_stats(${ST}, ${SMONTH})`); ok("stats: the numbers are the server's to read", !!r.error, r.error);
+  r = await as('service', `select store_month_stats(${ST}, ${SMONTH}) s`); const SMS = r.rows?.[0]?.s || {};
+  ok("stats: a store's month: views (a visitor counts again each view), visitors, its page's views, where, on what and how found",
+    SMS.views >= 4 && SMS.visitors >= 3 && SMS.store_views === 1 && SMS.regions?.QLD >= 2 && SMS.regions?.NSW >= 1 && SMS.regions?.[''] >= 1 && SMS.devices?.mobile >= 2 && SMS.devices?.['ios-app'] >= 1
+      && SMS.sources?.google >= 2 && SMS.sources?.facebook >= 1 && SMS.live >= 1 && SMS.watchers >= 1, JSON.stringify(SMS));
+  ok('stats: and its most viewed listings, nothing about anyone', SMS.top?.[0]?.id === SA && SMS.top[0].title === 'Isuzu NPR tipper' && SMS.top[0].views >= 4 && !JSON.stringify(SMS).includes(U.B2)
+    && !JSON.stringify(SMS).includes('v1'), JSON.stringify(SMS.top));
+  r = await as('service', `select store_stats_due(${SMONTH}) d`); const SDUE = (r.rows?.[0]?.d || []).find((x) => Number(x.id) === ST);
+  ok('stats: the store is due its email for the month', SDUE?.name === 'Bea Trucks' && SDUE.stats?.views === SMS.views, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select queue_store_stats(${ST}, ${SMONTH}, 'Mine', 'Mine')`); ok('stats: only the server queues it', !!r.error, r.error);
+  r = await as('service', `select queue_store_stats(${ST}, ${SMONTH}, 'Your store in December 2026', E'Here''s how your store did.\nNobody viewed your listings this month.') x`);
+  ok('stats: queued to the owner', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select queue_store_stats(${ST}, ${SMONTH}, 'Again', 'Again') x`); ok('stats: once a month', r.rows?.[0]?.x === false, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select o.channel, o.kind, o.to_addr = p.email own, o.link from outbox o join profiles p on p.id = o.user_id where o.dedupe_key like 'store-stats:${ST}:%'`);
+  ok('stats: an email, to the store\'s owner, linking to Your store', r.rows?.length === 1 && r.rows[0].channel === 'email' && r.rows[0].kind === 'store_stats' && r.rows[0].own === true && r.rows[0].link === '/account/store', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select store_stats_due(${SMONTH}) d`); ok('stats: and then it isn\'t due', !(r.rows?.[0]?.d || []).some((x) => Number(x.id) === ST), JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","stats_email":false}'::jsonb) id`);
+  r = await as('BS', `select stats_email from stores where id = ${ST}`); ok('stats: the store turns the email off', r.rows?.[0]?.stats_email === false, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select store_stats_due((${SMONTH} + interval '1 month')::date) d`); ok('stats: and none is due', !(r.rows?.[0]?.d || []).some((x) => Number(x.id) === ST), JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","stats_email":"no"}'::jsonb) id`);
+  r = await as('BS', `select stats_email from stores where id = ${ST}`); ok('stats: only a yes or no changes it', r.rows?.[0]?.stats_email === false, JSON.stringify(r.rows || r.error));
+  r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","stats_email":true}'::jsonb) id`);
+  r = await as('anon', `select store_page('bea-trucks') p`); ok("stats: a store's page never says how it's emailed", r.rows?.[0]?.p?.store && !('stats_email' in r.rows[0].p.store), JSON.stringify(r.rows?.[0]?.p?.store || r.error));
+  // sold during a sale, it stays sold at the sale price
+  r = await as('BS', `select seller_end_listing(${SA}, 'sold') x`); ok('sale price: the seller marks it sold during the sale', r.rows?.[0]?.x === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select end_due_sales() n`);
+  r = await as('service', `select asking_price::numeric a, was_price, sale_ends_at from lots where id = ${SA}`);
+  ok('sale price: sold, it keeps the price it sold at, and the sale is over', Number(r.rows?.[0]?.a) === 9400 && r.rows[0].was_price === null && r.rows[0].sale_ends_at === null, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select (store_month_stats(${ST}, ${SMONTH})->>'sold')::int n, (store_month_stats(${ST}, ${SMONTH})->>'sold_value')::numeric v`);
+  ok('stats: what sold, and for how much', r.rows?.[0]?.n >= 1 && Number(r.rows[0].v) >= 9400, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select relist_core(${SA}) id`); const SR = Number(r.rows?.[0]?.id);
+  r = await as('service', `select was_price, sale_ends_at, price_since > now() - interval '1 minute' fresh from lots where id = ${SR}`);
+  ok('sale price: a relist starts afresh, its price held 28 days from now', SR > SA && r.rows?.[0]?.was_price === null && r.rows[0].sale_ends_at === null && r.rows[0].fresh === true, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set status = 'cancelled' where id = ${SR}`);
   r = await as('BS', `select store_save('{"slug":"bea-trucks-2","name":"Bea Trucks"}'::jsonb)`); ok('stores: the web address stays once it has gone live', r.error?.includes('slug_fixed'), r.error);
   r = await as('B1', `select admin_store(${ST}, 'suspend', 'Misleading listings')`); ok('stores: only our team suspends a store', r.error?.includes('forbidden'), r.error);
   r = await as('ADM', `select admin_store(${ST}, 'suspend', 'Misleading listings') x`);

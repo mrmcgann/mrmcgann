@@ -15,7 +15,7 @@ import { cardLook, FEATURED_LABEL } from "@/lib/listingPlans";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { kindLabel } from "@/lib/vehicles";
-import { ASKING_WORDS, listedAgo } from "@/lib/buyWords";
+import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from "@/lib/buyWords";
 
 // Every price on a card has its all-in amount beside it, in the same size (the single price must be at least as
 // prominent as any part of it). Like any advertisement for the auction, a card says the buyer's premium applies and
@@ -42,6 +42,8 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
   if (market) {
     // an asking price (migration 64): its price and when it was listed, never a countdown, a reserve or bids
     const asking = lot.method === "classified";
+    // a store's sale (migration 67): how much off on the photo, the price it was under the price
+    const sale = asking && lot.status === "live" ? saleLines(lot) : null;
     const bn = !asking && lot.status === "live" && lot.buy_now_price && (lot.current_bid || 0) < lot.buy_now_price ? lot.buy_now_price : null;
     const reserve = lot.status !== "live" || asking ? null : !lot.has_reserve ? "No reserve" : lot.reserve_met ? "Reserve met" : null;
     const spec = parts ? [lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null, kindLabel(lot.category, lot.kind)].filter(Boolean).join(" · ")
@@ -54,6 +56,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
             : label ? <span className="time ended">{label}</span> : <span className={`time${soon ? " soon" : ""}`}><Countdown endsAt={lot.ends_at} /></span>}
           <WatchButton lotId={lot.id} initial={watched} title={lot.title} />
           {reserve && <span className="status-tag" style={{ background: reserve === "No reserve" ? "var(--lime)" : "var(--mint)", color: "var(--ink)" }} data-testid="card-reserve">{reserve}</span>}
+          {sale && <span className="status-tag" style={{ background: "var(--sun)", color: "var(--ink)" }} suppressHydrationWarning data-testid="card-sale">{sale.off || ON_SALE}</span>}
         </Link>
         <Link href={`/lot/${lot.id}`} className="meta">
           <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{FEATURED_LABEL}</span>}</span>
@@ -63,6 +66,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
           {asking ? (
             <span className="pricerows" data-testid="card-asking">
               <span><span>{lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label}</span><b>{money(lot.asking_price ?? lot.start_price)}</b></span>
+              {sale && <span className="was-price" suppressHydrationWarning data-testid="card-was">{sale.was}</span>}
             </span>
           ) : (
             <span className="pricerows">

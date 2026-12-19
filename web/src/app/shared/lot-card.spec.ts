@@ -44,4 +44,21 @@ describe('LotCard', () => {
     expect(el.textContent).not.toContain('Buy Now');
     expect(el.querySelector('tb-countdown')).toBeNull();
   });
+  it("shows a store's sale: how much off on the photo, and the price it was (migration 67)", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    const asking = { ...(lot as object), method: 'classified', asking_price: 9000, start_price: 9000, current_bid: 0, bid_count: 0, buy_now_price: null, has_reserve: false,
+      starts_at: new Date(Date.now() - 86_400_000 * 40).toISOString(), ends_at: new Date(Date.now() + 86_400_000 * 50).toISOString() };
+    f.componentRef.setInput('lot', { ...asking, was_price: 10000, sale_ends_at: new Date(Date.now() + 86_400_000 * 5).toISOString() });
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="card-sale"]')?.textContent).toBe('10% off');
+    expect(el.querySelector('[data-testid="card-was"]')?.textContent).toBe('Was $10,000');
+    expect(el.querySelector('[data-testid="card-asking"]')?.textContent).toContain('$9,000');
+    // a sale that has ended shows nothing of it
+    f.componentRef.setInput('lot', { ...asking, was_price: 10000, sale_ends_at: new Date(Date.now() - 60_000).toISOString() });
+    await f.whenStable();
+    expect(el.querySelector('[data-testid="card-sale"]')).toBeNull();
+    expect(el.querySelector('[data-testid="card-was"]')).toBeNull();
+  });
 });
