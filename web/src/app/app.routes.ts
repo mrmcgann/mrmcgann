@@ -19,6 +19,7 @@ export const routes: Routes = [
   { path: 'account', loadComponent: () => import('./pages/member/account').then((m) => m.AccountPage) },
   { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
   { path: 'account/notifications', loadComponent: () => import('./pages/member/notifications').then((m) => m.NotificationsPage) },
+  { path: 'account/security', loadComponent: () => import('./pages/member/security').then((m) => m.LoginSecurityPage) },
   { path: 'watchlist', loadComponent: () => import('./pages/member/watchlist').then((m) => m.WatchlistPage) },
   { path: 'account/invoices/:id', loadComponent: () => import('./pages/member/purchase').then((m) => m.PurchasePage) },
   { path: 'members/:name', loadComponent: () => import('./pages/member/member-profile').then((m) => m.MemberPage) },

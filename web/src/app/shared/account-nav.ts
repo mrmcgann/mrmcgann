@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LOGIN_SECURITY } from '@/lib/authWords';
 import type { Profile } from '@/lib/types';
+import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'balance' | 'notifications' | 'store' | 'watchlist';
+export type AccountPage = 'account' | 'balance' | 'notifications' | 'security' | 'store' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -26,6 +28,7 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'store' | 'w
       <a routerLink="/account/balance" [class.on]="current() === 'balance'">Balance@if (profile() && !profile()!.authenticated) {<span>!</span>}</a>
       <a routerLink="/account" [class.on]="current() === 'account'">Your details</a>
       <a routerLink="/account/notifications" [class.on]="current() === 'notifications'">Notifications@if (profile()?.unread) {<span>{{ profile()!.unread }}</span>}</a>
+      @if (ownSignIn()) { <a routerLink="/account/security" [class.on]="current() === 'security'">{{ security }}</a> }
       @if (profile()?.is_creator) { <a routerLink="/account/creator">Creator link</a> }
       <a routerLink="/terms">Terms</a>
       @if (profile()?.role === 'admin') { <span class="h">Tyrebiter</span><a routerLink="/admin">Admin</a> }
@@ -33,7 +36,11 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'store' | 'w
   `,
 })
 export class AccountNav {
+  private readonly session = inject(Session);
   readonly current = input.required<AccountPage>();
+  /** our own sign-in is on: how they log in can be changed (Log-in and security) */
+  readonly ownSignIn = computed(() => this.session.me()?.config?.signin === 'own');
+  readonly security = LOGIN_SECURITY.title;
   readonly profile = input<Profile | null>(null);
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);

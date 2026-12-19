@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_WORDS, PASSWORD_MIN, cleanEmail, emailOk } from '@/lib/authWords';
+import { AUTH_LABELS, AUTH_WORDS, PASSWORD_MIN, cleanEmail, codeDigits, emailOk } from '@/lib/authWords';
 import { dateLong, maskMobile, money } from '@/lib/format';
 import {
   ACCOUNT_ROWS, PURCHASES_EMPTY, PURCHASES_TITLE, SELLING_LINE, SETTINGS_WORDS, accountStatus, purchaseTag, suspendedLine,
@@ -103,11 +103,22 @@ const H2 = 'font-size:36px;margin-bottom:8px';
                 <input class="input" type="password" name="pw" autocomplete="new-password" [placeholder]="'New password (' + passwordMin + '+ characters)'" style="background:#FFFFFF" aria-label="New password" />
                 <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy()">Change password</button>
               </form>
-              <form class="soft" (submit)="changeEmail($event)" novalidate>
-                <b>Change email</b>
-                <input class="input" type="email" name="email" placeholder="New email" style="background:#FFFFFF" aria-label="New email" />
-                <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy()">Change email</button>
-              </form>
+              @if (emailCode()) {
+                <form class="soft" (submit)="confirmEmail($event)" novalidate data-testid="email-code">
+                  <b>Change email</b>
+                  <input class="input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="background:#FFFFFF;letter-spacing:.3em" [attr.aria-label]="labels.code" />
+                  <span style="display:flex;gap:10px;flex-wrap:wrap">
+                    <button class="btn btn-dark" style="height:44px" [disabled]="busy()">{{ busy() ? labels.checking : labels.continue }}</button>
+                    <button type="button" class="btn btn-soft" style="height:44px" (click)="emailCode.set(false)">{{ labels.back }}</button>
+                  </span>
+                </form>
+              } @else {
+                <form class="soft" (submit)="changeEmail($event)" novalidate>
+                  <b>Change email</b>
+                  <input class="input" type="email" name="email" placeholder="New email" style="background:#FFFFFF" aria-label="New email" />
+                  <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy()">Change email</button>
+                </form>
+              }
               @if (deleting()) {
                 <form class="soft" (submit)="deleteAccount($event)" novalidate style="border:2px solid var(--berry)" data-testid="delete-confirm">
                   <b>{{ words.deleteConfirm }}</b>
@@ -160,6 +171,9 @@ export class AccountPage {
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   readonly busy = signal(false);
   readonly deleting = signal(false);
+  /** a code went to the new email (our own sign-in): it's entered here */
+  readonly emailCode = signal(false);
+  readonly labels = AUTH_LABELS;
 
   readonly status = computed(() => { const m = this.me(); return accountStatus(m?.profile ?? {}, m?.missing.length ?? 0); });
   readonly suspended = computed(() => suspendedLine(this.me()?.profile?.suspended_reason));
@@ -235,8 +249,22 @@ export class AccountPage {
     const email = cleanEmail(new FormData(e.target as HTMLFormElement).get('email'));
     if (!emailOk(email)) { this.msg.set({ ok: false, text: AUTH_WORDS.badEmail }); return; }
     return this.act(async () => {
-      const d = await firstValueFrom(this.api.post<{ message?: string }>('/api/auth/email', { email }));
+      const d = await firstValueFrom(this.api.post<{ message?: string; code?: boolean }>('/api/auth/email', { email }));
+      // our own sign-in emails a code to the new address, entered here; Supabase's emails links
+      if (d.code) this.emailCode.set(true);
       return d.message || AUTH_WORDS.emailCheck.replace('{email}', email).replace('{old}', this.me()?.user?.email || '');
+    });
+  }
+
+  confirmEmail(e: Event) {
+    e.preventDefault();
+    const code = codeDigits(new FormData(e.target as HTMLFormElement).get('code'));
+    if (code.length !== 6) { this.msg.set({ ok: false, text: AUTH_WORDS.sixDigits }); return; }
+    return this.act(async () => {
+      const d = await firstValueFrom(this.api.post<{ message?: string }>('/api/auth/email/verify', { code }));
+      this.emailCode.set(false);
+      this.me.set(await this.session.load(true));
+      return d.message || AUTH_WORDS.emailChanged;
     });
   }
 

@@ -1,28 +1,38 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_WORDS, cleanEmail, codeDigits } from '@/lib/authWords';
+import { AUTH_LABELS, AUTH_WORDS, cleanEmail, codeDigits } from '@/lib/authWords';
+import { passkeyCancelled } from '@/lib/passkeys';
 import { JOIN_WORDS, SIDE_HEADINGS } from '@/lib/memberWords';
 import { safePath } from '@/lib/safePath';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
+import { Passkeys } from '../../core/passkeys';
 import { around, errorCode, errorText } from '../../core/errors';
 import { CODE_STYLE, Field } from '../../shared/field';
 import { AuthSide } from '../../shared/auth-side';
+import { type Check, SecondStep } from '../../shared/second-step';
 import { HEADER_WORDS } from '@/lib/marketplace';
 
-/** Signing in (POST /api/auth/signin): the API sets the cookies, then it's on to where they were going. */
+/**
+ * Logging in (POST /api/auth/signin): the API sets the cookies, then it's on to where they were going. With our own
+ * sign-in a second step can come first (a passkey, an authenticator app, a text code, a code we email to a new device:
+ * `SecondStep`), and a passkey can log them in on its own.
+ */
 @Component({
   selector: 'tb-signin',
-  imports: [RouterLink, AuthSide, Field],
+  imports: [RouterLink, AuthSide, Field, SecondStep],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap"><div class="join">
       <tb-auth-side [heading]="heading" />
       <div class="formwrap">
-        @if (confirming()) {
+        @if (check()) {
+          <tb-second-step [check]="check()!" (done)="loggedIn()" (restart)="startAgain($event)" />
+        } @else if (confirming()) {
           <!-- an account that hasn't confirmed its email yet: the code we sent, here, then on with joining -->
           <form (submit)="confirm($event)" novalidate data-testid="signin-confirm">
             <h1 style="font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1">{{ words.emailTitle }}</h1>
@@ -42,6 +52,9 @@ import { HEADER_WORDS } from '@/lib/marketplace';
           <a class="linkbtn" routerLink="/forgot" style="align-self:flex-start;margin-top:-6px">Forgot password?</a>
           @if (err()) { <div class="notice bad" role="alert" data-testid="signin-error">{{ err() }}</div> }
           <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="signin-go">{{ busy() ? header.loggingIn : header.logIn }}</button>
+          @if (passkeyReady()) {
+            <button type="button" class="btn btn-white" style="height:52px;font-size:16px" [disabled]="busy()" (click)="passkey()" data-testid="signin-passkey">{{ labels.passkeyLogin }}</button>
+          }
         </form>
         }
       </div>
@@ -52,8 +65,10 @@ export class SignInPage {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly passkeys = inject(Passkeys);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly heading = SIDE_HEADINGS.signin;
+  readonly labels = AUTH_LABELS;
   /** where they were going (a path on this site only), else their watchlist */
   readonly next = computed(() => safePath(this.query()?.get('next'), '/watchlist'));
   readonly words = JOIN_WORDS;
@@ -65,8 +80,43 @@ export class SignInPage {
   readonly busy = signal(false);
   /** the email of an account still to be confirmed */
   readonly confirming = signal('');
+  /** the second step the API asked for, once the password was right */
+  readonly check = signal<Check | null>(null);
+  /** our own sign-in is on and this browser has passkeys: logging in with one alone is offered */
+  readonly passkeyReady = signal(false);
 
-  constructor() { inject(Title).setTitle(`${HEADER_WORDS.logIn} · Tyrebiter`); }
+  constructor() {
+    inject(Title).setTitle(`${HEADER_WORDS.logIn} · Tyrebiter`);
+    if (this.passkeys.works) void this.session.load().then((me) => this.passkeyReady.set(me.config?.signin === 'own'), () => undefined);
+  }
+
+  /** Logged in (the password alone, a second step, or a passkey): on to where they were going. */
+  async loggedIn() {
+    await this.session.signedInNow();
+    await this.router.navigateByUrl(this.next());
+  }
+
+  /** The second step ran out: back to the password, saying why. */
+  startAgain(words: string) {
+    this.check.set(null);
+    this.busy.set(false);
+    this.err.set(words);
+  }
+
+  /** A passkey alone: the browser or phone asks which one, it signs our challenge, and they're logged in. */
+  async passkey() {
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      const d = await firstValueFrom(this.api.post<{ ticket: string; options: Record<string, unknown> }>('/api/auth/passkey/options', {}));
+      const credential = await this.passkeys.sign(d.options);
+      await firstValueFrom(this.api.post('/api/auth/passkey', { ticket: d.ticket, credential }));
+      await this.loggedIn();
+    } catch (x) {
+      if (!passkeyCancelled(x)) this.err.set(x instanceof HttpErrorResponse ? errorText(x) : AUTH_WORDS.passkeyFailed);
+      this.busy.set(false);
+    }
+  }
 
   async submit(e: Event) {
     e.preventDefault();
@@ -77,9 +127,9 @@ export class SignInPage {
     this.busy.set(true);
     this.err.set('');
     try {
-      await firstValueFrom(this.api.post('/api/auth/signin', { email, password }));
-      await this.session.signedInNow();
-      await this.router.navigateByUrl(this.next());
+      const d = await firstValueFrom(this.api.post<{ check?: Check }>('/api/auth/signin', { email, password }));
+      if (d?.check) { this.check.set(d.check); this.busy.set(false); return; }
+      await this.loggedIn();
     } catch (x) {
       if (errorCode(x) === 'confirm_email') { this.confirming.set(email); this.notice.set(''); }
       this.err.set(errorCode(x) === 'confirm_email' ? '' : errorText(x));

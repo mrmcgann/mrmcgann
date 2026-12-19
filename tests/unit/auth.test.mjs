@@ -1,7 +1,7 @@
 // node --experimental-strip-types tests/unit/auth.test.mjs
 // Signing in and joining: the shared words (src/lib/authWords.ts) and the checks the website and the API both make.
 import fs from 'node:fs';
-import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, twoStepQr } from '../../src/lib/authWords.ts';
+import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, EMAIL_RE, PASSWORD_MIN, codeDigits, cleanEmail, emailOk, fillAuth, joinForm, joinProblems, securityDate, stepLine, stepName, twoStepQr } from '../../src/lib/authWords.ts';
 import { BREACHED } from '../../src/lib/passwords.ts';
 import { fromB64url, toB64url, creationOptions, requestOptions, credentialJson, passkeyCancelled } from '../../src/lib/passkeys.ts';
 import { CROSS_SITE } from '../../src/lib/csrf.ts';
@@ -84,6 +84,13 @@ const signed = credentialJson({ id: 'Bgc', rawId: bytes(6, 7), type: 'public-key
 ok('passkeys: a signed challenge as the API reads it', JSON.stringify(signed) === JSON.stringify({ id: 'Bgc', rawId: 'Bgc', type: 'public-key', clientExtensionResults: {},
   response: { clientDataJSON: 'AQ', authenticatorData: 'Aw', signature: 'BA', userHandle: 'BQ' } }), JSON.stringify(signed));
 ok('passkeys: a closed prompt says nothing, anything else is an error', passkeyCancelled({ name: 'NotAllowedError' }) && passkeyCancelled({ name: 'AbortError' }) && !passkeyCancelled({ name: 'SecurityError' }) && !passkeyCancelled(null));
+
+// the security page's lines (both websites, both apps)
+ok('security: a date is Brisbane\'s day, fixed month names', securityDate('2026-12-19T15:30:00Z') === '20 December 2026' && securityDate('2027-01-01T00:00:00Z') === '1 January 2027', securityDate('2026-12-19T15:30:00Z'));
+ok('security: a step\'s line, and when it was last used', stepLine('2026-12-19T01:00:00Z') === 'Added 19 December 2026'
+  && stepLine('2026-12-19T01:00:00Z', '2027-02-03T02:00:00Z') === 'Added 19 December 2026 · Last used 3 February 2027', stepLine('2026-12-19T01:00:00Z', '2027-02-03T02:00:00Z'));
+ok('security: each step named, a passkey by its device', stepName('passkey', 'Chrome on Mac') === 'A passkey: Chrome on Mac' && stepName('passkey', 'A passkey') === 'A passkey'
+  && stepName('passkey', '') === 'A passkey' && stepName('totp', 'Authenticator app') === 'An authenticator app' && stepName('sms', null, '•••• ••• 678') === 'Text message codes: •••• ••• 678');
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

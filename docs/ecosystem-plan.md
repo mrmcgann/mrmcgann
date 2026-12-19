@@ -51,9 +51,12 @@ made in the test), the DB test's sign-in block.
   (`infra/README.md`, step 4), and `signin.move_from_supabase()` once. Until then Supabase Auth signs members in and
   these routes answer 404.
 
-Next: the screens. The website's second-step page and security page, and both apps' (passkeys through
-`ASAuthorization` and Credential Manager; the apps send `X-Device`; the website's `apple-app-site-association` names
-the app's `webcredentials`).
+The website's screens are built: the second step after the password and after a forgotten password's code
+(`web/src/app/shared/second-step.ts`), "Log in with a passkey", Log-in and security at `/account/security`, and a new
+email confirmed by its code. The website's `apple-app-site-association` already names the iPhone app's
+`webcredentials`, and `assetlinks.json` shares log-ins with the Android app.
+
+Next: both apps' screens (passkeys through `ASAuthorization` and Credential Manager; the apps send `X-Device`).
 
 ## Stage 1, part 2: the money engine (next)
 

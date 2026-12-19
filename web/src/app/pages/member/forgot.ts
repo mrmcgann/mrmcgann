@@ -9,23 +9,28 @@ import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { AuthSide } from '../../shared/auth-side';
 import { CODE_STYLE, Field } from '../../shared/field';
+import { type Check, SecondStep } from '../../shared/second-step';
 import { HEADER_WORDS } from '@/lib/marketplace';
 
 const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1';
 
 /**
  * A forgotten password: the email, then the code we email (the email has a link too, which ends at /reset), then a new
- * password. The API says the same whether or not the email has an account.
+ * password. The API says the same whether or not the email has an account. With our own sign-in, a member who has a
+ * second step is asked for it too (`SecondStep`): the emailed code alone never gets past one.
  */
 @Component({
   selector: 'tb-forgot',
-  imports: [RouterLink, AuthSide, Field],
+  imports: [RouterLink, AuthSide, Field, SecondStep],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap"><div class="join">
       <tb-auth-side [heading]="heading" />
       <div class="formwrap">
         @switch (stage()) {
+          @case ('check') {
+            <tb-second-step [check]="check()!" (done)="checked()" (restart)="startAgain($event)" />
+          }
           @case ('email') {
             <form method="post" (submit)="sendEmail($event)" novalidate data-testid="forgot-email">
               <h1 [style]="h1">Reset your password.</h1>
@@ -66,7 +71,9 @@ export class ForgotPage {
   readonly codeStyle = CODE_STYLE;
   readonly passwordMin = PASSWORD_MIN;
   readonly h1 = H1;
-  readonly stage = signal<'email' | 'code' | 'password'>('email');
+  readonly stage = signal<'email' | 'code' | 'check' | 'password'>('email');
+  /** the member's second step, when the API asks for it after the code */
+  readonly check = signal<Check | null>(null);
   readonly email = signal('');
   readonly message = signal('');
   readonly err = signal('');
@@ -97,10 +104,24 @@ export class ForgotPage {
     const code = codeDigits(new FormData(e.target as HTMLFormElement).get('code'));
     if (code.length !== 6) { this.err.set(AUTH_WORDS.sixDigits); return; }
     return this.run(async () => {
-      await firstValueFrom(this.api.post('/api/auth/forgot/verify', { email: this.email(), code }));
+      const d = await firstValueFrom(this.api.post<{ check?: Check }>('/api/auth/forgot/verify', { email: this.email(), code }));
+      if (d?.check) { this.check.set(d.check); this.stage.set('check'); return; }
       await this.session.signedInNow();
       this.stage.set('password');
     });
+  }
+
+  /** The second step passed: logged in, so the new password comes next. */
+  async checked() {
+    await this.session.signedInNow();
+    this.stage.set('password');
+  }
+
+  /** It ran out: start again with the email, saying why. */
+  startAgain(words: string) {
+    this.check.set(null);
+    this.stage.set('email');
+    this.err.set(words);
   }
 
   savePassword(e: Event) {

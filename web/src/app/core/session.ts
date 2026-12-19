@@ -16,6 +16,8 @@ export interface MeConfig {
   payId: boolean;
   payMode: string;
   bank: Bank;
+  /** who signs members in: "own" (our own, with passkeys and the security page) or "supabase", until the data move */
+  signin?: 'own' | 'supabase';
 }
 
 /** The member as /api/me gives it: who they are, their profile (me()), their member name and the joining steps left. */

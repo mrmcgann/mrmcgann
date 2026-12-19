@@ -55,6 +55,8 @@ export const AUTH_WORDS = {
   checkEmail: "We've emailed a code to {to}. Enter it to log in.",
   checkSms: "We've texted a code to {to}. Enter it to log in.",
   checkTotp: "Enter the 6-digit code from your authenticator app.",
+  checkPasskeyAsk: "Use your passkey to finish logging in.",
+  checkSmsAsk: "We'll text a code to your checked mobile.",
   checkWrong: "That code doesn't match. Check it and try again.",
   checkExpired: "That took too long, or there were too many tries. Log in again.",
   checkMethod: "That way isn't set up for your account. Choose another.",
@@ -74,8 +76,15 @@ export const AUTH_WORDS = {
 /** What buttons and headings say on our own log-in's pages (labels, not sentences): the website and both apps. */
 export const AUTH_LABELS = {
   checkTitle: "Check it's you",
+  code: "Code",
+  recoveryCode: "Recovery code",
+  continue: "Continue",
+  checking: "Checking…",
+  sendCode: "Send a new code",
+  back: "Back",
   checkSmsSend: "Text me a code",
   checkPasskey: "Use your passkey",
+  checkApp: "Use your authenticator app",
   checkRecovery: "Use a recovery code",
   checkOther: "Use another way",
   passkeyLogin: "Log in with a passkey",
@@ -94,8 +103,6 @@ export const LOGIN_SECURITY = {
   lede: "Add a second step, so your password alone can't open your account. We'll ask for it each time you log in.",
   gate: "To change how you log in, we'll email you a code first.",
   gateButton: "Email me a code",
-  codeLabel: "Code",
-  continue: "Continue",
   stepsHeading: "Your second steps",
   none: "You haven't added a second step yet.",
   added: "Added {date}",
@@ -104,8 +111,6 @@ export const LOGIN_SECURITY = {
   addHeading: "Add a second step",
   addPasskey: "Add a passkey",
   passkeyNote: "Log in with your face, fingerprint or screen lock instead of typing a code.",
-  passkeyHere: "Passkeys work in this browser and on phones and computers with a screen lock.",
-  passkeyName: "Name it",
   addTotp: "Add an authenticator app",
   totpNote: "Google Authenticator, Microsoft Authenticator or Authy shows a new code every 30 seconds.",
   totpScan: "Scan this with your authenticator app, or type the key in. Then enter the 6-digit code it shows.",
@@ -179,4 +184,26 @@ export function joinProblems(f: JoinForm): Record<string, string> {
 export function twoStepQr(qr: string): string {
   const raw = qr.replace(/^data:image\/svg\+xml;utf-8,/, "");
   return raw.startsWith("<") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}` : qr;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "19 December 2026": Brisbane's day, with fixed month names (never the system's), so the apps say it the same way. */
+export function securityDate(iso: string): string {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "Australia/Brisbane", year: "numeric", month: "numeric", day: "numeric" })
+    .formatToParts(new Date(iso)).reduce<Record<string, number>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: Number(x.value) }), {});
+  return `${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
+}
+
+/** A second step as the security page names it: "A passkey: Chrome on Mac", "Text message codes: •••• ••• 678". */
+export function stepName(kind: string, name?: string | null, phone?: string | null): string {
+  if (kind === "passkey") return name && name !== AUTH_LABELS.methodPasskey ? `${AUTH_LABELS.methodPasskey}: ${name}` : AUTH_LABELS.methodPasskey;
+  if (kind === "totp") return AUTH_LABELS.methodTotp;
+  return phone ? `${AUTH_LABELS.methodSms}: ${phone}` : AUTH_LABELS.methodSms;
+}
+
+/** When it was added and last used: "Added 19 December 2026 · Last used 20 December 2026". */
+export function stepLine(created: string, used?: string | null): string {
+  const added = fillAuth(LOGIN_SECURITY.added, { date: securityDate(created) });
+  return used ? `${added} · ${fillAuth(LOGIN_SECURITY.used, { date: securityDate(used) })}` : added;
 }
