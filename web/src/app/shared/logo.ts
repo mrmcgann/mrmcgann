@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
           <circle cx="13" cy="13" r="10" fill="none" [attr.stroke]="c" stroke-width="5" stroke-dasharray="9.47 53.36" [attr.stroke-dashoffset]="-10.47 * $index" />
         }
       </svg>
-      tyrebiter
+      <span class="logo-word">tyrebiter</span>
     </a>
   `,
 })

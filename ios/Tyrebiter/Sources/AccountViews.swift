@@ -81,7 +81,7 @@ struct MyTyrebiterView: View {
                     }
                     VStack(spacing: 0) {
                         menu("Help", icon: .doc) { nav.go(.help(anchor: nil)) }
-                        menu(signingOut ? "Signing out…" : "Sign out", icon: .back) {
+                        menu(app.words.header[signingOut ? "loggingOut" : "logOut"] ?? "", icon: .back) {
                             signingOut = true
                             Task {
                                 await member.signOut()

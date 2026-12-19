@@ -19,7 +19,7 @@ export const AUTH_WORDS = {
   badEmail: "Enter a valid email.",
   shortPassword: `Use at least ${PASSWORD_MIN} characters.`,
   breached: BREACHED,
-  emailTaken: "That email already has an account. Sign in instead.",
+  emailTaken: "That email already has an account. Log in instead.",
   creatorCode: "Check the code: letters, numbers and hyphens only.",
   terms: "Tick the box to confirm you’re 18 or over and agree to the terms.",
   // the code we email
@@ -30,7 +30,7 @@ export const AUTH_WORDS = {
   resetSent: "If an account exists for {email}, we've emailed a code to reset your password.",
   resetLinkSent: "If an account exists for {email}, we've emailed a link to reset your password.",
   resetExpired: "That reset link has expired. Request a new one.",
-  linkElsewhere: "That link was opened in a different browser, or has expired. Sign in here, or ask for a new code.",
+  linkElsewhere: "That link was opened in a different browser, or has expired. Log in here, or ask for a new code.",
   // the account page
   passwordChanged: "Password changed.",
   samePassword: "That's the password you have now. Choose a different one.",
@@ -40,13 +40,13 @@ export const AUTH_WORDS = {
   totpEnter: "Enter the 6-digit code from your authenticator app.",
   totpWrong: "That code didn't match. Codes change every 30 seconds: use the one showing now.",
   totpSetupFailed: "Two-step sign-in couldn't be set up. Try again in a minute.",
-  totpSignInAgain: "Sign in again, then come back to this page.",
+  totpSignInAgain: "Log in again, then come back to this page.",
   totpAdmins: "Two-step sign-in is for admin accounts.",
   // anywhere
-  signInAgain: "Sign in again.",
-  signInFresh: "Sign in again first: it's been a while since you did.",
+  signInAgain: "Log in again.",
+  signInFresh: "Log in again first: it's been a while since you did.",
   tooMany: "Too many tries. Wait a few minutes, then try again.",
-  down: "Signing in isn't working right now. Try again in a minute.",
+  down: "Logging in isn't working right now. Try again in a minute.",
   crossSite: CROSS_SITE,
 } as const;
 

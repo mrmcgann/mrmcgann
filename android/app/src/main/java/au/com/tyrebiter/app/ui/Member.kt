@@ -51,7 +51,7 @@ fun SignedOut(kind: SignedOutKind, shared: Shared, nav: Nav) {
     val (heading, title, sub) = when (kind) {
         SignedOutKind.Notifications -> Triple(
             "Notifications.", "Never miss a moment.",
-            "Sign in for alerts when you're outbid, when something you're watching is about to close, when a seller answers your question, and when your saved searches find something new.",
+            "Log in for alerts when you're outbid, when something you're watching is about to close, when a seller answers your question, and when your saved searches find something new.",
         )
         SignedOutKind.Watchlists -> Triple(
             "Watchlists.", "Keep an eye on listings.",
@@ -59,7 +59,7 @@ fun SignedOut(kind: SignedOutKind, shared: Shared, nav: Nav) {
         )
         SignedOutKind.Account -> Triple(
             "My Tyrebiter.", "Buy and sell anything with tyres.",
-            "Join free to watch listings, save searches and get alerts. ${shared.words.authFree} To bid, buy, ask sellers questions or list your own, top up once to get authenticated.",
+            "Sign up free to watch listings, save searches and get alerts. ${shared.words.authFree} To bid, buy, ask sellers questions or list your own, top up once to get authenticated.",
         )
         SignedOutKind.Selling -> Triple("List an item.", shared.words.sell.gate["title"], shared.words.sell.gate["sub"])
     }
@@ -72,8 +72,8 @@ fun SignedOut(kind: SignedOutKind, shared: Shared, nav: Nav) {
         ) {
             Text(heading, style = T.d2, modifier = Modifier.semantics { heading() })
             Empty(title, sub) {
-                PillButton("Join free", { nav.go(Route.Join(1)) }, Modifier.fillMaxWidth())
-                PillButton("Sign in", { nav.signIn(null) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+                PillButton(shared.words.header["signUp"].orEmpty(), { nav.go(Route.Join(1)) }, Modifier.fillMaxWidth())
+                PillButton(shared.words.header["logIn"].orEmpty(), { nav.signIn(null) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
             }
         }
     }

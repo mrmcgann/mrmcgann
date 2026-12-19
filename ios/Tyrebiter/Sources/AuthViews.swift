@@ -82,11 +82,11 @@ struct SignInForm: View {
                 Button("Forgot your password?") { go(.forgot, false) }
                     .font(Txt.strong).foregroundStyle(Palette.blue)
                 if let error { NoticeBox(text: error) }
-                PillButton(title: busy ? "Signing in…" : "Sign in", wide: true, height: 58) { Task { await submit() } }
+                PillButton(title: app.words.header[busy ? "loggingIn" : "logIn"] ?? "", wide: true, height: 58) { Task { await submit() } }
                     .disabled(busy)
                 HStack(spacing: 6) {
                     Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
-                    Button("Join free ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 }
                 Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
@@ -183,8 +183,8 @@ struct JoinFlow: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(words.join("accountTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             HStack(spacing: 6) {
-                Text("Free to join. Already a member?").font(Txt.muted).foregroundStyle(Palette.muted)
-                Button("Sign in ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Text("Free to sign up. Already have an account?").font(Txt.muted).foregroundStyle(Palette.muted)
+                Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
             FieldBox(label: "Email", text: $email, error: errors["email"], kind: .email)
             FieldBox(label: "Password", text: $password, error: errors["password"], hint: "At least \(words.passwordMin) characters.", kind: .newPassword)
@@ -573,7 +573,7 @@ struct ForgotForm: View {
                     if let error { NoticeBox(text: error) }
                     PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
                 }
-                Button("Back to sign in") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
             }
             .padding(Metrics.gutter)
         }

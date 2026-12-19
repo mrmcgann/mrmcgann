@@ -15,7 +15,7 @@ import { money } from "./format.ts";
 export function errorWords(message: string | undefined): { text: string; unexpected: boolean } {
   const m = message || "";
   const say = (text: string) => ({ text, unexpected: false });
-  if (m.includes("not_signed_in")) return say("Sign in to continue.");
+  if (m.includes("not_signed_in")) return say("Log in to continue.");
   const viewing = viewingError(m);
   if (viewing) return say(viewing);
   const inspection = inspectionError(m);

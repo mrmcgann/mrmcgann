@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { money } from '@/lib/format';
-import { navMenus } from '@/lib/vehicles';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
+import { CAT, navMenus } from '@/lib/vehicles';
+import { DISCOVER_ORDER, HEADER_WORDS, MARKET_CATEGORIES } from '@/lib/marketplace';
 import type { CategoryKey } from '@/lib/vehicles';
 import { Logo } from '../shared/logo';
 import { SearchBox } from '../shared/search-box';
@@ -10,10 +10,13 @@ import { routeOf } from '../shared/links';
 import { Session } from '../core/session';
 
 /**
- * The header, the Trade Me way: the category menus, stores, search, "List an item", then the member's own links. The
- * menus open on hover and keyboard focus with no script (CSS), so the header is the same for everyone and cached: both
- * sets of the member's links are there, and the page shows one (signed in or not: the tb_in cookie, read before it
- * paints). Their name, balance and counts arrive once the browser has asked who they are.
+ * The header, the Trade Me way: the logo, a search box on every page ("Search all of Tyrebiter"), then Categories,
+ * Watchlist, Favourites, Start a listing, and Sign up and Log in (signed in: Notifications and My Tyrebiter), each an
+ * icon over its name; under it, the category menus, Stores and Closing soon, as Trade Me's Motors pages have their own
+ * row. The menus open on hover and keyboard focus with no script (CSS), so the header is the same for everyone and
+ * cached: both sets of the member's links are there, and the page shows one (signed in or not: the tb_in cookie, read
+ * before it paints). Their name, balance and counts arrive once the browser has asked who they are. On a phone: the
+ * logo, Search, Watchlist, Sign up and Log in (or Notifications and My Tyrebiter) and the menu.
  */
 @Component({
   selector: 'tb-site-header',
@@ -23,72 +26,79 @@ import { Session } from '../core/session';
     <header class="nav">
       <div class="wrap nav-in">
         <tb-logo />
-        <nav class="nav-links" aria-label="Main">
-          @for (g of menus; track g.key) {
-            <div class="nav-group">
-              <a [routerLink]="g.route.path" [queryParams]="g.route.query" class="nav-group-top">{{ g.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg></a>
-              <div class="nav-menu">
-                @for (item of g.items; track item.href) { <a [routerLink]="item.route.path" [queryParams]="item.route.query">{{ item.label }}</a> }
-              </div>
-            </div>
-          }
-          <a routerLink="/stores">Stores</a>
-        </nav>
-        <div class="nav-right">
-          <button class="icon-btn" (click)="searchOpen.set(!searchOpen())" aria-label="Search" [attr.aria-expanded]="searchOpen()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        <div class="nav-search"><tb-search-box variant="header" [placeholder]="words.search" /></div>
+        <nav class="hd-items" aria-label="Your Tyrebiter">
+          <button type="button" class="hd-item hd-search" (click)="searchOpen.set(!searchOpen())" [attr.aria-expanded]="searchOpen()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span>{{ words.searchShort }}</span>
           </button>
-          <a class="pill pill-blue hide-xs" routerLink="/sell/new" data-testid="nav-list">List an item</a>
+          <div class="nav-group hd-cats">
+            <button type="button" class="hd-item" aria-haspopup="true" data-testid="nav-categories">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg><span>{{ words.categories }}</span>
+            </button>
+            <div class="nav-menu">
+              @for (c of cats; track c.key) { <a routerLink="/auctions" [queryParams]="{ cat: c.key }">{{ c.label }}</a> }
+            </div>
+          </div>
+          <a class="hd-item" routerLink="/watchlist" [attr.aria-label]="watchCount() > 0 ? words.watchlist + ', ' + watchCount() + ' listings' : null" data-testid="nav-watchlist">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><span>{{ words.watchlist }}</span>
+            @if (watchCount() > 0) { <span class="badge">{{ watchCount() }}</span> }
+          </a>
+          <a class="hd-item hd-wide" routerLink="/watchlist" fragment="searches" data-testid="nav-favourites">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg><span>{{ words.favourites }}</span>
+          </a>
+          <a class="hd-item hd-wide" routerLink="/sell/new" data-testid="nav-list">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg><span>{{ words.list }}</span>
+          </a>
           <span class="when-out">
-            <a class="pill hide-sm" routerLink="/signin" style="background:transparent" data-testid="nav-signin">Sign in</a>
-            <a class="pill pill-dark" routerLink="/join">Join free</a>
+            <a class="hd-item" routerLink="/join" data-testid="nav-join">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg><span>{{ words.signUp }}</span>
+            </a>
+            <a class="hd-item" routerLink="/signin" data-testid="nav-signin">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="m11 12 8.5-8.5M16 7l2.5 2.5M18.5 4.5 21 7" /></svg><span>{{ words.logIn }}</span>
+            </a>
           </span>
           <span class="when-in">
-            <a class="icon-btn bell" routerLink="/account/notifications" [attr.aria-label]="'Notifications, ' + unread() + ' unread'" data-testid="nav-bell">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+            <a class="hd-item bell" routerLink="/account/notifications" [attr.aria-label]="words.notifications + ', ' + unread() + ' unread'" data-testid="nav-bell">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span>{{ words.notifications }}</span>
               @if (unread() > 0) { <span class="badge">{{ unread() > 99 ? '99+' : unread() }}</span> }
             </a>
-            <a class="icon-btn hide-xs" routerLink="/watchlist" [attr.aria-label]="'Watchlist, ' + watchCount() + ' listings'">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-              @if (watchCount() > 0) { <span class="badge">{{ watchCount() }}</span> }
-            </a>
             <div class="acct">
-              <button class="pill pill-soft" (click)="acctOpen.set(!acctOpen())" [attr.aria-expanded]="acctOpen()" style="padding-left:6px" data-testid="nav-account">
-                <span class="avatar">{{ first().slice(0, 1).toUpperCase() }}</span><span class="hide-sm">{{ first() }}</span>
+              <button type="button" class="hd-item" (click)="acctOpen.set(!acctOpen())" [attr.aria-expanded]="acctOpen()" data-testid="nav-account">
+                <span class="avatar">{{ first().slice(0, 1).toUpperCase() }}</span><span>{{ words.mine }}</span>
               </button>
               @if (acctOpen()) {
                 <div class="acct-menu" (click)="acctOpen.set(false)">
-                  @if (email()) { <div class="who">Signed in as {{ email() }}</div> }
-                  <span class="acct-h">My Tyrebiter</span>
-                  <a routerLink="/watchlist">Watchlist</a>
+                  @if (email()) { <div class="who">{{ words.loggedInAs }} {{ email() }}</div> }
+                  <span class="acct-h">{{ words.mine }}</span>
+                  <a routerLink="/watchlist">{{ words.watchlist }}</a>
                   <a routerLink="/watchlist" [queryParams]="{ f: 'winning' }">Bidding</a>
                   <a routerLink="/account" fragment="invoices">Won</a>
                   <a routerLink="/sell/dashboard">My listings</a>
-                  <a routerLink="/sell/new">List an item</a>
+                  <a routerLink="/sell/new">{{ words.list }}</a>
                   <a routerLink="/account/balance">Balance{{ balance() }}@if (profile() && !profile()!.authenticated) {<span class="tag" style="background:var(--sun);height:24px;margin-left:6px">Authenticate</span>}</a>
-                  <a routerLink="/account/notifications">Notifications</a>
+                  <a routerLink="/account/notifications">{{ words.notifications }}</a>
                   <a routerLink="/account">Your details@if (todo() > 0) {<span class="tag" style="background:var(--sun);height:24px;margin-left:6px">{{ todo() }} to do</span>}</a>
                   @if (profile()?.role === 'admin') { <a routerLink="/admin">Admin</a> }
-                  <button type="button" (click)="signOut()" data-testid="nav-signout">Sign out</button>
+                  <button type="button" (click)="signOut()" data-testid="nav-signout">{{ words.logOut }}</button>
                 </div>
               }
             </div>
           </span>
-          <button class="icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" aria-label="Menu" [attr.aria-expanded]="menuOpen()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+          <button type="button" class="hd-item menu-btn" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg><span>{{ words.menu }}</span>
           </button>
-        </div>
+        </nav>
       </div>
       @if (searchOpen()) {
         <div class="search-panel" role="dialog" aria-label="Search">
           <div class="wrap" style="display:flex;gap:12px;align-items:flex-start">
-            <div style="flex:1;min-width:0"><tb-search-box variant="overlay" [autofocus]="true" (done)="searchOpen.set(false)" /></div>
+            <div style="flex:1;min-width:0"><tb-search-box variant="overlay" [autofocus]="true" [placeholder]="words.search" (done)="searchOpen.set(false)" /></div>
             <button class="pill pill-soft" style="height:52px" (click)="searchOpen.set(false)">Close</button>
           </div>
         </div>
       }
       @if (menuOpen()) {
-        <div class="sheet wrap" style="position:absolute;left:0;right:0;top:60px;background:#FFFFFF;border-bottom:1px solid var(--line)" (click)="menuOpen.set(false)">
+        <div class="sheet wrap" style="position:absolute;left:0;right:0;top:100%;background:#FFFFFF;border-bottom:1px solid var(--line)" (click)="menuOpen.set(false)">
           @for (g of menus; track g.key) {
             <div class="sheet-group">
               <p class="sheet-head">{{ g.label }}</p>
@@ -97,15 +107,38 @@ import { Session } from '../core/session';
           }
           <a routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon</a>
           <a routerLink="/stores">Stores</a>
-          <a routerLink="/sell/new">List an item</a>
-          <a routerLink="/watchlist">Watchlist</a>
-          <a routerLink="/account">My Tyrebiter</a>
+          <a routerLink="/sell/new">{{ words.list }}</a>
+          <a routerLink="/watchlist">{{ words.watchlist }}</a>
+          <a routerLink="/watchlist" fragment="searches">{{ words.favourites }}</a>
+          <a routerLink="/account">{{ words.mine }}</a>
+          <a routerLink="/finance">Finance</a>
+          <a routerLink="/insurance">Insurance</a>
           <a routerLink="/help">Help</a>
-          <span class="when-out"><a routerLink="/signin">Sign in</a><a routerLink="/join">Join free</a></span>
-          <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">Sign out</a></span>
+          <span class="when-out"><a routerLink="/signin">{{ words.logIn }}</a><a routerLink="/join">{{ words.signUp }}</a></span>
+          <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">{{ words.logOut }}</a></span>
         </div>
       }
     </header>
+    <nav class="nav-row2" aria-label="Categories">
+      <div class="wrap nav-row2-in">
+        <div class="nav-links">
+          @for (g of menus; track g.key) {
+            <div class="nav-group">
+              <a [routerLink]="g.route.path" [queryParams]="g.route.query" class="nav-group-top">{{ g.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
+              <div class="nav-menu">
+                @for (item of g.items; track item.href) { <a [routerLink]="item.route.path" [queryParams]="item.route.query">{{ item.label }}</a> }
+              </div>
+            </div>
+          }
+          <a routerLink="/stores">Stores</a>
+          <a routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon</a>
+        </div>
+        <div class="nav-links nav-row2-end">
+          <a routerLink="/finance">Finance</a>
+          <a routerLink="/insurance">Insurance</a>
+        </div>
+      </div>
+    </nav>
   `,
 })
 export class SiteHeader {
@@ -113,6 +146,9 @@ export class SiteHeader {
     key: g.key, label: g.label, route: routeOf(g.href),
     items: g.items.map(([label, href]) => ({ label, href, route: routeOf(href) })),
   }));
+  readonly words = HEADER_WORDS;
+  /** Categories: every category, in Trade Me Motors' order (busiest first). */
+  readonly cats = DISCOVER_ORDER.filter((k) => (MARKET_CATEGORIES as readonly string[]).includes(k)).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
   readonly acctOpen = signal(false);
@@ -147,6 +183,12 @@ export class SiteHeader {
   onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') { this.searchOpen.set(false); this.menuOpen.set(false); this.acctOpen.set(false); }
     const t = e.target as HTMLElement | null;
-    if (e.key === '/' && !this.searchOpen() && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) { e.preventDefault(); this.searchOpen.set(true); }
+    if (e.key === '/' && !this.searchOpen() && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
+      e.preventDefault();
+      // the header's own search box where it shows (a wide screen), else the search over the page
+      const box = this.host.nativeElement.querySelector<HTMLInputElement>('.nav-search input');
+      if (box && box.offsetParent) box.focus();
+      else this.searchOpen.set(true);
+    }
   }
 }

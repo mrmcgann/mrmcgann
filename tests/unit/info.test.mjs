@@ -31,8 +31,8 @@ ok("delete: the marketplace's own list: the balance, a cash-out, a store, a sale
   /balance/.test(DELETE_PAGE.wait) && /cash-out/.test(DELETE_PAGE.wait) && /store/.test(DELETE_PAGE.wait) && /confirmed the buyer’s payment/.test(DELETE_PAGE.wait), DELETE_PAGE.wait);
 ok('delete: what goes and what stays', /favourite sellers/.test(DELETE_PAGE.keep) && /bank account your buyers paid you into/.test(DELETE_PAGE.keep) && /Feedback/.test(DELETE_PAGE.keep), DELETE_PAGE.keep);
 ok("delete: none of the agent model's (a bidding deposit, a saved card, a vehicle for sale)", !AGENT.test(text(DELETE_PAGE)) && !/saved card/.test(text(DELETE_PAGE)), text(DELETE_PAGE).match(AGENT)?.[0]);
-ok('delete: the app and the website, in their own words', DELETE_PAGE.app[1].includes('My Tyrebiter') && DELETE_PAGE.web[2].includes('Your details') && DELETE_PAGE.web[1] === 'sign in');
-ok("delete: can't sign in, with or without a phone", DELETE_PAGE.cantSignIn('help@x.au', '1300').includes('or call 1300,') && !DELETE_PAGE.cantSignIn('help@x.au', '').includes('call'));
+ok('delete: the app and the website, in their own words', DELETE_PAGE.app[1].includes('My Tyrebiter') && DELETE_PAGE.web[2].includes('Your details') && DELETE_PAGE.web[1] === 'log in');
+ok("delete: can't log in, with or without a phone", DELETE_PAGE.cantSignIn('help@x.au', '1300').includes('or call 1300,') && !DELETE_PAGE.cantSignIn('help@x.au', '').includes('call'));
 
 // ----- the security policy -----
 const sec = SECURITY_PAGE.sections('security@tyrebiter.com.au');
@@ -40,7 +40,7 @@ ok('security: the email, as a link', sec[0][1][0].includes('href="mailto:securit
 ok("security: in the marketplace's words (members pay sellers: only a different account is a scam)", !AGENT.test(text(sec)) && /purchase page/.test(sec[3][1][0]), text(sec).match(AGENT)?.[0]);
 
 // ----- the alerts link -----
-ok('alerts link: who it is for, and an invalid link sends them to sign in', ALERTS_PAGE.forEmail('a@b.au').startsWith('For a@b.au.') && /Sign in/.test(ALERTS_PAGE.invalid));
+ok('alerts link: who it is for, and an invalid link sends them to log in', ALERTS_PAGE.forEmail('a@b.au').startsWith('For a@b.au.') && /Log in/.test(ALERTS_PAGE.invalid));
 
 // ----- finance, insurance and the lead form -----
 ok("finance and insurance: no agent words (it can be anything, and there's no buyer's premium)", !/\btrucks?\b|premium|all-in|collect/i.test(text(FINANCE_PAGE) + text(INSURANCE_PAGE)), (text(FINANCE_PAGE) + text(INSURANCE_PAGE)).match(/\btrucks?\b|premium|all-in|collect/i)?.[0]);

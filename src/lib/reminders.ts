@@ -44,7 +44,7 @@ export function favouriteError(message: string | null | undefined): string {
   if (/own_account/.test(m)) return "That's you: you can't save yourself.";
   if (/no_such_member/.test(m)) return "We couldn't find that member.";
   if (/too_many_favourites/.test(m)) return "That's 500 favourite sellers: remove some first.";
-  if (/not_signed_in/.test(m)) return "Sign in first.";
+  if (/not_signed_in/.test(m)) return "Log in first.";
   return "That didn't work. Try again.";
 }
 

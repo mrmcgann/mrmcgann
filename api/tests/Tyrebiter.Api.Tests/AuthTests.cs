@@ -408,7 +408,7 @@ public sealed class AuthTests(ApiFactory api)
 
         // the same email again, and a password from a data breach
         var taken = await client.SendAsync(Post("/api/auth/join", new JsonObject { ["email"] = email, ["password"] = "another long one", ["terms"] = true }, ip));
-        Assert.Equal("That email already has an account. Sign in instead.", (string?)(await Json(taken))["errors"]!["email"]);
+        Assert.Equal("That email already has an account. Log in instead.", (string?)(await Json(taken))["errors"]!["email"]);
         var breached = await client.SendAsync(Post("/api/auth/join", new JsonObject { ["email"] = NewEmail(), ["password"] = FakeSignIn.Breached, ["terms"] = true }, ip));
         Assert.Equal(AuthWords.Word("breached"), (string?)(await Json(breached))["errors"]!["password"]);
     }
@@ -653,6 +653,6 @@ public sealed class AuthTests(ApiFactory api)
         var client = api.CreateClient(NoJar);
         var res = await client.SendAsync(Post("/api/auth/signin", new JsonObject { ["email"] = NewEmail(), ["password"] = "a long password" }, Network()));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
-        Assert.Equal("Signing in isn't working right now. Try again in a minute.", (string?)(await Json(res))["error"]);
+        Assert.Equal("Logging in isn't working right now. Try again in a minute.", (string?)(await Json(res))["error"]);
     }
 }

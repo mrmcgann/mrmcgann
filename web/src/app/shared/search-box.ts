@@ -72,7 +72,7 @@ let boxes = 0;
   `,
 })
 export class SearchBox {
-  readonly variant = input<'hero' | 'overlay' | 'page'>('page');
+  readonly variant = input<'hero' | 'overlay' | 'page' | 'header'>('page');
   readonly initial = input('');
   readonly autofocus = input(false);
   /** the box's hint when it isn't the usual one (a category's results: "Search within Cars", as Trade Me's) */

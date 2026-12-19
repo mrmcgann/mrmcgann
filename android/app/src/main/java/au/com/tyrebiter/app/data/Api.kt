@@ -411,7 +411,7 @@ class ApiFailure(
         const val OFFLINE = "You're offline. Check your connection and try again."
 
         fun offline() = ApiFailure(0, OFFLINE)
-        fun signedOut() = ApiFailure(401, "Sign in again.", "signed_out")
+        fun signedOut() = ApiFailure(401, "Log in again.", "signed_out")
 
         /** The API's refusal as it sent it: { error, code, errors, blockers, due }. */
         fun from(text: String, status: Int): ApiFailure {

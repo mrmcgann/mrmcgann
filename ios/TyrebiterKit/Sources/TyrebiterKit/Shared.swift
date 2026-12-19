@@ -326,6 +326,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var pay: [String: String]
     public var authFree: String
     public var featured: String
+    /// The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing".
+    public var header: [String: String]
     /// Signing in and joining's words (src/lib/authWords.ts): the API answers in them too.
     public var auth: [String: String]
     public var passwordMin: Int
@@ -360,7 +362,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var finance: FinanceWords?
 
     enum CodingKeys: String, CodingKey {
-        case pickup, pay, authFree, featured, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+        case pickup, pay, authFree, featured, header, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
         case buy, feedback, sell, mine, search, update, stores, compare, legal, finance
     }
 
@@ -370,6 +372,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         pay = c.or(.pay, [:])
         authFree = c.or(.authFree, "")
         featured = c.or(.featured, "Featured")
+        header = c.or(.header, [:])
         auth = c.or(.auth, [:])
         passwordMin = c.or(.passwordMin, 10)
         emailPattern = c.or(.emailPattern, #"^\S+@\S+\.\S+$"#)

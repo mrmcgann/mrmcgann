@@ -170,3 +170,25 @@ export function marketplaceError(code: string): string | null {
 /** The first thing a keyboard reaches on every page, as on Trade Me's: straight past the header to the page itself
  *  (here beside the header's own lists, so the page shell loads nothing more for it). */
 export const SKIP_TO_CONTENT = "Skip to main content";
+
+/** The header's words, Trade Me's: a search box on every page, then Categories, Watchlist, Favourites, Start a listing,
+ *  Sign up and Log in (signed in: Notifications and My Tyrebiter, and Log out in its menu). The apps' signing in and out
+ *  use the same words (shared.json "header"). */
+export const HEADER_WORDS = {
+  search: "Search all of Tyrebiter",
+  searchShort: "Search",
+  categories: "Categories",
+  watchlist: "Watchlist",
+  favourites: "Favourites",
+  list: "Start a listing",
+  signUp: "Sign up",
+  logIn: "Log in",
+  loggingIn: "Logging in…",
+  logOut: "Log out",
+  loggingOut: "Logging out…",
+  loggedInAs: "Logged in as",
+  notifications: "Notifications",
+  mine: "My Tyrebiter",
+  menu: "Menu",
+  backToLogIn: "Back to log in",
+} as const;

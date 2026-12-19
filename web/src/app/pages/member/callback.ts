@@ -7,6 +7,7 @@ import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
+import { HEADER_WORDS } from '@/lib/marketplace';
 
 /**
  * Where an emailed link lands (/auth/callback?code=…&next=…): confirming a new account (next /join), resetting a
@@ -39,10 +40,10 @@ export class CallbackPage {
   private readonly next = safePath(this.query.get('next'), '/account');
   readonly err = signal('');
   /** what to do when the link can't be used */
-  readonly again = signal(this.next === '/reset' ? { path: '/forgot', label: 'Ask for a new code' } : { path: '/signin', label: 'Sign in' });
+  readonly again = signal(this.next === '/reset' ? { path: '/forgot', label: 'Ask for a new code' } : { path: '/signin', label: HEADER_WORDS.logIn });
 
   constructor() {
-    privatePage('Signing in');
+    privatePage('Logging in');
     afterNextRender(() => void this.finish());
   }
 

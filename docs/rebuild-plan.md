@@ -716,6 +716,10 @@ nineteen fixes. Done so far:
   "Closes: Sat 2nd Jan, 9:19pm Sydney time" with "13 days, 23 hours, 56 minutes" counting down, from one shared list
   (`BID_WORDS`, `closesLine()`, `timeLeft()`) on the new website and in both apps. The first website and the Expo app
   keep their words until they're switched off.
+- **The header and signing in**: the new website's header in Trade Me's layout (a search box on every page, then
+  Categories, Watchlist, Favourites, Start a listing, Sign up and Log in, each an icon over its name, and the category
+  menus on a second row), and "Log in", "Sign up" and "Log out" for signing in and out on the website and in both apps
+  (`HEADER_WORDS`).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

@@ -48533,7 +48533,7 @@
   {
    "fn": "storeError",
    "input": "not_signed_in",
-   "expect": "Sign in first."
+   "expect": "Log in first."
   },
   {
    "fn": "storeError",

@@ -56,6 +56,9 @@ struct ApiTests {
         #expect(shared.zone(nil).name == "Brisbane")
         #expect(shared.words.pay["payid"] == "PayID")
         #expect(!shared.words.authFree.isEmpty)
+        // logging in and out, Trade Me's words (HEADER_WORDS)
+        for key in ["logIn", "loggingIn", "signUp", "logOut", "loggingOut", "backToLogIn"] { #expect(!(shared.words.header[key] ?? "").isEmpty, "\(key)") }
+        #expect(shared.words.header["logIn"] == "Log in")
     }
 
     @Test func callsTheAPI() async throws {

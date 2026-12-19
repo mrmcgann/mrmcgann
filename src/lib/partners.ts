@@ -47,12 +47,12 @@ export const LEAD_WORDS = {
   title: (kind: PartnerKind, name: string) =>
     kind === "inspection" ? "Order a mechanical inspection." : kind === "finance" ? `Talk to ${name}.` : kind === "transport" ? `Get a transport quote from ${name}.` : `Get a quote from ${name}.`,
   sentTitle: "Sent.",
-  signIn: "Sign in or join first. We only pass on details you've verified, and only with your permission.",
+  signIn: "Log in or sign up first. We only pass on details you've verified, and only with your permission.",
   mobile: (name: string) => `Add your details and verify your mobile first, so ${name} can reach you.`,
   verify: "Finish setting up your account (your mobile and ID) before ordering an inspection. It's the same check as bidding.",
   direct: (name: string) => `Or go straight to ${name}'s site without sharing anything with us: use "Check your rate" or "Get a quote".`,
-  signInButton: "Sign in",
-  joinButton: "Join free",
+  signInButton: "Log in",
+  joinButton: "Sign up",
   continueButton: "Continue",
   sent: (name: string, kind: PartnerKind) =>
     `${name} will be in touch${kind === "inspection" ? " to confirm the price and a time. The report comes to you by email" : kind === "transport" ? " with a quote" : ""}.`,

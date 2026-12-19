@@ -136,7 +136,7 @@ fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
         Field("Password", password, { password = it }, kind = FieldKind.Password)
         TextLink("Forgot your password?", { go(Route.Forgot, false) })
         error?.let { Notice(it) }
-        PillButton(if (busy) "Signing in…" else "Sign in", {
+        PillButton(shared.words.header[if (busy) "loggingIn" else "logIn"].orEmpty(), {
             val e = email.trim()
             if (e.isEmpty() || password.isEmpty()) {
                 error = w.auth("enterBoth")
@@ -167,7 +167,7 @@ fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
         }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("New to Tyrebiter?", style = T.muted)
-            TextLink("Join free ›", { go(Route.Join(1), false) })
+            TextLink("${shared.words.header["signUp"].orEmpty()} ›", { go(Route.Join(1), false) })
         }
         Text(w.join.note, style = T.small)
     }
@@ -251,8 +251,8 @@ fun JoinFlow(
             step == 1 && !confirming -> {
                 StepTitle(w.join.accountTitle)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Free to join. Already a member?", style = T.muted, modifier = Modifier.weight(1f, fill = false))
-                    TextLink("Sign in ›", toSignIn)
+                    Text("Free to sign up. Already have an account?", style = T.muted, modifier = Modifier.weight(1f, fill = false))
+                    TextLink("${shared.words.header["logIn"].orEmpty()} ›", toSignIn)
                 }
                 Field("Email", email, setEmail, error = errors["email"], kind = FieldKind.Email)
                 Field("Password", password, { password = it }, error = errors["password"], hint = "At least ${w.passwordMin} characters.", kind = FieldKind.NewPassword)
@@ -618,6 +618,6 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
                 }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
             }
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLink("Back to sign in", { go(Route.SignIn) }, colour = C.muted) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLink(shared.words.header["backToLogIn"].orEmpty(), { go(Route.SignIn) }, colour = C.muted) }
     }
 }

@@ -9,6 +9,7 @@ import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { AuthSide } from '../../shared/auth-side';
 import { CODE_STYLE, Field } from '../../shared/field';
+import { HEADER_WORDS } from '@/lib/marketplace';
 
 const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1';
 
@@ -31,7 +32,7 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
               <span class="muted" style="font-size:16px">Enter your email and we'll send you a code to reset it.</span>
               <tb-field name="email" label="Email" type="email" autocomplete="email" [value]="email()" [error]="err()" testid="forgot-email-input" />
               <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send a code' }}</button>
-              <a class="linkbtn" routerLink="/signin" style="align-self:center">Back to sign in</a>
+              <a class="linkbtn" routerLink="/signin" style="align-self:center">{{ backToLogIn }}</a>
             </form>
           }
           @case ('code') {
@@ -57,6 +58,7 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
   `,
 })
 export class ForgotPage {
+  readonly backToLogIn = HEADER_WORDS.backToLogIn;
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   private readonly router = inject(Router);

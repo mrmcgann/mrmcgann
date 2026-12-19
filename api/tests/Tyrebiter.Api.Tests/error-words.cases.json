@@ -18218,7 +18218,7 @@
  {
   "fn": "friendly",
   "input": "not_signed_in",
-  "expect": "Sign in to continue.",
+  "expect": "Log in to continue.",
   "unexpected": false
  },
  {
@@ -18229,7 +18229,7 @@
  {
   "fn": "feedback",
   "input": "not_signed_in",
-  "expect": "Sign in first."
+  "expect": "Log in first."
  },
  {
   "fn": "balance",
@@ -18239,7 +18239,7 @@
  {
   "fn": "friendly",
   "input": "not_signed_in:123",
-  "expect": "Sign in to continue.",
+  "expect": "Log in to continue.",
   "unexpected": false
  },
  {
@@ -18250,7 +18250,7 @@
  {
   "fn": "feedback",
   "input": "not_signed_in:123",
-  "expect": "Sign in first."
+  "expect": "Log in first."
  },
  {
   "fn": "balance",
@@ -18260,7 +18260,7 @@
  {
   "fn": "friendly",
   "input": "not_signed_in:4500:1200",
-  "expect": "Sign in to continue.",
+  "expect": "Log in to continue.",
   "unexpected": false
  },
  {
@@ -18271,7 +18271,7 @@
  {
   "fn": "feedback",
   "input": "not_signed_in:4500:1200",
-  "expect": "Sign in first."
+  "expect": "Log in first."
  },
  {
   "fn": "balance",
@@ -18281,7 +18281,7 @@
  {
   "fn": "friendly",
   "input": "not_signed_in:the seller has until Friday 5pm",
-  "expect": "Sign in to continue.",
+  "expect": "Log in to continue.",
   "unexpected": false
  },
  {
@@ -18292,7 +18292,7 @@
  {
   "fn": "feedback",
   "input": "not_signed_in:the seller has until Friday 5pm",
-  "expect": "Sign in first."
+  "expect": "Log in first."
  },
  {
   "fn": "balance",

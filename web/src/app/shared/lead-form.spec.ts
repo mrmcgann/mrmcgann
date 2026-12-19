@@ -28,7 +28,7 @@ async function form(me: Partial<Me>) {
 describe('LeadForm', () => {
   it('asks a signed-out visitor to sign in first, and offers the lender\'s own site', async () => {
     const el = (await form({})).nativeElement as HTMLElement;
-    expect(el.textContent).toContain("Sign in or join first. We only pass on details you've verified");
+    expect(el.textContent).toContain("Log in or sign up first. We only pass on details you've verified");
     expect(el.textContent).toContain("Or go straight to Lend Co's site");
     expect(el.querySelector('[data-testid="lead-form"]')).toBeNull();
   });

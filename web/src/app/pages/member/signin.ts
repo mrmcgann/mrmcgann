@@ -11,6 +11,7 @@ import { Session } from '../../core/session';
 import { around, errorCode, errorText } from '../../core/errors';
 import { CODE_STYLE, Field } from '../../shared/field';
 import { AuthSide } from '../../shared/auth-side';
+import { HEADER_WORDS } from '@/lib/marketplace';
 
 /** Signing in (POST /api/auth/signin): the API sets the cookies, then it's on to where they were going. */
 @Component({
@@ -30,17 +31,17 @@ import { AuthSide } from '../../shared/auth-side';
             @if (notice()) { <span class="hint">{{ notice() }}</span> }
             <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Verify email' }}</button>
             <button type="button" class="linkbtn" style="align-self:center" (click)="resend()">Send a new code</button>
-            <button type="button" class="linkbtn" style="align-self:center;color:var(--muted)" (click)="confirming.set(''); err.set('')">Back to sign in</button>
+            <button type="button" class="linkbtn" style="align-self:center;color:var(--muted)" (click)="confirming.set(''); err.set('')">{{ header.backToLogIn }}</button>
           </form>
         } @else {
         <form method="post" (submit)="submit($event)" novalidate data-testid="signin-form">
-          <h1 style="font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1">Sign in.</h1>
-          <span class="muted" style="font-size:16px">New here? <a class="blue" routerLink="/join" [queryParams]="{ next: next() }" style="font-weight:700">Create an account ›</a></span>
+          <h1 style="font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1">{{ header.logIn }}.</h1>
+          <span class="muted" style="font-size:16px">New to Tyrebiter? <a class="blue" routerLink="/join" [queryParams]="{ next: next() }" style="font-weight:700">{{ header.signUp }} ›</a></span>
           <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" data-testid="signin-email" /></label>
           <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="current-password" data-testid="signin-password" /></label>
           <a class="linkbtn" routerLink="/forgot" style="align-self:flex-start;margin-top:-6px">Forgot password?</a>
           @if (err()) { <div class="notice bad" role="alert" data-testid="signin-error">{{ err() }}</div> }
-          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="signin-go">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+          <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="signin-go">{{ busy() ? header.loggingIn : header.logIn }}</button>
         </form>
         }
       </div>
@@ -56,6 +57,7 @@ export class SignInPage {
   /** where they were going (a path on this site only), else their watchlist */
   readonly next = computed(() => safePath(this.query()?.get('next'), '/watchlist'));
   readonly words = JOIN_WORDS;
+  readonly header = HEADER_WORDS;
   readonly emailSub = around(JOIN_WORDS.emailSub, 'email');
   readonly codeStyle = CODE_STYLE;
   readonly err = signal('');
@@ -64,7 +66,7 @@ export class SignInPage {
   /** the email of an account still to be confirmed */
   readonly confirming = signal('');
 
-  constructor() { inject(Title).setTitle('Sign in · Tyrebiter'); }
+  constructor() { inject(Title).setTitle(`${HEADER_WORDS.logIn} · Tyrebiter`); }
 
   async submit(e: Event) {
     e.preventDefault();

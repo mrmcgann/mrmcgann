@@ -33,7 +33,7 @@ public struct APIFailure: Error, Equatable, Sendable {
     }
 
     public static let offline = APIFailure(status: 0, message: "You're offline. Check your connection and try again.")
-    public static let signedOut = APIFailure(status: 401, message: "Sign in again.", code: "signed_out")
+    public static let signedOut = APIFailure(status: 401, message: "Log in again.", code: "signed_out")
     static let fallback = "Something went wrong. Please try again."
 
     public var isOffline: Bool { status == 0 }

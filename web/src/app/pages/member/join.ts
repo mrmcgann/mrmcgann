@@ -15,6 +15,7 @@ import { around, errorText, fieldErrors } from '../../core/errors';
 import { AuthSide } from '../../shared/auth-side';
 import { CODE_STYLE, Field } from '../../shared/field';
 import { TopUp } from '../../shared/top-up';
+import { HEADER_WORDS } from '@/lib/marketplace';
 
 const INTENT_COLOURS = ['var(--sun)', 'var(--berry)', 'var(--lime)'];
 const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1';
@@ -123,7 +124,7 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
     <ng-template #account>
       <form method="post" (submit)="submitAccount($event)" novalidate data-testid="join-account">
         <h1 [style]="h1">{{ words.accountTitle }}</h1>
-        <span class="muted" style="font-size:16px">Free to join. Already a member? <a class="blue" routerLink="/signin" [queryParams]="next() ? { next: next() } : {}" style="font-weight:700">Sign in ›</a></span>
+        <span class="muted" style="font-size:16px">Free to sign up. Already have an account? <a class="blue" routerLink="/signin" [queryParams]="next() ? { next: next() } : {}" style="font-weight:700">{{ header.logIn }} ›</a></span>
         <tb-field name="email" label="Email" type="email" autocomplete="email" [error]="errors()['email']" testid="join-email" />
         <tb-field name="password" label="Password" type="password" autocomplete="new-password" [error]="errors()['password']" testid="join-password" />
         @if (!errors()['password']) { <span class="hint" style="margin-top:-8px">At least {{ passwordMin }} characters.</span> }
@@ -148,6 +149,7 @@ export class JoinPage {
   private readonly route = inject(ActivatedRoute);
   readonly heading = SIDE_HEADINGS.join;
   readonly words = JOIN_WORDS;
+  readonly header = HEADER_WORDS;
   readonly agree = JOIN_AGREE;
   readonly intents = INTENTS;
   readonly colours = INTENT_COLOURS;
@@ -188,7 +190,7 @@ export class JoinPage {
   readonly topupBack = computed(() => `/join?step=4${this.next() ? `&next=${encodeURIComponent(this.next())}` : ''}`);
 
   constructor() {
-    inject(Title).setTitle('Join free · Tyrebiter');
+    inject(Title).setTitle(`${HEADER_WORDS.signUp} · Tyrebiter`);
     inject(Meta).updateTag({ name: 'description', content: JOIN_DESCRIPTION });
     afterNextRender(() => void this.start());
   }

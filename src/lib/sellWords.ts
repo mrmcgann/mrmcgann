@@ -198,7 +198,7 @@ export const LIST_WORDS = {
 /** List an item in the apps: before the steps (signed out, or details first), the photos' buttons, and once it's listed. */
 export const LIST_GATE = {
   title: "List anything with tyres.",
-  sub: "Join free, check your mobile and top up once to get authenticated: then list from your phone in a few minutes. Buyers pay you directly.",
+  sub: "Sign up free, check your mobile and top up once to get authenticated: then list from your phone in a few minutes. Buyers pay you directly.",
   detailsTitle: "First, your details.",
   detailsSub: "Add your details and check your mobile number, then come straight back to list.",
   authNote: "You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more.",

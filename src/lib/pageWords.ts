@@ -42,7 +42,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
     heading: "Seller terms.",
     lede: (version) => `What you agree to when you list: you sell it yourself, your buyer pays you directly, and you pay us to list it (or, for parts and stereos, a success fee when one sells).${version ? ` ${version}.` : ""}`,
     notice: null,
-    links: [["List an item", "/sell/new"], ["Marketplace terms", "/terms"]],
+    links: [["Start a listing", "/sell/new"], ["Marketplace terms", "/terms"]],
   },
   "website-terms": {
     path: "/website-terms",
@@ -210,15 +210,15 @@ export const DELETE_PAGE = {
   heading: "Delete your account.",
   lede: "You can delete your Tyrebiter account yourself at any time, in the app or here on the website.",
   app: ["In the app:", "open My Tyrebiter, scroll to the bottom and tap Delete my account."] as [string, string],
-  /** "sign in" is the link */
-  web: ["On the website:", "sign in", ", open Your details in My Tyrebiter and choose Delete my account."] as [string, string, string],
+  /** "log in" is the link */
+  web: ["On the website:", "log in", ", open Your details in My Tyrebiter and choose Delete my account."] as [string, string, string],
   confirm: "Type DELETE to confirm. You’re signed out on every device.",
   waitTitle: "Something still in progress?",
   wait: "We can’t delete an account while it has a bid on a listing that’s still open, an offer or bid waiting on a seller, a sale that isn’t finished (the seller hasn’t confirmed the buyer’s payment), a listing that’s still open, a cash-out on its way, a store still being paid for, or money on its balance or owed on it. Cash out what’s on your balance first (if it’s too little to cash out, ask us and we’ll pay it back), or contact us and we’ll help.",
   keepTitle: "What we delete and what we keep.",
   keep: "We delete your name, contact details and address, your watchlist, saved searches and favourite sellers, your alerts and app notification settings, any listing you hadn’t finished, and the bank account your buyers paid you into. A store you had comes down. We keep the records of what you bought, sold and paid us (your listings and sales, tax invoices, and your balance, with the account we paid your cash-outs into) for as long as Australian tax law requires, then delete them. Feedback you’ve left or received stays, under your member name.",
   cantSignIn: (email: string, phone: string | null | undefined) =>
-    `Can’t sign in? Email ${email} from the address on your account${phone ? `, or call ${phone},` : ""} and we’ll delete it for you.`,
+    `Can’t log in? Email ${email} from the address on your account${phone ? `, or call ${phone},` : ""} and we’ll delete it for you.`,
   privacyBefore: "See our",
   privacy: "privacy policy",
   privacyAfter: "for more.",
@@ -257,7 +257,7 @@ export const ALERTS_PAGE = {
   forEmail: (email: string) => `For ${email}. Changes save as you tap.`,
   stopAll: "Unsubscribe from all optional alerts",
   stopped: "Done: you’re unsubscribed from all optional alerts. Turn any of them back on below.",
-  invalid: "This link isn’t valid. Sign in and open Notifications in My Tyrebiter instead.",
+  invalid: "This link isn’t valid. Log in and open Notifications in My Tyrebiter instead.",
 };
 
 /** Finance (/finance): the repayment calculator and the lenders we compare. Words beside the figures, per the law,

@@ -129,7 +129,7 @@ public static partial class Stores
 
     private static readonly Dictionary<string, string> ErrorWordsByCode = new()
     {
-        ["not_signed_in"] = "Sign in first.", ["account_suspended"] = "Your account is suspended. Call us.", ["slug_taken"] = "That web address is taken. Try another.",
+        ["not_signed_in"] = "Log in first.", ["account_suspended"] = "Your account is suspended. Call us.", ["slug_taken"] = "That web address is taken. Try another.",
         ["slug_fixed"] = "The web address can't change once the store has gone live.", ["store_suspended"] = "Your store is suspended. Call us to sort it out.",
     };
 

@@ -272,6 +272,8 @@ data class SharedWords(
     val pay: Map<String, String> = emptyMap(),
     val authFree: String = "",
     val featured: String = "Featured",
+    /** The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing". */
+    val header: Map<String, String> = emptyMap(),
     /** Signing in and joining's words (src/lib/authWords.ts): the API answers in them too. */
     val auth: Map<String, String> = emptyMap(),
     val passwordMin: Int = 10,

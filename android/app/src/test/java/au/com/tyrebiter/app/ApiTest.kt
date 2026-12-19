@@ -61,5 +61,8 @@ class ApiTest {
         assertEquals("Brisbane", shared.zone(null).name)
         assertEquals("PayID", shared.words.pay["payid"])
         assertFalse(shared.words.authFree.isBlank())
+        // logging in and out, Trade Me's words (HEADER_WORDS)
+        for (key in listOf("logIn", "loggingIn", "signUp", "logOut", "loggingOut", "backToLogIn")) assertFalse(key, shared.words.header[key].isNullOrBlank())
+        assertEquals("Log in", shared.words.header["logIn"])
     }
 }

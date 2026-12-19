@@ -18,9 +18,9 @@ export const JOIN_PERKS = [
   "A watchlist that reminds you before things close", "Saved searches that tell you when something new is listed",
   "Bid on anything with tyres, from a bull bar to a B-double", "Sell your own: buyers pay you directly",
 ];
-export const JOIN_NOTE = "Joining is free. Browsing, your watchlist and saved searches cost nothing.";
+export const JOIN_NOTE = "Signing up is free. Browsing, your watchlist and saved searches cost nothing.";
 /** The join page, as search engines describe it. */
-export const JOIN_DESCRIPTION = "Join Tyrebiter free to watch, bid on and buy anything with tyres, and to list your own. Get authenticated with a top-up to bid and sell.";
+export const JOIN_DESCRIPTION = "Sign up to Tyrebiter free to watch, bid on and buy anything with tyres, and to list your own. Get authenticated with a top-up to bid and sell.";
 
 /** Each page's heading beside its form: the plain words, then the words in the serif. */
 export const SIDE_HEADINGS = {

@@ -84,7 +84,7 @@ export function feedbackError(message: string | null | undefined): string {
     name_taken: "That member name is taken. Try another.",
     name_recent: "You can change your member name once every 30 days.",
     reserved_name: "That name is kept for Tyrebiter's own team.",
-    not_signed_in: "Sign in first.",
+    not_signed_in: "Log in first.",
   };
   if (words[code]) return words[code];
   const rest = m.split(":").slice(1).join(":").trim();

@@ -99,7 +99,7 @@
    "not_live_sale": "That isn't a live auction.",
    "not_market": "That isn't a marketplace listing: change it in the listing editor.",
    "not_referred": "This vehicle isn't waiting on a referral decision.",
-   "not_signed_in": "Sign in to continue.",
+   "not_signed_in": "Log in to continue.",
    "not_verified": "Finish setting up your account (your details and mobile number) before you bid.",
    "nothing_to_refund": "There's no fee to refund on that listing.",
    "offer_not_found": "We couldn't find that offer.",
@@ -640,7 +640,7 @@
    "name_recent": "You can change your member name once every 30 days.",
    "name_taken": "That member name is taken. Try another.",
    "not_found": "We couldn't find that sale in your account.",
-   "not_signed_in": "Sign in first.",
+   "not_signed_in": "Log in first.",
    "reserved_name": "That name is kept for Tyrebiter's own team."
   }
  },
