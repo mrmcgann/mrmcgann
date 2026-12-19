@@ -5,7 +5,7 @@ import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { km } from '@/lib/format';
-import { CAT, LICENCES, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
+import { CAT, LICENCES, cardFacts, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
 import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, isPartsCategory, paymentLines } from '@/lib/listItem';
@@ -13,14 +13,14 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine } from '@/lib/buyWords';
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, watchedLine } from '@/lib/buyWords';
 import { textOn } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { money } from '@/lib/format';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
 import { pageMeta } from '../core/meta';
-import { LotCard } from '../shared/lot-card';
+import { FactIcon, LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
@@ -64,7 +64,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -88,6 +88,7 @@ function details(lot: Lot): [string, string][] {
           <div class="mlot-meta" data-testid="lot-meta">
             @if (open() && listed()) { <span data-testid="lot-listed">{{ listed() }}</span> }
             <span data-testid="lot-located">{{ located() }}</span>
+            @if (watched()) { <span data-testid="lot-watched">{{ watched() }}</span> }
             @if (open() && lot.ends_at && !asking()) { <span>{{ closes() }}</span> }
             @if (!parts()) { <tb-compare-tick [id]="lot.id" [title]="lot.title" /> }
           </div>
@@ -97,6 +98,9 @@ function details(lot: Lot): [string, string][] {
 
         <div class="lotgrid">
           <div class="lotmain">
+            @if (keyFacts().length) {
+              <div class="mlot-keyfacts" data-testid="lot-keyfacts">@for (f of keyFacts(); track f.icon) {<span class="mlot-chip"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</div>
+            }
             <div class="lotsec mlot-sec" data-testid="lot-details">
               <h2 class="mlot-h">{{ lotWords.details }}</h2>
               <div class="mlot-facts">@for (f of facts(); track f[0]) { <div><span class="muted">{{ f[0] }}</span><b>{{ f[1] }}</b></div> }</div>
@@ -289,6 +293,10 @@ export class LotPage {
   readonly closes = computed(() => (this.lot()?.ends_at ? closesLine(this.lot().ends_at!, this.lot().state) : ''));
   /** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing */
   readonly located = computed(() => locatedLine(this.where(), this.lot()?.views));
+  /** "18 others watchlisted": everyone watching it but this member */
+  readonly watched = computed(() => watchedLine(this.bundle()?.watchers, !!this.me()?.watched));
+  /** Trade Me's key facts as chips under the photos: what it is, its kilometres, fuel, gearbox and the rest (not where: that's above) */
+  readonly keyFacts = computed(() => (this.lot() ? cardFacts(this.lot(), true).filter((f) => f.icon !== 'place') : []));
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
   /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */
   readonly asking = computed(() => this.lot()?.method === 'classified');

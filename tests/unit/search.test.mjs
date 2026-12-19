@@ -189,6 +189,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   const facts = (l) => cardFacts(l).map((f) => `${f.icon}:${f.text}`).join('|');
   ok(facts({ category: 'cars', suburb: 'Dandenong', state: 'VIC', kind: 'ute', odometer: 142000, fuel: 'Diesel', transmission: 'Auto', engine_cc: 3200, registration: 'registered' })
     === 'place:Dandenong VIC|odometer:142,000 km|fuel:Diesel|gearbox:Auto|engine:3,200 cc', "a car's facts: where, kilometres, fuel, gearbox and engine, never its body");
+  ok(cardFacts({ category: 'cars', kind: 'ute', odometer: 142000, fuel: 'Diesel' }, true).map((f) => f.text).join('|') === 'Ute|142,000 km|Diesel', "on the listing's own page, a car's body too");
   ok(facts({ category: 'boats', suburb: 'Hobart', state: 'TAS', hours: 320, length_m: 5.2, odometer: 9 }) === 'place:Hobart TAS|hours:320 hrs|length:5.2 m', 'a boat has hours and length, never kilometres');
   ok(facts({ category: 'trailers', suburb: 'Dubbo', state: 'NSW', kind: 'box', gvm_kg: 750, registration: 'unregistered' }) === 'place:Dubbo NSW|kind:Box trailer|weight:ATM 750 kg|plates:Unregistered', "a trailer's ATM, and unregistered");
   ok(facts({ category: 'car-parts', suburb: 'Perth', state: 'WA', condition: 'used' }) === 'place:Perth WA|condition:Used', "a part's condition");

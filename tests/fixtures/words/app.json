@@ -14589,6 +14589,43 @@
       "out": "Seller located in Cairns, QLD · 0 views"
     }
   ],
+  "watchedLine": [
+    {
+      "watchers": 18,
+      "mine": false,
+      "out": "18 others watchlisted"
+    },
+    {
+      "watchers": 19,
+      "mine": true,
+      "out": "18 others watchlisted"
+    },
+    {
+      "watchers": 1,
+      "mine": false,
+      "out": "1 other watchlisted"
+    },
+    {
+      "watchers": 2,
+      "mine": true,
+      "out": "1 other watchlisted"
+    },
+    {
+      "watchers": 1,
+      "mine": true,
+      "out": ""
+    },
+    {
+      "watchers": 0,
+      "mine": false,
+      "out": ""
+    },
+    {
+      "watchers": null,
+      "mine": false,
+      "out": ""
+    }
+  ],
   "listedAgo": [
     {
       "iso": "2026-12-18T01:00:00Z",

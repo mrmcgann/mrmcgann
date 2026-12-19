@@ -352,6 +352,12 @@ object BuyLines {
 
     fun buyNowTitle(price: Double) = "Buy Now for ${money(price)}?"
 
+    /** "18 others watchlisted" (watchedLine()): everyone watching it but the member looking; "" when nobody else is. */
+    fun watchedLine(watchers: Int, mine: Boolean, lot: WordSet): String {
+        val n = maxOf(0, watchers - if (mine) 1 else 0)
+        return if (n == 0) "" else "$n ${if (n == 1) lot["other"] else lot["others"]} ${lot["watchlisted"]}"
+    }
+
     /** "Seller located in Dandenong, VIC · 40 views" (locatedLine()), from the listing words' own ("located", "view", "views"). */
     fun locatedLine(place: String, views: Int, lot: WordSet): String =
         listOf(if (place.isEmpty()) "" else "${lot["located"]} $place", "$views ${if (views == 1) lot["view"] else lot["views"]}").filter { it.isNotEmpty() }.joinToString(" · ")

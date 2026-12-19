@@ -11,6 +11,12 @@ extension Words {
         [place.isEmpty ? "" : "\(lot["located"]) \(place)", "\(views) \(views == 1 ? lot["view"] : lot["views"])"].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    /// "18 others watchlisted" (watchedLine()): everyone watching it but the member looking; "" when nobody else is.
+    public static func watchedLine(_ watchers: Int, mine: Bool, lot: WordSet) -> String {
+        let n = max(0, watchers - (mine ? 1 : 0))
+        return n == 0 ? "" : "\(n) \(n == 1 ? lot["other"] : lot["others"]) \(lot["watchlisted"])"
+    }
+
     // ---- an asking price (migration 64): contacted, not bid on
 
     /// "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer").

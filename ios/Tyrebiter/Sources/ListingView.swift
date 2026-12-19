@@ -95,6 +95,8 @@ struct ListingBody: View {
                 VStack(alignment: .leading, spacing: 6) {
                     // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
                     Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
+                    let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
+                    if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
                     Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
                     // ticked to compare (parts aren't compared)

@@ -725,6 +725,9 @@ nineteen fixes. Done so far:
   "Read our safe buying advice", "Community Watch: Report this listing", "Other listings you might like", "Finance
   estimate … Weekly", "Calculate your rate", and the seller's "100% positive feedback (522)" and "Member since Friday,
   1 August 2008", on the new website and in both apps (`LOT_WORDS`); the apps count a listing's views as the website does.
+- **The listing page in Trade Me's order**: "18 others watchlisted" under the views, the key facts as chips under the
+  photos, the price and bidding straight after the photos on a phone, and the finance and insurance box as "Before you
+  buy." (website; the line and the box in both apps too).
 
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once

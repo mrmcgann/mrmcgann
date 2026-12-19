@@ -1502,6 +1502,11 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .mlot-meta > span:first-child{font-weight:700;color:var(--ink)}
 .mlot-sec{gap:14px}
 .mlot-h{font-size:clamp(24px,2.6vw,30px);font-weight:800;letter-spacing:-0.035em;margin:0}
+.mlot-keyfacts{display:flex;flex-wrap:wrap;gap:8px}
+.mlot-chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 14px;border-radius:19px;background:var(--panel);font-size:14.5px;font-weight:700;color:var(--ink)}
+.mlot-chip svg{color:var(--muted);flex:none}
+/* on a phone the price and bidding come straight after the photos, as on Trade Me's */
+@media (max-width:1000px){.mlot .bidcard{order:-1}}
 .mlot-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 22px;border-top:1px solid var(--line)}
 .mlot-facts > div{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
 .mlot-facts .muted{font-size:13px;font-weight:600}

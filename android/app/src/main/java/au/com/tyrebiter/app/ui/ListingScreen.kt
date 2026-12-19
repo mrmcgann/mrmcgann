@@ -147,6 +147,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
         Column(pad, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
             Text(BuyLines.locatedLine(lot.place, facts.views, buy.lot), style = T.small)
+            BuyLines.watchedLine(listing.bundle.watchers, lot.id in member.watched, buy.lot).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
             Text(lot.title, style = T.d3, modifier = Modifier.semantics { heading() })
             if (!lot.subtitle.isNullOrBlank()) Text(lot.subtitle, style = T.body.copy(color = C.ink2))
             // ticked to compare (parts aren't compared)

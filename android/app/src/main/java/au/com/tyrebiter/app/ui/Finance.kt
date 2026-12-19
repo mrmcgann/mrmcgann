@@ -598,7 +598,7 @@ private fun LeadRow(label: String, value: String, last: Boolean = false) {
 }
 
 /**
- * A listing's "Finance and insurance." box (the website's finbox): while it's for sale and isn't parts, what it'd cost a
+ * A listing's "Before you buy." box (the website's finbox): while it's for sale and isn't parts, what it'd cost a
  * week at the lowest advertised rate with its comparison rate and the law's warning (the API's estimate), then the way to
  * compare lenders and insurers for it.
  */

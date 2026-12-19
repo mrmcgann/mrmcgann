@@ -290,6 +290,9 @@ export const LOT_WORDS = {
   located: "Seller located in",
   view: "view",
   views: "views",
+  other: "other",
+  others: "others",
+  watchlisted: "watchlisted",
   details: "Details",
   description: "Description",
   shipping: "Shipping & pick-up options",
@@ -304,6 +307,12 @@ export const LOT_WORDS = {
   favouriteOn: "In your Favourite Sellers",
   safe: "Read our safe buying advice ›",
   similar: "Other listings you might like",
+};
+
+/** "18 others watchlisted" (Trade Me's): everyone watching it but the member looking, none when nobody else is. */
+export const watchedLine = (watchers: number | null | undefined, mine: boolean) => {
+  const n = Math.max(0, (Number(watchers) || 0) - (mine ? 1 : 0));
+  return n ? `${n} ${n === 1 ? LOT_WORDS.other : LOT_WORDS.others} ${LOT_WORDS.watchlisted}` : "";
 };
 
 /** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing. */

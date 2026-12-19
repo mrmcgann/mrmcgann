@@ -87,7 +87,7 @@ export const WARRANTY_FEATURES: [string, string][] = [["terms", "Cover terms"], 
 /** The finance and insurance box on a listing, both websites': the estimate the listing's answer carries (finance, from
  *  listingEstimate()), always with its comparison rate and the warning, and the ways to compare. */
 export const FINANCE_BOX = {
-  title: "Finance and insurance.",
+  title: "Before you buy.",
   repayments: "Finance estimate",
   weekly: "Weekly",
   comparisonFrom: "Comparison rate from",

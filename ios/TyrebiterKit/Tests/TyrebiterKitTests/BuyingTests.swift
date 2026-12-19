@@ -148,6 +148,10 @@ struct BuyingTests {
         for c in Self.list("locatedLine") {
             #expect(Words.locatedLine(c["where"]?.string ?? "", views: Int(Self.num(c["views"]) ?? 0), lot: buy.lot) == c["out"]?.string, "\(c)")
         }
+        #expect(Self.list("watchedLine").count >= 5)
+        for c in Self.list("watchedLine") {
+            #expect(Words.watchedLine(Int(Self.num(c["watchers"]) ?? 0), mine: c["mine"] == true, lot: buy.lot) == c["out"]?.string, "\(c)")
+        }
         for c in Self.list("listedAgo") {
             #expect(Words.listedAgo(c["iso"]?.string, now: Words.instant(c["now"]?.string)!) == c["out"]?.string, "\(c["iso"] ?? .null)")
         }

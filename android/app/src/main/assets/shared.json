@@ -732,6 +732,9 @@
         "located": "Seller located in",
         "view": "view",
         "views": "views",
+        "other": "other",
+        "others": "others",
+        "watchlisted": "watchlisted",
         "details": "Details",
         "description": "Description",
         "shipping": "Shipping & pick-up options",
@@ -5739,7 +5742,7 @@
         "important": "Features are as published by each insurer and can change. Prices aren’t shown because they depend on you and what you’re insuring; each insurer quotes for itself. Cover is subject to the insurer’s terms, conditions, limits and exclusions."
       },
       "box": {
-        "title": "Finance and insurance.",
+        "title": "Before you buy.",
         "repayments": "Finance estimate",
         "weekly": "Weekly",
         "comparisonFrom": "Comparison rate from",

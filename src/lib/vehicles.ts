@@ -386,21 +386,22 @@ export type CardFactIcon = "place" | "kind" | "condition" | "odometer" | "hours"
 export type CardFact = { icon: CardFactIcon; text: string };
 /**
  * The facts under a search result's title, the row Trade Me shows ("New Plymouth, Taranaki · 127,287 km · Petrol ·
- * Automatic · 1,798 cc"): where it is, what it is (never a car's body), then what the category measures and the
- * listing has: kilometres or hours, fuel, gearbox, engine size, berths, length and weight, and "Unregistered".
+ * Automatic · 1,798 cc"): where it is, what it is (a car's body only on the listing's own page, where these are its
+ * chips under the photos), then what the category measures and the listing has: kilometres or hours, fuel, gearbox,
+ * engine size, berths, length and weight, and "Unregistered".
  */
 export function cardFacts(l: {
   category?: string | null; suburb?: string | null; state?: string | null; kind?: string | null; condition?: string | null; odometer?: number | null;
   hours?: number | null; fuel?: string | null; transmission?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null;
   length_m?: number | null; gvm_kg?: number | null; registration?: string | null;
-}): CardFact[] {
+}, page = false): CardFact[] {
   const c = CATEGORIES.find((x) => x.key === l.category);
   const n = (v: number) => v.toLocaleString("en-AU");
   const usage = c?.usage;
   const extras: string[] = c?.extras || [];
   const facts: [CardFactIcon, string | null | false | undefined][] = [
     ["place", [l.suburb, l.state].filter(Boolean).join(" ")],
-    ["kind", l.category !== "cars" && kindLabel(l.category, l.kind)],
+    ["kind", (page || l.category !== "cars") && kindLabel(l.category, l.kind)],
     ["condition", l.condition === "new" ? "New" : l.condition === "used" ? "Used" : null],
     ["odometer", usage === "km" && l.odometer != null && `${n(l.odometer)} km`],
     ["hours", (usage === "hours" || extras.includes("hours")) && l.hours != null && `${n(l.hours)} hrs`],

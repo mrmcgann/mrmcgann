@@ -171,6 +171,8 @@ class BuyingTest {
         assertTrue(list("askingLine").size >= 3 && list("listedAgo").size >= 8)
         for (c in list("askingLine")) assertEquals("$c", c.str("out"), BuyLines.askingLine(c.num("price")!!, c.bool("near"), buy.asking["nearOffer"]))
         for (c in list("listedAgo")) assertEquals("$c", c.str("out"), BuyLines.listedAgo(c.str("iso"), Instant.parse(c.str("now"))))
+        assertTrue(list("watchedLine").size >= 5)
+        for (c in list("watchedLine")) assertEquals("$c", c.str("out"), BuyLines.watchedLine(c.num("watchers")?.toInt() ?: 0, c.bool("mine"), buy.lot))
         assertTrue(list("locatedLine").size >= 4)
         for (c in list("locatedLine")) assertEquals("$c", c.str("out"), BuyLines.locatedLine(c.str("where").orEmpty(), c.num("views")?.toInt() ?: 0, buy.lot))
         // a store's sale (migration 67): was, how much off and its end, word for word

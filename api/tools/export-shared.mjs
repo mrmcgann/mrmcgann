@@ -69,7 +69,7 @@ import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
-  ASKING_WORDS, askingLine, listedAgo, locatedLine, phoneShown, ON_SALE, saleLines,
+  ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -541,6 +541,8 @@ const appCases = {
   askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
   // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), Trade Me's line above a listing
   locatedLine: [['Dandenong, VIC', 40], ['Perth, WA', 1], ['Hobart, TAS', 0], ['', 7], ['Cairns, QLD', null]].map(([where, views]) => ({ where, views, out: locatedLine(where, views) })),
+  // "18 others watchlisted" (watchedLine()): everyone watching but the member looking
+  watchedLine: [[18, false], [19, true], [1, false], [2, true], [1, true], [0, false], [null, false]].map(([watchers, mine]) => ({ watchers, mine, out: watchedLine(watchers, mine) })),
   listedAgo: ['2026-12-18T01:00:00Z', '2026-12-17T13:59:00Z', '2026-12-17T14:01:00Z', '2026-12-16T05:00:00Z', '2026-11-18T05:00:00Z', '2026-11-17T05:00:00Z',
     '2026-10-01T00:00:00Z', '2026-12-19T00:00:00Z', null, 'not a date'].map((iso) => ({ iso, now: '2026-12-18T05:00:00Z', out: listedAgo(iso, Date.parse('2026-12-18T05:00:00Z')) })),
   // a store's sale price on an asking-price listing (migration 67): was, how much off (from 5%, rounded down) and its end
