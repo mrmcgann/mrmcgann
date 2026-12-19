@@ -86,6 +86,8 @@ struct Screen: View {
             members(.account) { PurchaseView(id: id) }
         case let .member(name):
             MemberProfileView(name: name)
+        case let .listItem(id):
+            members(.selling) { ListItemView(draftId: id) }
         }
     }
 

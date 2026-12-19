@@ -17,6 +17,8 @@ public sealed class SellingApiTests(ApiFactory api)
 {
     private const string WebhookSecret = "whsec_test_selling";
     private static readonly string[] HighlightAndSubtitle = ["highlight", "subtitle"];
+    private static readonly string[] Packages = ["basic", "standard", "premium"];
+    private static readonly string[] Extras = ["subtitle", "highlight", "feature"];
     private static int mobiles;
 
     private async Task<Guid> MemberAsync(string email, bool authenticated = true)
@@ -101,6 +103,9 @@ public sealed class SellingApiTests(ApiFactory api)
         Assert.Equal(51m, (decimal)picker["balance"]!);
         Assert.True((bool)picker["authenticated"]!);
         Assert.Equal("platform", (string?)picker["prices"]!["model"]);
+        // its own prices for the apps, in its band (bandPrices(): the database's listing_price())
+        Assert.Equal([49d, 89d, 149d], Packages.Select((k) => (double)picker["packagePrices"]![k]!));
+        Assert.Equal([5d, 9d, 29d], Extras.Select((k) => (double)picker["extraPrices"]![k]!));
         // nobody else's
         var other = api.MemberClient(await MemberAsync("ozzie.other@example.com"));
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(new Uri($"/api/listing-fee?lotId={ute}", UriKind.Relative))).StatusCode);

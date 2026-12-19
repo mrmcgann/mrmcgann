@@ -195,6 +195,36 @@ export const LIST_WORDS = {
   keepPrice: "Keep the old price",
 };
 
+/** List an item in the apps: before the steps (signed out, or details first), the photos' buttons, and once it's listed. */
+export const LIST_GATE = {
+  title: "List anything with tyres.",
+  sub: "Join free, check your mobile and top up once to get authenticated: then list from your phone in a few minutes. Buyers pay you directly.",
+  detailsTitle: "First, your details.",
+  detailsSub: "Add your details and check your mobile number, then come straight back to list.",
+  authNote: "You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more.",
+  authLink: "Top up",
+};
+export const LIST_PHOTOS = {
+  choose: "Choose photos",
+  camera: "Camera",
+  makeCover: "Make cover",
+  remove: "Remove photo",
+};
+export const LIST_DONE = {
+  live: "It's live.",
+  nearly: "Nearly.",
+  liveLine: "Buyers can bid on it now. We'll tell you when someone bids or asks a question, and when it closes.",
+  liveLineAsking: "Buyers can ring or email you about it now. We'll tell you when someone asks a question, and before it ends.",
+  see: "See your listing",
+  mine: "My listings",
+  another: "List another",
+  plan: "How it's shown, and listing it.",
+  planLine: "Choose a package and any extras, then pay from your balance. It goes live straight away.",
+  changeDetails: "Change the details",
+  later: "Save and finish later",
+  cancel: "Cancel",
+};
+
 /** How a listing is shown and paying to list (migration 47; from the balance or by card, migration 50). */
 export const PLAN_WORDS = {
   runs: "How long it runs",
@@ -227,6 +257,10 @@ export const PLAN_WORDS = {
     due > 0 ? `Pay ${moneyAuto(due)}${fromBalance ? " from my balance" : " by card"}${live ? " to promote it" : " and list it"}` : live ? "Save the subtitle" : "List it now",
   busy: "One moment…",
   notLive: (why: string) => `Paid. It isn't live yet: ${why}`,
+  // the apps' plan picker, once a live listing has its new look or its new subtitle
+  promoted: "Done: your listing has its new look.",
+  subtitleSaved: "Subtitle saved.",
+  short: "Top it up, then come back here to list it.",
 };
 
 /** My listings (/sell/dashboard). */

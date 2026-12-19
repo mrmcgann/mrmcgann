@@ -278,6 +278,8 @@ data class SharedWords(
     val deleteAccount: Map<String, String> = emptyMap(),
     val buy: BuyWords = BuyWords(),
     val feedback: FeedbackWords = FeedbackWords(),
+    /** Selling: List an item's steps, fields and words, and how a listing is shown. */
+    val sell: SellWords = SellWords(),
     /** The states a member's address can be in. */
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "NT", "ACT"),
 ) {

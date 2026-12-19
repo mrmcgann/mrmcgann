@@ -46,6 +46,8 @@ targets:
       properties:
         CFBundleDisplayName: Tyrebiter
         CFBundleDevelopmentRegion: en-AU
+        # a photo of what they're listing (List an item); photos from the library come through the system's picker
+        NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter.
         LSApplicationCategoryType: public.app-category.shopping
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}

@@ -35,7 +35,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- links the app opens itself (App Links, verified by the site's assetlinks.json): listings, a search, the
-                 watchlist, the account's pages, signing in and joining (Route.fromLink; the iPhone app's are the same) -->
+                 watchlist, the account's pages, a purchase, a member's page, List an item, signing in and joining
+                 (Route.fromLink; the iPhone app's are the same) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -48,6 +49,9 @@
                 <data android:path="/account" />
                 <data android:path="/account/notifications" />
                 <data android:path="/account/balance" />
+                <data android:pathPrefix="/account/invoices/" />
+                <data android:pathPrefix="/members/" />
+                <data android:path="/sell/new" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>
@@ -70,6 +74,17 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/blue" />
+        <!-- a photo from the camera for List an item: the camera app writes it here (the app's own cache), and the app
+             redraws it before it goes anywhere -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
         <!-- Firebase is started by TyrebiterApplication from the build's own settings (android/README.md), not a
              google-services.json, so its automatic start is left out -->
         <provider

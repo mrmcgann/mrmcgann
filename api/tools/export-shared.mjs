@@ -50,7 +50,7 @@ import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
-  ASKING_WORDS, askingLine, listedAgo,
+  ASKING_WORDS, askingLine, listedAgo, phoneShown,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -58,6 +58,10 @@ import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
 import { nextBid } from '../../src/lib/live.ts';
+import { SALE_KINDS, detailFields, suggestTitle } from '../../src/lib/listItem.ts';
+import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
+import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
+import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
   AUTH_UNLOCKS, BALANCE_PAYS, ENTRY_LABEL, GST_RECEIPTS_LINE, METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CHECK, authenticateLine, balanceRules, gstMonthName,
   minWithdrawal, topUpFee, topUpFeeLine, withdrawLine, withdrawalPayout,
@@ -79,6 +83,35 @@ const metricsOf = (font) => ({
 
 // what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
+// a set of words as the apps read them: the strings, lists and records (the sentences with a number in them are the apps'
+// own, held to these by the cases below)
+const statics = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+// List an item's details step, as the apps draw it: each field of a category with its label, how it's entered, its choices
+// and example (the websites draw the same fields from detailFields() and LIST_WORDS)
+function appFields(category) {
+  const W = LIST_WORDS;
+  if (isPartsCategory(category)) {
+    return [
+      { key: 'condition', label: W.condition, input: 'choice', choices: W.conditions.map(([value, label]) => ({ value, label })) },
+      { key: 'make', label: W.suitsMake, input: 'text', placeholder: 'Toyota' },
+      { key: 'model', label: W.suitsModel, input: 'text', placeholder: 'HiLux' },
+    ];
+  }
+  const choices = (list) => list.map(([value, label]) => ({ value, label }));
+  const field = {
+    make: { label: W.make, input: 'text', placeholder: W.makeExample(category) }, model: { label: W.model, input: 'text' },
+    variant: { label: W.variant, input: 'text' }, year: { label: W.year, input: 'number', placeholder: '2018', max: 4 },
+    odometer: { label: W.odometer, input: 'number', placeholder: '84000' }, hours: { label: W.hours(category, CAT[category]?.usage), input: 'number' },
+    transmission: { label: W.transmission, input: 'choice', choices: choices(SELL_TRANSMISSIONS) },
+    fuel: { label: W.fuel, input: 'choice', choices: choices(SELL_FUELS.map((x) => [x, x])) },
+    engine_cc: { label: W.engine, input: 'number' }, gvm_kg: { label: W.gvm, input: 'number', hint: W.gvmHint }, berths: { label: W.berths, input: 'number' },
+    length_m: { label: W.length, input: 'decimal' }, colour: { label: W.colour, input: 'text' },
+    lams: { label: W.lams, input: 'choice', choices: choices([['yes', 'Yes'], ['no', 'No']]) },
+    registration: { label: W.registration, input: 'choice', choices: choices([['registered', W.registered], ['unregistered', W.unregistered]]) },
+  };
+  return detailFields(category).map((key) => ({ key, ...field[key] }));
+}
+
 const apps = {
   categories: DISCOVER_ORDER.map((k) => ({
     key: k, label: CAT[k].label, short: CAT[k].short, backdrop: CAT[k].backdrop, silhouette: CAT[k].silhouette,
@@ -136,6 +169,23 @@ const apps = {
     feedback: {
       ratings: RATING_KEYS.map((k) => ({ key: k, label: RATINGS[k].label, tone: RATINGS[k].colour })), rules: FEEDBACK_RULES, ask: FEEDBACK_ASK,
       notRemoved: FEEDBACK_NOT_REMOVED, promise: REPORT_PROMISE, commentMax: COMMENT_MAX, changeDays: CHANGE_DAYS, days: FEEDBACK_DAYS,
+    },
+    // selling (listItem.ts, sellWords.ts, listingPlans.ts): List an item's steps, each category's kinds and fields, how it's
+    // sold, picked up and paid for, the seller's promises, how it's shown, and the words of each step; the seller terms
+    // themselves come from the API (/api/legal/seller-terms)
+    sell: {
+      list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS,
+      steps: LIST_STEPS.map(([key, label]) => ({ key, label })),
+      saleKinds: SALE_KINDS.map(([key, label, detail]) => ({ key, label, detail })),
+      pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
+      kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
+      ones: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].one])),
+      fields: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, appFields(c)])),
+      acks: MARKET_SELLER_ACKS.map(([key, text]) => ({ key, text })), blank: BLANK_LISTING,
+      packages: PACKAGE_KEYS.map((k) => ({ key: k, name: PACKAGES[k].name, does: PACKAGES[k].does, includes: INCLUDED[k] })),
+      extras: EXTRA_KEYS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
+      runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, defaultRunDays: DEFAULT_RUN_DAYS, defaultEndHour: DEFAULT_END_HOUR, subtitleMax: SUBTITLE_MAX,
+      classifiedBand: CLASSIFIED_BAND, partsBand: PARTS_BAND, dayChips: RUN_DAY_CHIPS, hourChips: END_HOUR_CHIPS,
     },
   },
 };
@@ -254,6 +304,49 @@ const appCases = {
     '2026-10-01T00:00:00Z', '2026-12-19T00:00:00Z', null, 'not a date'].map((iso) => ({ iso, now: '2026-12-18T05:00:00Z', out: listedAgo(iso, Date.parse('2026-12-18T05:00:00Z')) })),
   // white or dark words on a store's own colour
   textOn: ['#FFFFFF', '#1D1D1F', '#FF7A2F', '#3558F0', '#B8E62E', '#7a42e0', 'FFC93C', '#777777', '#767676', null, 'nope', '#FFF'].map((hex) => ({ hex, out: textOn(hex) })),
+  // List an item (sellWords.ts, listItem.ts, listingPlans.ts): the sentences with a number or a name in them, a suggested
+  // title, the hours, when a listing listed now would close (each state's own clock, daylight saving included), and the
+  // plan picker's lines
+  sell: {
+    kind: [...new Set(DISCOVER_ORDER.map((c) => CAT[c].one))].map((one) => ({ one, out: LIST_WORDS.kind(one) })),
+    photosLine: [[10, 'car', false], [20, 'boat', false], [10, 'part', true]].map(([max, one, parts]) => ({ max, one, parts, out: LIST_WORDS.photosLine(max, one, parts) })),
+    photosMost: [10, 20].map((max) => ({ max, out: LIST_WORDS.photosMost(max) })),
+    adding: [1, 3].map((n) => ({ n, out: LIST_WORDS.adding(n) })),
+    showPhoneHint: ['0412 345 678', ''].map((mobile) => ({ mobile, out: LIST_WORDS.showPhoneHint(mobile) })),
+    phoneShown: ['0412345678', '+61 412 345 678', '61412345678', '0733334444', '', ' ring me '].map((raw) => ({ raw, out: phoneShown(raw) })),
+    askingRuns: [90, 30].map((days) => ({ days, out: LIST_WORDS.askingRuns(days) })),
+    days: [[14, 14], [7, 14], [30, 14]].map(([d, usual]) => ({ d, usual, out: LIST_WORDS.days(d, usual) })),
+    takeTitle: ['2018 Toyota HiLux SR5'].map((t) => ({ t, out: LIST_WORDS.takeTitle(t) })),
+    closesLine: ['Friday 25 December at 7pm Brisbane time'].map((when) => ({ when, out: LIST_WORDS.closesLine(when) })),
+    titleExample: [[true, null], [false, null], [false, '2019 Isuzu NPR 300']].map(([parts, suggestion]) => ({ parts, suggestion, out: LIST_WORDS.titleExample(parts, suggestion) })),
+    suggestTitle: [
+      { category: 'cars', year: '2018', make: 'Toyota', model: 'HiLux', variant: 'SR5', kind: 'ute' },
+      { category: 'cars', year: '', make: ' Toyota ', model: '', variant: '  ', kind: '' },
+      { category: 'car-parts', year: '', make: 'Toyota', model: 'HiLux', variant: '', kind: '' },
+      { category: 'trucks', year: '2019', make: 'Isuzu', model: 'NPR 300 Crew Cab Tipper Long Wheelbase with the lot', variant: 'Premium Auto Tray Body', kind: '' },
+    ].map((form) => ({ form, out: suggestTitle(form) })),
+    hourLabel: Array.from({ length: 24 }, (_, h) => ({ h, out: hourLabel(h) })),
+    closeAt: [
+      [NOW, 7, 19, 'QLD'], [NOW, 7, 19, 'NSW'], [NOW, 7, 19, 'WA'], [NOW, 14, 20, 'SA'], [NOW, 10, 9, 'NT'], [NOW, 21, 21, 'TAS'], [NOW, 3, 12, 'ACT'],
+      ['2026-09-30T02:00:00.000Z', 5, 19, 'NSW'], ['2027-03-31T02:00:00.000Z', 5, 19, 'VIC'], ['2026-12-18T15:30:00.000Z', 2, 0, 'QLD'],
+      [NOW, 1, 19, 'QLD'], [NOW, 45, 19, 'QLD'], [NOW, null, null, null], [NOW, 0, 25, 'nsw'], [NOW, 5, -1, 'XX'],
+    ].map(([start, days, hour, state]) => {
+      const at = closeAt(new Date(start), days, hour, state);
+      return { start, days, hour, state, out: at.toISOString(), label: closeLabel(at, state) };
+    }),
+    plan: {
+      closesLine: ['Monday 21 December at 7pm Brisbane time'].map((when) => ({ when, out: PLAN_WORDS.closesLine(when) })),
+      askingLine: [90, 60].map((days) => ({ days, out: PLAN_WORDS.askingLine(days) })),
+      pricedFor: ['$20,000 and over', 'Parts and accessories'].map((band) => ({ band, out: PLAN_WORDS.pricedFor(band) })),
+      included: ['Premium', 'Standard'].map((pkg) => ({ pkg, out: PLAN_WORDS.included(pkg) })),
+      subtitleHint: [70].map((max) => ({ max, out: PLAN_WORDS.subtitleHint(max) })),
+      due: [0, 12, -1].map((due) => ({ due, out: PLAN_WORDS.due(due) })),
+      fromBalance: ['$51', '$0.45'].map((balance) => ({ balance, out: PLAN_WORDS.fromBalance(balance) })),
+      balanceShort: ['$5'].map((balance) => ({ balance, out: PLAN_WORDS.balanceShort(balance) })),
+      go: [[49, true, false], [0, true, false], [12.5, true, true], [0, true, true], [49, false, false], [0.45, true, false]].map(([due, fromBalance, live]) => ({ due, fromBalance, live, out: PLAN_WORDS.go(due, fromBalance, live) })),
+      notLive: ['it needs at least one photo'].map((why) => ({ why, out: PLAN_WORDS.notLive(why) })),
+    },
+  },
 };
 
 const out = {

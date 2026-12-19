@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
@@ -71,7 +71,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                 if (lot.showPhone) {
                     val shown = phone
                     if (shown != null) {
-                        PillButton(shown.first, { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${shown.second}"))) }, Modifier.fillMaxWidth())
+                        PillButton(shown.first, { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${shown.second}".toUri())) }, Modifier.fillMaxWidth())
                     } else {
                         PillButton(if (phoneBusy) "…" else if (member.signedIn) w["phone"] else w["phoneSignIn"], {
                             if (!member.signedIn) {

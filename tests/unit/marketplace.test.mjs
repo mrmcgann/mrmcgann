@@ -138,6 +138,12 @@ const LP = await import('../../src/lib/listingPlans.ts');
     ok('asking price: its band is its asking price\'s (parts stay parts)', LP.lotBand('cars', 12500, undefined, 'classified') === 5 && LP.lotBand('cars', 12500) === 1 && LP.lotBand('car-parts', 150, undefined, 'classified') === 3
       && LP.lotBand('boats', 25000, undefined, 'classified') === 6 && LP.bandLabel(5) === '$5,000 to $19,999' && LP.bandLabel(4) === 'Under $5,000');
     ok('asking price: an extra costs what it does on an auction', LP.planPrice({ package: 'basic', extras: ['highlight'] }, 4) === 18 && LP.planPrice({ package: 'standard', extras: ['feature'] }, 6) === 108);
+    // the plan view's own prices for the apps (bandPrices(): what each package and extra costs in its band)
+    ok("plans: a listing's own prices add up to its plan's price, in every band", [0, 1, 2, 3, 4, 5, 6].every((b) => {
+      const { packagePrices, extraPrices } = LP.bandPrices(b);
+      return LP.PACKAGE_KEYS.every((k) => packagePrices[k] === LP.packagePrice(k, b)) && LP.EXTRA_KEYS.every((e) => extraPrices[e] === LP.extraPrice(e, undefined, b))
+        && Math.round((packagePrices.basic + extraPrices.highlight + extraPrices.feature) * 100) / 100 === LP.planPrice({ package: 'basic', extras: ['highlight', 'feature'] }, b);
+    }));
     ok('asking price: its run and renewal', LP.classifiedDays() === 90 && LP.renewDays() === 30 && LP.renewWindowDays() === 45 && LP.classifiedDays({ classified_days: '60' }) === 60
       && LP.renewLine() === "It runs 90 days. If it's still for sale after that, renew it free on Basic within 45 days: it runs another 30 days.");
   }

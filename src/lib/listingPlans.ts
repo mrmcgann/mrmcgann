@@ -65,6 +65,9 @@ export const RUN_DAYS_MAX = 30;
 export const DEFAULT_RUN_DAYS = 14;
 export const DEFAULT_END_HOUR = 19;
 export const SUBTITLE_MAX = 70;
+/** The run lengths and closing hours the apps offer as chips (the websites list every one; the seller's own stays offered too). */
+export const RUN_DAY_CHIPS = [3, 5, 7, 10, 14, 21, 30];
+export const END_HOUR_CHIPS = [9, 12, 17, 18, 19, 20, 21];
 export const freeRelistDays = (s: SellingPrices) => Number(s?.free_relist_days) > 0 ? Number(s?.free_relist_days) : 90;
 /** How long an asking-price listing runs (90 days), a free renewal (30), and how long after it ends it can be renewed (45). */
 export const classifiedDays = (s?: SellingPrices) => Number(s?.classified_days) > 0 ? Number(s?.classified_days) : 90;
@@ -117,6 +120,15 @@ export function packagePrice(pkg: PackageKey, band: number, s?: SellingPrices): 
 export const extraPrice = (e: ExtraKey, s?: SellingPrices, band?: number) => (band === PARTS_BAND
   ? num(partsOf(s)?.extras?.[e], DEFAULT_PARTS_EXTRAS[e])
   : num((s?.extras as Record<string, unknown> | undefined)?.[e], DEFAULT_EXTRAS[e]));
+
+/** A listing's own prices for the apps' plan picker: each package and each extra in its band (listing_price()), so an app
+ *  adds them up without the price rules. Both APIs send them with the plan view. */
+export function bandPrices(band: number, s?: SellingPrices): { packagePrices: Record<PackageKey, number>; extraPrices: Record<ExtraKey, number> } {
+  return {
+    packagePrices: Object.fromEntries(PACKAGE_KEYS.map((k) => [k, packagePrice(k, band, s)])) as Record<PackageKey, number>,
+    extraPrices: Object.fromEntries(EXTRA_KEYS.map((e) => [e, extraPrice(e, s, band)])) as Record<ExtraKey, number>,
+  };
+}
 
 /** A plan, tidied: a known package, and only the extras it doesn't already include, once each, in order (listing_plan_clean()). */
 export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | undefined): ListingPlan {

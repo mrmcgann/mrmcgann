@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { moneyAuto as money } from "@/lib/format";
 import {
-  EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX,
+  EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, SUBTITLE_MAX, END_HOUR_CHIPS, RUN_DAY_CHIPS,
   classifiedDays, closeAt, closeLabel, cleanPlan, extraPrice, freeRelistDays, freeRelistLine, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore,
   renewLine,
   planPrice, type ExtraKey, type ListingPlan, type PackageKey,
@@ -13,7 +13,7 @@ import { Button, Check, Field, Loading, Notice, Soft, T } from "./kit";
 import { TopUp } from "./Balance";
 import { C, F } from "./theme";
 
-import { PLAN_WORDS } from "@/lib/sellWords";
+import { LIST_DONE, PLAN_WORDS } from "@/lib/sellWords";
 
 type Prices = Parameters<typeof packagePrice>[2];
 export interface PlanView {
@@ -23,8 +23,8 @@ export interface PlanView {
   asking?: boolean;
 }
 
-const DAY_CHIPS = [3, 5, 7, 10, 14, 21, 30].filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
-const HOUR_CHIPS = [12, 17, 18, 19, 20, 21];
+const DAY_CHIPS = RUN_DAY_CHIPS.filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
+const HOUR_CHIPS = END_HOUR_CHIPS;
 
 function Chip({ label, on, onPress, testID, off }: { label: string; on: boolean; onPress: () => void; testID?: string; off?: boolean }) {
   return (
@@ -80,13 +80,13 @@ function Picker({ v, hideRun, reload, onDone }: { v: PlanView; hideRun?: boolean
     try {
       if (live && !more) {
         await api("/api/listing-fee/options", { body: { lotId, subtitle: sub } });
-        setBusy(false); onDone({ live: true, message: "Subtitle saved." }); return;
+        setBusy(false); onDone({ live: true, message: PLAN_WORDS.subtitleSaved }); return;
       }
       const r = await api<{ paid?: boolean; live?: boolean; liveError?: string }>("/api/listing-fee", { body: { lotId, plan, options, method: "balance" } });
       setBusy(false);
       await reload();
-      if (live) { onDone({ live: true, message: "Done: your listing has its new look." }); return; }
-      onDone(r.live ? { live: true, message: "Buyers can bid on it now. We'll tell you when someone bids or asks a question, and when it closes." } : { live: false, message: `Paid. It isn't live yet: ${r.liveError || "something it needs is missing"}.` });
+      if (live) { onDone({ live: true, message: PLAN_WORDS.promoted }); return; }
+      onDone(r.live ? { live: true, message: v.asking ? LIST_DONE.liveLineAsking : LIST_DONE.liveLine } : { live: false, message: `Paid. It isn't live yet: ${r.liveError || "something it needs is missing"}.` });
     } catch (e) { setBusy(false); setErr(errText(e)); }
   }
 

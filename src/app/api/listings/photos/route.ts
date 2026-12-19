@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { json, fail } from "@/lib/api";
+import { photoUrl } from "@/lib/photos";
 import { allow } from "@/lib/ratelimit";
 import { stripImageMetadata } from "@/lib/mediaPrivacy";
 
@@ -43,7 +44,8 @@ export async function POST(req: Request) {
     return fail(error.message.includes("media_limit") ? error.message.split("media_limit:")[1]?.split("\n")[0] || "That's as many photos as this listing can have." : "We couldn't add that photo.");
   }
   revalidateTag(`lot-${lotId}`);
-  return json({ ok: true, photo: data });
+  // with its address, for the apps
+  return json({ ok: true, photo: { ...data, url: photoUrl(String(data.path)) } });
 }
 
 export async function DELETE(req: Request) {

@@ -231,6 +231,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Purchases -> Members(SignedOutKind.Account, shared, nav) { PurchasesScreen(shared, nav) }
         is Route.Purchase -> Members(SignedOutKind.Account, shared, nav) { PurchaseScreen(route.id, shared, nav) }
         is Route.Member -> MemberProfileScreen(route.name, api, shared, nav)
+        is Route.ListItem -> Members(SignedOutKind.Selling, shared, nav) { ListItemScreen(route, shared, nav) }
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

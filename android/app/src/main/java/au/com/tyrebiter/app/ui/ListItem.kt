@@ -1,0 +1,863 @@
+package au.com.tyrebiter.app.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.core.graphics.scale
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.ListField
+import au.com.tyrebiter.app.data.ListingConfirm
+import au.com.tyrebiter.app.data.ListingForm
+import au.com.tyrebiter.app.data.ListingPhoto
+import au.com.tyrebiter.app.data.Profile
+import au.com.tyrebiter.app.data.SellLines
+import au.com.tyrebiter.app.data.SellWords
+import au.com.tyrebiter.app.data.SellerBank
+import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.addListingPhoto
+import au.com.tyrebiter.app.data.classifiedDays
+import au.com.tyrebiter.app.data.confirmListing
+import au.com.tyrebiter.app.data.listingDraft
+import au.com.tyrebiter.app.data.orderListingPhotos
+import au.com.tyrebiter.app.data.removeListingPhoto
+import au.com.tyrebiter.app.data.saveListing
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+// List an item, the Trade Me way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: a category and
+// its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
+// seller's promises and how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft
+// as it's done and the API checks it in the website's words, so a draft can be finished here or on the website. Every
+// word is the website's (shared.json "words.sell").
+
+/** What List an item ended with: live, or paid but not live yet (and why). */
+data class ListDone(val live: Boolean, val message: String)
+
+/**
+ * List an item's state, kept while the phone turns or the balance is topped up on the way: the draft as the website
+ * keeps it, the step they're on, the seller's answers on the last step, and the calls (photos keep going up meanwhile).
+ */
+class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewModel() {
+    private val api get() = member.api
+    /** Which opening of List an item this is (Route.ListItem's key): another opening starts afresh. */
+    private var opened: String? = null
+
+    var id by mutableStateOf<Long?>(null)
+    var form by mutableStateOf(ListingForm())
+    var photos by mutableStateOf<List<ListingPhoto>>(emptyList())
+    var mediaMax by mutableIntStateOf(10)
+    var confirmed by mutableStateOf(false)
+    var address by mutableStateOf("")
+    var addressNotes by mutableStateOf("")
+    var bank by mutableStateOf(SellerBank())
+    var step by mutableStateOf("category")
+    var loaded by mutableStateOf(false)
+    /** A listing that's already live (opened from an old link): there's nothing left to do here. */
+    var listed by mutableStateOf(false)
+    var busy by mutableStateOf(false)
+    var problem by mutableStateOf<String?>(null)
+    var done by mutableStateOf<ListDone?>(null)
+    var askingDays by mutableIntStateOf(90)
+    /** Photos still on their way up, and what went wrong with one. */
+    var adding by mutableIntStateOf(0)
+    var photoProblem by mutableStateOf<String?>(null)
+    // the last step's answers
+    var memberName by mutableStateOf("")
+    var business by mutableStateOf(false)
+    var gst by mutableStateOf(false)
+    var abn by mutableStateOf("")
+    var acks by mutableStateOf<Set<String>>(emptySet())
+    var agree by mutableStateOf(false)
+    /** How it's shown and paying, once the promises are made. */
+    var plan by mutableStateOf<PlanState?>(null)
+
+    val order: List<String> get() = w.steps.map { it.id }.ifEmpty { listOf("category", "details", "photos", "price", "delivery", "confirm") }
+    val at: Int get() = order.indexOf(step).coerceAtLeast(0)
+    fun parts(shared: Shared): Boolean = shared.category(form.category)?.parts == true
+    fun asking(shared: Shared): Boolean = form.text("sale") == "classified" && !parts(shared)
+
+    /** Opens this opening of List an item, once: a draft of theirs, or the website's blank form with where they live. */
+    fun open(key: String, draftId: Long?, profile: Profile?) {
+        if (opened == key) return
+        opened = key
+        reset(profile)
+        viewModelScope.launch { askingDays = api.classifiedDays() }
+        if (draftId == null) {
+            loaded = true
+            return
+        }
+        loaded = false
+        viewModelScope.launch {
+            try {
+                val d = api.listingDraft(draftId)
+                id = d.id
+                form = d.form
+                photos = d.photos
+                mediaMax = d.mediaMax
+                confirmed = d.confirmed
+                address = d.address
+                addressNotes = d.addressNotes
+                bank = d.bank ?: SellerBank()
+                listed = d.status != "draft"
+                step = if (d.confirmed) "confirm" else "details"
+                if (d.confirmed) plan = PlanState(member, w, d.id, viewModelScope)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                problem = member.words(e)
+            }
+            fillAddress(profile)
+            loaded = true
+        }
+    }
+
+    private fun reset(profile: Profile?) {
+        id = null
+        form = blank(profile)
+        photos = emptyList()
+        mediaMax = 10
+        confirmed = false
+        address = ""
+        addressNotes = ""
+        bank = SellerBank()
+        step = "category"
+        listed = false
+        busy = false
+        problem = null
+        done = null
+        adding = 0
+        photoProblem = null
+        memberName = ""
+        business = !profile?.companyName.isNullOrEmpty()
+        gst = false
+        abn = profile?.abn.orEmpty()
+        acks = emptySet()
+        agree = false
+        plan = null
+        fillAddress(profile)
+    }
+
+    /** List another: the blank form again, where they live as where it is. */
+    fun startAgain(profile: Profile?) {
+        reset(profile)
+        loaded = true
+    }
+
+    private fun blank(p: Profile?): ListingForm {
+        var f = ListingForm(w.blank)
+        if (p != null) {
+            p.suburb?.takeIf { it.isNotEmpty() }?.let { f = f.with("suburb", it) }
+            p.state?.takeIf { it.isNotEmpty() && it in w.states }?.let { f = f.with("state", it) }
+            p.postcode?.takeIf { it.isNotEmpty() }?.let { f = f.with("postcode", it) }
+        }
+        return f
+    }
+
+    private fun fillAddress(p: Profile?) {
+        val street = p?.street
+        if (address.isEmpty() && !street.isNullOrEmpty()) {
+            address = listOf(street, listOfNotNull(p.suburb, p.state, p.postcode).joinToString(" ")).joinToString(", ")
+        }
+    }
+
+    fun pickCategory(key: String) {
+        if (form.category != key) form = form.with("kind", "")
+        form = form.with("category", key)
+        problem = null
+    }
+
+    /** Back a step (from the first, out of List an item). */
+    fun back(out: () -> Unit) {
+        problem = null
+        if (at > 0) step = order[at - 1] else out()
+    }
+
+    /** On a step without saving (photos are saved as they're added). */
+    fun go(next: String) {
+        problem = null
+        step = next
+    }
+
+    /** Saves the step (a new draft the first time), checked by the API; then on to [next] (none: they'll finish later). */
+    fun save(next: String?, then: () -> Unit = {}) {
+        if (busy) return
+        busy = true
+        problem = null
+        viewModelScope.launch {
+            try {
+                id = api.saveListing(id, step, form)
+                if (next != null) step = next
+                then()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                problem = member.words(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Adds photos, each redrawn on the phone first (which leaves out where and when it was taken), one at a time. */
+    fun addPhotos(uris: List<Uri>, redraw: (Uri) -> ByteArray?) {
+        val lotId = id ?: return
+        val todo = uris.take((mediaMax - photos.size - adding).coerceAtLeast(0))
+        if (todo.isEmpty()) return
+        photoProblem = null
+        adding += todo.size
+        viewModelScope.launch {
+            for (uri in todo) {
+                val jpeg = withContext(Dispatchers.Default) { redraw(uri) }
+                if (jpeg == null) {
+                    photoProblem = w.list["photoUnreadable"]
+                } else {
+                    try {
+                        photos = photos + api.addListingPhoto(lotId, jpeg)
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (e: Exception) {
+                        photoProblem = member.words(e)
+                        adding = 0
+                        return@launch
+                    }
+                }
+                adding = (adding - 1).coerceAtLeast(0)
+            }
+        }
+    }
+
+    fun removePhoto(p: ListingPhoto) {
+        val lotId = id ?: return
+        photoProblem = null
+        viewModelScope.launch {
+            try {
+                api.removeListingPhoto(lotId, p.id)
+                photos = photos.filter { it.id != p.id }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                photoProblem = member.words(e)
+            }
+        }
+    }
+
+    fun makeCover(p: ListingPhoto) {
+        val lotId = id ?: return
+        val order = listOf(p) + photos.filter { it.id != p.id }
+        photos = order.mapIndexed { i, x -> x.copy(sort = i) }
+        viewModelScope.launch {
+            try {
+                api.orderListingPhotos(lotId, order.map { it.id })
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                photoProblem = member.words(e)
+            }
+        }
+    }
+
+    /** The promises, the terms, where it is and the account the buyer pays: then how it's shown. */
+    fun confirm(asking: Boolean) {
+        val lotId = id ?: return
+        if (busy) return
+        busy = true
+        problem = null
+        viewModelScope.launch {
+            try {
+                api.confirmListing(
+                    lotId,
+                    ListingConfirm(
+                        acks.toList(), agree, address = if (asking) "" else address, addressNotes = if (asking) "" else addressNotes, bank = bank,
+                        business = business, abn = abn, gst = gst, memberName = memberName,
+                    ),
+                )
+                if (memberName.isNotEmpty()) member.load()
+                confirmed = true
+                plan = PlanState(member, w, lotId, viewModelScope)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                problem = member.words(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** Paid for: live, or why not yet. */
+    fun finish(live: Boolean, message: String) {
+        done = ListDone(live, message)
+        viewModelScope.launch { member.load() }
+    }
+}
+
+/** What the phone's photos and camera do (the screen runs them; the screenshots never press them). */
+class PhotoActions(val choose: () -> Unit, val camera: (() -> Unit)?)
+
+/** List an item: the screen runs the calls (and the photo picker and camera); [ListItemContent] only draws. */
+@Composable
+fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
+    val member = LocalMember.current
+    val model = viewModel(key = "list-item") { ListItemModel(member, shared.words.sell) }
+    val context = LocalContext.current
+    val app = context.applicationContext
+    LaunchedEffect(route.key) { model.open(route.key, route.id, member.profile) }
+    // back on screen (from topping up, say): how it's shown is read again, with the balance as it is now
+    val plan = model.plan
+    LaunchedEffect(plan) { plan?.load() }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
+        model.addPhotos(uris) { redrawn(app, it) }
+    }
+    val shot = remember { FileProvider.getUriForFile(context, "${context.packageName}.photos", File(context.cacheDir, "camera").apply { mkdirs() }.resolve("shot.jpg")) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) model.addPhotos(listOf(shot)) { redrawn(app, it) }
+    }
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    ListItemContent(
+        model, shared, nav,
+        PhotoActions(
+            choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            camera = if (hasCamera) ({ runCatching { camera.launch(shot) } }) else null,
+        ),
+    )
+}
+
+/** List an item as it's drawn: the gate (details and mobile first), each step, and what happened at the end. */
+@Composable
+fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: PhotoActions) {
+    val member = LocalMember.current
+    val w = model.w
+    val profile = member.profile
+    val id = model.id
+    val done = model.done
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        TopBar("List an item", nav)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            when {
+                profile != null && (!profile.detailsDone || !profile.mobileVerified) ->
+                    Empty(w.gate["detailsTitle"], w.gate["detailsSub"]) {
+                        PillButton("Continue", { nav.go(Route.Join(if (profile.detailsDone) 3 else 2)) }, Modifier.fillMaxWidth())
+                    }
+                !model.loaded -> Loading()
+                model.listed && id != null -> Empty(w.done["live"], "") {
+                    PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
+                }
+                done != null -> DoneView(model, done, nav)
+                else -> {
+                    if (profile?.authenticated == false) {
+                        Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(w.gate["authNote"], style = T.muted.copy(color = C.ink))
+                            TextLink(w.gate["authLink"], { nav.push(Route.Balance) })
+                        }
+                    }
+                    Progress(model)
+                    when (model.step) {
+                        "category" -> CategoryStep(model, shared, nav)
+                        "details" -> DetailsStep(model, shared, nav)
+                        "photos" -> PhotosStep(model, shared, nav, photos)
+                        "price" -> PriceStep(model, shared, nav)
+                        "delivery" -> DeliveryStep(model, shared, nav)
+                        else -> ConfirmStep(model, shared, nav)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Where they are: the step and how far along. */
+@Composable
+private fun Progress(model: ListItemModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("${model.at + 1} of ${model.order.size} · ${model.w.step(model.step)}", style = T.label.copy(color = C.muted))
+        LinearProgressIndicator(
+            progress = { (model.at + 1f) / max(model.order.size, 1) },
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+            color = C.blue, trackColor = C.panel, gapSize = 0.dp, drawStopIndicator = {},
+        )
+    }
+}
+
+@Composable
+private fun StepHead(text: String) {
+    Text(text, style = T.d3, modifier = Modifier.semantics { heading() })
+}
+
+/** Continue (the API checks the step as it's saved), back a step, and "Save and finish later" once there's a draft. */
+@Composable
+private fun StepNav(model: ListItemModel, next: String, nav: Nav, onNext: () -> Unit) {
+    val w = model.w
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        model.problem?.let { Notice(it) }
+        PillButton(if (model.busy) w.list["saving"] else next, { if (!model.busy) onNext() }, Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextLink(if (model.at > 0) "‹ ${w.list["back"]}" else w.done["cancel"], { model.back { nav.back() } })
+            Spacer(Modifier.weight(1f))
+            if (model.id != null && model.at > 0) TextLink(w.done["later"], { model.save(null) { nav.back() } }, colour = C.muted)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryStep(model: ListItemModel, shared: Shared, nav: Nav) {
+    val w = model.w
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        StepHead(w.list["category"])
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            shared.categories.forEach { c ->
+                val on = model.form.category == c.key
+                Box(Modifier.border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
+                    CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickCategory(c.key) }
+                }
+            }
+        }
+        val kinds = w.kinds[model.form.category].orEmpty()
+        if (kinds.isNotEmpty()) {
+            Text(SellLines.kind(w.ones[model.form.category] ?: "item"), style = T.label)
+            ChipRow(kinds.map { it.id to it.label }, model.form.text("kind")) { model.form = model.form.with("kind", it) }
+        }
+        StepNav(model, w.list["next"], nav) { model.save("details") }
+    }
+}
+
+@Composable
+private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
+    val w = model.w
+    val form = model.form
+    val parts = model.parts(shared)
+    val suggestion = SellLines.suggestTitle(form.text("year"), form.text("make"), form.text("model"), form.text("variant"), parts)
+    fun set(key: String) = { v: String -> model.form = model.form.with(key, v) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHead(w.list["details"])
+        w.fields[form.category].orEmpty().forEach { f -> DetailField(model, f) }
+        if (form.text("registration") == "registered") {
+            Field(w.list["plate"], form.text("rego_plate"), set("rego_plate"))
+            Field(w.list["regoExpiry"], form.text("rego_expiry"), set("rego_expiry"), placeholder = "YYYY-MM-DD")
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Field(w.list["title"], form.text("title"), set("title"), hint = w.list["titleHint"], placeholder = SellLines.titleExample(parts, suggestion))
+            if (suggestion.isNotEmpty() && suggestion != form.text("title")) TextLink(SellLines.takeTitle(suggestion), { model.form = model.form.with("title", suggestion) })
+        }
+        LongField(w.list["description"], form.text("description"), set("description"), hint = w.list["descriptionHint"])
+        Field(w.list["suburb"], form.text("suburb"), set("suburb"), kind = FieldKind.Suburb)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(w.list["state"], style = T.label)
+            ChipRow(w.states.map { it to it }, form.text("state")) { model.form = model.form.with("state", it) }
+        }
+        Field(w.list["postcode"], form.text("postcode"), set("postcode"), kind = FieldKind.Postcode)
+        Text(w.list["where"], style = T.small)
+        StepNav(model, w.list["next"], nav) { model.save("photos") }
+    }
+}
+
+/** One of a category's details: typed, or picked from its choices. */
+@Composable
+private fun DetailField(model: ListItemModel, f: ListField) {
+    val value = model.form.text(f.key)
+    if (f.input == "choice") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(f.label, style = T.label)
+            ChipRow(f.choices.map { it.id to it.label }, value) { model.form = model.form.with(f.key, it) }
+        }
+    } else {
+        Field(
+            f.label, value, { model.form = model.form.with(f.key, it) }, hint = f.hint.ifEmpty { null },
+            kind = when (f.input) {
+                "number" -> FieldKind.Number
+                "decimal" -> FieldKind.Decimal
+                else -> FieldKind.Text
+            },
+            placeholder = f.placeholder,
+        )
+    }
+}
+
+@Composable
+private fun PhotosStep(model: ListItemModel, shared: Shared, nav: Nav, actions: PhotoActions) {
+    val w = model.w
+    val room = (model.mediaMax - model.photos.size).coerceAtLeast(0)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHead(w.list["photos"])
+        Text(SellLines.photosLine(model.mediaMax, w.ones[model.form.category] ?: "item", model.parts(shared)), style = T.muted)
+        model.photos.chunked(3).forEachIndexed { row, three ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                three.forEachIndexed { i, p -> Thumb(model, p, cover = row == 0 && i == 0, Modifier.weight(1f)) }
+                repeat(3 - three.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (model.adding > 0) Text(SellLines.adding(model.adding), style = T.strong)
+        model.photoProblem?.let { Notice(it) }
+        when {
+            model.id == null -> Text(w.list["photosFirst"], style = T.small)
+            room == 0 -> Text(SellLines.photosMost(model.mediaMax), style = T.small)
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(w.photos["choose"], actions.choose, Modifier.weight(1f), kind = ButtonKind.Blue, enabled = model.adding == 0)
+                actions.camera?.let { PillButton(w.photos["camera"], it, Modifier.weight(1f), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = model.adding == 0) }
+            }
+        }
+        Text(w.list["photosPrivacy"], style = T.small)
+        StepNav(model, w.list["next"], nav) { model.go("price") }
+    }
+}
+
+@Composable
+private fun Thumb(model: ListItemModel, p: ListingPhoto, cover: Boolean, modifier: Modifier) {
+    val w = model.w
+    val api = LocalMember.current.api
+    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(C.panel)) {
+        AsyncImage(model = api.address(p.url), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(C.ink.copy(alpha = 0.8f), CircleShape)
+                .clickable(role = Role.Button) { model.removePhoto(p) }.semantics { contentDescription = w.photos["remove"] },
+            contentAlignment = Alignment.Center,
+        ) { Glyph(Ico.Close, size = 14.dp, color = Color.White) }
+        val label = if (cover) w.list["cover"] else w.photos["makeCover"]
+        Text(
+            label, style = T.small.copy(color = if (cover) Color.White else C.ink),
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(if (cover) C.ink else Color.White, RoundedCornerShape(50))
+                .then(if (cover) Modifier else Modifier.clickable(role = Role.Button) { model.makeCover(p) })
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
+    val w = model.w
+    val form = model.form
+    val member = LocalMember.current
+    val now = LocalNow.current
+    val parts = model.parts(shared)
+    val asking = model.asking(shared)
+    val state = form.text("state")
+    val zone = shared.zone(state.ifEmpty { null })
+    val days = form.text("run_days").toIntOrNull() ?: w.defaultRunDays
+    val hour = form.text("end_hour").toIntOrNull() ?: w.defaultEndHour
+    fun set(key: String) = { v: String -> model.form = model.form.with(key, v) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHead(w.list["price"])
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(w.list["saleHow"], style = T.label)
+            if (parts) {
+                Text(w.list["partsAuction"], style = T.small)
+            } else {
+                val kind = if (asking) "classified" else "auction"
+                ChipRow(w.saleKinds.map { it.key to it.label }, kind) { model.form = model.form.with("sale", it) }
+                Text(w.saleKinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
+            }
+        }
+        if (asking) {
+            Field(w.list["asking"], form.text("asking_price"), set("asking_price"), hint = w.list["askingHint"], kind = FieldKind.Number)
+            SwitchRow(w.list["nearOffer"], form.flag("near_offer")) { model.form = model.form.with("near_offer", it) }
+            SwitchRow(w.list["showPhone"], form.flag("show_phone")) { model.form = model.form.with("show_phone", it) }
+            Text(SellLines.showPhoneHint(SellLines.phoneShown(member.profile?.mobile.orEmpty())), style = T.small)
+            Text(SellLines.askingRuns(model.askingDays), style = T.small)
+        } else {
+            Field(w.list["start"], form.text("start_price"), set("start_price"), hint = w.list["startHint"], kind = FieldKind.Number)
+            Field(w.list["reserve"], form.text("reserve"), set("reserve"), hint = w.list["reserveHint"], kind = FieldKind.Number)
+            Field(w.list["buyNow"], form.text("buy_now"), set("buy_now"), hint = w.list["buyNowHint"], kind = FieldKind.Number)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(w.list["runs"], style = T.label)
+                ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days) {
+                    model.form = model.form.with("run_days", it.toString())
+                }
+                Text(w.list["closesAt"], style = T.label)
+                ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour) {
+                    model.form = model.form.with("end_hour", it.toString())
+                }
+                Text(SellLines.closesLine(Words.closeLabel(SellLines.closeAt(now(), days, hour, zone).toString(), zone)), style = T.small)
+            }
+        }
+        StepNav(model, w.list["next"], nav) { model.save("delivery") }
+    }
+}
+
+@Composable
+private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
+    val w = model.w
+    val form = model.form
+    val methods = form.list("pay_methods")
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHead(w.list["delivery"])
+        Text(w.list["pickup"], style = T.label)
+        w.pickups.forEach { p -> RadioRow(p.label, form.text("pickup") == p.id) { model.form = model.form.with("pickup", p.id) } }
+        Text(w.list["shipping"], style = T.label)
+        form.shipping.forEachIndexed { i, (label, cost) ->
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(w.list["shipping"], label, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) v to s.second else s }) }, Modifier.weight(1f), placeholder = w.list["shipWhere"])
+                Field("$", cost, { v -> model.form = model.form.withShipping(model.form.shipping.mapIndexed { j, s -> if (j == i) s.first to v else s }) }, Modifier.width(96.dp), kind = FieldKind.Decimal)
+                TextLink(w.list["remove"], { model.form = model.form.withShipping(model.form.shipping.filterIndexed { j, _ -> j != i }) }, Modifier.padding(bottom = 10.dp), colour = C.badInk)
+            }
+        }
+        if (form.shipping.size < 6) TextLink(w.list["addShip"], { model.form = model.form.withShipping(model.form.shipping + ("" to "")) })
+        SwitchRow(w.list["shipArrange"], form.flag("ship_arrange")) { model.form = model.form.with("ship_arrange", it) }
+        Text(w.list["shipHint"], style = T.small)
+        Text(w.list["payHow"], style = T.label)
+        w.payMethods.forEach { m ->
+            CheckRow(m.label, m.id in methods) { model.form = model.form.with("pay_methods", if (m.id in methods) methods - m.id else methods + m.id) }
+        }
+        if ("other" in methods) Field(w.list["payElse"], form.text("pay_note"), { model.form = model.form.with("pay_note", it) })
+        Text(if (model.asking(shared)) w.list["payHintAsking"] else w.list["payHint"], style = T.small)
+        StepNav(model, w.list["review"], nav) { model.save("confirm") }
+    }
+}
+
+/**
+ * The last step: a member name (if they haven't one), where it is and the account their buyer pays (an auction only:
+ * with an asking price the seller gives them to the buyer they agree a sale with), selling as a business, the seller's
+ * promises and the seller terms; then how it's shown and paying.
+ */
+@Composable
+private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
+    val w = model.w
+    val member = LocalMember.current
+    val plan = model.plan
+    if (model.confirmed && plan != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            StepHead(w.done["plan"])
+            Text(w.done["planLine"], style = T.muted)
+            TextLink(w.done["changeDetails"], { model.go("details") })
+            PlanPicker(plan, nav) { live, message -> model.finish(live, message) }
+        }
+        return
+    }
+    val asking = model.asking(shared)
+    val methods = model.form.list("pay_methods")
+    val needsBank = !asking && methods.any { it == "bank" || it == "payid" }
+    val bank = model.bank
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepHead(w.list["confirm"])
+        if (member.me?.memberName.isNullOrEmpty()) {
+            Field(w.list["memberName"], model.memberName, { model.memberName = it }, hint = w.list["memberNameHint"], kind = FieldKind.Name)
+        }
+        if (asking) {
+            Text(w.list["askingPrivate"], style = T.muted)
+        } else {
+            Field(w.list["address"], model.address, { model.address = it }, hint = w.list["addressHint"], kind = FieldKind.Street)
+            Field(w.list["directions"], model.addressNotes, { model.addressNotes = it }, placeholder = w.list["directionsExample"])
+        }
+        if (needsBank) {
+            Text(w.list["account"], style = T.title)
+            Field(w.list["accountName"], bank.name, { model.bank = model.bank.copy(name = it) }, kind = FieldKind.Name)
+            Field(w.list["bsb"], bank.bsb, { model.bank = model.bank.copy(bsb = it) }, kind = FieldKind.Number, placeholder = "000-000")
+            Field(w.list["accountNumber"], bank.account, { model.bank = model.bank.copy(account = it) }, kind = FieldKind.Number)
+            if ("payid" in methods) Field(w.list["payid"], bank.payid, { model.bank = model.bank.copy(payid = it) }, placeholder = w.list["payidExample"])
+            Text(w.list["accountHint"], style = T.small)
+        }
+        CheckRow(w.list["business"], model.business) { model.business = !model.business }
+        if (model.business) {
+            CheckRow(w.list["gst"], model.gst) { model.gst = !model.gst }
+            Field(w.list["abn"], model.abn, { model.abn = it }, kind = FieldKind.Number)
+        }
+        Text(w.list["promises"], style = T.title)
+        w.acks.forEach { a -> CheckRow(a.text, a.key in model.acks) { model.acks = if (a.key in model.acks) model.acks - a.key else model.acks + a.key } }
+        val terms = w.list.list("terms")
+        CheckRow(terms.joinToString(""), model.agree) { model.agree = !model.agree }
+        if (terms.size == 3) TextLink(terms[1], { nav.web("/seller-agreement") })
+        model.problem?.let { Notice(it) }
+        PillButton(if (model.busy) w.list["saving"] else w.list["confirmGo"], { model.confirm(asking) }, Modifier.fillMaxWidth())
+        TextLink("‹ ${w.list["back"]}", { model.back { nav.back() } })
+    }
+}
+
+@Composable
+private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
+    val w = model.w
+    val member = LocalMember.current
+    val id = model.id
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.size(72.dp).background(if (done.live) C.mint else C.sun, CircleShape), contentAlignment = Alignment.Center) {
+            Glyph(if (done.live) Ico.Check else Ico.Clock, size = 34.dp)
+        }
+        Text(if (done.live) w.done["live"] else w.done["nearly"], style = T.d2, modifier = Modifier.semantics { heading() })
+        Text(done.message, style = T.body.copy(color = C.muted))
+        if (done.live && id != null) PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
+        PillButton(w.done["mine"], { nav.web("/sell/dashboard") }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+        PillButton(w.done["another"], { model.startAgain(member.profile) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    }
+}
+
+/** A box of longer text (a description), in the website's style. */
+@Composable
+fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = T.label)
+        TextField(
+            value = value, onValueChange = onChange, minLines = 6, textStyle = T.body,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            shape = RoundedCornerShape(Shape.field),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
+            ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 170.dp).semantics { contentDescription = label },
+        )
+        if (!hint.isNullOrEmpty()) Text(hint, style = T.small)
+    }
+}
+
+/** One choice of several (pick-up), as a row with its circle. */
+@Composable
+fun RadioRow(label: String, on: Boolean, pick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).selectable(selected = on, role = Role.RadioButton, onClick = pick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.line, CircleShape))
+        Text(label, style = T.body, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A box to tick (a way to pay, a promise, an extra), as a row. */
+@Composable
+fun CheckRow(label: String, on: Boolean, toggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Checkbox, onValueChange = { toggle() }).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(22.dp).background(if (on) C.blue else Color.Transparent, RoundedCornerShape(6.dp)).border(2.dp, if (on) C.blue else C.line, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center,
+        ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
+        Text(label, style = T.body, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A setting that's on or off (near offer, showing the mobile), with its switch. */
+@Composable
+fun SwitchRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = change).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(label, style = T.body, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, checkedThumbColor = Color.White))
+    }
+}
+
+/**
+ * A picture redrawn on the phone (upright, at most 2,400 pixels across) and written as a JPEG, so where and when it was
+ * taken stays behind; null if it can't be read. (Android 8's own ExifInterface reads the camera's turn: the fixed one,
+ * as the app starts at Android 8.)
+ */
+@SuppressLint("ExifInterface")
+fun redrawn(context: Context, uri: Uri): ByteArray? = try {
+    val resolver = context.contentResolver
+    val bitmap: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            val longest = max(info.size.width, info.size.height)
+            if (longest > 2400) {
+                val s = 2400.0 / longest
+                decoder.setTargetSize((info.size.width * s).roundToInt().coerceAtLeast(1), (info.size.height * s).roundToInt().coerceAtLeast(1))
+            }
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    } else {
+        // older phones: read it a power of two smaller, then turn it the way the camera says
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2400) sample *= 2
+        val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+        val turn = resolver.openInputStream(uri)?.use {
+            val exif = android.media.ExifInterface(it)
+            when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } ?: 0f
+        if (raw == null || turn == 0f) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(turn) }, true)
+    }
+    bitmap?.let { b ->
+        val longest = max(b.width, b.height)
+        val sized = if (longest > 2400) {
+            val s = 2400.0 / longest
+            b.scale((b.width * s).roundToInt().coerceAtLeast(1), (b.height * s).roundToInt().coerceAtLeast(1))
+        } else b
+        ByteArrayOutputStream().use { out ->
+            sized.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            out.toByteArray()
+        }
+    }
+} catch (_: Exception) {
+    null
+} catch (_: OutOfMemoryError) {
+    null
+}

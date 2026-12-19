@@ -42,8 +42,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** What a member's tab is for, before they sign in. */
-enum class SignedOutKind { Notifications, Watchlists, Account }
+/** What a member's tab (or List an item) is for, before they sign in. */
+enum class SignedOutKind { Notifications, Watchlists, Account, Selling }
 
 /** A member's tab before they sign in: what it's for, and joining or signing in, in the app. */
 @Composable
@@ -61,15 +61,20 @@ fun SignedOut(kind: SignedOutKind, shared: Shared, nav: Nav) {
             "My Tyrebiter.", "Buy and sell anything with tyres.",
             "Join free to watch listings, save searches and get alerts. ${shared.words.authFree} To bid, buy, ask sellers questions or list your own, top up once to get authenticated.",
         )
+        SignedOutKind.Selling -> Triple("List an item.", shared.words.sell.gate["title"], shared.words.sell.gate["sub"])
     }
-    Column(
-        Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Text(heading, style = T.d2, modifier = Modifier.semantics { heading() })
-        Empty(title, sub) {
-            PillButton("Join free", { nav.go(Route.Join(1)) }, Modifier.fillMaxWidth())
-            PillButton("Sign in", { nav.signIn(null) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+    Column(Modifier.fillMaxSize().background(C.bg)) {
+        // a tab's own page has no bar; List an item is opened on top of a tab, so it keeps its way back
+        if (kind == SignedOutKind.Selling) TopBar("List an item", nav)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(heading, style = T.d2, modifier = Modifier.semantics { heading() })
+            Empty(title, sub) {
+                PillButton("Join free", { nav.go(Route.Join(1)) }, Modifier.fillMaxWidth())
+                PillButton("Sign in", { nav.signIn(null) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+            }
         }
     }
 }

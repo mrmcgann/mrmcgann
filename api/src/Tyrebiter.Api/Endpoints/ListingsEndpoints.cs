@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
@@ -39,6 +40,7 @@ public static partial class ListingsEndpoints
         return s.Length > n ? s[..n] : s;
     }
 
+
     /// <summary>A photo's id as Postgres reads one (any case, braces, hyphens after any four digits), or none.</summary>
     internal static Guid? PgUuid(string s)
     {
@@ -74,7 +76,7 @@ public static partial class ListingsEndpoints
     private static double NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     /// <summary>GET ?id=: a listing of theirs, its photos and what they've confirmed; a live one says whether it can be edited.</summary>
-    internal static async Task<IResult> Draft(HttpContext ctx, Db db)
+    internal static async Task<IResult> Draft(HttpContext ctx, Db db, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
@@ -83,12 +85,14 @@ public static partial class ListingsEndpoints
         var extra = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'priv', (select jsonb_build_object('reserve_price', reserve_price, 'seller_address', seller_address, 'pickup_notes', pickup_notes) from lot_private where lot_id = $1),
-              'photos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'path', path, 'sort', sort) order by sort) from lot_photos where lot_id = $1), '[]'::jsonb),
+              'photos', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'path', path, 'sort', sort,
+                -- its address, for the apps (photoUrl()): a full address or a site path as it is, else the photo base's
+                'url', case when path ~ '^(https?:|/)' then path else $3 || '/lot-photos/' || path end) order by sort) from lot_photos where lot_id = $1), '[]'::jsonb),
               'agreed', exists (select 1 from seller_agreements where lot_id = $1 and status = 'signed'),
               'bank', (select jsonb_build_object('name', account_name, 'bsb', bsb, 'account', account_number, 'payid', coalesce(payid, ''))
                          from seller_bank where seller_id = $2),
               'media_max', lot_media_max($1))::text
-            """, [id, who.UserId!.Value]) ?? "{}")!;
+            """, [id, who.UserId!.Value, site.Value.PhotoBase]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
         double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
         // a live listing of theirs on the marketplace: whether they can change it now, what stays, and when it closes
@@ -333,7 +337,7 @@ public static partial class ListingsEndpoints
     /// of everything but the picture (place, camera and the rest), stored, then added; how many a listing can have is the
     /// database's rule (media_limit).
     /// </summary>
-    internal static async Task<IResult> AddPhoto(HttpContext ctx, Db db, Limits limits, IMediaStore media)
+    internal static async Task<IResult> AddPhoto(HttpContext ctx, Db db, Limits limits, IMediaStore media, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
@@ -373,8 +377,9 @@ public static partial class ListingsEndpoints
         try
         {
             var photo = await db.ScalarAsync(Caller.Service, """
-                insert into lot_photos (lot_id, path, sort) values ($1, $2, $3) returning jsonb_build_object('id', id, 'path', path, 'sort', sort)::text
-                """, [lotId, path, (int)count]);
+                insert into lot_photos (lot_id, path, sort) values ($1, $2, $3)
+                returning jsonb_build_object('id', id, 'path', path, 'sort', sort, 'url', $4 || '/lot-photos/' || path)::text
+                """, [lotId, path, (int)count, site.Value.PhotoBase]);
             return Edge.Json($"{{\"ok\":true,\"photo\":{photo}}}");
         }
         catch (PostgresException e)

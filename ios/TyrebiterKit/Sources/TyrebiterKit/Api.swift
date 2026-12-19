@@ -59,12 +59,15 @@ public struct APIRequest: Sendable, Equatable {
     /// The member's access token, when it's their call.
     public var token: String?
     public var body: Data?
+    /// What the body is: JSON, unless it says otherwise (a photo goes as multipart form data).
+    public var contentType: String?
 
-    public init(method: String, url: URL, token: String? = nil, body: Data? = nil) {
+    public init(method: String, url: URL, token: String? = nil, body: Data? = nil, contentType: String? = nil) {
         self.method = method
         self.url = url
         self.token = token
         self.body = body
+        self.contentType = contentType
     }
 }
 
@@ -83,7 +86,7 @@ public struct URLSessionTransport: Transport {
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body = request.body {
-            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = body
         }
         let ready = r
@@ -124,9 +127,12 @@ public struct TyrebiterAPI: Sendable {
 
     /// One request as it is: what came back, or offline.
     func raw(_ method: String, _ path: String, body: JSON?, token: String?) async throws -> (Data, Int) {
-        let data = try body.map { try JSONEncoder().encode($0) }
+        try await raw(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil, token: token)
+    }
+
+    func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?) async throws -> (Data, Int) {
         do {
-            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data))
+            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType))
         } catch {
             throw APIFailure.offline
         }
@@ -135,11 +141,16 @@ public struct TyrebiterAPI: Sendable {
     /// A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
     /// token that's run out is refreshed once and the call made again; a session that's over signs the member out.
     public func call(_ method: String, _ path: String, body: JSON? = nil) async throws -> Data {
+        try await call(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil)
+    }
+
+    /// A call with a body of its own kind (a photo, as multipart form data), refreshed the same way.
+    public func call(_ method: String, _ path: String, data body: Data?, contentType: String?) async throws -> Data {
         let token = await auth.access
-        var (data, status) = try await raw(method, path, body: body, token: token)
+        var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token)
         if status == 401, let token {
             switch await auth.refresh(failed: token, using: { refresh in await self.refreshed(refresh) }) {
-            case let .fresh(t): (data, status) = try await raw(method, path, body: body, token: t.access)
+            case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access)
             case .signedOut: throw APIFailure.signedOut
             case .offline: throw APIFailure.offline
             }

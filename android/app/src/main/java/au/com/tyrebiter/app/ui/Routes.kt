@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app.ui
 
 import java.net.URI
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Where you are in the app. Each tab keeps its own stack of these, so going back works the Trade Me way. Every route
@@ -31,6 +32,12 @@ sealed interface Route {
     data object Purchases : Route { override val key = "purchases" }
     data class Purchase(val id: String) : Route { override val key = "purchase:$id" }
     data class Member(val name: String) : Route { override val key = "member:$name" }
+
+    /**
+     * Selling: List an item, a new listing or a draft of theirs to finish. Each time it's opened is its own (the nonce),
+     * so listing another starts afresh, while turning the phone or topping up on the way keeps where they were.
+     */
+    data class ListItem(val id: Long? = null, val nonce: Long = Nonces.next()) : Route { override val key = "list:${id ?: ""}:$nonce" }
 
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
@@ -64,6 +71,9 @@ sealed interface Route {
             key == "purchases" -> Purchases
             key.startsWith("purchase:") -> key.removePrefix("purchase:").takeIf { it.isNotEmpty() }?.let(::Purchase)
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
+            key.startsWith("list:") -> key.removePrefix("list:").split(':').takeIf { it.size == 2 }?.let { (id, nonce) ->
+                nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it) }
+            }
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
@@ -74,7 +84,8 @@ sealed interface Route {
 
         /**
          * A link to the website that the app opens itself (App Links, an alert's link): a listing, a search, the
-         * watchlist, the account's pages, signing in and joining. The iPhone app reads them the same way.
+         * watchlist, the account's pages, a member's page, List an item, signing in and joining. The iPhone app reads
+         * them the same way.
          */
         fun fromLink(link: String?): Route? {
             if (link == null || !(link.startsWith("/") || link.startsWith("http"))) return null
@@ -89,6 +100,10 @@ sealed interface Route {
                 parts == listOf("account", "balance") -> Balance
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
                 parts.size == 2 && parts[0] == "members" -> Member(parts[1])
+                parts == listOf("sell", "new") -> ListItem(
+                    (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "id" }?.get(1)?.toLongOrNull() }
+                        ?.takeIf { it > 0 },
+                )
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)
                 parts == listOf("forgot") -> Forgot
@@ -96,6 +111,12 @@ sealed interface Route {
             }
         }
     }
+}
+
+/** A new number each time a screen is opened afresh (List an item). */
+private object Nonces {
+    private val last = AtomicLong(System.nanoTime())
+    fun next(): Long = last.incrementAndGet()
 }
 
 /** The four tabs, as Trade Me's app has them. */

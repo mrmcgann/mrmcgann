@@ -103,6 +103,13 @@ public static class SellingEndpoints
         if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
         var selling = AppConfig.Overlay(await settings.AllAsync())["selling"];
         var balance = Js.Number(me?["balance"] ?? JsonValue.Create(0));
+        // its own prices, for the apps' plan picker: each package and each extra in its band (listing_price(), as bandPrices())
+        var priced = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'packagePrices', (select jsonb_object_agg(k, listing_price(jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
+              'extraPrices', (select jsonb_object_agg(e, listing_price(jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
+                                - listing_price('{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e))::text
+            """, [q.Band]) ?? "{}")!;
         return Edge.Json(new JsonObject
         {
             ["lotId"] = lotId, ["status"] = lot["status"]?.DeepClone(), ["state"] = lot["state"]?.DeepClone(), ["band"] = q.Band,
@@ -112,6 +119,7 @@ public static class SellingEndpoints
             ["authenticated"] = Js.Truthy(me?["authenticated"]),
             // an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown
             ["asking"] = lot["asking"] is JsonValue a && a.GetValueKind() == JsonValueKind.True,
+            ["packagePrices"] = priced["packagePrices"]?.DeepClone(), ["extraPrices"] = priced["extraPrices"]?.DeepClone(),
         }.ToJsonString());
     }
 

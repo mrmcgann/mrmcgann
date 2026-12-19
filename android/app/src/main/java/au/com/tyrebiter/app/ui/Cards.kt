@@ -144,7 +144,7 @@ fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: I
     Column(
         Modifier.width(136.dp).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
             .clickable(role = Role.Button, onClick = onOpen)
-            .semantics(mergeDescendants = true) { contentDescription = "$label, ${live ?: 0} live" }.padding(12.dp),
+            .semantics(mergeDescendants = true) { contentDescription = if (live == null) label else "$label, $live live" }.padding(12.dp),
         verticalArrangement = Arrangement.Bottom,
     ) {
         CarArt(silhouette, Modifier.fillMaxWidth().padding(horizontal = 2.dp).weight(1f))

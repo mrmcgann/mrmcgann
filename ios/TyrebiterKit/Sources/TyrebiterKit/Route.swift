@@ -12,6 +12,8 @@ public enum Route: Hashable, Codable, Sendable {
     case details, alerts, balance, deleteAccount
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
+    /// Selling: List an item (a new listing, or a draft of theirs to finish).
+    case listItem(id: Int64?)
 
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
@@ -45,6 +47,9 @@ public enum Route: Hashable, Codable, Sendable {
             return p[2].isEmpty ? nil : .purchase(id: p[2])
         case let p where p.count == 2 && p[0] == "members":
             return p[1].isEmpty ? nil : .member(name: p[1])
+        case ["sell", "new"]:
+            let id = URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "id" }?.value.flatMap { Int64($0) }
+            return .listItem(id: id.flatMap { $0 > 0 ? $0 : nil })
         case ["signin"]: return .signIn
         case ["join"]: return .join(step: 1)
         case ["forgot"]: return .forgot

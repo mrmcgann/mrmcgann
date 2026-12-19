@@ -67,9 +67,22 @@ set up in the app: the API gives it Stripe's publishable key (`/api/me`'s `confi
 `Stripe:PublishableKey`) once card payments are set up, and records the top-up when Stripe says it's paid (its webhook
 records it too). Google Pay isn't offered yet.
 
+## Selling
+
+List an item is the website's own (`ui/ListItem.kt`, `ui/PlanPicker.kt`; `data/Selling.kt`): the category and its
+kind, the details, photos, the price (an auction, or an asking price), pick-up and payment, the seller's promises,
+then how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft and checked by
+the API in the website's words, so a draft can be finished here or on the website. Its state is a ViewModel
+(`ListItemModel`), so turning the phone or topping up on the way keeps where they were, and photos keep going up.
+Photos come from Android's photo picker (no permission asked) or the camera app (`TakePicture`, writing to the app's
+own cache through `FileProvider`: `res/xml/photo_paths.xml`), and each is redrawn on the phone as a JPEG before it
+goes, so where and when it was taken stays behind. Every word is the website's (`assets/shared.json` `words.sell`,
+`SellLines` held by `tests/fixtures/words/app.json`); each listing's prices come from the API. Screenshots: "List an
+item, asking price" and "List an item, how it's shown". My listings and the sale open on the website until part 3b.
+
 ## Links
 
 Links to the website open in the app (App Links, verified by the website's `/.well-known/assetlinks.json`, which
-needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), signing in and
-joining.
+needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's pages (a purchase too), a member's
+page, List an item (`/sell/new`, a draft with `?id=`), signing in and joining.
 Pages the app doesn't have yet open in the phone's browser (`Browser.open`), never back into the app.

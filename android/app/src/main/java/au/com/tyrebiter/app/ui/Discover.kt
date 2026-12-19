@@ -66,7 +66,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
     Column(Modifier.fillMaxSize().background(C.bg)) {
         Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Wordmark()
-            PillButton("List an item", { nav.web("/sell/new") }, Modifier.height(40.dp), icon = Ico.Plus)
+            PillButton("List an item", { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
         }
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -122,7 +122,7 @@ fun DiscoverContent(state: Load<Home>, refreshing: Boolean, shared: Shared, nav:
                         }
                     }
                 }
-                item { SellBand(pad) { nav.web("/sell/new") } }
+                item { SellBand(pad) { nav.go(Route.ListItem()) } }
             }
         }
     }

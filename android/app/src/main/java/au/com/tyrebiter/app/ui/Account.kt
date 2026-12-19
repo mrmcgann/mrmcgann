@@ -131,7 +131,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })
             Text(shared.words.account.sellingLine, style = T.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("List an item", { nav.web("/sell/new") }, icon = Ico.Plus, height = 46.dp)
+                PillButton("List an item", { nav.push(Route.ListItem()) }, icon = Ico.Plus, height = 46.dp)
                 PillButton("My listings", { nav.web("/sell/dashboard") }, kind = ButtonKind.Soft, height = 46.dp)
             }
         }

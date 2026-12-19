@@ -285,6 +285,8 @@ public sealed class ListingApiTests(ApiFactory api)
         var firstPhoto = first["photo"]!.AsObject();
         Assert.Matches($"^{id}/[0-9a-f-]{{36}}\\.jpg$", (string)firstPhoto["path"]!);
         Assert.Equal(0, (int)firstPhoto["sort"]!);
+        // its address, for the apps (photoUrl())
+        Assert.Equal($"https://photos.example/storage/lot-photos/{firstPhoto["path"]}", (string?)firstPhoto["url"]);
         var stored = media.Stored[$"{ListingsEndpoints.PhotoFolder}/{firstPhoto["path"]}"];
         Assert.Equal(JpegKept, stored.Bytes);
         Assert.Equal("image/jpeg", stored.Type);
@@ -319,6 +321,7 @@ public sealed class ListingApiTests(ApiFactory api)
         var photos = (await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative))))["photos"]!.AsArray();
         Assert.Equal(new[] { secondId, firstId }, photos.Select((p) => (string)p!["id"]!));
         Assert.Equal(SortsAfterOrder, photos.Select((p) => (int)p!["sort"]!));
+        Assert.All(photos, (p) => Assert.Equal($"https://photos.example/storage/lot-photos/{p!["path"]}", (string?)p["url"]));
 
         Assert.Equal("That photo has gone already.", await ErrorOf(await Send(client, HttpMethod.Delete, new { lotId = id, id = "nonsense" })));
         Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Delete, new { lotId = id, id = secondId.Replace("-", "", StringComparison.Ordinal) })).StatusCode);

@@ -18,6 +18,7 @@ import kotlinx.serialization.json.contentOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -34,6 +35,9 @@ class TyrebiterApi(
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
 
+    /** An address on the website for a path the API gave ("/lot-photos/…"), or the address as it is. */
+    fun address(path: String): String = if (path.startsWith("/") && !path.startsWith("//")) siteUrl.trimEnd('/') + path else path
+
     private suspend fun get(path: String, token: String? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }.build()
@@ -45,10 +49,13 @@ class TyrebiterApi(
     }
 
     /** One request as it is (no Origin header, so the API treats it as an app): what came back, or offline. */
-    private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?): Pair<String, Int> = withContext(Dispatchers.IO) {
+    private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?): Pair<String, Int> =
+        rawBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) }, token)
+
+    private suspend fun rawBody(method: String, path: String, body: RequestBody?, token: String?): Pair<String, Int> = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
-            .method(method, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) })
+            .method(method, body)
             .build()
         try {
             client.newCall(request).execute().use { res -> res.body.string() to res.code }
@@ -61,12 +68,16 @@ class TyrebiterApi(
      * A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
      * token that's run out is refreshed once and the call made again; a session that's over signs the member out.
      */
-    suspend fun call(method: String, path: String, body: JsonElement? = null): String {
+    suspend fun call(method: String, path: String, body: JsonElement? = null): String =
+        callBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) })
+
+    /** A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. */
+    suspend fun callBody(method: String, path: String, body: RequestBody?): String {
         val token = auth.tokens?.access
-        var (text, status) = raw(method, path, body, token)
+        var (text, status) = rawBody(method, path, body, token)
         if (status == 401 && token != null) {
             when (val answer = auth.refresh(token) { refreshed(it) }) {
-                is RefreshAnswer.Fresh -> raw(method, path, body, answer.tokens.access).let { text = it.first; status = it.second }
+                is RefreshAnswer.Fresh -> rawBody(method, path, body, answer.tokens.access).let { text = it.first; status = it.second }
                 RefreshAnswer.SignedOut -> throw ApiFailure.signedOut()
                 RefreshAnswer.Offline -> throw ApiFailure.offline()
             }
@@ -87,7 +98,7 @@ class TyrebiterApi(
         return runCatching { json.decodeFromString(SessionAnswer.serializer(), text).session }.getOrNull()?.let { RefreshAnswer.Fresh(it) } ?: RefreshAnswer.Offline
     }
 
-    private fun <T> decode(serializer: KSerializer<T>, text: String): T = try {
+    internal fun <T> decode(serializer: KSerializer<T>, text: String): T = try {
         json.decodeFromString(serializer, text)
     } catch (e: Exception) {
         throw ApiFailure(200, ApiFailure.FALLBACK)

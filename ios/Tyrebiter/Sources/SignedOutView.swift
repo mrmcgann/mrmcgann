@@ -6,7 +6,7 @@ struct SignedOutView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
 
-    enum Kind { case notifications, watchlists, account }
+    enum Kind { case notifications, watchlists, account, selling }
     let kind: Kind
 
     private var words: (heading: String, title: String, sub: String) {
@@ -20,6 +20,8 @@ struct SignedOutView: View {
         case .account:
             ("My Tyrebiter.", "Buy and sell anything with tyres.",
              "Join free to watch listings, save searches and get alerts. \(app.shared.words.authFree) To bid, buy, ask sellers questions or list your own, top up once to get authenticated.")
+        case .selling:
+            ("List an item.", app.words.sell?.gate["title"] ?? "", app.words.sell?.gate["sub"] ?? "")
         }
     }
 
@@ -37,6 +39,7 @@ struct SignedOutView: View {
             .padding(.vertical, 20)
         }
         .background(Palette.bg)
-        .toolbar(.hidden, for: .navigationBar)
+        // a tab's own page has no bar; List an item is opened on top of a tab, so it keeps its way back
+        .toolbar(kind == .selling ? .visible : .hidden, for: .navigationBar)
     }
 }

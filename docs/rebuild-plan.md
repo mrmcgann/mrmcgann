@@ -590,11 +590,27 @@ once: the database, both APIs (the seller's number, "Email the seller", taking a
 both websites, the Expo app, and the buyer's side in both native apps (the listing's asking-price box, cards, the
 watchlist), with the selling side in the native apps to come with part 3.
 
+- **Part 3a, List an item** (19 December 2026): in both apps, the website's own steps: the category and its kind, the
+  details (each category's own fields, exported from the website's `detailFields()`), photos (the phone's library or
+  its camera, each redrawn on the phone as a JPEG first, so where and when it was taken never leaves it; the cover and
+  the order; up to the listing's most), the price (an auction with its start, reserve, Buy Now, how long it runs and
+  the hour it closes on the listing's own state's clock, or an asking price with near offer and the seller's mobile),
+  pick-up, shipping and payment, the seller's promises and terms (with an asking price no street address or account:
+  the seller gives those to their buyer), then how it's shown: the packages and extras on the listing's own prices
+  (both APIs now send `packagePrices` and `extraPrices` with the plan picker's view, and each draft photo's `url`),
+  the subtitle, what's due, and paying from the balance; it goes live straight away. Each step is saved as a draft and
+  checked by the API in the website's words, so the apps never check a step their own way, and a draft started in one
+  place can be finished in another. Its words are the website's, shared (`LIST_GATE`, `LIST_DONE`, `LIST_PHOTOS`,
+  `RUN_DAY_CHIPS`, `END_HOUR_CHIPS`, `bandPrices()`, the plan picker's last three lines in `PLAN_WORDS`), and held by
+  `tests/fixtures/words/app.json` (when a listing closes, daylight saving included). Links to `/sell/new` open it, a
+  draft with `?id=`. My listings and the sale open on the website until part 3b.
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace
    has none, so nothing accrues yet: CLAUDE.md, "Not done yet").
-3. **Apps parity** (phase 3, parts 1 and 2 done): selling (List an item, My listings, the sale) and the rest (search
+3. **Apps parity** (phase 3, parts 1, 2 and 3a done): selling's part 3b (My listings, the sale, editing a live listing
+   until its first bid, promoting it) and the rest (search
    filters and saved searches, stores, compare, Help and the legal pages from the API, finance and insurance, the
    forced update). The apps never hold legal wording: the API serves it.
 4. **The data move** (phase 4): Supabase to Google Cloud: the database to AlloyDB (a rehearsed copy, then the

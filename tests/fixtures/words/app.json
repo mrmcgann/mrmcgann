@@ -5526,5 +5526,569 @@
       "hex": "#FFF",
       "out": "#FFFFFF"
     }
-  ]
+  ],
+  "sell": {
+    "kind": [
+      {
+        "one": "car",
+        "out": "What kind of car?"
+      },
+      {
+        "one": "truck",
+        "out": "What kind of truck?"
+      },
+      {
+        "one": "motorbike",
+        "out": "What kind of motorbike?"
+      },
+      {
+        "one": "boat",
+        "out": "What kind of boat?"
+      },
+      {
+        "one": "caravan",
+        "out": "What kind of caravan?"
+      },
+      {
+        "one": "part",
+        "out": "What kind of part?"
+      },
+      {
+        "one": "trailer",
+        "out": "What kind of trailer?"
+      },
+      {
+        "one": "bus",
+        "out": "What kind of bus?"
+      },
+      {
+        "one": "stereo",
+        "out": "What kind of stereo?"
+      },
+      {
+        "one": "horse float",
+        "out": "What kind of horse float?"
+      },
+      {
+        "one": "aircraft",
+        "out": "What kind of aircraft?"
+      }
+    ],
+    "photosLine": [
+      {
+        "max": 10,
+        "one": "car",
+        "parts": false,
+        "out": "Up to 10. The first one is the cover in search. Good light, the whole car, then close-ups of anything a buyer should see, including any damage, the dash and the tyres."
+      },
+      {
+        "max": 20,
+        "one": "boat",
+        "parts": false,
+        "out": "Up to 20. The first one is the cover in search. Good light, the whole boat, then close-ups of anything a buyer should see, including any damage, the dash and the tyres."
+      },
+      {
+        "max": 10,
+        "one": "part",
+        "parts": true,
+        "out": "Up to 10. The first one is the cover in search. Good light, the whole part, then close-ups of anything a buyer should see, including part numbers."
+      }
+    ],
+    "photosMost": [
+      {
+        "max": 10,
+        "out": "That's the most this listing can have (10)."
+      },
+      {
+        "max": 20,
+        "out": "That's the most this listing can have (20)."
+      }
+    ],
+    "adding": [
+      {
+        "n": 1,
+        "out": "Adding 1…"
+      },
+      {
+        "n": 3,
+        "out": "Adding 3…"
+      }
+    ],
+    "showPhoneHint": [
+      {
+        "mobile": "0412 345 678",
+        "out": "0412 345 678. Only signed-in members see it. Buyers can always email you through Tyrebiter instead."
+      },
+      {
+        "mobile": "",
+        "out": "Only signed-in members see it. Buyers can always email you through Tyrebiter instead."
+      }
+    ],
+    "phoneShown": [
+      {
+        "raw": "0412345678",
+        "out": "0412 345 678"
+      },
+      {
+        "raw": "+61 412 345 678",
+        "out": "0412 345 678"
+      },
+      {
+        "raw": "61412345678",
+        "out": "0412 345 678"
+      },
+      {
+        "raw": "0733334444",
+        "out": "0733334444"
+      },
+      {
+        "raw": "",
+        "out": ""
+      },
+      {
+        "raw": " ring me ",
+        "out": "ring me"
+      }
+    ],
+    "askingRuns": [
+      {
+        "days": 90,
+        "out": "It runs 90 days from when you list it. Take it down from My listings as soon as it's sold."
+      },
+      {
+        "days": 30,
+        "out": "It runs 30 days from when you list it. Take it down from My listings as soon as it's sold."
+      }
+    ],
+    "days": [
+      {
+        "d": 14,
+        "usual": 14,
+        "out": "14 days (most choose this)"
+      },
+      {
+        "d": 7,
+        "usual": 14,
+        "out": "7 days"
+      },
+      {
+        "d": 30,
+        "usual": 14,
+        "out": "30 days"
+      }
+    ],
+    "takeTitle": [
+      {
+        "t": "2018 Toyota HiLux SR5",
+        "out": "Use “2018 Toyota HiLux SR5”"
+      }
+    ],
+    "closesLine": [
+      {
+        "when": "Friday 25 December at 7pm Brisbane time",
+        "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time. A bid in the last minutes pushes the close back a little, so nobody is sniped."
+      }
+    ],
+    "titleExample": [
+      {
+        "parts": true,
+        "suggestion": null,
+        "out": "Steel bull bar to suit HiLux N80"
+      },
+      {
+        "parts": false,
+        "suggestion": null,
+        "out": "2018 Toyota HiLux SR5"
+      },
+      {
+        "parts": false,
+        "suggestion": "2019 Isuzu NPR 300",
+        "out": "2019 Isuzu NPR 300"
+      }
+    ],
+    "suggestTitle": [
+      {
+        "form": {
+          "category": "cars",
+          "year": "2018",
+          "make": "Toyota",
+          "model": "HiLux",
+          "variant": "SR5",
+          "kind": "ute"
+        },
+        "out": "2018 Toyota HiLux SR5"
+      },
+      {
+        "form": {
+          "category": "cars",
+          "year": "",
+          "make": " Toyota ",
+          "model": "",
+          "variant": "  ",
+          "kind": ""
+        },
+        "out": "Toyota"
+      },
+      {
+        "form": {
+          "category": "car-parts",
+          "year": "",
+          "make": "Toyota",
+          "model": "HiLux",
+          "variant": "",
+          "kind": ""
+        },
+        "out": ""
+      },
+      {
+        "form": {
+          "category": "trucks",
+          "year": "2019",
+          "make": "Isuzu",
+          "model": "NPR 300 Crew Cab Tipper Long Wheelbase with the lot",
+          "variant": "Premium Auto Tray Body",
+          "kind": ""
+        },
+        "out": "2019 Isuzu NPR 300 Crew Cab Tipper Long Wheelbase with the lot Premium Auto Tray"
+      }
+    ],
+    "hourLabel": [
+      {
+        "h": 0,
+        "out": "12am"
+      },
+      {
+        "h": 1,
+        "out": "1am"
+      },
+      {
+        "h": 2,
+        "out": "2am"
+      },
+      {
+        "h": 3,
+        "out": "3am"
+      },
+      {
+        "h": 4,
+        "out": "4am"
+      },
+      {
+        "h": 5,
+        "out": "5am"
+      },
+      {
+        "h": 6,
+        "out": "6am"
+      },
+      {
+        "h": 7,
+        "out": "7am"
+      },
+      {
+        "h": 8,
+        "out": "8am"
+      },
+      {
+        "h": 9,
+        "out": "9am"
+      },
+      {
+        "h": 10,
+        "out": "10am"
+      },
+      {
+        "h": 11,
+        "out": "11am"
+      },
+      {
+        "h": 12,
+        "out": "12pm"
+      },
+      {
+        "h": 13,
+        "out": "1pm"
+      },
+      {
+        "h": 14,
+        "out": "2pm"
+      },
+      {
+        "h": 15,
+        "out": "3pm"
+      },
+      {
+        "h": 16,
+        "out": "4pm"
+      },
+      {
+        "h": 17,
+        "out": "5pm"
+      },
+      {
+        "h": 18,
+        "out": "6pm"
+      },
+      {
+        "h": 19,
+        "out": "7pm"
+      },
+      {
+        "h": 20,
+        "out": "8pm"
+      },
+      {
+        "h": 21,
+        "out": "9pm"
+      },
+      {
+        "h": 22,
+        "out": "10pm"
+      },
+      {
+        "h": 23,
+        "out": "11pm"
+      }
+    ],
+    "closeAt": [
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 7,
+        "hour": 19,
+        "state": "QLD",
+        "out": "2026-12-25T09:00:00.000Z",
+        "label": "Friday 25 December at 7pm Brisbane time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 7,
+        "hour": 19,
+        "state": "NSW",
+        "out": "2026-12-25T08:00:00.000Z",
+        "label": "Friday 25 December at 7pm Sydney time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 7,
+        "hour": 19,
+        "state": "WA",
+        "out": "2026-12-25T11:00:00.000Z",
+        "label": "Friday 25 December at 7pm Perth time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 14,
+        "hour": 20,
+        "state": "SA",
+        "out": "2027-01-01T09:30:00.000Z",
+        "label": "Friday 1 January at 8pm Adelaide time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 10,
+        "hour": 9,
+        "state": "NT",
+        "out": "2026-12-27T23:30:00.000Z",
+        "label": "Monday 28 December at 9am Darwin time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 21,
+        "hour": 21,
+        "state": "TAS",
+        "out": "2027-01-08T10:00:00.000Z",
+        "label": "Friday 8 January at 9pm Hobart time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 3,
+        "hour": 12,
+        "state": "ACT",
+        "out": "2026-12-21T01:00:00.000Z",
+        "label": "Monday 21 December at 12pm Canberra time"
+      },
+      {
+        "start": "2026-09-30T02:00:00.000Z",
+        "days": 5,
+        "hour": 19,
+        "state": "NSW",
+        "out": "2026-10-05T08:00:00.000Z",
+        "label": "Monday 5 October at 7pm Sydney time"
+      },
+      {
+        "start": "2027-03-31T02:00:00.000Z",
+        "days": 5,
+        "hour": 19,
+        "state": "VIC",
+        "out": "2027-04-05T09:00:00.000Z",
+        "label": "Monday 5 April at 7pm Melbourne time"
+      },
+      {
+        "start": "2026-12-18T15:30:00.000Z",
+        "days": 2,
+        "hour": 0,
+        "state": "QLD",
+        "out": "2026-12-20T14:00:00.000Z",
+        "label": "Monday 21 December at 12am Brisbane time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 1,
+        "hour": 19,
+        "state": "QLD",
+        "out": "2026-12-20T09:00:00.000Z",
+        "label": "Sunday 20 December at 7pm Brisbane time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 45,
+        "hour": 19,
+        "state": "QLD",
+        "out": "2027-01-17T09:00:00.000Z",
+        "label": "Sunday 17 January at 7pm Brisbane time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": null,
+        "hour": null,
+        "state": null,
+        "out": "2027-01-01T09:00:00.000Z",
+        "label": "Friday 1 January at 7pm Brisbane time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 0,
+        "hour": 25,
+        "state": "nsw",
+        "out": "2027-01-01T12:00:00.000Z",
+        "label": "Friday 1 January at 11pm Sydney time"
+      },
+      {
+        "start": "2026-12-18T06:00:00.000Z",
+        "days": 5,
+        "hour": -1,
+        "state": "XX",
+        "out": "2026-12-22T14:00:00.000Z",
+        "label": "Wednesday 23 December at 12am Brisbane time"
+      }
+    ],
+    "plan": {
+      "closesLine": [
+        {
+          "when": "Monday 21 December at 7pm Brisbane time",
+          "out": "It goes live as soon as you list it. Listed now, it closes Monday 21 December at 7pm Brisbane time. A bid in the last minutes pushes the close back, so nobody is sniped."
+        }
+      ],
+      "askingLine": [
+        {
+          "days": 90,
+          "out": "It goes live as soon as you list it, with your asking price, for 90 days. Buyers ring or email you; take it down once it's sold."
+        },
+        {
+          "days": 60,
+          "out": "It goes live as soon as you list it, with your asking price, for 60 days. Buyers ring or email you; take it down once it's sold."
+        }
+      ],
+      "pricedFor": [
+        {
+          "band": "$20,000 and over",
+          "out": "(priced for $20,000 and over)"
+        },
+        {
+          "band": "Parts and accessories",
+          "out": "(priced for Parts and accessories)"
+        }
+      ],
+      "included": [
+        {
+          "pkg": "Premium",
+          "out": "included in Premium"
+        },
+        {
+          "pkg": "Standard",
+          "out": "included in Standard"
+        }
+      ],
+      "subtitleHint": [
+        {
+          "max": 70,
+          "out": "Up to 70 characters. No phone numbers, emails or websites: buyers contact you through Tyrebiter."
+        }
+      ],
+      "due": [
+        {
+          "due": 0,
+          "out": "Nothing to pay"
+        },
+        {
+          "due": 12,
+          "out": "To pay now"
+        },
+        {
+          "due": -1,
+          "out": "Nothing to pay"
+        }
+      ],
+      "fromBalance": [
+        {
+          "balance": "$51",
+          "out": "From my balance ($51)"
+        },
+        {
+          "balance": "$0.45",
+          "out": "From my balance ($0.45)"
+        }
+      ],
+      "balanceShort": [
+        {
+          "balance": "$5",
+          "out": "Your balance has $5."
+        }
+      ],
+      "go": [
+        {
+          "due": 49,
+          "fromBalance": true,
+          "live": false,
+          "out": "Pay $49 from my balance and list it"
+        },
+        {
+          "due": 0,
+          "fromBalance": true,
+          "live": false,
+          "out": "List it now"
+        },
+        {
+          "due": 12.5,
+          "fromBalance": true,
+          "live": true,
+          "out": "Pay $12.50 from my balance to promote it"
+        },
+        {
+          "due": 0,
+          "fromBalance": true,
+          "live": true,
+          "out": "Save the subtitle"
+        },
+        {
+          "due": 49,
+          "fromBalance": false,
+          "live": false,
+          "out": "Pay $49 by card and list it"
+        },
+        {
+          "due": 0.45,
+          "fromBalance": true,
+          "live": false,
+          "out": "Pay $0.45 from my balance and list it"
+        }
+      ],
+      "notLive": [
+        {
+          "why": "it needs at least one photo",
+          "out": "Paid. It isn't live yet: it needs at least one photo"
+        }
+      ]
+    }
+  }
 }

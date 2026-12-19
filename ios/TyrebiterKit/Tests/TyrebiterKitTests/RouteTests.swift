@@ -18,6 +18,10 @@ struct RouteTests {
         #expect(Route.fromLink("/lot/10716/photos") == nil)
         #expect(Route.fromLink("/auctions") == .results(query: "", title: "All listings"))
         #expect(Route.fromLink("/sell") == nil)
+        // List an item opens in the app, a draft of theirs too
+        #expect(Route.fromLink("/sell/new") == .listItem(id: nil))
+        #expect(Route.fromLink("https://tyrebiter.com.au/sell/new?id=42&step=photos") == .listItem(id: 42))
+        #expect(Route.fromLink("/sell/new?id=nope") == .listItem(id: nil))
         #expect(Route.fromLink(nil) == nil)
     }
 

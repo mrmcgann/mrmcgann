@@ -10,8 +10,8 @@ import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem, isPartsCategory,
   listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod,
 } from "@/lib/listItem";
-import { RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
-import { LIST_WORDS as W } from "@/lib/sellWords";
+import { END_HOUR_CHIPS, RUN_DAY_CHIPS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from "@/lib/listingPlans";
+import { LIST_DONE, LIST_GATE, LIST_PHOTOS, LIST_WORDS as W } from "@/lib/sellWords";
 import { phoneShown } from "@/lib/buyWords";
 import { moneyAuto } from "@/lib/format";
 import { MEMBER_NAME_HINT } from "@/lib/feedback";
@@ -33,8 +33,8 @@ type SetField = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => void;
 const ORDER = LIST_STEPS.map(([k]) => k);
 // a live listing (migration 57): its parts, each a tab, saved together
 const EDIT_TABS: [Step, string][] = [["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Pick-up"]];
-const DAYS = [3, 5, 7, 10, 14, 21, 30].filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
-const HOURS = [9, 12, 17, 18, 19, 20, 21];
+const DAYS = RUN_DAY_CHIPS.filter((d) => d >= RUN_DAYS_MIN && d <= RUN_DAYS_MAX);
+const HOURS = END_HOUR_CHIPS;
 
 function Chip({ label, on, onPress, testID, disabled = false }: { label: string; on: boolean; onPress: () => void; testID?: string; disabled?: boolean }) {
   return (
@@ -173,7 +173,7 @@ export default function ListAnItem() {
   if (!signedIn) {
     return (
       <Screen testID="list">
-        <Empty title="List anything with tyres." sub="Join free, check your mobile and top up once to get authenticated: then list from your phone in a few minutes. Buyers pay you directly.">
+        <Empty title={LIST_GATE.title} sub={LIST_GATE.sub}>
           <Button title="Join free" onPress={() => router.push(`/join?next=${encodeURIComponent("/list")}`)} />
           <Button kind="soft" title="Sign in" onPress={() => router.push(`/signin?next=${encodeURIComponent("/list")}`)} />
         </Empty>
@@ -184,7 +184,7 @@ export default function ListAnItem() {
   if (p && (!p.details_done || !p.mobile_verified)) {
     return (
       <Screen testID="list">
-        <Empty title="First, your details." sub="Add your details and check your mobile number, then come straight back to list.">
+        <Empty title={LIST_GATE.detailsTitle} sub={LIST_GATE.detailsSub}>
           <Button title="Continue" onPress={() => router.push(`/join?step=${!p.details_done ? 2 : 3}&next=${encodeURIComponent(id ? `/list?id=${id}` : "/list")}`)} />
         </Empty>
       </Screen>
@@ -195,11 +195,11 @@ export default function ListAnItem() {
     return (
       <Screen testID="list-done">
         <View style={[s.doneIc, { backgroundColor: done.live ? C.mint : C.sun }]}><Icon name={done.live ? "check" : "clock"} size={34} strokeWidth={3} /></View>
-        <T v="d2">{done.live ? "It's live." : "Nearly."}</T>
+        <T v="d2">{done.live ? LIST_DONE.live : LIST_DONE.nearly}</T>
         <T v="muted" style={{ fontSize: 17, lineHeight: 24 }}>{done.message}</T>
-        {done.live && id ? <Button testID="list-see" title="See your listing" onPress={() => router.replace(`/lot/${id}`)} /> : null}
-        <Button kind="soft" title="My listings" onPress={() => router.replace("/sell")} />
-        <Button kind="soft" title="List another" onPress={() => { setId(null); setF(BLANK_LISTING); setPhotos([]); setConfirmed(false); setDone(null); setStep("category"); }} />
+        {done.live && id ? <Button testID="list-see" title={LIST_DONE.see} onPress={() => router.replace(`/lot/${id}`)} /> : null}
+        <Button kind="soft" title={LIST_DONE.mine} onPress={() => router.replace("/sell")} />
+        <Button kind="soft" title={LIST_DONE.another} onPress={() => { setId(null); setF(BLANK_LISTING); setPhotos([]); setConfirmed(false); setDone(null); setStep("category"); }} />
       </Screen>
     );
   }
@@ -270,8 +270,8 @@ export default function ListAnItem() {
       {err ? <Notice kind="bad" testID="list-error">{err}</Notice> : null}
       <Button testID="list-next" title={busy ? "Saving…" : label} busy={busy} onPress={onNext} />
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text accessibilityRole="button" onPress={back} style={s.link}>{at > 0 ? "‹ Back" : "Cancel"}</Text>
-        {id && at > 0 && step !== "confirm" ? <Text accessibilityRole="button" onPress={async () => { if (await save()) router.replace("/sell"); }} style={[s.link, { color: C.muted }]}>Save and finish later</Text> : null}
+        <Text accessibilityRole="button" onPress={back} style={s.link}>{at > 0 ? "‹ Back" : LIST_DONE.cancel}</Text>
+        {id && at > 0 && step !== "confirm" ? <Text accessibilityRole="button" onPress={async () => { if (await save()) router.replace("/sell"); }} style={[s.link, { color: C.muted }]}>{LIST_DONE.later}</Text> : null}
       </View>
     </View>
   );
@@ -344,9 +344,9 @@ export default function ListAnItem() {
   } else {
     body = confirmed && id ? (
       <View style={{ gap: 14 }} testID="li-plan">
-        <T v="d3">How it's shown, and listing it.</T>
-        <T v="muted">Choose a package and any extras, then pay from your balance. It goes live straight away.</T>
-        <Text accessibilityRole="button" onPress={() => go("details")} style={s.link}>Change the details</Text>
+        <T v="d3">{LIST_DONE.plan}</T>
+        <T v="muted">{LIST_DONE.planLine}</T>
+        <Text accessibilityRole="button" onPress={() => go("details")} style={s.link}>{LIST_DONE.changeDetails}</Text>
         <PlanPicker lotId={id} hideRun onDone={async (r) => { await refresh(); setDone(r); }} />
       </View>
     ) : id ? (
@@ -359,7 +359,7 @@ export default function ListAnItem() {
     <Screen keyboard testID={`list-${step}`}>
       {p && !p.authenticated ? (
         <Notice testID="li-auth-note">
-          <T v="body" style={{ fontSize: 15, lineHeight: 21 }}>You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more. <Text style={{ fontFamily: F.bold, color: C.blue }} onPress={() => router.push("/balance")}>Top up</Text></T>
+          <T v="body" style={{ fontSize: 15, lineHeight: 21 }}>{`${LIST_GATE.authNote} `}<Text style={{ fontFamily: F.bold, color: C.blue }} onPress={() => router.push("/balance")}>{LIST_GATE.authLink}</Text></T>
         </Notice>
       ) : null}
       {progress}
@@ -490,16 +490,16 @@ function Photos({ lotId, photos, setPhotos, nav }: { lotId: number; photos: Phot
         {sorted.map((ph, i) => (
           <View key={ph.id} style={s.photo}>
             <Image source={{ uri: photoUrl(ph.path) || undefined }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            {i === 0 ? <Text style={s.cover}>Cover</Text> : <Text accessibilityRole="button" onPress={() => cover(ph)} style={s.makeCover}>Make cover</Text>}
-            <Pressable accessibilityRole="button" accessibilityLabel="Remove photo" onPress={() => remove(ph)} style={s.x} hitSlop={6}><Icon name="close" size={16} color="#FFFFFF" strokeWidth={2.6} /></Pressable>
+            {i === 0 ? <Text style={s.cover}>Cover</Text> : <Text accessibilityRole="button" onPress={() => cover(ph)} style={s.makeCover}>{LIST_PHOTOS.makeCover}</Text>}
+            <Pressable accessibilityRole="button" accessibilityLabel={LIST_PHOTOS.remove} onPress={() => remove(ph)} style={s.x} hitSlop={6}><Icon name="close" size={16} color="#FFFFFF" strokeWidth={2.6} /></Pressable>
           </View>
         ))}
       </View>
       {busy ? <T v="strong">{busy}</T> : null}
       {err ? <Notice kind="bad">{err}</Notice> : null}
       <View style={s.row2}>
-        <Button kind="dark" testID="li-add-photos" title="Choose photos" icon={<Icon name="plus" size={18} color="#FFFFFF" />} disabled={!!busy} onPress={() => add(false)} style={{ flex: 1 }} />
-        <Button kind="soft" title="Camera" icon={<Icon name="camera" size={18} />} disabled={!!busy} onPress={() => add(true)} style={{ flex: 1 }} />
+        <Button kind="dark" testID="li-add-photos" title={LIST_PHOTOS.choose} icon={<Icon name="plus" size={18} color="#FFFFFF" />} disabled={!!busy} onPress={() => add(false)} style={{ flex: 1 }} />
+        <Button kind="soft" title={LIST_PHOTOS.camera} icon={<Icon name="camera" size={18} />} disabled={!!busy} onPress={() => add(true)} style={{ flex: 1 }} />
       </View>
       <T v="small">We check every photo and strip where and when it was taken before it's stored. Leave out people's faces and number plates you don't want shown.</T>
       {nav}

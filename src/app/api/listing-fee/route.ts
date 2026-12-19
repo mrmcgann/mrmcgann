@@ -8,6 +8,7 @@ import { friendly } from "@/lib/api";
 import { kickOutbox } from "@/lib/notify";
 import { cleanPlan, optionsProblem } from "@/lib/listingPlans";
 import { planPickerProps } from "@/lib/listingPlanProps";
+import { bandPrices } from "@/lib/listingPlans";
 import { getSettingsCached } from "@/lib/cache";
 
 // The seller chooses and pays for their listing (migrations 44 and 47).
@@ -30,7 +31,8 @@ export async function GET(req: Request) {
   const [{ data: me }, settings] = await Promise.all([db.rpc("me"), getSettingsCached()]);
   const props = await planPickerProps(lotId, settings.selling, me as { balance?: number; authenticated?: boolean } | null);
   if (!props) return fail("We couldn't work out the price. Try again.");
-  const res = json(props);
+  // its own prices, for the apps' plan picker (the website works them out from `prices`)
+  const res = json({ ...props, ...bandPrices(props.band, props.prices) });
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }

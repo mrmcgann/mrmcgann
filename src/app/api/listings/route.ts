@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { json, fail, friendly } from "@/lib/api";
+import { photoUrl } from "@/lib/photos";
 import { allow, clientIp, userAgent } from "@/lib/ratelimit";
 import { BLANK_LISTING, EDIT_WORDS, LIST_STEPS, editLocks, editProblem, editState, formFromRow, listingProblem, listingRow, stepProblem, type ListingForm } from "@/lib/listItem";
 import { MARKET_SELLER_ACKS, isMarketLot } from "@/lib/marketplace";
@@ -42,7 +43,9 @@ export async function GET(req: Request) {
   ]);
   // a live listing of theirs on the marketplace: whether they can change it now, what stays, and when it closes
   const state = lot.status === "live" && isMarketLot(lot) ? editState(lot) : null;
-  return json({ id, status: lot.status, form: formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)), photos: photos || [],
+  return json({ id, status: lot.status, form: formFromRow(lot, priv?.reserve_price == null ? null : Number(priv.reserve_price)),
+    // each with its address, for the apps
+    photos: (photos || []).map((p) => ({ ...p, url: photoUrl(String(p.path)) })),
     confirmed: !!agreed, address: priv?.seller_address || "", addressNotes: priv?.pickup_notes || "",
     edit: state ? { state, locks: editLocks(lot), closes: lot.ends_at ?? null } : null });
 }

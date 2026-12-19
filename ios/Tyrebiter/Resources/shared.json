@@ -785,6 +785,1715 @@
       "commentMax": 280,
       "changeDays": 30,
       "days": 60
+    },
+    "sell": {
+      "list": {
+        "category": "What are you selling?",
+        "categoryStays": "The category can't change once it's live.",
+        "details": "Tell buyers about it.",
+        "condition": "Condition",
+        "conditions": [
+          [
+            "new",
+            "New"
+          ],
+          [
+            "used",
+            "Used"
+          ]
+        ],
+        "year": "Year",
+        "make": "Make",
+        "model": "Model",
+        "variant": "Variant or badge (optional)",
+        "odometer": "Odometer (km)",
+        "transmission": "Transmission",
+        "fuel": "Fuel",
+        "choose": "Choose",
+        "engine": "Engine size (cc)",
+        "gvm": "GVM or ATM (kg)",
+        "gvmHint": "From the compliance plate.",
+        "berths": "Sleeps",
+        "length": "Length (m)",
+        "colour": "Colour",
+        "lams": "LAMS approved?",
+        "suitsMake": "Suits make (optional)",
+        "suitsModel": "Suits model (optional)",
+        "registration": "Registration",
+        "registered": "Registered",
+        "unregistered": "Unregistered",
+        "plate": "Plate (optional)",
+        "regoExpiry": "Registration expires (optional)",
+        "title": "Title",
+        "titleHint": "What buyers see in search. 5 to 80 characters.",
+        "description": "Description",
+        "descriptionHint": "Its condition, what's included, any faults or damage, service history. Be honest: buyers can ask questions, and what you say has to be true. Leave out phone numbers, emails and websites.",
+        "suburb": "Suburb where it is",
+        "state": "State",
+        "postcode": "Postcode",
+        "where": "Buyers see the suburb only. The street address goes to your buyer once you've confirmed their payment.",
+        "photos": "Add photos.",
+        "photosFirst": "Save the details first.",
+        "photoFailed": "A photo didn't upload.",
+        "photoUnreadable": "A photo couldn't be read.",
+        "cover": "Cover",
+        "addPhotos": "+ Add photos",
+        "photosPrivacy": "We redraw each photo before it's stored, which leaves out where and when it was taken. Don't include people's faces or number plates you don't want shown.",
+        "price": "Set your price.",
+        "priceLive": "Your price.",
+        "saleHow": "How do you want to sell it?",
+        "saleStays": "How it's sold can't change once it's live.",
+        "partsAuction": "Parts and accessories sell by auction (add Buy Now if you like).",
+        "asking": "Asking price",
+        "askingHint": "What you'd like for it. Buyers ring or email you to agree the price.",
+        "nearOffer": "Or near offer: I'm open to offers",
+        "showPhone": "Show my mobile number on the listing",
+        "start": "Starting price",
+        "startHint": "Bidding starts here. A low start gets more people bidding.",
+        "reserve": "Reserve (optional)",
+        "reserveHint": "The lowest you'll sell for. Kept secret: buyers see only whether it's met. No reserve means it sells to the highest bid.",
+        "reserveHintLive": "The lowest you'll sell for. Kept secret: buyers see only whether it's met. A reserve in a higher price band costs the difference to list.",
+        "buyNow": "Buy Now price (optional)",
+        "buyNowHint": "A price someone can pay to buy it straight away, before the first bid meets your reserve.",
+        "buyNowHintLive": "Change it, or clear it to take Buy Now off.",
+        "runs": "How long it runs",
+        "closesAt": "It closes at",
+        "delivery": "Pick-up and payment.",
+        "pickup": "Pick-up",
+        "shipping": "Shipping",
+        "shipWhere": "e.g. Sydney metro",
+        "remove": "Remove",
+        "addShip": "+ Add a shipping price",
+        "shipArrange": "I'll also arrange shipping with the buyer",
+        "shipHint": "A price of $0 shows as free shipping. Buyers pay you for shipping along with the price.",
+        "payHow": "How buyers can pay you",
+        "payElse": "How else?",
+        "payHint": "Buyers pay you directly, never Tyrebiter. You add the account they pay into on the next step; they see it only once they've won.",
+        "payHintAsking": "Buyers pay you directly, never Tyrebiter: you agree how with them.",
+        "confirm": "Nearly there.",
+        "memberName": "Your member name",
+        "memberNameHint": "Shown on your listing and with your feedback, instead of your real name. 3 to 20 letters or numbers. You can change it once a month.",
+        "address": "Street address where it is",
+        "addressHint": "Private: only your buyer gets it, once you've confirmed their payment.",
+        "askingPrivate": "Your street address and bank account stay with you: give them only to the buyer you agree a sale with.",
+        "directions": "Directions for pick-up (optional)",
+        "directionsExample": "e.g. side gate, ring first",
+        "account": "The account your buyer pays into",
+        "accountName": "Account name",
+        "bsb": "BSB",
+        "accountNumber": "Account number",
+        "payid": "PayID",
+        "payidExample": "Email, mobile or ABN",
+        "accountHint": "Only your buyer sees it, after the auction. Check it carefully: Tyrebiter never handles the money.",
+        "business": "I'm selling as a business (a dealer, wrecker, parts shop or anyone selling in trade)",
+        "gst": "Registered for GST (prices include GST)",
+        "abn": "ABN",
+        "promises": "Your promises as the seller",
+        "terms": [
+          "I accept the ",
+          "seller terms",
+          "."
+        ],
+        "confirmGo": "Confirm and choose how it's shown",
+        "saving": "Saving…",
+        "back": "Back",
+        "next": "Save and continue",
+        "review": "Save and review",
+        "saveFailed": "That didn't save. Try again.",
+        "save": "Save changes",
+        "seeIt": "See it ›",
+        "keepPrice": "Keep the old price"
+      },
+      "plan": {
+        "runs": "How long it runs",
+        "days": "Days",
+        "closesAt": "It closes at",
+        "shown": "How it's shown",
+        "yours": "Yours now",
+        "extras": "Extras",
+        "had": "yours now",
+        "subtitle": "Subtitle (on the search card)",
+        "subtitleExample": "One owner, full service history",
+        "paid": "Already paid",
+        "gst": "Including GST. Your tax invoice will be in My listings.",
+        "authenticate": "Before it can go live, get authenticated: top up your Tyrebiter balance with at least $10.",
+        "topUp": "Top up",
+        "byCard": "By card",
+        "topItUp": "Top it up",
+        "orCard": ", or pay this by card.",
+        "noPromise": "Packages and extras change where and how your listing is shown. They don't change what buyers pay, and we can't promise how many people will see it.",
+        "nothingNew": "Choose a package or an extra your listing doesn't have yet.",
+        "busy": "One moment…",
+        "promoted": "Done: your listing has its new look.",
+        "subtitleSaved": "Subtitle saved.",
+        "short": "Top it up, then come back here to list it."
+      },
+      "gate": {
+        "title": "List anything with tyres.",
+        "sub": "Join free, check your mobile and top up once to get authenticated: then list from your phone in a few minutes. Buyers pay you directly.",
+        "detailsTitle": "First, your details.",
+        "detailsSub": "Add your details and check your mobile number, then come straight back to list.",
+        "authNote": "You can set up your listing now. Before it goes live, get authenticated by topping up your balance with $10 or more.",
+        "authLink": "Top up"
+      },
+      "done": {
+        "live": "It's live.",
+        "nearly": "Nearly.",
+        "liveLine": "Buyers can bid on it now. We'll tell you when someone bids or asks a question, and when it closes.",
+        "liveLineAsking": "Buyers can ring or email you about it now. We'll tell you when someone asks a question, and before it ends.",
+        "see": "See your listing",
+        "mine": "My listings",
+        "another": "List another",
+        "plan": "How it's shown, and listing it.",
+        "planLine": "Choose a package and any extras, then pay from your balance. It goes live straight away.",
+        "changeDetails": "Change the details",
+        "later": "Save and finish later",
+        "cancel": "Cancel"
+      },
+      "photos": {
+        "choose": "Choose photos",
+        "camera": "Camera",
+        "makeCover": "Make cover",
+        "remove": "Remove photo"
+      },
+      "steps": [
+        {
+          "key": "category",
+          "label": "Category"
+        },
+        {
+          "key": "details",
+          "label": "Details"
+        },
+        {
+          "key": "photos",
+          "label": "Photos"
+        },
+        {
+          "key": "price",
+          "label": "Price"
+        },
+        {
+          "key": "delivery",
+          "label": "Pick-up & payment"
+        },
+        {
+          "key": "confirm",
+          "label": "Promote & list"
+        }
+      ],
+      "saleKinds": [
+        {
+          "key": "auction",
+          "label": "Auction",
+          "detail": "Buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. Add Buy Now and offers if you like."
+        },
+        {
+          "key": "classified",
+          "label": "Asking price",
+          "detail": "Buyers ring or email you, and you sell it between you: the price, the payment and the pick-up. It runs up to 90 days, and you take it down once it's sold."
+        }
+      ],
+      "pickups": [
+        {
+          "key": "allowed",
+          "label": "The buyer can pick it up"
+        },
+        {
+          "key": "must",
+          "label": "The buyer must pick it up"
+        },
+        {
+          "key": "none",
+          "label": "No pick-ups: I'll send it"
+        }
+      ],
+      "payMethods": [
+        {
+          "key": "bank",
+          "label": "Bank transfer"
+        },
+        {
+          "key": "payid",
+          "label": "PayID"
+        },
+        {
+          "key": "cash",
+          "label": "Cash on pick-up"
+        },
+        {
+          "key": "other",
+          "label": "Other (say how)"
+        }
+      ],
+      "states": [
+        "QLD",
+        "NSW",
+        "VIC",
+        "WA",
+        "SA",
+        "TAS",
+        "ACT",
+        "NT"
+      ],
+      "kinds": {
+        "cars": [
+          {
+            "key": "sedan",
+            "label": "Sedan"
+          },
+          {
+            "key": "hatch",
+            "label": "Hatchback"
+          },
+          {
+            "key": "wagon",
+            "label": "Wagon"
+          },
+          {
+            "key": "suv",
+            "label": "SUV"
+          },
+          {
+            "key": "coupe",
+            "label": "Coupe"
+          },
+          {
+            "key": "convertible",
+            "label": "Convertible"
+          },
+          {
+            "key": "people-mover",
+            "label": "People mover"
+          },
+          {
+            "key": "ute",
+            "label": "Ute"
+          },
+          {
+            "key": "van",
+            "label": "Van"
+          }
+        ],
+        "trucks": [
+          {
+            "key": "prime-mover",
+            "label": "Prime mover"
+          },
+          {
+            "key": "tipper",
+            "label": "Tipper"
+          },
+          {
+            "key": "curtainsider",
+            "label": "Curtainsider"
+          },
+          {
+            "key": "tray",
+            "label": "Tray / tabletop"
+          },
+          {
+            "key": "pantech",
+            "label": "Pantech"
+          },
+          {
+            "key": "refrigerated",
+            "label": "Refrigerated"
+          },
+          {
+            "key": "cab-chassis",
+            "label": "Cab chassis"
+          },
+          {
+            "key": "tilt-tray",
+            "label": "Tilt tray"
+          },
+          {
+            "key": "beavertail",
+            "label": "Beavertail"
+          },
+          {
+            "key": "crane",
+            "label": "Crane truck"
+          },
+          {
+            "key": "tanker",
+            "label": "Tanker"
+          },
+          {
+            "key": "agitator",
+            "label": "Concrete agitator"
+          },
+          {
+            "key": "hook-lift",
+            "label": "Hook lift / skip"
+          },
+          {
+            "key": "waste",
+            "label": "Waste / compactor"
+          },
+          {
+            "key": "vacuum",
+            "label": "Vacuum / sucker"
+          },
+          {
+            "key": "service",
+            "label": "Service body"
+          },
+          {
+            "key": "livestock",
+            "label": "Livestock"
+          },
+          {
+            "key": "car-carrier",
+            "label": "Car carrier"
+          },
+          {
+            "key": "light",
+            "label": "Light truck"
+          },
+          {
+            "key": "rigid",
+            "label": "Rigid truck"
+          }
+        ],
+        "motorbikes": [
+          {
+            "key": "road",
+            "label": "Road"
+          },
+          {
+            "key": "sport",
+            "label": "Sport"
+          },
+          {
+            "key": "cruiser",
+            "label": "Cruiser"
+          },
+          {
+            "key": "adventure",
+            "label": "Adventure"
+          },
+          {
+            "key": "dirt",
+            "label": "Dirt & off-road"
+          },
+          {
+            "key": "scooter",
+            "label": "Scooter"
+          },
+          {
+            "key": "atv",
+            "label": "Quad / ATV"
+          },
+          {
+            "key": "utv",
+            "label": "Side-by-side"
+          }
+        ],
+        "boats": [
+          {
+            "key": "runabout",
+            "label": "Runabout"
+          },
+          {
+            "key": "tinny",
+            "label": "Tinny"
+          },
+          {
+            "key": "fishing",
+            "label": "Fishing boat"
+          },
+          {
+            "key": "cabin",
+            "label": "Cabin cruiser"
+          },
+          {
+            "key": "jet-ski",
+            "label": "Jet ski"
+          },
+          {
+            "key": "yacht",
+            "label": "Yacht"
+          },
+          {
+            "key": "pontoon",
+            "label": "Pontoon"
+          }
+        ],
+        "caravans": [
+          {
+            "key": "caravan",
+            "label": "Caravan"
+          },
+          {
+            "key": "pop-top",
+            "label": "Pop-top"
+          },
+          {
+            "key": "camper",
+            "label": "Camper trailer"
+          },
+          {
+            "key": "motorhome",
+            "label": "Motorhome"
+          },
+          {
+            "key": "campervan",
+            "label": "Campervan"
+          },
+          {
+            "key": "fifth-wheeler",
+            "label": "Fifth wheeler"
+          }
+        ],
+        "car-parts": [
+          {
+            "key": "wheels-tyres",
+            "label": "Wheels & tyres"
+          },
+          {
+            "key": "engine",
+            "label": "Engine & drivetrain"
+          },
+          {
+            "key": "exterior",
+            "label": "Body & exterior"
+          },
+          {
+            "key": "lighting",
+            "label": "Lights"
+          },
+          {
+            "key": "interior",
+            "label": "Interior"
+          },
+          {
+            "key": "performance",
+            "label": "Performance"
+          },
+          {
+            "key": "towing",
+            "label": "Towing & racks"
+          },
+          {
+            "key": "accessories",
+            "label": "Accessories"
+          },
+          {
+            "key": "tools",
+            "label": "Tools & car care"
+          },
+          {
+            "key": "other",
+            "label": "Other parts"
+          }
+        ],
+        "trailers": [
+          {
+            "key": "box",
+            "label": "Box trailer"
+          },
+          {
+            "key": "car",
+            "label": "Car trailer"
+          },
+          {
+            "key": "plant",
+            "label": "Plant trailer"
+          },
+          {
+            "key": "tipping",
+            "label": "Tipping trailer"
+          },
+          {
+            "key": "flat-top",
+            "label": "Flat top"
+          },
+          {
+            "key": "semi",
+            "label": "Semi-trailer"
+          },
+          {
+            "key": "horse",
+            "label": "Horse float"
+          },
+          {
+            "key": "boat",
+            "label": "Boat trailer"
+          }
+        ],
+        "buses": [
+          {
+            "key": "minibus",
+            "label": "Minibus"
+          },
+          {
+            "key": "bus",
+            "label": "Bus"
+          },
+          {
+            "key": "coach",
+            "label": "Coach"
+          }
+        ],
+        "specialist-cars": [
+          {
+            "key": "classic",
+            "label": "Classic"
+          },
+          {
+            "key": "muscle",
+            "label": "Muscle & performance"
+          },
+          {
+            "key": "hot-rod",
+            "label": "Hot rods & customs"
+          },
+          {
+            "key": "race",
+            "label": "Race & rally"
+          },
+          {
+            "key": "kit",
+            "label": "Kit & replica"
+          },
+          {
+            "key": "vintage",
+            "label": "Vintage"
+          }
+        ],
+        "wrecked-cars": [
+          {
+            "key": "repairable",
+            "label": "Repairable"
+          },
+          {
+            "key": "parts",
+            "label": "For parts"
+          },
+          {
+            "key": "statutory",
+            "label": "Statutory write-off"
+          }
+        ],
+        "car-stereos": [
+          {
+            "key": "head-unit",
+            "label": "Head units"
+          },
+          {
+            "key": "speakers",
+            "label": "Speakers"
+          },
+          {
+            "key": "amplifiers",
+            "label": "Amplifiers"
+          },
+          {
+            "key": "subwoofers",
+            "label": "Subwoofers"
+          },
+          {
+            "key": "navigation",
+            "label": "GPS & navigation"
+          },
+          {
+            "key": "other",
+            "label": "Other"
+          }
+        ],
+        "horse-floats": [
+          {
+            "key": "one-horse",
+            "label": "1 horse"
+          },
+          {
+            "key": "two-horse",
+            "label": "2 horse"
+          },
+          {
+            "key": "three-plus",
+            "label": "3 horse or more"
+          },
+          {
+            "key": "gooseneck",
+            "label": "Gooseneck"
+          },
+          {
+            "key": "horse-truck",
+            "label": "Horse truck"
+          }
+        ],
+        "aircraft": [
+          {
+            "key": "aeroplane",
+            "label": "Aeroplanes"
+          },
+          {
+            "key": "helicopter",
+            "label": "Helicopters"
+          },
+          {
+            "key": "glider",
+            "label": "Gliders"
+          },
+          {
+            "key": "microlight",
+            "label": "Microlights & gyrocopters"
+          }
+        ]
+      },
+      "ones": {
+        "cars": "car",
+        "trucks": "truck",
+        "motorbikes": "motorbike",
+        "boats": "boat",
+        "caravans": "caravan",
+        "car-parts": "part",
+        "trailers": "trailer",
+        "buses": "bus",
+        "specialist-cars": "car",
+        "wrecked-cars": "car",
+        "car-stereos": "stereo",
+        "horse-floats": "horse float",
+        "aircraft": "aircraft"
+      },
+      "fields": {
+        "cars": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "trucks": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Isuzu"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "gvm_kg",
+            "label": "GVM or ATM (kg)",
+            "input": "number",
+            "hint": "From the compliance plate."
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "motorbikes": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "engine_cc",
+            "label": "Engine size (cc)",
+            "input": "number"
+          },
+          {
+            "key": "lams",
+            "label": "LAMS approved?",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "boats": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Quintrex"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "hours",
+            "label": "Engine hours",
+            "input": "number"
+          },
+          {
+            "key": "length_m",
+            "label": "Length (m)",
+            "input": "decimal"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          }
+        ],
+        "caravans": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "berths",
+            "label": "Sleeps",
+            "input": "number"
+          },
+          {
+            "key": "length_m",
+            "label": "Length (m)",
+            "input": "decimal"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "car-parts": [
+          {
+            "key": "condition",
+            "label": "Condition",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
+            "key": "make",
+            "label": "Suits make (optional)",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Suits model (optional)",
+            "input": "text",
+            "placeholder": "HiLux"
+          }
+        ],
+        "trailers": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "gvm_kg",
+            "label": "GVM or ATM (kg)",
+            "input": "number",
+            "hint": "From the compliance plate."
+          },
+          {
+            "key": "length_m",
+            "label": "Length (m)",
+            "input": "decimal"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "buses": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "specialist-cars": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "wrecked-cars": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "odometer",
+            "label": "Odometer (km)",
+            "input": "number",
+            "placeholder": "84000"
+          },
+          {
+            "key": "transmission",
+            "label": "Transmission",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "Manual",
+                "label": "Manual"
+              },
+              {
+                "value": "CVT",
+                "label": "CVT (automatic)"
+              },
+              {
+                "value": "Automated manual",
+                "label": "Dual-clutch or automated manual"
+              }
+            ]
+          },
+          {
+            "key": "fuel",
+            "label": "Fuel",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "Petrol",
+                "label": "Petrol"
+              },
+              {
+                "value": "Diesel",
+                "label": "Diesel"
+              },
+              {
+                "value": "Hybrid",
+                "label": "Hybrid"
+              },
+              {
+                "value": "Electric",
+                "label": "Electric"
+              },
+              {
+                "value": "LPG",
+                "label": "LPG"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "car-stereos": [
+          {
+            "key": "condition",
+            "label": "Condition",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
+            "key": "make",
+            "label": "Suits make (optional)",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Suits model (optional)",
+            "input": "text",
+            "placeholder": "HiLux"
+          }
+        ],
+        "horse-floats": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "gvm_kg",
+            "label": "GVM or ATM (kg)",
+            "input": "number",
+            "hint": "From the compliance plate."
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "input": "text"
+          },
+          {
+            "key": "registration",
+            "label": "Registration",
+            "input": "choice",
+            "choices": [
+              {
+                "value": "registered",
+                "label": "Registered"
+              },
+              {
+                "value": "unregistered",
+                "label": "Unregistered"
+              }
+            ]
+          }
+        ],
+        "aircraft": [
+          {
+            "key": "make",
+            "label": "Make",
+            "input": "text",
+            "placeholder": "Toyota"
+          },
+          {
+            "key": "model",
+            "label": "Model",
+            "input": "text"
+          },
+          {
+            "key": "variant",
+            "label": "Variant or badge (optional)",
+            "input": "text"
+          },
+          {
+            "key": "year",
+            "label": "Year",
+            "input": "number",
+            "placeholder": "2018",
+            "max": 4
+          },
+          {
+            "key": "hours",
+            "label": "Airframe hours",
+            "input": "number"
+          }
+        ]
+      },
+      "acks": [
+        {
+          "key": "owner",
+          "text": "It's mine to sell (or my business's, or every co-owner has agreed), I'm selling it for myself, not someone else's, and if it's a vehicle I didn't buy it to resell."
+        },
+        {
+          "key": "handover",
+          "text": "I'll hand it over or send it only once the buyer's payment is in my account (or paid in cash at pick-up), and for a registered vehicle I'll then lodge the notice of disposal."
+        },
+        {
+          "key": "viewings",
+          "text": "I'll answer buyers' questions through Tyrebiter, honestly, and agree any viewing myself: I won't use questions to arrange a sale of an auction off Tyrebiter."
+        },
+        {
+          "key": "true",
+          "text": "What I say about it is true, including the faults I know about. If anything changes before it sells, I'll correct the listing straight away (once an auction has a bid, I'll tell Tyrebiter, and Tyrebiter corrects it)."
+        }
+      ],
+      "blank": {
+        "category": "",
+        "kind": "",
+        "title": "",
+        "subtitle": "",
+        "description": "",
+        "condition": "",
+        "make": "",
+        "model": "",
+        "variant": "",
+        "year": "",
+        "odometer": "",
+        "hours": "",
+        "transmission": "",
+        "fuel": "",
+        "colour": "",
+        "engine_cc": "",
+        "gvm_kg": "",
+        "berths": "",
+        "length_m": "",
+        "lams": "",
+        "registration": "",
+        "rego_plate": "",
+        "rego_expiry": "",
+        "suburb": "",
+        "state": "",
+        "postcode": "",
+        "sale": "auction",
+        "asking_price": "",
+        "near_offer": false,
+        "show_phone": true,
+        "start_price": "",
+        "reserve": "",
+        "buy_now": "",
+        "run_days": "14",
+        "end_hour": "19",
+        "pickup": "allowed",
+        "shipping": [],
+        "ship_arrange": false,
+        "pay_methods": [
+          "bank"
+        ],
+        "pay_note": ""
+      },
+      "packages": [
+        {
+          "key": "basic",
+          "name": "Basic",
+          "does": [
+            "In search results and on your seller page",
+            "Up to 10 photos and videos"
+          ],
+          "includes": []
+        },
+        {
+          "key": "standard",
+          "name": "Standard",
+          "does": [
+            "Shown above Basic listings in the default search order",
+            "Up to 20 photos and videos",
+            "A subtitle on the search card"
+          ],
+          "includes": [
+            "subtitle"
+          ]
+        },
+        {
+          "key": "premium",
+          "name": "Premium",
+          "does": [
+            "Shown first in the default search order",
+            "Up to 20 photos and videos",
+            "A subtitle, a highlighted card and a spot on the home page"
+          ],
+          "includes": [
+            "subtitle",
+            "highlight",
+            "feature"
+          ]
+        }
+      ],
+      "extras": [
+        {
+          "key": "subtitle",
+          "name": "Subtitle",
+          "does": "A second line under the title on the search card (up to 70 characters)."
+        },
+        {
+          "key": "highlight",
+          "name": "Highlight",
+          "does": "A coloured card with a bold title in search results."
+        },
+        {
+          "key": "feature",
+          "name": "Home page",
+          "does": "A spot in the Featured row on the home page, taking turns with other featured listings."
+        }
+      ],
+      "runDaysMin": 2,
+      "runDaysMax": 30,
+      "defaultRunDays": 14,
+      "defaultEndHour": 19,
+      "subtitleMax": 70,
+      "classifiedBand": 4,
+      "partsBand": 3,
+      "dayChips": [
+        3,
+        5,
+        7,
+        10,
+        14,
+        21,
+        30
+      ],
+      "hourChips": [
+        9,
+        12,
+        17,
+        18,
+        19,
+        20,
+        21
+      ]
     }
   }
 }

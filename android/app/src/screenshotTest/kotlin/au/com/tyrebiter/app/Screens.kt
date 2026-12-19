@@ -9,14 +9,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.FavouriteState
+import au.com.tyrebiter.app.data.ListingForm
+import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.Notice
+import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.Shared
@@ -26,6 +30,8 @@ import au.com.tyrebiter.app.ui.BidModel
 import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.JoinFlow
+import au.com.tyrebiter.app.ui.ListItemContent
+import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalMember
@@ -36,6 +42,8 @@ import au.com.tyrebiter.app.ui.MemberSession
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
+import au.com.tyrebiter.app.ui.PhotoActions
+import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.SignInForm
@@ -208,3 +216,44 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 fun BalancePreview() = Frame(Tab.Account, members, me()) {
     BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
 }
+
+/** Tia listing her ute with an asking price (migration 64), at a step: what she's typed so far. */
+@Composable
+private fun Listing(step: String, plan: PlanView? = null) = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            id = 10600
+            loaded = true
+            this.step = step
+            form = ListingForm(words.blank).with("category", "cars").with("kind", "ute").with("state", "QLD").with("suburb", "Toowoomba")
+                .with("sale", "classified").with("asking_price", "24500").with("near_offer", true).with("show_phone", true)
+            if (plan != null) {
+                confirmed = true
+                this.plan = PlanState(session, words, 10600, scope).also { it.show(plan) }
+            }
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+@PreviewTest
+@Preview(name = "List an item, asking price", widthDp = 412, heightDp = 1000, showBackground = true)
+@Composable
+fun ListItemPricePreview() = Listing("price")
+
+@PreviewTest
+@Preview(name = "List an item, how it's shown", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun ListItemPlanPreview() = Listing(
+    "confirm",
+    // an asking price of $20,000 or more (band 6), the site's own prices, and $20 on her balance
+    PlanView(
+        lotId = 10600, status = "draft", state = "QLD", band = 6, bandText = "\$20,000 and over", current = ListingPlan(), paid = 0.0,
+        hasPaid = false, runDays = null, endHour = null, subtitle = null, balance = 20.0, authenticated = true, asking = true,
+        packagePrices = mapOf("basic" to 39.0, "standard" to 79.0, "premium" to 139.0), extraPrices = mapOf("subtitle" to 5.0, "highlight" to 9.0, "feature" to 29.0),
+        classifiedDays = 90,
+    ),
+)

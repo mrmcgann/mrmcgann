@@ -42,8 +42,19 @@ the app never sees the card. Nothing to set up in the app: the API gives it Stri
 (`/api/me`'s `config.stripeKey`, from the API's `Stripe:PublishableKey`) once card payments are set up, and records the
 top-up when Stripe says it's paid (its webhook records it too). Apple Pay isn't offered yet (it needs a merchant id).
 
+## Selling
+
+List an item is the website's own (`ListItemView.swift`, `PlanPickerView.swift`; the kit's `Selling.swift`): the
+category and its kind, the details, photos, the price (an auction, or an asking price), pick-up and payment, the
+seller's promises, then how it's shown, paid from the balance; it goes live straight away. Each step is saved as a
+draft and checked by the API in the website's words, so a draft can be finished here or on the website. Photos come
+from the phone's library (the system's picker, which asks for no permission) or the camera (`NSCameraUsageDescription`
+in `project.yml`), and each is redrawn on the phone as a JPEG before it goes, so where and when it was taken stays
+behind. Every word is the website's (shared.json `words.sell`, the kit's `Words` held by `tests/fixtures/words/app.json`);
+each listing's prices come from the API. My listings and the sale open on the website until part 3b.
+
 ## Links
 
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
-search, the watchlist, the account's pages (a purchase too), signing in and joining (`Route.fromLink`, the Android
-app's are the same). Pages the app doesn't have yet open in Safari.
+search, the watchlist, the account's pages (a purchase too), List an item (`/sell/new`, a draft with `?id=`), signing
+in and joining (`Route.fromLink`, the Android app's are the same). Pages the app doesn't have yet open in Safari.
