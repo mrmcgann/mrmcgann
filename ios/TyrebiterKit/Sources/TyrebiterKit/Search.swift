@@ -52,6 +52,12 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var endings: [FilterOption]
     public var yearSpan: Int
     public var noFuel: [String]
+    /// Categories with no gearbox to choose, and with no write-off history.
+    public var noTrans: [String]
+    public var noWriteOff: [String]
+    /// Refine's Listing type (auctions or classifieds), and the orders only a vehicle has.
+    public var listingTypes: [FilterOption]
+    public var vehicleSorts: [String]
     /// What changing the category clears.
     public var categoryClears: [String]
     /// What taking a chip off takes with it (a make takes its model).
@@ -63,7 +69,8 @@ public struct SearchWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
-        case licences, writeOffs, endings, yearSpan, noFuel, categoryClears, chipTakes, categories, makes, words, save
+        case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
+        case words, save
     }
 
     public init(from decoder: Decoder) throws {
@@ -95,6 +102,10 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         endings = pairs(.endings)
         yearSpan = c.or(.yearSpan, 45)
         noFuel = c.or(.noFuel, [])
+        noTrans = c.or(.noTrans, [])
+        noWriteOff = c.or(.noWriteOff, [])
+        listingTypes = pairs(.listingTypes)
+        vehicleSorts = c.or(.vehicleSorts, [])
         categoryClears = c.or(.categoryClears, [])
         chipTakes = c.or(.chipTakes, [:])
         categories = c.or(.categories, [:])
@@ -112,26 +123,50 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         return categories[cat]
     }
 
-    /// The groups of filters a category shows, in order (filterGroups()).
+    /// The groups of filters a category shows, in the order Trade Me's Refine lists them (filterGroups()).
     public func groups(_ cat: String?) -> [String] {
         let c = rule(cat)
         let usage = c?.usage ?? "km"
         let extras = c?.extras ?? []
         let vehicle = usage != "none"
-        var g = ["category"]
+        let car = c == nil || cat == "cars"
+        let key = cat ?? ""
+        var g = ["category", "state"]
+        if !car { g.append("type") }
         if vehicle { g.append("make") }
-        g.append("price")
+        if extras.contains("cc") { g.append("cc") }
         if vehicle { g.append("year") }
+        if !car && extras.contains("length") { g.append("length") }
+        if !car && extras.contains("berths") { g.append("berths") }
+        g.append("price")
+        if car && c != nil { g.append("type") }
+        if vehicle && !noFuel.contains(key) { g.append("fuel") }
         if usage == "km" { g.append("kms") }
         if usage == "hours" || extras.contains("hours") { g.append("hours") }
-        for extra in ["cc", "lic", "berths", "length"] where extras.contains(extra) { g.append(extra) }
-        if vehicle { g.append("trans") }
-        if vehicle && !noFuel.contains(cat ?? "") { g.append("fuel") }
+        if vehicle && !noTrans.contains(key) { g.append("trans") }
+        if extras.contains("lic") { g.append("lic") }
         if vehicle && (c == nil || extras.contains("drive")) { g.append("drive") }
-        g += ["state", "seller"]
-        if vehicle { g += ["rego", "wo"] }
+        g += ["seller", "how"]
+        if vehicle { g.append("rego") }
+        if vehicle && !noWriteOff.contains(key) { g.append("wo") }
         g.append("auction")
         return g
+    }
+
+    /// What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (filterTypeTitle()).
+    public func typeTitle(_ cat: String?) -> String {
+        cat == "cars" ? self["bodyStyle"] : cat == "motorbikes" ? self["style"] : self["type"]
+    }
+
+    /// Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this
+    /// search" (saveLabel()).
+    public func saveLabel(_ f: [String: String]) -> String {
+        f["cat"].map { !$0.isEmpty } == true && f.keys.allSatisfy { ["cat", "sort", "view"].contains($0) } ? (save["category"] ?? "") : (save["save"] ?? "")
+    }
+
+    /// The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed (sortsFor()).
+    public func sorts(_ cat: String?) -> [FilterOption] {
+        rule(cat)?.usage == "none" ? sorts.filter { !vehicleSorts.contains($0.value) } : sorts
     }
 
     /// The kilometres to pick from: trucks and buses run to millions.
@@ -175,14 +210,14 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     /// Years to pick from: next year, then back the span.
     public func years(_ year: Int) -> [String] { (0..<yearSpan).map { String(year + 1 - $0) } }
 
-    /// "Show 1,234 listings" (or "Show listings" before the count is in).
+    /// "View 1,234 results" (or "View results" before the count is in), as Trade Me's Refine says it.
     public func show(_ n: Int?) -> String {
-        guard let n else { return "Show listings" }
-        return "Show \(Words.count(n)) \(n == 1 ? "listing" : "listings")"
+        guard let n else { return "View results" }
+        return "View \(Words.count(n)) \(n == 1 ? "result" : "results")"
     }
 
-    /// "1,234 listings".
-    public func count(_ n: Int) -> String { "\(Words.count(n)) \(n == 1 ? "listing" : "listings")" }
+    /// "Showing 1,234 results".
+    public func count(_ n: Int) -> String { "Showing \(Words.count(n)) \(n == 1 ? "result" : "results")" }
 
     /// "Any car type".
     public func anyType(_ one: String) -> String { "Any \(one) type" }

@@ -692,6 +692,19 @@ watchlist), with the selling side in the native apps to come with part 3.
   `/finance?lot=&price=` and `/insurance?lot=&make=&model=&year=` open them (read as the website's `URLSearchParams`
   reads them).
 
+## The audit's fixes (19 December 2026)
+
+The full audit against Trade Me's website and apps (Rory's doc "Tyrebiter and Trade Me: the full audit") ranks
+nineteen fixes. Done so far:
+- **Security** (main, 19 December): the new website sends a content security policy (each page's own inline scripts
+  by their SHA-256), refuses framing, turns off the browser features it never uses and serves the two app-link files
+  and `security.txt`; the API sends `nosniff`, `X-Frame-Options: DENY` and a referrer policy on every answer, and
+  never names its server.
+- **Search, part 1**: Refine the way Trade Me has it in every category (its order, the chips beside it, the switches,
+  "Clear all refinements", "View N results"), the listing type (auctions or classifieds), Trade Me Motors' orders,
+  the "for sale" headings, "Search within Cars", "Save this category", one column of results with the ads after the
+  4th and 10th and the side ad from 1,440 px, on the new website and in both apps' filter sheets (migration 68).
+
 ## Still to do after phase 1
 2. **Website parity** (phase 2, parts 1 to 7 and the information machine's words done): the creator's page, once
    Rory decides what creators earn in the marketplace (the agent model paid half the buyer's premium; the marketplace

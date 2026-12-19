@@ -228,7 +228,7 @@ struct ResultsView: View {
                 Button { filtering = true } label: {
                     HStack(spacing: 6) {
                         Glyph(ico: .filter, size: 18)
-                        Text((words?["title"] ?? "Filters") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label)
+                        Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label)
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
@@ -274,7 +274,7 @@ struct ResultsView: View {
     }
 
     private var sortMenu: some View {
-        let sorts = words?.sorts ?? []
+        let sorts = words?.sorts(model.filters["cat"]) ?? []
         let current = model.filters["sort"] ?? "featured"
         return Menu {
             Picker(words?["sort"] ?? "Order", selection: Binding(get: { current }, set: { v in
@@ -285,7 +285,7 @@ struct ResultsView: View {
                 ForEach(sorts) { Text($0.label).tag($0.value) }
             }
         } label: {
-            Text(sorts.first { $0.value == current }?.label ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+            Text((words?["sort"] ?? "Sort") + ": " + (sorts.first(where: { $0.value == current })?.label ?? "")).font(Txt.label).foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14).frame(minHeight: 40)
                 .background(Palette.panel, in: Capsule())
         }
@@ -325,7 +325,7 @@ struct ResultsView: View {
             guard member.signedIn else { nav.signIn(then: .results(query: SearchQuery.write(model.filters, keys: keys), title: model.heading ?? title)); return }
             Task { await model.save(app.api, label: model.heading ?? title) }
         } label: {
-            Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : save["save"] ?? "")
+            Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : (words?.saveLabel(model.filters) ?? save["save"] ?? ""))
                 .font(Txt.label).foregroundStyle(.white)
                 .padding(.horizontal, 16).frame(minHeight: 36)
                 .background(Palette.blue, in: Capsule())
@@ -415,12 +415,17 @@ struct FilterSheet: View {
                     for k in words.categoryClears { patch[k] = "" }
                     set(patch)
                 }
-                if let cat = f["cat"], let rule = words.categories[cat], cat != "cheap" {
-                    SelectBox(label: "Type", options: [FilterOption(value: "", label: words.anyType(rule.one))]
+            }
+        case "type":
+            if let cat = f["cat"], let rule = words.categories[cat], cat != "cheap" {
+                section(words.typeTitle(cat)) {
+                    SelectBox(label: words.typeTitle(cat), options: [FilterOption(value: "", label: words.anyType(rule.one))]
                         + (kinds[cat] ?? []).map { FilterOption(value: $0.value, label: $0.label + n(facets?.types[$0.value])) },
                         selected: f["type"] ?? "") { set(["type": $0]) }
                 }
             }
+        case "how":
+            section(words["listingType"]) { chips(words.listingTypes, "how", f, counts: nil) }
         case "make":
             section(words["makeModel"]) {
                 SelectBox(label: "Make", options: [FilterOption(value: "", label: words["anyMake"])]

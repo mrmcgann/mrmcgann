@@ -7,7 +7,7 @@ import { Site } from '../core/site';
 import { CarArt } from './car-art';
 
 const SHAPE: Record<AdSpot, string> = { home: 'ad ad-wide ad-bill', search: 'ad ad-wide', rail: 'ad ad-tall', lot: 'ad ad-wide', watch: 'ad ad-wide' };
-const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', xwide: '(min-width: 1680px)' } as const;
+const MEDIA = { phone: '(max-width: 599px)', wide: '(min-width: 600px)', xwide: '(min-width: 1440px)' } as const;
 export type AdScreen = keyof typeof MEDIA;
 
 /** The browser asked not to be tracked: its views aren't counted at all. */
@@ -142,10 +142,11 @@ export class AdSlot {
 }
 
 /**
- * The "search" spot between listings in a grid (the first website's withFeedAds), the way Trade Me puts an ad in its
- * results: after the 3rd listing on a phone (one column), after the 6th on anything wider (two or three full rows), and
- * again after the 18th; each spans the grid's whole row (.grid > .ad). Only between listings, never after the last.
- * Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
+ * The "search" spot between listings. In search results, one column of listings as Trade Me's are, it comes where
+ * Trade Me's does: after the 4th listing and again after the 10th (`list`). In a grid of cards (the category pages, the
+ * first website's withFeedAds) it keeps to whole rows: after the 3rd listing on a phone, after the 6th on anything
+ * wider, and again after the 18th; each spans the grid's whole row (.grid > .ad). Only between listings, never after
+ * the last. Put it after each card: <tb-feed-ad [i]="$index" [count]="$count" />.
  */
 @Component({
   selector: 'tb-feed-ad',
@@ -153,12 +154,19 @@ export class AdSlot {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
-    @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" /> }
-    @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" /> }
-    @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" /> }
+    @if (list()) {
+      @if (i() === 3 && count() > 4) { <tb-ad-slot spot="search" /> }
+      @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" /> }
+    } @else {
+      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" /> }
+      @if (i() === 5 && count() > 6) { <tb-ad-slot spot="search" only="wide" /> }
+      @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" /> }
+    }
   `,
 })
 export class FeedAd {
   readonly i = input.required<number>();
   readonly count = input.required<number>();
+  /** one column of listings (search results): after the 4th and the 10th, as Trade Me's */
+  readonly list = input(false);
 }

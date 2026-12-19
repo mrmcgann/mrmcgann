@@ -1,6 +1,6 @@
 // Search bar parser and suggestions: node --experimental-strip-types tests/unit/search.test.mjs
 import { parseQuery, suggest, cleanFilters, describe, toQueryString } from '../../src/lib/search.ts';
-import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES } from '../../src/lib/search.ts';
+import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES, sortsFor, saveLabel, filterTypeTitle, SORTS, VEHICLE_SORTS } from '../../src/lib/search.ts';
 import { versionOlder, UPDATE_WORDS, STORE_FALLBACK } from '../../src/lib/appConfig.ts';
 import { specLine, CATEGORIES, CATEGORY_GROUPS, CAT, groupCats } from '../../src/lib/vehicles.ts';
 
@@ -161,9 +161,9 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
 // tests/fixtures/words/app.json)
 {
   const ok = (cond, what) => { if (cond) pass++; else { fail++; console.log('FAIL', what); } };
-  ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux', 'the heading is the make and model first');
+  ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux for sale', 'the heading is the make and model first, "for sale" as Trade Me words it');
   ok(searchHeading({ q: 'bull bar', cat: 'car-parts' }) === 'Results for “bull bar”', 'then the words searched for');
-  ok(searchHeading({ cat: 'boats' }) === 'Boats & marine', 'then the category');
+  ok(searchHeading({ cat: 'boats' }) === 'Boats & marine for sale', 'then the category');
   ok(searchHeading({ cat: 'cheap' }) === 'Everything for sale' && searchHeading({ sort: 'ending' }) === 'Closing soon' && searchHeading({ sort: 'newest' }) === 'Just listed', 'then what the order shows');
   ok(JSON.stringify(searchChips({ cat: 'cars', q: 'x', sort: 'ending', make: 'Toyota', max: '30000', nores: '1' })) === JSON.stringify([['make', 'Toyota'], ['max', 'Under $30,000'], ['nores', 'No reserve']]),
     'chips are the filters in order, never the category, the order or the words typed');
@@ -185,7 +185,15 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(filterModels({}, facets).length === 0, 'no models without a make');
   ok(filterCount(null) === '' && filterCount(1234) === ' (1,234)', 'counts beside a choice');
   ok(filterYears(2026)[0][0] === '2027' && filterYears(2026).length === 45, 'years from next year back');
-  ok(FILTER_WORDS.show(1) === 'Show 1 listing' && FILTER_WORDS.show(1234) === 'Show 1,234 listings' && FILTER_WORDS.show(null) === 'Show listings', 'the show button');
+  ok(FILTER_WORDS.show(1) === 'View 1 result' && FILTER_WORDS.show(1234) === 'View 1,234 results' && FILTER_WORDS.show(null) === 'View results', 'the show button, in Trade Me\'s words');
+  ok(FILTER_WORDS.count(1) === 'Showing 1 result' && FILTER_WORDS.count(74105) === 'Showing 74,105 results', 'the count, in Trade Me\'s words');
+  // Refine: Trade Me's order for each kind of category, and the orders only a vehicle has
+  ok(JSON.stringify(filterGroups('cars').slice(0, 6)) === JSON.stringify(['category', 'state', 'make', 'year', 'price', 'type']), "a car's Refine starts as Trade Me's");
+  ok(filterGroups('car-parts').every((g) => !['make', 'year', 'kms', 'trans', 'fuel', 'rego', 'wo'].includes(g)) && filterGroups('car-parts').includes('how'), 'a part has no vehicle filters, but a listing type');
+  ok(!filterGroups('boats').includes('trans') && !filterGroups('boats').includes('wo') && filterGroups('boats').includes('hours'), 'a boat has hours, no gearbox and no write-off history');
+  ok(sortsFor('car-parts').every(([k]) => !VEHICLE_SORTS.includes(k)) && sortsFor('cars').length === SORTS.length, 'a part is never sorted by year or kilometres');
+  ok(saveLabel({ cat: 'cars' }) === 'Save this category' && saveLabel({ cat: 'cars', sort: 'price' }) === 'Save this category' && saveLabel({ cat: 'cars', make: 'Ford' }) === 'Save this search' && saveLabel({ q: 'tinny' }) === 'Save this search', 'Save this category, or this search');
+  ok(filterTypeTitle('cars') === 'Body style' && filterTypeTitle('motorbikes') === 'Style' && filterTypeTitle('boats') === 'Type', "the type group's name");
   ok(versionOlder('1.0.0', '1.0.1') && !versionOlder('1.10.0', '1.9.9') && !versionOlder('1.2', '1.2.0') && versionOlder('', '1.0.0'), 'an older version is older');
   ok(UPDATE_WORDS.button === 'Update Tyrebiter' && STORE_FALLBACK.ios.includes('tyrebiter') && !STORE_FALLBACK.ios.includes('super'), 'the update screen names Tyrebiter');
 }

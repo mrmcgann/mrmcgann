@@ -6176,7 +6176,7 @@
    "input": {
     "cat": "cars"
    },
-   "expect": "Cars"
+   "expect": "Cars for sale"
   },
   {
    "fn": "searchHeading",
@@ -6184,7 +6184,7 @@
     "cat": "cars",
     "make": "Toyota"
    },
-   "expect": "Toyota"
+   "expect": "Toyota for sale"
   },
   {
    "fn": "searchHeading",
@@ -6192,7 +6192,7 @@
     "make": "Toyota",
     "model": "HiLux"
    },
-   "expect": "Toyota HiLux"
+   "expect": "Toyota HiLux for sale"
   },
   {
    "fn": "searchHeading",
@@ -6201,7 +6201,7 @@
     "make": "Toyota",
     "model": "HiLux"
    },
-   "expect": "Toyota HiLux"
+   "expect": "Toyota HiLux for sale"
   },
   {
    "fn": "searchHeading",
@@ -6216,7 +6216,7 @@
     "cat": "cars",
     "type": "ute"
    },
-   "expect": "Cars"
+   "expect": "Cars for sale"
   },
   {
    "fn": "searchHeading",
@@ -6224,7 +6224,7 @@
     "cat": "cars",
     "type": "mystery"
    },
-   "expect": "Cars"
+   "expect": "Cars for sale"
   },
   {
    "fn": "searchHeading",
@@ -6539,7 +6539,7 @@
     "ending": "1h",
     "q": "CBR"
    },
-   "expect": "Honda"
+   "expect": "Honda for sale"
   },
   {
    "fn": "searchHeading",
@@ -6575,7 +6575,7 @@
     "cat": "trucks",
     "sort": "ending"
    },
-   "expect": "Trucks"
+   "expect": "Trucks for sale"
   },
   {
    "fn": "searchHeading",
@@ -6583,7 +6583,7 @@
     "model": "Ranger",
     "q": "canopy"
    },
-   "expect": "Ranger"
+   "expect": "Ranger for sale"
   },
   {
    "fn": "searchChips",
@@ -75590,9 +75590,7 @@
    "fn": "parseQuery",
    "input": "most bids",
    "expect": {
-    "f": {
-     "sort": "bids"
-    },
+    "f": {},
     "parts": [],
     "rest": ""
    }

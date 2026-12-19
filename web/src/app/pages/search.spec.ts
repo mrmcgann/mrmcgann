@@ -9,7 +9,7 @@ import { SearchPage } from './search';
 /** A page of results as the API answers it (cars under $40,000: the heading and chips come with it). */
 const answer = {
   lots: [], hasMore: false, page: 1, filters: { cat: 'cars', max: '40000', make: 'Toyota' },
-  facets: { total: 3, cats: { cars: 3, boats: 1 }, makes: { Toyota: 3 } }, heading: 'Toyota', chips: [['make', 'Toyota'], ['max', 'Under $40,000']], fees: {},
+  facets: { total: 3, cats: { cars: 3, boats: 1 }, makes: { Toyota: 3 } }, heading: 'Toyota for sale', chips: [['make', 'Toyota'], ['max', 'Under $40,000']], fees: {},
 };
 
 async function page(signedIn: boolean) {
@@ -31,13 +31,20 @@ async function page(signedIn: boolean) {
 }
 
 describe('SearchPage', () => {
-  it('heads the results the Trade Me way, with each filter as a chip to take off', async () => {
-    const { el } = await page(false);
-    expect(el.querySelector('h1')?.textContent).toBe('Toyota');
-    const chips = Array.from(el.querySelectorAll('.active-chip')).map((c) => c.getAttribute('aria-label'));
-    expect(chips).toEqual(['Remove Toyota', 'Remove Under $40,000']);
-    // taking the make off takes its model with it
-    expect(el.querySelector('.active-chip')?.getAttribute('href')).toBe('/auctions?cat=cars&max=40000');
+  it('heads the results the Trade Me way: Search within, Refine and the main filters as chips', async () => {
+    const { f, el } = await page(false);
+    expect(el.querySelector('h1')?.textContent).toBe('Toyota for sale');
+    expect(el.querySelector('input[type="search"]')?.getAttribute('placeholder')).toBe('Search within Cars');
+    expect(el.querySelector('[data-testid="refine"]')?.textContent?.trim()).toBe('Refine (2)');
+    const chips = Array.from(el.querySelectorAll('.rf-chip')).map((c) => c.textContent?.trim());
+    expect(chips).toEqual(['Category: Cars', 'All locations', 'Make: Toyota', 'Year: Any', 'Price: Under $40,000', 'Odometer: Any']);
+    expect(el.querySelector('.count')?.textContent?.trim()).toBe('Showing 3 results');
+    // Trade Me's orders, and a chip opens its own choices
+    expect(Array.from((el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent?.trim()).slice(0, 3)).toEqual(['Sort: Featured first', 'Sort: Lowest price', 'Sort: Highest price']);
+    (el.querySelectorAll('.rf-chip')[2] as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelector('.rf-pop')?.getAttribute('aria-label')).toBe('Make');
+    expect(el.querySelector('[data-testid="view-results"]')?.textContent?.trim()).toBe('View 3 results');
   });
 
   it('saves the search for a member, and says so', async () => {
@@ -46,7 +53,7 @@ describe('SearchPage', () => {
     expect(save.textContent).toBe('Save this search');
     save.click();
     const req = http.expectOne((r) => r.url.endsWith('/api/saved-searches'));
-    expect(req.request.body).toEqual({ label: 'Toyota', query: { cat: 'cars', max: '40000', make: 'Toyota' } });
+    expect(req.request.body).toEqual({ label: 'Toyota for sale', query: { cat: 'cars', max: '40000', make: 'Toyota' } });
     req.flush({ ok: true });
     await f.whenStable();
     f.detectChanges();

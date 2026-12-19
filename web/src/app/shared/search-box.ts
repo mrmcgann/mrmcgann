@@ -36,7 +36,7 @@ let boxes = 0;
       <form role="search" class="sb-form" action="/auctions" method="get" (submit)="submit($event)">
         <svg [attr.width]="variant() === 'hero' ? 22 : 18" [attr.height]="variant() === 'hero' ? 22 : 18" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         <input #box type="search" name="q" [value]="text()" (input)="typed($any($event.target).value)" (focus)="focused()" (keydown)="key($event)" enterkeyhint="search" autocomplete="off" spellcheck="false"
-          [attr.placeholder]="'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null"
+          [attr.placeholder]="placeholder() || 'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null"
           role="combobox" [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-autocomplete="list" [attr.aria-activedescendant]="active() >= 0 ? listId + '-o' + active() : null" />
         @if (text()) { <button type="button" class="sb-clear" aria-label="Clear search" (click)="clear()">×</button> }
         <button class="btn btn-blue sb-go">Search</button>
@@ -75,6 +75,8 @@ export class SearchBox {
   readonly variant = input<'hero' | 'overlay' | 'page'>('page');
   readonly initial = input('');
   readonly autofocus = input(false);
+  /** the box's hint when it isn't the usual one (a category's results: "Search within Cars", as Trade Me's) */
+  readonly placeholder = input('');
   readonly done = output<void>();
   readonly text = signal('');
   readonly open = signal(false);

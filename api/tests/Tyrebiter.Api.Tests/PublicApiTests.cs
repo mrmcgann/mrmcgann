@@ -130,7 +130,7 @@ public sealed class PublicApiTests(ApiFactory api)
         Assert.Equal(["drive", "make"], filters.Select((kv) => kv.Key).Order());
         Assert.Equal("4WD", (string?)filters["drive"]);
         // the heading and the chips come with the answer, in the website's words (the apps show them as they are)
-        Assert.Equal("Toyota", (string?)found["heading"]);
+        Assert.Equal("Toyota for sale", (string?)found["heading"]);
         Assert.Equal("""[["make","Toyota"],["drive","4WD"]]""", found["chips"]!.ToJsonString());
         Assert.Equal("""["Toyota","4WD"]""", found["parts"]!.ToJsonString());
         var cars = await GetAsync("/api/lots/search?cat=cars&q=bull+bar&max=30000&sort=ending");

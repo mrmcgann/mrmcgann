@@ -4005,6 +4005,25 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('T3', `select pay_listing_from_balance(${KA}, '{"package":"basic"}') q`);
     ok('asking price: paid from the balance', !r.error && Number(r.rows?.[0]?.q?.paid) === 29, JSON.stringify(r.rows || r.error));
     r = await live(KA); ok('asking price: it goes live', r.rows?.[0]?.status === 'live', r.error);
+    // Listing type and Sort, the way Trade Me's Refine has them (migration 68)
+    r = await as('anon', `select id from search_lots($1::jsonb, 100, 0)`, [JSON.stringify({ how: 'classified' })]);
+    const CLS = (r.rows || []).map((x) => Number(x.id));
+    r = await as('anon', `select id from search_lots($1::jsonb, 100, 0)`, [JSON.stringify({ how: 'auction' })]);
+    const AUC = (r.rows || []).map((x) => Number(x.id));
+    ok('listing type: classifieds find the asking price, auctions leave it out', CLS.includes(KA) && !AUC.includes(KA) && AUC.length > 0, JSON.stringify({ CLS, auctions: AUC.length, e: r.error }));
+    for (const sort of ['buynow', 'buynow_desc', 'year_asc', 'km_desc']) {
+      r = await as('anon', `select id from search_lots($1::jsonb, 5, 0)`, [JSON.stringify({ sort })]);
+      ok(`sort: ${sort} runs`, !r.error && (r.rows || []).length > 0, r.error);
+    }
+    r = await as('anon', `select year from search_lots($1::jsonb, 30, 0)`, [JSON.stringify({ sort: 'year_asc' })]);
+    const YS = (r.rows || []).map((x) => x.year).filter((y) => y != null);
+    ok('sort: oldest vehicles first', YS.length > 1 && YS.every((y, i) => i === 0 || YS[i - 1] <= y), JSON.stringify(YS));
+    r = await as('anon', `select buy_now_price::numeric b from search_lots($1::jsonb, 30, 0)`, [JSON.stringify({ sort: 'buynow_desc' })]);
+    const BN = (r.rows || []).map((x) => x.b);
+    const BNN = BN.filter((b) => b != null).map(Number);
+    const FIRST_NONE = BN.findIndex((b) => b == null);
+    ok('sort: highest Buy Now first, those without one last', BNN.length > 0 && BNN.every((b, i) => i === 0 || BNN[i - 1] >= b)
+      && (FIRST_NONE === -1 || BN.slice(FIRST_NONE).every((b) => b == null)), JSON.stringify(BN));
     r = await as('anon', `select ends_at - published_at d, method, asking_price::numeric a, near_offer, show_phone from lots where id = ${KA}`);
     ok('asking price: it runs 90 days, on show to everyone', r.rows?.[0]?.d?.days === 90 && r.rows[0].method === 'classified' && Number(r.rows[0].a) === 12500 && r.rows[0].near_offer === true && r.rows[0].show_phone === true,
       JSON.stringify(r.rows || r.error));

@@ -11,21 +11,36 @@ async function panel(filters: SearchFilters, facets: Facets | null = null) {
   f.componentInstance.changed.subscribe((c) => changed.push(c));
   await f.whenStable();
   const el = f.nativeElement as HTMLElement;
-  const groups = Array.from(el.querySelectorAll('.fgrp > b')).map((b) => b.textContent?.trim());
+  // Refine's folded groups, by the name on each (the Buy Now and reserve switches sit under them)
+  const groups = Array.from(el.querySelectorAll('details.rf .rf-name')).map((b) => b.textContent?.trim());
   return { f, el, groups, changed };
 }
 
 describe('SearchFilterPanel', () => {
-  it("shows a part's filters: no make, year or kilometres", async () => {
-    const { groups } = await panel({ cat: 'car-parts' });
-    expect(groups).toEqual(['Category', 'Price', 'Location', 'Seller', 'Auction']);
+  it("shows a part's filters in Trade Me's order: no make, year or kilometres", async () => {
+    const { el, groups } = await panel({ cat: 'car-parts' });
+    expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);
+    // each folded group says what's chosen there, Trade Me's "All" or "Any" when nothing is
+    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'Any', 'All', 'All']);
+    expect(Array.from(el.querySelectorAll('.rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met']);
   });
 
   it("shows a truck's: the licence and a million kilometres", async () => {
     const { el, groups } = await panel({ cat: 'trucks' });
     expect(groups).toContain('Licence you hold');
-    expect(groups).not.toContain('Engine size');
-    expect(el.querySelector('[aria-label="Maximum kilometres"]')?.textContent).toContain('Under 1,000,000 km');
+    expect(groups).not.toContain('Engine size (cc)');
+    expect(el.querySelector('[aria-label="Odometer"]')?.textContent).toContain('Under 1,000,000 km');
+  });
+
+  it('a chip opens just its own choices', async () => {
+    const f = TestBed.createComponent(SearchFilterPanel);
+    f.componentRef.setInput('filters', { cat: 'cars' });
+    f.componentRef.setInput('facets', null);
+    f.componentRef.setInput('only', 'make');
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('details.rf').length).toBe(0);
+    expect(el.querySelector('[aria-label="Make"]')).not.toBeNull();
   });
 
   it('changing the category clears what only some categories have', async () => {

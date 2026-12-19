@@ -312,7 +312,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                     }
                     Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
-                        SortMenu(words, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
+                        SortMenu(words, f["cat"], f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                         Row(
                             Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -343,7 +343,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                         .padding(horizontal = 16.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else save["save"] ?: "", style = T.label.copy(color = Color.White))
+                                    Text(if (view.saved) save["saved"] ?: "" else if (view.saving) save["saving"] ?: "" else words.saveLabel(view.filters), style = T.label.copy(color = Color.White))
                                 }
                             }
                         }
@@ -383,16 +383,17 @@ private fun CategoryPill(label: String, count: Int?, on: Boolean, onClick: () ->
 
 /** The order, from the website's list. */
 @Composable
-private fun SortMenu(words: SearchWords, current: String, pick: (String) -> Unit) {
+private fun SortMenu(words: SearchWords, cat: String?, current: String, pick: (String) -> Unit) {
+    val sorts = words.sorts(cat)
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
             Modifier.heightIn(min = 40.dp).background(C.panel, RoundedCornerShape(50)).clickable(role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = words["sort"] }.padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(words.sorts.firstOrNull { it.id == current }?.label ?: "", style = T.label) }
+        ) { Text("${words["sort"]}: ${sorts.firstOrNull { it.id == current }?.label ?: ""}", style = T.label) }
         DropdownMenu(open, { open = false }) {
-            words.sorts.forEach { s -> DropdownMenuItem({ Text(s.label, style = T.body) }, { open = false; pick(s.id) }) }
+            sorts.forEach { s -> DropdownMenuItem({ Text(s.label, style = T.body) }, { open = false; pick(s.id) }) }
         }
     }
 }
@@ -439,14 +440,17 @@ private fun FilterGroup(g: String, words: SearchWords, shared: Shared, f: Map<St
             SelectBox(words["category"], listOf(FilterOption("", words["everything"] + n(facets?.total))) + shared.categories.map { c -> FilterOption(c.key, c.label + n(facets?.cats?.get(c.key))) }, f["cat"] ?: "") { v ->
                 change(words.categoryClears.associateWith { "" } + ("cat" to v))
             }
+        }
+        "type" -> {
             val cat = f["cat"]
             val rule = cat?.takeIf { it != "cheap" }?.let { words.categories[it] }
-            if (cat != null && rule != null) {
-                SelectBox("Type", listOf(FilterOption("", words.anyType(rule.one))) + shared.words.sell.kinds[cat].orEmpty().map { k -> FilterOption(k.id, k.label + n(facets?.types?.get(k.id))) }, f["type"] ?: "") {
+            if (cat != null && rule != null) FilterSection(words.typeTitle(cat)) {
+                SelectBox(words.typeTitle(cat), listOf(FilterOption("", words.anyType(rule.one))) + shared.words.sell.kinds[cat].orEmpty().map { k -> FilterOption(k.id, k.label + n(facets?.types?.get(k.id))) }, f["type"] ?: "") {
                     change(mapOf("type" to it))
                 }
             }
         }
+        "how" -> FilterSection(words["listingType"]) { FilterChips(f, change, words["any"], words.listingTypes, "how", null) }
         "make" -> FilterSection(words["makeModel"]) {
             SelectBox("Make", listOf(FilterOption("", words["anyMake"])) + words.makes(f, facets).map { m -> FilterOption(m, m + n(facets?.let { it.makes[m] ?: 0 })) }, f["make"] ?: "") {
                 change(mapOf("make" to it, "model" to ""))

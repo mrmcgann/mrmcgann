@@ -84,7 +84,8 @@ ok('calendar day label', calDay('2026-10-22') === 'Thu 22 Oct', calDay('2026-10-
 
 // ---- search: write-offs and how it's sold ----
 ok('search: write-off filter values', cleanFilters({ wo: 'writeoff' }).wo === 'writeoff' && cleanFilters({ wo: 'clear' }).wo === 'clear' && !cleanFilters({ wo: 'x' }).wo);
-ok('search: how-sold filter values', cleanFilters({ how: 'tender' }).how === 'tender' && cleanFilters({ how: 'live' }).how === 'live' && !cleanFilters({ how: 'auction' }).how);
+ok('search: how-sold filter values', cleanFilters({ how: 'tender' }).how === 'tender' && cleanFilters({ how: 'live' }).how === 'live' && !cleanFilters({ how: 'nope' }).how);
+ok('search: Trade Me\'s listing type (auctions or classifieds)', cleanFilters({ how: 'auction' }).how === 'auction' && cleanFilters({ how: 'classified' }).how === 'classified');
 ok('search: "salvage" and "repairable write off" understood', parseQuery('salvage hilux').f.wo === 'writeoff' && parseQuery('repairable write off ranger').f.wo === 'writeoff');
 ok('search: "never written off" is the opposite', parseQuery('never written off corolla').f.wo === 'clear', JSON.stringify(parseQuery('never written off corolla').f));
 ok('search: "tender" and "live auction" understood', parseQuery('tractor tender').f.how === 'tender' && parseQuery('live auction utes').f.how === 'live');

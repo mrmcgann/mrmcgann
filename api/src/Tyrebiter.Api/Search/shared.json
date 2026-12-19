@@ -38,15 +38,20 @@
   ],
   "sorts": [
     "featured",
-    "ending",
-    "newest",
     "price",
     "price_desc",
-    "km",
+    "buynow",
+    "buynow_desc",
+    "year_asc",
     "year",
-    "bids"
+    "km",
+    "km_desc",
+    "newest",
+    "ending"
   ],
   "howSold": [
+    "auction",
+    "classified",
     "timed",
     "live",
     "tender"
@@ -10673,6 +10678,8 @@
       "writeoff": "Write-offs and salvage"
     },
     "howSold": {
+      "auction": "Auctions",
+      "classified": "Classifieds",
       "timed": "Timed online auction",
       "live": "Live auction",
       "tender": "Tender"

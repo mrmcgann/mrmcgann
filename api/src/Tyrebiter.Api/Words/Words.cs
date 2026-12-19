@@ -149,16 +149,16 @@ public static partial class Words
     }
 
     /// <summary>
-    /// searchHeading() in src/lib/search.ts: the results page's heading, the Trade Me way: the make and model, else the
-    /// words searched for, else the category, else what the order shows.
+    /// searchHeading() in src/lib/search.ts: the results page's heading, the Trade Me way ("Toyota Hilux for sale",
+    /// "Trucks for sale"): the make and model, else the words searched for, else the category, else what the order shows.
     /// </summary>
     public static string SearchHeading(IReadOnlyDictionary<string, string> f)
     {
         string? G(string k) => f.TryGetValue(k, out var v) && v.Length > 0 ? v : null;
         var mm = string.Join(' ', new[] { G("make"), G("model") }.Where((x) => x is not null));
-        if (mm.Length > 0) return mm;
+        if (mm.Length > 0) return $"{mm} for sale";
         if (G("q") is { } q) return $"Results for “{q}”";
-        if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return label;
+        if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return $"{label} for sale";
         return G("sort") switch { "ending" => "Closing soon", "newest" => "Just listed", _ => "Everything for sale" };
     }
 

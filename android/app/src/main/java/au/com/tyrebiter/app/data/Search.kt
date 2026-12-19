@@ -68,6 +68,12 @@ data class SearchWords(
     val endings: List<FilterOption> = emptyList(),
     val yearSpan: Int = 45,
     val noFuel: List<String> = emptyList(),
+    /** Categories with no gearbox to choose, and with no write-off history. */
+    val noTrans: List<String> = emptyList(),
+    val noWriteOff: List<String> = emptyList(),
+    /** Refine's Listing type (auctions or classifieds), and the orders only a vehicle has. */
+    val listingTypes: List<FilterOption> = emptyList(),
+    val vehicleSorts: List<String> = emptyList(),
     /** What changing the category clears. */
     val categoryClears: List<String> = emptyList(),
     /** What taking a chip off takes with it (a make takes its model). */
@@ -83,28 +89,46 @@ data class SearchWords(
     /** A category the website knows ("cheap" is a price, not a category). */
     private fun rule(cat: String?): CategoryRule? = if (cat.isNullOrEmpty() || cat == "cheap") null else categories[cat]
 
-    /** The groups of filters a category shows, in order (filterGroups()). */
+    /** The groups of filters a category shows, in the order Trade Me's Refine lists them (filterGroups()). */
     fun groups(cat: String?): List<String> {
         val c = rule(cat)
         val usage = c?.usage ?: "km"
         val extras = c?.extras ?: emptyList()
         val vehicle = usage != "none"
+        val car = c == null || cat == "cars"
+        val key = cat ?: ""
         return buildList {
-            add("category")
+            add("category"); add("state")
+            if (!car) add("type")
             if (vehicle) add("make")
-            add("price")
+            if ("cc" in extras) add("cc")
             if (vehicle) add("year")
+            if (!car && "length" in extras) add("length")
+            if (!car && "berths" in extras) add("berths")
+            add("price")
+            if (car && c != null) add("type")
+            if (vehicle && key !in noFuel) add("fuel")
             if (usage == "km") add("kms")
             if (usage == "hours" || "hours" in extras) add("hours")
-            for (extra in listOf("cc", "lic", "berths", "length")) if (extra in extras) add(extra)
-            if (vehicle) add("trans")
-            if (vehicle && (cat ?: "") !in noFuel) add("fuel")
+            if (vehicle && key !in noTrans) add("trans")
+            if ("lic" in extras) add("lic")
             if (vehicle && (c == null || "drive" in extras)) add("drive")
-            add("state"); add("seller")
-            if (vehicle) { add("rego"); add("wo") }
+            add("seller"); add("how")
+            if (vehicle) add("rego")
+            if (vehicle && key !in noWriteOff) add("wo")
             add("auction")
         }
     }
+
+    /** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (filterTypeTitle()). */
+    fun typeTitle(cat: String?): String = when (cat) { "cars" -> this["bodyStyle"]; "motorbikes" -> this["style"]; else -> this["type"] }
+
+    /** The orders a category offers: every one for vehicles, none of a vehicle's own for parts and what's towed (sortsFor()). */
+    fun sorts(cat: String?): List<Choice> = if (rule(cat)?.usage == "none") sorts.filter { it.id !in vehicleSorts } else sorts
+
+    /** Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen (saveLabel()). */
+    fun saveLabel(f: Map<String, String>): String =
+        if (!f["cat"].isNullOrEmpty() && f.keys.all { it in listOf("cat", "sort", "view") }) save["category"] ?: "" else save["save"] ?: ""
 
     /** The kilometres to pick from: trucks and buses run to millions. */
     fun kms(cat: String?): List<FilterOption> = if ((cat ?: "") in bigKmCategories) bigKms else kms
@@ -146,11 +170,11 @@ data class SearchWords(
     /** Years to pick from: next year, then back the span. */
     fun years(year: Int): List<String> = (0 until yearSpan).map { (year + 1 - it).toString() }
 
-    /** "Show 1,234 listings" (or "Show listings" before the count is in). */
-    fun show(n: Int?): String = if (n == null) "Show listings" else "Show ${Words.count(n)} ${if (n == 1) "listing" else "listings"}"
+    /** "View 1,234 results" (or "View results" before the count is in), as Trade Me's Refine says it. */
+    fun show(n: Int?): String = if (n == null) "View results" else "View ${Words.count(n)} ${if (n == 1) "result" else "results"}"
 
-    /** "1,234 listings". */
-    fun count(n: Int): String = "${Words.count(n)} ${if (n == 1) "listing" else "listings"}"
+    /** "Showing 1,234 results". */
+    fun count(n: Int): String = "Showing ${Words.count(n)} ${if (n == 1) "result" else "results"}"
 
     /** "Any car type". */
     fun anyType(one: String): String = "Any $one type"

@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { MARKET_CATEGORIES } from '@/lib/marketplace';
-import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, SAVE_SEARCH, SORTS, chipTakes, searchChips, searchHeading, type SearchFilters } from '@/lib/search';
+import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -18,49 +17,72 @@ import { Session } from '../core/session';
 import { errorText } from '../core/errors';
 
 /**
- * Search results (/auctions), the Trade Me way: what you searched for, every category with its count, the filters you
- * chose as chips, saving the search for alerts, the order, the listings (with our ad spots between them, and beside them on wide screens) and pages. Each exact search is cached at the edge for 15 seconds.
+ * Search results (/auctions), the way Trade Me's are laid out: the heading ("Cars for sale"), "Search within Cars",
+ * then Refine with the main filters beside it as chips ("Make: All", "Year: Any") and the category's kinds with their
+ * counts; Refine opens every filter folded shut in Trade Me's order, a chip opens just its own. Then "Showing N
+ * results", saving the category or search for alerts, the sort, one column of listings with our ad spots after the 4th
+ * and the 10th, and beside them a tall ad that stays in view on wide screens. Each exact search is cached at the edge
+ * for 15 seconds.
  */
 @Component({
   selector: 'tb-search',
   imports: [RouterLink, LotCard, SearchBox, SearchFilterPanel, AdSlot, FeedAd],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="wrap">
+    <div class="wrap" [class.srch-wide]="rail()">
       <div class="srch-head">
         <h1 class="d3">{{ heading() }}</h1>
-        <div style="width:min(720px,100%);margin:6px 0 14px"><tb-search-box [initial]="query()['q'] || ''" /></div>
-        <nav class="srch-cats" aria-label="Categories">
-          <a routerLink="/auctions" [queryParams]="allCats()" [class.on]="!filters().cat">All @if (facets()?.cats; as c) {<small>{{ total(c) }}</small>}</a>
-          @for (c of cats; track c.key) {
-            <a routerLink="/auctions" [queryParams]="withCat(c.key)" [class.on]="filters().cat === c.key">{{ c.short || c.label }} @if (facets()?.cats; as fc) {<small>{{ count(fc[c.key]) }}</small>}</a>
-          }
-        </nav>
+        <div style="width:min(720px,100%)"><tb-search-box [initial]="query()['q'] || ''" [placeholder]="within()" /></div>
       </div>
-      <div class="srch-grid" [class.with-rail]="rail()">
-        <tb-search-filters [filters]="filters()" [facets]="facets()" (changed)="apply($event)" />
+      <div class="rf-wrap">
+      <div class="rf-bar" role="toolbar" [attr.aria-label]="w.title">
+        <button type="button" class="rf-btn" [class.on]="panel() === 'all'" [attr.aria-expanded]="panel() === 'all'" (click)="toggle('all')" data-testid="refine">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          {{ w.title }}@if (setCount()) { ({{ setCount() }})}
+        </button>
+        @for (g of quick(); track g) {
+          <button type="button" class="rf-chip" [class.on]="panel() === g" [class.set]="isSet(g)" [attr.aria-expanded]="panel() === g" (click)="toggle(g)">{{ chipText(g) }}</button>
+        }
+        @for (k of kinds(); track k[0]) {
+          <a class="rf-kind" routerLink="/auctions" [queryParams]="withType(k[0])" [class.on]="filters().type === k[0]">{{ k[1] }}@if (facets()?.types; as t) {<small>({{ count(t[k[0]] || 0) }})</small>}</a>
+        }
+      </div>
+      @if (panel(); as p) {
+        <div class="rf-shade" (click)="panel.set(null)"></div>
+        <div class="rf-pop" [class.all]="p === 'all'" role="dialog" [attr.aria-label]="p === 'all' ? w.refineSearch : groupName(p)">
+          <div class="rf-pop-hd"><b>{{ p === 'all' ? w.refineSearch : groupName(p) }}</b><button type="button" class="pill pill-soft" (click)="panel.set(null)">Close</button></div>
+          <div class="rf-pop-bd"><tb-search-filters [filters]="filters()" [facets]="facets()" [only]="p === 'all' ? null : p" (changed)="apply($event)" /></div>
+          <div class="rf-pop-ft">
+            @if (p === 'all') {
+              <span class="rf-links">
+                <a routerLink="/auctions" [queryParams]="cleared()" (click)="panel.set(null)">{{ w.clear }}</a>
+                <a routerLink="/auctions" [queryParams]="expired()" (click)="panel.set(null)">{{ w.searchAll }}</a>
+              </span>
+            }
+            <button type="button" class="btn btn-blue" (click)="panel.set(null)" data-testid="view-results">{{ w.show(facets()?.total ?? null) }}</button>
+          </div>
+        </div>
+      }
+      </div>
+      <div class="srch-results" [class.with-rail]="rail()">
         <div style="min-width:0">
           <div class="srch-bar">
             <span class="count" aria-live="polite">{{ result() ? countLine() : w.searching }}</span>
-            @for (chip of chips(); track chip[0]) {
-              <a class="active-chip" routerLink="/auctions" [queryParams]="withoutChip(chip[0])" [attr.aria-label]="w.remove + ' ' + chip[1]">{{ chip[1] }}<span aria-hidden="true">×</span></a>
-            }
             @if (canSave()) {
-              <button type="button" class="pill" style="background:var(--blue);color:#FFFFFF" [disabled]="saving() !== 'idle'" (click)="save()" data-testid="save-search">{{ saving() === 'saved' ? saveWords.saved : saving() === 'saving' ? saveWords.saving : saveWords.save }}</button>
+              <button type="button" class="pill" style="background:var(--blue);color:#FFFFFF" [disabled]="saving() !== 'idle'" (click)="save()" data-testid="save-search">{{ saving() === 'saved' ? saveWords.saved : saving() === 'saving' ? saveWords.saving : saveText() }}</button>
             }
             <div class="srch-sort">
-              <button type="button" class="pill pill-dark filters-btn" style="height:42px" (click)="drawer.set(true)">{{ w.title }}@if (chips().length) { ({{ chips().length }})}</button>
               <label class="sr-only" for="sort">{{ w.sort }}</label>
               <select id="sort" class="input" style="height:42px;width:auto;font-weight:700;font-size:15px" [value]="filters().sort || 'featured'" (change)="sort($any($event.target).value)">
-                @for (s of sorts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+                @for (s of sorts(); track s[0]) { <option [value]="s[0]">{{ w.sort }}: {{ s[1] }}</option> }
               </select>
             </div>
           </div>
           @if (failed()) { <div class="notice bad">We couldn't load listings just now. Refresh to try again.</div> }
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
-          <div class="grid" [attr.aria-busy]="!result()">
+          <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }
+              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" /> }
             } @else if (!failed()) {
               @for (i of skeleton; track i) { <div class="card" style="min-height:360px;background:var(--panel);border-radius:32px"></div> }
             }
@@ -81,18 +103,6 @@ import { errorText } from '../core/errors';
         @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="xwide" /></div> }
       </div>
     </div>
-    @if (drawer()) {
-      <div class="drawer" (click)="$event.target === $event.currentTarget && drawer.set(false)">
-        <div class="in" role="dialog" aria-label="Filters">
-          <div class="hd"><b style="font-size:20px">{{ w.title }}</b><button class="pill pill-soft" (click)="drawer.set(false)">Close</button></div>
-          <div class="bd"><tb-search-filters [filters]="filters()" [facets]="facets()" (changed)="apply($event)" /></div>
-          <div class="ft">
-            @if (chips().length) { <a class="btn btn-soft" style="flex:1" routerLink="/auctions">{{ w.clear }}</a> }
-            <button class="btn btn-blue" style="flex:2" (click)="drawer.set(false)">{{ w.show(facets()?.total ?? null) }}</button>
-          </div>
-        </div>
-      </div>
-    }
   `,
 })
 export class SearchPage {
@@ -102,7 +112,6 @@ export class SearchPage {
   // every filtered search points search engines at the one search page (both websites: src/lib/seo.ts)
   private readonly setMeta = pageMeta();
   readonly count = count;
-  readonly sorts = SORTS;
   readonly w = FILTER_WORDS;
   readonly saveWords = SAVE_SEARCH;
   private readonly session = inject(Session);
@@ -113,10 +122,10 @@ export class SearchPage {
   readonly saving = computed(() => (this.saveBusy() ? 'saving' : this.saved() === JSON.stringify(this.filters()) ? 'saved' : 'idle'));
   /** Anything to save: a category, words or a filter (never just the order). */
   readonly canSave = computed(() => Object.keys(this.filters()).some((k) => k !== 'sort' && k !== 'view'));
-  readonly cats = (MARKET_CATEGORIES as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly skeleton = [1, 2, 3, 4, 5, 6, 7, 8];
   readonly failed = signal(false);
-  readonly drawer = signal(false);
+  /** what's open under the Refine bar: the whole Refine list, one chip's choices, or nothing */
+  readonly panel = signal<FilterGroup | 'all' | null>(null);
   /** the rail beside the results on wide screens: the page makes room only while the spot has something to show */
   private readonly ads = inject(Ads);
   readonly rail = computed(() => this.ads.shows('rail'));
@@ -142,11 +151,35 @@ export class SearchPage {
   readonly filters = computed<SearchFilters>(() => this.result()?.filters || (this.query() as SearchFilters));
   readonly facets = computed(() => this.result()?.facets || null);
   readonly heading = computed(() => this.headingFor(this.filters()));
-  readonly chips = computed<[string, string][]>(() => searchChips(this.filters()));
+  /** the orders this category offers (Trade Me Motors' list; no vehicle's year or kilometres for parts) */
+  readonly sorts = computed(() => sortsFor(this.filters().cat));
+  /** the filters beside Refine as chips, and the category's kinds with their counts */
+  readonly quick = computed(() => quickGroups(this.filters().cat));
+  readonly kinds = computed<[string, string][]>(() => {
+    const c = this.filters().cat;
+    return c && c !== 'cheap' && c !== 'cars' && CAT[c as CategoryKey] ? CAT[c as CategoryKey].kinds : [];
+  });
+  /** how many filters are chosen (beside Refine), never the category, the order or what's shown */
+  readonly setCount = computed(() => Object.keys(this.filters()).filter((k) => !['cat', 'sort', 'view', 'q'].includes(k)).length);
+  /** the search box's hint: "Search within Cars" on a category, as Trade Me's */
+  readonly within = computed(() => { const c = this.filters().cat; return c && c !== 'cheap' && CAT[c as CategoryKey] ? this.w.searchWithin(CAT[c as CategoryKey].label) : ''; });
+  readonly saveText = computed(() => saveLabel(this.filters()));
   readonly countLine = computed(() => {
     const t = this.facets()?.total;
     return t == null ? '' : this.w.count(t);
   });
+
+  @HostListener('document:keydown.escape') closePanel() { this.panel.set(null); }
+  toggle(p: FilterGroup | 'all') { this.panel.set(this.panel() === p ? null : p); }
+  groupName(g: FilterGroup) { return groupTitle(g, this.filters().cat); }
+  isSet(g: FilterGroup) { return GROUP_KEYS[g].some((k) => !!this.filters()[k]); }
+  /** a chip's words, as Trade Me's: "All locations", "Category: Cars", "Make: All", "Year: Any" */
+  chipText(g: FilterGroup) { return g === 'state' ? groupValue(g, this.filters()) : `${groupTitle(g, this.filters().cat)}: ${groupValue(g, this.filters())}`; }
+  /** "Clear all refinements": back to the category alone (and the words searched for) */
+  cleared() { const f = this.filters(); return { cat: f.cat || null, q: f.q || null }; }
+  /** "Search expired listings": what's closed in the last 60 days, the same search */
+  expired() { return { ...this.without(), view: 'closed' }; }
+  withType(type: string) { return { ...this.without('type'), type: this.filters().type === type ? null : type }; }
 
   /** The heading, the way Trade Me words it (both websites and both apps: searchHeading() in src/lib/search.ts). */
   headingFor(f: SearchFilters): string { return searchHeading(f); }
@@ -182,9 +215,6 @@ export class SearchPage {
   }
   /** every category: changing it clears what only some categories have */
   allCats() { return this.without('cat', ...CATEGORY_CLEARS); }
-  withCat(cat: string) { return { ...this.allCats(), cat }; }
-  /** a chip taken off (a make takes its model) */
-  withoutChip(k: string) { return this.without(...chipTakes(k)); }
   pageParams(page: number) { return { ...this.query(), page: page > 1 ? String(page) : null }; }
   /** a filter changed: the new search, from the first page */
   apply(patch: SearchFilters) {

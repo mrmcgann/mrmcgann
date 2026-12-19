@@ -20,8 +20,8 @@ const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
  *  300x250 and a wide screen the billboard. The database's ad_spot_sizes() lists the same sizes. */
 export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][] }> = {
   home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
-  search: { label: "Between search results", where: "Between the listings in search results and on category pages: after the 6th listing (the 3rd on a phone), and again after the 18th.", boxes: [["300x250", 0], ["728x90", 728]] },
-  rail: { label: "Beside search results", where: "Beside the search results on wide screens, at the top of the column, while people compare listings.", boxes: [["300x600", 0]] },
+  search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them.", boxes: [["300x250", 0], ["728x90", 728]] },
+  rail: { label: "Beside search results", where: "Beside the search results on wide screens, kept in view while people scroll through and compare the listings.", boxes: [["300x600", 0]] },
   lot: { label: "Listing pages", where: "On every listing's page, under its questions and well away from the bid box.", boxes: [["300x250", 0], ["728x90", 728]] },
   watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
 };
@@ -90,8 +90,8 @@ export const AD_ASK = {
  *  the page, "ad" for the spot itself and "bid" for the bid box it stays away from. */
 export const AD_SPOT_MAPS: Record<AdSpot, [number, number, number, number, ("ad" | "bid")?][]> = {
   home: [[0, 0, 100, 7], [32, 13, 36, 4], [20, 19, 60, 6], [30, 28, 40, 5], [8, 37, 26, 15], [37, 37, 26, 15], [66, 37, 26, 15], [8, 57, 84, 17, "ad"], [8, 79, 19.5, 15], [29.5, 79, 19.5, 15], [51, 79, 19.5, 15], [72.5, 79, 19.5, 15]],
-  search: [[0, 0, 100, 7], [4, 12, 18, 84], [26, 12, 22, 20], [50, 12, 22, 20], [74, 12, 22, 20], [26, 35, 22, 20], [50, 35, 22, 20], [74, 35, 22, 20], [26, 58, 70, 9, "ad"], [26, 70, 22, 20], [50, 70, 22, 20], [74, 70, 22, 20]],
-  rail: [[0, 0, 100, 7], [4, 12, 15, 84], [22, 12, 17, 20], [41, 12, 17, 20], [60, 12, 17, 20], [22, 35, 17, 20], [41, 35, 17, 20], [60, 35, 17, 20], [22, 58, 17, 20], [41, 58, 17, 20], [60, 58, 17, 20], [80, 12, 16, 48, "ad"]],
+  search: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [4, 46, 58, 9], [4, 57, 58, 9], [4, 68, 58, 8, "ad"], [4, 78, 58, 9], [4, 89, 58, 9]],
+  rail: [[0, 0, 100, 7], [4, 11, 60, 5], [4, 18, 60, 3], [4, 24, 58, 9], [4, 35, 58, 9], [4, 46, 58, 9], [4, 57, 58, 9], [4, 68, 58, 9], [4, 79, 58, 9], [4, 90, 58, 8], [66, 24, 30, 46, "ad"]],
   lot: [[0, 0, 100, 7], [4, 11, 92, 30], [4, 46, 56, 4], [4, 53, 48, 3], [4, 59, 52, 3], [4, 65, 27, 8], [33, 65, 27, 8], [4, 78, 56, 12, "ad"], [65, 46, 31, 36, "bid"]],
   watch: [[0, 0, 100, 7], [4, 12, 17, 40], [25, 12, 71, 12], [25, 27, 71, 12], [25, 42, 71, 12], [25, 58, 71, 10, "ad"], [25, 74, 34, 17], [62, 74, 34, 17]],
 };

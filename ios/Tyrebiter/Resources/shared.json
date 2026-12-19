@@ -2780,14 +2780,6 @@
           "label": "Featured first"
         },
         {
-          "key": "ending",
-          "label": "Closing soonest"
-        },
-        {
-          "key": "newest",
-          "label": "Latest listings"
-        },
-        {
           "key": "price",
           "label": "Lowest price"
         },
@@ -2796,16 +2788,36 @@
           "label": "Highest price"
         },
         {
-          "key": "km",
-          "label": "Lowest kilometres"
+          "key": "buynow",
+          "label": "Lowest Buy Now"
+        },
+        {
+          "key": "buynow_desc",
+          "label": "Highest Buy Now"
+        },
+        {
+          "key": "year_asc",
+          "label": "Oldest vehicles"
         },
         {
           "key": "year",
-          "label": "Newest vehicle"
+          "label": "Newest vehicles"
         },
         {
-          "key": "bids",
-          "label": "Most bids"
+          "key": "km",
+          "label": "Lowest kms"
+        },
+        {
+          "key": "km_desc",
+          "label": "Highest kms"
+        },
+        {
+          "key": "newest",
+          "label": "Latest listings"
+        },
+        {
+          "key": "ending",
+          "label": "Closing soon"
         }
       ],
       "prices": [
@@ -3236,6 +3248,17 @@
         "caravans",
         "horse-floats"
       ],
+      "noTrans": [
+        "boats",
+        "aircraft",
+        "caravans",
+        "trailers",
+        "horse-floats"
+      ],
+      "noWriteOff": [
+        "boats",
+        "aircraft"
+      ],
       "categoryClears": [
         "type",
         "lams",
@@ -3254,6 +3277,22 @@
           "model"
         ]
       },
+      "listingTypes": [
+        [
+          "auction",
+          "Auctions"
+        ],
+        [
+          "classified",
+          "Classifieds"
+        ]
+      ],
+      "vehicleSorts": [
+        "year_asc",
+        "year",
+        "km",
+        "km_desc"
+      ],
       "categories": {
         "cars": {
           "usage": "km",
@@ -5307,10 +5346,14 @@
         }
       ],
       "words": {
-        "title": "Filters",
+        "title": "Refine",
+        "refineSearch": "Refine search",
         "category": "Category",
         "everything": "Everything",
-        "makeModel": "Make & model",
+        "type": "Type",
+        "bodyStyle": "Body style",
+        "style": "Style",
+        "makeModel": "Make",
         "anyMake": "Any make",
         "anyModel": "Any model",
         "price": "Price",
@@ -5319,34 +5362,37 @@
         "year": "Year",
         "from": "From",
         "to": "To",
-        "kms": "Kilometres",
-        "anyKms": "Any kilometres",
+        "kms": "Odometer",
+        "anyKms": "Any",
         "hours": "Engine hours",
         "anyHours": "Any hours",
-        "engineSize": "Engine size",
-        "lams": "LAMS approved (learners)",
+        "engineSize": "Engine size (cc)",
+        "lams": "LAMS approved",
         "licence": "Licence you hold",
         "anyLicence": "Any licence",
         "licenceHint": "Shows what you can drive on that licence.",
-        "sleeps": "Sleeps",
+        "sleeps": "Berths",
         "any": "Any",
         "length": "Length",
         "trans": "Transmission",
-        "fuel": "Fuel",
+        "fuel": "Fuel type",
         "drive": "Drive",
         "location": "Location",
-        "allAustralia": "All of Australia",
-        "seller": "Seller",
+        "allAustralia": "All locations",
+        "seller": "Seller type",
+        "listingType": "Listing type",
         "rego": "Registration",
         "writeOff": "Write-off history",
-        "auction": "Auction",
+        "auction": "Buy Now and reserve",
         "nores": "No reserve, or reserve met",
-        "buynow": "Buy Now available",
+        "buynow": "Buy Now",
         "anyClose": "Closing any time",
-        "sort": "Order",
-        "clear": "Clear all",
+        "closing": "Closing",
+        "sort": "Sort",
+        "clear": "Clear all refinements",
         "remove": "Remove",
         "all": "All",
+        "searchAll": "Search expired listings",
         "searching": "Searching…",
         "none": "Nothing matches that yet.",
         "noneLine": "Remove a filter, or try different words.",
@@ -5354,6 +5400,7 @@
       },
       "save": {
         "save": "Save this search",
+        "category": "Save this category",
         "saving": "Saving…",
         "saved": "Saved. We’ll alert you to new matches"
       }

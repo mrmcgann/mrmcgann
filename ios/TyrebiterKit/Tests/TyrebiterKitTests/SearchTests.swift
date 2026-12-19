@@ -42,6 +42,15 @@ struct SearchTests {
         let search = try Self.words()
         #expect(Self.list("filterGroups").count >= 15)
         for c in Self.list("filterGroups") { #expect(search.groups(c["cat"]?.string) == Self.strings(c["out"]), "\(c)") }
+        // the orders each category offers (sortsFor()): no vehicle's year or kilometres for parts and what's towed
+        #expect(Self.list("sortsFor").count >= 15)
+        for c in Self.list("sortsFor") { #expect(search.sorts(c["cat"]?.string).map(\.value) == Self.strings(c["out"]), "\(c)") }
+        // "Save this category" while only a category is chosen, as Trade Me's
+        for c in Self.list("saveLabel") {
+            var f: [String: String] = [:]
+            if case let .object(o)? = c["f"] { for (k, v) in o { if let text = v.string { f[k] = text } } }
+            #expect(search.saveLabel(f) == c["out"]?.string, "\(c)")
+        }
         #expect(search.kms("trucks").first { $0.value == "1000000" }?.label == "Under 1,000,000 km")
         #expect(search.kms("cars") == search.kms)
     }

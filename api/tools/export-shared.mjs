@@ -3,7 +3,7 @@
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in Trade Me's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
-import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS } from '../../src/lib/search.ts';
+import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
@@ -232,7 +232,9 @@ const apps = {
       prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
       lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
       trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
-      noFuel: NO_FUEL_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
+      noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
+      // Refine's Listing type (auctions or classifieds) and the orders only a vehicle has (sortsFor())
+      listingTypes: LISTING_TYPES, vehicleSorts: VEHICLE_SORTS,
       categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, { usage: c.usage, extras: c.extras, one: c.one }])),
       // in order (a make's models without a category run through its categories in turn)
       makes: Object.entries(MAKES).map(([make, byCat]) => ({ make, cats: Object.entries(byCat).map(([cat, models]) => ({ cat, models })) })),
@@ -315,6 +317,9 @@ const filterSets = [{}, { cat: 'cars' }, { cat: 'trucks' }, { cat: 'boats' }, { 
 const appCases = {
   now: NOW,
   filterGroups: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: filterGroups(cat) })),
+  sortsFor: [null, '', 'cheap', 'nope', ...CATEGORIES.map((c) => c.key)].map((cat) => ({ cat, out: sortsFor(cat).map(([k]) => k) })),
+  saveLabel: [{}, { cat: 'cars' }, { cat: 'cars', sort: 'price' }, { cat: 'cars', make: 'Ford' }, { q: 'tinny' }, { sort: 'ending' }, { cat: 'trucks', view: 'closed' }]
+    .map((f) => ({ f, out: saveLabel(f) })),
   filterMakes: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterMakes(f, facets) }))),
   filterModels: filterSets.flatMap((f) => facetSets.map((facets) => ({ f, facets, out: filterModels(f, facets) }))),
   filterCount: [null, 0, 1, 999, 1000, 1234567].map((n) => ({ n, out: filterCount(n) })),

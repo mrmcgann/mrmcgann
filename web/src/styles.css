@@ -425,6 +425,54 @@ textarea.input{height:auto;min-height:110px;padding:12px 16px;resize:vertical}
 .srch-cats a.on{background:var(--ink);color:#FFFFFF}
 .srch-cats a small{font-weight:600;opacity:.7}
 .srch-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;align-items:start}
+/* Refine, Trade Me's way: a button with the main filters as chips beside it, then the category's kinds with counts */
+.rf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 22px}
+.rf-btn,.rf-chip{height:40px;padding:0 16px;border-radius:20px;border:1.5px solid var(--blue);background:#FFFFFF;color:var(--blue);font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.rf-btn{background:var(--blue);color:#FFFFFF}
+.rf-chip.set{background:var(--blue-soft,#EAF0FF)}
+.rf-btn.on,.rf-chip.on{box-shadow:0 0 0 3px rgba(47,91,255,.25)}
+.rf-chip::after{content:"";width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid currentColor;margin-left:2px}
+.rf-kind{height:40px;padding:0 14px;border-radius:20px;background:var(--panel);color:var(--ink2);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.rf-kind small{font-weight:600;opacity:.7}
+.rf-kind.on{background:var(--ink);color:#FFFFFF}
+.rf-shade{position:fixed;inset:0;z-index:60;background:transparent}
+.rf-wrap{position:relative}
+.rf-pop{position:absolute;top:calc(100% - 12px);left:0;z-index:61;width:min(440px,100%);max-height:min(70vh,720px);display:flex;flex-direction:column;background:#FFFFFF;border-radius:20px;box-shadow:0 18px 48px rgba(29,29,31,.18),0 0 0 1px var(--line)}
+.rf-pop-hd{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.rf-pop-hd b{font-size:20px;letter-spacing:-0.01em}
+.rf-pop-bd{flex:1;overflow-y:auto;padding:6px 18px 12px}
+.rf-pop:not(.all) .rf-pop-bd{padding:16px 18px}
+.rf-pop-ft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line)}
+.rf-pop-ft .btn{margin-left:auto}
+.rf-links{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}
+.rf-links a{color:var(--blue)}
+.refine{display:flex;flex-direction:column}
+.rf{border-bottom:1px solid var(--line)}
+.rf summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:54px;cursor:pointer;font-size:16px;font-weight:700}
+.rf summary::-webkit-details-marker{display:none}
+.rf summary::after{content:"+";margin-left:8px;font-size:22px;font-weight:500;color:var(--blue);width:20px;text-align:center}
+.rf[open] summary::after{content:"\2212"}
+.rf-name{flex-shrink:0}
+.rf-val{margin-left:auto;font-weight:600;font-size:14px;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rf-val.set{color:var(--ink)}
+.rf-body,.rf-one{display:flex;flex-direction:column;gap:10px;padding:0 0 16px}
+.rf-one{padding:0}
+.rf-body .two,.rf-one .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rf-body .input,.rf-one .input{height:46px;font-size:15px;padding:0 12px;border-radius:12px}
+.rf-switches{display:flex;flex-direction:column;padding:10px 0 4px}
+.rf-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;font-size:16px;font-weight:700;cursor:pointer}
+.rf-switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex-shrink:0;cursor:pointer;transition:background .15s}
+.rf-switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.rf-switch input:checked{background:var(--blue)}
+.rf-switch input:checked::after{transform:translateX(18px)}
+.rf-switch input:focus-visible{outline:3px solid rgba(47,91,255,.45);outline-offset:2px}
+.rf-closing{display:flex;flex-direction:column;gap:8px;padding:10px 0 0;font-size:16px;font-weight:700}
+.rf-closing .input{height:46px;font-size:15px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.rf-switch input,.rf-switch input::after{transition:none}}
+/* one column of listings, as Trade Me's results; the tall ad sits beside them on wide screens */
+.srch-results{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}
+.grid.list{grid-template-columns:minmax(0,720px);gap:32px}
+@media (max-width:600px){.rf-pop{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-height:88dvh;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}.rf-shade{background:rgba(29,29,31,.4)}.rf-btn,.rf-chip,.rf-kind{height:38px;font-size:14px;padding:0 13px}}
 .filters{display:flex;flex-direction:column;gap:18px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;padding:4px 6px 24px 2px}
 .filters .fgrp{display:flex;flex-direction:column;gap:8px}
 .filters .fgrp > b{font-size:14px}
@@ -1300,11 +1348,11 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .lotmain > .ad{margin-top:-24px}
 @media (min-width:600px){.ad-only-phone{display:none}}
 @media (max-width:599px){.ad-only-wide{display:none}}
-@media (max-width:1679px){.ad-only-xwide{display:none}}
+@media (max-width:1439px){.ad-only-xwide{display:none}}
 .srch-rail{display:none}
-@media (min-width:1680px){
-  .wrap.srch-wide{max-width:1760px}
-  .srch-grid.with-rail{grid-template-columns:280px minmax(0,1fr) 300px}
+/* search results: the tall ad beside the listings from 1,440 px, kept in view as people scroll (Trade Me's) */
+@media (min-width:1440px){
+  .srch-results.with-rail{grid-template-columns:minmax(0,1fr) 300px}
   .srch-rail{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px)}
 }
 /* Admin → Ads: choosing spots and uploading a banner's images */
