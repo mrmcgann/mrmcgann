@@ -16,6 +16,8 @@ firebaseMessaging = "26.0.3"
 fragment = "1.9.2"
 # Stripe's own card sheet for topping up the balance by card (we never see the card)
 stripe = "23.26.0"
+# passkeys through Android's Credential Manager (our own sign-in)
+credentials = "1.6.0"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -34,6 +36,8 @@ coil-network = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", versi
 fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 stripe-paymentsheet = { group = "com.stripe", name = "paymentsheet", version.ref = "stripe" }
+credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshotApi" }

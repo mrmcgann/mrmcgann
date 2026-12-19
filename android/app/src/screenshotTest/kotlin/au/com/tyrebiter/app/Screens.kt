@@ -28,6 +28,8 @@ import au.com.tyrebiter.app.data.PlanView
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.SearchPage
+import au.com.tyrebiter.app.data.SecurityFactor
+import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.StoreCard
@@ -40,13 +42,15 @@ import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FilterPanel
+import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.HelpContent
+import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.JoinFlow
+import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
-import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
@@ -58,17 +62,18 @@ import au.com.tyrebiter.app.ui.MyListingsContent
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
 import au.com.tyrebiter.app.ui.NotificationsContent
-import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PartnerForm
+import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
-import au.com.tyrebiter.app.ui.FinanceContent
-import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
 import au.com.tyrebiter.app.ui.Route
+import au.com.tyrebiter.app.ui.SecurityActions
+import au.com.tyrebiter.app.ui.SecurityContent
+import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -429,5 +434,20 @@ fun InsurancePreview() = Frame(Tab.Discover, shopping) {
         }
     }
     InsuranceContent(lot, partners("insurance"), false, form, w, nav)
+}
+
+/** Log-in and security as Tia would see it with a passkey and text codes, changes open (the emailed code entered). */
+@PreviewTest
+@Preview(name = "Log-in and security", widthDp = 412, heightDp = 2000, showBackground = true)
+@Composable
+fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
+    val page = SecurityPage(
+        factors = listOf(
+            SecurityFactor("f1", "passkey", "Pixel 9", true, "2026-12-19T01:00:00Z", "2026-12-19T05:30:00Z"),
+            SecurityFactor("f2", "sms", "", true, "2026-12-19T01:05:00Z", null, "•••• ••• 678"),
+        ),
+        recoveryLeft = 9, manage = true, email = "tia@example.com",
+    )
+    SecurityContent(page, SecurityState(), shared, false, null, SecurityActions(addPasskey = {}))
 }
 

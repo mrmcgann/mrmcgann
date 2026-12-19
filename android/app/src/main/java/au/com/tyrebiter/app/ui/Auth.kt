@@ -56,8 +56,11 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SharedWords
+import au.com.tyrebiter.app.data.passkeyLogIn
+import au.com.tyrebiter.app.data.passkeyOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -121,15 +124,42 @@ private fun FormColumn(content: @Composable androidx.compose.foundation.layout.C
 @Composable
 private fun StepTitle(text: String) = Text(text, style = T.d2.copy(letterSpacing = (-1.2).sp), modifier = Modifier.semantics { heading() })
 
-/** Signing in: email and password. An account whose email isn't confirmed yet goes to the code we emailed. */
+/**
+ * Signing in: email and password. An account whose email isn't confirmed yet goes to the code we emailed. With our own
+ * sign-in a second step can come next (`SecondStep`), and a passkey can log them in on its own.
+ */
 @Composable
 fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (Route, Boolean) -> Unit, done: () -> Unit) {
     val member = LocalMember.current
     val w = shared.words
     val scope = rememberCoroutineScope()
+    val passkeys = rememberPasskeys()
     var password by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    /** The second step the API asked for, once the password was right. */
+    var check by remember { mutableStateOf<SecondStepCheck?>(null) }
+    /** Our own sign-in is on (/api/me's config): "Log in with a passkey" is offered. */
+    var ownSignIn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { ownSignIn = runCatching { member.api.me().config?.ownSignIn == true }.getOrDefault(false) }
+
+    fun loggedIn() {
+        scope.launch {
+            error = null
+            member.signedInNow()
+            done()
+        }
+    }
+
+    check?.let { c ->
+        FormColumn {
+            SecondStep(c, shared, done = { loggedIn() }, restart = { words ->
+                check = null
+                error = words
+            })
+        }
+        return
+    }
     FormColumn {
         SideHeading(w.side("signin"))
         Field("Email", email, setEmail, kind = FieldKind.Email)
@@ -145,10 +175,14 @@ fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
             busy = true
             scope.launch {
                 try {
-                    member.api.signIn(e, password)
+                    val answer = member.api.signIn(e, password)
                     error = null
-                    member.signedInNow()
-                    done()
+                    if (answer.check != null) {
+                        check = answer.check
+                    } else {
+                        member.signedInNow()
+                        done()
+                    }
                 } catch (c: CancellationException) {
                     throw c
                 } catch (f: ApiFailure) {
@@ -165,6 +199,28 @@ fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
                 }
             }
         }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
+        if (ownSignIn && passkeys != null) {
+            PillButton(w.label("passkeyLogin"), {
+                busy = true
+                error = null
+                scope.launch {
+                    try {
+                        val start = member.api.passkeyOptions()
+                        member.api.passkeyLogIn(start.ticket, passkeys.sign(start.options))
+                        member.signedInNow()
+                        done()
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (f: ApiFailure) {
+                        error = member.words(f)
+                    } catch (x: Exception) {
+                        if (!Passkeys.cancelled(x)) error = w.auth("passkeyFailed")
+                    } finally {
+                        busy = false
+                    }
+                }
+            }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("New to Tyrebiter?", style = T.muted)
             TextLink("${shared.words.header["signUp"].orEmpty()} ›", { go(Route.Join(1), false) })
@@ -536,8 +592,9 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
     val api = member.api
     val w = shared.words
     val scope = rememberCoroutineScope()
-    /** 1 the email, 2 the code, 3 the new password. */
+    /** 1 the email, 2 the code, 3 the new password (with our own sign-in, a second step can come between: `check`). */
     var stage by rememberSaveable { mutableIntStateOf(1) }
+    var check by remember { mutableStateOf<SecondStepCheck?>(null) }
     var code by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -574,6 +631,20 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
         }
     }
 
+    check?.let { c ->
+        FormColumn {
+            SideHeading(w.side("forgot"))
+            SecondStep(c, shared, done = {
+                check = null
+                stage = 3
+            }, restart = { words ->
+                check = null
+                stage = 1
+                error = words
+            })
+        }
+        return
+    }
     FormColumn {
         SideHeading(w.side(if (stage == 3) "reset" else "forgot"))
         when (stage) {
@@ -593,9 +664,9 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
                         error = w.auth("sixDigits")
                     } else {
                         run {
-                            api.forgotCode(email, digits)
+                            val answer = api.forgotCode(email, digits)
                             error = null
-                            stage = 3
+                            if (answer.check != null) check = answer.check else stage = 3
                         }
                     }
                 }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)

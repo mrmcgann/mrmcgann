@@ -1,0 +1,471 @@
+import AuthenticationServices
+import SwiftUI
+import TyrebiterKit
+import UIKit
+
+/// This phone's passkeys, through Apple's own prompt (AuthenticationServices): the API's options in, what the passkey
+/// signed or made out, as the API reads it (the kit's PasskeyJSON). The website's domain is the relying party, shared
+/// with the app by its apple-app-site-association (webcredentials).
+@MainActor
+final class PasskeyAgent: NSObject {
+    enum Failure: Error { case unreadable, busy }
+
+    private var waiting: CheckedContinuation<JSON, Error>?
+    private var controller: ASAuthorizationController?
+
+    /// The member's passkey signs the API's challenge (Face ID, Touch ID or the passcode).
+    func sign(_ options: JSON, site: URL) async throws -> JSON {
+        guard let ask = PasskeyJSON.request(options, site: site.host() ?? "") else { throw Failure.unreadable }
+        let request = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: ask.site).createCredentialAssertionRequest(challenge: ask.challenge)
+        request.allowedCredentials = ask.allowed.map { ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0) }
+        request.userVerificationPreference = .required
+        return try await run(request)
+    }
+
+    /// A new passkey for this member, made and kept by the phone (in iCloud Keychain, when it's on).
+    func create(_ options: JSON, site: URL) async throws -> JSON {
+        guard let make = PasskeyJSON.creation(options, site: site.host() ?? "") else { throw Failure.unreadable }
+        let request = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: make.site)
+            .createCredentialRegistrationRequest(challenge: make.challenge, name: make.userName, userID: make.userId)
+        request.userVerificationPreference = .required
+        if #available(iOS 17.4, *) {
+            request.excludedCredentials = make.excluded.map { ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0) }
+        }
+        return try await run(request)
+    }
+
+    /// The prompt was closed, or no passkey was chosen: nothing to say.
+    static func cancelled(_ error: Error) -> Bool {
+        (error as? ASAuthorizationError)?.code == .canceled
+    }
+
+    private func run(_ request: ASAuthorizationRequest) async throws -> JSON {
+        guard waiting == nil else { throw Failure.busy }
+        return try await withCheckedThrowingContinuation { (done: CheckedContinuation<JSON, Error>) in
+            waiting = done
+            let c = ASAuthorizationController(authorizationRequests: [request])
+            c.delegate = self
+            c.presentationContextProvider = self
+            controller = c
+            c.performRequests()
+        }
+    }
+
+    private func finish(_ result: Result<JSON, Error>) {
+        let done = waiting
+        waiting = nil
+        controller = nil
+        done?.resume(with: result)
+    }
+}
+
+extension PasskeyAgent: @preconcurrency ASAuthorizationControllerDelegate, @preconcurrency ASAuthorizationControllerPresentationContextProviding {
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        switch authorization.credential {
+        case let a as ASAuthorizationPlatformPublicKeyCredentialAssertion:
+            finish(.success(PasskeyJSON.assertion(id: a.credentialID, clientData: a.rawClientDataJSON, authenticatorData: a.rawAuthenticatorData ?? Data(),
+                                                  signature: a.signature ?? Data(), userHandle: a.userID)))
+        case let r as ASAuthorizationPlatformPublicKeyCredentialRegistration:
+            if let attestation = r.rawAttestationObject {
+                finish(.success(PasskeyJSON.registration(id: r.credentialID, clientData: r.rawClientDataJSON, attestationObject: attestation)))
+            } else {
+                finish(.failure(Failure.unreadable))
+            }
+        default:
+            finish(.failure(Failure.unreadable))
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        finish(.failure(error))
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
+        if let scene = scenes.first { return ASPresentationAnchor(windowScene: scene) }
+        return ASPresentationAnchor()
+    }
+}
+
+/// A login's second step (the website's SecondStep): after the password, or a forgotten password's code, the first way
+/// the API offers (a passkey, the authenticator app's code, a text code, an emailed code for a new phone); "Use another
+/// way" lists the rest, and picking one starts it (the passkey's prompt, a text sent). Back to the start when it's run out.
+struct SecondStepView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    let check: SecondStepCheck
+    /// Right: logged in (true: a forgotten password's, so a new password comes next).
+    let done: (Bool) -> Void
+    /// It ran out, or was tried too often: back to the start, with these words.
+    let restart: (String) -> Void
+    @State private var chosen: String?
+    @State private var sentTo: String?
+    @State private var code = ""
+    @State private var error: String?
+    @State private var notice: String?
+    @State private var busy = false
+    @State private var choosing = false
+    @State private var passkeys = PasskeyAgent()
+
+    /// Every iPhone and iPad this app runs on (iOS 17) has passkeys.
+    private var usable: [String] { check.usable(passkeys: true) }
+    private var method: String { chosen ?? usable.first ?? "email" }
+    private var others: [String] { usable.filter { $0 != method } }
+    /// Where the code went: a new one's, else the API's when it sent one for this way at login.
+    private var to: String? { sentTo ?? (method == check.methods.first ? check.to : nil) }
+
+    private func label(_ key: String) -> String { app.words.label(key) }
+
+    private func way(_ m: String) -> String {
+        switch m {
+        case "passkey": label("checkPasskey")
+        case "totp": label("checkApp")
+        case "sms": label("checkSmsSend")
+        default: label("checkRecovery")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(label("checkTitle") + ".").font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if method == "passkey" {
+                Text(app.words.auth("checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
+                PillButton(title: busy ? label("checking") : label("checkPasskey"), wide: true, height: 58) { Task { await usePasskey() } }.disabled(busy)
+            } else if method == "sms" && to == nil {
+                Text(app.words.auth("checkSmsAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
+                PillButton(title: label("checkSmsSend"), wide: true, height: 58) { Task { await send() } }.disabled(busy)
+            } else {
+                Text(prompt).font(Txt.muted).foregroundStyle(Palette.muted)
+                if method == "recovery" {
+                    FieldBox(label: label("recoveryCode"), text: $code, kind: .email, placeholder: "xxxxx-xxxxx")
+                } else {
+                    FieldBox(label: label("code"), text: $code, kind: .code, placeholder: "••••••")
+                }
+                PillButton(title: busy ? label("checking") : label("continue"), wide: true, height: 58) { Task { await submit() } }.disabled(busy)
+            }
+            if let error { NoticeBox(text: error) }
+            if let notice { NoticeBox(text: notice, ok: true) }
+            if method == "email" || (method == "sms" && to != nil) {
+                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            }
+            if !others.isEmpty {
+                if choosing {
+                    ForEach(others, id: \.self) { m in
+                        PillButton(title: way(m), kind: .soft, wide: true) { Task { await pick(m) } }
+                    }
+                } else {
+                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private var prompt: String {
+        switch method {
+        case "email": app.words.auth("checkEmail", ["to": to ?? ""])
+        case "sms": app.words.auth("checkSms", ["to": to ?? ""])
+        case "recovery": app.words.auth("recoveryEnter")
+        default: app.words.auth("checkTotp")
+        }
+    }
+
+    private func pick(_ m: String) async {
+        chosen = m
+        sentTo = nil
+        code = ""
+        choosing = false
+        error = nil
+        notice = nil
+        if m == "passkey" { await usePasskey() }
+        if m == "sms" { await send() }
+    }
+
+    private func fail(_ e: Error) {
+        if let f = e as? APIFailure, f.code == "check_expired" {
+            restart(f.message)
+            return
+        }
+        error = member.words(e)
+    }
+
+    /// The emailed code again, or a text code (where it went comes back).
+    private func send() async {
+        let again = method == "email" || to != nil
+        busy = true
+        defer { busy = false }
+        error = nil
+        notice = nil
+        do {
+            let sent = try await app.api.checkSend(ticket: check.ticket, method: method)
+            if let t = sent.to { sentTo = t }
+            if again { notice = app.words.auth("newCode") }
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func submit() async {
+        let typed = method == "recovery" ? code.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() : code.filter(\.isNumber)
+        if method == "recovery" ? typed.filter({ $0.isLetter || $0.isNumber }).count != 10 : typed.count != 6 {
+            error = method == "recovery" ? app.words.auth("recoveryEnter") : method == "totp" ? app.words.auth("totpEnter") : app.words.auth("sixDigits")
+            return
+        }
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            done(try await app.api.check(ticket: check.ticket, method: method, code: typed).reset)
+        } catch {
+            fail(error)
+        }
+    }
+
+    /// The member's passkey signs this login's challenge.
+    private func usePasskey() async {
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            let sent = try await app.api.checkSend(ticket: check.ticket, method: "passkey")
+            guard let options = sent.options else { throw PasskeyAgent.Failure.unreadable }
+            let credential = try await passkeys.sign(options, site: app.site)
+            done(try await app.api.check(ticket: check.ticket, passkey: credential).reset)
+        } catch let e where PasskeyAgent.cancelled(e) {
+            // closed: nothing to say
+        } catch let f as APIFailure {
+            fail(f)
+        } catch {
+            self.error = app.words.auth("passkeyFailed")
+        }
+    }
+}
+
+/// Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, and their
+/// recovery codes. Changing them needs a code we email first (15 minutes to make changes); the first step added comes
+/// with ten recovery codes, shown once; every change is emailed to them. A passkey and text codes are added here; an
+/// authenticator app on the website, where its QR code can be scanned.
+struct SecurityView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+    @State private var page: SecurityPage?
+    @State private var error: String?
+    /// The words saying the code went, once it has.
+    @State private var gateSent: String?
+    @State private var gateCode = ""
+    /// Where text codes are going, while one's being added.
+    @State private var smsTo: String?
+    @State private var smsCode = ""
+    /// New recovery codes, shown once.
+    @State private var codes: [String]?
+    @State private var copied = false
+    @State private var busy = false
+    @State private var passkeys = PasskeyAgent()
+
+    private func w(_ key: String, _ blanks: [String: String] = [:]) -> String { app.words.security(key, blanks) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                ScreenHead(title: w("heading"), sub: w("lede"))
+                if let page {
+                    steps(page)
+                    if let codes {
+                        recoveryCodes(codes)
+                    } else if !page.steps.isEmpty {
+                        Panel(fill: Palette.panel) {
+                            Text(w("recoveryHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+                            Text(w("recoveryLeft", ["n": String(page.recoveryLeft)])).font(Txt.muted).foregroundStyle(Palette.muted)
+                            if page.manage { PillButton(title: w("recoveryNew"), kind: .white) { Task { await act { codes = try await app.api.newRecoveryCodes() } } } }
+                        }
+                    }
+                    if !page.manage {
+                        gate
+                    } else if codes == nil {
+                        adding(page)
+                    }
+                } else if error == nil {
+                    LoadingView()
+                }
+                if let error { NoticeBox(text: error) }
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Palette.bg)
+        .navigationTitle(w("title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func steps(_ page: SecurityPage) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(w("stepsHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            if page.steps.isEmpty { Text(w("none")).font(Txt.muted).foregroundStyle(Palette.muted) }
+            ForEach(page.steps) { f in
+                Panel {
+                    Text(SecurityLines.name(f.kind, name: f.name, phone: f.phone, labels: app.words.authLabels)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text(SecurityLines.line(created: f.created, used: f.used, words: app.words.loginSecurity)).font(Txt.small).foregroundStyle(Palette.muted)
+                    if page.manage {
+                        Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                    }
+                }
+            }
+        }
+    }
+
+    private func recoveryCodes(_ list: [String]) -> some View {
+        Panel {
+            Text(w("recoveryShow")).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(w("recoveryKeep")).font(Txt.muted).foregroundStyle(Palette.muted)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+                ForEach(list, id: \.self) { Text($0).font(.system(.body, design: .monospaced)).foregroundStyle(Palette.ink).textSelection(.enabled) }
+            }
+            HStack(spacing: 10) {
+                PillButton(title: copied ? w("copied") : w("copy"), kind: .soft) {
+                    UIPasteboard.general.string = list.joined(separator: "\n")
+                    copied = true
+                }
+                PillButton(title: w("recoveryDone"), kind: .dark) { codes = nil }
+            }
+        }
+    }
+
+    private var gate: some View {
+        Panel(fill: Palette.panel) {
+            Text(gateSent ?? w("gate")).font(Txt.muted).foregroundStyle(Palette.ink)
+            if gateSent == nil {
+                PillButton(title: w("gateButton"), kind: .dark) { Task { await emailCode() } }.disabled(busy)
+            } else {
+                FieldBox(label: app.words.label("code"), text: $gateCode, kind: .code, placeholder: "••••••")
+                PillButton(title: busy ? app.words.label("checking") : app.words.label("continue"), wide: true) { Task { await confirm() } }.disabled(busy)
+                Button(app.words.label("sendCode")) { Task { await emailCode() } }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func adding(_ page: SecurityPage) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(w("addHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            if let smsTo {
+                Panel(fill: Palette.panel) {
+                    Text(w("smsSent", ["to": smsTo])).font(Txt.muted).foregroundStyle(Palette.ink)
+                    FieldBox(label: app.words.label("code"), text: $smsCode, kind: .code, placeholder: "••••••")
+                    HStack(spacing: 10) {
+                        PillButton(title: busy ? app.words.label("checking") : app.words.label("continue")) { Task { await verifySms() } }.disabled(busy)
+                        PillButton(title: app.words.label("back"), kind: .white) { self.smsTo = nil }
+                    }
+                }
+            } else {
+                option(w("addPasskey"), w("passkeyNote"), button: w("addPasskey")) { Task { await addPasskey() } }
+                if !page.has("sms") {
+                    option(w("addSms"), w("smsNote"), button: w("addSms")) {
+                        Task { await act { smsTo = try await app.api.smsStart() } }
+                    }
+                }
+                if !page.has("totp") {
+                    option(w("addTotp"), w("totpApp"), button: w("totpOpen"), kind: .white) { openURL(app.web("/account/security")) }
+                }
+            }
+        }
+    }
+
+    private func option(_ title: String, _ note: String, button: String, kind: ButtonKind = .dark, action: @escaping () -> Void) -> some View {
+        Panel(fill: Palette.panel) {
+            Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+            Text(note).font(Txt.small).foregroundStyle(Palette.muted)
+            PillButton(title: button, kind: kind, height: 44, action: action).disabled(busy)
+        }
+    }
+
+    private func load() async {
+        do {
+            page = try await app.api.security()
+        } catch let f as APIFailure where f.status == 404 {
+            // our own sign-in isn't on yet: there's nothing to change here
+            dismiss()
+        } catch {
+            self.error = member.words(error)
+        }
+    }
+
+    /// One change: the page read again after it, or the API's refusal in its words (a window that's run out asks for
+    /// the code again).
+    private func act(_ work: () async throws -> Void) async {
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            try await work()
+            await load()
+        } catch {
+            self.error = member.words(error)
+            if (error as? APIFailure)?.code == "manage_first" {
+                smsTo = nil
+                gateSent = nil
+                await load()
+            }
+        }
+    }
+
+    private func emailCode() async {
+        await act {
+            let said = try await app.api.securityCode()
+            gateSent = said.isEmpty ? app.words.auth("newCode") : said
+        }
+    }
+
+    private func confirm() async {
+        let digits = gateCode.filter(\.isNumber)
+        guard digits.count == 6 else {
+            error = app.words.auth("sixDigits")
+            return
+        }
+        await act {
+            try await app.api.securityConfirm(code: digits)
+            gateCode = ""
+            gateSent = nil
+        }
+    }
+
+    private func verifySms() async {
+        let digits = smsCode.filter(\.isNumber)
+        guard digits.count == 6 else {
+            error = app.words.auth("sixDigits")
+            return
+        }
+        await act {
+            let fresh = try await app.api.smsVerify(code: digits)
+            smsTo = nil
+            smsCode = ""
+            if !fresh.isEmpty { codes = fresh }
+        }
+    }
+
+    /// A passkey made by this phone (Face ID, Touch ID or the passcode), kept by the API under the phone's name.
+    private func addPasskey() async {
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            let start = try await app.api.passkeyAddStart()
+            let credential = try await passkeys.create(start.options, site: app.site)
+            // named for the phone that made it ("iPhone", "iPad"), as the website names one for its browser
+            let fresh = try await app.api.passkeyAddFinish(ticket: start.ticket, credential: credential, name: UIDevice.current.model)
+            if !fresh.isEmpty { codes = fresh }
+            await load()
+        } catch let e where PasskeyAgent.cancelled(e) {
+            // closed: nothing to say
+        } catch let f as APIFailure {
+            error = member.words(f)
+            if f.code == "manage_first" { await load() }
+        } catch {
+            self.error = app.words.auth("passkeyFailed")
+        }
+    }
+}

@@ -61,7 +61,8 @@ struct SideHeading: View {
     }
 }
 
-/// Signing in: email and password. An account whose email isn't confirmed yet goes to the code we emailed.
+/// Signing in: email and password. An account whose email isn't confirmed yet goes to the code we emailed. With our own
+/// sign-in a second step can come next (`SecondStepView`), and a passkey can log them in on its own.
 struct SignInForm: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -72,27 +73,74 @@ struct SignInForm: View {
     @State private var password = ""
     @State private var error: String?
     @State private var busy = false
+    /// The second step the API asked for, once the password was right.
+    @State private var check: SecondStepCheck?
+    /// Our own sign-in is on (/api/me's config): "Log in with a passkey" is offered.
+    @State private var ownSignIn = false
+    @State private var passkeys = PasskeyAgent()
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                SideHeading(words: app.words.side("signin"))
-                FieldBox(label: "Email", text: $email, kind: .email)
-                FieldBox(label: "Password", text: $password, kind: .password)
-                Button("Forgot your password?") { go(.forgot, false) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
-                if let error { NoticeBox(text: error) }
-                PillButton(title: app.words.header[busy ? "loggingIn" : "logIn"] ?? "", wide: true, height: 58) { Task { await submit() } }
-                    .disabled(busy)
-                HStack(spacing: 6) {
-                    Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
-                    Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
-                }
-                Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+            if let check {
+                SecondStepView(check: check, done: { _ in Task { await loggedIn() } }, restart: { words in
+                    self.check = nil
+                    error = words
+                })
+                .padding(Metrics.gutter)
+            } else {
+                form
             }
-            .padding(Metrics.gutter)
         }
         .scrollDismissesKeyboard(.interactively)
+        .task { ownSignIn = (try? await app.api.me())?.config?.ownSignIn ?? false }
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            SideHeading(words: app.words.side("signin"))
+            FieldBox(label: "Email", text: $email, kind: .email)
+            FieldBox(label: "Password", text: $password, kind: .password)
+            Button("Forgot your password?") { go(.forgot, false) }
+                .font(Txt.strong).foregroundStyle(Palette.blue)
+            if let error { NoticeBox(text: error) }
+            PillButton(title: app.words.header[busy ? "loggingIn" : "logIn"] ?? "", wide: true, height: 58) { Task { await submit() } }
+                .disabled(busy)
+            if ownSignIn {
+                PillButton(title: app.words.label("passkeyLogin"), kind: .soft, wide: true) { Task { await passkey() } }.disabled(busy)
+            }
+            HStack(spacing: 6) {
+                Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
+                Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+        }
+        .padding(Metrics.gutter)
+    }
+
+    /// Logged in (the password alone, a second step, or a passkey).
+    private func loggedIn() async {
+        error = nil
+        await member.signedInNow()
+        nav.signedIn()
+    }
+
+    /// A passkey alone: Apple's prompt asks which one, it signs our challenge, and they're logged in.
+    private func passkey() async {
+        busy = true
+        defer { busy = false }
+        error = nil
+        do {
+            let start = try await app.api.passkeyOptions()
+            let credential = try await passkeys.sign(start.options, site: app.site)
+            _ = try await app.api.passkeyLogIn(ticket: start.ticket, credential: credential)
+            await loggedIn()
+        } catch let e where PasskeyAgent.cancelled(e) {
+            // closed: nothing to say
+        } catch let f as APIFailure {
+            error = member.words(f)
+        } catch {
+            self.error = app.words.auth("passkeyFailed")
+        }
     }
 
     private func submit() async {
@@ -104,10 +152,13 @@ struct SignInForm: View {
         busy = true
         defer { busy = false }
         do {
-            _ = try await app.api.signIn(email: e, password: password)
-            error = nil
-            await member.signedInNow()
-            nav.signedIn()
+            let answer = try await app.api.signIn(email: e, password: password)
+            if let c = answer.check {
+                error = nil
+                check = c
+                return
+            }
+            await loggedIn()
         } catch let f as APIFailure where f.code == "confirm_email" {
             email = e
             go(.join(step: 1), true)
@@ -543,8 +594,9 @@ struct ForgotForm: View {
     @Environment(Navigator.self) private var nav
     @Binding var email: String
     let go: (AuthSheet) -> Void
-    /// 1 the email, 2 the code, 3 the new password.
+    /// 1 the email, 2 the code, 3 the new password (with our own sign-in, a second step can come between: `secondStep`).
     @State private var stage = 1
+    @State private var secondStep: SecondStepCheck?
     @State private var code = ""
     @State private var password = ""
     @State private var error: String?
@@ -555,23 +607,34 @@ struct ForgotForm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 SideHeading(words: app.words.side(stage == 3 ? "reset" : "forgot"))
-                switch stage {
-                case 1:
-                    Text("Enter your email and we'll send you a code to choose a new password.").font(Txt.muted).foregroundStyle(Palette.muted)
-                    FieldBox(label: "Email", text: $email, kind: .email)
-                    if let error { NoticeBox(text: error) }
-                    PillButton(title: busy ? "Sending…" : "Send the code", wide: true, height: 58) { Task { await send() } }.disabled(busy)
-                case 2:
-                    if let notice { NoticeBox(text: notice, ok: true) }
-                    FieldBox(label: "Code", text: $code, kind: .code, placeholder: "••••••")
-                    if let error { NoticeBox(text: error) }
-                    PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
-                    Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
-                default:
-                    Text("Choose a new password: at least \(app.words.passwordMin) characters.").font(Txt.muted).foregroundStyle(Palette.muted)
-                    FieldBox(label: "New password", text: $password, kind: .newPassword)
-                    if let error { NoticeBox(text: error) }
-                    PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
+                if let secondStep {
+                    SecondStepView(check: secondStep, done: { _ in
+                        self.secondStep = nil
+                        stage = 3
+                    }, restart: { words in
+                        self.secondStep = nil
+                        stage = 1
+                        error = words
+                    })
+                } else {
+                    switch stage {
+                    case 1:
+                        Text("Enter your email and we'll send you a code to choose a new password.").font(Txt.muted).foregroundStyle(Palette.muted)
+                        FieldBox(label: "Email", text: $email, kind: .email)
+                        if let error { NoticeBox(text: error) }
+                        PillButton(title: busy ? "Sending…" : "Send the code", wide: true, height: 58) { Task { await send() } }.disabled(busy)
+                    case 2:
+                        if let notice { NoticeBox(text: notice, ok: true) }
+                        FieldBox(label: "Code", text: $code, kind: .code, placeholder: "••••••")
+                        if let error { NoticeBox(text: error) }
+                        PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
+                        Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                    default:
+                        Text("Choose a new password: at least \(app.words.passwordMin) characters.").font(Txt.muted).foregroundStyle(Palette.muted)
+                        FieldBox(label: "New password", text: $password, kind: .newPassword)
+                        if let error { NoticeBox(text: error) }
+                        PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
+                    }
                 }
                 Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
             }
@@ -608,8 +671,12 @@ struct ForgotForm: View {
         busy = true
         defer { busy = false }
         do {
-            _ = try await app.api.forgotCode(email: email, code: digits)
+            let answer = try await app.api.forgotCode(email: email, code: digits)
             error = nil
+            if let c = answer.check {
+                secondStep = c
+                return
+            }
             stage = 3
         } catch {
             self.error = member.words(error)

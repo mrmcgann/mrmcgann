@@ -10,7 +10,11 @@ import au.com.tyrebiter.app.ui.MemberSession
 
 /** The app's one API client and member's session, kept while the app runs (the phone turning doesn't sign anyone out). */
 class TyrebiterApplication : Application() {
-    val api by lazy { TyrebiterApi(BuildConfig.SITE_URL, auth = Auth(KeystoreTokenStore(this))) }
+    val api by lazy {
+        val store = KeystoreTokenStore(this)
+        // this phone's key for our own sign-in (X-Device), made once and kept sealed beside the session
+        TyrebiterApi(BuildConfig.SITE_URL, auth = Auth(store), device = store.deviceKey())
+    }
     val alerts by lazy { AndroidAlerts(this) }
     val member by lazy { MemberSession(api, alerts, BuildConfig.VERSION_NAME) }
 

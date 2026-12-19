@@ -52,7 +52,7 @@ import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, MARKET_KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
 import { MOVERS, MARKET_MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
-import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_RE } from '../../src/lib/authWords.ts';
+import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_RE, securityDate, stepLine, stepName } from '../../src/lib/authWords.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
 import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
 import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
@@ -541,6 +541,11 @@ const appCases = {
     { status: 'deposit_paid', buyer_says_paid_at: null }, { status: 'pending' }].map((p) => ({ ...p, out: purchaseTag(p) })),
   // an asking-price listing (migration 64): its price in a line, and when it went up (the API gives the seller's number ready to show)
   askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
+  // Log-in and security's lines (authWords.ts): each second step named, and when it was added and last used (Brisbane's day)
+  stepName: [['passkey', 'Chrome on Mac', null], ['passkey', 'A passkey', null], ['passkey', '', null], ['totp', 'Authenticator app', null], ['sms', null, '•••• ••• 678'], ['sms', null, null]]
+    .map(([kind, name, phone]) => ({ kind, name, phone, out: stepName(kind, name, phone) })),
+  stepLine: [['2026-12-19T01:00:00Z', null], ['2026-12-19T15:30:00.123456+00:00', '2027-02-03T02:00:00+10:00'], ['2027-01-01T00:00:00Z', '2027-01-01T13:59:59Z']]
+    .map(([created, used]) => ({ created, used, out: stepLine(created, used), date: securityDate(created) })),
   // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), Trade Me's line above a listing
   locatedLine: [['Dandenong, VIC', 40], ['Perth, WA', 1], ['Hobart, TAS', 0], ['', 7], ['Cairns, QLD', null]].map(([where, views]) => ({ where, views, out: locatedLine(where, views) })),
   // "18 others watchlisted" (watchedLine()): everyone watching but the member looking

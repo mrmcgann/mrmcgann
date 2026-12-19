@@ -14562,6 +14562,64 @@
       "out": "$1,250,000 or near offer"
     }
   ],
+  "stepName": [
+    {
+      "kind": "passkey",
+      "name": "Chrome on Mac",
+      "phone": null,
+      "out": "A passkey: Chrome on Mac"
+    },
+    {
+      "kind": "passkey",
+      "name": "A passkey",
+      "phone": null,
+      "out": "A passkey"
+    },
+    {
+      "kind": "passkey",
+      "name": "",
+      "phone": null,
+      "out": "A passkey"
+    },
+    {
+      "kind": "totp",
+      "name": "Authenticator app",
+      "phone": null,
+      "out": "An authenticator app"
+    },
+    {
+      "kind": "sms",
+      "name": null,
+      "phone": "•••• ••• 678",
+      "out": "Text message codes: •••• ••• 678"
+    },
+    {
+      "kind": "sms",
+      "name": null,
+      "phone": null,
+      "out": "Text message codes"
+    }
+  ],
+  "stepLine": [
+    {
+      "created": "2026-12-19T01:00:00Z",
+      "used": null,
+      "out": "Added 19 December 2026",
+      "date": "19 December 2026"
+    },
+    {
+      "created": "2026-12-19T15:30:00.123456+00:00",
+      "used": "2027-02-03T02:00:00+10:00",
+      "out": "Added 20 December 2026 · Last used 3 February 2027",
+      "date": "20 December 2026"
+    },
+    {
+      "created": "2027-01-01T00:00:00Z",
+      "used": "2027-01-01T13:59:59Z",
+      "out": "Added 1 January 2027 · Last used 1 January 2027",
+      "date": "1 January 2027"
+    }
+  ],
   "locatedLine": [
     {
       "where": "Dandenong, VIC",

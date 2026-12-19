@@ -33,6 +33,9 @@ class TyrebiterApi(
     /** The HTTP client (a fake in the tests); made on the first call, so drawing a screen never needs one. */
     http: OkHttpClient? = null,
     val auth: Auth = Auth(MemoryTokenStore()),
+    /** This phone's key for our own sign-in (KeystoreTokenStore.deviceKey()), sent as X-Device on /api/auth calls, so a
+     *  phone the member has logged in on before isn't asked for an emailed code. Null: none sent. */
+    private val device: String? = null,
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
 
@@ -56,6 +59,7 @@ class TyrebiterApi(
     private suspend fun rawBody(method: String, path: String, body: RequestBody?, token: String?): Pair<String, Int> = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
+            .apply { if (device != null && path.startsWith("/api/auth/")) header("X-Device", device) }
             .method(method, body)
             .build()
         try {
@@ -149,13 +153,13 @@ class TyrebiterApi(
 
     // ---- signing in and joining
 
-    private suspend fun session(text: String): SessionAnswer {
+    internal suspend fun session(text: String): SessionAnswer {
         val a = decode(SessionAnswer.serializer(), text)
         a.session?.let { auth.set(it) }
         return a
     }
 
-    private fun said(text: String): String = runCatching { json.parseToJsonElement(text).jsonObject["message"]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: ""
+    internal fun said(text: String): String = runCatching { json.parseToJsonElement(text).jsonObject["message"]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: ""
 
     suspend fun signIn(email: String, password: String): SessionAnswer =
         session(call("POST", "/api/auth/signin", buildJsonObject { put("email", email); put("password", password) }))
@@ -177,7 +181,8 @@ class TyrebiterApi(
 
     suspend fun setPassword(password: String): String = said(call("POST", "/api/auth/password", buildJsonObject { put("password", password) }))
 
-    suspend fun changeEmail(email: String): String = said(call("POST", "/api/auth/email", buildJsonObject { put("email", email) }))
+    /** A new email: what the API said, and whether a code went to the new address (our own sign-in) to enter next. */
+    suspend fun changeEmail(email: String): EmailChange = decode(EmailChange.serializer(), call("POST", "/api/auth/email", buildJsonObject { put("email", email) }))
 
     /** Signed out here and at the sign-in service (this session's refresh token stops working), whatever happens. */
     suspend fun signOut() {

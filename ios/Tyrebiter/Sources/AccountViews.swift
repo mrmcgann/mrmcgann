@@ -70,6 +70,9 @@ struct MyTyrebiterView: View {
                         menu("Purchases", sub: app.words.account?.purchasesTitle, icon: .tag) { nav.go(.purchases) }
                         menu("Alerts", sub: "Choose what we send, and how", icon: .chat) { nav.go(.alerts) }
                         menu("Your details", sub: "Name, address, member name, password", icon: .user) { nav.go(.details) }
+                        if me.config?.ownSignIn == true {
+                            menu(app.words.security("title"), sub: app.words.security("stepsHeading"), icon: .check) { nav.go(.security) }
+                        }
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Selling.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -139,6 +142,9 @@ struct DetailsView: View {
     @State private var abn = ""
     @State private var password = ""
     @State private var email = ""
+    /// A code went to the new email (our own sign-in): it's entered here.
+    @State private var emailCodeSent = false
+    @State private var emailCode = ""
     @State private var message: (text: String, ok: Bool)?
     @State private var busy = false
     @State private var filled = false
@@ -182,17 +188,43 @@ struct DetailsView: View {
                     }
                 }
                 settingsPanel("Change email") {
-                    FieldBox(label: "New email", text: $email, kind: .email)
-                    PillButton(title: "Change email", kind: .soft) {
-                        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard e.range(of: app.words.emailPattern, options: .regularExpression) != nil else {
-                            message = (app.words.auth("badEmail"), false)
-                            return
+                    if emailCodeSent {
+                        FieldBox(label: app.words.label("code"), text: $emailCode, kind: .code, placeholder: "••••••")
+                        HStack(spacing: 10) {
+                            PillButton(title: app.words.label("continue"), kind: .soft) {
+                                let digits = emailCode.filter(\.isNumber)
+                                guard digits.count == 6 else {
+                                    message = (app.words.auth("sixDigits"), false)
+                                    return
+                                }
+                                Task {
+                                    await act {
+                                        let said = try await app.api.confirmEmail(code: digits)
+                                        emailCodeSent = false
+                                        emailCode = ""
+                                        email = ""
+                                        return said.isEmpty ? app.words.auth("emailChanged") : said
+                                    }
+                                }
+                            }
+                            PillButton(title: app.words.label("back"), kind: .white) { emailCodeSent = false }
                         }
-                        Task {
-                            await act {
-                                let said = try await app.api.changeEmail(e)
-                                return said.isEmpty ? app.words.auth("emailCheck", ["email": e, "old": member.me?.user?.email ?? ""]) : said
+                    } else {
+                        FieldBox(label: "New email", text: $email, kind: .email)
+                        PillButton(title: "Change email", kind: .soft) {
+                            let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard e.range(of: app.words.emailPattern, options: .regularExpression) != nil else {
+                                message = (app.words.auth("badEmail"), false)
+                                return
+                            }
+                            Task {
+                                await act {
+                                    let change = try await app.api.changeEmail(e)
+                                    // our own sign-in emails a code to the new address, entered here; Supabase's emails links
+                                    if change.code { emailCodeSent = true }
+                                    let said = change.message ?? ""
+                                    return said.isEmpty ? app.words.auth("emailCheck", ["email": e, "old": member.me?.user?.email ?? ""]) : said
+                                }
                             }
                         }
                     }

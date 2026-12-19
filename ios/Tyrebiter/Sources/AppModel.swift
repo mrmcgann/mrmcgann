@@ -32,7 +32,8 @@ final class AppModel {
               let data = try? Data(contentsOf: file), let shared = try? Shared.load(data) else {
             fatalError("shared.json is missing from the app: run node --experimental-strip-types api/tools/export-shared.mjs")
         }
-        return AppModel(api: TyrebiterAPI(site: site, auth: Auth(store: KeychainTokenStore())), shared: shared, site: site)
+        // this phone's key for our own sign-in (X-Device), made once and kept in the Keychain
+        return AppModel(api: TyrebiterAPI(site: site, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain()), shared: shared, site: site)
     }
 
     /// A page on the website ("/signin?next=/watchlist").

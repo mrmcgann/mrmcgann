@@ -278,6 +278,10 @@ data class SharedWords(
     val allCategories: String = "All categories",
     /** Signing in and joining's words (src/lib/authWords.ts): the API answers in them too. */
     val auth: Map<String, String> = emptyMap(),
+    /** Logging in's buttons and headings (AUTH_LABELS): the second step, passkeys, "Use another way". */
+    val authLabels: Map<String, String> = emptyMap(),
+    /** Log-in and security's words (LOGIN_SECURITY). */
+    val loginSecurity: Map<String, String> = emptyMap(),
     val passwordMin: Int = 10,
     val emailPattern: String = """^\S+@\S+\.\S+$""",
     val join: JoinWords = JoinWords(),
@@ -311,6 +315,12 @@ data class SharedWords(
 ) {
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)
+
+    /** One of logging in's buttons or headings ("checkTitle", "passkeyLogin"). */
+    fun label(key: String): String = authLabels[key] ?: ""
+
+    /** One of Log-in and security's words ("gateButton"), with its blanks filled ("{n}"). */
+    fun security(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(loginSecurity[key] ?: "", blanks)
 }
 
 /** What the app shares with the website (assets/shared.json, exported from src/lib): categories, clocks and words. */

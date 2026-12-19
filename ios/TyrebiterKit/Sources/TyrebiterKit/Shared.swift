@@ -332,6 +332,10 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var allCategories: String
     /// Signing in and joining's words (src/lib/authWords.ts): the API answers in them too.
     public var auth: [String: String]
+    /// Logging in's buttons and headings (AUTH_LABELS): the second step, passkeys, "Use another way".
+    public var authLabels: [String: String]
+    /// Log-in and security's words (LOGIN_SECURITY).
+    public var loginSecurity: [String: String]
     public var passwordMin: Int
     public var emailPattern: String
     public var join: JoinWords?
@@ -364,7 +368,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var finance: FinanceWords?
 
     enum CodingKeys: String, CodingKey {
-        case pickup, pay, authFree, featured, header, allCategories, auth, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+        case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
         case buy, feedback, sell, mine, search, update, stores, compare, legal, finance
     }
 
@@ -377,6 +381,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         header = c.or(.header, [:])
         allCategories = c.or(.allCategories, "All categories")
         auth = c.or(.auth, [:])
+        authLabels = c.or(.authLabels, [:])
+        loginSecurity = c.or(.loginSecurity, [:])
         passwordMin = c.or(.passwordMin, 10)
         emailPattern = c.or(.emailPattern, #"^\S+@\S+\.\S+$"#)
         join = c.maybe(.join)
@@ -403,6 +409,14 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").
     public func auth(_ key: String, _ blanks: [String: String] = [:]) -> String {
         Words.fill(auth[key] ?? "", blanks)
+    }
+
+    /// One of logging in's buttons or headings ("checkTitle", "passkeyLogin").
+    public func label(_ key: String) -> String { authLabels[key] ?? "" }
+
+    /// One of Log-in and security's words ("gateButton"), with its blanks filled ("{n}").
+    public func security(_ key: String, _ blanks: [String: String] = [:]) -> String {
+        Words.fill(loginSecurity[key] ?? "", blanks)
     }
 }
 

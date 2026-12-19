@@ -87,6 +87,9 @@ dependencies {
     implementation(libs.fragment)
     // Stripe's card sheet (a top-up by card)
     implementation(libs.stripe.paymentsheet)
+    // passkeys (our own sign-in): Credential Manager, and Google Play services' passkeys below Android 14
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
     testImplementation(libs.junit)
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.compose.ui.tooling)

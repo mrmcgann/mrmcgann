@@ -34,8 +34,8 @@ import org.junit.Test
 import java.io.IOException
 import java.util.Collections
 
-/** A request as the fake API saw it: the method, the path (and query), the token sent, and the JSON body. */
-data class Seen(val method: String, val path: String, val token: String?, val body: String?) {
+/** A request as the fake API saw it: the method, the path (and query), the token sent, the JSON body and the phone's key. */
+data class Seen(val method: String, val path: String, val token: String?, val body: String?, val device: String? = null) {
     val json: JsonObject? get() = body?.let { runCatching { TyrebiterApi.json.parseToJsonElement(it).jsonObject }.getOrNull() }
     fun str(key: String) = json?.get(key)?.jsonPrimitive?.content
 }
@@ -47,7 +47,7 @@ class FakeApi(private val answer: (Seen) -> Pair<Int, String>) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val r = chain.request()
         val body = r.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
-        val seen = Seen(r.method, r.url.encodedPath + (r.url.encodedQuery?.let { "?$it" } ?: ""), r.header("Authorization")?.removePrefix("Bearer "), body)
+        val seen = Seen(r.method, r.url.encodedPath + (r.url.encodedQuery?.let { "?$it" } ?: ""), r.header("Authorization")?.removePrefix("Bearer "), body, r.header("X-Device"))
         requests += seen
         val (status, text) = answer(seen)
         if (status < 0) throw IOException("offline")
@@ -55,7 +55,8 @@ class FakeApi(private val answer: (Seen) -> Pair<Int, String>) : Interceptor {
             .body(text.toResponseBody("application/json".toMediaType())).build()
     }
 
-    fun api(store: MemoryTokenStore = MemoryTokenStore()) = TyrebiterApi("https://tyrebiter.com.au", OkHttpClient.Builder().addInterceptor(this).build(), Auth(store))
+    fun api(store: MemoryTokenStore = MemoryTokenStore(), device: String? = null) =
+        TyrebiterApi("https://tyrebiter.com.au", OkHttpClient.Builder().addInterceptor(this).build(), Auth(store), device)
 }
 
 /** What a call threw, for checking (nothing thrown fails the test). */

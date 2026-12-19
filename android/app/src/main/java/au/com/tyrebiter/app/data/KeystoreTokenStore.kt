@@ -33,14 +33,21 @@ class KeystoreTokenStore(context: Context) : TokenStore {
         return generator.generateKey()
     }
 
+    private fun seal(text: String): String {
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        return Base64.encodeToString(cipher.iv + cipher.doFinal(text.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }
+
+    private fun open(sealed: String): String {
+        val bytes = Base64.decode(sealed, Base64.NO_WRAP)
+        val cipher = Cipher.getInstance(CIPHER)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV))
+        return String(cipher.doFinal(bytes, IV, bytes.size - IV), Charsets.UTF_8)
+    }
+
     override fun load(): Tokens? = try {
-        prefs.getString(FIELD, null)?.let { sealed ->
-            val bytes = Base64.decode(sealed, Base64.NO_WRAP)
-            val cipher = Cipher.getInstance(CIPHER)
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV))
-            val plain = cipher.doFinal(bytes, IV, bytes.size - IV)
-            TyrebiterApi.json.decodeFromString(Tokens.serializer(), String(plain, Charsets.UTF_8))
-        }
+        prefs.getString(FIELD, null)?.let { sealed -> TyrebiterApi.json.decodeFromString(Tokens.serializer(), open(sealed)) }
     } catch (_: Exception) {
         prefs.edit { remove(FIELD) }
         null
@@ -52,14 +59,30 @@ class KeystoreTokenStore(context: Context) : TokenStore {
             return
         }
         try {
-            val cipher = Cipher.getInstance(CIPHER)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
-            val sealed = cipher.iv + cipher.doFinal(TyrebiterApi.json.encodeToString(Tokens.serializer(), tokens).toByteArray(Charsets.UTF_8))
-            prefs.edit { putString(FIELD, Base64.encodeToString(sealed, Base64.NO_WRAP)) }
+            prefs.edit { putString(FIELD, seal(TyrebiterApi.json.encodeToString(Tokens.serializer(), tokens))) }
         } catch (_: Exception) {
             // not kept: signed in until the app closes
             prefs.edit { remove(FIELD) }
         }
+    }
+
+    /**
+     * This phone's key for our own sign-in (DeviceKey, sent as X-Device), made the first time and kept sealed beside the
+     * session. One that can't be opened (the Keystore's key is gone) is made again: the phone is new to the API once more.
+     */
+    fun deviceKey(): String {
+        try {
+            prefs.getString(DEVICE, null)?.let { return open(it) }
+        } catch (_: Exception) {
+            prefs.edit { remove(DEVICE) }
+        }
+        val fresh = DeviceKey.make()
+        try {
+            prefs.edit { putString(DEVICE, seal(fresh)) }
+        } catch (_: Exception) {
+            // not kept: this run of the app uses it, and the next makes another
+        }
+        return fresh
     }
 
     private companion object {
@@ -67,6 +90,7 @@ class KeystoreTokenStore(context: Context) : TokenStore {
         const val ALIAS = "tyrebiter.session"
         const val CIPHER = "AES/GCM/NoPadding"
         const val FIELD = "sealed"
+        const val DEVICE = "device"
         const val IV = 12
     }
 }

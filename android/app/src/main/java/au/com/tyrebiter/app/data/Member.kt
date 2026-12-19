@@ -27,6 +27,8 @@ data class SessionAnswer(
     /** A forgotten password's code: signed in to choose a new one. */
     val reset: Boolean = false,
     val message: String? = null,
+    /** Our own sign-in: the second step comes next (a passkey, an app's code, a text or emailed code), not a session yet. */
+    val check: SecondStepCheck? = null,
 )
 
 /** The member's profile (me() in the database), the parts the app shows. */
@@ -81,7 +83,12 @@ data class MeConfig(
     val sms: Boolean = false,
     val payMode: String = "direct",
     val bank: Bank? = null,
-)
+    /** Who signs members in: "own" (ours: passkeys, Log-in and security) or "supabase", until the data move. */
+    val signin: String = "supabase",
+) {
+    /** Our own sign-in is on: passkeys and Log-in and security are offered. */
+    val ownSignIn: Boolean get() = signin == "own"
+}
 
 /** GET /api/me?watched=1: who's signed in, their profile, the joining steps still to do, what they watch, and the config. */
 @Serializable

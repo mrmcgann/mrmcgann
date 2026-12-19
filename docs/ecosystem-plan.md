@@ -56,7 +56,12 @@ The website's screens are built: the second step after the password and after a 
 email confirmed by its code. The website's `apple-app-site-association` already names the iPhone app's
 `webcredentials`, and `assetlinks.json` shares log-ins with the Android app.
 
-Next: both apps' screens (passkeys through `ASAuthorization` and Credential Manager; the apps send `X-Device`).
+Both apps' screens are built too: the second step, "Log in with a passkey" (Apple's AuthenticationServices on the
+iPhone, Android's Credential Manager), Log-in and security on My Tyrebiter (a passkey and text codes; an authenticator
+app on the website, where its QR code can be scanned), and a new email confirmed by its code. Each phone sends its own
+key (`X-Device`), made once and kept in the Keychain or sealed beside the session on Android.
+
+Next: the money engine (part 2, below).
 
 ## Stage 1, part 2: the money engine (next)
 

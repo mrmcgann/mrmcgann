@@ -7,7 +7,7 @@ struct RouteTests {
     @Test func routesRoundTrip() throws {
         let routes: [Route] = [.discover, .categories, .search, .notifications, .watchlists, .account, .listing(id: 10716),
                                .results(query: "cat=cars&sort=ending", title: "Cars"), .signIn, .join(step: 3), .forgot, .details, .alerts, .balance, .deleteAccount,
-                               .purchases, .purchase(id: "inv-1"), .member(name: "wanda_wings")]
+                               .security, .purchases, .purchase(id: "inv-1"), .member(name: "wanda_wings")]
         let data = try JSONEncoder().encode(routes)
         #expect(try JSONDecoder().decode([Route].self, from: data) == routes)
     }
@@ -26,6 +26,8 @@ struct RouteTests {
         #expect(Route.fromLink("/sell/dashboard") == .myListings(tab: nil))
         #expect(Route.fromLink("https://tyrebiter.com.au/sell/dashboard?tab=referred") == .myListings(tab: "referred"))
         #expect(Route.myListings(tab: nil).home == .account && Route.myListing(id: 3).home == .account && Route.listItem(id: nil).home == nil)
+        // Log-in and security, on My Tyrebiter
+        #expect(Route.fromLink("/account/security") == .security && Route.security.home == .account)
         #expect(Route.fromLink(nil) == nil)
     }
 

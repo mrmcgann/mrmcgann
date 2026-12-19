@@ -34,6 +34,7 @@ import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.confirmEmail
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -126,6 +127,9 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             MenuRow("Purchases", { nav.go(Route.Purchases) }, sub = shared.words.account.purchasesTitle, icon = Ico.Tag)
             MenuRow("Alerts", { nav.go(Route.Alerts) }, sub = "Choose what we send, and how", icon = Ico.Chat)
             MenuRow("Your details", { nav.go(Route.Details) }, sub = "Name, address, member name, password", icon = Ico.User)
+            if (me.config?.ownSignIn == true) {
+                MenuRow(shared.words.security("title"), { nav.go(Route.Security) }, sub = shared.words.security("stepsHeading"), icon = Ico.Check)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })
@@ -160,6 +164,9 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
     var abn by rememberSaveable { mutableStateOf(member.profile?.abn.orEmpty()) }
     var password by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
+    /** A code went to the new email (our own sign-in): it's entered here. */
+    var emailCodeSent by rememberSaveable { mutableStateOf(false) }
+    var emailCode by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -253,15 +260,41 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
             }
             Panel(fill = C.panel) {
                 Text("Change email", style = T.title)
-                Field("New email", email, { email = it }, kind = FieldKind.Email)
-                PillButton("Change email", {
-                    val e = email.trim()
-                    if (!w.isEmail(e)) {
-                        message = w.auth("badEmail") to false
-                    } else {
-                        act { api.changeEmail(e).ifEmpty { w.auth("emailCheck", mapOf("email" to e, "old" to member.me?.user?.email.orEmpty())) } }
+                if (emailCodeSent) {
+                    Field(w.label("code"), emailCode, { emailCode = it }, kind = FieldKind.Code, placeholder = "••••••")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(w.label("continue"), {
+                            val digits = emailCode.filter(Char::isDigit)
+                            if (digits.length != 6) {
+                                message = w.auth("sixDigits") to false
+                            } else {
+                                act {
+                                    val said = api.confirmEmail(digits)
+                                    emailCodeSent = false
+                                    emailCode = ""
+                                    email = ""
+                                    said.ifEmpty { w.auth("emailChanged") }
+                                }
+                            }
+                        }, kind = ButtonKind.Soft, enabled = !busy)
+                        PillButton(w.label("back"), { emailCodeSent = false }, kind = ButtonKind.White)
                     }
-                }, kind = ButtonKind.Soft, enabled = !busy)
+                } else {
+                    Field("New email", email, { email = it }, kind = FieldKind.Email)
+                    PillButton("Change email", {
+                        val e = email.trim()
+                        if (!w.isEmail(e)) {
+                            message = w.auth("badEmail") to false
+                        } else {
+                            act {
+                                val change = api.changeEmail(e)
+                                // our own sign-in emails a code to the new address, entered here; Supabase's emails links
+                                if (change.code) emailCodeSent = true
+                                change.message.orEmpty().ifEmpty { w.auth("emailCheck", mapOf("email" to e, "old" to member.me?.user?.email.orEmpty())) }
+                            }
+                        }
+                    }, kind = ButtonKind.Soft, enabled = !busy)
+                }
             }
         }
     }

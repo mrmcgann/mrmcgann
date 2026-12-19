@@ -122,6 +122,8 @@ struct Screen: View {
             members(.account) { BalanceView() }
         case .deleteAccount:
             members(.account) { DeleteAccountView() }
+        case .security:
+            members(.account) { SecurityView() }
         case .purchases:
             members(.account) { PurchasesView() }
         case let .purchase(id):

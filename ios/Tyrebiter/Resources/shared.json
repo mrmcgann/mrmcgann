@@ -390,6 +390,8 @@
       "totpNote": "Google Authenticator, Microsoft Authenticator or Authy shows a new code every 30 seconds.",
       "totpScan": "Scan this with your authenticator app, or type the key in. Then enter the 6-digit code it shows.",
       "totpKey": "Key",
+      "totpApp": "Authenticator apps are added on our website, where you scan the QR code with the app.",
+      "totpOpen": "Open the website",
       "addSms": "Add text message codes",
       "smsNote": "We text a code to your checked mobile each time you log in.",
       "smsSent": "We've texted a code to {to}.",

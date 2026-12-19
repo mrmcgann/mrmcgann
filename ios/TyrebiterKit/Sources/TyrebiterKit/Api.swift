@@ -66,13 +66,16 @@ public struct APIRequest: Sendable, Equatable {
     public var body: Data?
     /// What the body is: JSON, unless it says otherwise (a photo goes as multipart form data).
     public var contentType: String?
+    /// This phone's key for our own sign-in (X-Device), on /api/auth calls only.
+    public var device: String?
 
-    public init(method: String, url: URL, token: String? = nil, body: Data? = nil, contentType: String? = nil) {
+    public init(method: String, url: URL, token: String? = nil, body: Data? = nil, contentType: String? = nil, device: String? = nil) {
         self.method = method
         self.url = url
         self.token = token
         self.body = body
         self.contentType = contentType
+        self.device = device
     }
 }
 
@@ -90,6 +93,7 @@ public struct URLSessionTransport: Transport {
         r.httpMethod = request.method
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let device = request.device { r.setValue(device, forHTTPHeaderField: "X-Device") }
         if let body = request.body {
             r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = body
@@ -110,11 +114,15 @@ public struct TyrebiterAPI: Sendable {
     public let site: URL
     let transport: any Transport
     public let auth: Auth
+    /// This phone's key for our own sign-in (DeviceKey), sent as X-Device on /api/auth calls, so a phone the member has
+    /// logged in on before isn't asked for an emailed code. Nil: none sent.
+    public let device: String?
 
-    public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore())) {
+    public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore()), device: String? = nil) {
         self.site = site
         self.transport = transport
         self.auth = auth
+        self.device = device
     }
 
     func url(_ path: String) throws -> URL {
@@ -137,7 +145,8 @@ public struct TyrebiterAPI: Sendable {
 
     func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?) async throws -> (Data, Int) {
         do {
-            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType))
+            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
+                                                       device: path.hasPrefix("/api/auth/") ? device : nil))
         } catch {
             throw APIFailure.offline
         }

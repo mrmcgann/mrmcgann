@@ -18,8 +18,10 @@ public struct SessionAnswer: Decodable, Sendable, Equatable {
     /// A forgotten password's code: signed in to choose a new one.
     public var reset: Bool
     public var message: String?
+    /// Our own sign-in: the second step comes next (a passkey, an app's code, a text or emailed code), not a session yet.
+    public var check: SecondStepCheck?
 
-    enum CodingKeys: String, CodingKey { case user, session, twoStep, confirm, reset, message }
+    enum CodingKeys: String, CodingKey { case user, session, twoStep, confirm, reset, message, check }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -29,6 +31,7 @@ public struct SessionAnswer: Decodable, Sendable, Equatable {
         confirm = c.or(.confirm, false)
         reset = c.or(.reset, false)
         message = c.maybe(.message)
+        check = c.maybe(.check)
     }
 }
 
@@ -137,8 +140,10 @@ public struct MeConfig: Decodable, Sendable, Equatable {
     public var sms: Bool
     public var payMode: String
     public var bank: Bank?
+    /// Who signs members in: "own" (ours: passkeys, Log-in and security) or "supabase", until the data move.
+    public var signin: String
 
-    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank }
+    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank, signin }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -148,7 +153,11 @@ public struct MeConfig: Decodable, Sendable, Equatable {
         sms = c.or(.sms, false)
         payMode = c.or(.payMode, "direct")
         bank = c.maybe(.bank)
+        signin = c.or(.signin, "supabase")
     }
+
+    /// Our own sign-in is on: passkeys and Log-in and security are offered.
+    public var ownSignIn: Bool { signin == "own" }
 }
 
 /// GET /api/me?watched=1: who's signed in, their profile, the joining steps still to do, what they watch, and the
@@ -482,13 +491,13 @@ public struct Details: Sendable, Equatable {
 /// The member's own calls: signing in and joining, their account, alerts, watchlist and balance. Each runs as the member
 /// (the API checks everything again), and the API's refusals come back in its own words.
 extension TyrebiterAPI {
-    private func session(_ data: Data) async throws -> SessionAnswer {
+    func session(_ data: Data) async throws -> SessionAnswer {
         let a = try decode(SessionAnswer.self, data)
         if let t = a.session { await auth.set(t) }
         return a
     }
 
-    private func said(_ data: Data) -> String? {
+    func said(_ data: Data) -> String? {
         struct Said: Decodable { var message: String? }
         return (try? JSONDecoder().decode(Said.self, from: data))?.message
     }
@@ -526,8 +535,9 @@ extension TyrebiterAPI {
         said(try await call("POST", "/api/auth/password", body: ["password": .string(password)])) ?? ""
     }
 
-    public func changeEmail(_ email: String) async throws -> String {
-        said(try await call("POST", "/api/auth/email", body: ["email": .string(email)])) ?? ""
+    /// A new email: what the API said, and whether a code went to the new address (our own sign-in) to enter next.
+    public func changeEmail(_ email: String) async throws -> EmailChange {
+        try decode(EmailChange.self, try await call("POST", "/api/auth/email", body: ["email": .string(email)]))
     }
 
     /// Signed out here and at the sign-in service (this session's refresh token stops working), whatever happens.

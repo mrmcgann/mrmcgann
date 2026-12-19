@@ -1,0 +1,180 @@
+import Foundation
+import Testing
+@testable import TyrebiterKit
+
+/// Our own sign-in from the phone: the second step after the password, passkeys, this phone's device key, and
+/// Log-in and security, each the API's (Endpoints/AuthEndpoints.Own.cs) and in the website's words.
+struct SignInTests {
+    static let site = URL(string: "https://tyrebiter.com.au")!
+    static let session = #"{"ok":true,"user":{"id":"u1","email":"tia@example.com"},"session":{"access_token":"a1","refresh_token":"r1","expires_at":1766040000}}"#
+
+    static func api(_ fake: FakeAPI, store: MemoryTokenStore = MemoryTokenStore(), device: String? = "phone-key-0000000000000000000000000000000") -> TyrebiterAPI {
+        TyrebiterAPI(site: site, transport: fake, auth: Auth(store: store), device: device)
+    }
+
+    @Test func aSecondStepComesBeforeTheSession() async throws {
+        let store = MemoryTokenStore()
+        let fake = FakeAPI { r in
+            switch r.path {
+            case "/api/auth/signin": (200, #"{"ok":true,"check":{"ticket":"t1","methods":["passkey","totp","sms","recovery"]}}"#)
+            case "/api/auth/check": (200, Self.session)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake, store: store)
+        let first = try await api.signIn(email: "tia@example.com", password: "correct-horse-battery")
+        let check = try #require(first.check)
+        #expect(check.ticket == "t1" && check.to == nil && first.session == nil)
+        #expect(store.load() == nil)
+        // a phone without passkeys is asked for the app's code first
+        #expect(check.usable(passkeys: false) == ["totp", "sms", "recovery"])
+        #expect(check.usable(passkeys: true).first == "passkey")
+
+        let done = try await api.check(ticket: "t1", method: "totp", code: "123456")
+        #expect(done.session?.access == "a1" && store.load()?.refresh == "r1")
+        #expect(fake.requests[1].json == ["ticket": "t1", "method": "totp", "code": "123456"])
+    }
+
+    @Test func thePhonesDeviceKeyGoesOnlyToTheSignIn() async throws {
+        let fake = FakeAPI { r in
+            switch r.path {
+            case "/api/auth/signin": (200, Self.session)
+            case "/api/me?watched=1": (200, #"{"user":{"id":"u1"},"missing":[],"watched":[]}"#)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake, device: "the-phones-own-key-made-once-and-kept-here")
+        _ = try await api.signIn(email: "tia@example.com", password: "correct-horse-battery")
+        _ = try await api.me()
+        #expect(fake.requests.map(\.device) == ["the-phones-own-key-made-once-and-kept-here", nil])
+
+        let key = DeviceKey.make()
+        #expect(key.count == 43 && key.range(of: #"^[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil && key != DeviceKey.make())
+    }
+
+    @Test func aTextCodeAndAPasskeyFinishTheStep() async throws {
+        let fake = FakeAPI { r in
+            switch (r.path, r.json?["method"]?.string) {
+            case ("/api/auth/check/send", "sms"): (200, #"{"ok":true,"to":"•••• ••• 678"}"#)
+            case ("/api/auth/check/send", "passkey"): (200, #"{"ok":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"tyrebiter.com.au","allowCredentials":[{"type":"public-key","id":"AQID"}]}}"#)
+            case ("/api/auth/check", _): (200, Self.session)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake)
+        #expect(try await api.checkSend(ticket: "t2", method: "sms").to == "•••• ••• 678")
+        let sent = try await api.checkSend(ticket: "t2", method: "passkey")
+        let ask = try #require(sent.options.flatMap { PasskeyJSON.request($0, site: "fallback.example") })
+        #expect(ask.site == "tyrebiter.com.au" && ask.challenge == Data("challenge".utf8) && ask.allowed == [Data([1, 2, 3])])
+
+        let signed = PasskeyJSON.assertion(id: Data([1, 2, 3]), clientData: Data([4]), authenticatorData: Data([5]), signature: Data([6]), userHandle: Data([7]))
+        _ = try await api.check(ticket: "t2", passkey: signed)
+        #expect(fake.requests.last?.json == ["ticket": "t2", "method": "passkey", "credential": [
+            "id": "AQID", "rawId": "AQID", "type": "public-key", "clientExtensionResults": [:], "authenticatorAttachment": "platform",
+            "response": ["clientDataJSON": "BA", "authenticatorData": "BQ", "signature": "Bg", "userHandle": "Bw"],
+        ]])
+    }
+
+    @Test func aPasskeyAloneLogsIn() async throws {
+        let fake = FakeAPI { r in
+            switch r.path {
+            case "/api/auth/passkey/options": (200, #"{"ok":true,"ticket":"pk1","options":{"challenge":"AAEC"}}"#)
+            case "/api/auth/passkey": (200, Self.session)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake)
+        let start = try await api.passkeyOptions()
+        #expect(start.ticket == "pk1")
+        // no rpId in the options: the site's own
+        #expect(PasskeyJSON.request(start.options, site: "tyrebiter.com.au") == .init(site: "tyrebiter.com.au", challenge: Data([0, 1, 2]), allowed: []))
+        let answer = try await api.passkeyLogIn(ticket: "pk1", credential: ["id": "AQID"])
+        #expect(answer.session?.access == "a1")
+        #expect(fake.requests.last?.json == ["ticket": "pk1", "credential": ["id": "AQID"]])
+    }
+
+    @Test func loginAndSecurity() async throws {
+        let page = #"{"factors":[{"id":"f1","kind":"passkey","name":"the Tyrebiter app on iPhone","verified":true,"created":"2026-12-19T01:00:00Z","used":null,"phone":null},{"id":"f2","kind":"totp","name":"","verified":false,"created":"2026-12-19T02:00:00Z"}],"recoveryLeft":10,"admin":false,"manage":true,"email":"tia@example.com"}"#
+        let codes = #"{"ok":true,"recoveryCodes":["aaaaa-bbbbb","ccccc-ddddd"]}"#
+        let fake = FakeAPI { r in
+            switch (r.method, r.path, r.json?["op"]?.string) {
+            case ("GET", "/api/auth/security", _): (200, page)
+            case ("POST", "/api/auth/security", "code"): (200, #"{"ok":true,"message":"We've emailed a code to t•••@example.com."}"#)
+            case ("POST", "/api/auth/security", "sms-start"): (200, #"{"ok":true,"to":"•••• ••• 678"}"#)
+            case ("POST", "/api/auth/security", "sms-verify"), ("POST", "/api/auth/security", "recovery-new"): (200, codes)
+            case ("POST", "/api/auth/security", "passkey-start"): (200, #"{"ok":true,"ticket":"pk2","options":{"challenge":"AAEC","rp":{"name":"Tyrebiter","id":"tyrebiter.com.au"},"user":{"id":"dTE","name":"tia@example.com","displayName":"tia@example.com"},"excludeCredentials":[{"type":"public-key","id":"AQID"}]}}"#)
+            case ("POST", "/api/auth/security", "passkey-finish"): (200, #"{"ok":true}"#)
+            case ("POST", "/api/auth/security", _): (200, #"{"ok":true}"#)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake)
+        let p = try await api.security()
+        #expect(p.manage && p.recoveryLeft == 10 && p.steps.map(\.id) == ["f1"] && p.has("passkey") && !p.has("totp"))
+        #expect(try await api.securityCode() == "We've emailed a code to t•••@example.com.")
+        try await api.securityConfirm(code: "111222")
+        #expect(try await api.smsStart() == "•••• ••• 678")
+        #expect(try await api.smsVerify(code: "333444") == ["aaaaa-bbbbb", "ccccc-ddddd"])
+
+        let start = try await api.passkeyAddStart()
+        let make = try #require(PasskeyJSON.creation(start.options, site: "fallback.example"))
+        #expect(make == .init(site: "tyrebiter.com.au", challenge: Data([0, 1, 2]), userId: Data("u1".utf8), userName: "tia@example.com", excluded: [Data([1, 2, 3])]))
+        let made = PasskeyJSON.registration(id: Data([9]), clientData: Data([1]), attestationObject: Data([2]))
+        #expect(try await api.passkeyAddFinish(ticket: "pk2", credential: made, name: "the Tyrebiter app on iPhone") == [])
+        try await api.removeFactor("f1")
+        #expect(try await api.newRecoveryCodes().count == 2)
+
+        let bodies = fake.requests.compactMap(\.json)
+        #expect(bodies.contains(["op": "confirm", "code": "111222"]))
+        #expect(bodies.contains(["op": "remove", "factorId": "f1"]))
+        #expect(bodies.contains(["op": "passkey-finish", "ticket": "pk2", "name": "the Tyrebiter app on iPhone", "credential": [
+            "id": "CQ", "rawId": "CQ", "type": "public-key", "clientExtensionResults": [:], "authenticatorAttachment": "platform",
+            "response": ["clientDataJSON": "AQ", "attestationObject": "Ag", "transports": ["internal", "hybrid"]],
+        ]]))
+    }
+
+    @Test func aNewEmailIsConfirmedByItsCode() async throws {
+        let fake = FakeAPI { r in
+            switch r.path {
+            case "/api/auth/email": (200, #"{"ok":true,"code":true,"message":"We've emailed a code to new@example.com. Enter it to change your email."}"#)
+            case "/api/auth/email/verify": (200, #"{"ok":true,"email":"new@example.com","message":"Email changed."}"#)
+            default: (404, "{}")
+            }
+        }
+        let api = Self.api(fake)
+        let change = try await api.changeEmail("new@example.com")
+        #expect(change.code && change.message == "We've emailed a code to new@example.com. Enter it to change your email.")
+        #expect(try await api.confirmEmail(code: "555666") == "Email changed.")
+        #expect(fake.requests.last?.json == ["code": "555666"])
+    }
+
+    @Test func whoSignsMembersIn() throws {
+        let supabase = try JSONDecoder().decode(MeConfig.self, from: Data(#"{"stripe":false}"#.utf8))
+        let own = try JSONDecoder().decode(MeConfig.self, from: Data(#"{"stripe":false,"signin":"own"}"#.utf8))
+        #expect(!supabase.ownSignIn && supabase.signin == "supabase" && own.ownSignIn)
+    }
+
+    @Test func passkeyBytesAsTheAPIWritesThem() {
+        #expect(PasskeyJSON.bytes("AQID") == Data([1, 2, 3]))
+        #expect(PasskeyJSON.bytes("_-8") == Data([0xFF, 0xEF]))
+        #expect(PasskeyJSON.bytes("") == nil && PasskeyJSON.bytes(nil) == nil)
+        #expect(PasskeyJSON.text(Data([0xFF, 0xEF])) == "_-8" && PasskeyJSON.text(Data("challenge".utf8)) == "Y2hhbGxlbmdl")
+        // unreadable options aren't asked for
+        #expect(PasskeyJSON.request(["rpId": "tyrebiter.com.au"], site: "x") == nil)
+        #expect(PasskeyJSON.creation(["challenge": "AAEC"], site: "x") == nil)
+    }
+
+    @Test func securityLinesWordForWordWithTheWebsite() throws {
+        let shared = try Fixture.shared()
+        #expect(MemberWordsTests.list("stepName").count >= 5)
+        for c in MemberWordsTests.list("stepName") {
+            #expect(SecurityLines.name(c["kind"]?.string ?? "", name: c["name"]?.string, phone: c["phone"]?.string, labels: shared.words.authLabels) == c["out"]?.string, "\(c)")
+        }
+        #expect(MemberWordsTests.list("stepLine").count >= 3)
+        for c in MemberWordsTests.list("stepLine") {
+            #expect(SecurityLines.line(created: c["created"]?.string ?? "", used: c["used"]?.string, words: shared.words.loginSecurity) == c["out"]?.string, "\(c)")
+            #expect(SecurityLines.date(c["created"]?.string) == c["date"]?.string)
+        }
+        #expect(shared.words.label("passkeyLogin") == "Log in with a passkey" && shared.words.security("recoveryLeft", ["n": "9"]).hasPrefix("9 of 10 left."))
+    }
+}
