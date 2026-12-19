@@ -1534,7 +1534,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .hf-tabs::-webkit-scrollbar{display:none}
 .hf-tab{flex:none;height:42px;padding:0 18px;border-radius:21px;border:0;background:#FFFFFF;font:inherit;font-size:15px;font-weight:700;color:var(--ink2);cursor:pointer;white-space:nowrap}
 .hf-tab:hover{color:var(--ink)}
-.hf-tab[aria-selected=true]{background:var(--ink);color:#FFFFFF}
+.hf-tab[aria-pressed=true]{background:var(--ink);color:#FFFFFF}
 .hf-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 16px;align-items:end}
 .hf-field{display:flex;flex-direction:column;gap:6px;min-width:0;border:0;margin:0;padding:0}
 .hf-field > span,.hf-field > legend{font-size:14px;font-weight:700;padding:0;margin-bottom:6px}

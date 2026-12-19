@@ -36,7 +36,7 @@ async function finder() {
 describe('HomeFinder', () => {
   it("opens on Cars, Trade Me's way: the six tiles and All categories, a car's make, model and body style", async () => {
     const { el, q } = await finder();
-    expect([...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent!.trim()))
+    expect([...el.querySelectorAll('.hf-tab')].map((t) => t.textContent!.trim()))
       .toEqual(['Cars', 'Motorbikes', 'Caravans & motorhomes', 'Boats', 'Trucks', 'Car parts', 'All categories']);
     expect(q('.hf-h')!.textContent).toBe('Find your next car');
     expect(q('[data-testid="finder-make"]')).not.toBeNull();

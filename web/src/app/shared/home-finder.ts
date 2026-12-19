@@ -21,12 +21,12 @@ import { Api } from '../core/api';
   template: `
     <div class="hf" data-testid="home-finder">
       <h2 class="hf-h" id="hf-h">{{ heading() }}</h2>
-      <div class="hf-tabs" role="tablist" [attr.aria-label]="words.tabs">
+      <div class="hf-tabs" role="group" [attr.aria-label]="words.tabs">
         @for (t of tabs; track t.key) {
-          <button type="button" role="tab" class="hf-tab" [attr.aria-selected]="cat() === t.key" [attr.aria-controls]="'hf-form'" (click)="pick(t.key)" [attr.data-testid]="'finder-tab-' + (t.key || 'all')">{{ t.label }}</button>
+          <button type="button" class="hf-tab" [attr.aria-pressed]="cat() === t.key" (click)="pick(t.key)" [attr.data-testid]="'finder-tab-' + (t.key || 'all')">{{ t.label }}</button>
         }
       </div>
-      <form id="hf-form" class="hf-form" role="tabpanel" aria-labelledby="hf-h" action="/auctions" method="get" (submit)="go($event)">
+      <form id="hf-form" class="hf-form" aria-labelledby="hf-h" action="/auctions" method="get" (submit)="go($event)">
         @if (cat()) { <input type="hidden" name="cat" [value]="cat()" /> }
         @if (has('make')) {
           <label class="hf-field"><span>{{ w.makeModel }}</span>
