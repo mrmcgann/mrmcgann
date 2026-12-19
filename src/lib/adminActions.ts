@@ -38,6 +38,8 @@ export const ACTION_WORDS = {
   creatorPaidTitle: "We've paid you {amount}",
   creatorPaidBody: "Your creator commission ({number}) is on its way to your account.{withheld} Your statements are on your creator page.",
   creatorWithheld: " We withheld {amount} for the ATO because we don't have your ABN.",
+  // Money: matching with Stripe now (migration 72)
+  stripeNoAnswer: "Stripe didn't answer, or it isn't set up here. Try again in a minute.",
   // Partner leads
   notFound: "Not found",
   leadFee: "Enter the fee as a number.",

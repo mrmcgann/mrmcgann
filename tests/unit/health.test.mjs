@@ -200,6 +200,19 @@ c = get(run({ marks: { ledger: { at: iso(60 * 3600_000), value: fine } } }), 'mo
 ok('ledger: not checked for over two days is a warning', c?.status === 'warn' && c.title === "The money ledger hasn't been checked for 3 days" && /Check now/.test(c.fix), JSON.stringify(c));
 ok('ledger: no check before it has run once', !get(run({}), 'money.ledger') && !get(run({ marks: { ledger: { value: fine } } }), 'money.ledger'));
 ok('ledger: a failure alerts the admins', alertFor({ key: 'money.ledger', from: 'ok', to: 'fail', title: "The money ledger doesn't add up" }, 'https://tyrebiter.com.au')?.urgent === true);
+// matching with Stripe (migration 72): the clock matches every hour; nothing shown until it has run once
+c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 0, healed: 0, read: 12, lines: 40 } } } }), 'money.stripe');
+ok('stripe: it matches, and says when', c?.status === 'ok' && c.area === 'Money' && c.title === 'Stripe matches our books' && /^Matched 20 minutes ago: every card payment Stripe took is recorded/.test(c.detail), JSON.stringify(c));
+c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 2, healed: 1 } } } }), 'money.stripe');
+ok('stripe: lines that need a person fail, saying where to deal with them', c?.status === 'fail' && c.title === '2 lines from Stripe need a person' && /Admin → Money/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 1 } } } }), 'money.stripe');
+ok('stripe: one line', c?.title === '1 line from Stripe needs a person', JSON.stringify(c));
+c = get(run({ marks: { stripe: { at: iso(4 * 3600_000), value: { problems: 0 } } } }), 'money.stripe');
+ok('stripe: not matched for over three hours is a warning', c?.status === 'warn' && c.title === "We haven't matched with Stripe for 4 hours" && /Match with Stripe now/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { stripe: { at: iso(20 * 60_000), value: { problems: 0, healed: 2 } } } }, { ...live, host: 'cloud' }), 'money.stripe');
+ok("stripe: payments its webhook missed are a warning, with how to fix the webhook for the host", c?.status === 'warn' && c.title === "Stripe's webhook missed 2 card payments"
+  && /from Stripe's own record when we matched 20 minutes ago/.test(c.detail) && /Secret Manager as stripe-webhook-secret/.test(c.fix), JSON.stringify(c));
+ok('stripe: no check before it has run once', !get(run({}), 'money.stripe') && !get(run({ marks: { stripe: { value: { problems: 3 } } } }), 'money.stripe'));
 ok('ledgerProblems: each, in words', JSON.stringify(ledgerProblems({ unbalanced: 1, unposted: 1, members_off: 3 })) === JSON.stringify(["1 journal doesn't balance.", "1 money row isn't posted.", "3 members' ledgers aren't their balance."])
   && JSON.stringify(ledgerProblems({ total: 0.01 })) === JSON.stringify(["The books don't add up to nothing."]) && ledgerProblems(fine).length === 0 && ledgerProblems({}).length === 0);
 

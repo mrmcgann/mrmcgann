@@ -33,6 +33,9 @@ public sealed record IdentityFacts(string Status, bool HasError, string? UserId,
 /// <summary>A payment as Stripe reports it: whether it's paid, its metadata, the id recorded against it, and how much came in.</summary>
 public sealed record PaymentFacts(bool Paid, IReadOnlyDictionary<string, string> Metadata, string ProviderRef, long AmountCents);
 
+/// <summary>A page of one of Stripe's lists, each item as Stripe sends it (newest first), and whether there's more after it.</summary>
+public sealed record StripePage(IReadOnlyList<JsonObject> Data, bool HasMore);
+
 /// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
@@ -82,6 +85,15 @@ public interface IPayments
 
     /// <summary>Removes a customer and their saved card (Stripe keeps payment records for the law); a refusal is ignored.</summary>
     Task DeleteCustomerAsync(string customerId);
+
+    /// <summary>A page of Stripe's events of these kinds since a time (matching with Stripe), or null if Stripe didn't answer.</summary>
+    Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter);
+
+    /// <summary>A page of the balance's transactions since a time, each with what it's from, or null if Stripe didn't answer.</summary>
+    Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter);
+
+    /// <summary>The Stripe invoice a card payment paid (a store's month), or null.</summary>
+    Task<string?> InvoiceForIntentAsync(string intentId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -223,6 +235,56 @@ public sealed class StripePayments(StripeClient client) : IPayments
         return session.Url;
     }
 
+    public async Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter)
+    {
+        try
+        {
+            var list = await new EventService(client).ListAsync(new EventListOptions
+            {
+                Types = [.. types], Created = new DateRangeOptions { GreaterThanOrEqual = since.UtcDateTime }, Limit = 100, StartingAfter = startingAfter,
+            });
+            return new([.. list.Data.Select(Raw).OfType<JsonObject>()], list.HasMore);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter)
+    {
+        try
+        {
+            var list = await new BalanceTransactionService(client).ListAsync(new BalanceTransactionListOptions
+            {
+                Created = new DateRangeOptions { GreaterThanOrEqual = since.UtcDateTime }, Limit = 100, StartingAfter = startingAfter, Expand = ["data.source"],
+            });
+            return new([.. list.Data.Select(Raw).OfType<JsonObject>()], list.HasMore);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> InvoiceForIntentAsync(string intentId)
+    {
+        try
+        {
+            // the payment's invoice, by Stripe's invoice payments (an invoice no longer names its payment itself)
+            var list = await new InvoicePaymentService(client).ListAsync(new InvoicePaymentListOptions
+            {
+                Limit = 1,
+                ExtraParams = new Dictionary<string, object> { ["payment"] = new Dictionary<string, object> { ["type"] = "payment_intent", ["payment_intent"] = intentId } },
+            });
+            return list.Data.FirstOrDefault()?.InvoiceId;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>What Stripe sent, as it sent it (the website works on Stripe's JSON; so does the API).</summary>
     private static JsonObject? Raw(StripeEntity e) => e.RawJsonElement is { } raw ? JsonNode.Parse(raw.GetRawText()) as JsonObject : null;
 
@@ -305,4 +367,7 @@ public sealed class NoPayments : IPayments
     public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId) => Task.FromResult<JsonObject?>(null);
     public Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl) => throw new InvalidOperationException("ID checks aren't set up.");
     public Task DeleteCustomerAsync(string customerId) => Task.CompletedTask;
+    public Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
+    public Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
+    public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult<string?>(null);
 }

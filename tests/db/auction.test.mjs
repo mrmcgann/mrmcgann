@@ -4525,7 +4525,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
   const cents = (n) => Math.round(Number(n) * 100);
   ok("ledger: this month: every account, Members' balances owing exactly what members hold, and the latest check",
-    MO.accounts?.length === 12 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
+    MO.accounts?.length === 15 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
     && cents(acct('2110').opening) + cents(acct('2110').debit) - cents(acct('2110').credit) === cents(acct('2110').closing), JSON.stringify(MO).slice(0, 600));
   ok('ledger: the accounts add up to nothing at the end of the month', (MO.accounts || []).reduce((s, a) => s + cents(a.closing), 0) === 0, JSON.stringify(MO.accounts));
   r = await as('ADM', `select ledger_month('2020-01') m`); ok('ledger: a month before anything happened is empty', r.rows?.[0]?.m?.journals === 0 && r.rows[0].m.ended === true && r.rows[0].m.accounts.every((a) => Number(a.closing) === 0), JSON.stringify(r.rows?.[0]?.m).slice(0, 300));
@@ -4552,6 +4552,116 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('ADM', `select admin_ledger_account('9999', '200')`); ok('ledger: of one of our accounts', r.error?.includes('no_ledger_account'), r.error);
   r = await as('L1', `select admin_ledger_account('4110', '200')`); ok('ledger: only staff change the codes', r.error?.includes('not_admin'), r.error);
   r = await as('service', `select count(*)::int n from admin_audit where target = 'ledger_accounts:4110'`); ok('ledger: a code change goes in the admin log', r.rows?.[0]?.n >= 2, JSON.stringify(r.rows || r.error));
+}
+
+// ---------- matching with Stripe (migration 72): each of Stripe's balance lines kept once, its fees and payouts posted, the rest matched or left for a person ----------
+{
+  const now = Number((await c.query(`select extract(epoch from now())::bigint n`)).rows[0].n);
+  let at = now - 3600;
+  // a balance transaction as the API sends it (amounts in cents)
+  const line = (id, o) => ({ id, created: (at += 60), currency: 'aud', fee: 0, fee_gst: 0, description: null, source: null, intent: null, invoice: null, ...o, net: (o.amount || 0) - (o.fee || 0) });
+  const keep = async (l) => (await as('service', `select stripe_line($1::jsonb) x`, [JSON.stringify(l)]));
+  const journal = async (ref, event) => {
+    const q = await as('service', `select coalesce(jsonb_object_agg(l.account, l.amount), '{}') l, count(distinct j.id)::int n from ledger_journals j join ledger_lines l on l.journal_id = j.id
+      where j.source = 'stripe' and j.ref = $1 and j.event = $2`, [ref, event]);
+    return { ...Object.fromEntries(Object.entries(q.rows?.[0]?.l || {}).map(([k, v]) => [k, Number(v)])), _n: q.rows?.[0]?.n };
+  };
+  const eq = (a, b) => Object.keys(b).every((k) => a[k] === b[k]) && Object.keys(a).filter((k) => !k.startsWith('_')).length === Object.keys(b).length;
+  const T = (await as('service', `select id, total::numeric t from balance_topups where provider_ref = 'pi_ledger_1'`)).rows?.[0] || {};
+  const F = (await as('service', `select id from listing_fees where stripe_payment_intent = 'pi_ledger_fee' and kind = 'fee'`)).rows?.[0] || {};
+
+  // a card payment we recorded (Lena's $50 top-up, $51.25 with its fee): matched, Stripe's fee and the GST in it posted
+  let r = await keep(line('txn_sm_topup', { type: 'charge', category: 'charge', amount: 5125, fee: 117, fee_gst: 11, source: 'ch_sm_1', intent: 'pi_ledger_1', description: 'Top-up' }));
+  let X = r.rows?.[0]?.x || {};
+  let J = await journal('txn_sm_topup', 'fee');
+  ok("stripe: a card payment we recorded matches its top-up, nothing for a person", X.new === true && X.matched === `topup:${T.id}` && X.problem === null, JSON.stringify(r.rows || r.error));
+  ok("stripe: Stripe's $1.17 fee is a cost: $1.06 and the $0.11 GST in it claimed back, out of Card payments (Stripe)", eq(J, { '6120': 1.06, '2210': 0.11, '1110': -1.17 }) && J._n === 1, JSON.stringify(J));
+  r = await keep(line('txn_sm_topup', { type: 'charge', category: 'charge', amount: 5125, fee: 117, fee_gst: 11, intent: 'pi_ledger_1' }));
+  J = await journal('txn_sm_topup', 'fee');
+  ok('stripe: the same line again changes nothing', r.rows?.[0]?.x?.new === false && J._n === 1 && eq(J, { '6120': 1.06, '2210': 0.11, '1110': -1.17 }), JSON.stringify([r.rows || r.error, J]));
+  // a listing fee by card, Stripe not showing the GST in its fee: a tenth of the fee with it
+  r = await keep(line('txn_sm_fee', { type: 'charge', category: 'charge', amount: 4900, fee: 113, intent: 'pi_ledger_fee' }));
+  J = await journal('txn_sm_fee', 'fee');
+  ok("stripe: a listing fee paid by card matches (given back to the balance since: the card payment still happened)", r.rows?.[0]?.x?.matched === `listing_fee:${F.id}` && r.rows[0].x.problem === null, JSON.stringify(r.rows || r.error));
+  ok("stripe: where Stripe doesn't show the GST in its fee, it's a tenth of the fee with it", eq(J, { '6120': 1.03, '2210': 0.1, '1110': -1.13 }), JSON.stringify(J));
+  // a store's month, matched by its invoice
+  const SPm = (await as('service', `select id, amount::numeric a from store_payments where stripe_invoice = 'in_test_1'`)).rows?.[0] || {};
+  r = await keep(line('txn_sm_store', { type: 'charge', category: 'charge', amount: Math.round(Number(SPm.a) * 100), fee: 368, intent: 'pi_sm_store', invoice: 'in_test_1' }));
+  ok("stripe: a store's month matches its payment by Stripe's invoice", r.rows?.[0]?.x?.matched === `store_payment:${SPm.id}` && r.rows[0].x.problem === null, JSON.stringify(r.rows || r.error));
+
+  // what needs a person: a payment we didn't record, one that doesn't match, a refund of something recorded, a dispute
+  const L2T = (await as('service', `select id, total::numeric t from balance_topups where provider_ref = 'pi_ledger_missed'`)).rows?.[0] || {};
+  r = await keep(line('txn_sm_short', { type: 'charge', category: 'charge', amount: Math.round(Number(L2T.t) * 100) + 100, fee: 50, intent: 'pi_ledger_missed' }));
+  ok('stripe: an amount that doesn\'t match what we recorded is left for a person, saying both', r.rows?.[0]?.x?.problem === `Stripe took $${(Number(L2T.t) + 1).toFixed(2)}; we recorded $${Number(L2T.t).toFixed(2)}`, JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_ghost', { type: 'charge', category: 'charge', amount: 3000, fee: 81, intent: 'pi_sm_ghost' }));
+  ok("stripe: a card payment we haven't recorded is left for a person (its fee is still Stripe's)", r.rows?.[0]?.x?.problem === "A card payment we haven't recorded" && r.rows[0].x.matched === null
+    && eq(await journal('txn_sm_ghost', 'fee'), { '6120': 0.74, '2210': 0.07, '1110': -0.81 }), JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_ghost_back', { type: 'refund', category: 'refund', amount: -3000, intent: 'pi_sm_ghost', source: 're_sm_1' }));
+  const G = (await as('service', `select problem from stripe_lines where id = 'txn_sm_ghost'`)).rows?.[0] || {};
+  ok('stripe: given straight back (a second payment for something already paid), neither needs a person', r.rows?.[0]?.x?.problem === null && G.problem === null, JSON.stringify([r.rows || r.error, G]));
+  r = await keep(line('txn_sm_late', { type: 'charge', category: 'charge', amount: 2100, fee: 66, intent: 'pi_sm_late' }));
+  const TL = (await as('L2', `select topup_start(20, 'card') t`)).rows?.[0]?.t || {};
+  ok('stripe: a payment whose webhook hasn\'t come is left for a person', r.rows?.[0]?.x?.problem === "A card payment we haven't recorded", JSON.stringify(r.rows || r.error));
+  await as('service', `select record_topup(${TL.id}, 'pi_sm_late')`);
+  r = await keep(line('txn_sm_late', { type: 'charge', category: 'charge', amount: 2100, fee: 66, intent: 'pi_sm_late' }));
+  ok('stripe: once it\'s recorded, seeing the line again matches it', r.rows?.[0]?.x?.matched === `topup:${TL.id}` && r.rows[0].x.problem === null && (await journal('txn_sm_late', 'fee'))._n === 1, JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_refund', { type: 'refund', category: 'refund', amount: -5125, intent: 'pi_ledger_1' }));
+  ok('stripe: a card refund of a top-up we recorded as paid is left for a person', r.rows?.[0]?.x?.problem === 'A card refund of something we recorded as paid', JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_dispute', { type: 'adjustment', category: 'dispute', amount: -4900, fee: 2500, intent: 'pi_ledger_fee' }));
+  ok("stripe: a dispute is left for a person (Stripe's dispute fee is posted)", r.rows?.[0]?.x?.problem === "Stripe did something we don't post (adjustment, dispute)"
+    && eq(await journal('txn_sm_dispute', 'fee'), { '6120': 22.73, '2210': 2.27, '1110': -25 }), JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_nzd', { type: 'charge', category: 'charge', amount: 1000, fee: 59, currency: 'nzd', intent: 'pi_sm_nzd' }));
+  ok('stripe: a payment not in Australian dollars is left for a person, and nothing of it posted', r.rows?.[0]?.x?.problem === 'Not in Australian dollars (NZD)' && (await journal('txn_sm_nzd', 'fee'))._n === 0, JSON.stringify(r.rows || r.error));
+
+  // payouts to the bank, and Stripe's fees on their own
+  r = await keep(line('txn_sm_payout', { type: 'payout', category: 'payout', amount: -20000, source: 'po_sm_1', description: 'STRIPE PAYOUT' }));
+  ok('stripe: a payout moves $200 from Card payments (Stripe) to the bank', r.rows?.[0]?.x?.problem === null && eq(await journal('txn_sm_payout', 'payout'), { '1100': 200, '1110': -200 }), JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_payout_back', { type: 'payout_failure', category: 'payout_reversal', amount: 5000, source: 'po_sm_2' }));
+  ok('stripe: a payout that came back moves it back', r.rows?.[0]?.x?.problem === null && eq(await journal('txn_sm_payout_back', 'payout'), { '1100': -50, '1110': 50 }), JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_radar', { type: 'stripe_fee', category: 'fee', amount: -550, description: 'Radar for Fraud Teams' }));
+  ok("stripe: one of Stripe's fees on its own is a cost too, with the GST in it", r.rows?.[0]?.x?.problem === null && eq(await journal('txn_sm_radar', 'fee'), { '6120': 5, '2210': 0.5, '1110': -5.5 }), JSON.stringify(r.rows || r.error));
+  r = await keep(line('txn_sm_mystery', { type: 'reserve_transaction', category: 'risk_reserved_funds', amount: -1000 }));
+  ok("stripe: anything else Stripe does is left for a person, saying what", r.rows?.[0]?.x?.problem === "Stripe did something we don't post (reserve_transaction, risk_reserved_funds)", JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stripe_line('{"id":"not an id!"}'::jsonb)`); ok('stripe: a line needs Stripe\'s id', r.error?.includes('stripe_line'), r.error);
+
+  // only the server keeps them, only staff deal with them
+  r = await as('L1', `select stripe_line('{"id":"txn_sm_x","amount":1}'::jsonb)`); ok('stripe: members can\'t add a line', !!r.error, r.error);
+  r = await as('L1', `select count(*) from stripe_lines`); ok('stripe: or read them', !!r.error, r.error);
+  r = await as('service', `select stripe_mark('{"healed":1,"read":14}'::jsonb) m`); let M = r.rows?.[0]?.m || {};
+  const open = Number((await as('service', `select count(*)::int n from stripe_lines where problem is not null and resolved_at is null`)).rows[0].n);
+  ok('stripe: the mark says what the run did and how many lines need a person', M.healed === 1 && M.read === 14 && M.problems === open && open === 5 && M.lines === 14 && !!M.last, JSON.stringify([M, open]));
+  const at1 = (await as('service', `select at from health_marks where key = 'stripe'`)).rows?.[0]?.at;
+  r = await as('L1', `select admin_stripe_resolve('txn_sm_short', 'Refunded the extra dollar')`); ok('stripe: only staff deal with a line', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_stripe_resolve('txn_sm_short', 'ok')`); ok('stripe: saying how, in a few words', r.error?.includes('stripe_note'), r.error);
+  r = await as('ADM', `select admin_stripe_resolve('txn_sm_short', 'Refunded the extra dollar on Stripe') x`); ok('stripe: staff deal with it and say how', !!r.rows?.[0]?.x?.resolved_at, JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_stripe_resolve('txn_sm_short', 'Refunded the extra dollar on Stripe')`); ok('stripe: once', r.error?.includes('stripe_line_closed'), r.error);
+  r = await as('ADM', `select admin_stripe_resolve('txn_sm_payout', 'Nothing to do here')`); ok('stripe: only a line that needs a person', r.error?.includes('stripe_line_closed'), r.error);
+  M = (await as('service', `select value, at from health_marks where key = 'stripe'`)).rows?.[0] || {};
+  ok("stripe: the mark counts it straight away, without changing when the clock last matched", M.value?.problems === 4 && M.value?.healed === 1 && String(M.at) === String(at1), JSON.stringify([M, at1]));
+  r = await keep(line('txn_sm_short', { type: 'charge', category: 'charge', amount: 1, intent: 'pi_ledger_missed' }));
+  ok('stripe: a line dealt with stays dealt with', r.rows?.[0]?.x?.new === false && r.rows[0].x.problem !== null
+    && (await as('service', `select resolved_at is not null r from stripe_lines where id = 'txn_sm_short'`)).rows?.[0]?.r === true, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select count(*)::int n from admin_audit where target = 'stripe_lines:txn_sm_short'`); ok('stripe: and it goes in the admin log', r.rows?.[0]?.n >= 1, JSON.stringify(r.rows || r.error));
+
+  // the books still add up, and the month and the file for Xero carry Stripe's fees
+  r = await as('service', `select ledger_check() c`); const CK = r.rows?.[0]?.c || {};
+  ok('stripe: the ledger still adds up', Number(CK.total) === 0 && Number(CK.unbalanced) === 0 && Number(CK.unposted) === 0 && Number(CK.members_off) === 0, JSON.stringify(CK));
+  r = await as('ADM', `select ledger_month(null) m`); const MO = r.rows?.[0]?.m || {};
+  const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
+  const cents = (n) => Math.round(Number(n) * 100);
+  ok("stripe: the month has the bank, Stripe's fees and the GST on them, and the four lines left for a person, oldest first",
+    cents(acct('1100').closing) === 15000 && cents(acct('6120').debit) === 3496 && cents(acct('2210').closing) === 349 && acct('2210').xero === '820'
+    && JSON.stringify((MO.stripe?.open || []).map((x) => x.id)) === JSON.stringify(['txn_sm_refund', 'txn_sm_dispute', 'txn_sm_nzd', 'txn_sm_mystery'])
+    && MO.stripe?.mark?.value?.problems === 4, JSON.stringify(MO.stripe).slice(0, 600));
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  r = await as('ADM', `select ledger_xero('${today}'::date - 2, '${today}'::date) x`); const XR = r.rows?.[0]?.x?.rows || [];
+  const days = {};
+  for (const row of XR) (days[row[1]] ||= []).push(row);
+  ok("stripe: in the file for Xero Stripe's fees are a cost marked GST on Expenses, without their GST, and neither GST account is a line",
+    XR.some((x) => x[3] === '6120' && x[4] === 'GST on Expenses') && XR.every((x) => !['820', '2200', '2210'].includes(x[3])), JSON.stringify(XR.slice(0, 20)));
+  ok("stripe: Stripe's payouts aren't in it (Xero can't journal to a bank account: it gets them from its bank feed)", XR.length > 0 && !XR.some((x) => x[3] === '1100'), JSON.stringify(XR.slice(0, 20)));
+  ok('stripe: each day still balances once Xero adds the GST on income and on costs, the cents to rounding',
+    Object.values(days).every((rows) => rows.reduce((s, x) => s + cents(x[5]) + (x[4] !== 'BAS Excluded' ? Math.sign(cents(x[5])) * Math.round(Math.abs(cents(x[5])) / 10) : 0), 0) === 0), JSON.stringify(days).slice(0, 800));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

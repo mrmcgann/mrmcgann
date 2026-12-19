@@ -511,6 +511,31 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `Checked ${ago(age)} ago: every journal balances, every money row is posted, and each member's ledger is their balance.` });
   }
 
+  // ---- Matching with Stripe (migration 72): the API's clock reads Stripe's own record every hour (staff can, on Admin →
+  // Money), records a card payment whose webhook never came, posts Stripe's fees and payouts, and leaves the rest for a
+  // person; nothing shows until it has run once (a Stripe key, and the API's clock).
+  const matched = s.marks?.stripe;
+  if (matched?.at) {
+    const v = matched.value || {};
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const open = n("problems"), healed = n("healed");
+    const age = now - new Date(matched.at).getTime();
+    add(open
+      ? { key: "money.stripe", area: AREA_MONEY, status: "fail", title: `${plural(open, "line")} from Stripe ${open === 1 ? "needs" : "need"} a person`,
+          detail: "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+          fix: "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how." }
+      : !(age <= 3 * 3600_000)
+      ? { key: "money.stripe", area: AREA_MONEY, status: "warn", title: `We haven't matched with Stripe for ${ago(age)}`,
+          detail: "The clock matches with Stripe every hour.",
+          fix: "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below." }
+      : healed
+      ? { key: "money.stripe", area: AREA_MONEY, status: "warn", title: `Stripe's webhook missed ${plural(healed, "card payment")}`,
+          detail: `We recorded ${healed === 1 ? "it" : "them"} from Stripe's own record when we matched ${ago(age)} ago, so nobody is out of pocket, but they waited up to an hour.`,
+          fix: w.webhookSecret }
+      : { key: "money.stripe", area: AREA_MONEY, status: "ok", title: "Stripe matches our books",
+          detail: `Matched ${ago(age)} ago: every card payment Stripe took is recorded, and its fees and payouts are in the books.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;

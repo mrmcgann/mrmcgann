@@ -112,4 +112,48 @@ describe('AdminMoneyPage', () => {
     expect(r.sent).toEqual([{ path: '/api/admin/ledger-account', body: { account: '4110', xero: '200' } }]);
     expect(form.textContent).toContain('Saved.');
   });
+
+  it('matches with Stripe now, shows the lines left for a person and marks one dealt with, saying how', async () => {
+    const mark = { at: new Date(Date.now() - 20 * 60_000).toISOString(), value: { problems: 1, healed: 1, read: 3, lines: 14 } };
+    const line = { id: 'txn_sm_ghost', created: '2026-12-20T02:30:00Z', type: 'charge', amount: 30, description: 'A card payment', problem: "A card payment we haven't recorded", intent: 'pi_1' };
+    const withStripe = (open: typeof line[]) => books({
+      stripe: { mark, open },
+      accounts: [...books().accounts, acct('1100', 'Bank account', 'asset', 200, { debit: 200 }), acct('2210', 'GST on our costs', 'liability', 0.35, { debit: 0.35, xero: '820' }),
+        acct('6120', 'Stripe fees', 'expense', 3.5, { debit: 3.5, gst: true })],
+    });
+    let r = await open([books({ check: null })]);
+    expect(r.q('money-stripe')!.textContent).toContain('Not matched yet.');
+    TestBed.resetTestingModule();
+    r = await open([withStripe([line]), withStripe([line]), withStripe([])], {
+      'stripe-match': () => of({ ok: true, stripe: mark.value }),
+      'stripe-resolve': () => of({ ok: true, line: { id: line.id } }),
+    });
+    const text = r.q('money-stripe')!.textContent!;
+    expect(text).toContain('Matched 20 minutes ago, 14 lines from Stripe so far.');
+    expect(text).toContain("Its webhook missed 1 card payment last time: it's recorded now, from Stripe's own record.");
+    expect(text).toContain('1 line from Stripe needs a person.');
+    expect(r.q('stripe-txn_sm_ghost')!.textContent).toContain("A card payment we haven't recorded");
+    expect(r.q('stripe-txn_sm_ghost')!.textContent).toContain('$30.00');
+    expect(r.q('money-bas')!.textContent).toContain('GST on purchases (1B): $0.35');
+    expect(r.q('money-codes')!.textContent).not.toContain('Bank account');
+    expect(r.q('money-codes')!.textContent).not.toContain('GST on our costs');
+    expect(r.q('money-codes')!.textContent).toContain('Stripe fees');
+    (r.q('stripe-match-open')!.querySelector('button') as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/stripe-match', body: {} }]);
+    expect(r.q('money-notice')!.textContent).toBe('Matched with Stripe.');
+    r.q('resolve-txn_sm_ghost')!.click();
+    r.f.detectChanges();
+    const box = r.q('resolve-txn_sm_ghost-open')!;
+    const input = box.querySelector('input') as HTMLInputElement;
+    expect(input.getAttribute('aria-label')).toBe('How was it put right?');
+    input.value = 'A test payment, refunded on Stripe';
+    input.dispatchEvent(new Event('input'));
+    (box.querySelector('button') as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent[1]).toEqual({ path: '/api/admin/stripe-resolve', body: { id: 'txn_sm_ghost', note: 'A test payment, refunded on Stripe' } });
+    expect(r.q('money-notice')!.textContent).toBe('Marked dealt with.');
+    expect(r.q('stripe-open')).toBeNull();
+    expect(r.q('money-stripe')!.textContent).toContain('Nothing needs a person.');
+  });
 });

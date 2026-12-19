@@ -3,17 +3,20 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Money (migration 71, the money engine's ledger: every dollar posted twice as it moves). A month of the books
-/// (GET /api/admin/money?m=YYYY-MM: ledger_month()), the file for Xero's manual journal import
-/// (GET /api/admin-export/ledger?from=&amp;to=: ledger_xero(), up to 31 days), each account's code in Xero
-/// ('ledger-account': admin_ledger_account()) and the check run now ('ledger-check': ledger_check_mark(), which Site
-/// health shows; the clock runs it once a day). The books and the codes are read and changed as the admin, so the
-/// database checks them too; the check runs as the server, after the staff door.
+/// Money (migrations 71 and 72, the money engine's ledger: every dollar posted twice as it moves, and matched with
+/// Stripe). A month of the books (GET /api/admin/money?m=YYYY-MM: ledger_month(), with what Stripe left for a person),
+/// the file for Xero's manual journal import (GET /api/admin-export/ledger?from=&amp;to=: ledger_xero(), up to 31
+/// days), each account's code in Xero ('ledger-account': admin_ledger_account()), the check run now ('ledger-check':
+/// ledger_check_mark(), which Site health shows; the clock runs it once a day), matching with Stripe now
+/// ('stripe-match': <see cref="StripeMatching"/>; the clock runs it hourly) and a line from Stripe dealt with
+/// ('stripe-resolve': admin_stripe_resolve()). The books, the codes and dealing with a line are as the admin, so the
+/// database checks them too; the check and the match run as the server, after the staff door.
 /// </summary>
 public static partial class AdminEndpoints
 {
@@ -72,15 +75,32 @@ public static partial class AdminEndpoints
         return Sheets.File(ctx, sheet);
     }
 
-    /// <summary>Money's two actions: an account's Xero code, and the check run now. (status, answer).</summary>
+    /// <summary>
+    /// Money's actions: an account's Xero code, the ledger's check run now, matching with Stripe now (as the clock does
+    /// hourly), and a line from Stripe that needed a person dealt with, saying how. (status, answer).
+    /// </summary>
     private static async Task<(int Status, JsonObject Answer)> MoneyActionAsync(HttpContext ctx, Db db, Caller who, string action, Body b)
     {
         var cancel = ctx.RequestAborted;
-        if (action == "ledger-account")
+        switch (action)
         {
-            var r = await db.ScalarAsync(who, "select admin_ledger_account($1::text, $2::text)::text",
-                [Js.String(b["account"]), b.Truthy("xero") ? Js.String(b["xero"]) : ""], cancel);
-            return Done(new JsonObject { ["account"] = JsonNode.Parse(r ?? "null") });
+            case "ledger-account":
+            {
+                var r = await db.ScalarAsync(who, "select admin_ledger_account($1::text, $2::text)::text",
+                    [Js.String(b["account"]), b.Truthy("xero") ? Js.String(b["xero"]) : ""], cancel);
+                return Done(new JsonObject { ["account"] = JsonNode.Parse(r ?? "null") });
+            }
+            case "stripe-match":
+            {
+                var mark = await ctx.RequestServices.GetRequiredService<StripeMatching>().RunAsync(DateTimeOffset.UtcNow, cancel);
+                return mark is null ? Refuse(AdminActions.Word("stripeNoAnswer"), 503) : Done(new JsonObject { ["stripe"] = mark });
+            }
+            case "stripe-resolve":
+            {
+                var r = await db.ScalarAsync(who, "select admin_stripe_resolve($1::text, $2::text)::text",
+                    [Js.String(b["id"]), b.Truthy("note") ? Js.String(b["note"]) : ""], cancel);
+                return Done(new JsonObject { ["line"] = JsonNode.Parse(r ?? "null") });
+            }
         }
         var check = await db.ScalarAsync(Caller.Service, "select ledger_check_mark()::text", [], cancel);
         return Done(new JsonObject { ["check"] = JsonNode.Parse(check ?? "null") });

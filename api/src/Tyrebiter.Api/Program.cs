@@ -184,6 +184,7 @@ builder.Services.AddSingleton<ISearchEngine>((sp) => sp.GetRequiredService<Micro
     : new NoSearchEngine());
 builder.Services.AddSingleton<SearchService>();
 builder.Services.AddSingleton<SearchIndexer>();
+builder.Services.AddSingleton<StripeMatching>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)

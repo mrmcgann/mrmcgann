@@ -19,6 +19,14 @@ internal sealed class FakeStripe : IPayments
     public List<string> Cancelled { get; } = [];
     public List<(string? Email, Guid User, string ReturnUrl)> IdentityStarts { get; } = [];
     public List<string> DeletedCustomers { get; } = [];
+    /// <summary>Stripe's events (newest first, as Stripe lists them), for matching with Stripe.</summary>
+    public List<JsonObject> Events { get; } = [];
+    /// <summary>Stripe's balance transactions (newest first).</summary>
+    public List<JsonObject> BalanceTransactions { get; } = [];
+    /// <summary>Which Stripe invoice a card payment paid.</summary>
+    public Dictionary<string, string> IntentInvoices { get; } = [];
+    /// <summary>Stripe doesn't answer its lists while this is set.</summary>
+    public bool Down { get; set; }
     public bool Ready => true;
 
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
@@ -77,5 +85,22 @@ internal sealed class FakeStripe : IPayments
     {
         DeletedCustomers.Add(customerId);
         return Task.CompletedTask;
+    }
+
+    public Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter) =>
+        Task.FromResult(Down ? null : Page(Events.Where((e) => types.Contains((string?)e["type"] ?? "") && (long?)e["created"] >= since.ToUnixTimeSeconds()), startingAfter));
+
+    public Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter) =>
+        Task.FromResult(Down ? null : Page(BalanceTransactions.Where((t) => (long?)t["created"] >= since.ToUnixTimeSeconds()), startingAfter));
+
+    public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult(IntentInvoices.GetValueOrDefault(intentId));
+
+    /// <summary>Stripe's paging: 2 a page here (so paging is tested), newest first, after the one named.</summary>
+    private static StripePage? Page(IEnumerable<JsonObject> all, string? startingAfter)
+    {
+        var list = all.ToList();
+        var from = startingAfter is null ? 0 : list.FindIndex((x) => (string?)x["id"] == startingAfter) + 1;
+        var page = list.Skip(from).Take(2).Select((x) => (JsonObject)x.DeepClone()).ToList();
+        return new StripePage(page, from + page.Count < list.Count);
     }
 }

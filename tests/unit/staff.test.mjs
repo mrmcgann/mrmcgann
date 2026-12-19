@@ -64,6 +64,13 @@ ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) =
     && m71.includes("'GST on Income'") && m71.includes("'BAS Excluded'") && /Xero imports up to 300/.test(MONEY_PAGE.split));
   const xeroDefaults = [...m71.matchAll(/\('(\d{4})', '[^']+', '\w+', (?:true|false), '(\d+)'/g)].map((x) => `${x[1]}=${x[2]}`);
   ok("money: GST and rounding are Xero's own accounts, as the page says", xeroDefaults.join() === '2200=820,6190=860' && /GST and rounding are Xero's own \(820 and 860\)/.test(MONEY_PAGE.codesNote), xeroDefaults);
+  // matching with Stripe (migration 72): the GST on Stripe's fees is Xero's GST account too, and the payouts come from its bank feed
+  const m72 = read('supabase/migrations/20261231000072_stripe_matching.sql');
+  ok("money: the GST on our costs is Xero's 820 as well, and the page says payouts come from Xero's bank feed", /\('2210', 'GST on our costs', 'liability', false, '820'/.test(m72)
+    && m72.includes("'GST on Expenses'") && /Stripe's payouts aren't in the file/.test(MONEY_PAGE.xeroTax) && /bank feed/.test(MONEY_PAGE.codesNote));
+  ok('money: lines from Stripe, counted in words', MONEY_PAGE.stripeOpen(1) === '1 line from Stripe needs a person. Put each one right (on Stripe or here), then say how.'
+    && MONEY_PAGE.stripeOpen(3).startsWith('3 lines from Stripe need a person.') && MONEY_PAGE.stripeWhen('5 minutes ago', 1) === 'Matched 5 minutes ago, 1 line from Stripe so far.'
+    && MONEY_PAGE.stripeHealed(2) === "Its webhook missed 2 card payments last time: they're recorded now, from Stripe's own record.");
 }
 
 // ----- the dashboard: admin_today()'s numbers (migration 58; "Stores to check" since migration 66), as the latest migration defines it -----

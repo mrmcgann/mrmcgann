@@ -24601,6 +24601,258 @@
  },
  {
   "fn": "friendly",
+  "input": "stripe_line",
+  "expect": "We couldn't read that line from Stripe.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line:123",
+  "expect": "We couldn't read that line from Stripe.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line:4500:1200",
+  "expect": "We couldn't read that line from Stripe.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line:the seller has until Friday 5pm",
+  "expect": "We couldn't read that line from Stripe.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line_closed",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line_closed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line_closed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line_closed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line_closed:123",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line_closed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line_closed:4500:1200",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line_closed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_line_closed:the seller has until Friday 5pm",
+  "expect": "That line has already been dealt with.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_line_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_line_closed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_line_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_note",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_note",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_note",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_note",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_note:123",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_note:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_note:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_note:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_note:4500:1200",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_note:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stripe_note:the seller has until Friday 5pm",
+  "expect": "Say how it was put right, in a few words.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stripe_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stripe_note:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stripe_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "subtitle_long",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

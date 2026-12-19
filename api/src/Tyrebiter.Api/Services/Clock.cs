@@ -26,7 +26,8 @@ public sealed class DatabaseErrorException : Exception
 /// health belongs to one clock at a time: once this one runs it, the website's stops (the two would word the setup
 /// checks for different hosts).
 /// </summary>
-public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer)
+public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
+    StripeMatching stripe)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -202,6 +203,9 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
         // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70)
         if (minute == 11) await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
+        // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
+        if (minute == 17 && Left() > 120_000)
+            await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
 
         // 9. the weekly newsletter (only when it's switched on, at its day and hour, once a week; the marketplace's)
         if (minute < 5)

@@ -178747,7 +178747,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -179015,6 +179026,13 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -179097,6 +179115,13 @@
         "unbalanced": 1,
         "unposted": 0,
         "members_off": 0
+       }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
        }
       }
      },
@@ -179332,6 +179357,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -179350,7 +179383,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -179769,6 +179802,13 @@
       "stripe_webhook": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
       }
      },
      "holidays": {
@@ -179991,6 +180031,14 @@
       "title": "Public holidays run out in 39 days",
       "detail": "The last one listed is 2027-01-26. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 20 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
       "key": "setup.form9",
@@ -181375,6 +181423,18 @@
       "clock": 0,
       "app": 2
      },
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-17"
      }
@@ -181633,6 +181693,13 @@
       "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -181707,6 +181774,15 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -181945,6 +182021,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -181993,6 +182076,15 @@
      "errors_base_hourly": 0.5,
      "errors_by_source": {
       "web": 3
+     },
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
+      }
      },
      "holidays": {
       "days": 9,
@@ -182272,6 +182364,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 40 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -182351,6 +182451,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": "2",
+        "healed": null
+       }
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-17",
       "seo_audit": "2026-12-16",
@@ -182606,6 +182715,14 @@
       "fix": "Put a secret key (sb_secret_…) in supabase-secret-key, then turn on Authentication → Rate Limits → Enable IP address forwarding in Supabase."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -182614,7 +182731,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -184447,6 +184564,10 @@
         "unposted": "2",
         "members_off": null
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {}
       }
      },
      "jobs": {
@@ -184672,6 +184793,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "2 money rows aren't posted.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",
@@ -186875,6 +187003,13 @@
         "members_off": 1,
         "members_gap": 10
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
       }
      },
      "holidays": {
@@ -187110,6 +187245,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -187172,6 +187314,13 @@
         "unposted": 3,
         "members_off": 1,
         "members_gap": 10
+       }
+      },
+      "stripe": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "problems": 1,
+        "healed": 0
        }
       }
      },
@@ -187438,6 +187587,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line from Stripe needs a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -187456,7 +187613,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -187535,6 +187692,13 @@
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
       }
      },
      "holidays": {
@@ -187784,6 +187948,13 @@
       "status": "ok",
       "title": "The money ledger adds up",
       "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -188177,7 +188348,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -188429,6 +188608,14 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 3 hours ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
       "key": "setup.form9",
@@ -188820,6 +189007,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
       }
      },
      "holidays": {
@@ -189027,6 +189221,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -189037,7 +189239,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "3 problems need you now"
+     "title": "4 problems need you now"
     }
    }
   },
@@ -189460,6 +189662,13 @@
         "unposted": 0,
         "members_off": 0
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
       }
      },
      "holidays": {
@@ -189704,6 +189913,14 @@
       "title": "The money ledger doesn't add up",
       "detail": "1 journal doesn't balance.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 8 minutes ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
       "key": "setup.form9",
@@ -190517,6 +190734,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": "2",
+        "healed": null
+       }
       }
      },
      "holidays": {
@@ -190797,6 +191021,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -190811,7 +191043,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -191586,6 +191818,10 @@
         "unposted": "2",
         "members_off": null
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {}
       }
      },
      "form9": {
@@ -191806,6 +192042,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -191896,6 +192139,13 @@
        "value": {
         "unposted": "2",
         "members_off": null
+       }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 1
        }
       }
      },
@@ -192191,6 +192441,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 3 hours ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Vercel as STRIPE_WEBHOOK_SECRET, then redeploy."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -192260,6 +192518,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -192494,6 +192764,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -192560,6 +192837,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -192799,6 +193085,13 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",
@@ -193916,6 +194209,13 @@
         "members_off": 2,
         "members_gap": 25.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
       }
      },
      "form9": {
@@ -194146,6 +194446,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -194160,7 +194468,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -194222,6 +194530,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "jobs": {
@@ -194425,6 +194743,13 @@
       "area": "Setup",
       "status": "off",
       "title": "Setup is checked on the live site only"
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",
@@ -194838,6 +195163,12 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {}
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2026-12-01"
@@ -195072,6 +195403,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Email links have their own secret"
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -196424,6 +196762,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
       }
      },
      "market": true
@@ -196657,6 +197002,14 @@
       "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -196665,7 +197018,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -196735,6 +197088,13 @@
        "at": "2026-12-14T22:00:00.000Z",
        "value": {
         "total": -0.5
+       }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "problems": 1,
+        "healed": 0
        }
       }
      },
@@ -196984,6 +197344,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line from Stripe needs a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -197002,7 +197370,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -197064,6 +197432,13 @@
         "unposted": 3,
         "members_off": 1,
         "members_gap": 10
+       }
+      },
+      "stripe": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
        }
       }
      },
@@ -197279,6 +197654,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -197295,7 +197678,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -197682,6 +198065,10 @@
        "value": {
         "total": -0.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -197966,6 +198353,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "The books don't add up to nothing.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -198352,6 +198746,12 @@
      "open_functions": [],
      "errors_new_hour": 3,
      "errors_regressed": 1,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -198600,6 +199000,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Public holidays listed to 2027-12-31"
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -198974,7 +199381,16 @@
      "errors_by_source": {
       "web": 0
      },
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 3,
+        "read": 2
+       }
+      }
+     },
      "holidays": {
       "days": 9,
       "until": "2026-12-01",
@@ -199198,6 +199614,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 3 card payments",
+      "detail": "We recorded them from Stripe's own record when we matched 3 hours ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -199270,6 +199694,13 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
       }
      },
      "form9": {
@@ -199559,6 +199990,13 @@
       "status": "ok",
       "title": "Sign-ins count each member's own address",
       "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -201027,6 +201465,15 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -201296,6 +201743,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 3 hours ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -201396,7 +201851,12 @@
      "admins_no_two_step": 2,
      "admins_added_day": 1,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -201694,6 +202154,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -201773,7 +202240,12 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {}
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-17",
       "seo_audit": "2026-12-16",
@@ -202033,6 +202505,14 @@
       "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "We haven't matched with Stripe for 5 days",
+      "detail": "The clock matches with Stripe every hour.",
+      "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -202113,6 +202593,12 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 45,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -202327,6 +202813,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Public holidays listed to 2027-12-31"
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 2 minutes ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -204390,6 +204883,10 @@
         "unposted": "2",
         "members_off": null
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {}
       }
      },
      "holidays": {
@@ -204687,6 +205184,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "2 money rows aren't posted.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 20 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",
@@ -205519,6 +206023,12 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 20,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {}
+      }
+     },
      "form9": {
       "no": "  ",
       "expiry": "2028-06-30"
@@ -205759,6 +206269,13 @@
       "status": "ok",
       "title": "Sign-ins count each member's own address",
       "detail": "Check that Authentication → Rate Limits → Enable IP address forwarding is on in Supabase."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 minutes ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -206847,6 +207364,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 0,
      "admin_refused_hour": 0,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
+      }
+     },
      "holidays": {
       "days": 3,
       "until": "2027-01-26",
@@ -207096,6 +207622,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -207114,7 +207648,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -207898,6 +208432,15 @@
      "no_rls": [
       "lots"
      ],
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -208167,6 +208710,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -208181,7 +208732,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -208592,6 +209143,16 @@
         "journals": 120,
         "held": 4521.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "holidays": {
@@ -208888,6 +209449,13 @@
       "status": "ok",
       "title": "The money ledger adds up",
       "detail": "Checked 40 seconds ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -209267,7 +209835,12 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {}
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -209521,6 +210094,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "We haven't matched with Stripe for 5 days",
+      "detail": "The clock matches with Stripe every hour.",
+      "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -209599,6 +210180,13 @@
         "unposted": 1,
         "members_off": 2,
         "members_gap": 25.5
+       }
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
        }
       }
      },
@@ -209859,6 +210447,14 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -209875,7 +210471,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -209917,6 +210513,18 @@
      "open_functions": [
       "fn_lots"
      ],
+     "marks": {
+      "stripe": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
+      }
+     },
      "form9": {
       "no": "  ",
       "expiry": "2028-06-30"
@@ -210171,6 +210779,14 @@
       "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "We haven't matched with Stripe for 5 days",
+      "detail": "The clock matches with Stripe every hour.",
+      "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -210241,6 +210857,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "holidays": {
@@ -210528,6 +211154,13 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 2 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -210602,6 +211235,10 @@
        "value": {}
       },
       "stripe_webhook_bad": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {}
+      },
+      "stripe": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
       }
@@ -210829,6 +211466,13 @@
       "area": "Setup",
       "status": "off",
       "title": "Setup is checked on the live site only"
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -211930,6 +212574,15 @@
      "admins_no_two_step": 1,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
+      }
+     },
      "holidays": {
       "days": 0,
       "until": null,
@@ -212150,6 +212803,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 40 seconds ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -212220,6 +212881,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "holidays": {
@@ -212473,6 +213144,13 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -212553,6 +213231,10 @@
         "members_off": 1,
         "members_gap": 10
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {}
       }
      },
      "form9": {
@@ -212780,6 +213462,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -212859,7 +213548,15 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 20,
-     "marks": {},
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": "2",
+        "healed": null
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -213096,6 +213793,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -213104,7 +213809,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -213172,6 +213877,14 @@
       "stripe_webhook": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 3,
+        "read": 2
+       }
       }
      },
      "form9": {
@@ -213409,6 +214122,14 @@
       "status": "off",
       "title": "Setup is checked on the live site only",
       "detail": "This copy is in test mode (no real payments, SMS or ID checks)."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "We haven't matched with Stripe for 30 hours",
+      "detail": "The clock matches with Stripe every hour.",
+      "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -214151,6 +214872,13 @@
         "journals": 120,
         "held": 4521.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 1,
+        "healed": 0
+       }
       }
      },
      "holidays": {
@@ -214390,6 +215118,14 @@
       "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line from Stripe needs a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -214398,7 +215134,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -215136,6 +215872,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
       }
      },
      "form9": {
@@ -215365,6 +216108,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -215383,7 +216134,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "2 problems need you now"
+     "title": "3 problems need you now"
     }
    }
   },
@@ -215764,6 +216515,16 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:30:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "holidays": {
@@ -215990,6 +216751,13 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",
@@ -216470,6 +217238,10 @@
         "journals": 120,
         "held": 4521.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -216720,6 +217492,14 @@
       "status": "ok",
       "title": "The money ledger adds up",
       "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "We haven't matched with Stripe for 5 days",
+      "detail": "The clock matches with Stripe every hour.",
+      "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -217545,6 +218325,15 @@
      },
      "errors_new_hour": 3,
      "errors_regressed": 1,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 1,
+        "healed": 0
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": ""
@@ -217794,6 +218583,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 line from Stripe needs a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -217812,7 +218609,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -218797,6 +219594,18 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 3,
+     "marks": {
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
+      }
+     },
      "holidays": {
       "days": 12,
       "until": "2027-03-17",
@@ -219061,6 +219870,13 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -219142,6 +219958,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 4,
+        "healed": 2
+       }
       }
      },
      "form9": {
@@ -219359,6 +220182,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "4 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -219375,7 +220206,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -221451,6 +222282,16 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T07:00:00.000Z",
+       "value": {
+        "problems": 0,
+        "healed": 0,
+        "read": 14,
+        "lines": 120,
+        "last": "2026-12-17T09:41:00Z"
+       }
       }
      },
      "holidays": {
@@ -221725,6 +222566,13 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -221790,6 +222638,13 @@
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "problems": "2",
+        "healed": null
+       }
       }
      },
      "holidays": {
@@ -222001,6 +222856,14 @@
       "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "fail",
+      "title": "2 lines from Stripe need a person",
+      "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+      "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -222011,7 +222874,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -222412,6 +223275,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "problems": 0,
+        "healed": 1
+       }
       }
      },
      "form9": {
@@ -222677,6 +223547,14 @@
       "title": "Email links can't be signed",
       "detail": "Without the link secret, emails that carry an unsubscribe or alert-settings link can't be sent.",
       "fix": "Terraform makes it (link-secret in Secret Manager): run terraform apply in infra/ again, then deploy."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "warn",
+      "title": "Stripe's webhook missed 1 card payment",
+      "detail": "We recorded it from Stripe's own record when we matched 2 hours ago, so nobody is out of pocket, but they waited up to an hour.",
+      "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
       "key": "setup.form9",
@@ -223093,6 +223971,13 @@
       "stripe_webhook": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "stripe": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
       }
      },
      "holidays": {
@@ -223329,6 +224214,13 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "setup.form9",
@@ -224768,6 +225660,13 @@
         "journals": 120,
         "held": 4521.5
        }
+      },
+      "stripe": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "problems": -1,
+        "healed": 0.4
+       }
       }
      },
      "jobs": {
@@ -225032,6 +225931,13 @@
       "status": "ok",
       "title": "The money ledger adds up",
       "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
+      "key": "money.stripe",
+      "area": "Money",
+      "status": "ok",
+      "title": "Stripe matches our books",
+      "detail": "Matched 2 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
       "key": "jobs.daily",

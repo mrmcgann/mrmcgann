@@ -89,29 +89,37 @@ public static class StripeWebhook
                 if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, session);
                 break;
             case "payment_intent.succeeded":
-            {
-                var meta = obj["metadata"] as JsonObject ?? [];
-                string? M(string key) => (string?)meta[key] is { Length: > 0 } v ? v : null;
-                var intent = (string?)obj["id"] ?? "";
-                var received = Js.Number(obj["amount_received"]) is var r && double.IsFinite(r) && r != 0 ? (decimal)r / 100 : 0;
-                // any payment for an invoice (the old card charges, a pay-now, or one that was "processing")
-                if (M("invoice_id") is { } invoice && M("kind") != "cancel_fee" && Guid.TryParse(invoice, out var invoiceId)) await MarkInvoicePaidAsync(db, invoiceId, intent);
-                // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first
-                if (M("kind") == "listing_fee" && M("lot_id") is { } lot && M("seller_id") is { } seller && Guid.TryParse(seller, out var sellerId))
-                    await fees.RecordAsync(Js.Id(Js.StringToNumber(lot)), sellerId, received, intent, Plans.FromMeta(M("plan")));
-                // a top-up to the balance (migration 50): recorded once, whether this or the member's return comes first
-                if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
-                {
-                    await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
-                    outbox.Kick(ctx);
-                }
+                if (await PaymentSucceededAsync(db, fees, obj)) outbox.Kick(ctx);
                 break;
-            }
             default:
                 log.LogDebug("Stripe sent {Type}; nothing to do", type);
                 break;
         }
         return Results.Text("ok");
+    }
+
+    /// <summary>
+    /// A card payment Stripe says succeeded (its webhook, or matching with Stripe when the webhook never came): an invoice's,
+    /// a listing fee or a top-up, each recorded once whoever gets there first. True when it was a top-up (its notice waits).
+    /// </summary>
+    internal static async Task<bool> PaymentSucceededAsync(Db db, ListingFees fees, JsonObject obj)
+    {
+        var meta = obj["metadata"] as JsonObject ?? [];
+        string? M(string key) => (string?)meta[key] is { Length: > 0 } v ? v : null;
+        var intent = (string?)obj["id"] ?? "";
+        var received = Js.Number(obj["amount_received"]) is var r && double.IsFinite(r) && r != 0 ? (decimal)r / 100 : 0;
+        // any payment for an invoice (the old card charges, a pay-now, or one that was "processing")
+        if (M("invoice_id") is { } invoice && M("kind") != "cancel_fee" && Guid.TryParse(invoice, out var invoiceId)) await MarkInvoicePaidAsync(db, invoiceId, intent);
+        // a seller's listing fee (migration 44): recorded once, whether this or their return from Stripe comes first
+        if (M("kind") == "listing_fee" && M("lot_id") is { } lot && M("seller_id") is { } seller && Guid.TryParse(seller, out var sellerId))
+            await fees.RecordAsync(Js.Id(Js.StringToNumber(lot)), sellerId, received, intent, Plans.FromMeta(M("plan")));
+        // a top-up to the balance (migration 50): recorded once, whether this or the member's return comes first
+        if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
+        {
+            await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
+            return true;
+        }
+        return false;
     }
 
     /// <summary>markInvoicePaid(): an invoice still waiting on its card payment is paid (or its deposit is).</summary>

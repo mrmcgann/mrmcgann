@@ -452,6 +452,34 @@ public static partial class HealthChecks
                         $"Checked {Ago(age)} ago: every journal balances, every money row is posted, and each member's ledger is their balance."));
         }
 
+        // ---- Matching with Stripe (migration 72): the clock reads Stripe's own record every hour (and on Admin → Money);
+        // nothing shows until it has run once
+        if ((s["marks"] as JsonObject)?["stripe"] is JsonObject sm && Js.Truthy(sm["at"]))
+        {
+            const string AreaMoney = "Money";
+            var v = sm["value"] as JsonObject;
+            double N(string k)
+            {
+                var x = Js.Number(v?[k]);
+                return double.IsNaN(x) ? 0 : Math.Max(0, Js.Round(x));
+            }
+            double open = N("problems"), healed = N("healed");
+            var age = now - Js.DateMs(Js.String(sm["at"]));
+            Add(open != 0
+                ? new("money.stripe", AreaMoney, "fail", $"{Plural(open, "line")} from Stripe {(open == 1 ? "needs" : "need")} a person",
+                    "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
+                    "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how.")
+                : !(age <= 3 * 3600_000)
+                    ? new("money.stripe", AreaMoney, "warn", $"We haven't matched with Stripe for {Ago(age)}", "The clock matches with Stripe every hour.",
+                        "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below.")
+                    : healed != 0
+                        ? new("money.stripe", AreaMoney, "warn", $"Stripe's webhook missed {Plural(healed, "card payment")}",
+                            $"We recorded {(healed == 1 ? "it" : "them")} from Stripe's own record when we matched {Ago(age)} ago, so nobody is out of pocket, but they waited up to an hour.",
+                            W("webhookSecret"))
+                        : new("money.stripe", AreaMoney, "ok", "Stripe matches our books",
+                            $"Matched {Ago(age)} ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."));
+        }
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)
@@ -497,7 +525,6 @@ public static partial class HealthChecks
     /// <summary>RANK: fail first, then warn, ok, off.</summary>
     public static int Rank(string status) => Array.IndexOf(Ranks, status);
 
-    /// <summary>overall(): one line for the top of the page.</summary>
     /// <summary>ledgerProblems(): what doesn't add up in the money ledger's check (ledger_check()), a sentence each.</summary>
     public static List<string> LedgerProblems(JsonObject? v)
     {
@@ -516,6 +543,7 @@ public static partial class HealthChecks
         return output;
     }
 
+    /// <summary>overall(): one line for the top of the page.</summary>
     public static (string Status, string Title) Overall(IReadOnlyCollection<HealthCheck> checks)
     {
         ArgumentNullException.ThrowIfNull(checks);

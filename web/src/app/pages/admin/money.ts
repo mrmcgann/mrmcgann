@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { money } from '@/lib/format';
+import { dateTime, money } from '@/lib/format';
 import { ledgerProblems } from '@/lib/healthChecks';
 import { agoFrom } from '@/lib/staffViews';
 import { MONEY_PAGE, ledgerBalance, monthShift } from '@/lib/staffWords';
@@ -18,11 +18,15 @@ export interface LedgerAccount {
   code: string; name: string; kind: LedgerKind; gst: boolean; xero: string; about: string;
   opening: number; debit: number; credit: number; closing: number;
 }
+/** One of Stripe's balance lines that needs a person (stripe_lines, migration 72). */
+export interface StripeLine { id: string; created: string; type: string; amount: number; description: string | null; problem: string; intent: string | null }
 /** GET /api/admin/money?m=: ledger_month(), a month of the books (debits positive, credits negative). */
 export interface StaffMoney {
   month: string; from: string; to: string; ended: boolean; first: string | null;
   accounts: LedgerAccount[]; journals: number; xero_lines: number; xero_first_half: number;
   check: { at: string; value: Record<string, unknown> } | null;
+  /** matching with Stripe: when the clock last matched, and the lines left for a person (oldest first) */
+  stripe?: { mark: { at: string; value: Record<string, unknown> } | null; open: StripeLine[] };
 }
 
 /** The order the books are shown in, by kind. */
@@ -31,6 +35,10 @@ const KINDS: LedgerKind[] = ['asset', 'liability', 'income', 'expense'];
 const ROUNDING = '6190';
 /** GST is Xero's own account: the file leaves it out, Xero posts it. */
 const GST = '2200';
+/** The GST in Stripe's fees, claimed back: Xero's own GST account too. */
+const GST_PAID = '2210';
+/** Xero has the bank account from its bank feed: Stripe's payouts aren't in the file. */
+const BANK = '1100';
 
 /** An account's code in Xero: saved on its own (POST /api/admin/ledger-account, admin_ledger_account()). */
 @Component({
@@ -73,10 +81,11 @@ export class LedgerCodeForm {
 }
 
 /**
- * Money (/admin/money?m=YYYY-MM; migration 71, the money engine's ledger): every dollar through Tyrebiter's books,
- * posted twice as it moves, a month at a time. The month's totals, whether it all adds up (the clock checks once a day;
- * Check now runs it here), the books account by account, the figures for the BAS, and the file for Xero's manual
- * journal import with each account's code in Xero.
+ * Money (/admin/money?m=YYYY-MM; migrations 71 and 72, the money engine's ledger): every dollar through Tyrebiter's
+ * books, posted twice as it moves, a month at a time. The month's totals, whether it all adds up (the clock checks once
+ * a day; Check now runs it here), matching with Stripe (hourly; the lines left for a person, each dealt with here and
+ * said how), the books account by account, the figures for the BAS, and the file for Xero's manual journal import with
+ * each account's code in Xero.
  */
 @Component({
   selector: 'tb-admin-money',
@@ -124,6 +133,34 @@ export class LedgerCodeForm {
         <span><tb-staff-action action="ledger-check" [label]="w.checkNow" tone="soft" testid="ledger-check" (done)="checked($event)" /></span>
       </div>
 
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:10px;overflow-x:auto" data-testid="money-stripe">
+        <h2 style="font-size:22px;font-weight:800">{{ w.stripe }}</h2>
+        <p class="muted" style="margin:0">{{ w.stripeLede }}</p>
+        @if (d.stripe?.mark; as m) {
+          <p style="margin:0">{{ w.stripeWhen(since(m.at), count(m.value['lines'])) }}</p>
+          @if (count(m.value['healed']); as h) { <p style="margin:0">{{ w.stripeHealed(h) }}</p> }
+        } @else { <p class="muted" style="margin:0">{{ w.stripeNever }}</p> }
+        @if (d.stripe?.open; as open) {
+          @if (open.length) {
+            <div class="notice bad" role="alert">{{ w.stripeOpen(open.length) }}</div>
+            <table class="table" data-testid="stripe-open">
+              <thead><tr>@for (c of w.stripeColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <tbody>@for (l of open; track l.id) {
+                <tr [attr.data-testid]="'stripe-' + l.id">
+                  <td>{{ when(l.created) }}</td>
+                  <td>{{ l.description || l.type }}<br /><span class="muted" style="font-size:13px">{{ l.id }}</span></td>
+                  <td style="font-variant-numeric:tabular-nums">{{ amount(l.amount) }}</td>
+                  <td>{{ l.problem }}</td>
+                  <td><tb-staff-action action="stripe-resolve" [payload]="{ id: l.id }" [label]="w.stripeDeal" tone="soft" [field]="{ name: 'note', placeholder: w.stripeHow }"
+                    [testid]="'resolve-' + l.id" (done)="resolved($event)" /></td>
+                </tr>
+              }</tbody>
+            </table>
+          } @else if (d.stripe?.mark) { <p style="margin:0"><b>{{ w.stripeAllOk }}</b></p> }
+        }
+        <span><tb-staff-action action="stripe-match" [label]="w.stripeMatch" tone="soft" testid="stripe-match" (done)="matched($event)" /></span>
+      </div>
+
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
         <h2 style="font-size:22px;font-weight:800">{{ w.books(w.month(d.month)) }}</h2>
         <table class="table" data-testid="money-books">
@@ -150,6 +187,7 @@ export class LedgerCodeForm {
         <h2 style="font-size:22px;font-weight:800">{{ w.bas }}</h2>
         <p style="margin:0">{{ w.sales }}: <b>{{ amount(fees(d) + gst(d)) }}</b></p>
         <p style="margin:0">{{ w.gstOnSales }}: <b>{{ amount(gst(d)) }}</b></p>
+        <p style="margin:0">{{ w.gstOnPurchases }}: <b>{{ amount(gstPaid(d)) }}</b></p>
         <p class="muted" style="margin:0;font-size:13px">{{ w.basNote }}</p>
       </div>
 
@@ -225,9 +263,25 @@ export class AdminMoneyPage {
     return a ? Number(a.credit) - Number(a.debit) : 0;
   }
 
-  /** the accounts whose Xero code matters (GST is Xero's own, never in the file) */
+  /** the month's GST in what we paid (Stripe's fees), claimed back */
+  gstPaid(d: StaffMoney): number {
+    const a = d.accounts.find((x) => x.code === GST_PAID);
+    return a ? Number(a.debit) - Number(a.credit) : 0;
+  }
+
+  /** the accounts whose Xero code matters (GST is Xero's own and the bank account comes from its bank feed: never in the file) */
   codes(d: StaffMoney): LedgerAccount[] {
-    return d.accounts.filter((a) => a.code !== GST);
+    return d.accounts.filter((a) => a.code !== GST && a.code !== GST_PAID && a.code !== BANK);
+  }
+
+  /** a whole count from the mark (nothing as 0) */
+  count(v: unknown): number {
+    return Math.max(0, Math.round(Number(v) || 0));
+  }
+
+  /** when one of Stripe's lines happened, on Brisbane's clock */
+  when(iso: string): string {
+    return dateTime(iso);
   }
 
   problems(v: Record<string, unknown>): string[] {
@@ -259,6 +313,16 @@ export class AdminMoneyPage {
 
   checked(answer: unknown): void {
     this.notice.set(saidNote(answer) || this.w.checked);
+    void this.page.load();
+  }
+
+  matched(answer: unknown): void {
+    this.notice.set(saidNote(answer) || this.w.stripeMatched);
+    void this.page.load();
+  }
+
+  resolved(answer: unknown): void {
+    this.notice.set(saidNote(answer) || this.w.stripeDone);
     void this.page.load();
   }
 }

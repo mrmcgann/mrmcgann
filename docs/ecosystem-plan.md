@@ -89,5 +89,13 @@ credits and end; the figures for the BAS) and download it for Xero's manual jour
 without their GST and marked GST on Income, so Xero works out the GST itself and its BAS is right, the cents between
 on rounding; each account's Xero code is set there.
 
-Next: the daily reconciliation with Stripe (its payouts and fees) and the bank, then the catalogue and entitlements,
-then billing.
+Then (migration 72): **matching with Stripe**, every hour. A card payment Stripe took whose webhook never arrived is
+recorded from Stripe's own record, the way the webhook would have, so nobody waits more than an hour for a top-up or a
+listing they paid for. Each of Stripe's balance lines is kept once: its fees (with the GST in them, claimed back) and its
+payouts to the bank go in the books, and each card payment is matched to what we recorded, amount for amount. Anything
+else (a payment we haven't recorded, an amount that doesn't match, a refund, a dispute) waits on Admin → Money for a
+person, who puts it right and says how; Site health fails while one waits. The file for Xero carries Stripe's fees as a
+cost marked GST on Expenses, and leaves the payouts to Xero's bank feed.
+
+Next: matching the bank (PayID top-ups, cash-outs and Stripe's payouts against the statement), then the catalogue and
+entitlements, then billing.
