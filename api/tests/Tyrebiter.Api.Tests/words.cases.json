@@ -178757,6 +178757,41 @@
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
       }
      },
      "holidays": {
@@ -179033,6 +179068,14 @@
       "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -179043,7 +179086,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -179122,6 +179165,13 @@
        "value": {
         "problems": 4,
         "healed": 2
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "wrong": "2",
+        "products": "x"
        }
       }
      },
@@ -179363,6 +179413,14 @@
       "title": "4 lines from Stripe need a person",
       "detail": "Each one says what it is: a card payment we haven't recorded or that doesn't match, a card refund, a dispute, or something else Stripe did that isn't in the books.",
       "fix": "Open Admin → Money. Put each one right (on Stripe or here), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -180531,6 +180589,15 @@
         "problems": 3,
         "lines": 40
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "holidays": {
@@ -180763,6 +180830,13 @@
       "title": "3 lines on the bank statement need a person",
       "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 20 seconds ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "jobs.daily",
@@ -181165,6 +181239,14 @@
        "value": {
         "problems": 1
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "applied": 0,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "form9": {
@@ -181406,6 +181488,13 @@
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 40 seconds ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -181484,6 +181573,22 @@
         "read": 14,
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "applied": 0,
+        "wrong": 1,
+        "products": [
+         {
+          "product": "extra.highlight",
+          "band": null,
+          "name": "Highlight",
+          "settings": "$12",
+          "catalogue": "$9"
+         }
+        ]
        }
       }
      },
@@ -181752,6 +181857,14 @@
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 price changed outside Prices",
+      "detail": "Highlight: $12 in the settings, $9 on Prices.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -181762,7 +181875,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -181833,6 +181946,10 @@
         "problems": -1,
         "healed": 0.4
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -182078,6 +182195,14 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -182886,7 +183011,43 @@
      "admins_no_two_step": 2,
      "admins_added_day": 0,
      "admin_refused_hour": 3,
-     "marks": {},
+     "marks": {
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2027-01-20"
@@ -183147,6 +183308,14 @@
       "fix": "Add Supabase's secret key (sb_secret_…) as supabase-secret-key in Secret Manager and supabase_url in terraform.tfvars (infra/README.md, step 4), then run terraform apply."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -183165,7 +183334,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -183236,6 +183405,41 @@
         "members_gap": 0,
         "journals": 120,
         "held": 4521.5
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
        }
       }
      },
@@ -183518,6 +183722,14 @@
       "detail": "Checked 8 minutes ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -183536,7 +183748,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -183615,6 +183827,13 @@
         "members_gap": 0,
         "journals": 120,
         "held": 4521.5
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "wrong": "2",
+        "products": "x"
        }
       }
      },
@@ -183883,6 +184102,13 @@
       "status": "ok",
       "title": "The money ledger adds up",
       "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -184965,6 +185191,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "applied": 0,
+        "restored": 1,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -185260,6 +185495,13 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 8 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -185681,6 +185923,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "applied": 0,
+        "restored": 1,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -185962,6 +186213,13 @@
       "title": "Public holidays run out in 89 days",
       "detail": "The last one listed is 2027-03-17. After that, business days and cooling-off periods stop skipping holidays.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in. Fair Work publishes them per state."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -190519,6 +190777,14 @@
        "value": {
         "total": -0.5
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -190818,6 +191084,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -190905,6 +191178,14 @@
        "at": "2026-12-17T09:52:00.000Z",
        "value": {
         "problems": 1
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -191200,6 +191481,14 @@
       "title": "1 line on the bank statement needs a person",
       "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -192714,6 +193003,15 @@
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "holidays": {
@@ -192957,6 +193255,14 @@
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -193029,6 +193335,14 @@
        "value": {
         "problems": -1,
         "healed": 0.4
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -193278,6 +193592,13 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "jobs.daily",
@@ -196652,6 +196973,41 @@
       "ledger": {
        "at": "2026-12-14T22:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
       }
      },
      "holidays": {
@@ -196902,6 +197258,14 @@
       "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -196918,7 +197282,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -199026,6 +199390,22 @@
        "value": {
         "problems": 1
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 1,
+        "products": [
+         {
+          "product": "extra.highlight",
+          "band": null,
+          "name": "Highlight",
+          "settings": "$12",
+          "catalogue": "$9"
+         }
+        ]
+       }
       }
      },
      "holidays": {
@@ -199293,6 +199673,14 @@
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 price changed outside Prices",
+      "detail": "Highlight: $12 in the settings, $9 on Prices.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -199309,7 +199697,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -199673,6 +200061,13 @@
         "healed": 3,
         "read": 2
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "wrong": "2",
+        "products": "x"
+       }
       }
      },
      "holidays": {
@@ -199906,6 +200301,13 @@
       "fix": "In Stripe → Developers → Webhooks, open the endpoint for /api/stripe/webhook, reveal its signing secret and put it in Secret Manager as stripe-webhook-secret, then deploy again."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 8 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -199984,6 +200386,15 @@
        "value": {
         "problems": -1,
         "healed": 0.4
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "applied": 0,
+        "restored": 1,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -200281,6 +200692,13 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 40 seconds ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -200712,6 +201130,43 @@
      },
      "errors_new_hour": 1,
      "errors_regressed": 0,
+     "marks": {
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
+      }
+     },
      "holidays": {
       "days": 40,
       "until": "2027-12-31",
@@ -200973,6 +201428,14 @@
       "title": "Public holidays listed to 2027-12-31"
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -200983,7 +201446,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -201435,6 +201898,10 @@
        "value": {
         "problems": "2"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {}
       }
      },
      "form9": {
@@ -201681,6 +202148,13 @@
       "title": "2 lines on the bank statement need a person",
       "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 hours ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -203886,6 +204360,15 @@
        "value": {
         "problems": -1
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "holidays": {
@@ -204156,6 +204639,14 @@
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -204251,6 +204742,14 @@
       "bank": {
        "at": "2026-12-12T22:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -204535,6 +205034,14 @@
       "title": "The bank statement hasn't been uploaded for 5 days",
       "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -206018,6 +206525,22 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 1,
+        "products": [
+         {
+          "product": "extra.highlight",
+          "band": null,
+          "name": "Highlight",
+          "settings": "$12",
+          "catalogue": "$9"
+         }
+        ]
+       }
       }
      },
      "holidays": {
@@ -206321,6 +206844,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 price changed outside Prices",
+      "detail": "Highlight: $12 in the settings, $9 on Prices.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -206329,7 +206860,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -207426,6 +207957,15 @@
         "problems": 3,
         "lines": 40
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "holidays": {
@@ -207691,6 +208231,13 @@
       "title": "3 lines on the bank statement need a person",
       "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -208146,6 +208693,15 @@
        "value": {
         "problems": -1
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "holidays": {
@@ -208417,6 +208973,13 @@
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 3 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -208524,6 +209087,13 @@
        "value": {
         "problems": 0.4,
         "recorded": 2
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "wrong": "2",
+        "products": "x"
        }
       }
      },
@@ -208826,6 +209396,14 @@
       "status": "ok",
       "title": "The bank statement matches our books",
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 5 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -209620,6 +210198,14 @@
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -209925,6 +210511,13 @@
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -210013,6 +210606,22 @@
        "value": {
         "problems": 0.4,
         "recorded": 2
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 1,
+        "products": [
+         {
+          "product": "extra.highlight",
+          "band": null,
+          "name": "Highlight",
+          "settings": "$12",
+          "catalogue": "$9"
+         }
+        ]
        }
       }
      },
@@ -210234,6 +210843,14 @@
       "detail": "Uploaded 2 hours ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "1 price changed outside Prices",
+      "detail": "Highlight: $12 in the settings, $9 on Prices.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -210244,7 +210861,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -210320,6 +210937,14 @@
       "stripe": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "holidays": {
@@ -210581,6 +211206,14 @@
       "title": "We haven't matched with Stripe for 5 days",
       "detail": "The clock matches with Stripe every hour.",
       "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -211018,6 +211651,13 @@
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "wrong": "2",
+        "products": "x"
+       }
       }
      },
      "form9": {
@@ -211280,6 +211920,13 @@
       "title": "We haven't matched with Stripe for 5 days",
       "detail": "The clock matches with Stripe every hour.",
       "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 3 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -211749,6 +212396,15 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "form9": {
@@ -211990,6 +212646,14 @@
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -212090,6 +212754,10 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -212403,6 +213071,14 @@
       "title": "The bank statement hasn't been uploaded for 5 days",
       "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "setup.form9",
@@ -213808,6 +214484,13 @@
       "stripe": {
        "at": "2026-12-17T07:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "wrong": "2",
+        "products": "x"
+       }
       }
      },
      "form9": {
@@ -214040,6 +214723,13 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 3 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -214795,6 +215485,10 @@
        "value": {
         "problems": "2"
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {}
       }
      },
      "jobs": {},
@@ -215016,6 +215710,13 @@
       "title": "2 lines on the bank statement need a person",
       "detail": "Each one says what it is: money in that names no top-up or doesn't fit one, a payment out we can't match to a cash-out, or something else the bank did.",
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "jobs.daily",
@@ -216162,6 +216863,14 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "jobs": {
@@ -216415,6 +217124,13 @@
       "status": "ok",
       "title": "The bank statement matches our books",
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 40 seconds ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "jobs.daily",
@@ -217165,6 +217881,10 @@
        "value": {
         "problems": 1
        }
+      },
+      "catalogue": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {}
       }
      },
      "holidays": {
@@ -217408,6 +218128,13 @@
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 hours ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -217498,6 +218225,15 @@
        "at": "2026-12-17T09:52:00.000456+00:00",
        "value": {
         "problems": 1
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "restored": 1,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -217792,6 +218528,14 @@
       "fix": "Open Admin → Money. Put each one right (a top-up recorded on Balances, a word with the member), then mark it dealt with and say how."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "ok",
@@ -217912,6 +218656,13 @@
        "value": {
         "problems": 0.4,
         "recorded": 2
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "wrong": "2",
+        "products": "x"
        }
       }
      },
@@ -218180,6 +218931,13 @@
       "detail": "Uploaded 2 hours ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -218275,6 +219033,14 @@
         "unposted": 1,
         "members_off": 2,
         "members_gap": 25.5
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -218560,6 +219326,13 @@
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -218650,6 +219423,41 @@
         "added": 9,
         "recorded": 3,
         "matched_now": 4
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
        }
       }
      },
@@ -218936,6 +219744,14 @@
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -218954,7 +219770,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -219394,6 +220210,14 @@
         "problems": 0.4,
         "recorded": 2
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "jobs": {
@@ -219635,6 +220459,13 @@
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -219700,7 +220531,16 @@
       "clock": 1,
       "app": 2
      },
-     "marks": {},
+     "marks": {
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2027-01-20"
@@ -219911,6 +220751,14 @@
       "title": "Setup is checked on the live site only"
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -219989,6 +220837,15 @@
        "at": "2026-12-15T10:00:00.000Z",
        "value": {
         "total": -0.5
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 0,
+        "restored": 1,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -220271,6 +221128,14 @@
       "title": "The money ledger doesn't add up",
       "detail": "The books don't add up to nothing.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -221010,6 +221875,16 @@
      "admins_no_two_step": 0,
      "admins_added_day": 1,
      "admin_refused_hour": 45,
+     "marks": {
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
+      }
+     },
      "form9": {
       "no": "3456789",
       "expiry": "2026-12-01"
@@ -221235,6 +222110,13 @@
       "area": "Setup",
       "status": "off",
       "title": "Setup is checked on the live site only"
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 days ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -222349,6 +223231,41 @@
         "problems": 0.4,
         "recorded": 2
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
       }
      },
      "holidays": {
@@ -222635,6 +223552,14 @@
       "detail": "Uploaded 2 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -222653,7 +223578,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -222712,7 +223637,43 @@
      },
      "errors_new_hour": 3,
      "errors_regressed": 1,
-     "marks": {},
+     "marks": {
+      "catalogue": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
+      }
+     },
      "jobs": {
       "metrics_backfill": "2026-12-16",
       "seo_audit": "2026-12-16",
@@ -222944,6 +223905,14 @@
       "title": "Email links have their own secret"
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -222954,7 +223923,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -223042,6 +224011,15 @@
         "read": 14,
         "lines": 120,
         "last": "2026-12-17T09:41:00Z"
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
        }
       }
      },
@@ -223322,6 +224300,14 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 5 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -224421,6 +225407,14 @@
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
+       }
       }
      },
      "jobs": {
@@ -224669,6 +225663,14 @@
       "detail": "Checked 2 days ago: every journal balances, every money row is posted, and each member's ledger is their balance."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -224757,6 +225759,14 @@
        "value": {
         "problems": -1,
         "healed": 0.4
+       }
+      },
+      "catalogue": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "applied": 2,
+        "wrong": 0,
+        "products": []
        }
       }
      },
@@ -225001,6 +226011,13 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 40 seconds ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "ok",
+      "title": "Every price is what Prices says",
+      "detail": "Checked 2 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
       "key": "setup.form9",
@@ -225392,6 +226409,41 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "applied": 1,
+        "wrong": 5,
+        "products": [
+         {
+          "name": "Basic auction listing, under $5,000",
+          "settings": "$25",
+          "catalogue": "$19"
+         },
+         {
+          "name": "Top-up fee",
+          "settings": null,
+          "catalogue": "2.5% (at least $1)"
+         },
+         {
+          "name": null,
+          "settings": "$3",
+          "catalogue": null
+         },
+         [],
+         {
+          "name": 7,
+          "settings": true,
+          "catalogue": "$4.10"
+         },
+         {
+          "name": "Cash-out fee",
+          "settings": "$5",
+          "catalogue": "$4.10"
+         }
+        ]
+       }
       }
      },
      "form9": {
@@ -225634,6 +226686,14 @@
       "detail": "Passwords, second steps and sessions are kept in our own database, and logging in is limited per person."
      },
      {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "fail",
+      "title": "5 prices changed outside Prices",
+      "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
+      "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -225652,7 +226712,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -226461,6 +227521,15 @@
         "problems": -1,
         "healed": 0.4
        }
+      },
+      "catalogue": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "products": [
+         null,
+         "x"
+        ]
+       }
       }
      },
      "jobs": {
@@ -226732,6 +227801,14 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 2 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.prices",
+      "area": "Money",
+      "status": "warn",
+      "title": "The prices haven't been checked for 2 days",
+      "detail": "The clock checks them just after midnight, when it starts any planned change.",
+      "fix": "Press Check now on Admin → Prices. If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",

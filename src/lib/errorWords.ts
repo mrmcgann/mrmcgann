@@ -102,6 +102,16 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("bank_line")) return say("A line of that file has a date or an amount we couldn't read.");
   if (m.includes("bank_empty")) return say("That file has no lines to read.");
   if (m.includes("bank_too_many")) return say("That's over 5,000 lines. Download a shorter range of dates.");
+  // the catalogue (migration 74): Admin → Prices
+  if (m.includes("price_product")) return say("We couldn't find that price.");
+  if (m.includes("price_store")) return say("A store's price changes with its billing, not here.");
+  if (m.includes("price_band")) return say("Choose which price band it's for.");
+  if (m.includes("price_value")) return say("Enter the new price: dollars up to $10,000, or a rate up to 50% with its least or most.");
+  if (m.includes("price_date")) return say("Choose a day from tomorrow to a year ahead.");
+  if (m.includes("price_why")) return say("Say why it's changing, in a few words.");
+  if (m.includes("price_same")) return say("That's already the price then.");
+  if (m.includes("price_planned")) return say("A change to that price is already planned. Cancel it first, or wait until it starts.");
+  if (m.includes("price_started")) return say("That change has already started or been cancelled.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -121,7 +131,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a store our team has approved is suspended if it breaks the rules, never declined (migration 66)
     "store_approved",
     // a store's sale price on an asking-price listing (migration 67)
-    "sale_not_open", "sale_store", "sale_too_soon", "sale_days", "sale_lower", "sale_price"]) {
+    "sale_not_open", "sale_store", "sale_too_soon", "sale_days", "sale_lower", "sale_price",
+    // a price rise planned too soon, with the earliest day it can start (migration 74)
+    "price_notice"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

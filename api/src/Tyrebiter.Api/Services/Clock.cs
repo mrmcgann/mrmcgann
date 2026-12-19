@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe)
+    StripeMatching stripe, Settings settings)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -35,7 +35,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     {
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
-        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check",
+        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
     };
 
     /// <summary>
@@ -338,6 +338,21 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("health_prune", 1, 5) && Left() > 60_000)
         {
             if (await Step("healthPrune", async () => JsonNode.Parse(await CallAsync("prune_health") ?? "null"))) await Done("health_prune");
+        }
+        // the catalogue (migration 74): a price change planned for today goes into the settings just after midnight, and
+        // the settings are checked against the catalogue for Site health (Admin → Prices runs it too)
+        if (Due("prices", 0, 1) && Left() > 60_000)
+        {
+            if (await Step("prices", async () =>
+            {
+                var mark = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select catalogue_apply($1::date)::text", [bday]) ?? "null");
+                if (Js.Number(mark?["applied"]) > 0)
+                {
+                    settings.Forget("selling");
+                    settings.Forget("balance");
+                }
+                return mark?["applied"]?.DeepClone();
+            })) await Done("prices");
         }
         // the money ledger's check (migration 71): once a day after 2 am, kept for Site health (Admin → Money runs it too)
         if (Due("ledger_check", 2, 5) && Left() > 60_000)

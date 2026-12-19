@@ -13,7 +13,8 @@ import { StaffState } from '../../shared/staff-state';
 /**
  * Fees & settings (/admin/settings) in the marketplace: every price and limit, worked out from the live settings the
  * way the sell page works them out (GET /api/app/config), as members see them. A price changes only with the notice
- * the Terms promise, so not from here; the settings staff change are each on their own page, linked below.
+ * the Terms promise, so not from here but on Prices (linked); the settings staff change are each on their own page,
+ * linked below.
  */
 @Component({
   selector: 'tb-admin-settings',
@@ -22,7 +23,7 @@ import { StaffState } from '../../shared/staff-state';
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
     <p class="lede" style="margin:0;font-size:18px">{{ w.lede }}</p>
-    <div class="notice" data-testid="settings-changes">{{ w.changes }}</div>
+    <div class="notice" data-testid="settings-changes">{{ w.changes }} <a class="blue" routerLink="/admin/prices" style="font-weight:700" data-testid="settings-prices">{{ w.plan }}</a></div>
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (fees(); as f) {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="settings-listing">

@@ -9633,7 +9633,8 @@
       "jobId",
       "creatorId",
       "bannerId",
-      "account"
+      "account",
+      "product"
     ],
     "actions": {
       "words": {

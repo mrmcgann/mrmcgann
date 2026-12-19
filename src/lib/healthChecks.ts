@@ -555,6 +555,23 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `Uploaded ${ago(age)} ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with.` });
   }
 
+  // ---- The prices (migration 74): the clock writes a planned change into the settings just after midnight and checks the
+  // settings hold the catalogue's prices (staff can, on Admin → Prices); nothing shows until it has run once.
+  const priced = s.marks?.catalogue;
+  if (priced?.at) {
+    const wrong = pricesProblems(priced.value || {});
+    const age = now - new Date(priced.at).getTime();
+    add(wrong.length
+      ? { key: "money.prices", area: AREA_MONEY, status: "fail", title: `${plural(wrong.length, "price")} changed outside Prices`,
+          detail: wrong.slice(0, 3).join(" ") + (wrong.length > 3 ? ` And ${wrong.length - 3} more.` : ""),
+          fix: "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there." }
+      : !(age <= 50 * 3600_000)
+      ? { key: "money.prices", area: AREA_MONEY, status: "warn", title: `The prices haven't been checked for ${ago(age)}`,
+          detail: "The clock checks them just after midnight, when it starts any planned change.", fix: "Press Check now on Admin → Prices. If the clock is running, look for its errors below." }
+      : { key: "money.prices", area: AREA_MONEY, status: "ok", title: "Every price is what Prices says",
+          detail: `Checked ${ago(age)} ago: members are charged the catalogue's prices, and every change was planned with its notice.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;
@@ -601,6 +618,14 @@ export function ledgerProblems(v: Record<string, unknown>): string[] {
   if (unposted) out.push(`${plural(unposted, "money row")} ${unposted === 1 ? "isn't" : "aren't"} posted.`);
   if (members) out.push(members === 1 ? "1 member's ledger isn't their balance." : `${plural(members, "member")}' ledgers aren't their balance.`);
   return out;
+}
+
+/** The prices the settings hold that aren't the catalogue's (catalogue_check(), kept by the clock), a sentence each:
+ *  "Highlight: $12 in the settings, $9 on Prices." Admin → Prices puts them back. */
+export function pricesProblems(v: Record<string, unknown>): string[] {
+  const list: unknown[] = Array.isArray(v.products) ? v.products : [];
+  return list.filter((p): p is Record<string, unknown> => p !== null && typeof p === "object" && !Array.isArray(p)).map((x) =>
+    `${x.name == null ? "A price" : String(x.name)}: ${x.settings == null ? "nothing" : String(x.settings)} in the settings, ${x.catalogue == null ? "nothing" : String(x.catalogue)} on Prices.`);
 }
 
 /** One line for the top of the page. */

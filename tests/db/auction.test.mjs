@@ -4756,6 +4756,107 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     JSON.stringify([M, MO.bank]).slice(0, 600));
 }
 
+// ---------- the catalogue (migration 74): every price over time, written into the settings by the clock, a rise only with the Terms' notice ----------
+{
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  const words = async (n) => (await c.query(`select to_char('${today}'::date + ${n}, 'FMDay FMDD FMMonth YYYY') a, to_char('${today}'::date + ${n}, 'FMDD FMMonth YYYY') b`)).rows[0];
+  const plan = (who, product, band, amount, rate, lim, days, why = 'Our costs went up', dry = false) =>
+    as(who, `select admin_price_plan($1, $2::int, $3::numeric, $4::numeric, $5::numeric, '${today}'::date + ${days}, $6, $7) p`, [product, band, amount, rate, lim, why, dry]);
+  let q = await c.query(`select catalogue_check() k, (select count(*)::int from catalogue_products) n, (select count(*)::int from catalogue_prices where planned_by is null and applied_at is not null) launch,
+    (select amount::numeric from catalogue_prices where product = 'auction.premium' and band = 2) top, (select rate::numeric || '/' || lim::numeric from catalogue_prices where product = 'topup.fee') fee`);
+  ok("catalogue: twenty products, 32 prices at launch (each listing package in three bands), the settings' own", q.rows[0].n === 20 && q.rows[0].launch === 32
+    && q.rows[0].k.length === 0 && Number(q.rows[0].top) === 149 && q.rows[0].fee === '0.0250/1.00', JSON.stringify(q.rows));
+  q = await c.query(`select catalogue_price_words(null, 0.025, 1, 'min') a, catalogue_price_words(null, 0.099, 409, 'cap') b, catalogue_price_words(4.1, null, null, null) c,
+    catalogue_price_words(149, null, null, null) d, catalogue_name('Basic auction listing', 1) e, catalogue_name('Premium auction listing', 2) f, catalogue_name('Subtitle', null) g`);
+  ok('catalogue: prices and bands as members read them', JSON.stringify(Object.values(q.rows[0])) === JSON.stringify(['2.5% (at least $1)', '9.9% (at most $409)', '$4.10', '$149',
+    'Basic auction listing, $5,000 to $19,999', 'Premium auction listing, $20,000 and over', 'Subtitle']), JSON.stringify(q.rows));
+
+  // planning: staff only, each refusal in its own words
+  let r = await plan('A', 'auction.basic', 0, 25, null, null, 20); ok('catalogue: only staff plan a price', r.error?.includes('not_admin'), r.error);
+  r = await plan('ADM', 'nothing.here', null, 25, null, null, 20); ok('catalogue: a product we sell', r.error?.includes('price_product'), r.error);
+  r = await plan('ADM', 'store.month', null, 80, null, null, 40); ok("catalogue: a store's price changes with billing, not here", r.error?.includes('price_store'), r.error);
+  r = await plan('ADM', 'auction.basic', null, 25, null, null, 20); ok("catalogue: a listing package's price is for a band", r.error?.includes('price_band'), r.error);
+  r = await plan('ADM', 'topup.fee', null, 2, null, null, 20); ok('catalogue: a fee that is a rate takes a rate and its least', r.error?.includes('price_value'), r.error);
+  r = await plan('ADM', 'auction.basic', 0, 25, null, null, 0); ok('catalogue: a change starts after today', r.error?.includes('price_date'), r.error);
+  r = await plan('ADM', 'auction.basic', 0, 25, null, null, 20, 'x'); ok('catalogue: staff say why', r.error?.includes('price_why'), r.error);
+  r = await plan('ADM', 'auction.basic', 0, 19, null, null, 20); ok("catalogue: a change that isn't one", r.error?.includes('price_same'), r.error);
+  const W15 = await words(15), W1 = await words(1);
+  r = await plan('ADM', 'auction.basic', 0, 25, null, null, 14);
+  ok("catalogue: a rise can't start until 14 full days after members are told, saying the earliest day", r.error?.includes(`price_notice:members are told at least 14 days before a price rises, so the earliest this can start is ${W15.a}`), r.error);
+
+  // a rise, checked first (nothing done), then planned: every member emailed now, never texted or pushed
+  const members = (await c.query(`select count(*)::int n from catalogue_members()`)).rows[0].n;
+  r = await plan('ADM', 'auction.basic', 0, 25, null, null, 15, 'Our costs went up', true); const D = r.rows?.[0]?.p || {};
+  ok('catalogue: checking a rise first says who is told, and exactly what', D.dry === true && D.rise === true && D.members === members && members > 3 && D.earliest === (await c.query(`select ('${today}'::date + 15)::text d`)).rows[0].d
+    && D.title === `Our fees are changing on ${W15.b}` && D.body === `From ${W15.a}, a Basic auction listing (under $5,000) costs $25, up from $19. Anything you've already paid for stays as it is. If you don't accept the change, you can close your account before then.`
+    && D.was === '$19' && D.price === '$25', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select (select count(*)::int from catalogue_prices where planned_by is not null) n, (select count(*)::int from outbox where dedupe_key like 'price:%') o`);
+  ok('catalogue: checking does nothing', q.rows[0].n === 0 && q.rows[0].o === 0, JSON.stringify(q.rows));
+  r = await plan('ADM', 'auction.basic', 0, 25, null, null, 15); const RISE = r.rows?.[0]?.p || {};
+  q = await c.query(`select count(*)::int n, count(*) filter (where channel = 'email' and kind = 'account' and title = $1)::int e,
+    count(distinct user_id)::int u, bool_or(p.suspended or p.deleted_at is not null) gone from outbox o join profiles p on p.id = o.user_id where o.dedupe_key like $2`, [`Our fees are changing on ${W15.b}`, `price:${RISE.id}:%`]);
+  ok('catalogue: a rise is emailed to every member when it is planned (none suspended or closed), and kept as told', RISE.rise === true && RISE.told === members && q.rows[0].n === members
+    && q.rows[0].e === members && q.rows[0].u === members && q.rows[0].gone === false && RISE.price === '$25', JSON.stringify([RISE, q.rows]));
+  r = await plan('ADM', 'auction.basic', 0, 29, null, null, 30); ok('catalogue: one change waits at a time for each price', r.error?.includes('price_planned'), r.error);
+  r = await plan('ADM', 'cashout.fee', null, 3.5, null, null, 1, 'Cheaper to pay out now'); const CUT = r.rows?.[0]?.p || {};
+  q = await c.query(`select count(*)::int n from outbox where dedupe_key like $1`, [`price:${CUT.id}:%`]);
+  ok('catalogue: a cut can start tomorrow, and nobody is emailed', CUT.rise === false && CUT.told === 0 && q.rows[0].n === 0 && CUT.price === '$3.50', JSON.stringify([CUT, q.rows]));
+  r = await plan('ADM', 'topup.fee', null, null, 0.03, 1, 15); const RATE = r.rows?.[0]?.p || {};
+  q = await c.query(`select body from outbox where dedupe_key like $1 limit 1`, [`price:${RATE.id}:%`]);
+  ok("catalogue: a fee that's a rate, risen", RATE.rise === true && RATE.told === members
+    && q.rows[0]?.body?.startsWith(`From ${W15.a}, the top-up fee is 3% (at least $1), up from 2.5% (at least $1).`), JSON.stringify([RATE, q.rows]));
+
+  // cancelling: the members told hear it won't go ahead, and what it stays
+  r = await as('A', `select admin_price_cancel(${RATE.id})`); ok('catalogue: only staff cancel a change', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_price_cancel(${RATE.id}) x`);
+  q = await c.query(`select count(*)::int n, min(title) t, min(body) b from outbox where dedupe_key like $1`, [`price-cancel:${RATE.id}:%`]);
+  ok("catalogue: cancelling a rise members were told about tells them it won't go ahead", r.rows?.[0]?.x?.told === members && q.rows[0].n === members
+    && q.rows[0].t === `The change to our fees on ${W15.b} won't go ahead`
+    && q.rows[0].b === `We told you that from ${W15.a}, the top-up fee would be 3% (at least $1). That change won't go ahead: it stays 2.5% (at least $1).`, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('ADM', `select admin_price_cancel(${RATE.id})`); ok('catalogue: once', r.error?.includes('price_started'), r.error);
+
+  // what staff see
+  r = await as('A', `select catalogue_now()`); ok('catalogue: only staff see it', r.error?.includes('not_admin'), r.error);
+  r = await as('anon', `select catalogue_now()`); ok('catalogue: closed to visitors', !!r.error, r.error);
+  r = await as('ADM', `select catalogue_now() n`); const N = r.rows?.[0]?.n || {};
+  const basic0 = (N.products || []).find((x) => x.code === 'auction.basic' && x.band === 0) || {};
+  ok("catalogue: staff see every price with since when, what's planned (soonest first) and what was cancelled", (N.products || []).length === 32 && basic0.words === '$19'
+    && basic0.name === 'Basic auction listing, under $5,000' && basic0.since === '2026-01-01' && basic0.earliest === D.earliest && basic0.plannable === true
+    && (N.planned || []).map((x) => x.id).join() === [CUT.id, RISE.id].join() && N.planned[1].told === members && N.planned[1].words === '$25'
+    && (N.changed || []).length === 1 && N.changed[0].cancelled === true && N.members === members
+    && (N.products || []).find((x) => x.code === 'store.month')?.plannable === false, JSON.stringify(N).slice(0, 900));
+  r = await as('A', `select count(*) from catalogue_prices`); ok("catalogue: members can't read it", !!r.error, r.error);
+  r = await as('A', `select catalogue_apply('${today}')`); ok("catalogue: members can't run the clock's step", !!r.error, r.error);
+
+  // the clock: a change written into the settings on its day (time moved on here), once; the marketplace charges it
+  await c.query(`update catalogue_prices set starts_on = '${today}' where id in (${CUT.id}, ${RISE.id})`);
+  r = await as('service', `select catalogue_apply('${today}') a`); const A1 = r.rows?.[0]?.a || {};
+  q = await c.query(`select s.value->>'withdrawal_fee' w, l.value->'packages'->'basic'->>0 b, listing_price('{"package": "basic"}'::jsonb, 0)::numeric p,
+    (select count(*)::int from catalogue_prices where id in (${CUT.id}, ${RISE.id}) and applied_at is not null) done from settings s, settings l where s.key = 'balance' and l.key = 'selling'`);
+  ok('catalogue: on its day each change goes into the settings, where the marketplace reads it', A1.applied === 2 && A1.wrong === 0
+    && q.rows[0].w === '3.5' && q.rows[0].b === '25' && Number(q.rows[0].p) === 25 && q.rows[0].done === 2, JSON.stringify([A1, q.rows]));
+  r = await as('service', `select catalogue_apply('${today}') a`); ok('catalogue: once', r.rows?.[0]?.a?.applied === 0, JSON.stringify(r.rows || r.error));
+
+  // a price changed any other way shows on Site health, and staff put the catalogue's back
+  await c.query(`update settings set value = jsonb_set(value, '{extras,highlight}', '12') where key = 'selling'`);
+  r = await as('service', `select catalogue_apply('${today}') a`); const A2 = r.rows?.[0]?.a || {};
+  const HM = (await c.query(`select value from health_marks where key = 'catalogue'`)).rows[0]?.value || {};
+  ok("catalogue: a price changed outside it is found, and kept for Site health", A2.wrong === 1 && HM.wrong === 1
+    && JSON.stringify(HM.products) === JSON.stringify([{ band: null, name: 'Highlight', product: 'extra.highlight', settings: '$12', catalogue: '$9' }]), JSON.stringify([A2, HM]));
+  r = await as('A', `select admin_prices_restore()`); ok("catalogue: only staff put the prices back", r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_prices_restore() x`);
+  q = await c.query(`select value->'extras'->>'highlight' h from settings where key = 'selling'`);
+  ok("catalogue: staff put the catalogue's prices back", r.rows?.[0]?.x?.restored === 1 && r.rows[0].x.wrong === 0 && q.rows[0].h === '9', JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('ADM', `select catalogue_now() n`);
+  ok('catalogue: what changed, newest first, and the latest check', (r.rows?.[0]?.n?.changed || []).length === 3 && r.rows[0].n.planned.length === 0
+    && r.rows[0].n.check?.value?.wrong === 0 && r.rows[0].n.check.value.restored === 1, JSON.stringify(r.rows?.[0]?.n?.changed));
+  r = await plan('ADM', 'cashout.fee', null, 3, null, null, 1, 'Cheaper again'); const AGAIN = r.rows?.[0]?.p || {};
+  ok('catalogue: a price is planned again once its last change has started', AGAIN.rise === false && AGAIN.price === '$3', JSON.stringify(r.rows || r.error));
+  r = await as('ADM', `select admin_price_cancel(${AGAIN.id}) x`);
+  ok("catalogue: cancelling a cut nobody was told about tells nobody", r.rows?.[0]?.x?.told === 0
+    && (await c.query(`select count(*)::int n from outbox where dedupe_key like $1`, [`price-cancel:${AGAIN.id}:%`])).rows[0].n === 0, JSON.stringify(r.rows || r.error));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

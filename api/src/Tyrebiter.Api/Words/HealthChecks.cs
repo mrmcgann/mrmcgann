@@ -499,6 +499,25 @@ public static partial class HealthChecks
                         $"Uploaded {Ago(age)} ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."));
         }
 
+        // ---- The prices (migration 74): the clock writes a planned change into the settings just after midnight and checks
+        // the settings hold the catalogue's prices; nothing shows until it has run once
+        if ((s["marks"] as JsonObject)?["catalogue"] is JsonObject pc && Js.Truthy(pc["at"]))
+        {
+            const string AreaMoney = "Money";
+            var wrong = PricesProblems(pc["value"] as JsonObject);
+            var age = now - Js.DateMs(Js.String(pc["at"]));
+            Add(wrong.Count != 0
+                ? new("money.prices", AreaMoney, "fail", $"{Plural(wrong.Count, "price")} changed outside Prices",
+                    string.Join(" ", wrong.Take(3)) + (wrong.Count > 3 ? $" And {Js.NumberToString(wrong.Count - 3)} more." : ""),
+                    "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there.")
+                : !(age <= 50 * 3600_000)
+                    ? new("money.prices", AreaMoney, "warn", $"The prices haven't been checked for {Ago(age)}",
+                        "The clock checks them just after midnight, when it starts any planned change.",
+                        "Press Check now on Admin → Prices. If the clock is running, look for its errors below.")
+                    : new("money.prices", AreaMoney, "ok", "Every price is what Prices says",
+                        $"Checked {Ago(age)} ago: members are charged the catalogue's prices, and every change was planned with its notice."));
+        }
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)
@@ -543,6 +562,15 @@ public static partial class HealthChecks
 
     /// <summary>RANK: fail first, then warn, ok, off.</summary>
     public static int Rank(string status) => Array.IndexOf(Ranks, status);
+
+    /// <summary>
+    /// pricesProblems(): the prices the settings hold that aren't the catalogue's (catalogue_check(), kept by the clock),
+    /// a sentence each: "Highlight: $12 in the settings, $9 on Prices."
+    /// </summary>
+    public static List<string> PricesProblems(JsonObject? v) => v?["products"] is JsonArray list
+        ? [.. list.OfType<JsonObject>().Select((x) =>
+            $"{(x["name"] is null ? "A price" : Js.String(x["name"]))}: {(x["settings"] is null ? "nothing" : Js.String(x["settings"]))} in the settings, {(x["catalogue"] is null ? "nothing" : Js.String(x["catalogue"]))} on Prices.")]
+        : [];
 
     /// <summary>ledgerProblems(): what doesn't add up in the money ledger's check (ledger_check()), a sentence each.</summary>
     public static List<string> LedgerProblems(JsonObject? v)

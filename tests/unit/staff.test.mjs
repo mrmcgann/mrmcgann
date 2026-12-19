@@ -35,9 +35,11 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-one pages, each under /admin', STAFF_NAV.length === 21 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-two pages, each under /admin', STAFF_NAV.length === 22 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
 ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
+ok('menu: Prices, after Money, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/prices') === STAFF_NAV.findIndex(([h]) => h === '/admin/money') + 1
+  && STAFF.NEW_STAFF_PAGES.includes('/admin/prices') && !fs.existsSync(new URL('../../src/app/admin/prices', import.meta.url)));
 ok('menu: the first website\'s staff layout uses it, less the pages only the new website has',
   /MARKET_NAV = STAFF_NAV\.filter\(\(\[href\]\) => !NEW_STAFF_PAGES\.includes\(href\)\)/.test(read('src/app/admin/layout.tsx'))
   && STAFF.NEW_STAFF_PAGES.every((h) => STAFF_NAV.some(([x]) => x === h)) && !fs.existsSync(new URL('../../src/app/admin/money', import.meta.url)));
@@ -76,6 +78,25 @@ ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) =
     && MONEY_PAGE.bankRead({}) === 'Read 0 lines, 0 new: 0 top-ups recorded, 0 matched. Nothing needs a person.'
     && MONEY_PAGE.bankWhen('2 hours ago', 'CSVData.csv', 14) === 'Last uploaded 2 hours ago (CSVData.csv), 14 lines kept so far.');
   const m73 = read('supabase/migrations/20261231000073_bank_matching.sql');
+  // ----- Prices: the catalogue (migration 74), a change planned with the notice the Terms promise -----
+  const { PRICES_PAGE, priceDay } = STAFF;
+  ok('prices: a day in words, the same everywhere', priceDay('2027-01-05') === '5 January 2027' && priceDay('2026-12-31T00:00:00') === '31 December 2026' && priceDay('soon') === 'soon');
+  ok('prices: a planned change beside its price, and what changed before', PRICES_PAGE.next('$12', '2027-01-05') === '$12 from 5 January 2027'
+    && PRICES_PAGE.changedLine({ words: '$8', starts_on: '2027-01-05', cancelled: true }) === '$8 from 5 January 2027: cancelled before it started'
+    && PRICES_PAGE.changedLine({ words: '3% (at least $1)', starts_on: '2027-02-01', cancelled: false }) === '3% (at least $1) from 1 February 2027');
+  ok('prices: who a rise is emailed to, counted', PRICES_PAGE.rise(1) === "It's a rise, so the 1 member will be emailed this now:" && PRICES_PAGE.rise(40) === "It's a rise, so all 40 members will be emailed this now:"
+    && PRICES_PAGE.confirm(true, 40) === 'Plan it and email 40 members' && PRICES_PAGE.confirm(false, 40) === 'Plan it' && PRICES_PAGE.done(1) === 'Planned, and emailed to 1 member.' && PRICES_PAGE.done(0) === 'Planned.'
+    && PRICES_PAGE.cancelled(2) === "Cancelled, and 2 members told it won't go ahead." && PRICES_PAGE.toldLine(3, '2026-12-20T01:02:03Z') === 'A rise: emailed to 3 members on 20 December 2026.');
+  ok("prices: a price changed outside the catalogue, as Site health words it", PRICES_PAGE.checkBad(1) === "1 price in the settings isn't the one here, so members are charged a price they weren't told about:"
+    && PRICES_PAGE.wrongLine({ name: 'Highlight', settings: '$12', catalogue: '$9' }) === 'Highlight: $12 in the settings, $9 here.'
+    && PRICES_PAGE.wrongLine({ name: 'Top-up fee', settings: null, catalogue: '2.5% (at least $1)' }) === 'Top-up fee: nothing in the settings, 2.5% (at least $1) here.'
+    && PRICES_PAGE.restored(0) === 'Nothing needed putting back.' && PRICES_PAGE.restored(2) === '2 prices put back.');
+  const m74 = read('supabase/migrations/20261231000074_catalogue.sql'), terms = read('src/content/marketplace.ts');
+  ok('prices: a rise waits 14 full days, as the Terms promise, and members may leave before it starts', /at least 14 days.{1,3}notice of a change that.{1,3}s not in your favour/.test(terms)
+    && /notice_days int not null default 14/.test(m74) && /v_today \+ case when v_rise then p\.notice_days \+ 1 else 1 end/.test(m74)
+    && m74.includes("If you don''t accept the change, you can close your account before then.") && /14 full days/.test(PRICES_PAGE.notice));
+  ok("prices: a store's price is left to billing, as the Terms promise its own 30 days", /We tell you at least 30 days before the store price changes/.test(terms)
+    && /\('store\.month', [^)]*, 30, false,/.test(m74) && /store's price changes with its billing/.test(PRICES_PAGE.notice));
   ok("money: the bank's lines are left out of the file for Xero, as the page says", m73.includes("and j.source <> 'bank'") && /bank feed/.test(MONEY_PAGE.codesNote));
 }
 

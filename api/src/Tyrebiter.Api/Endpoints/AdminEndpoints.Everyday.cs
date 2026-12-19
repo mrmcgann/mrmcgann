@@ -46,6 +46,7 @@ public static partial class AdminEndpoints
         app.MapGet("/api/admin/security", SecurityPage);
         MapListings(app);
         MapMoney(app);
+        MapPrices(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -261,6 +262,10 @@ public static partial class AdminEndpoints
                 // ---- Money: an account's Xero code, the ledger's check, matching with Stripe (migrations 71 and 72; AdminEndpoints.Money.cs) ----
                 case "ledger-account" or "ledger-check" or "stripe-match" or "stripe-resolve" or "bank-statement" or "bank-resolve":
                     return await MoneyActionAsync(ctx, db, who, action, b);
+
+                // ---- Prices: the catalogue, a change planned or cancelled, the settings held to it (migration 74; AdminEndpoints.Prices.cs) ----
+                case "price-plan" or "price-cancel" or "prices-restore" or "prices-check":
+                    return await PricesActionAsync(ctx, db, who, action, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

@@ -8,14 +8,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites but NEW_STAFF_PAGES. */
 export const STAFF_NAV: [href: string, label: string][] = [
-  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
+  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/money"];
+export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -341,6 +341,73 @@ export const MONEY_PAGE = {
   bankColumns: ["Day", "What the bank says", "Amount", "Why", ""],
 };
 
+/** "2027-01-05" as "5 January 2027" (fixed month names, so every browser and the server agree). */
+export const priceDay = (day: string) => {
+  const [y, m, d] = String(day).slice(0, 10).split("-").map(Number);
+  return MONTH_NAMES[m - 1] ? `${d} ${MONTH_NAMES[m - 1]} ${y}` : String(day);
+};
+
+/**
+ * Prices (/admin/prices; migration 74, the money engine's catalogue): every price Tyrebiter charges, what members pay
+ * today and since when, the changes planned and made, planning one (checked first: what members will be told), and the
+ * settings held to it. A rise is emailed to every member when it's planned and can't start for 14 full days, as the
+ * Terms promise; a cut can start tomorrow; a store's price changes with its billing.
+ */
+export const PRICES_PAGE = {
+  title: "Prices",
+  heading: "Prices.",
+  lede: "Everything Tyrebiter charges: what members pay today, since when, and the changes planned. A change starts just after midnight, Brisbane time, on its day.",
+  notice: "A rise is emailed to every member when it's planned, and can't start for 14 full days, as the Terms promise. A cut can start tomorrow, and nobody is emailed. A store's price changes with its billing.",
+  columns: ["What", "Price", "Since", "Next"],
+  atLaunch: "Launch",
+  noPrice: "No price",
+  withBilling: "Changes with billing",
+  /** a planned change beside its price: "$12 from 5 January 2027" */
+  next: (words: string, day: string) => `${words} from ${priceDay(day)}`,
+  planned: "Planned changes",
+  nonePlanned: "Nothing planned.",
+  toldLine: (n: number, at: string) => `A rise: emailed to ${plural(n, "member")} on ${priceDay(at)}.`,
+  cutLine: "A cut: nobody was emailed.",
+  why: (why: string) => `Why: ${why}`,
+  cancel: "Cancel this change",
+  cancelAsk: (rise: boolean) => (rise ? "Cancel it? Everyone emailed is told it won't go ahead." : "Cancel it?"),
+  cancelled: (n: number) => (n ? `Cancelled, and ${plural(n, "member")} told it won't go ahead.` : "Cancelled."),
+  plan: "Plan a change",
+  planLede: "Choose the price, what it becomes and the day it starts, then check it: you'll see whether it's a rise and exactly what members will be told before anything happens.",
+  product: "Price to change",
+  choose: "Choose a price",
+  option: (name: string, words: string | null) => (words ? `${name} (${words})` : name),
+  amount: "New price, GST included ($)",
+  rate: "New rate (%)",
+  limit: (kind: string | null) => (kind === "cap" ? "At most ($)" : "At least ($)"),
+  starts: "Starts on",
+  earliest: (day: string) => `A rise can start from ${priceDay(day)}; a cut from tomorrow.`,
+  whyLabel: "Why it's changing (staff only)",
+  check: "Check it",
+  checking: "Checking…",
+  chooseFirst: "Choose the price to change first.",
+  rise: (n: number) => `It's a rise, so ${n === 1 ? "the 1 member" : `all ${plural(n, "member")}`} will be emailed this now:`,
+  cut: "It's a cut, so nobody is emailed. It starts on its day.",
+  fromTo: (was: string | null, price: string) => (was ? `${was} becomes ${price}.` : `It becomes ${price}.`),
+  confirm: (rise: boolean, n: number) => (rise ? `Plan it and email ${plural(n, "member")}` : "Plan it"),
+  edit: "Change it",
+  done: (told: number) => (told ? `Planned, and emailed to ${plural(told, "member")}.` : "Planned."),
+  settingsHead: "The settings",
+  checkLede: "The marketplace charges what the settings say. Each night the clock writes in any change that starts that day and checks every other price is still the one here.",
+  checkOk: (when: string) => `Every price members are charged is the one here. Checked ${when}.`,
+  checkBad: (n: number) => `${plural(n, "price")} in the settings ${n === 1 ? "isn't" : "aren't"} the one here, so members are charged a price they weren't told about:`,
+  wrongLine: (x: { name?: unknown; settings?: unknown; catalogue?: unknown }) =>
+    `${x.name == null ? "A price" : String(x.name)}: ${x.settings == null ? "nothing" : String(x.settings)} in the settings, ${x.catalogue == null ? "nothing" : String(x.catalogue)} here.`,
+  notChecked: "Not checked yet. The clock checks just after midnight.",
+  checkNow: "Check now",
+  checked: "Checked.",
+  restore: "Put these prices back",
+  restoreAsk: "Put the prices here back into the settings? Members are charged them straight away.",
+  restored: (n: number) => (n ? `${plural(n, "price")} put back.` : "Nothing needed putting back."),
+  changed: "Changed before",
+  changedLine: (x: { words: string; starts_on: string; cancelled: boolean }) => `${x.words} from ${priceDay(x.starts_on)}${x.cancelled ? ": cancelled before it started" : ""}`,
+};
+
 /** A balance in its own direction: what we hold and costs as debits, what we owe and our fees as credits. */
 export const ledgerBalance = (kind: string, signed: number) => (kind === "asset" || kind === "expense" ? Number(signed) : -Number(signed));
 
@@ -616,6 +683,8 @@ export const SETTINGS_PAGE = {
   lede: "The marketplace's prices and limits, exactly as members see them in the Terms, Help and on the sell page.",
   changes: "Members are told at least 14 days before a fee changes, and 30 days before a store's price does, as the Terms promise. So a price is changed by a planned update that gives that notice, never from this page.",
   asMembers: "See them as members do",
+  /** the new website's link to Prices, where a change is planned with its notice */
+  plan: "Plan a change on Prices ›",
   listing: "Listing fees",
   listingNote: (days: number) => `Paid once to list, by package and by what it's worth (the reserve, or the Buy Now price). Nothing comes off the price when it sells. A listing that doesn't sell can be relisted free within ${days} days.`,
   worth: "Worth",

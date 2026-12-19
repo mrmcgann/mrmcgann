@@ -186,6 +186,12 @@ export function clockCases() {
   const lr = rng(71);
   const sr = rng(72);
   const br = rng(73);
+  const pr = rng(74);
+  const catalogueMarks = [{ applied: 0, wrong: 0, products: [] }, { applied: 2, wrong: 0, products: [] }, { applied: 0, restored: 1, wrong: 0, products: [] },
+    { applied: 0, wrong: 1, products: [{ product: 'extra.highlight', band: null, name: 'Highlight', settings: '$12', catalogue: '$9' }] },
+    { applied: 1, wrong: 5, products: [{ name: 'Basic auction listing, under $5,000', settings: '$25', catalogue: '$19' }, { name: 'Top-up fee', settings: null, catalogue: '2.5% (at least $1)' },
+      { name: null, settings: '$3', catalogue: null }, [], { name: 7, settings: true, catalogue: '$4.10' }, { name: 'Cash-out fee', settings: '$5', catalogue: '$4.10' }] },
+    {}, { wrong: '2', products: 'x' }, { products: [null, 'x'] }];
   const bankMarks = [{ problems: 0, lines: 240, last_day: '2026-12-16', file: 'CSVData.csv', read: 12, added: 9, recorded: 3, matched_now: 4 }, { problems: 1 }, { problems: 3, lines: 40 },
     {}, { problems: '2' }, { problems: -1 }, { problems: 0.4, recorded: 2 }];
   const stripeMarks = [{ problems: 0, healed: 0, read: 14, lines: 120, last: '2026-12-17T09:41:00Z' }, { problems: 1, healed: 0 }, { problems: 4, healed: 2 }, { problems: 0, healed: 1 },
@@ -245,6 +251,11 @@ export function clockCases() {
     if (br() < 0.4) {
       const bpick = (a) => a[Math.floor(br() * a.length)];
       s.marks = { ...(s.marks || {}), bank: { at: bpick([iso(bpick(ages)), pgIso(bpick(ages)), iso(4 * 86400_000), iso(4.5 * 86400_000)]), value: bpick(bankMarks) } };
+    }
+    // the prices (migration 74), from its own generator too
+    if (pr() < 0.4) {
+      const ppick = (a) => a[Math.floor(pr() * a.length)];
+      s.marks = { ...(s.marks || {}), catalogue: { at: ppick([iso(ppick(ages)), pgIso(ppick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: ppick(catalogueMarks) } };
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

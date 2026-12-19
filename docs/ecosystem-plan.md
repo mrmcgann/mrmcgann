@@ -103,4 +103,12 @@ bank top-up straight away, so a member who pays by PayID no longer waits for som
 Stripe's payouts are matched to what we paid and what Stripe sent; anything else waits on Money for a person. The
 bank account in the books follows the statement, and the same days uploaded twice add nothing.
 
-Next: the catalogue and entitlements, then billing.
+Then (migration 74): **the catalogue**. Every price we charge (each listing package in each price band, the extras,
+parts' promotions and success fee, the top-up and cash-out fees, a store's month and setup) is a product with its
+prices over time, starting from today's, unchanged. Staff plan a change on Admin → Prices and check it first: a rise is
+emailed to every member when it's planned and can't start for 14 full days (the notice the Terms promise); a cut can
+start the next day. The clock writes each change into the settings just after midnight, so nothing that charges had to
+change, and checks every night that the settings still hold the catalogue's prices: one changed any other way shows on
+Site health, and staff put it back. A store's price is left to billing, which carries its subscription.
+
+Next: entitlements (what a purchase switches on), then billing.

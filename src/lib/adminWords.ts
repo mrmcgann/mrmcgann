@@ -45,7 +45,7 @@ export function healthSettings(current: unknown, b: { alerts?: unknown; sms?: un
 
 /** What an admin action was about, for the admin log: the first of these the request names (a whole character at a time). */
 export const AUDIT_TARGETS = ["userId", "invoiceId", "lotId", "agreementId", "offerId", "id", "member", "key", "leadId", "appraisalId", "collectionId", "claimId",
-  "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId", "bannerId", "account"];
+  "payoutId", "videoId", "transferId", "saleId", "jobId", "creatorId", "bannerId", "account", "product"];
 export function auditTarget(body: unknown): string | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const t = body as Record<string, unknown>;

@@ -1,7 +1,7 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
-import { evaluate, overall, alertFor, ago, RANK, directAlert, ledgerProblems } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, alertFor, ago, RANK, directAlert, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
 let pass = 0, fail = 0;
@@ -221,6 +221,23 @@ ok('bank: lines that need a person fail, saying where to deal with them', c?.sta
 c = get(run({ marks: { bank: { at: iso(5 * 86400_000), value: { problems: 0 } } } }), 'money.bank');
 ok('bank: no statement for over four days is a warning', c?.status === 'warn' && c.title === "The bank statement hasn't been uploaded for 5 days" && /CSV file/.test(c.fix), JSON.stringify(c));
 ok('bank: no check before the first upload', !get(run({}), 'money.bank') && !get(run({ marks: { bank: { value: { problems: 2 } } } }), 'money.bank'));
+// the prices (migration 74): the clock writes a planned change into the settings just after midnight and checks the rest
+c = get(run({ marks: { catalogue: { at: iso(9 * 3600_000), value: { applied: 0, wrong: 0, products: [] } } } }), 'money.prices');
+ok('prices: every price is the catalogue\'s, and says when it was checked', c?.status === 'ok' && c.area === 'Money' && c.title === 'Every price is what Prices says'
+  && /^Checked 9 hours ago: members are charged the catalogue's prices/.test(c.detail), JSON.stringify(c));
+const outside = [{ name: 'Highlight', settings: '$12', catalogue: '$9' }, { name: 'Top-up fee', settings: null, catalogue: '2.5% (at least $1)' }, { name: 'Subtitle', settings: '$6', catalogue: '$5' },
+  { name: 'Cash-out fee', settings: '$5', catalogue: '$4.10' }, [], null];
+c = get(run({ marks: { catalogue: { at: iso(9 * 3600_000), value: { wrong: 4, products: outside.slice(0, 1) } } } }), 'money.prices');
+ok('prices: a price changed outside Prices fails, naming it and where to put it back', c?.status === 'fail' && c.title === '1 price changed outside Prices'
+  && c.detail === 'Highlight: $12 in the settings, $9 on Prices.' && /Admin → Prices/.test(c.fix) && /Terms/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { catalogue: { at: iso(9 * 3600_000), value: { products: outside } } } }), 'money.prices');
+ok('prices: three named, the rest counted (and nothing that isn\'t a price)', c?.title === '4 prices changed outside Prices'
+  && c.detail === "Highlight: $12 in the settings, $9 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. Subtitle: $6 in the settings, $5 on Prices. And 1 more.", JSON.stringify(c));
+c = get(run({ marks: { catalogue: { at: iso(51 * 3600_000), value: { wrong: 0, products: [] } } } }), 'money.prices');
+ok('prices: not checked for over 50 hours is a warning', c?.status === 'warn' && c.title === "The prices haven't been checked for 2 days" && /Check now on Admin → Prices/.test(c.fix), JSON.stringify(c));
+ok('prices: no check before it has run once', !get(run({}), 'money.prices') && !get(run({ marks: { catalogue: { value: { products: outside } } } }), 'money.prices'));
+ok('pricesProblems: each in words, nothing that isn\'t one', JSON.stringify(pricesProblems({ products: [{ name: 7, settings: true }, 'x'] })) === JSON.stringify(['7: true in the settings, nothing on Prices.'])
+  && pricesProblems({ products: 'x' }).length === 0 && pricesProblems({}).length === 0);
 ok('ledgerProblems: each, in words', JSON.stringify(ledgerProblems({ unbalanced: 1, unposted: 1, members_off: 3 })) === JSON.stringify(["1 journal doesn't balance.", "1 money row isn't posted.", "3 members' ledgers aren't their balance."])
   && JSON.stringify(ledgerProblems({ total: 0.01 })) === JSON.stringify(["The books don't add up to nothing."]) && ledgerProblems(fine).length === 0 && ledgerProblems({}).length === 0);
 
