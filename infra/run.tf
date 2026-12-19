@@ -408,6 +408,16 @@ resource "google_cloud_run_v2_service" "web" {
         name  = "SECURITY_EMAIL"
         value = var.security_email
       }
+      # the files that let links to the website open the phone apps (/.well-known/apple-app-site-association and
+      # assetlinks.json): the Apple team and the Android app's signing fingerprints, both public
+      env {
+        name  = "APPLE_TEAM_ID"
+        value = var.apple_team_id
+      }
+      env {
+        name  = "ANDROID_CERT_SHA256"
+        value = var.android_cert_sha256
+      }
       # refuses requests that didn't come through Fastly, and is sent on the website's own calls to the API
       env {
         name = "EDGE_SECRET"

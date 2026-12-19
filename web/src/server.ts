@@ -2,9 +2,11 @@ import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResp
 import express from 'express';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { marketSitemap, robotsTxt, sitemapXml, type SitemapRows } from '@/lib/sitemap';
+import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
+import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -14,6 +16,13 @@ const list = (v: string | undefined, d: string[]) => (v ? v.split(',').map((s) =
 
 const app = express();
 app.disable('x-powered-by');
+// Every answer, pages and files alike: no framing by another site, no guessing what a file is, no camera, location or
+// payment access (src/lib/webSecurity.ts). Fastly adds HTTPS-only (HSTS); each page gets its content security policy
+// where it's sent, below.
+app.use((_req, res, next) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  next();
+});
 const angularApp = new AngularNodeAppEngine({
   // only our own hosts are rendered for (Angular's guard against forged Host headers)
   allowedHosts: list(process.env['NG_ALLOWED_HOSTS'], ['localhost', '127.0.0.1', 'tyrebiter.com.au', 'www.tyrebiter.com.au']),
@@ -80,6 +89,26 @@ app.get('/indexnow-key.txt', async (_req, res) => {
   }
 });
 
+// The files that let links to our pages open the phone apps (src/lib/appLinks.ts): not found until the apps' ids are
+// set, so Apple and Google never keep a wrong one. And security.txt, for reporting a hole to us privately.
+const notSet = (res: express.Response) => { res.status(404).setHeader('Cache-Control', 'no-store'); res.end(); };
+app.get('/.well-known/apple-app-site-association', (_req, res) => {
+  const body = appleAppSiteAssociation(process.env['APPLE_TEAM_ID']);
+  if (!body) return notSet(res);
+  edgeFor(res, 3600);
+  res.type('application/json').send(JSON.stringify(body));
+});
+app.get('/.well-known/assetlinks.json', (_req, res) => {
+  const body = assetLinks(process.env['ANDROID_CERT_SHA256']);
+  if (!body) return notSet(res);
+  edgeFor(res, 3600);
+  res.type('application/json').send(JSON.stringify(body));
+});
+app.get('/.well-known/security.txt', (_req, res) => {
+  edgeFor(res, 86400);
+  res.type('text/plain; charset=utf-8').send(securityTxt(process.env['SECURITY_EMAIL'] || process.env['SUPPORT_EMAIL'] || 'help@tyrebiter.com.au', publicOrigin));
+});
+
 // Local and preview runs only: /api, /go, a creator's link (/c) and the sample photos pass through to the API.
 const proxyTo = process.env['API_PROXY'];
 if (proxyTo) {
@@ -105,7 +134,7 @@ export const NOINDEX_PAGES = /^\/members\//;
 
 app.use((req, res, next) => {
   angularApp.handle(req)
-    .then((response) => {
+    .then(async (response) => {
       if (!response) return next();
       // Pages are the same for everyone (members' own parts load in the browser): Fastly keeps them for 15 seconds and
       // serves the old copy for a minute while it fetches a new one; browsers always ask again.
@@ -120,6 +149,14 @@ app.use((req, res, next) => {
       if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
       response.headers.set('X-Content-Type-Options', 'nosniff');
       response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
+      if ((response.headers.get('content-type') || '').includes('text/html')) {
+        const html = await response.text();
+        const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
+        response.headers.set('Content-Security-Policy', contentSecurityPolicy(hashes, { https: publicOrigin.startsWith('https://'), media: [photoBase] }));
+        response.headers.delete('content-length');
+        return writeResponseToNodeResponse(new Response(html, { status: response.status, statusText: response.statusText, headers: response.headers }), res);
+      }
       return writeResponseToNodeResponse(response, res);
     })
     .catch(next);

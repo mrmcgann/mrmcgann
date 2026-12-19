@@ -4,6 +4,9 @@ import { safePath } from '../../src/lib/safePath.ts';
 import { crossSite } from '../../src/lib/csrf.ts';
 import { auditDetail } from '../../src/lib/redact.ts';
 import { needsSignIn } from '../../src/lib/signinPaths.ts';
+import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts, originOf } from '../../src/lib/webSecurity.ts';
+import { APP_LINK_PATHS, appleAppSiteAssociation, assetLinks, securityTxt } from '../../src/lib/appLinks.ts';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
@@ -51,6 +54,41 @@ ok('audit: small objects one level deep', d.value.admin_mfa === false && d.value
 ok('audit: lists counted, not copied', d.list === '[3 items]');
 ok('audit: not an object → empty', JSON.stringify(auditDetail('x')) === '{}' && JSON.stringify(auditDetail(null)) === '{}' && JSON.stringify(auditDetail([1])) === '{}');
 ok('audit: at most 30 fields', Object.keys(auditDetail(Object.fromEntries([...Array(50)].map((_, i) => [`f${i}`, i])))).length === 30);
+
+// ---------- the new website's headers (web/src/server.ts) ----------
+ok('headers: no framing, no sniffing, no camera', SECURITY_HEADERS['X-Frame-Options'] === 'DENY' && SECURITY_HEADERS['X-Content-Type-Options'] === 'nosniff'
+  && /camera=\(\)/.test(SECURITY_HEADERS['Permissions-Policy']) && /geolocation=\(\)/.test(SECURITY_HEADERS['Permissions-Policy']));
+const page = `<html><head><script>if(/tb_in=/.test(document.cookie))x()</script><script src="main.js"></script>
+<script type="application/json" id="ng-state">{"a":1}</script><script type="application/ld+json">{"@type":"Car"}</script>
+<script type="text/javascript" id="ng-event-dispatch-contract">(()=>{})()</script><SCRIPT type='module'>m()</SCRIPT></head></html>`;
+const found = inlineScripts(page);
+ok('inline scripts: only the code a browser runs', JSON.stringify(found) === JSON.stringify(['if(/tb_in=/.test(document.cookie))x()', '(()=>{})()', 'm()']), JSON.stringify(found));
+ok('inline scripts: none in a plain page', inlineScripts('<p>no scripts</p>').length === 0);
+const csp = contentSecurityPolicy(['abc=', 'abc=', 'def='], { https: true, media: ['https://photos.example/storage', 'not a url'] });
+ok('policy: each fingerprint once', csp.includes("script-src 'self' 'sha256-abc=' 'sha256-def='"), csp);
+ok('policy: never inline scripts or eval', !/script-src[^;]*'unsafe-(inline|eval)'/.test(csp), csp);
+ok('policy: framing, plugins and other sites refused', ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "default-src 'self'", "connect-src 'self'"].every((d) => csp.includes(d)), csp);
+ok('policy: photos from their own address when it differs', /img-src 'self' data: blob: https:\/\/photos\.example;/.test(csp) && !csp.includes('not a url'), csp);
+ok('policy: HTTPS upgrade only on the live site', csp.endsWith('upgrade-insecure-requests') && !contentSecurityPolicy([], { https: false }).includes('upgrade-insecure'));
+ok('origin: only web addresses', originOf('https://a.example:8443/x?y') === 'https://a.example:8443' && originOf('javascript:alert(1)') === '' && originOf('') === '');
+
+// ---------- the apps' link files and security.txt ----------
+ok('app links: none until the team id is real', appleAppSiteAssociation('') === null && appleAppSiteAssociation('abc') === null && appleAppSiteAssociation('ABCDE12345X') === null);
+const aasa = appleAppSiteAssociation(' ABCDE12345 ');
+ok('app links: Apple file names the app', aasa.applinks.details[0].appIDs[0] === 'ABCDE12345.au.com.tyrebiter.app' && aasa.webcredentials.apps[0] === 'ABCDE12345.au.com.tyrebiter.app');
+const comps = aasa.applinks.details[0].components.map((c) => c['/']);
+ok('app links: sections end in *, pages exact', comps.includes('/lot/*') && comps.includes('/account') && comps.includes('/stores') && comps.includes('/stores/*') && comps.length === APP_LINK_PATHS.length, JSON.stringify(comps));
+const fp = Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':');
+ok('app links: Android file only with real fingerprints', assetLinks('') === null && assetLinks('nonsense') === null && assetLinks(`${fp}, bad`)[0].target.sha256_cert_fingerprints.length === 1);
+ok('app links: fingerprints in capitals', assetLinks(fp)[0].target.sha256_cert_fingerprints[0] === fp.toUpperCase());
+// the list is the Android app's own (its manifest's App Links), so a page the app opens is never missing
+const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+const androidPaths = [...manifest.matchAll(/android:(path|pathPrefix)="([^"]+)"/g)].map((m) => m[2]);
+ok('app links: the same pages as the Android app', JSON.stringify([...new Set(androidPaths)].sort()) === JSON.stringify([...APP_LINK_PATHS].sort()), JSON.stringify([...new Set(androidPaths)].sort()));
+const txt = securityTxt('security@tyrebiter.example', 'https://tyrebiter.example/', new Date('2026-12-19T10:00:00Z'));
+ok('security.txt: contact, canonical and policy', txt.includes('Contact: mailto:security@tyrebiter.example') && txt.includes('Canonical: https://tyrebiter.example/.well-known/security.txt')
+  && txt.includes('Policy: https://tyrebiter.example/security-policy'), txt);
+ok('security.txt: runs out 180 days ahead, at midnight', txt.includes('Expires: 2027-06-17T00:00:00.000Z'), txt);
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

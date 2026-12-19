@@ -58,6 +58,10 @@ the clock (Cloud Scheduler) and the edge (Fastly). Nothing is set up by clicking
       The API sends as its own service account, which Terraform has already allowed to (`roles/firebasecloudmessaging.admin`);
       `fcm_project_id` is only for a Firebase project of its own.
     Until they're set, alerts to the apps wait in the outbox and Site health shows them failing, with what's missing.
+11. **Links that open the apps**: the website serves `/.well-known/apple-app-site-association` from `apple_team_id`
+    and `/.well-known/assetlinks.json` from `android_cert_sha256` (Play Console → App integrity → App signing: the app
+    signing key's and the upload key's SHA-256 fingerprints, comma separated). Until each is set the file isn't
+    served, so a link opens the website instead of the app.
 
 ## What it costs to run
 

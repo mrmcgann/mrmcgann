@@ -16,6 +16,8 @@ using Tyrebiter.Api.Services;
 // Trade Me runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
 // and privacy rules live in the database (supabase/migrations); this service checks who's asking and passes it on.
 var builder = WebApplication.CreateBuilder(args);
+// The server never names itself in its answers (Trade Me's don't either).
+builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
 var config = builder.Configuration;
 
 builder.Services.AddSingleton(_ =>
@@ -236,6 +238,16 @@ builder.Services.AddRateLimiter((o) =>
 
 var app = builder.Build();
 ErrorReports.Attach(app.Services);
+// Every answer says what it is (no guessing a file's type), can't be shown inside another site's page, and sends no
+// address on to other sites: the website's own rules (src/lib/webSecurity.ts).
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
 app.UseForwardedHeaders();
 app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
 app.UseSameSiteGuard(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.SiteUrl);

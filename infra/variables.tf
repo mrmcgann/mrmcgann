@@ -87,6 +87,12 @@ variable "apple_team_id" {
   default     = ""
 }
 
+variable "android_cert_sha256" {
+  description = "The Android app's signing fingerprints (Play Console > App integrity > App signing: the app signing key and the upload key, SHA-256, comma separated). Not secret. The website serves them in /.well-known/assetlinks.json so links open the app; empty serves nothing."
+  type        = string
+  default     = ""
+}
+
 variable "fcm_project_id" {
   description = "The Firebase project the Android app's alerts go through. Empty: this Google Cloud project, with Firebase added to it."
   type        = string
