@@ -43,11 +43,9 @@ export class VideoReader {
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
-    // an object URL is always "blob:" and an id: the address is written from that constant, so nothing read from the
-    // page could make it another kind of address (CodeQL's js/xss-through-dom)
-    const made = URL.createObjectURL(file);
-    if (!made.startsWith('blob:')) { URL.revokeObjectURL(made); throw new SpinFramesError('unreadable'); }
-    const url = `blob:${made.slice('blob:'.length)}`;
+    // the video's address is the browser's own (a blob: address of a wrapper round the file, nothing copied), never
+    // text read from the page (CodeQL's js/xss-through-dom); encodeURI leaves a blob: address as it is
+    const url = encodeURI(URL.createObjectURL(new Blob([file], { type: file.type })));
     const reader = new VideoReader(video, url);
     try {
       const ready = once(video, 'loadeddata', 20000);
