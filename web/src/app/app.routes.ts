@@ -30,6 +30,12 @@ export const routes: Routes = [
   { path: 'stores', loadComponent: () => import('./pages/stores').then((m) => m.StoresPage) },
   { path: 'stores/:slug', loadComponent: () => import('./pages/store').then((m) => m.StorePage) },
   { path: 'account/store', loadComponent: () => import('./pages/member/store').then((m) => m.YourStorePage) },
+  // the dealer dashboard (migration 76): a business's stock and numbers, the way Trade Me's DealerBase shows them
+  {
+    path: 'dealer',
+    loadComponent: () => import('./pages/dealer/shell').then((m) => m.DealerShell),
+    loadChildren: () => import('./pages/dealer/routes').then((m) => m.DEALER_ROUTES),
+  },
   { path: 'for-sale/:cat', loadComponent: () => import('./pages/for-sale').then((m) => m.ForSalePage) },
   { path: 'for-sale/:cat/:state', loadComponent: () => import('./pages/for-sale').then((m) => m.ForSalePage) },
   { path: 'help', loadComponent: () => import('./pages/help').then((m) => m.HelpPage) },

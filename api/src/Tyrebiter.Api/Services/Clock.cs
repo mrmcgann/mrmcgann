@@ -36,6 +36,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
+        ["dealerNumbers"] = "dealer numbers",
     };
 
     /// <summary>
@@ -361,6 +362,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("ledger_check", 2, 5) && Left() > 60_000)
         {
             if (await Step("ledgerCheck", async () => JsonNode.Parse(await CallAsync("ledger_check_mark") ?? "null"))) await Done("ledger_check");
+        }
+        // the dealer dashboard (migration 76): similar listings and what buyers looked at, worked out each night for the
+        // day before (and the oldest days tidied away)
+        if (Due("dealer_numbers", 1, 20) && Left() > 60_000)
+        {
+            if (await Step("dealerNumbers", async () => JsonNode.Parse(await CallAsync("dealer_numbers_fill") ?? "null")?["benchmarks"]?.DeepClone())) await Done("dealer_numbers");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

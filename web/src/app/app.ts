@@ -5,6 +5,7 @@ import { SiteFooter } from './layout/site-footer';
 import { CompareTray } from './shared/compare';
 import { Site } from './core/site';
 import { Session } from './core/session';
+import { Counters } from './core/counters';
 import { SKIP_TO_CONTENT } from '@/lib/marketplace';
 
 @Component({
@@ -33,8 +34,13 @@ export class App {
   }
 
   constructor() {
-    // who's signed in is found out in the browser, after the page (the same for everyone) is on screen
+    // who's signed in is found out in the browser, after the page (the same for everyone) is on screen; then the
+    // site's own counters start (the pages viewed and the searches made, for Insights and the dealer dashboard)
     const session = inject(Session);
-    afterNextRender(() => session.start());
+    const counters = inject(Counters);
+    afterNextRender(() => {
+      session.start();
+      counters.start();
+    });
   }
 }

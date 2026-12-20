@@ -5022,6 +5022,139 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('dealers: the books still add up', q.rows[0].k.unbalanced === 0 && q.rows[0].k.unposted === 0 && q.rows[0].k.members_off === 0, JSON.stringify(q.rows[0].k));
 }
 
+// ---------- the dealer dashboard (migration 76): views by the day, calls, the stock, similar listings, how quickly stock sells, the market ----------
+{
+  Object.assign(U, { DD: 'd6d6d6d6-0000-4000-8000-0000000000d6', DV: 'd7d7d7d7-0000-4000-8000-0000000000d7', DO: 'd8d8d8d8-0000-4000-8000-0000000000d8' });
+  await c.query(`insert into auth.users (id, email) values ('${U.DD}', 'dan@x.example'), ('${U.DV}', 'viv@x.example'), ('${U.DO}', 'otto@x.example')`);
+  const terms = `(select value->>'buyer_version' from settings where key = 'terms')`;
+  await c.query(`update profiles set details_done=true, first_name='Dan', last_name='Dash', mobile='0491570002', mobile_verified=true, id_status='verified',
+    company_name='Dash Floats Pty Ltd', abn='51824753556', terms_version=${terms} where id='${U.DD}'`);
+  await c.query(`update profiles set details_done=true, first_name='Viv', last_name='Visitor', mobile='0491570003', mobile_verified=true, terms_version=${terms} where id='${U.DV}'`);
+  await c.query(`update profiles set details_done=true, first_name='Otto', last_name='Other', terms_version=${terms} where id='${U.DO}'`);
+  let r = await as('DD', `select store_save('{"slug":"dash-floats","name":"Dash Floats"}'::jsonb) id`);
+  ok('dealer dashboard: a business with a store (any plan, approved or not) has one', Number(r.rows?.[0]?.id) > 0, JSON.stringify(r.rows || r.error));
+  const day = async (k) => (await c.query(`select ((now() at time zone 'Australia/Brisbane')::date + $1::int)::text d`, [k])).rows[0].d;
+  const T = await day(0);
+
+  // the listings, as they are once live (or sold, or a draft), put in without the publishing triggers so their dates can be set
+  await c.query(`set session_replication_role = replica`);
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    const pub = o.pub == null ? 'null' : `now() - interval '${o.pub} days'`;
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, asking_price, method, seller_id, fees,
+        published_at, starts_at, ends_at, withdrawn_at, show_phone, body, registration, collect_from)
+      values (${id}, '${o.status || 'live'}', '${o.title || '2018 Bloomfield Statesman'}', '${o.cat || 'horse-floats'}', 'two-horse', 2018, 'Bloomfield', 'Statesman', 'QLD', 'Rocklea', '4106',
+        ${o.price ?? 15000}, ${o.method === 'auction' ? 'null' : (o.price ?? 15000)}, '${o.method || 'classified'}', '${o.seller || U.DD}',
+        ${o.status === 'draft' ? 'null' : `'{"pay_mode": "direct"}'::jsonb`}, ${pub}, ${o.starts === false ? 'null' : pub}, now() + interval '30 days',
+        ${o.gone == null ? 'null' : `now() - interval '${o.gone} days'`}, true, '${o.body || 'Two horse float, tidy, new tyres.'}', 'unregistered', 'seller')`);
+    if (o.reason) await c.query(`insert into lot_private (lot_id, withdrawn_by, withdrawn_reason) values (${id}, '${o.seller || U.DD}', '${o.reason}')`);
+    return id;
+  };
+  const views = async (id, from, to, n) => { for (let k = from; k <= to; k++) await c.query(`insert into lot_daily (lot_id, day, views) values ($1, $2::date, $3)`, [id, await day(k), n]); };
+  // another seller's six floats like the dealer's, each seen twice a day for the last 10 days, and five sold 20 days after going live
+  const others = [];
+  for (let i = 0; i < 6; i++) { const id = await put({ seller: U.DO, pub: 10 }); others.push(id); await views(id, -10, -1, 2); }
+  for (let i = 0; i < 5; i++) await put({ seller: U.DO, status: 'cancelled', pub: 23, gone: 3, reason: 'Sold' });
+  // the dealer's: one doing well, one not, one too new to compare, an aged auction of a boat, one nearly aged, a draft, one sold and a draft deleted
+  const A = await put({ pub: 10, price: 16000 }); await views(A, -10, -1, 6); await views(A, -40, -40, 7);
+  const B = await put({ pub: 10, price: 14000 }); await views(B, -10, -1, 1);
+  const C = await put({ pub: 1, price: 12000 });
+  const D = await put({ pub: 70, cat: 'boats', method: 'auction', price: 60000, title: '2012 Haines Hunter 600R' });
+  const E = await put({ pub: 50, price: 15500 });
+  const F = await put({ status: 'draft' });
+  const G = await put({ status: 'cancelled', pub: 14, gone: 2, reason: 'Sold' });
+  const H = await put({ status: 'cancelled', starts: false });
+  await c.query(`set session_replication_role = origin`);
+
+  // views by the day: counted as each view is, a draft's never
+  await as('service', `select bump_view(${A})`); await as('service', `select bump_view(${F})`);
+  let q = await c.query(`select (select views from lot_daily where lot_id = ${A} and day = '${T}') a, (select count(*)::int from lot_daily where lot_id = ${F}) f, (select views from lots where id = ${A}) total`);
+  ok("dealer dashboard: a listing's views are counted by Brisbane's day as each is, a draft's never", q.rows[0].a === 1 && q.rows[0].f === 0 && q.rows[0].total === 1, JSON.stringify(q.rows));
+
+  // calls: a member shown the number, once a listing a day; the seller looking at their own isn't one
+  r = await as('DV', `select lot_phone(${A}) p`); await as('DV', `select lot_phone(${A})`); await as('DD', `select lot_phone(${A})`);
+  q = await c.query(`select count(*)::int n, min(member::text) m from lot_calls where lot_id = ${A}`);
+  ok('dealer dashboard: a member shown the number is a call, once a listing a day; the seller looking at their own is not', r.rows?.[0]?.p?.phone === '0491570002' && q.rows[0].n === 1
+    && q.rows[0].m === U.DV, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('DV', `select * from lot_calls`); ok('dealer dashboard: nobody reads the calls or the daily views directly', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('DD', `select * from lot_daily`); ok('dealer dashboard: not even the seller', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+
+  // the other leads, now and in the 30 days before
+  await c.query(`insert into lot_enquiries (lot_id, buyer_id) values (${A}, '${U.DV}'), (${A}, '${U.DV}')`);
+  await c.query(`insert into lot_questions (lot_id, user_id, question) values (${A}, '${U.DV}', 'Does it come with a spare wheel?')`);
+  await c.query(`insert into watchlist (user_id, lot_id) values ('${U.DV}', ${A})`);
+  await c.query(`insert into watchlist (user_id, lot_id, created_at) values ('${U.DO}', ${B}, now() - interval '40 days')`);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into bids (lot_id, bidder_id, amount) values (${D}, '${U.DV}', 60500), (${D}, '${U.DV}', 61000)`);
+  await c.query(`insert into offers (lot_id, user_id, amount) values (${D}, '${U.DV}', 55000)`);
+  await c.query(`set session_replication_role = origin`);
+  await c.query(`insert into web_events (kind, path, page, lot_id, visitor, source, device, region) values
+    ('view', '/lot/${A}', 'lot', ${A}, 'dd-v1', 'google', 'mobile', 'QLD'), ('view', '/lot/${A}', 'lot', ${A}, 'dd-v2', 'direct', 'desktop', 'NSW'),
+    ('view', '/stores/dash-floats', 'other', null, 'dd-v1', 'google', 'mobile', 'QLD')`);
+
+  // each night: similar listings and what buyers looked at, for the day before
+  r = await as('DD', `select dealer_numbers_fill() x`); ok("dealer dashboard: only the clock works out the night's numbers", !!r.error, r.error);
+  r = await as('service', `select dealer_numbers_fill() x`); const Y = await day(-1);
+  q = await c.query(`select listings, views::numeric v, sold, days_to_sell::numeric d, photos, words from market_benchmarks where day = '${Y}' and category = 'horse-floats' and band = 2`);
+  ok("dealer dashboard: similar listings (the same category and price band, up 3 days or more): the middle views a day, and the middle days to sell over the year",
+    r.rows?.[0]?.x?.day === Y && q.rows[0]?.listings === 9 && Number(q.rows[0].v) === 2 && q.rows[0].sold === 6 && Number(q.rows[0].d) === 20 && q.rows[0].photos === 0 && q.rows[0].words === 6,
+    JSON.stringify([r.rows || r.error, q.rows]));
+  q = await c.query(`select views, watches from market_demand where day = '${Y}' and category = 'horse-floats' and band = 2 and make = 'Bloomfield' and model = 'Statesman'`);
+  ok('dealer dashboard: what buyers looked at, by make and model', q.rows[0]?.views === 19 && q.rows[0].watches === 0, JSON.stringify(q.rows));
+
+  // the dashboard: the period's numbers against the days before, each day's, the store, the stock and the audience
+  r = await as('DD', `select dealer_dashboard(30) d`); const DB = r.rows?.[0]?.d || {};
+  const t = DB.totals || {}, w = DB.was || {};
+  ok("dealer dashboard: the last 30 days' views and leads", t.views === 71 && t.calls === 1 && t.emails === 2 && t.questions === 1 && t.watchers === 1 && t.bidders === 1
+    && t.offers === 1 && t.sold === 1 && Number(t.sold_value) === 15000 && t.store_views === 1, JSON.stringify(t));
+  ok('dealer dashboard: against the 30 days before', w.views === 7 && w.watchers === 1 && w.calls === 0 && w.store_views === 0, JSON.stringify(w));
+  ok('dealer dashboard: each day of the 30', DB.daily?.length === 30 && DB.daily[29].day === T && DB.daily[29].views === 1 && DB.daily[29].calls === 1 && DB.daily[19].views === 7
+    && DB.period?.from === await day(-29) && DB.before?.to === await day(-30), JSON.stringify([DB.period, DB.before, DB.daily?.slice(18, 21), DB.daily?.[29]]));
+  ok("dealer dashboard: the stock: live, drafts, aged (up 60 days or more) and nearly aged (45 or more)", DB.stock?.live === 5 && DB.stock.drafts === 1 && DB.stock.aged === 1
+    && DB.stock.soon === 1 && DB.stock.aged_days === 60 && DB.stock.soon_days === 45, JSON.stringify(DB.stock));
+  ok('dealer dashboard: the store on its own plan, and who looked from where (never who)', DB.store?.name === 'Dash Floats' && DB.store.plan === 'store' && DB.audience?.views === 2
+    && DB.audience.visitors === 2 && DB.audience.regions?.QLD === 1 && DB.audience.sources?.google === 1 && DB.audience.devices?.desktop === 1, JSON.stringify([DB.store, DB.audience]));
+  r = await as('DD', `select dealer_dashboard(8) d`); ok('dealer dashboard: 7, 14, 30 or 90 days', r.error?.includes('dealer_days'), r.error);
+  r = await as('DV', `select dealer_dashboard(30) d`); ok('dealer dashboard: a member without a store has none', r.error?.includes('no_store'), r.error);
+  r = await as('anon', `select dealer_dashboard(30) d`); ok('dealer dashboard: closed to visitors', r.error?.includes('permission denied'), r.error);
+
+  // the stock: drafts, live and those ended lately, each with its numbers and how it's doing against similar listings
+  r = await as('DD', `select dealer_stock(30) s`); const S = r.rows?.[0]?.s || []; const row = (id) => S.find((x) => x.id === id) || {};
+  ok("dealer dashboard: the stock is every listing but a deleted draft (another seller's never)", S.length === 7 && !S.some((x) => x.id === H || others.includes(x.id))
+    && row(F).status === 'draft' && row(G).ended === 'sold' && S[S.length - 1].id === G, JSON.stringify(S.map((x) => [x.id, x.status])));
+  ok("dealer dashboard: each listing's numbers for the period", row(A).views === 61 && row(A).views_total === 1 && row(A).calls === 1 && row(A).emails === 2 && row(A).questions === 1
+    && row(A).watchers === 1 && row(A).age === 10 && row(A).words === 6 && row(D).bidders === 1 && row(D).offers === 1, JSON.stringify([row(A), row(D)]));
+  ok('dealer dashboard: aged and nearly aged', row(D).aged === 'aged' && row(D).age === 70 && row(E).aged === 'soon' && row(A).aged === null, JSON.stringify([row(D).aged, row(E).aged, row(A).aged]));
+  ok('dealer dashboard: against similar listings: more views (a quarter more), fewer (a quarter fewer), too new, or too few to compare',
+    row(A).rating?.is === 'above' && Number(row(A).rating.mine) === 6 && Number(row(A).rating.similar) === 2 && row(A).rating.listings === 9
+    && row(B).rating?.is === 'below' && row(E).rating?.is === 'below' && row(C).rating?.why === 'new' && row(D).rating?.why === 'few' && row(G).rating === null,
+    JSON.stringify([row(A).rating, row(B).rating, row(C).rating, row(D).rating, row(E).rating]));
+
+  // the market: how quickly its stock sells against similar listings, what buyers searched for and looked at
+  await c.query(`insert into metric_values (day, metric, dim, value) values ('${Y}', 'search_terms', 'q:Horse floats in Queensland', 4), ('${Y}', 'search_terms', 'q:Boats under $20,000', 2)`);
+  r = await as('DD', `select dealer_market(30) m`); const M = r.rows?.[0]?.m || {};
+  const fl = (M.sell?.rows || []).find((x) => x.category === 'horse-floats' && x.band === 2) || {};
+  ok("dealer dashboard: how quickly the dealer's stock sells, against similar listings (5 sales or more)", M.sell?.sold === 1 && Number(M.sell.days) === 12 && fl.sold === 1
+    && Number(fl.days) === 12 && fl.market_sold === 6 && Number(fl.market_days) === 20 && fl.range?.lo === 10000 && fl.range.hi === 19999, JSON.stringify(M.sell));
+  ok('dealer dashboard: what buyers searched for (3 searches or more), and the makes, models and price bands they looked at in its categories',
+    M.searches?.some((x) => x.term === 'Horse floats in Queensland' && x.n === 4) && !M.searches.some((x) => x.term === 'Boats under $20,000')
+    && M.makes?.[0]?.make === 'Bloomfield' && M.makes[0].views === 19 && M.bands?.some((x) => x.category === 'horse-floats' && x.band === 2 && x.views === 19)
+    && M.categories?.join() === 'boats,horse-floats' && M.bench_day === Y, JSON.stringify(M));
+  q = await c.query(`select dealer_price_band(4999) a, dealer_price_band(5000) b, dealer_price_band(150000) c, dealer_price_band(null) d, dealer_band_range(0) e, dealer_band_range(7) f`);
+  ok('dealer dashboard: the price bands', q.rows[0].a === 0 && q.rows[0].b === 1 && q.rows[0].c === 7 && q.rows[0].d === null && q.rows[0].e.hi === 4999 && q.rows[0].f.lo === 100000
+    && q.rows[0].f.hi === null, JSON.stringify(q.rows));
+
+  // the spreadsheet: the database's own cells
+  r = await as('DD', `select dealer_stock_csv(30) x`); const X = r.rows?.[0]?.x || {};
+  const xr = (id) => (X.rows || []).find((x) => x[0] === String(id)) || [];
+  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 18 && X.head[6] === 'Views (last 30 days)' && X.rows?.length === 7
+    && xr(G)[2] === 'Sold' && xr(A)[17] === 'More views than similar listings' && xr(D)[3] === 'Auction' && xr(F)[2] === 'Draft' && xr(C)[17] === 'Too new to compare', JSON.stringify(X).slice(0, 1500));
+
+  // the menu: me() says who has a store
+  r = await as('DD', `select me()->'has_store' a`); const r2 = await as('DV', `select me()->'has_store' a`);
+  ok('dealer dashboard: me() says whether the member has a store', r.rows?.[0]?.a === true && r2.rows?.[0]?.a === false, JSON.stringify([r.rows, r2.rows]));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

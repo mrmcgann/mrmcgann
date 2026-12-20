@@ -1,0 +1,290 @@
+// The dealer dashboard's words and sums (migration 76; Trade Me's DealerBase): the new website's /dealer pages. The
+// numbers are the database's (dealer_dashboard(), dealer_stock(), dealer_market(), each read as the business's owner
+// through /api/dealer/*); this says them and lays them out. Pure: no Next, Node or Angular imports.
+import { change, DEVICE_LABELS, SOURCE_LABELS } from "./metrics.ts";
+import { CAT, STATE_NAMES } from "./vehicles.ts";
+import { dealerName, isDealerTier } from "./dealers.ts";
+import { money } from "./format.ts";
+
+/** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
+export const DEALER_DAYS = [7, 14, 30, 90] as const;
+export type DealerDays = (typeof DEALER_DAYS)[number];
+export const dealerDays = (v: unknown): DealerDays => ((DEALER_DAYS as readonly number[]).includes(Number(v)) ? (Number(v) as DealerDays) : 30);
+
+/** The kinds of lead the database counts, in the order they're shown (watchlist adds aren't leads: they're shown apart). */
+export type LeadKind = "emails" | "calls" | "questions" | "bidders" | "offers";
+export const LEAD_KINDS: [LeadKind, string, string][] = [
+  ["emails", "Emails", "Buyers who emailed you from a listing"],
+  ["calls", "Number shown", "Buyers shown your mobile number on a listing (once each a day)"],
+  ["questions", "Questions", "Questions asked on your listings"],
+  ["bidders", "Bidders", "Members who bid on your auctions"],
+  ["offers", "Offers", "Offers made on your listings"],
+];
+
+export interface DealerTotals {
+  views: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number;
+  listed: number; sold: number; sold_value: number | string; store_views: number | null;
+}
+export interface DealerDay { day: string; views: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number }
+export interface BandRange { lo: number; hi: number | null }
+export interface DealerDashboard {
+  period: { days: number; from: string; to: string };
+  before: { from: string; to: string };
+  store: { name: string; slug: string; live: boolean; plan: string; limit: number | null; used: number; next_plan: string | null; next_limit: number | null; next_from: string | null; paid_until: string | null };
+  totals: DealerTotals;
+  was: DealerTotals;
+  daily: DealerDay[];
+  stock: { live: number; drafts: number; aged: number; soon: number; aged_days: number; soon_days: number };
+  audience: { views: number; visitors: number; regions: Record<string, number>; devices: Record<string, number>; sources: Record<string, number>; since: string };
+}
+export interface Rating { is: "above" | "about" | "below" | null; why?: "new" | "few"; mine?: number; similar?: number; listings?: number; photos?: number | null; words?: number | null; day?: string }
+export interface StockRow {
+  id: number; title: string; category: string; make: string | null; model: string | null; year: number | null;
+  status: string; method: string | null; package: string | null; covered: boolean; tier: string | null;
+  price: number | null; was_price: number | null; bid_count: number | null; cover_url?: string | null;
+  published_at: string | null; ends_at: string | null; age: number | null; aged: "aged" | "soon" | null;
+  views: number; views_total: number; watchers: number; emails: number; calls: number; questions: number; bidders: number; offers: number;
+  photos: number; words: number; ended: string | null; rating: Rating | null;
+}
+export interface DealerMarket {
+  period: { days: number; from: string; to: string };
+  categories: string[];
+  bench_day: string | null;
+  sell: { sold: number; days: number | null; rows: { category: string; band: number; range: BandRange; sold: number; days: number | null; market_sold: number; market_days: number | null }[] };
+  searches: { term: string; n: number }[];
+  makes: { category: string; make: string; model: string; views: number; watches: number }[];
+  bands: { category: string; band: number; range: BandRange; views: number; watches: number }[];
+}
+
+/** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
+export const DEALER_NAV: [string, string][] = [
+  ["/dealer", "Dashboard"], ["/dealer/stock", "Stock"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
+  ["/dealer/searches", "What buyers want"],
+];
+
+export const DEALER_HOME = {
+  title: "Dealer dashboard",
+  menu: "Dealer dashboard",
+  navHead: "Your business",
+  lede: "How your listings are doing: their views and leads, how they compare with similar listings on Tyrebiter, and what buyers are looking for.",
+  period: (d: number) => `Last ${d} days`,
+  checking: "Getting your numbers…",
+  failed: "Your numbers didn't load.",
+  again: "Try again",
+  noStore: "The dealer dashboard comes with a store on Tyrebiter.",
+  noStoreLink: "Set up your store",
+  download: "Download as a spreadsheet",
+  views: "Views",
+  viewsHint: "How many times your listings were viewed (each person once a day, as each listing counts its views)",
+  leads: "Leads",
+  leadsHint: "Emails, numbers shown, questions, bidders and offers",
+  watchers: "Watchlist adds",
+  watchersHint: "Times your listings were added to a watchlist",
+  sold: "Sold",
+  soldHint: "Auctions that sold, and asking-price listings you marked sold",
+  listed: "New listings",
+  listedHint: "Listings that went live",
+  storeViews: "Store page views",
+  storeViewsHint: "Views of your store's own page",
+  viewsChart: "Views each day",
+  leadsChart: "Leads each day",
+  package: "Your package",
+  storeOnly: "Your store on its own: each listing pays its own fee.",
+  packageLine: (tier: string, used: number, limit: number | null) => `${dealerName(tier)} dealer package: ${used} of ${limit ?? 0} listings covered.`,
+  packageNext: (tier: string, limit: number | null, from: string) => `Changing to ${dealerName(tier)} for ${limit ?? 0} listings from ${from}.`,
+  packageLink: "Your store and package",
+  stock: "Your stock",
+  stockLink: "See your stock",
+  live: "Live",
+  drafts: "Drafts",
+  aged: "Aged",
+  soon: "Nearly aged",
+  top: "Most viewed",
+  topLink: "Popular listings",
+  nothingYet: "Nothing yet: your numbers fill in as people look at your listings.",
+  sellAgain: "Start a listing",
+};
+
+/** "Up 12% on the 30 days before", "Down 5%…", "The same as…", "New in these 30 days", or nothing to compare. */
+export function dealerChange(now: number | null | undefined, was: number | null | undefined, days: number): { dir: "up" | "down" | "flat" | "new" | "none"; text: string } {
+  const n = Number(now ?? 0), w = Number(was ?? 0);
+  if (now == null || was == null) return { dir: "none", text: "" };
+  if (w === 0) return n === 0 ? { dir: "none", text: `None in the ${days} days before either` } : { dir: "new", text: `None in the ${days} days before` };
+  const c = change(n, w) ?? 0;
+  const pct = Math.round(Math.abs(c) * 100);
+  if (pct === 0) return { dir: "flat", text: `The same as the ${days} days before` };
+  return { dir: c > 0 ? "up" : "down", text: `${c > 0 ? "Up" : "Down"} ${pct}% on the ${days} days before` };
+}
+
+/** Leads: emails, numbers shown, questions, bidders and offers (a day's, a listing's or a period's). */
+export const leadsOf = (t: Partial<Record<LeadKind, number | null>> | null | undefined) =>
+  t ? LEAD_KINDS.reduce((a, [k]) => a + Number(t[k] ?? 0), 0) : 0;
+
+/** Each day's value, for a chart: views, watchlist adds, one kind of lead, or all the leads. */
+export function dayPoints(daily: DealerDay[], key: "views" | "watchers" | LeadKind | "leads"): { day: string; value: number }[] {
+  return daily.map((d) => ({ day: d.day, value: key === "leads" ? leadsOf(d) : Number(d[key] ?? 0) }));
+}
+
+/** A price band in words: "Under $5,000", "$10,000 to $19,999", "$100,000 and over". */
+export function bandWords(r: BandRange | null | undefined): string {
+  if (!r) return "–";
+  if (!r.lo) return `Under ${money((r.hi ?? 0) + 1)}`;
+  if (r.hi == null) return `${money(r.lo)} and over`;
+  return `${money(r.lo)} to ${money(r.hi)}`;
+}
+
+export const categoryName = (c: string) => CAT[c]?.label ?? c;
+
+/** A listing's status in words (the spreadsheet's too: dealer_stock_csv() says the same). */
+export const STOCK_STATUS: Record<string, string> = {
+  draft: "Draft", scheduled: "Scheduled", live: "Live", referred: "Waiting on your decision", offers: "Taking offers", sold: "Sold", passed: "Didn't sell",
+};
+export const STOCK_ENDED: Record<string, string> = {
+  sold: "Sold", package: "Came down with your dealer package", staff: "Taken down by Tyrebiter", taken: "Taken down",
+};
+export const stockStatus = (r: Pick<StockRow, "status" | "ended">) =>
+  r.status === "cancelled" ? STOCK_ENDED[r.ended ?? ""] ?? "Ended" : STOCK_STATUS[r.status] ?? r.status;
+
+/** Which of the stock page's tabs a listing is under. */
+export type StockTab = "live" | "drafts" | "ended";
+export const stockTab = (r: Pick<StockRow, "status">): StockTab =>
+  r.status === "draft" || r.status === "scheduled" ? "drafts" : ["live", "referred", "offers"].includes(r.status) ? "live" : "ended";
+
+export const STOCK_PAGE = {
+  title: "Stock",
+  lede: "Every listing of yours: what's live, waiting and ended in the last 90 days, each with its numbers for the period.",
+  tabs: { live: "Live", drafts: "Drafts", ended: "Ended" } as Record<StockTab, string>,
+  find: "Find a listing by its title or number",
+  columns: ["Listing", "Price", "Days listed", "Views", "Watchers", "Leads", "Against similar listings"],
+  covered: "Covered by your package",
+  empty: { live: "Nothing live right now.", drafts: "No drafts.", ended: "Nothing ended in the last 90 days." } as Record<StockTab, string>,
+  none: "Nothing matches that.",
+  manage: "Manage in My listings",
+  viewsTotal: (n: number) => `${n.toLocaleString("en-AU")} all time`,
+  days: (n: number | null) => (n == null ? "–" : n === 1 ? "1 day" : `${n} days`),
+};
+
+/** How a listing is doing against similar ones (the database's rating: dealer_rating()), in words. */
+export const RATING_WORDS = {
+  above: "More views than similar listings",
+  about: "About the same views as similar listings",
+  below: "Fewer views than similar listings",
+  new: "Too new to compare",
+  few: "Not enough similar listings to compare",
+};
+export function ratingWords(r: Rating | null | undefined): { label: string; tone: "good" | "bad" | "flat" | "none"; note: string } {
+  if (!r) return { label: "", tone: "none", note: "" };
+  if (!r.is) return { label: r.why === "new" ? RATING_WORDS.new : RATING_WORDS.few, tone: "none", note: r.why === "new" ? "It's compared once it's been up 3 days." : "" };
+  const note = `${(r.mine ?? 0).toFixed(1)} views a day, against ${(r.similar ?? 0).toFixed(1)} for the ${r.listings ?? 0} similar listings (the same category and price band) over the last 14 days.`;
+  return { label: RATING_WORDS[r.is], tone: r.is === "above" ? "good" : r.is === "below" ? "bad" : "flat", note };
+}
+
+/** What might help a listing with fewer views: how its photos and words compare with similar listings', in fact only. */
+export function ratingTips(row: Pick<StockRow, "photos" | "words" | "rating">): string[] {
+  const r = row.rating;
+  if (!r || !r.is) return [];
+  const tips: string[] = [];
+  if (r.photos != null && row.photos < r.photos * 0.75) tips.push(`Similar listings have about ${r.photos} photos; this one has ${row.photos}.`);
+  if (r.words != null && row.words < r.words * 0.75) tips.push(`Similar listings' descriptions run to about ${r.words} words; this one's is ${row.words}.`);
+  return tips;
+}
+
+/** Views a day over the period, for ranking listings fairly however long each has been up. */
+export const viewsPerDay = (r: Pick<StockRow, "views" | "age">, days: number) => r.views / Math.max(1, Math.min(days, (r.age ?? 0) + 1));
+const perDay = viewsPerDay;
+
+/** The most viewed live listings in the period. */
+export const mostViewed = (rows: StockRow[], days: number, n = 10) =>
+  rows.filter((r) => stockTab(r) === "live" && r.views > 0).sort((a, b) => perDay(b, days) - perDay(a, days) || b.views - a.views || a.id - b.id).slice(0, n);
+
+/**
+ * Live listings that need a hand: those with fewer views than similar listings first, then those up 3 days or more that
+ * can't be compared yet, the fewest views a day first. A listing doing as well as similar ones, or better, isn't here.
+ */
+export const needAttention = (rows: StockRow[], days: number, n = 10) =>
+  rows.filter((r) => stockTab(r) === "live" && (r.age ?? 0) >= 3 && r.rating?.is !== "above" && r.rating?.is !== "about")
+    .sort((a, b) => Number(b.rating?.is === "below") - Number(a.rating?.is === "below") || perDay(a, days) - perDay(b, days) || a.id - b.id)
+    .slice(0, n);
+
+export const POPULAR_PAGE = {
+  title: "Popular listings",
+  lede: "Your listings with the most views a day in the period, and those that need a hand.",
+  top: "Most viewed",
+  attention: "Need attention",
+  attentionNote: "Those with fewer views than similar listings, then those we can't compare yet; the fewest views a day first.",
+  perDay: (v: number) => `${v.toFixed(1)} views a day`,
+  none: "Nothing to show yet.",
+};
+
+export const LEADS_PAGE = {
+  title: "Leads",
+  lede: "How buyers got in touch about your listings: emails, numbers shown, questions, bids and offers. You see how many, never who.",
+  chart: "Leads each day",
+  byKind: "By kind",
+  byListing: "By listing",
+  columns: ["Listing", "Emails", "Number shown", "Questions", "Bidders", "Offers", "Watchlist adds"],
+  none: "No leads in this period yet.",
+};
+
+export const AGED_PAGE = {
+  title: "Aged stock",
+  lede: (aged: number, soon: number) => `Aged stock is a listing that's been up for ${aged} days or more; nearly aged, ${soon} to ${aged - 1} days. Most dealers draw the line about there, as a cue to look at the price, the photos and the words again.`,
+  aged: "Aged",
+  soon: "Nearly aged",
+  none: "Nothing here.",
+  columns: ["Listing", "Days listed", "Price", "Views", "Watchers", "Against similar listings"],
+  ideas: "What you can do from My listings: change the price, put it on sale for a while (stores), or add photos and words.",
+};
+
+export const TIME_TO_SELL_PAGE = {
+  title: "Time to sell",
+  lede: "How many days your listings took to sell, from going live to sold, over the last year, against similar listings on Tyrebiter: the same category and price band. Theirs show once there are 5 sales or more.",
+  yours: (days: number | null, n: number) => (n === 0 || days == null ? "You haven't sold anything here in the last year yet." : `Your listings took ${days.toFixed(1)} days to sell (the middle of your ${n} ${n === 1 ? "sale" : "sales"}).`),
+  columns: ["Category", "Price band", "Your sales", "Your days to sell", "All sales", "Their days to sell"],
+  none: "No sales to compare yet.",
+  days: (d: number | null) => (d == null ? "–" : `${d.toFixed(1)} days`),
+};
+
+export const AUDIENCE_PAGE = {
+  title: "Audience",
+  lede: "Who looked at your listings: from which states, on what and from where. Counted from visits to your listings (we keep visits for 90 days), never who.",
+  visitors: "People",
+  visitorsHint: "Each person counted once a day",
+  views: "Listing views",
+  regions: "Where they are",
+  devices: "What they used",
+  sources: "Where they came from",
+  none: "No visits in this period yet.",
+};
+
+/** A breakdown in words, biggest first: the states (Overseas, Unknown), the devices or where visits came from. */
+export function audienceRows(kind: "regions" | "devices" | "sources", counts: Record<string, number> | null | undefined): { label: string; value: number }[] {
+  const name = (k: string) => kind === "regions" ? (k === "overseas" ? "Overseas" : STATE_NAMES[k] ?? "Not known")
+    : kind === "devices" ? DEVICE_LABELS[k] ?? "Not known" : SOURCE_LABELS[k] ?? (k ? k : "Not known");
+  return Object.entries(counts ?? {}).map(([k, v]) => ({ label: name(k), value: Number(v) })).filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
+export const WANT_PAGE = {
+  title: "What buyers want",
+  lede: "What buyers searched for on Tyrebiter, and what they looked at most in your categories, over the period.",
+  searches: "What they searched for",
+  searchesNote: "The filters they used (never the words they typed), 3 searches or more",
+  makes: "Most viewed makes and models",
+  makesNote: "In your categories",
+  bands: "Price bands viewed",
+  bandsNote: "Views in your categories, by price",
+  none: "Nothing yet.",
+  makeLabel: (m: { category: string; make: string; model: string }) => `${m.make}${m.model ? ` ${m.model}` : ""} (${categoryName(m.category)})`,
+  watches: (n: number) => (n === 1 ? "1 watchlist add" : `${n} watchlist adds`),
+};
+
+/** The package line on the dashboard, or the store on its own. */
+export function packageWords(s: DealerDashboard["store"]): string {
+  if (!isDealerTier(s.plan)) return DEALER_HOME.storeOnly;
+  return DEALER_HOME.packageLine(s.plan, s.used, s.limit);
+}
+
+/** "Thu 12 Dec": a day of the period in words (Brisbane's days, as the database counts them). */
+export const dayWords = (day: string) => new Date(`${day}T00:00:00+10:00`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" });

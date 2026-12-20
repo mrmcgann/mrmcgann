@@ -127,4 +127,22 @@ one with the next month. When a package covers fewer listings or ends, the askin
 down and the business is emailed; its auctions run on. Each month has its tax invoice and goes to its own account in
 the books (4160 Dealer packages). For licensed motor dealers, or a business our team clears.
 
-Next: the rest of the dealer tools (Stage 2), then entitlements in general and billing beyond a store's plan.
+## Stage 2, part 2: the dealer dashboard (built)
+
+Migration 76. Trade Me's dealers read their stock and numbers in DealerBase; ours is the dealer dashboard (`/dealer` on
+the new website), for any business with a store. For the last 7, 14, 30 or 90 days against the same days before: views
+and leads (emails, numbers shown, questions, bidders and offers; a business sees how many, never who), each day's, the
+package and how much of it is in use, and the stock (live, drafts, aged at 60 days or more, nearly aged at 45). The
+reports, DealerBase's: the stock, with each listing's numbers and how it compares with similar listings (the same
+category and price band: views a day, photos and words, Trade Me's Listing Performance Rating in fact only); leads by
+kind and by listing; aged stock; popular listings and those that need a hand; time to sell against similar listings;
+the audience (which states, devices and sites, from the visits kept for 90 days); and what buyers searched for and
+looked at in its categories. The stock comes as a spreadsheet too. The database counts views by the day and the
+numbers buyers were shown, and works out the similar listings and what buyers looked at each night.
+
+The new website now counts its visits, searches (the filters, never typed words) and browser errors, as the first one
+does: until now only the first website and the old app did, so Insights, a store's monthly email and the dashboard's
+audience would have gone quiet on the switch. The native apps' screen views are still to come.
+
+Next: the rest of the dealer tools (stage 2: stock uploads and dealer feeds, a leads inbox, team log-ins, the partner
+API), then entitlements in general and billing beyond a store's plan.

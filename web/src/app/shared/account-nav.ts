@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LOGIN_SECURITY } from '@/lib/authWords';
+import { DEALER_HOME } from '@/lib/dealerWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
@@ -24,6 +25,7 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'security' |
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
       <a routerLink="/account/store" [class.on]="current() === 'store'">Your store</a>
+      @if (profile()?.has_store) { <a routerLink="/dealer" data-testid="nav-dealer">{{ dealer }}</a> }
       <span class="h">Account</span>
       <a routerLink="/account/balance" [class.on]="current() === 'balance'">Balance@if (profile() && !profile()!.authenticated) {<span>!</span>}</a>
       <a routerLink="/account" [class.on]="current() === 'account'">Your details</a>
@@ -41,6 +43,8 @@ export class AccountNav {
   /** our own sign-in is on: how they log in can be changed (Log-in and security) */
   readonly ownSignIn = computed(() => this.session.me()?.config?.signin === 'own');
   readonly security = LOGIN_SECURITY.title;
+  /** a business's numbers and stock (migration 76), for a member with a store */
+  readonly dealer = DEALER_HOME.menu;
   readonly profile = input<Profile | null>(null);
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);

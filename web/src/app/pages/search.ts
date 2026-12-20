@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { CAT, type CategoryKey } from '@/lib/vehicles';
-import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
+import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, describeParts, groupTitle, groupValue, quickGroups, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -14,6 +14,7 @@ import { count } from '../shared/links';
 import { AdSlot, FeedAd } from '../shared/ad-slot';
 import { Ads } from '../core/ads';
 import { Session } from '../core/session';
+import { Counters } from '../core/counters';
 import { errorText } from '../core/errors';
 
 /**
@@ -150,6 +151,19 @@ export class SearchPage {
   /** what the API understood (it reads plain words into filters), else what's in the address bar */
   readonly filters = computed<SearchFilters>(() => this.result()?.filters || (this.query() as SearchFilters));
   readonly facets = computed(() => this.result()?.facets || null);
+
+  // What was searched and how many matched (none: demand we can't meet yet), for Insights and the dealer dashboard: the
+  // filters in words, never the typed words, once they've settled; only from the first page of results
+  private readonly counters = inject(Counters);
+  constructor() {
+    effect(() => {
+      const r = this.result();
+      if (!r || r.page > 1) return;
+      const q = describeParts({ ...r.filters, q: undefined }).join(' ');
+      const n = r.facets?.total ?? null;
+      if (q && n != null) this.counters.search(q, n);
+    });
+  }
   readonly heading = computed(() => this.headingFor(this.filters()));
   /** the orders this category offers (Trade Me Motors' list; no vehicle's year or kilometres for parts) */
   readonly sorts = computed(() => sortsFor(this.filters().cat));

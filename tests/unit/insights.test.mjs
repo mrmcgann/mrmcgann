@@ -1,7 +1,7 @@
 // The information machine: traffic sources, metrics maths, SEO copy and structured data, SEO checks.
 // node --experimental-strip-types tests/unit/insights.test.mjs
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { classifySource, deviceOf, isBot, pageOf, cleanPath, regionOf, cleanQuery, ipKey, isAppAgent } from '../../src/lib/traffic.ts';
+import { classifySource, deviceOf, isBot, pageOf, cleanPath, regionOf, cleanQuery, ipKey, isAppAgent, counted } from '../../src/lib/traffic.ts';
 import { KPIS, kpiValue, change, fmtValue, toTotals, breakdown, getter, brisbaneDay } from '../../src/lib/metrics.ts';
 import { lotSeoTitle, lotSeoDescription, lotJsonLd, slugify, lotCrumbs, jsonLd, expectedCtr, breadcrumbJsonLd, siteJsonLd, checkedClaim } from '../../src/lib/seo.ts';
 import { CHECK_KEYS } from '../../src/lib/listing.ts';
@@ -57,6 +57,10 @@ ok('region: unknown', regionOf(null, null) === null && regionOf('AU', 'XX') === 
 ok('path: unsubscribe token never stored', cleanPath('/u/dTo1Y2NmMzNlOC04OGFh.oKVqYNEzWFJeOA2d99hc0c') === '/u/:private', cleanPath('/u/dTo1Y2NmMzNlOC04OGFh.oKVqYNEzWFJeOA2d99hc0c'));
 ok('path: handover and agreement tokens never stored', cleanPath('/handover/abc123') === '/handover/:private' && cleanPath('/sell/agreement/9f8e7d6c5b4a39281706f5e4d3c2b1a0') === '/sell/agreement/:private');
 ok('path: invoice ids never stored', cleanPath('/account/invoices/4cfafcef-c412-4920-abaf-319f2cb2940f') === '/account/invoices/:private');
+ok("the new website's counters skip the staff pages, two-step sign-in and pages reached through a private link", !counted('/admin') && !counted('/admin/money')
+  && !counted('/security/two-step') && !counted('/u/abc') && !counted('/reset') && !counted('/auth/callback') && !counted('/handover/x') && !counted('/sell/agreement/9'));
+ok('and count every other page', counted('/') && counted('/security-policy') && counted('/used') && counted('/lot/5') && counted('/stores/dee') && counted('/dealer')
+  && counted('/auctions') && counted('/account'));
 ok('path: lot ids and normal pages kept', cleanPath('/lot/10432') === '/lot/10432' && cleanPath('/for-sale/utes/qld') === '/for-sale/utes/qld' && cleanPath('/makes/toyota/landcruiser-70') === '/makes/toyota/landcruiser-70');
 ok('rate limit: one key per IPv6 /64', ipKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd') === ipKey('2001:db8:1:2:1:2:3:4') && ipKey('203.0.113.9') === '203.0.113.9');
 ok('app agents: iOS and Android HTTP clients, not browsers', isAppAgent('Super%20Trucker/12 CFNetwork/1568 Darwin/24.0') && isAppAgent('okhttp/4.12.0') && !isAppAgent('Mozilla/5.0 (Windows NT 10.0) Chrome/129'));
@@ -258,5 +262,9 @@ ok('search details: both websites use them, with their canonical addresses', /MA
 ok('the runners pass the marketplace switch', /lotIssues\(l, market === true\)/.test(read('src/lib/seoEngine.ts')) && /SeoChecks\.LotIssues\(l, market\)/.test(read('api/src/Tyrebiter.Api/Services/SeoEngine.cs'))
   && /market === true \? \{ market: true \}/.test(read('src/lib/health.ts')) && /snapshot\["market"\] = true/.test(read('api/src/Tyrebiter.Api/Services/Health.cs')));
 
+ok('the new website sends its visits, searches and errors (web/src/app/core/counters.ts) the way the first website does',
+  /send\('\/api\/t', \{ k: 'view', p: path, r: e\.r, u: e\.u, m: this\.member\(\) \}\)/.test(read('web/src/app/core/counters.ts'))
+  && /describeParts\(\{ \.\.\.r\.filters, q: undefined \}\)/.test(read('web/src/app/pages/search.ts'))
+  && /provide: ErrorHandler, useClass: ReportingErrorHandler/.test(read('web/src/app/app.config.ts')));
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

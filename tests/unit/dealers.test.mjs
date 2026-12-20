@@ -7,6 +7,7 @@ import { PLAN_WORDS, MY_WORDS } from '../../src/lib/sellWords.ts';
 import { STORES_ADMIN } from '../../src/lib/staffWords.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { storeInvoice } from '../../src/lib/paper.ts';
+import * as W from '../../src/lib/dealerWords.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -75,6 +76,47 @@ const store = lines({ id: 7, amount: 71.5, gst: 6.5, status: 'paid', paid_at: '2
 ok('invoice: a month of a dealer package names its level and number', month.includes('Premium dealer package on Tyrebiter') && month.includes('Premium dealer package, 20 listings: one month'), month);
 ok('invoice: the rest of a month after a dearer change', part.includes('Ultimate dealer package, 30 listings: the rest of the month'), part);
 ok('invoice: the store on its own as before', store.includes('Store page on Tyrebiter') && store.includes('Store page: one month') && !store.includes('dealer package'), store);
+
+// ---------- the dealer dashboard (migration 76; src/lib/dealerWords.ts): the database's numbers in words ----------
+const m76 = read('supabase/migrations/20261231000076_dealer_dashboard.sql');
+ok('dashboard: the last 7, 14, 30 or 90 days (30 unless asked), as the database takes', W.DEALER_DAYS.join() === '7,14,30,90' && W.dealerDays('90') === 90 && W.dealerDays(8) === 30
+  && W.dealerDays(undefined) === 30 && m76.includes('p_days not in (7, 14, 30, 90)') && errorWords('dealer_days').text.includes('7, 14, 30 or 90 days'));
+ok('dashboard: against the same days before, in words', W.dealerChange(12, 10, 30).text === 'Up 20% on the 30 days before' && W.dealerChange(12, 10, 30).dir === 'up'
+  && W.dealerChange(8, 10, 7).text === 'Down 20% on the 7 days before' && W.dealerChange(10, 10, 30).dir === 'flat' && W.dealerChange(5, 0, 30).text === 'None in the 30 days before'
+  && W.dealerChange(5, 0, 30).dir === 'new' && W.dealerChange(0, 0, 30).dir === 'none' && W.dealerChange(3, null, 30).text === '', JSON.stringify(W.dealerChange(12, 10, 30)));
+ok('dashboard: leads are emails, numbers shown, questions, bidders and offers (watchlist adds apart)', W.leadsOf({ emails: 1, calls: 2, questions: 3, bidders: 4, offers: 5, watchers: 99 }) === 15
+  && W.LEAD_KINDS.map((k) => k[0]).join() === 'emails,calls,questions,bidders,offers'
+  && W.dayPoints([{ day: '2026-12-20', views: 3, watchers: 1, emails: 1, calls: 1, questions: 0, bidders: 0, offers: 0 }], 'leads')[0].value === 2);
+ok('dashboard: price bands in words, from the database\'s ranges', W.bandWords({ lo: 0, hi: 4999 }) === 'Under $5,000' && W.bandWords({ lo: 10000, hi: 19999 }) === '$10,000 to $19,999'
+  && W.bandWords({ lo: 100000, hi: null }) === '$100,000 and over' && m76.includes('array[0, 5000, 10000, 20000, 35000, 50000, 75000, 100000]'));
+ok("dashboard: a listing's status and tab", W.stockStatus({ status: 'cancelled', ended: 'sold' }) === 'Sold' && W.stockStatus({ status: 'cancelled', ended: 'package' }) === 'Came down with your dealer package'
+  && W.stockStatus({ status: 'live', ended: null }) === 'Live' && W.stockTab({ status: 'scheduled' }) === 'drafts' && W.stockTab({ status: 'offers' }) === 'live' && W.stockTab({ status: 'passed' }) === 'ended');
+ok('dashboard: the spreadsheet says the statuses and comparisons the pages do (the database\'s own cells)',
+  [...Object.values(W.STOCK_STATUS), ...Object.values(W.STOCK_ENDED), ...Object.values(W.RATING_WORDS)].every((w) => m76.includes(`'${w.replace(/'/g, "''")}'`)),
+  [...Object.values(W.STOCK_STATUS), ...Object.values(W.STOCK_ENDED), ...Object.values(W.RATING_WORDS)].filter((w) => !m76.includes(`'${w.replace(/'/g, "''")}'`)));
+const rated = (is, extra = {}) => ({ is, mine: 1, similar: 2, listings: 9, photos: 12, words: 80, ...extra });
+ok("dashboard: how a listing does against similar ones, in words and colour", W.ratingWords(rated('above')).tone === 'good' && W.ratingWords(rated('below')).label === 'Fewer views than similar listings'
+  && W.ratingWords({ is: null, why: 'new' }).label === 'Too new to compare' && W.ratingWords({ is: null, why: 'few' }).tone === 'none' && W.ratingWords(null).label === ''
+  && W.ratingWords(rated('about')).note === '1.0 views a day, against 2.0 for the 9 similar listings (the same category and price band) over the last 14 days.');
+ok('dashboard: what might help says only facts about photos and words', W.ratingTips({ photos: 4, words: 20, rating: rated('below') }).join(' ')
+  === "Similar listings have about 12 photos; this one has 4. Similar listings' descriptions run to about 80 words; this one's is 20."
+  && W.ratingTips({ photos: 11, words: 70, rating: rated('below') }).length === 0 && W.ratingTips({ photos: 1, words: 1, rating: { is: null, why: 'few' } }).length === 0);
+const sr = (o) => ({ id: 1, title: 't', status: 'live', age: 10, views: 0, rating: null, emails: 0, calls: 0, questions: 0, bidders: 0, offers: 0, watchers: 0, ...o });
+const rows = [sr({ id: 1, views: 50, age: 4 }), sr({ id: 2, views: 60, age: 30 }), sr({ id: 3, views: 2, rating: { is: 'below' } }), sr({ id: 4, status: 'draft', views: 99, age: null }), sr({ id: 5, views: 1, age: 1 })];
+ok('dashboard: the most viewed a day (however long each has been up), and those that need a hand first', W.mostViewed(rows, 30).map((r) => r.id).join() === '1,2,5,3'
+  && W.needAttention(rows, 30).map((r) => r.id).join() === '3,2,1');
+ok('dashboard: who looked, from where, in words, biggest first', JSON.stringify(W.audienceRows('regions', { QLD: 3, overseas: 1, '': 2 }))
+  === JSON.stringify([{ label: 'Queensland', value: 3 }, { label: 'Not known', value: 2 }, { label: 'Overseas', value: 1 }])
+  && W.audienceRows('devices', { 'ios-app': 1 })[0].label === 'iPhone app' && W.audienceRows('sources', { google: 1 })[0].label === 'Google');
+ok('dashboard: aged stock is 60 days or more, nearly aged 45, as the database draws the lines', m76.includes("'aged_days', 60, 'soon_days', 45") && m76.includes(">= 60 then 'aged'")
+  && m76.includes(">= 45 then 'soon'") && W.AGED_PAGE.lede(60, 45).startsWith("Aged stock is a listing that's been up for 60 days or more; nearly aged, 45 to 59 days."));
+ok('dashboard: the package in words', W.packageWords({ plan: 'premium', used: 3, limit: 20 }) === 'Premium dealer package: 3 of 20 listings covered.'
+  && W.packageWords({ plan: 'store', used: 0, limit: null }) === W.DEALER_HOME.storeOnly);
+ok('dashboard: a business sees how many, never who (the leads, the audience, the calls)', W.LEADS_PAGE.lede.includes('never who') && W.AUDIENCE_PAGE.lede.includes('never who')
+  && m76.includes('a business only ever sees how many'));
+const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV]);
+ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
+ok('dashboard: the menu, in DealerBase\'s order', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Stock,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want');
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -1,0 +1,13 @@
+import type { Routes } from '@angular/router';
+
+/** The dealer dashboard's pages, inside its shell (pages/dealer/shell.ts), each loaded on first use. */
+export const DEALER_ROUTES: Routes = [
+  { path: '', loadComponent: () => import('./dashboard').then((m) => m.DealerHomePage) },
+  { path: 'stock', loadComponent: () => import('./stock').then((m) => m.DealerStockPage) },
+  { path: 'leads', loadComponent: () => import('./reports').then((m) => m.DealerLeadsPage) },
+  { path: 'aged', loadComponent: () => import('./reports').then((m) => m.DealerAgedPage) },
+  { path: 'popular', loadComponent: () => import('./reports').then((m) => m.DealerPopularPage) },
+  { path: 'time-to-sell', loadComponent: () => import('./reports').then((m) => m.DealerTimeToSellPage) },
+  { path: 'audience', loadComponent: () => import('./reports').then((m) => m.DealerAudiencePage) },
+  { path: 'searches', loadComponent: () => import('./reports').then((m) => m.DealerWantPage) },
+];

@@ -120,6 +120,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("plan_cancelled")) return say("You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.");
   if (m.includes("plan_same")) return say("That's the package you have.");
   if (m.includes("no_store")) return say("Set up your store first.");
+  // the dealer dashboard (migration 76)
+  if (m.includes("dealer_days")) return say("Choose the last 7, 14, 30 or 90 days.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

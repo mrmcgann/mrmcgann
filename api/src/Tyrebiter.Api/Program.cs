@@ -352,6 +352,7 @@ app.MapBalanceEndpoints();
 app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapStoreEndpoints();
+app.MapDealerEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();

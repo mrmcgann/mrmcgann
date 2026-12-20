@@ -78,6 +78,14 @@ export function pageOf(path: string): { page: string; lotId: number | null } {
 // invoices and offers): the secret part is never stored.
 export const PRIVATE = /^\/(u|handover|sell\/agreement|reset|auth|account\/invoices|invoice|offers)\/[^/]+/;
 
+/**
+ * Pages a visit isn't counted on (the new website's counters, web/src/app/core/counters.ts, as the first website's
+ * Tracker): the staff pages and two-step sign-in, and pages reached through a private link (unsubscribe, a seller's
+ * handover or agreement, a password reset, an emailed sign-in).
+ */
+export const NOT_COUNTED = /^\/(admin|security|u|handover|sell\/agreement|reset|auth)(\/|$)/;
+export const counted = (path: string) => !NOT_COUNTED.test(path);
+
 /** A path safe to store: path only, at most 200 characters, no query string, fragment or private token. */
 export function cleanPath(path: unknown): string {
   let p = String(path ?? "/").split("?")[0].split("#")[0];

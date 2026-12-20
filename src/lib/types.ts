@@ -240,6 +240,8 @@ export interface Profile {
   is_seller?: boolean;
   /** from me(): a creator's account (their creator page, migration 42) */
   is_creator?: boolean;
+  /** from me() (migration 76): the member has a store, so the dealer dashboard is theirs */
+  has_store?: boolean;
   terms_current?: boolean;
 }
 

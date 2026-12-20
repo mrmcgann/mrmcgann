@@ -1016,11 +1016,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -1268,6 +1268,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
@@ -1909,11 +1913,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -2212,6 +2216,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
@@ -2837,11 +2845,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -3136,6 +3144,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
@@ -3677,11 +3689,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -3955,6 +3967,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
@@ -4440,11 +4456,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -4704,6 +4720,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
@@ -5193,11 +5213,11 @@
      ],
      [
       "What we collect",
-      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, and the emails you send sellers through Tyrebiter. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+      "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
      ],
      [
       "How you use the site",
-      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them. We don't use cookies to follow you around the internet, and we don't sell your information."
+      "To run and improve Tyrebiter we count the pages and app screens viewed, the filters used in searches (never the words you type), the type of device and the website or link that brought you. A store gets monthly totals for its own listings worked out from these (how often they were viewed, from which states, on what kinds of device and from what kinds of website), never who viewed them; its dealer dashboard shows the same, with how many times buyers emailed, were shown its number, asked a question, watched, bid or made an offer, never who. We don't use cookies to follow you around the internet, and we don't sell your information."
      ],
      [
       "Why we collect it",
@@ -5458,6 +5478,10 @@
        [
         "What's a dealer package?",
         "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+       ],
+       [
+        "What's the dealer dashboard?",
+        "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
        ]
       ]
      ],
