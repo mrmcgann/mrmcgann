@@ -3204,6 +3204,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   for (const [k, first, last, mob] of [['PS', 'Pip', 'Private', '0477000001'], ['BS', 'Bea', 'Business', '0477000002'], ['B1', 'Bo', 'Buyer', '0477000003'], ['B2', 'Bel', 'Bidder', '0477000004']]) {
     await c.query(`update profiles set details_done=true, first_name=$2, last_name=$3, mobile=$4, mobile_verified=true, id_status='verified', terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, last, mob]);
   }
+  // the business seller has a business membership (migration 87: its business name makes it one), registered for GST
+  await c.query(`update profiles set company_name = 'Bea Trucks Pty Ltd', abn = '51824753556', gst_registered = true where id = '${U.BS}'`);
+  r = await as('service', `select membership, business_since is not null s from profiles where id = '${U.BS}'`);
+  ok('marketplace: a business name makes a business membership', r.rows?.[0]?.membership === 'business' && r.rows[0].s === true, JSON.stringify(r.rows || r.error));
   r = await as('service', `select can_bid('${U.B1}') b`); ok("marketplace: a checked mobile isn't enough to bid: members are authenticated by a top-up (migration 50)", r.rows?.[0]?.b === false, JSON.stringify(r.rows || r.error));
   for (const k of ['PS', 'BS', 'B1', 'B2']) {
     const t0 = await as(k, `select topup_start(10, 'card') t`);
@@ -6604,6 +6608,81 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update lots set subtitle = $1 where id = ${LU1}`, [OWN ?? null]);
   await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WK}')`);
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
+// ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
+{
+  Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });
+  await c.query(`insert into auth.users (id, email) values ('${U.MP}', 'mia@x.example'), ('${U.MQ}', 'max@x.example')`);
+  for (const [k, first] of [['MP', 'Mia'], ['MQ', 'Max']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Member', mobile_verified = true where id = $1`, [U[k], first]);
+  }
+  const [L1, L2] = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b`)).rows.map((x) => [Number(x.a), Number(x.b)])[0];
+  let r = await as('MP', `select me() m`); let M = r.rows?.[0]?.m || {};
+  ok('memberships: everyone starts personal', M.membership === 'personal' && M.business_since === null && M.gst_registered === false, JSON.stringify(r.error || M));
+  // a personal member's listing is a private seller's, and a private sale has no GST, whatever it says
+  await c.query(`insert into lots (id, status, title, category, seller_id, gst_status, disclosures) values (${L1}, 'draft', '2018 Isuzu D-Max', 'cars', '${U.MP}', 'inc', '{"business":"yes"}')`);
+  let q = await c.query(`select seller_type, gst_status from lots where id = ${L1}`);
+  ok('memberships: a personal member\'s listing is private, with no GST', q.rows[0].seller_type === 'private' && q.rows[0].gst_status === 'private', JSON.stringify(q.rows));
+
+  // members can't make themselves a business, or write a business name, except through the switch
+  r = await as('MP', `update profiles set membership = 'business' where id = auth.uid()`);
+  ok('memberships: a member can\'t change their own membership', r.error?.includes('protected_field'), r.error);
+  r = await as('MP', `update profiles set company_name = 'Mia Motors' where id = auth.uid()`);
+  ok('memberships: nor write a business name without switching', r.error?.includes('protected_field'), r.error);
+  r = await as('MP', `select profile_business('{"company":"","abn":"","gst":false}'::jsonb) b`);
+  ok('memberships: an empty form changes nothing', r.rows?.[0]?.b?.membership === 'personal', JSON.stringify(r.error || r.rows));
+  r = await as('MP', `select profile_business('{"company":"Mia Motors"}'::jsonb)`);
+  ok('memberships: switching needs the member\'s word that it\'s for good', r.error?.includes('membership:') && r.error.includes("can't be changed back"), r.error);
+  for (const [body, words] of [[{ company: 'M', switch: true }, "business's name"], [{ company: 'Mia Motors', abn: '12 345 678 901', switch: true }, "ABN doesn't look right"],
+    [{ company: 'Mia Motors', gst: true, switch: true }, 'add your ABN']]) {
+    r = await as('MP', `select profile_business($1::jsonb)`, [JSON.stringify(body)]);
+    ok(`memberships: refused (${words})`, r.error?.includes('membership:') && r.error.includes(words), r.error);
+  }
+  r = await as('anon', `select profile_business('{"company":"Mia Motors","switch":true}'::jsonb)`); ok('memberships: not signed out', !!r.error, r.error);
+
+  // switching: for good, with its details tidied, and its open listings show it's a business
+  r = await as('MP', `select profile_business($1::jsonb) b`, [JSON.stringify({ company: '  Mia   Motors Pty Ltd ', abn: '51 824 753 556', gst: true, switch: true })]);
+  let B = r.rows?.[0]?.b || {};
+  ok('memberships: a personal member switches to business', B.membership === 'business' && B.company_name === 'Mia Motors Pty Ltd' && B.abn === '51824753556'
+    && B.gst_registered === true && !!B.business_since, JSON.stringify(r.error || B));
+  q = await c.query(`select seller_type from lots where id = ${L1}`);
+  ok('memberships: its open listings show it\'s a business now', q.rows[0].seller_type === 'business', JSON.stringify(q.rows));
+  await c.query(`insert into lots (id, status, title, category, seller_id, gst_status) values (${L2}, 'draft', '2020 Isuzu NPR', 'trucks', '${U.MP}', 'inc')`);
+  q = await c.query(`select seller_type, gst_status from lots where id = ${L2}`);
+  ok('memberships: and every new one, with GST as the business says', q.rows[0].seller_type === 'business' && q.rows[0].gst_status === 'inc', JSON.stringify(q.rows));
+  r = await as('MP', `update profiles set membership = 'personal', company_name = null where id = auth.uid()`);
+  ok('memberships: a business membership can\'t be changed back by its member', r.error?.includes('protected_field'), r.error);
+  // a business member keeps its details up to date, never without a name
+  r = await as('MP', `select profile_business('{"company":"Mia Motors","abn":"","gst":false}'::jsonb) b`);
+  B = r.rows?.[0]?.b || {};
+  ok('memberships: a business changes its details', B.membership === 'business' && B.company_name === 'Mia Motors' && B.abn === null && B.gst_registered === false, JSON.stringify(r.error || B));
+  r = await as('MP', `select profile_business('{"company":" "}'::jsonb)`);
+  ok('memberships: a business keeps a name', r.error?.includes("business's name"), r.error);
+  // its public page says it's a business
+  await c.query(`insert into member_names (user_id, name) values ('${U.MP}', 'miamotors') on conflict do nothing`);
+  r = await as('anon', `select member_profile('miamotors') p`);
+  ok('memberships: its member page says it\'s a business', r.rows?.[0]?.p?.business === true, JSON.stringify(r.error || r.rows?.[0]?.p?.business));
+
+  // our team: a business membership where it's clear someone sells in trade, back to personal only when nothing was sold as a business
+  r = await as('MQ', `select admin_membership('${U.MQ}', 'business', 'Selling many utes')`); ok('memberships: staff only', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_membership('${U.MQ}', 'business', 'no')`); ok('memberships: staff say why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_membership('${U.MQ}', 'business', 'Selling utes bought to resell') m`);
+  q = await c.query(`select membership, business_since is not null s from profiles where id = '${U.MQ}'`);
+  const N1 = (await c.query(`select count(*) n from notifications where user_id = '${U.MQ}' and title = 'Your membership is now a business membership' and body like '%Selling utes bought to resell%'`)).rows[0].n;
+  ok('memberships: staff make it a business membership, and the member is told why', r.rows?.[0]?.m?.membership === 'business' && q.rows[0].membership === 'business' && q.rows[0].s && Number(N1) === 1,
+    JSON.stringify([r.error, q.rows, N1]));
+  r = await as('ADM', `select admin_membership('${U.MQ}', 'business', 'Selling utes again')`); ok('memberships: not twice', r.error?.includes("it's a business membership already"), r.error);
+  r = await as('ADM', `select admin_membership('${U.MQ}', 'personal', 'Chose business by mistake') m`);
+  q = await c.query(`select membership, business_since, company_name from profiles where id = '${U.MQ}'`);
+  ok('memberships: back to personal when nothing was sold as a business', r.rows?.[0]?.m?.membership === 'personal' && q.rows[0].membership === 'personal' && q.rows[0].business_since === null,
+    JSON.stringify([r.error, q.rows]));
+  await c.query(`update lots set published_at = now() where id = ${L2}`);
+  r = await as('ADM', `select admin_membership('${U.MP}', 'personal', 'Asked to be personal')`);
+  ok('memberships: never once it has sold as a business', r.error?.includes("stays a business membership"), r.error);
+  r = await as('anon', `select admin_membership('${U.MP}', 'personal', 'Asked to be personal')`); ok('memberships: not signed out', !!r.error, r.error);
+
+  await c.query(`delete from lots where id in (${L1}, ${L2})`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

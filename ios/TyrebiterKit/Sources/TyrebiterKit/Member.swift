@@ -65,12 +65,16 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var remindDefault: Int?
     public var companyName: String?
     public var abn: String?
+    /// personal or business (migration 87): a business membership is for good, and its listings are a business's
+    public var membership: String
+    public var businessSince: String?
+    public var gstRegistered: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn
+        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership
         case firstName = "first_name", lastName = "last_name", mobileVerified = "mobile_verified", detailsDone = "details_done"
         case suspendedReason = "suspended_reason", watchCount = "watch_count", isSeller = "is_seller", termsCurrent = "terms_current"
-        case remindDefault = "remind_default", companyName = "company_name"
+        case remindDefault = "remind_default", companyName = "company_name", businessSince = "business_since", gstRegistered = "gst_registered"
     }
 
     public init(from decoder: Decoder) throws {
@@ -101,9 +105,15 @@ public struct Profile: Decodable, Sendable, Equatable {
         remindDefault = c.maybe(.remindDefault)
         companyName = c.maybe(.companyName)
         abn = c.maybe(.abn)
+        membership = c.or(.membership, "personal")
+        businessSince = c.maybe(.businessSince)
+        gstRegistered = c.or(.gstRegistered, false)
     }
 
     public var fullName: String { [firstName, lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
+
+    /// A business membership (migration 87).
+    public var isBusiness: Bool { membership == "business" }
 }
 
 /// Our bank account, for a top-up by bank transfer or PayID.
@@ -466,6 +476,11 @@ public struct Details: Sendable, Equatable {
     public var state = "QLD"
     public var postcode = ""
     public var intent = "buy"
+    /// Joining as a business, or a business member's own details (migration 87): its name, ABN and GST go with them.
+    public var business = false
+    public var company = ""
+    public var abn = ""
+    public var gst = false
 
     public init() {}
 
@@ -480,11 +495,22 @@ public struct Details: Sendable, Equatable {
         state = p.state ?? "QLD"
         postcode = p.postcode ?? ""
         intent = p.intent ?? "buy"
+        business = p.isBusiness
+        company = p.companyName ?? ""
+        abn = p.abn ?? ""
+        gst = p.gstRegistered
     }
 
     var json: JSON {
-        ["first_name": .string(firstName), "last_name": .string(lastName), "dob": .string(dob), "mobile": .string(mobile), "street": .string(street),
-         "suburb": .string(suburb), "state": .string(state), "postcode": .string(postcode), "intent": .string(intent)]
+        var j: [String: JSON] = ["first_name": .string(firstName), "last_name": .string(lastName), "dob": .string(dob), "mobile": .string(mobile), "street": .string(street),
+                                 "suburb": .string(suburb), "state": .string(state), "postcode": .string(postcode), "intent": .string(intent)]
+        if business {
+            j["membership"] = .string("business")
+            j["company"] = .string(company)
+            j["abn"] = .string(abn)
+            j["gst"] = .bool(gst)
+        }
+        return .object(j)
     }
 }
 
@@ -560,8 +586,11 @@ extension TyrebiterAPI {
 
     public func setMemberName(_ name: String) async throws { _ = try await call("POST", "/api/member-name", body: ["name": .string(name)]) }
 
-    public func saveBusiness(company: String, abn: String) async throws {
-        _ = try await call("POST", "/api/account/business", body: ["company": .string(company), "abn": .string(abn)])
+    /// A business membership's details, or a personal member switching to one, for good (`switching`: their word that
+    /// they know it can't be changed back; migration 87).
+    public func saveBusiness(company: String, abn: String, gst: Bool, switching: Bool) async throws {
+        _ = try await call("POST", "/api/account/business",
+                           body: ["company": .string(company), "abn": .string(abn), "gst": .bool(gst), "switch": .bool(switching)])
     }
 
     /// What would stop the account being deleted right now.

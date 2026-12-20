@@ -195,6 +195,28 @@ extension Words {
         "Your account can't bid\(reason.map { $0.isEmpty ? "" : " (\($0))" } ?? ""). Call us if you think that's a mistake."
     }
 
+    // MARK: personal and business memberships (migration 87)
+
+    /// membershipDay(): "21 December 2026", Brisbane's day.
+    public static func membershipDay(_ iso: String?) -> String {
+        guard let at = instant(iso) else { return "" }
+        let c = parts(at)
+        return "\(c.day ?? 1) \(months[(c.month ?? 1) - 1]) \(c.year ?? 1970)"
+    }
+
+    /// membershipLine(): what a personal membership is for, or since when it's been a business (shared.json's words).
+    public static func membershipLine(_ membership: String?, since: String?, words: MembershipWords?) -> String {
+        guard let words else { return "" }
+        return membership == "business" ? words["businessLine"].replacingOccurrences(of: "{date}", with: membershipDay(since)) : words["personalLine"]
+    }
+
+    /// sellingAsLine(): List an item's line for a business member, selling as its business, by name when it has one.
+    public static func sellingAsLine(_ name: String?, words: MembershipWords?) -> String {
+        let line = words?["sellingBusiness"] ?? ""
+        if let name, !name.isEmpty { return line.replacingOccurrences(of: "{name}", with: name) }
+        return line.replacingOccurrences(of: ": {name}", with: "")
+    }
+
     // MARK: the watchlist
 
     /// Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour.

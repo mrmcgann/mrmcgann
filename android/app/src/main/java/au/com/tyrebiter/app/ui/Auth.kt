@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
@@ -40,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.MembershipKind
+import au.com.tyrebiter.app.data.MembershipWords
 import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SharedWords
@@ -254,6 +258,8 @@ fun JoinFlow(
     var notice by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var started by rememberSaveable { mutableStateOf(false) }
+    /** Joining as a business (the first step's choice, migration 87), kept for the details. */
+    var asBusiness by rememberSaveable { mutableStateOf(false) }
 
     fun setConfirm(on: Boolean) {
         confirming = on
@@ -295,7 +301,7 @@ fun JoinFlow(
         // signed in already: the first step left to do
         if (member.signedIn) {
             val me = member.load() ?: return@LaunchedEffect
-            details = Details.of(me.profile)
+            details = Details.of(me.profile).let { if (asBusiness) it.copy(business = true) else it }
             if (step <= 1 || step !in me.missing) step = me.missing.firstOrNull() ?: 5
             if (step == 3) sendCode(silent = true)
         }
@@ -310,6 +316,7 @@ fun JoinFlow(
                     Text("Free to sign up. Already have an account?", style = T.muted, modifier = Modifier.weight(1f, fill = false))
                     TextLink("${shared.words.header["logIn"].orEmpty()} ›", toSignIn)
                 }
+                MembershipChoice(w.account.membership.kinds, asBusiness) { asBusiness = it }
                 Field("Email", email, setEmail, error = errors["email"], kind = FieldKind.Email)
                 Field("Password", password, { password = it }, error = errors["password"], hint = "At least ${w.passwordMin} characters.", kind = FieldKind.NewPassword)
                 Field("Creator code (optional)", creator, { creator = it }, error = errors["creator"], kind = FieldKind.Email, placeholder = "If a creator gave you one")
@@ -329,6 +336,7 @@ fun JoinFlow(
                         setEmail(e)
                         if (a.session != null) {
                             member.signedInNow()
+                            details = details.copy(business = asBusiness)
                             step = 2
                         } else {
                             notice = null
@@ -360,7 +368,7 @@ fun JoinFlow(
                         errors = emptyMap()
                         setConfirm(false)
                         member.signedInNow()
-                        details = Details.of(member.profile)
+                        details = Details.of(member.profile).let { if (asBusiness) it.copy(business = true) else it }
                         step = member.me?.missing?.firstOrNull() ?: 5
                     }
                 }, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
@@ -385,6 +393,16 @@ fun JoinFlow(
                 StepTitle(w.join.detailsTitle)
                 Text(w.join.detailsSub, style = T.muted)
                 DetailsFields(details, { details = it }, errors, shared)
+                val ms = w.account.membership
+                if (details.business) {
+                    BusinessFields(ms, details, { details = it }, errors)
+                    if (member.profile?.isBusiness != true) {
+                        Text(ms.forGood, style = T.small)
+                        TextLink(ms.personalInstead, { details = details.copy(business = false); asBusiness = false })
+                    }
+                } else if (member.profile?.detailsDone != true) {
+                    TextLink(ms.businessInstead, { details = details.copy(business = true); asBusiness = true })
+                }
                 Text(w.join.intent, style = T.label)
                 ChipRow(w.join.intents.map { it.id to it.label }, details.intent, colour = C.sun, onColour = C.ink) { details = details.copy(intent = it) }
                 errors["form"]?.let { Notice(it) }
@@ -485,6 +503,43 @@ fun TickBox(on: Boolean, set: (Boolean) -> Unit, label: @Composable () -> Unit) 
             contentAlignment = Alignment.Center,
         ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
         Box(Modifier.weight(1f)) { label() }
+    }
+}
+
+/** Personal or business, as Trade Me's Register asks (migration 87): a card for each, the chosen one filled. */
+@Composable
+fun MembershipChoice(kinds: List<MembershipKind>, business: Boolean, choose: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        kinds.forEach { k ->
+            val on = (k.value == "business") == business
+            Column(
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (on) C.sun else C.panel)
+                    .border(2.dp, if (on) C.ink else C.line, RoundedCornerShape(18.dp))
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { choose(k.value == "business") })
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(k.label, style = T.strong)
+                Text(k.line, style = T.small.copy(color = C.ink2))
+            }
+        }
+    }
+}
+
+/** A business's name, ABN and GST (migration 87), each field's problem from the API under it. */
+@Composable
+fun BusinessFields(words: MembershipWords, details: Details, set: (Details) -> Unit, errors: Map<String, String>) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.panel).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(words.businessTitle, style = T.title)
+        Text(words.businessSub, style = T.small)
+        Field(words.name, details.company, { set(details.copy(company = it)) }, error = errors["company"])
+        Field(words.abn, details.abn, { set(details.copy(abn = it)) }, error = errors["abn"], hint = words.abnHint, kind = FieldKind.Number)
+        CheckRow(words.gst, details.gst) { set(details.copy(gst = !details.gst)) }
     }
 }
 

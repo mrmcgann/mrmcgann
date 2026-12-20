@@ -220,14 +220,18 @@ public sealed class AccountApiTests(ApiFactory api)
         using var withEmail = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email)));
         var member = await MemberAsync("business@example.com");
         var client = Signed(withEmail.CreateClient(), member, "business@example.com");
+        // business details belong to a business membership (migration 87): switching to one takes the member's word
+        Assert.Equal("Tick the box to switch: a business membership can't be changed back to personal.",
+            await ErrorOf(await Post(client, "/api/account/business", new { company = "Tia Trades", abn = "51 824 753 556" })));
         Assert.Equal("That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.",
-            await ErrorOf(await Post(client, "/api/account/business", new { company = "Tia Trades", abn = "12 345 678 901" })));
+            await ErrorOf(await Post(client, "/api/account/business", new { company = "Tia Trades", abn = "12 345 678 901", @switch = true })));
         Assert.Equal("That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.",
-            await ErrorOf(await Post(client, "/api/account/business", new { company = "Tia Trades", abn = false })));
-        Assert.True((bool)(await Json(await Post(client, "/api/account/business", new { company = "  Tia Trades Pty Ltd ", abn = "51 824 753 556" })))["ok"]!);
-        Assert.Equal("Tia Trades Pty Ltd|51824753556", (string?)await api.Database.RunAsync("select concat_ws('|', company_name, abn) from profiles where id = $1", member));
-        Assert.True((bool)(await Json(await Post(client, "/api/account/business", new { company = "", abn = (string?)null })))["ok"]!);
-        Assert.Equal("", (string?)await api.Database.RunAsync("select concat_ws('|', company_name, abn) from profiles where id = $1", member));
+            await ErrorOf(await Post(client, "/api/account/business", new { company = "Tia Trades", abn = false, @switch = true })));
+        Assert.True((bool)(await Json(await Post(client, "/api/account/business", new { company = "  Tia Trades Pty Ltd ", abn = "51 824 753 556", @switch = true })))["ok"]!);
+        Assert.Equal("Tia Trades Pty Ltd|51824753556|business", (string?)await api.Database.RunAsync("select concat_ws('|', company_name, abn, membership) from profiles where id = $1", member));
+        // and a business keeps its name
+        Assert.Equal("Enter your business's name.", await ErrorOf(await Post(client, "/api/account/business", new { company = "", abn = (string?)null })));
+        Assert.Equal("Tia Trades Pty Ltd|51824753556|business", (string?)await api.Database.RunAsync("select concat_ws('|', company_name, abn, membership) from profiles where id = $1", member));
 
         Assert.True((bool)(await Json(await Post(client, "/api/account/close", new { })))["ok"]!);
         Assert.Equal($"Sal Seller|business@example.com|Please close account {member}.", (string?)await api.Database.RunAsync(

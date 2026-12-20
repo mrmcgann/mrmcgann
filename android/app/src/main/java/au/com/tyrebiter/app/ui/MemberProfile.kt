@@ -84,7 +84,8 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Member", style = T.eyebrow.copy(color = C.grape))
             Text(m.name, style = T.d2, modifier = Modifier.semantics { heading() })
-            val facts = listOfNotNull(Words.sinceLine(m.since).ifEmpty { null }, "ID verified".takeIf { m.idVerified }, "Mobile verified".takeIf { m.mobileVerified })
+            val facts = listOfNotNull(Words.sinceLine(m.since).ifEmpty { null }, shared.words.account.membership.label.takeIf { m.business },
+                "ID verified".takeIf { m.idVerified }, "Mobile verified".takeIf { m.mobileVerified })
             Text(facts.joinToString(" · "), style = T.muted)
             if (m.suspended) Notice("This member's account is suspended.") else FavouriteSellerButton(m.name, favourite, shared, nav, hint = true)
         }

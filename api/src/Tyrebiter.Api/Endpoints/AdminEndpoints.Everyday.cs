@@ -173,6 +173,12 @@ public static partial class AdminEndpoints
                     return Done();
                 }
 
+                // ---- Personal and business memberships (migration 87): a business one where it's clear someone sells in trade
+                // (Trade Me's discretion), back to personal only when nothing was sold as a business; the member is told why ----
+                case "membership":
+                    await db.ScalarAsync(who, "select admin_membership($1::uuid, $2::text, $3::text)::text", [IdText(b, "userId"), Or(b, "to"), AskWords.CutText(Or(b, "why"), 300)], cancel);
+                    return Done();
+
                 // ---- Our ad spots (migration 43) ----
                 case "ad-save":
                 {
@@ -418,7 +424,8 @@ public static partial class AdminEndpoints
 
     /// <summary>
     /// GET /api/admin/members?q=: the latest 200 members, or those whose email, surname or mobile has the search in it (or
-    /// whose payment reference is it), each with their member name, balance, bidding deposit and whether they're banned.
+    /// whose payment reference is it), each with their member name, membership (and its business's name), balance, bidding
+    /// deposit and whether they're banned.
     /// </summary>
     internal static Task<IResult> MembersPage(HttpContext ctx, Db db)
     {
@@ -431,6 +438,7 @@ public static partial class AdminEndpoints
                 'id', m.id, 'first_name', m.first_name, 'last_name', m.last_name, 'email', m.email, 'mobile', m.mobile, 'mobile_verified', m.mobile_verified,
                 'details_done', m.details_done, 'role', m.role, 'suspended', m.suspended, 'suspended_reason', m.suspended_reason, 'id_status', m.id_status,
                 'authenticated_at', m.authenticated_at, 'card_brand', m.card_brand, 'card_last4', m.card_last4, 'deposit_ref', m.deposit_ref, 'created_at', m.created_at,
+                'membership', m.membership, 'company_name', m.company_name, 'abn', m.abn, 'business_since', m.business_since,
                 'member_name', (select name from member_names where user_id = m.id),
                 'balance', (select coalesce(sum(amount), 0) from balance_entries where user_id = m.id),
                 'deposit', (select coalesce(sum(amount), 0) from bidder_deposits where user_id = m.id and status <> 'cancelled'),

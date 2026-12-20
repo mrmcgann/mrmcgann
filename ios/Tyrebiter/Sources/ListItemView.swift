@@ -832,8 +832,8 @@ struct CameraPicker: UIViewControllerRepresentable {
 }
 
 /// The last step before how it's shown: a member name (if they haven't one), where it is and the account their buyer
-/// pays (an auction only: with an asking price the seller gives them to the buyer they agree a sale with), selling as a
-/// business, the seller's promises and the seller terms.
+/// pays (an auction only: with an asking price the seller gives them to the buyer they agree a sale with), who's selling
+/// (their membership, migration 87: never asked here), the seller's promises and the seller terms.
 struct ConfirmStep: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -848,9 +848,6 @@ struct ConfirmStep: View {
     let back: () -> Void
 
     @State private var memberName = ""
-    @State private var business = false
-    @State private var gst = false
-    @State private var abn = ""
     @State private var acks: Set<String> = []
     @State private var agree = false
     @State private var busy = false
@@ -881,10 +878,13 @@ struct ConfirmStep: View {
                 }
                 Text(w?.list["accountHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
-            CheckRow(label: w?.list["business"] ?? "", on: business) { business.toggle() }
-            if business {
-                CheckRow(label: w?.list["gst"] ?? "", on: gst) { gst.toggle() }
-                FieldBox(label: w?.list["abn"] ?? "", text: $abn, kind: .number)
+            if let ms = app.words.account?.membership {
+                if member.profile?.isBusiness == true {
+                    Text(Words.sellingAsLine(member.profile?.companyName, words: ms)).font(Txt.small).foregroundStyle(Palette.ink2)
+                } else {
+                    Text(ms["sellingPrivate"]).font(Txt.small).foregroundStyle(Palette.ink2)
+                    Button("\(ms["sellingSwitch"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                }
             }
             Text(w?.list["promises"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
             ForEach(w?.acks ?? [], id: \.key) { a in
@@ -904,10 +904,6 @@ struct ConfirmStep: View {
             }
             Button("‹ \(w?.list["back"] ?? "")", action: back).font(Txt.strong).foregroundStyle(Palette.blue)
         }
-        .onAppear {
-            if abn.isEmpty, let a = member.profile?.abn { abn = a }
-            if !business, !(member.profile?.companyName ?? "").isEmpty { business = true }
-        }
     }
 
     private func confirm() async {
@@ -916,8 +912,7 @@ struct ConfirmStep: View {
         defer { busy = false }
         do {
             try await app.api.confirmListing(id, ListingConfirm(
-                acknowledgements: Array(acks), agree: agree, address: address, addressNotes: addressNotes, bank: bank,
-                business: business, abn: abn, gst: gst, memberName: memberName))
+                acknowledgements: Array(acks), agree: agree, address: address, addressNotes: addressNotes, bank: bank, memberName: memberName))
             if !memberName.isEmpty { _ = await member.load() }
             confirmed()
         } catch {

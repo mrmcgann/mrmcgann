@@ -285,15 +285,12 @@ public struct ListingConfirm: Sendable {
     public var address: String
     public var addressNotes: String
     public var bank: SellerBank
-    public var business: Bool
-    public var abn: String
-    public var gst: Bool
     public var memberName: String
 
-    public init(acknowledgements: [String], agree: Bool, address: String = "", addressNotes: String = "", bank: SellerBank = SellerBank(),
-                business: Bool = false, abn: String = "", gst: Bool = false, memberName: String = "") {
+    /// Whether a business is selling (with its ABN and GST) is the seller's membership (migration 87), never sent here.
+    public init(acknowledgements: [String], agree: Bool, address: String = "", addressNotes: String = "", bank: SellerBank = SellerBank(), memberName: String = "") {
         self.acknowledgements = acknowledgements; self.agree = agree; self.address = address; self.addressNotes = addressNotes
-        self.bank = bank; self.business = business; self.abn = abn; self.gst = gst; self.memberName = memberName
+        self.bank = bank; self.memberName = memberName
     }
 }
 
@@ -584,7 +581,7 @@ extension TyrebiterAPI {
             "op": "confirm", "id": .number(Double(id)), "acknowledgements": .array(c.acknowledgements.map(JSON.string)), "agree": .bool(c.agree),
             "address": .string(c.address), "addressNotes": .string(c.addressNotes),
             "bank": ["name": .string(c.bank.name), "bsb": .string(c.bank.bsb), "account": .string(c.bank.account), "payid": .string(c.bank.payid)],
-            "business": .bool(c.business), "abn": .string(c.abn), "gst": .bool(c.gst), "memberName": .string(c.memberName),
+            "memberName": .string(c.memberName),
         ])
     }
 

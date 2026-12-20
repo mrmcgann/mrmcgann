@@ -24,7 +24,7 @@
    "bank_note": "Say how it was put right, in a few words.",
    "bank_too_many": "That's over 5,000 lines. Download a shorter range of dates.",
    "billing_asked": "You've asked already. We'll email you once our team has checked it.",
-   "billing_business": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+   "billing_business": "Monthly invoicing is for businesses: add your business's name and ABN under Membership on your account page first.",
    "billing_hold": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
    "billing_limit_value": "Give a limit from $100 to $100,000, in whole dollars.",
    "billing_no_charge": "We couldn't find that charge.",
@@ -446,6 +446,12 @@
    "lot_not_waiting": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "membership": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },

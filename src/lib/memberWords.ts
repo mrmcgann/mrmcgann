@@ -99,6 +99,68 @@ export function purchaseTag(p: { status: string; buyer_says_paid_at?: string | n
 
 export const SELLING_LINE = "Your listings, questions from buyers and what you've sold are in My listings.";
 
+/** Personal and business memberships (migration 87), Trade Me's two kinds, chosen as someone signs up: [value, label,
+ *  what it's for]. A business membership is for good (profiles.membership). */
+export const MEMBERSHIPS: [value: "personal" | "business", label: string, line: string][] = [
+  ["personal", "Personal", "For buying, and selling your own things."],
+  ["business", "Business", "For selling in trade: your listings show you're a business."],
+];
+
+/** The words for a membership: the join page's choice and the business's details, My Tyrebiter's Membership panel and
+ *  List an item's line ({name} and {date} are filled in where they're shown). The field errors are the database's own
+ *  words (profile_business(), migration 87), so the API's checks before it says the same. */
+export const MEMBERSHIP_WORDS = {
+  choose: "Who's this account for?",
+  businessTitle: "Your business",
+  businessSub: "Your listings show you're a business. Your name stays the contact, and buyers get your mobile once you sell to them.",
+  name: "Business name",
+  abn: "ABN (if it has one)",
+  abnHint: "11 digits. A store and monthly invoicing need one.",
+  gst: "Registered for GST (prices include GST)",
+  forGood: "A business membership can't be changed back to personal.",
+  personalInstead: "Joining for yourself? Join as personal",
+  businessInstead: "Selling in trade? Join as a business",
+  title: "Membership.",
+  personal: "Personal membership",
+  personalLine: "For buying, and selling your own things. Your listings show you're a private seller.",
+  business: "Business membership",
+  businessLine: "Your listings show you're a business. A business member since {date}.",
+  switchTitle: "Selling in trade?",
+  switchLine: "A business selling in trade (a dealer, a wrecker, a parts shop or any other) needs a business membership. Your listings will show you're a business, for good: it can't be changed back to personal.",
+  switchAgree: "I'm selling in trade, and I understand a business membership can't be changed back to personal.",
+  switchGo: "Switch to a business membership",
+  notNow: "Not now",
+  switched: "You're a business member now. Your listings show you're a business.",
+  save: "Save business details",
+  saved: "Business details saved. They'll appear on your tax invoices.",
+  sellingBusiness: "You're selling as a business: {name}. Buyers see that you're a business.",
+  sellingPrivate: "You're selling as a private seller, on a personal membership.",
+  sellingSwitch: "Selling in trade? Switch to a business membership first",
+  label: "Business member",
+  nameError: "Enter your business's name.",
+  abnError: "That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.",
+  gstError: "Add your ABN: a business registered for GST has one.",
+  agreeError: "Tick the box to switch: a business membership can't be changed back to personal.",
+} as const;
+
+/** List an item's line for a business member: selling as its business, by name when it has one. */
+export const sellingAsLine = (name: string | null | undefined) =>
+  name ? MEMBERSHIP_WORDS.sellingBusiness.replace("{name}", name) : MEMBERSHIP_WORDS.sellingBusiness.replace(": {name}", "");
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** A day as "21 December 2026", Brisbane's (fixed month names, so the website and both apps say the same). */
+export function membershipDay(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "Australia/Brisbane", year: "numeric", month: "numeric", day: "numeric" })
+    .formatToParts(new Date(iso)).reduce<Record<string, number>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: Number(x.value) }), {});
+  return `${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
+}
+
+/** A membership's own line on My Tyrebiter: what a personal one is for, or since when it's been a business. */
+export const membershipLine = (membership: string | null | undefined, since: string | null | undefined) =>
+  membership === "business" ? MEMBERSHIP_WORDS.businessLine.replace("{date}", membershipDay(since)) : MEMBERSHIP_WORDS.personalLine;
+
 /** Account settings: what each form says when it's done. */
 export const SETTINGS_WORDS = {
   businessSaved: "Business details saved. They'll appear on your tax invoices.",

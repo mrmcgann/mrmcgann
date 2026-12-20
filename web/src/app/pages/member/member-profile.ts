@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { RATINGS, RATING_KEYS, sinceLine, summaryLine, type MemberProfile } from '@/lib/feedback';
+import { MEMBERSHIP_WORDS } from '@/lib/memberWords';
 import { dateLong } from '@/lib/format';
 import { Api, type CardLot } from '../../core/api';
 import { LotCard } from '../../shared/lot-card';
@@ -28,6 +29,7 @@ type Member = MemberProfile & { lots: CardLot[] };
           <h1 class="d2" style="word-break:break-word" data-testid="member-name">{{ m.name }}</h1>
           <div class="stat-row" style="justify-content:flex-start;flex-wrap:wrap">
             <span>{{ since(m.since) }}</span>
+            @if (m.business) { <span data-testid="member-business">{{ businessLabel }}</span> }
             @if (m.id_verified) { <span>ID verified</span> }
             @if (m.mobile_verified) { <span>Mobile verified</span> }
           </div>
@@ -84,6 +86,8 @@ export class MemberPage {
   readonly ratings = RATINGS;
   readonly keys = RATING_KEYS;
   readonly since = sinceLine;
+  /** a business membership (migration 87): Trade Me's in-trade label */
+  readonly businessLabel = MEMBERSHIP_WORDS.label;
   readonly summary = summaryLine;
   readonly dateLong = dateLong;
   readonly missing = signal(false);

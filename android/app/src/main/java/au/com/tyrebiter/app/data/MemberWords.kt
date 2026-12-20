@@ -183,6 +183,22 @@ object MemberWords {
     /** An account that can't bid (banned or suspended by staff). */
     fun suspendedLine(reason: String?): String = "Your account can't bid${if (reason.isNullOrEmpty()) "" else " ($reason)"}. Call us if you think that's a mistake."
 
+    // ---- personal and business memberships (migration 87)
+
+    /** membershipDay(): "21 December 2026", Brisbane's day. */
+    fun membershipDay(iso: String?): String {
+        val t = local(Words.instant(iso) ?: return "")
+        return "${t.dayOfMonth} ${MONTHS[t.monthValue - 1]} ${t.year}"
+    }
+
+    /** membershipLine(): what a personal membership is for, or since when it's been a business (shared.json's words). */
+    fun membershipLine(membership: String?, since: String?, w: MembershipWords): String =
+        if (membership == "business") w.businessLine.replace("{date}", membershipDay(since)) else w.personalLine
+
+    /** sellingAsLine(): List an item's line for a business member, selling as its business, by name when it has one. */
+    fun sellingAsLine(name: String?, w: MembershipWords): String =
+        if (!name.isNullOrEmpty()) w.sellingBusiness.replace("{name}", name) else w.sellingBusiness.replace(": {name}", "")
+
     // ---- the watchlist
 
     data class State(val k: String, val t: String, val tone: String)

@@ -492,7 +492,52 @@
       },
       "purchasesTitle": "What you've won and bought.",
       "purchasesEmpty": "Nothing yet. When you win or buy something, it appears here with the seller's details and how to pay them.",
-      "sellingLine": "Your listings, questions from buyers and what you've sold are in My listings."
+      "sellingLine": "Your listings, questions from buyers and what you've sold are in My listings.",
+      "membership": {
+        "choose": "Who's this account for?",
+        "businessTitle": "Your business",
+        "businessSub": "Your listings show you're a business. Your name stays the contact, and buyers get your mobile once you sell to them.",
+        "name": "Business name",
+        "abn": "ABN (if it has one)",
+        "abnHint": "11 digits. A store and monthly invoicing need one.",
+        "gst": "Registered for GST (prices include GST)",
+        "forGood": "A business membership can't be changed back to personal.",
+        "personalInstead": "Joining for yourself? Join as personal",
+        "businessInstead": "Selling in trade? Join as a business",
+        "title": "Membership.",
+        "personal": "Personal membership",
+        "personalLine": "For buying, and selling your own things. Your listings show you're a private seller.",
+        "business": "Business membership",
+        "businessLine": "Your listings show you're a business. A business member since {date}.",
+        "switchTitle": "Selling in trade?",
+        "switchLine": "A business selling in trade (a dealer, a wrecker, a parts shop or any other) needs a business membership. Your listings will show you're a business, for good: it can't be changed back to personal.",
+        "switchAgree": "I'm selling in trade, and I understand a business membership can't be changed back to personal.",
+        "switchGo": "Switch to a business membership",
+        "notNow": "Not now",
+        "switched": "You're a business member now. Your listings show you're a business.",
+        "save": "Save business details",
+        "saved": "Business details saved. They'll appear on your tax invoices.",
+        "sellingBusiness": "You're selling as a business: {name}. Buyers see that you're a business.",
+        "sellingPrivate": "You're selling as a private seller, on a personal membership.",
+        "sellingSwitch": "Selling in trade? Switch to a business membership first",
+        "label": "Business member",
+        "nameError": "Enter your business's name.",
+        "abnError": "That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.",
+        "gstError": "Add your ABN: a business registered for GST has one.",
+        "agreeError": "Tick the box to switch: a business membership can't be changed back to personal.",
+        "kinds": [
+          {
+            "value": "personal",
+            "label": "Personal",
+            "line": "For buying, and selling your own things."
+          },
+          {
+            "value": "business",
+            "label": "Business",
+            "line": "For selling in trade: your listings show you're a business."
+          }
+        ]
+      }
     },
     "notifications": {
       "line": "Everything we've sent you, in one place.",

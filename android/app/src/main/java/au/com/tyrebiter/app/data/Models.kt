@@ -147,6 +147,28 @@ data class AccountWords(
     val purchasesTitle: String = "",
     val purchasesEmpty: String = "",
     val sellingLine: String = "",
+    /** Personal and business memberships (migration 87). */
+    val membership: MembershipWords = MembershipWords(),
+)
+
+/** A kind of membership (migration 87): its value ("personal", "business"), its name and what it's for. */
+@Serializable
+data class MembershipKind(val value: String = "", val label: String = "", val line: String = "")
+
+/**
+ * Personal and business memberships (MEMBERSHIPS and MEMBERSHIP_WORDS in src/lib/memberWords.ts, migration 87): the join
+ * screen's choice, a business's details, My Tyrebiter's Membership panel and List an item's line.
+ */
+@Serializable
+data class MembershipWords(
+    val kinds: List<MembershipKind> = emptyList(),
+    val choose: String = "", val businessTitle: String = "", val businessSub: String = "", val name: String = "", val abn: String = "",
+    val abnHint: String = "", val gst: String = "", val forGood: String = "", val personalInstead: String = "", val businessInstead: String = "",
+    val title: String = "", val personal: String = "", val personalLine: String = "", val business: String = "", val businessLine: String = "",
+    val switchTitle: String = "", val switchLine: String = "", val switchAgree: String = "", val switchGo: String = "", val notNow: String = "",
+    val switched: String = "", val save: String = "", val saved: String = "", val sellingBusiness: String = "", val sellingPrivate: String = "",
+    val sellingSwitch: String = "", val label: String = "", val nameError: String = "", val abnError: String = "", val gstError: String = "",
+    val agreeError: String = "",
 )
 
 /** The alerts a member chooses, in the order the settings list them, and what always goes out. */

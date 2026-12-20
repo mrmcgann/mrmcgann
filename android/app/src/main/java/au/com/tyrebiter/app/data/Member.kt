@@ -62,8 +62,15 @@ data class Profile(
     @SerialName("remind_default") val remindDefault: Int? = null,
     @SerialName("company_name") val companyName: String? = null,
     val abn: String? = null,
+    /** personal or business (migration 87): a business membership is for good, and its listings are a business's */
+    val membership: String = "personal",
+    @SerialName("business_since") val businessSince: String? = null,
+    @SerialName("gst_registered") val gstRegistered: Boolean = false,
 ) {
     val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+
+    /** A business membership (migration 87). */
+    val isBusiness: Boolean get() = membership == "business"
 }
 
 /** Our bank account, for a top-up by bank transfer or PayID. */
@@ -244,15 +251,22 @@ data class Details(
     val state: String = "QLD",
     val postcode: String = "",
     val intent: String = "buy",
+    /** Joining as a business, or a business member's own details (migration 87): its name, ABN and GST go with them. */
+    val business: Boolean = false,
+    val company: String = "",
+    val abn: String = "",
+    val gst: Boolean = false,
 ) {
     fun json(): JsonObject = buildJsonObject {
         put("first_name", firstName); put("last_name", lastName); put("dob", dob); put("mobile", mobile); put("street", street)
         put("suburb", suburb); put("state", state); put("postcode", postcode); put("intent", intent)
+        if (business) { put("membership", "business"); put("company", company); put("abn", abn); put("gst", gst) }
     }
 
     companion object {
         fun of(p: Profile?): Details = if (p == null) Details() else Details(
             p.firstName ?: "", p.lastName ?: "", p.dob ?: "", p.mobile ?: "", p.street ?: "", p.suburb ?: "", p.state ?: "QLD", p.postcode ?: "", p.intent ?: "buy",
+            p.isBusiness, p.companyName ?: "", p.abn ?: "", p.gstRegistered,
         )
     }
 }

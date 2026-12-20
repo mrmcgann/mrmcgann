@@ -17,14 +17,19 @@ namespace Tyrebiter.Api.Endpoints;
 /// </summary>
 public static partial class AccountEndpoints
 {
-    private static readonly string[] States = LoadStates();
+    private static readonly JsonNode Shared = LoadProfile();
+    private static readonly string[] States = Shared["states"]!.AsArray().Select((x) => (string)x!).ToArray();
     private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer"];
 
-    private static string[] LoadStates()
+    /// <summary>shared.json "profile": the states an address can be in, and a business membership's field words (migration 87).</summary>
+    private static JsonNode LoadProfile()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
-        return JsonNode.Parse(stream)!["profile"]!["states"]!.AsArray().Select((x) => (string)x!).ToArray();
+        return JsonNode.Parse(stream)!["profile"]!;
     }
+
+    /// <summary>MEMBERSHIP_WORDS' field words (src/lib/memberWords.ts): name, abn, gst, agree.</summary>
+    internal static string MembershipWord(string key) => (string)Shared["membership"]![key]!;
 
     public static void MapAccountEndpoints(this IEndpointRouteBuilder app)
     {
@@ -49,7 +54,9 @@ public static partial class AccountEndpoints
     /// <summary>
     /// POST { terms: true }: the member accepts the current Terms, and is counted for the creator whose link they used
     /// first or whose code they typed (creator agreement 6.2). POST the details: name, date of birth, mobile, address and
-    /// why they're here; each problem comes back against its field.
+    /// why they're here; each problem comes back against its field. Joining as a business (membership: "business", or a
+    /// business member's own details) adds its name, ABN and GST (company, abn, gst), and makes the membership a business
+    /// one for good (profile_business(), migration 87).
     /// </summary>
     internal static async Task<IResult> Profile(HttpContext ctx, Db db, Limits limits, SignedLinks links, IHostEnvironment env)
     {
@@ -81,6 +88,19 @@ public static partial class AccountEndpoints
         if (S("suburb").Length == 0) err["suburb"] = "Enter your suburb.";
         if (!States.Contains(S("state"))) err["state"] = "Choose your state.";
         if (!Postcode().IsMatch(S("postcode"))) err["postcode"] = "4 digits.";
+        // a business: chosen as they join, or a business member's own details (never back to personal from here)
+        JsonObject? business = null;
+        var current = await ProfileAsync(db, who);
+        if (b.Text("membership") == "business" || ((string?)current?["membership"] == "business" && b.Has("company")))
+        {
+            var company = Js.Trim(Spaces().Replace(Or(b["company"]), " "));
+            var abn = ListItem.CleanAbn(b["abn"] is null ? "" : Js.String(b["abn"]));
+            var gst = b.Truthy("gst");
+            if (company.Length is < 2 or > 120) err["company"] = MembershipWord("name");
+            if (abn.Length > 0 && !ListItem.IsAbn(abn)) err["abn"] = MembershipWord("abn");
+            else if (gst && abn.Length == 0) err["abn"] = MembershipWord("gst");
+            business = new JsonObject { ["company"] = company, ["abn"] = abn, ["gst"] = gst, ["switch"] = true };
+        }
         if (err.Count > 0) return Edge.Json(new JsonObject { ["errors"] = err }.ToJsonString(), 400);
         v["details_done"] = true;
         var cols = string.Join(", ", v.Select((kv) => kv.Key));
@@ -91,6 +111,17 @@ public static partial class AccountEndpoints
         catch (PostgresException)
         {
             return Members.Fail("We couldn't save your details. Please try again.");
+        }
+        if (business is not null)
+        {
+            try
+            {
+                await db.ScalarAsync(who, "select profile_business($1::jsonb)::text", [Db.Json(business.ToJsonString())]);
+            }
+            catch (PostgresException e)
+            {
+                return Members.Fail(Members.Friendly(e, Log(ctx)));
+            }
         }
         return Results.Json(new { ok = true });
     }
@@ -156,26 +187,30 @@ public static partial class AccountEndpoints
         return Results.Json(new { ok = true });
     }
 
-    /// <summary>POST { company, abn }: a business's name and ABN (checked with the ATO's check digits), or neither.</summary>
+    /// <summary>
+    /// POST { company, abn, gst, switch }: a business membership's name, ABN (checked with the ATO's check digits) and GST,
+    /// or a personal member switching to one, for good (switch: their word that they know it can't be changed back).
+    /// profile_business() (migration 87) checks it all and answers in its own words; nothing sent changes nothing.
+    /// </summary>
     internal static async Task<IResult> Business(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        var company = Js.Trim(Or(b["company"]));
-        if (company.Length > 120) company = company[..120];
-        // cleanAbn(b.abn): String(v ?? "") of whatever was sent, its spaces and dashes removed
-        var abn = ListItem.CleanAbn(b["abn"] is null ? "" : Js.String(b["abn"]));
-        if (abn.Length > 0 && !ListItem.IsAbn(abn)) return Members.Fail("That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.");
+        var body = new JsonObject
+        {
+            // cleanAbn(b.abn): String(v ?? "") of whatever was sent, its spaces and dashes removed
+            ["company"] = Or(b["company"]), ["abn"] = ListItem.CleanAbn(b["abn"] is null ? "" : Js.String(b["abn"])), ["gst"] = b.Truthy("gst"), ["switch"] = b.Truthy("switch"),
+        };
         try
         {
-            await db.ScalarAsync(who, "update profiles set company_name = $2, abn = $3 where id = $1", [who.UserId, company.Length > 0 ? company : null, abn.Length > 0 ? abn : null]);
+            var r = await db.ScalarAsync(who, "select profile_business($1::jsonb)::text", [Db.Json(body.ToJsonString())]);
+            return Edge.Json(new JsonObject { ["ok"] = true, ["business"] = JsonNode.Parse(r ?? "null") }.ToJsonString());
         }
-        catch (PostgresException)
+        catch (PostgresException e)
         {
-            return Members.Fail("Couldn't save.");
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
         }
-        return Results.Json(new { ok = true });
     }
 
     /// <summary>POST: closing an account is handled by the team (open sales, payouts and legal record keeping first).</summary>
@@ -288,6 +323,7 @@ public static partial class AccountEndpoints
     }
 
     [GeneratedRegex("[" + Words.JsSpace + "]")] private static partial Regex NoSpaces();
+    [GeneratedRegex("[" + Words.JsSpace + "]+")] private static partial Regex Spaces();
     [GeneratedRegex("^04[0-9]{8}\\z")] private static partial Regex Mobile();
     [GeneratedRegex("^[0-9]{4}\\z")] private static partial Regex Postcode();
     [GeneratedRegex("[^0-9]")] private static partial Regex NotDigit();

@@ -104,7 +104,7 @@ export const STORE_PAY_LINE = (price: number, setup = 0) =>
 export const STORE_WORDS = {
   title: "Your store.",
   lede: "A branded page for your business on Tyrebiter, with every listing you have live in one place.",
-  needsBusiness: "A store is for a business. Add your business name and ABN on your account page, then come back here.",
+  needsBusiness: "A store is for a business. Add your business's name and ABN under Membership on your account page, then come back here.",
   businessLink: "Add your business details",
   suspended: (note: string | null | undefined) => `Your store is suspended${note && note.trim() ? `: ${note.trim().replace(/[.!?]+$/, "")}.` : "."} Call us to sort it out.`,
   live: "Live at",

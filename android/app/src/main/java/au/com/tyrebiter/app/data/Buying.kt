@@ -247,6 +247,8 @@ data class MemberProfile(
     @SerialName("id_verified") val idVerified: Boolean = false,
     @SerialName("mobile_verified") val mobileVerified: Boolean = false,
     val suspended: Boolean = false,
+    /** A business membership (migration 87): Trade Me's in-trade label on the profile. */
+    val business: Boolean = false,
     val summary: FeedbackSummary = FeedbackSummary(),
     val feedback: List<FeedbackRow> = emptyList(),
     val lots: List<CardLot> = emptyList(),

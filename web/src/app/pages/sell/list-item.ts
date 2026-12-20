@@ -14,6 +14,7 @@ import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, 
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
+import { MEMBERSHIP_WORDS, sellingAsLine } from '@/lib/memberWords';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -31,8 +32,8 @@ interface Draft {
   edit: { state: 'open' | 'bids' | 'closed'; locks: Key[]; closes: string | null } | null;
 }
 
-/** The last step's own answers: their member name, where it is, the account their buyer pays into, a business. */
-type ConfirmForm = { memberName: string; address: string; addressNotes: string; bankName: string; bsb: string; account: string; payid: string; business: boolean; gst: boolean; abn: string };
+/** The last step's own answers: their member name, where it is, the account their buyer pays into. */
+type ConfirmForm = { memberName: string; address: string; addressNotes: string; bankName: string; bsb: string; account: string; payid: string };
 
 const EDIT_STEPS: Step[] = ['details', 'photos', 'price', 'delivery'];
 const carsLike = (c: string) => ['cars', 'specialist-cars', 'wrecked-cars'].includes(c);
@@ -367,13 +368,11 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                   <span class="hint" style="margin:0">{{ w.accountHint }}</span>
                 </div>
               }
-              <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" [checked]="c().business" (change)="setC('business', $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" /><span>{{ w.business }}</span></label>
-              @if (c().business) {
-                <div class="li-grid">
-                  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" [checked]="c().gst" (change)="setC('gst', $any($event.target).checked)" style="width:20px;height:20px" /><span>{{ w.gst }}</span></label>
-                  @if (c().gst) { <label class="field"><span>{{ w.abn }}</span><input class="input" inputmode="numeric" [value]="c().abn" (input)="setC('abn', $any($event.target).value)" /></label> }
-                </div>
-              }
+              <!-- who's selling is their membership (migration 87), never asked here -->
+              <p style="margin:0" data-testid="li-membership">
+                @if (sellingAs(); as line) { {{ line }} }
+                @else { {{ ms.sellingPrivate }} <a class="blue" routerLink="/account" fragment="business" style="font-weight:700">{{ ms.sellingSwitch }} ›</a> }
+              </p>
               <div class="soft" style="gap:10px">
                 <b>{{ w.promises }}</b>
                 @for (a of acksList; track a[0]) {
@@ -454,7 +453,13 @@ export class ListItemPage {
   /** a business invoiced monthly: a higher price band goes on its account (migration 82) */
   readonly accountPay = ACCOUNT_PAY;
   readonly saved = signal<string | null>(null);
-  readonly c = signal<ConfirmForm>({ memberName: '', address: '', addressNotes: '', bankName: '', bsb: '', account: '', payid: '', business: false, gst: false, abn: '' });
+  readonly c = signal<ConfirmForm>({ memberName: '', address: '', addressNotes: '', bankName: '', bsb: '', account: '', payid: '' });
+  readonly ms = MEMBERSHIP_WORDS;
+  /** a business member sells as its business (the line that says so), a personal membership as a private seller (null) */
+  readonly sellingAs = computed(() => {
+    const p = this.me()?.profile;
+    return p?.membership === 'business' ? sellingAsLine(p.company_name) : null;
+  });
   readonly acks = signal<string[]>([]);
   readonly agree = signal(false);
 
@@ -584,7 +589,7 @@ export class ListItemPage {
     try {
       await firstValueFrom(this.api.post('/api/listings', {
         op: 'confirm', id: this.id(), agree: this.agree(), acknowledgements: this.acks(), memberName: v.memberName, address: v.address, addressNotes: v.addressNotes,
-        bank: { name: v.bankName, bsb: v.bsb, account: v.account, payid: v.payid }, business: v.business, gst: v.gst, abn: v.abn,
+        bank: { name: v.bankName, bsb: v.bsb, account: v.account, payid: v.payid },
       }));
       await this.load(this.id()!);
       // a member name chosen here: the header and the next page know it

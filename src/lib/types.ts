@@ -223,6 +223,12 @@ export interface Profile {
   terms_version?: string | null;
   company_name?: string | null;
   abn?: string | null;
+  /** personal or business (migration 87; protected): a business membership is for good, its listings a business's */
+  membership?: "personal" | "business";
+  /** when the membership became a business one */
+  business_since?: string | null;
+  /** a business registered for GST (its prices include GST; protected) */
+  gst_registered?: boolean;
   deposit_ref?: string | null;
   bpay_crn?: string | null;
   /** authenticated by a top-up of at least $10 (migration 50; protected) */

@@ -143,9 +143,6 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     var photoProblem by mutableStateOf<String?>(null)
     // the last step's answers
     var memberName by mutableStateOf("")
-    var business by mutableStateOf(false)
-    var gst by mutableStateOf(false)
-    var abn by mutableStateOf("")
     var acks by mutableStateOf<Set<String>>(emptySet())
     var agree by mutableStateOf(false)
     /** How it's shown and paying, once the promises are made. */
@@ -224,9 +221,6 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         adding = 0
         photoProblem = null
         memberName = ""
-        business = !profile?.companyName.isNullOrEmpty()
-        gst = false
-        abn = profile?.abn.orEmpty()
         acks = emptySet()
         agree = false
         plan = null
@@ -369,7 +363,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                     lotId,
                     ListingConfirm(
                         acks.toList(), agree, address = if (asking) "" else address, addressNotes = if (asking) "" else addressNotes, bank = bank,
-                        business = business, abn = abn, gst = gst, memberName = memberName,
+                        memberName = memberName,
                     ),
                 )
                 if (memberName.isNotEmpty()) member.load()
@@ -835,8 +829,8 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
 
 /**
  * The last step: a member name (if they haven't one), where it is and the account their buyer pays (an auction only:
- * with an asking price the seller gives them to the buyer they agree a sale with), selling as a business, the seller's
- * promises and the seller terms; then how it's shown and paying.
+ * with an asking price the seller gives them to the buyer they agree a sale with), who's selling (their membership,
+ * migration 87: never asked here), the seller's promises and the seller terms; then how it's shown and paying.
  */
 @Composable
 private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
@@ -875,10 +869,12 @@ private fun ConfirmStep(model: ListItemModel, shared: Shared, nav: Nav) {
             if ("payid" in methods) Field(w.list["payid"], bank.payid, { model.bank = model.bank.copy(payid = it) }, placeholder = w.list["payidExample"])
             Text(w.list["accountHint"], style = T.small)
         }
-        CheckRow(w.list["business"], model.business) { model.business = !model.business }
-        if (model.business) {
-            CheckRow(w.list["gst"], model.gst) { model.gst = !model.gst }
-            Field(w.list["abn"], model.abn, { model.abn = it }, kind = FieldKind.Number)
+        val ms = shared.words.account.membership
+        if (member.profile?.isBusiness == true) {
+            Text(MemberWords.sellingAsLine(member.profile?.companyName, ms), style = T.small.copy(color = C.ink2))
+        } else {
+            Text(ms.sellingPrivate, style = T.small.copy(color = C.ink2))
+            TextLink("${ms.sellingSwitch} ›", { nav.go(Route.Details) })
         }
         Text(w.list["promises"], style = T.title)
         w.acks.forEach { a -> CheckRow(a.text, a.key in model.acks) { model.acks = if (a.key in model.acks) model.acks - a.key else model.acks + a.key } }

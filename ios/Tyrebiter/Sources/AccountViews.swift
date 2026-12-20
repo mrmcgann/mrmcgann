@@ -128,8 +128,8 @@ struct MyTyrebiterView: View {
     }
 }
 
-/// The member's details and the account's settings: name and address, their member name, a business's name and ABN,
-/// a new password and a new email.
+/// The member's details and the account's settings: name and address, their member name, their membership (a business's
+/// name, ABN and GST, or switching to one for good: migration 87), a new password and a new email.
 struct DetailsView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -140,6 +140,10 @@ struct DetailsView: View {
     @State private var memberName = ""
     @State private var company = ""
     @State private var abn = ""
+    @State private var gst = false
+    /// A personal member filling in their business to switch, and their word that it's for good.
+    @State private var switching = false
+    @State private var agree = false
     @State private var password = ""
     @State private var email = ""
     /// A code went to the new email (our own sign-in): it's entered here.
@@ -164,13 +168,7 @@ struct DetailsView: View {
                     FieldBox(label: "Member name", text: $memberName, kind: .email)
                     PillButton(title: "Save member name", kind: .soft) { Task { await act { try await app.api.setMemberName(memberName.trimmingCharacters(in: .whitespaces)); return "Member name saved." } } }
                 }
-                settingsPanel("Buying or selling as a business?") {
-                    FieldBox(label: "Company name", text: $company, kind: .text)
-                    FieldBox(label: "ABN", text: $abn, kind: .number)
-                    PillButton(title: "Save business details", kind: .soft) {
-                        Task { await act { try await app.api.saveBusiness(company: company, abn: abn); return app.words.account?.settings["businessSaved"] ?? "" } }
-                    }
-                }
+                if let ms = app.words.account?.membership { membershipPanel(ms) }
                 settingsPanel("Change password") {
                     FieldBox(label: "New password (\(app.words.passwordMin)+ characters)", text: $password, kind: .newPassword)
                     PillButton(title: "Change password", kind: .soft) {
@@ -246,6 +244,7 @@ struct DetailsView: View {
             memberName = me?.memberName ?? ""
             company = me?.profile?.companyName ?? ""
             abn = me?.profile?.abn ?? ""
+            gst = me?.profile?.gstRegistered ?? false
         }
     }
 
@@ -256,12 +255,52 @@ struct DetailsView: View {
         }
     }
 
+    /// Personal or business (migration 87): a business keeps its details up to date; a personal member switches, for good.
+    private func membershipPanel(_ ms: MembershipWords) -> some View {
+        let business = member.profile?.isBusiness == true
+        return settingsPanel(ms["title"]) {
+            Text(business ? ms["business"] : ms["personal"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            Text(Words.membershipLine(member.profile?.membership, since: member.profile?.businessSince, words: ms)).font(Txt.small).foregroundStyle(Palette.muted)
+            if business || switching {
+                if !business { Text("\(ms["switchTitle"]) \(ms["switchLine"])").font(Txt.small).foregroundStyle(Palette.ink2) }
+                FieldBox(label: ms["name"], text: $company, kind: .text)
+                FieldBox(label: ms["abn"], text: $abn, hint: ms["abnHint"], kind: .number)
+                Toggle(isOn: $gst) { Text(ms["gst"]).font(Txt.small).foregroundStyle(Palette.ink2) }.toggleStyle(TickStyle())
+                if !business {
+                    Toggle(isOn: $agree) { Text(ms["switchAgree"]).font(Txt.small).foregroundStyle(Palette.ink2) }.toggleStyle(TickStyle())
+                }
+                HStack(spacing: 10) {
+                    PillButton(title: business ? ms["save"] : ms["switchGo"], kind: .soft) {
+                        guard business || agree else {
+                            message = (ms["agreeError"], false)
+                            return
+                        }
+                        Task {
+                            await act {
+                                try await app.api.saveBusiness(company: company, abn: abn, gst: gst, switching: !business)
+                                switching = false
+                                return business ? ms["saved"] : ms["switched"]
+                            }
+                        }
+                    }
+                    if !business { PillButton(title: ms["notNow"], kind: .white) { switching = false } }
+                }
+            } else {
+                Text("\(ms["switchTitle"]) \(ms["switchLine"])").font(Txt.small).foregroundStyle(Palette.ink2)
+                PillButton(title: ms["switchGo"], kind: .soft) { switching = true }
+            }
+        }
+    }
+
     private func saveDetails() async {
         details.dob = dobChosen ? JoinFlow.text(dob) : ""
         busy = true
         defer { busy = false }
         do {
-            try await app.api.saveDetails(details)
+            // the business's details are the Membership panel's (saved on their own)
+            var mine = details
+            mine.business = false
+            try await app.api.saveDetails(mine)
             errors = [:]
             message = ("Your details are saved.", true)
             await member.load()

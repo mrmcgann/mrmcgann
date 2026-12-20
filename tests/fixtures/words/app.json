@@ -7472,8 +7472,16 @@
         "a": "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
       },
       {
+        "q": "Should I sign up as a person or a business?",
+        "a": "Choose personal to buy, and to sell your own things. Choose business if you sell in trade: a dealer, a wrecker, a parts shop or any business selling what it bought or made to sell. Every listing of a business membership, and its profile, show it's a business, so buyers know they have the consumer guarantees. A business membership gives its business's name, and its ABN if it has one. Switch from personal to business any time under Membership in My Tyrebiter."
+      },
+      {
+        "q": "Can I change my membership back to personal?",
+        "a": "No. Buyers rely on knowing when they're buying from a business, so a business membership is for good. Sell your own things on a personal membership, with its own email address. If you chose business by mistake and haven't sold anything as a business, contact us."
+      },
+      {
         "q": "How many vehicles can I sell?",
-        "a": "A private seller can list 3 in any 12 months: every state treats more as dealing, which needs a licence. A business can list what belongs to its own business. Parts and stereos don't count."
+        "a": "A personal membership can list 3 in any 12 months: every state treats more as dealing, which needs a licence. A business membership can list what belongs to its own business. Parts and stereos don't count."
       },
       {
         "q": "Who sees my address?",
@@ -7621,7 +7629,7 @@
           1,
           12,
           14,
-          54
+          56
         ]
       },
       {
@@ -7633,7 +7641,7 @@
           1,
           12,
           14,
-          54
+          56
         ]
       },
       {
@@ -7646,11 +7654,11 @@
           1,
           13,
           14,
-          33,
-          41,
-          48,
-          52,
-          56
+          35,
+          43,
+          50,
+          54,
+          58
         ]
       },
       {
@@ -7671,8 +7679,8 @@
         "hits": [
           5,
           6,
-          27,
-          38
+          29,
+          40
         ]
       },
       {
@@ -7684,7 +7692,7 @@
         "hits": [
           14,
           17,
-          43
+          45
         ]
       },
       {
@@ -7716,9 +7724,7 @@
         ],
         "hits": [
           14,
-          28,
-          38,
-          39,
+          30,
           40,
           41,
           42,
@@ -7726,7 +7732,9 @@
           44,
           45,
           46,
-          49
+          47,
+          48,
+          51
         ]
       },
       {
@@ -7736,7 +7744,7 @@
           "reply"
         ],
         "hits": [
-          35
+          37
         ]
       },
       {
@@ -8070,6 +8078,18 @@
         },
         {
           "text": " We aren’t a motor dealer or an auctioneer: the seller sells, the buyer buys, and the contract for the item is between them. Nobody at Tyrebiter negotiates a price for either side."
+        }
+      ]
+    },
+    {
+      "html": "<b>Personal or business.</b> When you sign up you choose a personal membership, for buying and for selling your own things, or a business membership, for a business that sells in trade (a dealer, a wrecker, a parts shop or any business selling what it bought or made to sell). A business membership gives its business’s name, and its ABN if it has one; every one of its listings and its profile show it’s a business, and it can’t be changed back to personal. If you sell in trade, use a business membership, and keep your personal selling on a personal membership with its own email address. You can switch a personal membership to a business one at any time, and we can do it, telling you why, where it’s clear from your selling that you sell in trade.",
+      "runs": [
+        {
+          "text": "Personal or business.",
+          "bold": true
+        },
+        {
+          "text": " When you sign up you choose a personal membership, for buying and for selling your own things, or a business membership, for a business that sells in trade (a dealer, a wrecker, a parts shop or any business selling what it bought or made to sell). A business membership gives its business’s name, and its ABN if it has one; every one of its listings and its profile show it’s a business, and it can’t be changed back to personal. If you sell in trade, use a business membership, and keep your personal selling on a personal membership with its own email address. You can switch a personal membership to a business one at any time, and we can do it, telling you why, where it’s clear from your selling that you sell in trade."
         }
       ]
     },
@@ -14893,6 +14913,47 @@
     {
       "iso": "2020-01-15T03:00:00+10:00",
       "out": "Member since Wednesday, 15 January 2020"
+    }
+  ],
+  "membershipLine": [
+    {
+      "membership": "personal",
+      "since": null,
+      "out": "For buying, and selling your own things. Your listings show you're a private seller."
+    },
+    {
+      "membership": "personal",
+      "since": "2026-05-01T00:00:00Z",
+      "out": "For buying, and selling your own things. Your listings show you're a private seller."
+    },
+    {
+      "membership": "business",
+      "since": "2026-12-20T14:30:00Z",
+      "out": "Your listings show you're a business. A business member since 21 December 2026."
+    },
+    {
+      "membership": "business",
+      "since": "2026-01-31T15:00:00Z",
+      "out": "Your listings show you're a business. A business member since 1 February 2026."
+    },
+    {
+      "membership": "business",
+      "since": null,
+      "out": "Your listings show you're a business. A business member since ."
+    }
+  ],
+  "sellingAsLine": [
+    {
+      "name": "Mel Motors Pty Ltd",
+      "out": "You're selling as a business: Mel Motors Pty Ltd. Buyers see that you're a business."
+    },
+    {
+      "name": null,
+      "out": "You're selling as a business. Buyers see that you're a business."
+    },
+    {
+      "name": "",
+      "out": "You're selling as a business. Buyers see that you're a business."
     }
   ],
   "clock": [

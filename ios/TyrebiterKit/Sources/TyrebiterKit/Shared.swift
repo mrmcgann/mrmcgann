@@ -84,8 +84,10 @@ public struct AccountWords: Decodable, Sendable, Hashable {
     public var purchasesTitle: String
     public var purchasesEmpty: String
     public var sellingLine: String
+    /// Personal and business memberships (migration 87).
+    public var membership: MembershipWords?
 
-    enum CodingKeys: String, CodingKey { case rows, settings, purchasesTitle, purchasesEmpty, sellingLine }
+    enum CodingKeys: String, CodingKey { case rows, settings, purchasesTitle, purchasesEmpty, sellingLine, membership }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -94,7 +96,33 @@ public struct AccountWords: Decodable, Sendable, Hashable {
         purchasesTitle = c.or(.purchasesTitle, "")
         purchasesEmpty = c.or(.purchasesEmpty, "")
         sellingLine = c.or(.sellingLine, "")
+        membership = c.maybe(.membership)
     }
+}
+
+/// Personal and business memberships (migration 87; MEMBERSHIPS and MEMBERSHIP_WORDS in src/lib/memberWords.ts): the
+/// join page's choice, a business's details, My Tyrebiter's Membership panel and List an item's line.
+public struct MembershipWords: Decodable, Sendable, Hashable {
+    /// A kind of membership: its value ("personal", "business"), its name and what it's for.
+    public struct Kind: Decodable, Sendable, Hashable {
+        public var value: String
+        public var label: String
+        public var line: String
+    }
+
+    public var kinds: [Kind]
+    var text: [String: String]
+
+    enum CodingKeys: String, CodingKey { case kinds }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kinds = c.or(.kinds, [])
+        // the rest of the object's text
+        text = ((try? decoder.singleValueContainer().decode([String: JSON].self)) ?? [:]).compactMapValues(\.string)
+    }
+
+    public subscript(_ key: String) -> String { text[key] ?? "" }
 }
 
 /// The alerts a member chooses, in the order the settings list them, and what always goes out.

@@ -204,7 +204,10 @@ class TyrebiterApi(
 
     suspend fun setMemberName(name: String) { call("POST", "/api/member-name", buildJsonObject { put("name", name) }) }
 
-    suspend fun saveBusiness(company: String, abn: String) { call("POST", "/api/account/business", buildJsonObject { put("company", company); put("abn", abn) }) }
+    /** A business membership's details, or a personal member switching to one, for good ([switching]: their word; migration 87). */
+    suspend fun saveBusiness(company: String, abn: String, gst: Boolean, switching: Boolean) {
+        call("POST", "/api/account/business", buildJsonObject { put("company", company); put("abn", abn); put("gst", gst); put("switch", switching) })
+    }
 
     /** What would stop the account being deleted right now. */
     suspend fun deletionBlockers(): List<String> =

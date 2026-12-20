@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AUTH_LABELS, AUTH_WORDS, PASSWORD_MIN, cleanEmail, codeDigits, emailOk } from '@/lib/authWords';
 import { dateLong, maskMobile, money } from '@/lib/format';
 import {
-  ACCOUNT_ROWS, PURCHASES_EMPTY, PURCHASES_TITLE, SELLING_LINE, SETTINGS_WORDS, accountStatus, purchaseTag, suspendedLine,
+  ACCOUNT_ROWS, MEMBERSHIP_WORDS, PURCHASES_EMPTY, PURCHASES_TITLE, SELLING_LINE, SETTINGS_WORDS, accountStatus, membershipLine, purchaseTag, suspendedLine,
 } from '@/lib/memberWords';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
@@ -28,7 +28,8 @@ const H2 = 'font-size:36px;margin-bottom:8px';
 
 /**
  * My Tyrebiter, the account page: what's left to do to bid and sell, the steps (each a "Finish" back into joining),
- * what they've won and bought, the alerts they get, their member name, and the account's settings.
+ * what they've won and bought, the alerts they get, their member name, their membership (a business's details, or
+ * switching to one for good: migration 87), and the account's settings.
  */
 @Component({
   selector: 'tb-account',
@@ -87,17 +88,36 @@ const H2 = 'font-size:36px;margin-bottom:8px';
               <tb-member-name-form [current]="memberName()" (changed)="memberName.set($event)" />
             </div>
 
+            <div class="soft" id="business" style="gap:12px" data-testid="account-membership">
+              <h2 class="d3" style="font-size:36px;margin-bottom:4px">{{ ms.title }}</h2>
+              <b data-testid="membership-kind">{{ p.membership === 'business' ? ms.business : ms.personal }}</b>
+              <span class="muted">{{ membershipText() }}</span>
+              @if (membershipMsg(); as x) { <div class="notice" [class.ok]="x.ok" [class.bad]="!x.ok" role="status" data-testid="membership-msg">{{ x.text }}</div> }
+              @if (p.membership === 'business' || switching()) {
+                <form (submit)="saveBusiness($event)" novalidate style="display:flex;flex-direction:column;gap:12px" data-testid="business-form">
+                  @if (p.membership !== 'business') { <span><b>{{ ms.switchTitle }}</b> {{ ms.switchLine }}</span> }
+                  <div class="row2">
+                    <label class="field"><span>{{ ms.name }}</span><input class="input" name="company" maxlength="120" autocomplete="organization" [value]="p.company_name || ''" style="background:#FFFFFF" data-testid="business-name" /></label>
+                    <label class="field"><span>{{ ms.abn }}</span><input class="input" name="abn" inputmode="numeric" maxlength="14" [value]="p.abn || ''" style="background:#FFFFFF" data-testid="business-abn" /></label>
+                  </div>
+                  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="gst" [checked]="!!p.gst_registered" style="width:20px;height:20px;flex-shrink:0" /><span>{{ ms.gst }}</span></label>
+                  @if (p.membership !== 'business') {
+                    <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="agree" style="width:20px;height:20px;flex-shrink:0;margin-top:1px" data-testid="business-agree" /><span>{{ ms.switchAgree }}</span></label>
+                  }
+                  <span style="display:flex;gap:10px;flex-wrap:wrap">
+                    <button class="btn btn-dark" style="height:44px" [disabled]="busy()" data-testid="business-go">{{ p.membership === 'business' ? ms.save : ms.switchGo }}</button>
+                    @if (p.membership !== 'business') { <button type="button" class="btn btn-soft" style="height:44px;background:#FFFFFF" (click)="switching.set(false)">{{ ms.notNow }}</button> }
+                  </span>
+                </form>
+              } @else {
+                <span><b>{{ ms.switchTitle }}</b> {{ ms.switchLine }}</span>
+                <button class="btn btn-soft" style="align-self:flex-start;height:44px;background:#FFFFFF" (click)="switching.set(true)" data-testid="membership-switch">{{ ms.switchGo }}</button>
+              }
+            </div>
+
             <div style="display:flex;flex-direction:column;gap:20px" data-testid="account-settings">
               <h2 class="d3" style="font-size:36px;margin-bottom:0">Account settings.</h2>
               @if (msg(); as x) { <div class="notice" [class.ok]="x.ok" [class.bad]="!x.ok" role="status" data-testid="settings-msg">{{ x.text }}</div> }
-              <form class="soft" id="business" (submit)="saveBusiness($event)" novalidate>
-                <b>Buying or selling as a business?</b>
-                <div class="row2">
-                  <input class="input" name="company" placeholder="Company name" [value]="p.company_name || ''" style="background:#FFFFFF" aria-label="Company name" />
-                  <input class="input" name="abn" placeholder="ABN" inputmode="numeric" [value]="p.abn || ''" style="background:#FFFFFF" aria-label="ABN" />
-                </div>
-                <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy()">Save business details</button>
-              </form>
               <form class="soft" method="post" (submit)="changePassword($event)" novalidate>
                 <b>Change password</b>
                 <input class="input" type="password" name="pw" autocomplete="new-password" [placeholder]="'New password (' + passwordMin + '+ characters)'" style="background:#FFFFFF" aria-label="New password" />
@@ -159,6 +179,7 @@ export class AccountPage {
   readonly purchasesEmpty = PURCHASES_EMPTY;
   readonly sellingLine = SELLING_LINE;
   readonly words = SETTINGS_WORDS;
+  readonly ms = MEMBERSHIP_WORDS;
   readonly passwordMin = PASSWORD_MIN;
   readonly h2 = H2;
   readonly cents = cents;
@@ -169,6 +190,9 @@ export class AccountPage {
   readonly purchases = signal<Purchase[] | null>(null);
   readonly memberName = signal<string | null>(null);
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
+  readonly membershipMsg = signal<{ ok: boolean; text: string } | null>(null);
+  /** a personal member filling in their business to switch (for good) */
+  readonly switching = signal(false);
   readonly busy = signal(false);
   readonly deleting = signal(false);
   /** a code went to the new email (our own sign-in): it's entered here */
@@ -177,6 +201,7 @@ export class AccountPage {
 
   readonly status = computed(() => { const m = this.me(); return accountStatus(m?.profile ?? {}, m?.missing.length ?? 0); });
   readonly suspended = computed(() => suspendedLine(this.me()?.profile?.suspended_reason));
+  readonly membershipText = computed(() => { const p = this.me()?.profile; return membershipLine(p?.membership, p?.business_since); });
   readonly rows = computed<Row[]>(() => {
     const m = this.me();
     const p = m?.profile;
@@ -210,26 +235,30 @@ export class AccountPage {
     if (this.fragment) setTimeout(() => document.getElementById(this.fragment!)?.scrollIntoView());
   }
 
-  private async act(work: () => Promise<string>) {
+  private async act(work: () => Promise<string>, said = this.msg) {
     this.busy.set(true);
-    this.msg.set(null);
+    said.set(null);
     try {
-      this.msg.set({ ok: true, text: await work() });
+      said.set({ ok: true, text: await work() });
     } catch (x) {
-      this.msg.set({ ok: false, text: errorText(x) });
+      said.set({ ok: false, text: errorText(x) });
     } finally {
       this.busy.set(false);
     }
   }
 
+  /** A business's details, or a personal member switching to a business membership (their word first: it's for good). */
   saveBusiness(e: Event) {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
+    const switching = this.me()?.profile?.membership !== 'business';
+    if (switching && f.get('agree') !== 'on') { this.membershipMsg.set({ ok: false, text: MEMBERSHIP_WORDS.agreeError }); return; }
     return this.act(async () => {
-      await firstValueFrom(this.api.post('/api/account/business', { company: f.get('company'), abn: f.get('abn') }));
+      await firstValueFrom(this.api.post('/api/account/business', { company: f.get('company'), abn: f.get('abn'), gst: f.get('gst') === 'on', switch: switching }));
       this.me.set(await this.session.load(true));
-      return SETTINGS_WORDS.businessSaved;
-    });
+      this.switching.set(false);
+      return switching ? MEMBERSHIP_WORDS.switched : MEMBERSHIP_WORDS.saved;
+    }, this.membershipMsg);
   }
 
   changePassword(e: Event) {

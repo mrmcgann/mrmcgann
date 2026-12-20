@@ -541,6 +541,13 @@ export const MEMBERS_PAGE = {
   makeAdmin: "Make admin",
   removeAdmin: "Remove admin",
   adminConfirm: "Change admin access?",
+  // personal and business memberships (migration 87): a business one where it's clear someone sells in trade, back to
+  // personal only when it was chosen by mistake and nothing has been sold as a business
+  personal: "Personal",
+  business: (name: string | null) => (name ? `Business: ${name}` : "Business"),
+  makeBusiness: "Make business",
+  makePersonal: "Make personal",
+  membershipWhy: "Why (they see it)",
 };
 
 export const STORES_ADMIN = {

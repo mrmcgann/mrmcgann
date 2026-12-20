@@ -236,7 +236,8 @@ public static partial class ListingsEndpoints
 
     /// <summary>
     /// { op: "confirm", id, … }: the seller terms and declarations (each ticked), the street address (the buyer gets it
-    /// only once they've paid), the account the buyer pays, a business's ABN, and their member name if they haven't one.
+    /// only once they've paid), the account the buyer pays, and their member name if they haven't one. Whether it's a
+    /// business selling (with its ABN and GST) is the seller's membership (migration 87), never something asked here.
     /// With an asking price (migration 64) the seller gives a buyer their address and account themselves: we keep neither.
     /// </summary>
     private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me)
@@ -266,9 +267,11 @@ public static partial class ListingsEndpoints
         if (needsBank && (!SixDigits().IsMatch(bsb) || !AccountDigits().IsMatch(account) || bankName.Length < 2))
             return Members.Fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
         if (needsBank && form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
-        var business = b["business"] is JsonValue bv && bv.GetValueKind() == JsonValueKind.True;
-        var abn = business && b.Truthy("abn") ? ListItem.CleanAbn(Js.String(b["abn"])) : null;
-        if (business && b.Truthy("gst") && (string.IsNullOrEmpty(abn) || !ListItem.IsAbn(abn))) return Members.Fail("Check the ABN.");
+        // a business's listing when its membership is a business one (migration 87), with its ABN and GST as the member
+        // gave them; never what this form says (the database holds a listing to its seller's membership too)
+        var business = (string?)me["membership"] == "business";
+        var abn = business && Js.Truthy(me["abn"]) ? Js.String(me["abn"]) : null;
+        var gst = business && me["gst_registered"] is JsonValue gv && gv.GetValueKind() == JsonValueKind.True;
         // the member name shows on the listing and with feedback (migration 48)
         if (string.IsNullOrEmpty(await db.ScalarAsync(who, "select name from member_names where user_id = auth.uid()")))
         {
@@ -289,7 +292,6 @@ public static partial class ListingsEndpoints
         await UncheckedAsync(ctx, async () => fee = await db.ScalarAsync(Caller.Service, "select listing_fee_amount()::text"));
         await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, "update seller_agreements set status = 'superseded' where lot_id = $1 and status = 'signed'", [id]));
         var signed = Js.Trim($"{(Js.Truthy(me["first_name"]) ? Js.String(me["first_name"]) : "")} {(Js.Truthy(me["last_name"]) ? Js.String(me["last_name"]) : "")}");
-        var gst = business && b.Truthy("gst");
         try
         {
             await db.ScalarAsync(Caller.Service, """

@@ -51,6 +51,27 @@ struct MemberWordsTests {
         }
     }
 
+    /// Personal and business memberships (migration 87): My Tyrebiter's line, List an item's, what a profile says and what joining sends.
+    @Test func memberships() throws {
+        let words = try #require(try Fixture.shared().words.account?.membership)
+        #expect(words.kinds.map(\.value) == ["personal", "business"] && !words["switchAgree"].isEmpty)
+        #expect(Self.list("membershipLine").count == 5)
+        for c in Self.list("membershipLine") {
+            #expect(Words.membershipLine(c["membership"]?.string, since: c["since"]?.string, words: words) == c["out"]?.string, "\(c["since"]?.string ?? "")")
+        }
+        #expect(Self.list("sellingAsLine").count == 3)
+        for c in Self.list("sellingAsLine") { #expect(Words.sellingAsLine(c["name"]?.string, words: words) == c["out"]?.string) }
+        let business = try JSONDecoder().decode(Profile.self, from: Data(#"{"id":"u1","membership":"business","business_since":"2026-12-21T01:00:00Z","gst_registered":true,"company_name":"Mel Motors"}"#.utf8))
+        #expect(business.isBusiness && business.gstRegistered && business.businessSince != nil && Details(business).company == "Mel Motors")
+        let personal = try JSONDecoder().decode(Profile.self, from: Data(#"{"id":"u2"}"#.utf8))
+        #expect(!personal.isBusiness && !personal.gstRegistered && Details(personal).json["membership"] == nil)
+        var joining = Details()
+        joining.business = true
+        joining.company = "Mel Motors"
+        joining.gst = true
+        #expect(joining.json["membership"]?.string == "business" && joining.json["company"]?.string == "Mel Motors" && joining.json["gst"] == true)
+    }
+
     @Test func watchlist() throws {
         let asking = try #require(try Fixture.shared().words.buy).asking
         #expect(Self.list("watchState").count > 100 && Self.list("watchState").contains { $0["lot"]?["method"]?.string == "classified" })

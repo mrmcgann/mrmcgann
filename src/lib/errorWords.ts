@@ -135,7 +135,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("lead_note")) return say("A note is up to 1,000 characters.");
   if (m.includes("inbox_kind")) return say("Choose emails, viewing requests or trade-ins.");
   // monthly invoicing for businesses (migration 82)
-  if (m.includes("billing_business")) return say("Monthly invoicing is for businesses: add your business name and ABN under Your details first.");
+  if (m.includes("billing_business")) return say("Monthly invoicing is for businesses: add your business's name and ABN under Membership on your account page first.");
   if (m.includes("billing_no_method")) return say("Add a way to pay first: a bank account for direct debit, or a card.");
   if (m.includes("billing_asked")) return say("You've asked already. We'll email you once our team has checked it.");
   if (m.includes("billing_open")) return say("Monthly invoicing is already on.");
@@ -194,7 +194,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // watchlist offers (migration 84): one a listing every 7 days, with when the next can go
     "watch_offer_soon",
     // a business's standard subtitle and text for every listing (migration 86)
-    "listing_text"]) {
+    "listing_text",
+    // personal and business memberships (migration 87): a business's details, switching, and our team's changes
+    "membership"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

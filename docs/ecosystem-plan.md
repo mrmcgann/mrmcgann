@@ -263,4 +263,14 @@ shown, never copied into it, so a change never touches a listing's own words. A 
 numbers, emails or websites, and nothing that says buyers have no refunds, warranty or guarantees. The website and both
 apps show them.
 
+## Stage 2, part 11: personal and business memberships (built)
+
+Migration 87. Trade Me's two kinds of membership, chosen at sign-up: personal, for buying and selling your own things,
+and business, for a business that sells in trade. Joining asks first (on the website and both apps), and a business gives
+its name, its ABN if it has one and whether it's registered for GST with its details. A personal member can switch to
+business under Membership on the account page, with their word that it's for good: a business membership can't be
+changed back. Every listing follows its seller's membership (a business's, or a private seller's with no GST), whatever
+the listing says, and a business's profile says so. Our team can make a membership a business one where it's clear the
+member sells in trade, or back to personal when it was a mistake and nothing was sold as a business, telling them why.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

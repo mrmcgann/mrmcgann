@@ -10,6 +10,8 @@ export interface FeedbackRow {
 }
 export interface MemberProfile {
   name: string; since: string; id_verified: boolean; mobile_verified: boolean; suspended: boolean; summary: FeedbackSummary; feedback: FeedbackRow[]; listings: number[];
+  /** a business membership (migration 87): Trade Me's in-trade label on the profile */
+  business?: boolean;
 }
 export interface SellerCard { name: string | null; since: string; id_verified: boolean; business: boolean; summary: FeedbackSummary;
   /** the seller's store, when they have one on show (migration 49) */

@@ -170,6 +170,8 @@ struct SignInForm: View {
 
 /// Joining, the Trade Me way: an account (and the code we email), the member's details, their mobile (a code by SMS),
 /// then authentication by a top-up, which can wait. Each step is the API's; My Tyrebiter's "Finish" comes back to one.
+/// Personal or business is chosen first, as Trade Me's Register asks; a business gives its name, ABN and GST with the
+/// details, which makes its membership a business one for good (migration 87).
 struct JoinFlow: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -191,6 +193,8 @@ struct JoinFlow: View {
     @State private var notice: String?
     @State private var busy = false
     @State private var started = false
+    /// Joining as a business (the first step's choice), kept for the details.
+    @State private var asBusiness = false
 
     init(step: Int, email: Binding<String>, confirming: Bool) {
         _step = State(initialValue: step)
@@ -221,6 +225,7 @@ struct JoinFlow: View {
             // signed in already: the first step left to do
             if member.signedIn, let me = await member.load() {
                 details = Details(me.profile)
+                if asBusiness { details.business = true }
                 if let d = Self.date(details.dob) { dob = d; dobChosen = true }
                 if step <= 1 || !me.missing.contains(step) { step = me.missing.first ?? 5 }
                 if step == 3 { await sendCode(silent: true) }
@@ -236,6 +241,9 @@ struct JoinFlow: View {
             HStack(spacing: 6) {
                 Text("Free to sign up. Already have an account?").font(Txt.muted).foregroundStyle(Palette.muted)
                 Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            if let ms = words.account?.membership {
+                MembershipChoice(kinds: ms.kinds, business: $asBusiness).accessibilityLabel(ms["choose"])
             }
             FieldBox(label: "Email", text: $email, error: errors["email"], kind: .email)
             FieldBox(label: "Password", text: $password, error: errors["password"], hint: "At least \(words.passwordMin) characters.", kind: .newPassword)
@@ -282,6 +290,7 @@ struct JoinFlow: View {
             email = e
             if a.session != nil {
                 await member.signedInNow()
+                details.business = asBusiness
                 step = 2
             } else {
                 notice = nil
@@ -328,6 +337,7 @@ struct JoinFlow: View {
             confirming = false
             await member.signedInNow()
             details = Details(member.profile)
+            if asBusiness { details.business = true }
             step = member.me?.missing.first ?? 5
         } catch {
             errors = ["emailcode": member.words(error)]
@@ -350,6 +360,25 @@ struct JoinFlow: View {
             Text(words.join("detailsTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("detailsSub")).font(Txt.muted).foregroundStyle(Palette.muted)
             DetailsFields(details: $details, dob: $dob, dobChosen: $dobChosen, errors: errors)
+            if let ms = words.account?.membership {
+                if details.business {
+                    BusinessFields(words: ms, details: $details, errors: errors)
+                    if member.profile?.isBusiness != true {
+                        Text(ms["forGood"]).font(Txt.small).foregroundStyle(Palette.muted)
+                        Button(ms["personalInstead"]) {
+                            details.business = false
+                            asBusiness = false
+                        }
+                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                    }
+                } else if member.profile?.detailsDone != true {
+                    Button(ms["businessInstead"]) {
+                        details.business = true
+                        asBusiness = true
+                    }
+                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+            }
             Text(words.join("intent")).font(Txt.label).foregroundStyle(Palette.ink)
             ChipRow(choices: (words.join?.intents ?? []).map { (value: $0.value, label: $0.label) }, selected: details.intent, colour: Palette.sun, onColour: Palette.ink) {
                 details.intent = $0
@@ -513,6 +542,52 @@ struct TickStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+    }
+}
+
+/// Personal or business, as Trade Me's Register asks (migration 87): a card for each, the chosen one filled.
+struct MembershipChoice: View {
+    let kinds: [MembershipWords.Kind]
+    @Binding var business: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            ForEach(kinds, id: \.value) { k in
+                let on = (k.value == "business") == business
+                Button { business = k.value == "business" } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(k.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(k.line).font(Txt.small).foregroundStyle(Palette.ink2).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(on ? Palette.sun : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// A business's name, ABN and GST (migration 87), each field's problem from the API under it.
+struct BusinessFields: View {
+    let words: MembershipWords
+    @Binding var details: Details
+    let errors: [String: String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(words["businessTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(words["businessSub"]).font(Txt.small).foregroundStyle(Palette.muted)
+            FieldBox(label: words["name"], text: $details.company, error: errors["company"], kind: .text)
+            FieldBox(label: words["abn"], text: $details.abn, error: errors["abn"], hint: words["abnHint"], kind: .number)
+            Toggle(isOn: $details.gst) { Text(words["gst"]).font(Txt.small).foregroundStyle(Palette.ink2) }
+                .toggleStyle(TickStyle())
+        }
+        .padding(16)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

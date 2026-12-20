@@ -65,7 +65,8 @@ import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeB
 import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
 import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
 import {
-  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
+  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
+  membershipLine, sellingAsLine,
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
@@ -163,7 +164,11 @@ const apps = {
       intents: INTENTS.map(([value, label]) => ({ value, label })),
     },
     // My Tyrebiter (memberWords.ts): the rows under "Your account." and the settings' words
-    account: { rows: ACCOUNT_ROWS, settings: SETTINGS_WORDS, purchasesTitle: PURCHASES_TITLE, purchasesEmpty: PURCHASES_EMPTY, sellingLine: SELLING_LINE },
+    account: {
+      rows: ACCOUNT_ROWS, settings: SETTINGS_WORDS, purchasesTitle: PURCHASES_TITLE, purchasesEmpty: PURCHASES_EMPTY, sellingLine: SELLING_LINE,
+      // personal and business memberships (migration 87): the join page's choice, the Membership panel, List an item's line
+      membership: { ...MEMBERSHIP_WORDS, kinds: MEMBERSHIPS.map(([value, label, line]) => ({ value, label, line })) },
+    },
     notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
     // the alerts a member chooses (alerts.ts): email and push only in the marketplace
     alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE, emailOnly: [...EMAIL_ONLY_ALERTS] },
@@ -543,6 +548,10 @@ const appCases = {
   summary: [null, { positive: 0, neutral: 0, negative: 0, total: 0, percent: null }, { positive: 52, neutral: 1, negative: 1, total: 54, percent: 98.1 },
     { positive: 0, neutral: 2, negative: 0, total: 2, percent: null }, { positive: 3, neutral: 0, negative: 0, total: 3, percent: 100 }].map((s) => ({ summary: s, out: summaryLine(s) })),
   since: [null, '2026-12-01T00:00:00Z', '2026-11-30T14:00:00Z', '2020-01-15T03:00:00+10:00'].map((iso) => ({ iso, out: sinceLine(iso) })),
+  // personal and business memberships (memberWords.ts, migration 87): My Tyrebiter's line, Brisbane's day, and List an item's
+  membershipLine: [['personal', null], ['personal', '2026-05-01T00:00:00Z'], ['business', '2026-12-20T14:30:00Z'], ['business', '2026-01-31T15:00:00Z'], ['business', null]]
+    .map(([membership, since]) => ({ membership, since, out: membershipLine(membership, since) })),
+  sellingAsLine: ['Mel Motors Pty Ltd', null, ''].map((name) => ({ name, out: sellingAsLine(name) })),
   // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
   clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
     .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),
@@ -736,8 +745,12 @@ const out = {
     longToken: rx(LONG_TOKEN), number: rx(NUMBER), digits: rx(DIGITS), normalise: NORMALISE.map(([re, to]) => [rx(re), to]),
     noise: Object.fromEntries(Object.entries(NOISE).map(([k, re]) => [k, rx(re)])),
   },
-  // a member's details (/api/profile: the state they live in, src/lib/grades.ts)
-  profile: { states: PROFILE_STATES },
+  // a member's details (/api/profile: the state they live in, src/lib/grades.ts) and a business membership's (memberWords.ts,
+  // migration 87): the words for each field the API checks before profile_business(), which are the database's own
+  profile: {
+    states: PROFILE_STATES,
+    membership: { name: MEMBERSHIP_WORDS.nameError, abn: MEMBERSHIP_WORDS.abnError, gst: MEMBERSHIP_WORDS.gstError, agree: MEMBERSHIP_WORDS.agreeError },
+  },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month

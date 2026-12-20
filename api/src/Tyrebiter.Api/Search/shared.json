@@ -1028,7 +1028,13 @@
       "TAS",
       "NT",
       "ACT"
-    ]
+    ],
+    "membership": {
+      "name": "Enter your business's name.",
+      "abn": "That ABN doesn't look right. Check the 11 digits against the ABN Lookup site.",
+      "gst": "Add your ABN: a business registered for GST has one.",
+      "agree": "Tick the box to switch: a business membership can't be changed back to personal."
+    }
   },
   "stores": {
     "states": [
@@ -11977,7 +11983,7 @@
   },
   "legal": {
     "terms": {
-      "version": "Version 20 December 2026",
+      "version": "Version 21 December 2026",
       "html": true,
       "content": [
         [
@@ -11993,7 +11999,8 @@
           "m-account",
           "2. Your account, and getting authenticated",
           [
-            "You must be 18 or over. Anyone can browse, and with a free account you can keep a watchlist, save searches, and see the phone number on an asking-price listing or email its seller. To bid, buy, make an offer, ask a seller a question or list, you check your mobile and get authenticated by topping up your Tyrebiter balance with at least {{MIN_TOPUP}} (section 3). It’s how we know a real person, with a card or bank account in their name, is behind every bid and listing, and authenticated members are marked as authenticated. Use your own name and keep your details up to date. One account each; keep your password and sign-in codes to yourself.",
+            "You must be 18 or over. Anyone can browse, and with a free account you can keep a watchlist, save searches, and see the phone number on an asking-price listing or email its seller. To bid, buy, make an offer, ask a seller a question or list, you check your mobile and get authenticated by topping up your Tyrebiter balance with at least {{MIN_TOPUP}} (section 3). It’s how we know a real person, with a card or bank account in their name, is behind every bid and listing, and authenticated members are marked as authenticated. Use your own name and keep your details up to date. One personal membership each; keep your password and sign-in codes to yourself.",
+            "<b>Personal or business.</b> When you sign up you choose a personal membership, for buying and for selling your own things, or a business membership, for a business that sells in trade (a dealer, a wrecker, a parts shop or any business selling what it bought or made to sell). A business membership gives its business’s name, and its ABN if it has one; every one of its listings and its profile show it’s a business, and it can’t be changed back to personal. If you sell in trade, use a business membership, and keep your personal selling on a personal membership with its own email address. You can switch a personal membership to a business one at any time, and we can do it, telling you why, where it’s clear from your selling that you sell in trade.",
             "Your member name is the name others see on your listings, your profile and your feedback. It doesn’t have to be your real name. It can’t be a phone number, look like our own team, or mislead anyone, and you can change it once every 30 days.",
             "We can suspend or close an account, telling you why, if it’s used for fraud, to mislead, to bid without meaning to pay, to trade in vehicles without a dealer’s licence, or in serious or repeated breach of these terms. You can close your account yourself once nothing is in progress."
           ]
@@ -12063,7 +12070,7 @@
             "<b>From a private seller</b> (someone selling their own things, not in a business), the law guarantees that they own it and can sell it, that nobody will disturb your possession of it, and that it’s free of any money owing that you weren’t told about. Other things, such as its condition, are between you and the seller and what the listing and its answers say, so ask, and look it over or have it inspected first.",
             "<b>From a business</b>, you also have the consumer guarantees from the seller: for example, that the item is of acceptable quality for its age, price and description, and matches the description. A sale on Tyrebiter isn’t a “sale by auction” for the consumer guarantees, because we don’t act for the seller, so the guarantees apply in an auction here too, and to a sale from an asking-price listing.",
             "<b>From a licensed motor dealer</b>, you also have everything the dealer’s licence brings in its state, such as a statutory warranty or a cooling-off period where that state’s law gives one: the dealer tells you about them and meets them. We show a dealer’s licence beside its listings once we’ve checked it on the state’s register.",
-            "Every listing says whether the seller is private or a business. Nothing in these terms limits a right you have under the Australian Consumer Law."
+            "Every listing says whether the seller is private or a business: a business is a member with a business membership (section 2). Nothing in these terms limits a right you have under the Australian Consumer Law."
           ]
         ],
         [
@@ -12130,7 +12137,7 @@
       ]
     },
     "seller-terms": {
-      "version": "Version 20 December 2026",
+      "version": "Version 21 December 2026",
       "html": true,
       "content": [
         [
@@ -12187,6 +12194,7 @@
           "s-business",
           "7. If you’re selling as a business",
           [
+            "Selling in trade needs a business membership. You choose it when you sign up, or switch to it under Membership on your account page, giving your business’s name, its ABN if it has one, and whether it’s registered for GST. From then on every one of your listings shows you’re a business, and the membership can’t be changed back to personal. A personal membership is for selling your own things: don’t use one to sell in trade. Keep your business’s details up to date, and if it’s clear from your selling that you sell in trade, we can make your membership a business one, telling you why.",
             "When you sell to a consumer, the consumer guarantees apply to the sale and are yours to meet. If you’re registered for GST, your price includes GST and you give the buyer your tax invoice."
           ]
         ],
@@ -12356,7 +12364,7 @@
         ],
         [
           "What we collect",
-          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you, and any offers businesses send you on them), the searches and the sellers you save, and messages with us. If you open a store: what you put on it (with your opening hours, enquiry forms and automatic reply), our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change). If your business sends watchlist offers: each offer, who on your team sent it and how many members it went to. If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), and what it listed, changed or took down. If your business is invoiced monthly: how it pays (a bank account's or a card's last digits and a card's brand: the full details, and your Direct Debit Request, are kept by our payment provider, Stripe), its limit, and its invoices and payments. We don't see or keep your card number: card payments are taken by our payment provider."
+          "Your name, date of birth, address, email and mobile, whether your membership is personal or business (and since when), and for a business membership its name, its ABN if it has one and whether it's registered for GST, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you, and any offers businesses send you on them), the searches and the sellers you save, and messages with us. If you open a store: what you put on it (with your opening hours, enquiry forms and automatic reply), our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change). If your business sends watchlist offers: each offer, who on your team sent it and how many members it went to. If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), and what it listed, changed or took down. If your business is invoiced monthly: how it pays (a bank account's or a card's last digits and a card's brand: the full details, and your Direct Debit Request, are kept by our payment provider, Stripe), its limit, and its invoices and payments. We don't see or keep your card number: card payments are taken by our payment provider."
         ],
         [
           "How you use the site",
@@ -12521,8 +12529,16 @@
               "After an auction, your buyer pays you directly, in a way your listing offers. Confirm in My listings once the money is in your account, then hand it over or send it. Never on a screenshot or an email saying it's been paid."
             ],
             [
+              "Should I sign up as a person or a business?",
+              "Choose personal to buy, and to sell your own things. Choose business if you sell in trade: a dealer, a wrecker, a parts shop or any business selling what it bought or made to sell. Every listing of a business membership, and its profile, show it's a business, so buyers know they have the consumer guarantees. A business membership gives its business's name, and its ABN if it has one. Switch from personal to business any time under Membership in My Tyrebiter."
+            ],
+            [
+              "Can I change my membership back to personal?",
+              "No. Buyers rely on knowing when they're buying from a business, so a business membership is for good. Sell your own things on a personal membership, with its own email address. If you chose business by mistake and haven't sold anything as a business, contact us."
+            ],
+            [
               "How many vehicles can I sell?",
-              "A private seller can list {{PRIVATE_LIMIT}} in any 12 months: every state treats more as dealing, which needs a licence. A business can list what belongs to its own business. Parts and stereos don't count."
+              "A personal membership can list {{PRIVATE_LIMIT}} in any 12 months: every state treats more as dealing, which needs a licence. A business membership can list what belongs to its own business. Parts and stereos don't count."
             ],
             [
               "Who sees my address?",

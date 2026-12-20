@@ -151,10 +151,13 @@ data class ListingDraft(
     val addressNotes: String, val bank: SellerBank?, val mediaMax: Int, val edit: EditState?,
 )
 
-/** The last step's answers: the promises ticked, the seller terms, where it is and the account (an auction only), a member name. */
+/**
+ * The last step's answers: the promises ticked, the seller terms, where it is and the account (an auction only), a member
+ * name. Whether a business is selling (with its ABN and GST) is the seller's membership (migration 87), never sent here.
+ */
 data class ListingConfirm(
     val acknowledgements: List<String>, val agree: Boolean, val address: String = "", val addressNotes: String = "", val bank: SellerBank = SellerBank(),
-    val business: Boolean = false, val abn: String = "", val gst: Boolean = false, val memberName: String = "",
+    val memberName: String = "",
 )
 
 // ---- how it's shown (migration 47)
@@ -353,7 +356,7 @@ suspend fun TyrebiterApi.confirmListing(id: Long, c: ListingConfirm) {
         put("op", "confirm"); put("id", id); put("acknowledgements", buildJsonArray { c.acknowledgements.forEach { add(JsonPrimitive(it)) } }); put("agree", c.agree)
         put("address", c.address); put("addressNotes", c.addressNotes)
         put("bank", buildJsonObject { put("name", c.bank.name); put("bsb", c.bank.bsb); put("account", c.bank.account); put("payid", c.bank.payid) })
-        put("business", c.business); put("abn", c.abn); put("gst", c.gst); put("memberName", c.memberName)
+        put("memberName", c.memberName)
     })
 }
 

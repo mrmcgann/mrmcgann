@@ -205,10 +205,6 @@ public sealed class ListingApiTests(ApiFactory api)
             await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true, address = "  12 Ab " })));
         Assert.Equal("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.",
             await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith" })));
-        Assert.Equal("Check the ABN.", await ErrorOf(await Post(client, new
-        {
-            op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank, business = true, gst = true, abn = "12 345 678 901",
-        })));
         Assert.Equal("Choose your member name: it's shown on your listing instead of your real name.", await ErrorOf(await Post(client, new
         {
             op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank,
@@ -225,6 +221,7 @@ public sealed class ListingApiTests(ApiFactory api)
             op = "confirm", id, acknowledgements = acks, agree = true, address = "12 Mulgoa Road, Penrith", bank, memberName = taken.ToUpperInvariant(),
         })));
 
+        // what the form says about a business is never taken: a personal membership's listing is a private seller's (migration 87)
         var ok = await Post(client, new
         {
             op = "confirm", id, acknowledgements = acks.Append("extra"), agree = true, address = "  12 Mulgoa Road, Penrith ", addressNotes = "Gate code at the shed",
@@ -232,11 +229,11 @@ public sealed class ListingApiTests(ApiFactory api)
         });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.True((bool)(await Json(ok))["ok"]!);
-        Assert.Equal("signed|market-2026-12-21|Sal Seller|49|yes|t|51824753556|company|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
+        Assert.Equal("signed|market-2026-12-21|Sal Seller|49|no|f|individual|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
             select concat_ws('|', status, version, signed_name, fees->>'listing_fee', disclosures->>'business', gst_registered, abn, owner_type, acknowledgements, ip is not null)
             from seller_agreements where lot_id = $1
             """, id));
-        Assert.Equal("yes|inc|12 Mulgoa Road, Penrith|Gate code at the shed", (string?)await api.Database.RunAsync(
+        Assert.Equal("no|private|12 Mulgoa Road, Penrith|Gate code at the shed", (string?)await api.Database.RunAsync(
             "select concat_ws('|', l.disclosures->>'business', l.gst_status, p.seller_address, p.pickup_notes) from lots l join lot_private p on p.lot_id = l.id where l.id = $1", id));
         Assert.Equal("S Seller|123-456|12345678|", (string?)await api.Database.RunAsync(
             "select concat_ws('|', account_name, bsb, account_number, coalesce(payid, '')) from seller_bank where seller_id = $1", seller));
@@ -247,7 +244,9 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Equal("12 Mulgoa Road, Penrith", (string?)draft["address"]);
         Assert.Equal("Gate code at the shed", (string?)draft["addressNotes"]);
 
-        // confirming again replaces the agreement (the member name stays); a private seller, paid by PayID
+        // confirming again replaces the agreement (the member name stays); now a business member, registered for GST, paid by PayID
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(new Uri("/api/account/business", UriKind.Relative),
+            new { company = "Sal's Machinery", abn = "51 824 753 556", gst = true, @switch = true })).StatusCode);
         await api.Database.RunAsync("update lots set pay_methods = '{payid}' where id = $1", id);
         Assert.Equal("Add your PayID (an email address, mobile number or ABN).", await ErrorOf(await Post(client, new
         {
@@ -259,8 +258,8 @@ public sealed class ListingApiTests(ApiFactory api)
         })).StatusCode);
         Assert.Equal("superseded:1 signed:1", (string?)await api.Database.RunAsync(
             "select string_agg(status || ':' || n, ' ' order by status desc) from (select status, count(*) n from seller_agreements where lot_id = $1 group by status) s", id));
-        Assert.Equal("no|private|individual|sal@example.com", (string?)await api.Database.RunAsync("""
-            select concat_ws('|', l.disclosures->>'business', l.gst_status, a.owner_type, b.payid)
+        Assert.Equal("yes|inc|business|company|51824753556|t|sal@example.com", (string?)await api.Database.RunAsync("""
+            select concat_ws('|', l.disclosures->>'business', l.gst_status, l.seller_type, a.owner_type, a.abn, a.gst_registered, b.payid)
             from lots l join seller_agreements a on a.lot_id = l.id and a.status = 'signed' join seller_bank b on b.seller_id = l.seller_id where l.id = $1
             """, id));
 

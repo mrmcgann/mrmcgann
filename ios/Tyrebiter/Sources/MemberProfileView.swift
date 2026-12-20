@@ -61,7 +61,8 @@ struct MemberProfileView: View {
                     Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grape)
                     Text(m.name).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     let since = Words.sinceLine(m.since)
-                    let facts = [since.isEmpty ? nil : since, m.idVerified ? "ID verified" : nil, m.mobileVerified ? "Mobile verified" : nil].compactMap { $0 }
+                    let facts = [since.isEmpty ? nil : since, m.business ? app.words.account?.membership?["label"] : nil, m.idVerified ? "ID verified" : nil,
+                                 m.mobileVerified ? "Mobile verified" : nil].compactMap { $0 }
                     Text(facts.joined(separator: " · ")).font(Txt.muted).foregroundStyle(Palette.muted)
                     if m.suspended {
                         NoticeBox(text: "This member's account is suspended.")

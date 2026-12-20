@@ -2,9 +2,10 @@
 // the alerts' and the top-up's), and the pages that use them instead of typing their own.
 import fs from 'fs';
 import {
-  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_DESCRIPTION, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, NOTIFICATIONS_EMPTY, PURCHASES_EMPTY, SETTINGS_WORDS,
-  SIDE_HEADINGS, accountStatus, joinDone, joinStepList, purchaseTag, suspendedLine,
+  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_DESCRIPTION, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, NOTIFICATIONS_EMPTY, PURCHASES_EMPTY,
+  SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinDone, joinStepList, membershipDay, membershipLine, purchaseTag, sellingAsLine, suspendedLine,
 } from '../../src/lib/memberWords.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
 import { ALERT_KINDS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS } from '../../src/lib/alerts.ts';
 import { TOPUP_ARRIVES, TOPUP_CARD_HINT, TOPUP_CHECK } from '../../src/lib/balance.ts';
 import { joinSteps } from '../../src/lib/deposits.ts';
@@ -64,6 +65,25 @@ for (const [p, names] of uses) for (const n of names) ok(`pages: ${p} uses ${n}`
 for (const p of ['src/app/join/JoinWizard.tsx', 'web/src/app/pages/member/join.ts', 'src/components/AuthSide.tsx'])
   ok(`pages: ${p} doesn't type the words itself`, !read(p).includes('Bid on anything with tyres, from') && !read(p).includes("It's how we know every bidder"));
 ok('join: "Terms of sale" is the agent model\'s alone', read('web/src/app/pages/member/join.ts').indexOf('Terms of sale') === -1);
+
+// personal and business memberships (migration 87): the kinds the database keeps, and the words it refuses in
+const M87 = read('supabase/migrations/20261231000087_memberships.sql');
+ok('memberships: personal and business, as the database keeps them', JSON.stringify(MEMBERSHIPS.map((m) => m[0])) === '["personal","business"]'
+  && M87.includes("check (membership in ('personal', 'business'))"));
+const raised = (start) => { const m = M87.match(new RegExp(`raise exception '(membership:${start}[^']*(?:''[^']*)*)'`)); return m ? m[1].replace(/''/g, "'") : ''; };
+for (const [start, words] of [['enter', MEMBERSHIP_WORDS.nameError], ['that ABN', MEMBERSHIP_WORDS.abnError], ['add your ABN', MEMBERSHIP_WORDS.gstError],
+  ['tick the box', MEMBERSHIP_WORDS.agreeError]]) {
+  const said = errorWords(raised(start)).text;
+  ok(`memberships: the database says "${words}"`, said === words, `${raised(start)} → ${said}`);
+}
+ok('memberships: a personal line, or since when it has been a business (Brisbane\'s day)', membershipLine('personal', '2026-05-01T00:00:00Z') === MEMBERSHIP_WORDS.personalLine
+  && membershipLine('business', '2026-12-20T14:30:00Z') === "Your listings show you're a business. A business member since 21 December 2026."
+  && membershipDay('2026-01-31T15:00:00Z') === '1 February 2026' && membershipDay(null) === '');
+ok('memberships: selling as a business, by name when it has one', sellingAsLine('Mel Motors') === "You're selling as a business: Mel Motors. Buyers see that you're a business."
+  && sellingAsLine(null) === "You're selling as a business. Buyers see that you're a business.");
+ok('memberships: switching says it\'s for good', MEMBERSHIP_WORDS.switchAgree.includes("can't be changed back to personal") && MEMBERSHIP_WORDS.forGood.includes("can't be changed back"));
+for (const [p, names] of [['web/src/app/pages/member/join.ts', ['MEMBERSHIPS', 'MEMBERSHIP_WORDS']], ['web/src/app/pages/member/account.ts', ['MEMBERSHIP_WORDS', 'membershipLine']],
+  ['web/src/app/pages/sell/list-item.ts', ['MEMBERSHIP_WORDS']]]) for (const n of names) ok(`memberships: ${p} uses ${n}`, read(p).includes(n));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

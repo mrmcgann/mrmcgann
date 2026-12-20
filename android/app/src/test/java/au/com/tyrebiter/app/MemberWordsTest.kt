@@ -1,7 +1,9 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.BalanceRules
+import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import kotlinx.serialization.json.JsonArray
@@ -70,6 +72,26 @@ class MemberWordsTest {
                 assertEquals(w.str("detail"), s.detail)
             }
         }
+    }
+
+    /** Personal and business memberships (migration 87): My Tyrebiter's line, List an item's, what a profile says and what joining sends. */
+    @Test fun memberships() {
+        val words = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText()).words.account.membership
+        assertEquals(listOf("personal", "business"), words.kinds.map { it.value })
+        assertTrue(words.switchAgree.isNotEmpty() && words.agreeError.isNotEmpty())
+        assertEquals(5, list("membershipLine").size)
+        for (c in list("membershipLine")) assertEquals(c.str("out"), MemberWords.membershipLine(c.str("membership"), c.str("since"), words))
+        assertEquals(3, list("sellingAsLine").size)
+        for (c in list("sellingAsLine")) assertEquals(c.str("out"), MemberWords.sellingAsLine(c.str("name"), words))
+        val business = TyrebiterApi.json.decodeFromString(Profile.serializer(),
+            """{"id":"u1","membership":"business","business_since":"2026-12-21T01:00:00Z","gst_registered":true,"company_name":"Mel Motors"}""")
+        assertTrue(business.isBusiness && business.gstRegistered && business.businessSince != null && Details.of(business).company == "Mel Motors")
+        val personal = TyrebiterApi.json.decodeFromString(Profile.serializer(), """{"id":"u2"}""")
+        assertTrue(!personal.isBusiness && !personal.gstRegistered && "membership" !in Details.of(personal).json())
+        val joining = Details(business = true, company = "Mel Motors", gst = true).json()
+        assertEquals("business", joining.str("membership"))
+        assertEquals("Mel Motors", joining.str("company"))
+        assertTrue(joining.bool("gst"))
     }
 
     @Test fun watchlist() {

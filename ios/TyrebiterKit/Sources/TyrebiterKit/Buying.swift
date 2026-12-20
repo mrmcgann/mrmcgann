@@ -480,12 +480,14 @@ public struct MemberProfile: Decodable, Sendable, Hashable {
     public var idVerified: Bool
     public var mobileVerified: Bool
     public var suspended: Bool
+    /// A business membership (migration 87): Trade Me's in-trade label on the profile.
+    public var business: Bool
     public var summary: FeedbackSummary
     public var feedback: [FeedbackRow]
     public var lots: [CardLot]
 
     enum CodingKeys: String, CodingKey {
-        case name, since, suspended, summary, feedback, lots
+        case name, since, suspended, business, summary, feedback, lots
         case idVerified = "id_verified", mobileVerified = "mobile_verified"
     }
 
@@ -496,6 +498,7 @@ public struct MemberProfile: Decodable, Sendable, Hashable {
         idVerified = c.or(.idVerified, false)
         mobileVerified = c.or(.mobileVerified, false)
         suspended = c.or(.suspended, false)
+        business = c.or(.business, false)
         summary = c.or(.summary, FeedbackSummary())
         feedback = c.or(.feedback, [])
         lots = c.or(.lots, [])

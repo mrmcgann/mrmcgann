@@ -148,8 +148,8 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
 }
 
 /**
- * The member's details and the account's settings: name and address, their member name, a business's name and ABN,
- * a new password and a new email.
+ * The member's details and the account's settings: name and address, their member name, their membership (a business's
+ * name, ABN and GST, or switching to one for good: migration 87), a new password and a new email.
  */
 @Composable
 fun DetailsScreen(shared: Shared, nav: Nav) {
@@ -162,6 +162,10 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
     var memberName by rememberSaveable { mutableStateOf(member.me?.memberName.orEmpty()) }
     var company by rememberSaveable { mutableStateOf(member.profile?.companyName.orEmpty()) }
     var abn by rememberSaveable { mutableStateOf(member.profile?.abn.orEmpty()) }
+    var gst by rememberSaveable { mutableStateOf(member.profile?.gstRegistered == true) }
+    /** A personal member filling in their business to switch, and their word that it's for good. */
+    var switching by rememberSaveable { mutableStateOf(false) }
+    var agree by rememberSaveable { mutableStateOf(false) }
     var password by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     /** A code went to the new email (our own sign-in): it's entered here. */
@@ -176,6 +180,7 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
         memberName = me?.memberName.orEmpty()
         company = me?.profile?.companyName.orEmpty()
         abn = me?.profile?.abn.orEmpty()
+        gst = me?.profile?.gstRegistered == true
     }
 
     /** A setting saved: the API's words (or ours) in the notice at the top. */
@@ -209,7 +214,8 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
                     busy = true
                     scope.launch {
                         try {
-                            api.saveDetails(details)
+                            // the business's details are the Membership panel's (saved on their own)
+                            api.saveDetails(details.copy(business = false))
                             errors = emptyMap()
                             message = "Your details are saved." to true
                             member.load()
@@ -237,11 +243,37 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
                 Field("Member name", memberName, { memberName = it }, kind = FieldKind.Email)
                 PillButton("Save member name", { act { api.setMemberName(memberName.trim()); "Member name saved." } }, kind = ButtonKind.Soft, enabled = !busy)
             }
+            // personal or business (migration 87): a business keeps its details up to date; a personal member switches, for good
+            val ms = w.account.membership
+            val business = member.profile?.isBusiness == true
             Panel(fill = C.panel) {
-                Text("Buying or selling as a business?", style = T.title)
-                Field("Company name", company, { company = it })
-                Field("ABN", abn, { abn = it }, kind = FieldKind.Number)
-                PillButton("Save business details", { act { api.saveBusiness(company, abn); w.account.settings["businessSaved"].orEmpty() } }, kind = ButtonKind.Soft, enabled = !busy)
+                Text(ms.title, style = T.title)
+                Text(if (business) ms.business else ms.personal, style = T.strong)
+                Text(MemberWords.membershipLine(member.profile?.membership, member.profile?.businessSince, ms), style = T.small)
+                if (business || switching) {
+                    if (!business) Text("${ms.switchTitle} ${ms.switchLine}", style = T.small)
+                    Field(ms.name, company, { company = it })
+                    Field(ms.abn, abn, { abn = it }, hint = ms.abnHint, kind = FieldKind.Number)
+                    CheckRow(ms.gst, gst) { gst = !gst }
+                    if (!business) CheckRow(ms.switchAgree, agree) { agree = !agree }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(if (business) ms.save else ms.switchGo, {
+                            if (!business && !agree) {
+                                message = ms.agreeError to false
+                            } else {
+                                act {
+                                    api.saveBusiness(company, abn, gst, switching = !business)
+                                    switching = false
+                                    if (business) ms.saved else ms.switched
+                                }
+                            }
+                        }, kind = ButtonKind.Soft, enabled = !busy)
+                        if (!business) PillButton(ms.notNow, { switching = false }, kind = ButtonKind.White)
+                    }
+                } else {
+                    Text("${ms.switchTitle} ${ms.switchLine}", style = T.small)
+                    PillButton(ms.switchGo, { switching = true }, kind = ButtonKind.Soft)
+                }
             }
             Panel(fill = C.panel) {
                 Text("Change password", style = T.title)
