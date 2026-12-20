@@ -37,7 +37,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
-        ["entitlements"] = "what's on show check",
+        ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up",
     };
 
     /// <summary>
@@ -408,6 +408,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("leads_prune", 3, 50) && Left() > 60_000)
         {
             if (await Step("leadsPrune", async () => JsonNode.Parse(await CallAsync("dealer_leads_prune") ?? "null"))) await Done("leads_prune");
+        }
+        // watchlist offers (migration 84): who got one, 30 days after it ends; the offers themselves after a year
+        if (Due("offers_prune", 3, 55) && Left() > 60_000)
+        {
+            if (await Step("offersPrune", async () => JsonNode.Parse(await CallAsync("watch_offers_prune") ?? "null"))) await Done("offers_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

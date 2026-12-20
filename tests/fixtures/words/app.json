@@ -7500,6 +7500,10 @@
         "a": "You emailed a business from one of its listings, and it has an automatic reply, as dealers do on Trade Me: it lets you know they have your email and what happens next. We send it for the business, by email only, at most once a day from each business. Reply to it to reach the business. Stop them in your notification settings, or with the link at the bottom of the email."
       },
       {
+        "q": "Why did I get an offer from a business?",
+        "a": "You're watching one of its asking-price listings, and the business sent the members watching it an offer, as dealers do with Trade Me's Watchlist Activator: a lower price, or something extra at its asking price, for a few days. It's the business's offer, and while it runs it shows on the listing for you. To take it up, contact the business from the listing (Ask about this offer) before it ends: it ends early if the listing comes down. We never tell the business who got it. Stop them in your notification settings, or with the link at the bottom of the email."
+      },
+      {
         "q": "How do alerts reach me?",
         "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
       },
@@ -7556,6 +7560,10 @@
         "a": "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
       },
       {
+        "q": "What's a watchlist offer?",
+        "a": "An email to the members watching one of your asking-price listings, with a lower price or something extra at its asking price, for the rest of the day and the 1 to 7 more days you choose, as Trade Me's Watchlist Activator does. It comes with a Premium or Ultimate dealer package: send it from the Offers page of your dealer dashboard (you, a manager, or sales on your team). You see the email exactly as it goes, and how many members it goes to, before you send it; once it's sent it can't be changed or taken back. One offer a listing every 7 days. Honour it while it runs and the listing is up, and keep phone numbers, emails and web addresses out of it: buyers contact you from the listing. You see how many it went to and the emails and calls while it ran, never who got it."
+      },
+      {
         "q": "Can buyers ask for a viewing or offer a trade-in?",
         "a": "Yes, while your store is on show: on the dealer dashboard's Enquiry forms page, set your opening hours (they show on your store page) and turn on Arrange a viewing, with a line of your own for the form, and Trade-ins. Buyers pick a day and time you're open in the next 14 days, from an hour ahead, on an asking-price listing. It isn't booked until you reply and confirm it, so answer each request. Their requests come by email and into your inbox."
       },
@@ -7565,7 +7573,7 @@
       },
       {
         "q": "Can my staff use the dealer dashboard?",
-        "a": "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
+        "a": "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, the inbox and watchlist offers) or Stock (the dashboard and reports, and stock uploads). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
       },
       {
         "q": "I've been invited to a business's team. What now?",
@@ -7605,7 +7613,7 @@
           1,
           12,
           14,
-          50
+          52
         ]
       },
       {
@@ -7617,7 +7625,7 @@
           1,
           12,
           14,
-          50
+          52
         ]
       },
       {
@@ -7630,10 +7638,11 @@
           1,
           13,
           14,
-          40,
-          45,
-          48,
-          52
+          33,
+          41,
+          46,
+          50,
+          54
         ]
       },
       {
@@ -7655,7 +7664,7 @@
           5,
           6,
           27,
-          37
+          38
         ]
       },
       {
@@ -7667,7 +7676,7 @@
         "hits": [
           14,
           17,
-          42
+          43
         ]
       },
       {
@@ -7700,16 +7709,16 @@
         "hits": [
           14,
           28,
-          37,
           38,
           39,
           40,
           41,
           42,
           43,
-          46,
+          44,
           47,
-          48
+          49,
+          50
         ]
       },
       {
@@ -7719,7 +7728,7 @@
           "reply"
         ],
         "hits": [
-          34
+          35
         ]
       },
       {
@@ -8207,6 +8216,18 @@
       ]
     },
     {
+      "html": "<b>Watchlist offers.</b> With a Premium or Ultimate dealer package, while your store is on show, you (or anyone on your team who answers your emails) can send the members watching one of your asking-price listings an offer by email, the way Trade Me’s Watchlist Activator works: a lower price, in whole dollars below its asking price, or something extra at its asking price, in up to 50 characters. It runs for the rest of the day you send it and the 1 to 7 more days you choose, on the listing’s own clock, ends early if the listing comes down, and shows on the listing to each member who got it while it runs. One offer a listing every 7 days. Once it’s sent it can’t be changed or taken back, so check it first: while it runs and the listing is up, honour it for a member who got it and takes it up, keep it true (it mustn’t mislead about the price or what’s included), and leave phone numbers, emails and web addresses out of it, since buyers contact you from the listing. It goes only to the members watching the listing when you send it (never to your own team), and you see how many it went to, never who. If offers are misused, we can stop your business sending them, telling you why.",
+      "runs": [
+        {
+          "text": "Watchlist offers.",
+          "bold": true
+        },
+        {
+          "text": " With a Premium or Ultimate dealer package, while your store is on show, you (or anyone on your team who answers your emails) can send the members watching one of your asking-price listings an offer by email, the way Trade Me’s Watchlist Activator works: a lower price, in whole dollars below its asking price, or something extra at its asking price, in up to 50 characters. It runs for the rest of the day you send it and the 1 to 7 more days you choose, on the listing’s own clock, ends early if the listing comes down, and shows on the listing to each member who got it while it runs. One offer a listing every 7 days. Once it’s sent it can’t be changed or taken back, so check it first: while it runs and the listing is up, honour it for a member who got it and takes it up, keep it true (it mustn’t mislead about the price or what’s included), and leave phone numbers, emails and web addresses out of it, since buyers contact you from the listing. It goes only to the members watching the listing when you send it (never to your own team), and you see how many it went to, never who. If offers are misused, we can stop your business sending them, telling you why."
+        }
+      ]
+    },
+    {
       "html": "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
       "runs": [
         {
@@ -8231,14 +8252,14 @@
       ]
     },
     {
-      "html": "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
+      "html": "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, the inbox and watchlist offers) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
       "runs": [
         {
           "text": "Your team.",
           "bold": true
         },
         {
-          "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
+          "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, the inbox and watchlist offers) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
         }
       ]
     },
@@ -13348,6 +13369,162 @@
     {
       "prefs": null,
       "kind": "price_drop",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "watch_offer",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "watch_offer",
       "ch": "sms",
       "market": false,
       "out": false

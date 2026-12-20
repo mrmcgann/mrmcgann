@@ -103,5 +103,18 @@ for (const p of ['src/components/watchlist/WatchBoard.tsx', 'web/src/app/pages/m
   ok(`pages: ${p} doesn't type the watchlist words itself`, !read(p).includes('Your watchlist is empty.') && !read(p).includes('from your watchlist.`'));
 ok('pages: the new website\'s pages never write to the database themselves', !/supabase/i.test(read('web/src/app/pages/member/watchlist.ts') + read('web/src/app/pages/member/purchase.ts') + read('web/src/app/pages/member/member-profile.ts')));
 
+// a business's offer to the members watching its listing (migration 84): shown on the listing to a member who got it,
+// in the alert settings by email only (never a push or a text), with the opt-out link in the email
+const { ALERT_KINDS, EMAIL_ONLY_ALERTS, MARKET_ALERT_ROWS, alertOn } = await import('../../src/lib/alerts.ts');
+const { OPTIONAL } = await import('../../src/lib/outboxWords.ts');
+const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
+ok('offers: the listing\'s offer box in words', buy.WATCH_OFFER.title('Stella Motors') === 'Your offer from Stella Motors'
+  && buy.WATCH_OFFER.off('$2,000') === '$2,000 off the asking price' && buy.WATCH_OFFER.ends('Wednesday 23 December', 'Brisbane') === 'Until the end of Wednesday 23 December (Brisbane time).'
+  && buy.WATCH_OFFER.askText('$2,000 off') === "Hi, I'd like to take up your offer: $2,000 off. What's the next step?");
+ok('offers: in the alert settings, by email only, on unless turned off, with the opt-out link', ALERT_KINDS.includes('watch_offer') && EMAIL_ONLY_ALERTS.includes('watch_offer')
+  && MARKET_ALERT_ROWS.some(([k]) => k === 'watch_offer') && alertOn(null, 'watch_offer', 'email', true) && OPTIONAL.has('watch_offer')
+  && read('src/app/api/unsubscribe/route.ts').includes('"watch_offer"') && read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"watch_offer"')
+  && /when p_kind = 'watch_offer' then false/.test(m84));
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

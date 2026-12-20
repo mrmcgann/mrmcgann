@@ -149,6 +149,15 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   // free promotions staff give a listing (migration 83)
   if (m.includes("give_listing")) return say("Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.");
   if (m.includes("give_nothing")) return say("It already has that: choose a package or an extra it doesn't have.");
+  // watchlist offers (migration 84): a business's offer to the members watching its listing
+  if (m.includes("watch_offer_package")) return say("Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.");
+  if (m.includes("watch_offer_suspended")) return say("Your business's account is suspended, so it can't send offers. Call us.");
+  if (m.includes("watch_offer_listing")) return say("An offer goes on one of your business's live asking-price listings.");
+  if (m.includes("watch_offer_kind")) return say("Choose a discount or something extra.");
+  if (m.includes("watch_offer_days")) return say("An offer runs for the rest of today and 1 to 7 more days.");
+  if (m.includes("watch_offer_amount")) return say("A discount is in whole dollars, less than the asking price.");
+  if (m.includes("watch_offer_extra")) return say("Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.");
+  if (m.includes("watch_offer_watchers")) return say("Nobody's watching that listing yet, so there's no one to send it to.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -181,7 +190,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // the partner API (migration 81): connecting a business's software
     "partner",
     // monthly invoicing (migration 82): more than an account's limit has room for
-    "billing"]) {
+    "billing",
+    // watchlist offers (migration 84): one a listing every 7 days, with when the next can go
+    "watch_offer_soon"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

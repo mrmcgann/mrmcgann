@@ -203,7 +203,7 @@ struct BuyingTests {
             #expect(StoreLines.hoursLine(hours, day: c["day"]?.string ?? "") == c["out"]?.string, "\(c)")
         }
         let alerts = try #require(try Fixture.shared().words.alerts)
-        #expect(alerts.emailOnly == ["dealer_reply"] && alerts.rows.contains { $0.value == "dealer_reply" })
+        #expect(alerts.emailOnly == ["watch_offer", "dealer_reply"] && alerts.rows.contains { $0.value == "dealer_reply" } && alerts.rows.contains { $0.value == "watch_offer" })
     }
 
     @Test func aListingsBiddingParts() throws {

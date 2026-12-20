@@ -11,10 +11,13 @@ const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.er
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const m80 = read('supabase/migrations/20261231000080_team_logins.sql');
 const m81 = read('supabase/migrations/20261231000081_partner_api.sql');
+const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
 // the roles, word for word with the database's
-const fn = (name) => m80.slice(m80.indexOf(`function public.${name}(`), m80.indexOf('$$;', m80.indexOf(`function public.${name}(`)));
+const fnIn = (m, name) => m.slice(m.indexOf(`function public.${name}(`), m.indexOf('$$;', m.indexOf(`function public.${name}(`)));
+// each function's latest definition (dealer_role_can() since watchlist offers, migration 84)
+const fn = (name) => fnIn(m84.includes(`function public.${name}(`) ? m84 : m80, name);
 ok('roles: the database\'s four, in order', T.TEAM_ROLES.map((r) => r.id).join() === 'owner,manager,sales,stock'
   && m80.includes("check (role in ('manager', 'sales', 'stock'))") && T.INVITE_ROLES.map((r) => r.id).join() === 'manager,sales,stock');
 for (const r of T.TEAM_ROLES) {
@@ -28,7 +31,8 @@ ok('roles: names and sentences', T.roleName('sales') === 'Sales' && T.roleName('
   && T.roleCan(null) === '' && T.hasRight({ rights: ['reports', 'leads'] }, 'leads') && !T.hasRight({ rights: ['reports'] }, 'leads') && !T.hasRight(null, 'reports'));
 
 // which pages need which right; the menu has the team
-ok('pages: the inbox, the enquiry forms, stock uploads and software need theirs; the rest are the numbers', T.pageRight('/dealer/inbox') === 'leads'
+ok('pages: the inbox and its offers, the enquiry forms, stock uploads and software need theirs; the rest are the numbers', T.pageRight('/dealer/inbox') === 'leads'
+  && T.pageRight('/dealer/offers') === 'leads'
   && T.pageRight('/dealer/enquiry-forms') === 'settings' && T.pageRight('/dealer/upload') === 'stock' && T.pageRight('/dealer/software') === 'settings'
   && T.pageRight('/dealer') === 'reports'
   && T.pageRight('/dealer/team') === 'reports' && T.pageRight('/dealer/stock') === 'reports' && T.pageRight('/dealer/inboxes') === 'reports');
@@ -52,6 +56,11 @@ ok('activity: who did what', line('invite', { email: 'kim@x.example', role: 'sto
   && line('stock_file') === 'Sue Staff brought in a stock file' && line('stock_settings') === 'Sue Staff changed the stock settings'
   && line('feed_key') === 'Sue Staff made a new key for the dealer feed' && line('feed_key_remove') === 'Sue Staff took the dealer feed\'s key away'
   && line('something_new') === 'Sue Staff made a change' && T.activityLine({ who: '', action: 'decline', detail: {} }) === 'Someone declined the invitation');
+// watchlist offers (migration 84): what was sent and to how many, never who
+ok('activity: an offer to the members watching a listing', line('offer', { title: '2019 Toyota HiLux SR5', n: 12, what: '$2,000 off' })
+  === 'Sue Staff sent an offer ($2,000 off) to the 12 members watching the 2019 Toyota HiLux SR5'
+  && line('offer', { title: '2019 Toyota HiLux SR5', n: 1, what: '"Free rego transfer"' }) === 'Sue Staff sent an offer ("Free rego transfer") to the member watching the 2019 Toyota HiLux SR5'
+  && /'offer', jsonb_build_object\('title', l\.title, 'lot', p_lot, 'n', cardinality\(v_users\),\s+'what', v_words->>'what'\)/.test(m84));
 // connected software (migration 81): connecting it and switching it off, and what it does by its own name
 ok('activity: connected software', line('api_connect', { name: 'DealerSoft DMS', scopes: ['leads', 'stock'] }) === 'Sue Staff connected the software DealerSoft DMS'
   && line('api_disconnect', { name: 'DealerSoft DMS' }) === 'Sue Staff switched off the software DealerSoft DMS'

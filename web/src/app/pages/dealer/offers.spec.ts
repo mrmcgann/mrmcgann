@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { of, throwError, type Observable } from 'rxjs';
+import { OFFERS_PAGE, type DealerOffers } from '@/lib/dealerWords';
+import { Api } from '../../core/api';
+import { DealerData } from './data';
+import { DealerOffersPage } from './offers';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+const page = (o: Partial<DealerOffers> = {}): DealerOffers => ({
+  store: 'Stella Motors', plan: 'premium', live: true, role: 'owner', can: true,
+  listings: [
+    { id: 10835, title: '2019 Toyota HiLux SR5', asking_price: 41990, state: 'QLD', stock_ref: 'H123', cover_path: null, cover_url: null, watchers: 12, running: null, next_at: null },
+    { id: 10836, title: '2018 Toyota HiLux Workmate', asking_price: 25990, state: 'QLD', stock_ref: null, cover_path: null, cover_url: null, watchers: 0, running: null, next_at: null },
+  ],
+  offers: [],
+  ...o,
+});
+const sentOffer = page({
+  listings: [{
+    id: 10835, title: '2019 Toyota HiLux SR5', asking_price: 41990, state: 'QLD', stock_ref: 'H123', cover_path: null, cover_url: null, watchers: 12,
+    running: { id: 7, kind: 'discount', amount: 2000, price: 39990, was: 41990, extra: null, last_day: '2026-12-23', ends_at: '2026-12-23T14:00:00Z', sent_to: 12 },
+    next_at: '2026-12-27T06:13:00Z',
+  }],
+  offers: [{
+    id: 7, lot_id: 10835, title: '2019 Toyota HiLux SR5', kind: 'discount', amount: 2000, price: 39990, was: 41990, extra: null, last_day: '2026-12-23',
+    ends_at: '2026-12-23T14:00:00Z', state: 'QLD', sent_at: '2026-12-20T06:13:00Z', sent_to: 12, by: 'Sal Seller', status: 'running', emails: 2, calls: 1,
+  }],
+});
+
+function open(get: () => Observable<unknown>, post: (body: Record<string, unknown>) => Observable<unknown>, role = 'owner') {
+  const sent: Record<string, unknown>[] = [];
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), { provide: DealerData, useValue: { days: () => 30, access: () => ({ role }) } },
+      { provide: Api, useValue: { get, post: (_: string, body: Record<string, unknown>) => { sent.push(body); return post(body); } } }],
+  });
+  const fixture = TestBed.createComponent(DealerOffersPage);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const settle = async () => { await wait(); fixture.detectChanges(); await wait(); fixture.detectChanges(); };
+  const type = (id: string, v: string) => { const i = q(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); fixture.detectChanges(); };
+  return { el, q, sent, settle, type, fixture };
+}
+
+describe('watchlist offers', () => {
+  it('checks an offer first, shows the email as it goes, then sends it to the members watching', async () => {
+    let gets = 0;
+    const body = 'Stella Motors is offering it to you for $39,990, $2,000 off its asking price of $41,990, until the end of Wednesday 23 December (Brisbane time).';
+    const { q, sent, settle, type, fixture } = open(() => of(gets++ ? sentOffer : page()),
+      (b) => of(b['dry'] ? { dry: true, watchers: 12, title: "An offer on the 2019 Toyota HiLux SR5 you're watching", body, what: '$2,000 off' } : { ok: true, sent: 12 }));
+    await settle();
+    expect(q('wo-rules')!.textContent).toContain('Honour it');
+    expect(q('wo-row-10835')!.textContent).toContain('Listing 10835, stock number H123, asking $41,990');
+    expect(q('wo-row-10835')!.textContent).toContain(OFFERS_PAGE.watching(12));
+    // nobody's watching the other, so there's nothing to send
+    expect(q('wo-row-10836')!.textContent).toContain(OFFERS_PAGE.nobody);
+    expect(q('wo-start-10836')).toBeNull();
+    expect(q('wo-sent-none')!.textContent).toContain(OFFERS_PAGE.sentNone);
+    (q('wo-start-10835') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((q('wo-days') as HTMLSelectElement).value).toBe('3');
+    type('wo-amount', '$2,000');
+    (q('wo-check') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toEqual({ lotId: 10835, kind: 'discount', amount: 2000, days: 3, dry: true });
+    expect(q('wo-preview')!.textContent).toContain(body);
+    expect(q('wo-form')!.textContent).toContain(OFFERS_PAGE.final);
+    // a change asks for it to be checked again
+    type('wo-amount', '2500');
+    expect(q('wo-preview')).toBeNull();
+    expect(q('wo-send')).toBeNull();
+    type('wo-amount', '2000');
+    (q('wo-check') as HTMLButtonElement).click();
+    await settle();
+    expect(q('wo-send')!.textContent).toContain(OFFERS_PAGE.sendGo(12));
+    (q('wo-send') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[2]).toEqual({ lotId: 10835, kind: 'discount', amount: 2000, days: 3, dry: false });
+    expect(q('wo-said')!.textContent).toBe(OFFERS_PAGE.sent(12));
+    expect(q('wo-form')).toBeNull();
+    // the offer running, when the next can go, and the offer in the list
+    expect(q('wo-running-10835')!.textContent).toContain('Offer running: $2,000 off, until the end of Wednesday 23 December.');
+    expect(q('wo-next-10835')!.textContent).toContain('The next offer can go from Sunday 27 December at 4:13 pm (Brisbane time).');
+    expect(q('wo-start-10835')).toBeNull();
+    const row = q('wo-sent-7')!.textContent!;
+    expect(row).toContain('$2,000 off');
+    expect(row).toContain('20 December 2026 by Sal Seller');
+    expect(row).toContain('12 members');
+    expect(row).toContain('2 emails, 1 call');
+    expect(row).toContain('Running');
+    expect(row).toContain('Until the end of Wednesday 23 December');
+  });
+
+  it('sends something extra, and shows a refusal in words', async () => {
+    const { q, sent, settle, type, fixture } = open(() => of(page()),
+      () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks." } })));
+    await settle();
+    (q('wo-start-10835') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (q('wo-kind-extra') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(q('wo-amount')).toBeNull();
+    type('wo-extra', 'Call 0412 345 678');
+    const days = q('wo-days') as HTMLSelectElement;
+    days.value = '7';
+    days.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    (q('wo-check') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toEqual({ lotId: 10835, kind: 'extra', extra: 'Call 0412 345 678', days: 7, dry: true });
+    expect(q('wo-error')!.textContent).toContain('no phone numbers');
+  });
+
+  it('says when the package doesn\'t include them, with the way to change it for the owner only', async () => {
+    let r = open(() => of(page({ can: false, plan: 'standard' })), () => of({}));
+    await r.settle();
+    expect(r.q('wo-no-package')!.textContent).toContain(OFFERS_PAGE.noPackage);
+    expect(r.q('wo-package-link')!.getAttribute('href')).toBe('/account/store');
+    expect(r.q('wo-start-10835')).toBeNull();
+    TestBed.resetTestingModule();
+    r = open(() => of(page({ can: false, plan: 'standard', role: 'sales' })), () => of({}), 'sales');
+    await r.settle();
+    expect(r.q('wo-no-package')).not.toBeNull();
+    expect(r.q('wo-package-link')).toBeNull();
+    TestBed.resetTestingModule();
+    r = open(() => of(page({ can: false, live: false })), () => of({}));
+    await r.settle();
+    expect(r.q('wo-not-live')!.textContent).toContain(OFFERS_PAGE.notLive);
+  });
+
+  it('offers to try again when it doesn\'t load', async () => {
+    let fail = true;
+    const { q, settle } = open(() => (fail ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(page())), () => of({}));
+    await settle();
+    expect(q('wo-failed')!.textContent).toContain(OFFERS_PAGE.failed);
+    fail = false;
+    (q('wo-failed')!.querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    expect(q('wo-row-10835')).not.toBeNull();
+  });
+});

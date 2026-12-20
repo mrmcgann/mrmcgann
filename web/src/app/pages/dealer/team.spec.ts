@@ -47,7 +47,7 @@ describe('the team', () => {
     expect(q('tm-invite-21')!.textContent).toContain('Sent by Tom Staff on 20 December 2026. Open until 3 January 2027.');
     expect(q('tm-activity')!.textContent).toContain('Sue Staff answered a question on the 2019 Toyota HiLux SR5');
     expect(q('tm-invite')!.textContent).toContain('3 of 30 places used');
-    expect(q('tm-roles')!.textContent).toContain('Everything on the dealer dashboard: the inbox, stock uploads, the enquiry forms and the team');
+    expect(q('tm-roles')!.textContent).toContain('Everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team');
     // an invitation: their email and a role
     const email = q('tm-email') as HTMLInputElement;
     email.value = 'Kim2@Example.com';

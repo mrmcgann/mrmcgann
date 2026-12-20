@@ -12,9 +12,9 @@ export type TeamRight = "reports" | "leads" | "stock" | "settings" | "team" | "s
 
 export const TEAM_ROLES: { id: TeamRole; name: string; can: string; rights: TeamRight[] }[] = [
   { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "settings", "team", "store"] },
-  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, stock uploads, the enquiry forms and the team",
+  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team",
     rights: ["reports", "leads", "stock", "settings", "team"] },
-  { id: "sales", name: "Sales", can: "the dashboard and reports, and the inbox: the emails and questions buyers send", rights: ["reports", "leads"] },
+  { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox (the emails and questions buyers send) and watchlist offers", rights: ["reports", "leads"] },
   { id: "stock", name: "Stock", can: "the dashboard and reports, and stock uploads", rights: ["reports", "stock"] },
 ];
 
@@ -31,7 +31,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
 ];
 
 /** The right a dealer dashboard page needs (its numbers, for every other page). */
@@ -136,6 +136,11 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "feed_key_remove": return "took the dealer feed's key away";
       case "api_connect": return `connected the software ${s("name")}`;
       case "api_disconnect": return `switched off the software ${s("name")}`;
+      // a watchlist offer (migration 84): how many it went to and what, never who
+      case "offer": {
+        const n = typeof d.n === "number" ? d.n : 0;
+        return `sent an offer (${s("what") || "an offer"}) to the ${n === 1 ? "member" : `${n} members`} watching the ${s("title") || "listing"}`;
+      }
       default: return "made a change";
     }
   })();

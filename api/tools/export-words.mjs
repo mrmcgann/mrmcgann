@@ -450,6 +450,12 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   id: 300 + i, user_id: i === 3 ? null : 'u' + i, channel: 'email', to_addr: 'buyer@example.com', kind: i === 6 ? 'seller' : 'dealer_reply',
   title: 'Thanks for your enquiry about the 2019 Toyota HiLux SR5', body: bodies[(i + 3) % bodies.length], link: '/lot/10599',
   meta: { ...(from_name === null ? {} : { from_name }), ...(reply_to ? { reply_to } : {}) },
+})), [
+  // a business's offer to the members watching its listing (migration 84): from us, with the opt-out link and "See the listing"
+  ['u1', 'Stella Motors is offering it to you for $23,000, $2,000 off its asking price of $25,000, until the end of Wednesday 23 December (Brisbane time).\n\nStella Motors · Eagle Farm QLD'],
+  [null, 'Stella Motors is offering you something extra with it, at its asking price of $25,000: "Free rego transfer". It\'s on until the end of Monday 21 December (Brisbane time).'],
+].map(([user_id, body], i) => ({
+  id: 400 + i, user_id, channel: 'email', to_addr: 'watcher@example.com', kind: 'watch_offer', title: "An offer on the 2019 Toyota HiLux SR5 you're watching", body, link: '/lot/10835', meta: {},
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,

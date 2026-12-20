@@ -18,7 +18,7 @@ namespace Tyrebiter.Api.Endpoints;
 public static partial class AccountEndpoints
 {
     private static readonly string[] States = LoadStates();
-    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply"];
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer"];
 
     private static string[] LoadStates()
     {

@@ -1,7 +1,7 @@
 // The alerts a member chooses, by kind and channel (profiles.notify; /api/notify-settings keeps exactly these kinds).
 // Pure: the website and the app.
 
-export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "dealer_reply", "marketing"] as const;
+export const ALERT_KINDS = ["outbid", "ending", "won", "question", "searches", "favourites", "price_drop", "watch_offer", "dealer_reply", "marketing"] as const;
 export type AlertChannel = "sms" | "email" | "push";
 export type AlertPrefs = Record<string, { sms?: boolean; email?: boolean; push?: boolean } | undefined>;
 
@@ -30,11 +30,13 @@ export const MARKET_ALERT_ROWS: [string, string][] = [
   ["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
   ["question", "Questions: a new one on your listing, or an answer to yours"], ["searches", "New match for a saved search"],
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
+  ["watch_offer", "Offers from businesses on listings you watch"],
   ["dealer_reply", "Automatic replies from businesses you email"], ["marketing", "News and featured listings"],
 ];
 
-/** Alerts that only ever come by email (a business's automatic reply, migration 79): the app shows no push switch for them. */
-export const EMAIL_ONLY_ALERTS: readonly string[] = ["dealer_reply"];
+/** Alerts that only ever come by email (a business's automatic reply, migration 79, and its offers to the members watching
+ *  its listings, migration 84, the way Trade Me sends them): the app shows no push switch for them. */
+export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "dealer_reply"];
 
 /** Under the marketplace's alert settings: what always goes out, and how. */
 export const MARKET_ALERT_NOTE =

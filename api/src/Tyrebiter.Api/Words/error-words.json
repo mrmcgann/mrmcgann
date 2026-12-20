@@ -201,6 +201,14 @@
    "viewing_times": "Pick up to three times that suit you.",
    "viewing_times_range": "Pick days from tomorrow, before the auction day and within the next two weeks.",
    "viewing_too_many": "You have a lot of viewings waiting. Cancel one you don't need, or call us.",
+   "watch_offer_amount": "A discount is in whole dollars, less than the asking price.",
+   "watch_offer_days": "An offer runs for the rest of today and 1 to 7 more days.",
+   "watch_offer_extra": "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.",
+   "watch_offer_kind": "Choose a discount or something extra.",
+   "watch_offer_listing": "An offer goes on one of your business's live asking-price listings.",
+   "watch_offer_package": "Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.",
+   "watch_offer_suspended": "Your business's account is suspended, so it can't send offers. Call us.",
+   "watch_offer_watchers": "Nobody's watching that listing yet, so there's no one to send it to.",
    "withdrawal_closed": "That withdrawal has already been paid or cancelled.",
    "withdrawal_open": "You already have a withdrawal on its way. Wait for it, or cancel it first.",
    "wrong_code": "That release code doesn't match. Check it with the person collecting.",
@@ -694,6 +702,12 @@
     "trim": true
    },
    "warranty_needed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "watch_offer_soon": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

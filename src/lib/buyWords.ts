@@ -3,6 +3,7 @@
 // purchase. The buyer pays the seller directly, with no buyer fees; a listing can be anything with tyres, so it's never
 // "vehicle". Pure: no Next or Node imports.
 import { dateLong, money } from "./format.ts";
+import { enquiryDay, zoneCity } from "./enquiries.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -18,6 +19,41 @@ export const BID_GATE = {
 // (signed-in members only, if the seller shows their number) or email them through Tyrebiter, and sort out the price,
 // the payment and the pick-up between them, off the site.
 // ---------------------------------------------------------------------------------------------------------------------
+/** A business's offer to the members watching its listing (migration 84), on the listing for a member who got it
+ *  (my_lot_state()'s watch_offer). */
+export const WATCH_OFFER = {
+  title: (store: string) => `Your offer from ${store}`,
+  price: "Your price",
+  off: (amount: string) => `${amount} off the asking price`,
+  extra: "With it, at the asking price",
+  ends: (day: string, city: string) => `Until the end of ${day} (${city} time).`,
+  note: "For the members watching this listing. It ends early if the listing comes down.",
+  ask: "Ask about this offer",
+  askText: (what: string) => `Hi, I'd like to take up your offer: ${what}. What's the next step?`,
+} as const;
+
+/** The member's own offer on a listing (lot_watch_offer(), on /api/lots/{id}/me as watch_offer): a discount's price, or
+ *  what's included at the asking price, until the end of its last day on the listing's clock. */
+export interface WatchOfferView {
+  id: number; store: string; slug: string | null; kind: "discount" | "extra"; price: number | null; was: number; asking: number;
+  extra: string | null; last_day: string; ends_at: string; state: string | null;
+}
+
+/** An offer's lines on the listing: the price and how much off the asking price it is now, or what's included; when it
+ *  ends; and what "Ask about this offer" fills the email with. */
+export function watchOfferLines(o: WatchOfferView): { title: string; price: string | null; off: string | null; extra: string | null; ends: string; ask: string } {
+  const discount = o.kind === "discount" && o.price != null;
+  const off = discount ? Number(o.asking) - Number(o.price) : 0;
+  return {
+    title: WATCH_OFFER.title(o.store),
+    price: discount ? money(o.price) : null,
+    off: discount && off > 0 ? WATCH_OFFER.off(money(off)) : null,
+    extra: discount ? null : o.extra,
+    ends: WATCH_OFFER.ends(enquiryDay(o.last_day), zoneCity(o.state)),
+    ask: WATCH_OFFER.askText(discount ? money(o.price) : `"${o.extra ?? ""}"`),
+  };
+}
+
 export const ASKING_WORDS = {
   label: "Asking price",
   nearOffer: "or near offer",

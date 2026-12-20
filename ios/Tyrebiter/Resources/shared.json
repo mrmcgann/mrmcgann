@@ -507,6 +507,7 @@
         "searches",
         "favourites",
         "price_drop",
+        "watch_offer",
         "dealer_reply",
         "marketing"
       ],
@@ -540,6 +541,10 @@
           "label": "Price drop on a watched listing"
         },
         {
+          "kind": "watch_offer",
+          "label": "Offers from businesses on listings you watch"
+        },
+        {
           "kind": "dealer_reply",
           "label": "Automatic replies from businesses you email"
         },
@@ -550,6 +555,7 @@
       ],
       "note": "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want.",
       "emailOnly": [
+        "watch_offer",
         "dealer_reply"
       ]
     },

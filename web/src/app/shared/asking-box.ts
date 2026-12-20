@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
-import { ASKING_WORDS, saleLines } from '@/lib/buyWords';
+import { ASKING_WORDS, WATCH_OFFER, saleLines, watchOfferLines } from '@/lib/buyWords';
 import { ENQUIRY_KINDS, ENQUIRY_WORDS, enquiryDay, enquiryTime, tradeProblem, zoneCity, type EnquiryForms, type EnquiryKind } from '@/lib/enquiries';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
@@ -40,6 +40,22 @@ import type { LotMe } from './bid-panel';
       </div>
       @if (listed() || sale()) {
         <div class="timeline">@if (listed()) {<span>{{ listed() }}</span>}@if (sale(); as s) {<span data-testid="asking-sale-ends">{{ s.ends }}</span>}</div>
+      }
+      @if (offer(); as o) {
+        <div class="soft" style="background:var(--mint);gap:4px" role="region" [attr.aria-label]="o.title" data-testid="watch-offer">
+          <b style="font-size:17px">{{ o.title }}</b>
+          @if (o.price) {
+            <span class="k" style="margin-top:4px">{{ wo.price }}</span>
+            <span style="font-size:26px;font-weight:800;letter-spacing:-0.02em" data-testid="watch-offer-price">{{ o.price }}</span>
+            @if (o.off) { <span style="font-weight:600">{{ o.off }}</span> }
+          } @else {
+            <span class="k" style="margin-top:4px">{{ wo.extra }}</span>
+            <span style="font-size:17px;font-weight:700;overflow-wrap:anywhere" data-testid="watch-offer-extra">{{ o.extra }}</span>
+          }
+          <span style="font-size:14px;margin-top:4px">{{ o.ends }}</span>
+          <span style="font-size:13px;color:var(--ink2)">{{ wo.note }}</span>
+          <button type="button" class="btn btn-dark" style="height:44px;margin-top:8px;align-self:flex-start" (click)="askAbout(o.ask)" data-testid="watch-offer-ask">{{ wo.ask }}</button>
+        </div>
       }
       @if (l.status !== 'live') {
         <div class="soft" style="background:var(--panel)"><b>{{ w.closed }}</b></div>
@@ -103,7 +119,7 @@ import type { LotMe } from './bid-panel';
               </div>
             }
             <label class="field"><span>{{ kind() === 'general' ? w.email : e.more }}</span>
-              <textarea class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() === 'general' ? w.emailHint : ''" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
+              <textarea #message class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() === 'general' ? w.emailHint : ''" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
               <span class="hint">{{ w.emailLead }}</span>
             </label>
             @if (signedIn() && mobile(); as m) {
@@ -143,7 +159,14 @@ export class AskingBox {
   /** a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends */
   readonly sale = computed(() => (this.lot().status === 'live' ? saleLines(this.lot()) : null));
   readonly w = ASKING_WORDS;
+  readonly wo = WATCH_OFFER;
   readonly e = ENQUIRY_WORDS;
+  /** the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84) */
+  readonly offer = computed(() => {
+    const o = this.me()?.watch_offer;
+    return o && this.lot().status === 'live' && !this.me()?.is_seller ? watchOfferLines(o) : null;
+  });
+  private readonly message = viewChild<ElementRef<HTMLTextAreaElement>>('message');
   readonly money = money;
   readonly dayLabel = enquiryDay;
   readonly timeLabel = enquiryTime;
@@ -184,6 +207,17 @@ export class AskingBox {
   signedIn() { return this.session.hasCookie(); }
 
   phoneLine(m: string) { return this.e.phone.replace('{mobile}', m); }
+
+  /** "Ask about this offer": an email about it, ready to send. */
+  askAbout(text: string) {
+    this.pick('general');
+    this.text.set(text);
+    const el = this.message()?.nativeElement;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  }
 
   pick(k: EnquiryKind) {
     this.kind.set(k);

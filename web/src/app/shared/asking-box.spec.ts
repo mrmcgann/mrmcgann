@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError, type Observable } from 'rxjs';
 import type { Lot } from '@/lib/types';
-import { ASKING_WORDS } from '@/lib/buyWords';
+import { ASKING_WORDS, WATCH_OFFER } from '@/lib/buyWords';
 import { ENQUIRY_WORDS, type EnquiryForms } from '@/lib/enquiries';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
@@ -105,5 +105,36 @@ describe('asking box', () => {
     await settle();
     expect(q('enquiry-no-times')!.textContent).toBe(ENQUIRY_WORDS.noTimes);
     expect((q('asking-send') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('shows a member the business\'s offer they got, and asks about it by email', async () => {
+    const { fixture, q, sent, settle, submit } = open({ forms: null });
+    expect(q('watch-offer')).toBeNull();
+    const me = { my_max: null, is_leader: null, is_seller: false, watched: true, remind_hours: null, favourite_seller: false, invoice_id: null, last_offer: null, questions: [] };
+    const offer = { id: 7, store: 'Stella Motors', slug: 'stella', kind: 'discount' as const, price: 39990, was: 41990, asking: 41990, extra: null,
+      last_day: '2026-12-23', ends_at: '2026-12-23T14:00:00Z', state: 'QLD' };
+    fixture.componentRef.setInput('me', { ...me, watch_offer: offer });
+    fixture.detectChanges();
+    expect(q('watch-offer')!.textContent).toContain(WATCH_OFFER.title('Stella Motors'));
+    expect(q('watch-offer-price')!.textContent).toBe('$39,990');
+    expect(q('watch-offer')!.textContent).toContain('$2,000 off the asking price');
+    expect(q('watch-offer')!.textContent).toContain('Until the end of Wednesday 23 December (Brisbane time).');
+    q('watch-offer-ask')!.click();
+    await settle();
+    expect((q('asking-message') as HTMLTextAreaElement).value).toBe("Hi, I'd like to take up your offer: $39,990. What's the next step?");
+    await submit();
+    expect(sent[0]).toEqual({ message: "Hi, I'd like to take up your offer: $39,990. What's the next step?", kind: 'general', phone: false, copy: false });
+    // something extra, at the asking price; the price came down to below the offer, so it's gone
+    fixture.componentRef.setInput('me', { ...me, watch_offer: { ...offer, kind: 'extra', price: null, extra: 'Free rego transfer' } });
+    fixture.detectChanges();
+    expect(q('watch-offer-extra')!.textContent).toBe('Free rego transfer');
+    expect(q('watch-offer-price')).toBeNull();
+    fixture.componentRef.setInput('me', { ...me, watch_offer: null });
+    fixture.detectChanges();
+    expect(q('watch-offer')).toBeNull();
+    // never on the seller's own listing
+    fixture.componentRef.setInput('me', { ...me, is_seller: true, watch_offer: offer });
+    fixture.detectChanges();
+    expect(q('watch-offer')).toBeNull();
   });
 });

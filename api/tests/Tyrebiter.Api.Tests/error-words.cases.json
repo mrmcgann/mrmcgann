@@ -34837,6 +34837,762 @@
  },
  {
   "fn": "friendly",
+  "input": "watch_offer_amount",
+  "expect": "A discount is in whole dollars, less than the asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_amount",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_amount",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_amount",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_amount:123",
+  "expect": "A discount is in whole dollars, less than the asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_amount:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_amount:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_amount:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_amount:4500:1200",
+  "expect": "A discount is in whole dollars, less than the asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_amount:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_amount:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_amount:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_amount:the seller has until Friday 5pm",
+  "expect": "A discount is in whole dollars, less than the asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_amount:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_amount:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_amount:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_days",
+  "expect": "An offer runs for the rest of today and 1 to 7 more days.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_days",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_days",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_days",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_days:123",
+  "expect": "An offer runs for the rest of today and 1 to 7 more days.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_days:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_days:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_days:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_days:4500:1200",
+  "expect": "An offer runs for the rest of today and 1 to 7 more days.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_days:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_days:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_days:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_days:the seller has until Friday 5pm",
+  "expect": "An offer runs for the rest of today and 1 to 7 more days.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_days:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_days:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_days:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_extra",
+  "expect": "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_extra",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_extra",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_extra",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_extra:123",
+  "expect": "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_extra:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_extra:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_extra:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_extra:4500:1200",
+  "expect": "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_extra:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_extra:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_extra:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_extra:the seller has until Friday 5pm",
+  "expect": "Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_extra:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_extra:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_extra:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_kind",
+  "expect": "Choose a discount or something extra.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_kind",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_kind",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_kind",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_kind:123",
+  "expect": "Choose a discount or something extra.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_kind:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_kind:4500:1200",
+  "expect": "Choose a discount or something extra.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_kind:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_kind:the seller has until Friday 5pm",
+  "expect": "Choose a discount or something extra.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_kind:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_kind:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_kind:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_listing",
+  "expect": "An offer goes on one of your business's live asking-price listings.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_listing",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_listing",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_listing",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_listing:123",
+  "expect": "An offer goes on one of your business's live asking-price listings.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_listing:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_listing:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_listing:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_listing:4500:1200",
+  "expect": "An offer goes on one of your business's live asking-price listings.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_listing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_listing:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_listing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_listing:the seller has until Friday 5pm",
+  "expect": "An offer goes on one of your business's live asking-price listings.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_listing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_listing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_listing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_package",
+  "expect": "Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_package",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_package",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_package",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_package:123",
+  "expect": "Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_package:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_package:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_package:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_package:4500:1200",
+  "expect": "Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_package:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_package:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_package:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_package:the seller has until Friday 5pm",
+  "expect": "Watchlist offers come with a Premium or Ultimate dealer package, while your store is on show.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_package:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_package:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_package:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_soon",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_soon",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_soon",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_soon",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_soon:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_soon:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_soon:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_soon:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_soon:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_soon:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_soon:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_soon:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_soon:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_soon:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_soon:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_soon:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_suspended",
+  "expect": "Your business's account is suspended, so it can't send offers. Call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_suspended",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_suspended",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_suspended",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_suspended:123",
+  "expect": "Your business's account is suspended, so it can't send offers. Call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_suspended:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_suspended:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_suspended:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_suspended:4500:1200",
+  "expect": "Your business's account is suspended, so it can't send offers. Call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_suspended:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_suspended:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_suspended:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_suspended:the seller has until Friday 5pm",
+  "expect": "Your business's account is suspended, so it can't send offers. Call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_suspended:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_suspended:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_suspended:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_watchers",
+  "expect": "Nobody's watching that listing yet, so there's no one to send it to.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_watchers",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_watchers",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_watchers",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_watchers:123",
+  "expect": "Nobody's watching that listing yet, so there's no one to send it to.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_watchers:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_watchers:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_watchers:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_watchers:4500:1200",
+  "expect": "Nobody's watching that listing yet, so there's no one to send it to.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_watchers:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_watchers:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_watchers:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "watch_offer_watchers:the seller has until Friday 5pm",
+  "expect": "Nobody's watching that listing yet, so there's no one to send it to.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "watch_offer_watchers:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "watch_offer_watchers:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "watch_offer_watchers:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "withdraw_closed",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

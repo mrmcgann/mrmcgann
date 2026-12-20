@@ -6316,6 +6316,179 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"platform"') where key = 'selling'`);
 }
 
+// ---------- watchlist offers (migration 84): Trade Me's Watchlist Activator, an offer to everyone watching a business's listing ----------
+{
+  Object.assign(U, { W1: 'abababab-0000-4000-8000-0000000000a1', W2: 'abababab-0000-4000-8000-0000000000a2', W3: 'abababab-0000-4000-8000-0000000000a3',
+    WS: 'abababab-0000-4000-8000-0000000000a4', WK: 'abababab-0000-4000-8000-0000000000a5', WX: 'abababab-0000-4000-8000-0000000000a6' });
+  for (const [k, f] of [['W1', 'Wendy'], ['W2', 'Walt'], ['W3', 'Wes'], ['WS', 'Sal'], ['WK', 'Kev'], ['WX', 'Xena']]) {
+    await c.query(`insert into auth.users (id, email) values ('${U[k]}', '${k.toLowerCase()}@x.example')`);
+    await c.query(`update profiles set first_name = '${f}', last_name = 'Watcher' where id = '${U[k]}'`);
+  }
+  // the leads inbox's block deleted the business owner's account last: back for these
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const SNAME = (await c.query(`select name from stores where id = ${STD}`)).rows[0]?.name;
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const L1 = (await c.query(`select title, asking_price::numeric a, state from lots where id = ${LU1}`)).rows[0] || {};
+  const PLAN = (await c.query(`select plan from store_private where store_id = ${STD}`)).rows[0]?.plan;
+  const OTHER = Number((await c.query(`select l.id from lots l where l.status = 'live' and l.method = 'classified' and l.seller_id is not null and l.seller_id <> '${U.DS}' order by l.id limit 1`)).rows[0]?.id || 0);
+  const AUCTION = Number((await c.query(`select id from lots where status = 'live' and method = 'auction' order by id limit 1`)).rows[0]?.id || 0);
+  ok('watch offers: a business\'s live asking-price listing to try them on', STD > 0 && LU1 > 0 && Number(L1.a) > 2000 && OTHER > 0 && AUCTION > 0, JSON.stringify([STD, LU1, L1, OTHER, AUCTION]));
+  // watching it: three members, the owner, a member of its team (sales), one on its team with stock only, and one suspended
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'ws@x.example', '${U.WS}', 'sales', 'active', now()),
+    (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now())`);
+  for (const k of ['W1', 'W2', 'W3', 'DS', 'WS', 'WK', 'WX']) await c.query(`insert into watchlist (user_id, lot_id) values ('${U[k]}', ${LU1}) on conflict do nothing`);
+  await c.query(`update profiles set suspended = true where id = '${U.WX}'`);
+  const WATCHERS = Number((await c.query(`select count(*) n from watchlist where lot_id = ${LU1} and user_id not in ('${U.DS}', '${U.WS}', '${U.WK}', '${U.WX}')
+    and user_id in (select id from profiles where not suspended and deleted_at is null)`)).rows[0].n);
+  let q;
+  let r = await as('service', `select watch_offer_audience(${LU1}) a`); const AUD = r.rows?.[0]?.a || [];
+  ok('watch offers: they go to the members watching it, never the business\'s own people or a suspended account',
+    AUD.length === WATCHERS && AUD.includes(U.W1) && AUD.includes(U.W3) && !AUD.includes(U.DS) && !AUD.includes(U.WS) && !AUD.includes(U.WK) && !AUD.includes(U.WX), JSON.stringify([AUD, WATCHERS]));
+
+  // only for a business, and only with a Premium or Ultimate package (its store on show)
+  r = await as('anon', `select dealer_offers() o`); ok('watch offers: not a visitor\'s', !!r.error, r.error);
+  r = await as('W1', `select dealer_offers() o`); ok('watch offers: nor a member\'s without a business', r.error?.includes('no_store'), r.error);
+  r = await as('WK', `select dealer_offers() o`); ok('watch offers: a team member without the inbox\'s right can\'t', r.error?.includes('dealer_right:'), r.error);
+  await c.query(`update store_private set plan = 'standard' where store_id = ${STD}`);
+  r = await as('DS', `select dealer_offers() o`); let O = r.rows?.[0]?.o || {};
+  ok('watch offers: a package without them says so', O.can === false && O.plan === 'standard' && O.store === SNAME && Array.isArray(O.listings), JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select watch_offer_send(${LU1}, 'discount', 2000, null, 3) x`); ok('watch offers: refused without Premium or Ultimate', r.error?.includes('watch_offer_package'), r.error);
+  await c.query(`update store_private set plan = 'premium' where store_id = ${STD}`);
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  let ROW = (O.listings || []).find((x) => Number(x.id) === LU1) || {};
+  ok('watch offers: with Premium, its live asking-price listings and how many are watching each', O.can === true && ROW.watchers === WATCHERS && ROW.running === null
+    && ROW.next_at === null && ROW.title === L1.title && Number(ROW.asking_price) === Number(L1.a) && (O.offers || []).length === 0, JSON.stringify(O));
+
+  // each part checked, in words
+  const send = (who, lot, kind, amount, extra, days, dry = false) =>
+    as(who, `select watch_offer_send($1::bigint, $2::text, $3::numeric, $4::text, $5::int, $6::boolean) x`, [lot, kind, amount, extra, days, dry]);
+  r = await send('DS', OTHER, 'discount', 100, null, 3); ok('watch offers: only on the business\'s own listings', r.error?.includes('watch_offer_listing'), r.error);
+  r = await send('DS', AUCTION, 'discount', 100, null, 3); ok('watch offers: only on an asking price', r.error?.includes('watch_offer_listing'), r.error);
+  r = await send('DS', LU1, 'cashback', 100, null, 3); ok('watch offers: a discount or something extra', r.error?.includes('watch_offer_kind'), r.error);
+  r = await send('DS', LU1, 'discount', 100, null, 0); ok('watch offers: at least a day', r.error?.includes('watch_offer_days'), r.error);
+  r = await send('DS', LU1, 'discount', 100, null, 8); ok('watch offers: at most 7 more days', r.error?.includes('watch_offer_days'), r.error);
+  r = await send('DS', LU1, 'discount', 0, null, 3); ok('watch offers: a discount is at least $1', r.error?.includes('watch_offer_amount'), r.error);
+  r = await send('DS', LU1, 'discount', 99.5, null, 3); ok('watch offers: in whole dollars', r.error?.includes('watch_offer_amount'), r.error);
+  r = await send('DS', LU1, 'discount', Number(L1.a), null, 3); ok('watch offers: and less than the asking price', r.error?.includes('watch_offer_amount'), r.error);
+  r = await send('DS', LU1, 'extra', null, 'ok', 3); ok('watch offers: something extra in 3 to 50 characters', r.error?.includes('watch_offer_extra'), r.error);
+  r = await send('DS', LU1, 'extra', null, 'x'.repeat(51), 3); ok('watch offers: not more', r.error?.includes('watch_offer_extra'), r.error);
+  r = await send('DS', LU1, 'extra', null, 'Call Sam on 0491 570 110', 3); ok('watch offers: no phone numbers', r.error?.includes('watch_offer_extra'), r.error);
+  r = await send('DS', LU1, 'extra', null, 'See www.stella.example', 3); ok('watch offers: no websites', r.error?.includes('watch_offer_extra'), r.error);
+
+  // checked first: what it would say, to how many, and nothing sent
+  const DAY = (await c.query(`select to_char((now() at time zone state_tz('${L1.state}'))::date + 3, 'FMDay FMDD FMMonth') d, state_zone_name('${L1.state}') z,
+    (((now() at time zone state_tz('${L1.state}'))::date + 4)::timestamp at time zone state_tz('${L1.state}')) e`)).rows[0];
+  const money = (n) => '$' + Number(n).toLocaleString('en-AU', { maximumFractionDigits: 0 });
+  const SIGN = (await c.query(`select name || coalesce(' · ' || nullif(btrim(coalesce(suburb, '') || ' ' || coalesce(state, '')), ''), '') || coalesce(' · ' || phone, '') s from stores where id = ${STD}`)).rows[0].s;
+  const CO = (await c.query(`select company_name, abn from profiles where id = '${U.DS}'`)).rows[0];
+  const abnWords = String(CO.abn || '').replace(/\D/g, '').replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
+  const LEGAL = `Sent by Tyrebiter for ${String(CO.company_name || '').trim() || SNAME}${abnWords ? `, ABN ${abnWords}` : ''}.`;
+  const BODY = `${SNAME} is offering it to you for ${money(Number(L1.a) - 2000)}, $2,000 off its asking price of ${money(L1.a)}, until the end of ${DAY.d} (${DAY.z} time).`
+    + ` It's for the members watching this listing, and it ends early if the listing comes down. To take it up, contact ${SNAME} from the listing before then.\n\n${SIGN}\n${LEGAL}`;
+  ok('watch offers: the email names who sent it for whom, the business by its legal name and ABN', /^Sent by Tyrebiter for .+, ABN \d{2} \d{3} \d{3} \d{3}\.$/.test(LEGAL), LEGAL);
+  r = await send('WS', LU1, 'discount', 2000, null, 3, true); let X = r.rows?.[0]?.x || {};
+  ok('watch offers: checked first, by the team\'s sales member too: what it says and to how many', X.dry === true && X.watchers === WATCHERS && X.title === `An offer on the ${L1.title} you're watching`
+    && X.body === BODY && X.what === '$2,000 off' && Number(X.price) === Number(L1.a) - 2000 && new Date(X.ends_at).getTime() === new Date(DAY.e).getTime(), JSON.stringify([X, BODY]));
+  q = await c.query(`select (select count(*) from watch_offers where lot_id = ${LU1}) o, (select count(*) from notifications where kind = 'watch_offer') n`);
+  ok('watch offers: checking sends nothing', Number(q.rows[0].o) === 0 && Number(q.rows[0].n) === 0, JSON.stringify(q.rows));
+
+  // sent: to every watcher, by email (never a push), ending at the end of its last day on the listing's clock
+  r = await send('WS', LU1, 'discount', 2000, null, 3); X = r.rows?.[0]?.x || {};
+  const OID = Number(X.id);
+  ok('watch offers: sent', X.ok === true && X.sent === WATCHERS && X.what === '$2,000 off', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select kind, amount, price::numeric p, was::numeric w, extra, last_day::text d, ends_at, sent_to, sent_by from watch_offers where id = ${OID}`);
+  let OF = q.rows[0] || {};
+  ok('watch offers: kept as it was sent, and who sent it', OF.kind === 'discount' && OF.amount === 2000 && Number(OF.p) === Number(L1.a) - 2000 && Number(OF.w) === Number(L1.a)
+    && OF.extra === null && OF.ends_at.getTime() === new Date(DAY.e).getTime() && OF.sent_to === WATCHERS && OF.sent_by === U.WS, JSON.stringify(OF));
+  q = await c.query(`select array_agg(user_id::text order by user_id) u from watch_offer_recipients where offer_id = ${OID}`);
+  ok('watch offers: who got it is kept, to show it to them', [...(q.rows[0].u || [])].sort().join() === [...AUD].sort().join(), JSON.stringify(q.rows));
+  q = await c.query(`select n.user_id::text u, n.title, n.body, n.link from notifications n where n.kind = 'watch_offer' order by n.user_id`);
+  ok('watch offers: each watcher told, in the offer\'s own words', q.rows.length === WATCHERS && q.rows.every((x) => x.title === X.title || x.title === `An offer on the ${L1.title} you're watching`)
+    && q.rows.every((x) => x.body === BODY && x.link === `/lot/${LU1}`), JSON.stringify(q.rows.slice(0, 2)));
+  q = await c.query(`select channel, count(*) n, min(expires_at) e from outbox where kind = 'watch_offer' group by channel`);
+  const CH = Object.fromEntries(q.rows.map((x) => [x.channel, x]));
+  ok('watch offers: by email, never a push or a text, and not sent once it has ended', Number(CH.email?.n) === WATCHERS && !CH.push && !CH.sms
+    && CH.email.e.getTime() === new Date(DAY.e).getTime(), JSON.stringify(q.rows));
+  q = await c.query(`select actor::text a, detail from store_activity where store_id = ${STD} and action = 'offer' order by id desc limit 1`);
+  ok('watch offers: in the business\'s activity, with how many and what (never who)', q.rows[0]?.a === U.WS && q.rows[0].detail.n === WATCHERS && q.rows[0].detail.what === '$2,000 off'
+    && q.rows[0].detail.title === L1.title && !JSON.stringify(q.rows[0].detail).includes(U.W1), JSON.stringify(q.rows));
+
+  // one a listing every 7 days, and it can't be changed
+  r = await send('DS', LU1, 'extra', null, 'Free rego transfer', 2);
+  ok('watch offers: one a listing every 7 days, saying when the next can go', r.error?.includes('watch_offer_soon:') && /\((Brisbane|Sydney|Melbourne|Perth|Adelaide|Hobart|Darwin|Canberra) time\)/.test(r.error), r.error);
+
+  // the members who got it see it on the listing; nobody else does
+  r = await as('W1', `select my_lot_state(${LU1}) s`); let MO = r.rows?.[0]?.s?.watch_offer || {};
+  ok('watch offers: the listing shows it to a member who got it', Number(MO.id) === OID && MO.store === SNAME && MO.kind === 'discount' && Number(MO.price) === Number(L1.a) - 2000
+    && Number(MO.asking) === Number(L1.a) && MO.last_day === OF.d && MO.state === L1.state, JSON.stringify(r.rows || r.error));
+  r = await as('BE', `select my_lot_state(${LU1}) s`);
+  ok('watch offers: not to a member who didn\'t get it', (AUD.includes(U.BE) ? Number(r.rows?.[0]?.s?.watch_offer?.id) === OID : r.rows?.[0]?.s?.watch_offer === null), JSON.stringify(r.rows || r.error));
+  r = await as('EN', `select my_lot_state(${LU1}) s`); ok('watch offers: nor to anyone else', r.rows?.[0]?.s?.watch_offer === null, JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select my_lot_state(${LU1}) s`); ok('watch offers: nor to the business', r.rows?.[0]?.s?.watch_offer === null, JSON.stringify(r.rows || r.error));
+  r = await as('W1', `select * from watch_offers`); ok('watch offers: the offers aren\'t a member\'s to read', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('W1', `select * from watch_offer_recipients`); ok('watch offers: nor who got them', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('W1', `select watch_offer_audience(${LU1}) a`); ok('watch offers: nor who\'s watching', !!r.error, r.error);
+  // the asking price comes down below it: the public price is the better one, so the offer isn't shown
+  await c.query(`update lots set asking_price = ${Number(L1.a) - 2500} where id = ${LU1}`);
+  r = await as('W1', `select my_lot_state(${LU1}) s`); ok('watch offers: not shown once the asking price is lower', r.rows?.[0]?.s?.watch_offer === null, JSON.stringify(r.rows || r.error));
+  await c.query(`update lots set asking_price = ${Number(L1.a)} where id = ${LU1}`);
+
+  // the business's page: the offer running on the listing, when the next can go, the offers sent with their numbers
+  await c.query(`insert into lot_calls (lot_id, member, day) values (${LU1}, '${U.W2}', current_date) on conflict do nothing`);
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  ROW = (O.listings || []).find((x) => Number(x.id) === LU1) || {};
+  let SENT = (O.offers || [])[0] || {};
+  ok('watch offers: the listing shows the offer running and when the next can go', Number(ROW.running?.id) === OID && ROW.running.kind === 'discount' && ROW.running.sent_to === WATCHERS
+    && new Date(ROW.next_at).getTime() > Date.now() + 6 * 86400000, JSON.stringify(ROW));
+  ok('watch offers: the offers sent, with how many it went to, who sent it and the leads while it runs', Number(SENT.id) === OID && SENT.status === 'running' && SENT.sent_to === WATCHERS
+    && SENT.by === 'Sal Watcher' && SENT.title === L1.title && SENT.calls === 1 && SENT.emails === 0 && !JSON.stringify(O).includes(U.W1), JSON.stringify(SENT));
+
+  // something extra, 8 days on (the clock moved back), and the earlier one over
+  await c.query(`update watch_offers set sent_at = sent_at - interval '8 days', ends_at = now() - interval '1 day', last_day = current_date - 2 where id = ${OID}`);
+  r = await send('DS', LU1, 'extra', null, '  Free rego   transfer and a full tank ', 1); X = r.rows?.[0]?.x || {};
+  const OID2 = Number(X.id);
+  q = await c.query(`select extra, kind, price, amount from watch_offers where id = ${OID2}`);
+  ok('watch offers: something extra, tidied', X.ok === true && X.what === '"Free rego transfer and a full tank"' && q.rows[0]?.extra === 'Free rego transfer and a full tank'
+    && q.rows[0].kind === 'extra' && q.rows[0].price === null && q.rows[0].amount === null, JSON.stringify([X, q.rows]));
+  q = await c.query(`select body from notifications where kind = 'watch_offer' and body like '%something extra%' limit 1`);
+  ok('watch offers: worded for something extra', (q.rows[0]?.body || '').startsWith(`${SNAME} is offering you something extra with it, at its asking price of ${money(L1.a)}: "Free rego transfer and a full tank". It's on until the end of `), JSON.stringify(q.rows));
+  r = await as('W2', `select my_lot_state(${LU1}) s`); MO = r.rows?.[0]?.s?.watch_offer || {};
+  ok('watch offers: the newer one shows', Number(MO.id) === OID2 && MO.kind === 'extra' && MO.extra === 'Free rego transfer and a full tank', JSON.stringify(MO));
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  ok('watch offers: the earlier one has ended', (O.offers || []).find((x) => Number(x.id) === OID)?.status === 'ended' && (O.offers || [])[0]?.status === 'running', JSON.stringify(O.offers));
+  // the listing comes down: the offer with it
+  await c.query(`update lots set status = 'cancelled', withdrawn_at = now() where id = ${LU1}`);
+  await c.query(`insert into lot_private (lot_id, withdrawn_reason, withdrawn_by) values (${LU1}, 'Sold', '${U.DS}')
+    on conflict (lot_id) do update set withdrawn_reason = excluded.withdrawn_reason, withdrawn_by = excluded.withdrawn_by`);
+  r = await as('W2', `select my_lot_state(${LU1}) s`); ok('watch offers: gone from the listing once it comes down', r.rows?.[0]?.s?.watch_offer === null, JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select dealer_offers() o`); O = r.rows?.[0]?.o || {};
+  ok('watch offers: and said to have sold', (O.offers || []).find((x) => Number(x.id) === OID2)?.status === 'sold' && !(O.listings || []).some((x) => Number(x.id) === LU1), JSON.stringify(O.offers));
+  await c.query(`update lots set status = 'live', withdrawn_at = null where id = ${LU1}`);
+  await c.query(`update lot_private set withdrawn_reason = null, withdrawn_by = null where lot_id = ${LU1}`);
+
+  // tidied: who got one goes 30 days after it ends, the offer itself (counts only) after a year
+  await c.query(`update watch_offers set ends_at = now() - interval '31 days' where id = ${OID}`);
+  r = await as('service', `select watch_offers_prune() p`); X = r.rows?.[0]?.p || {};
+  q = await c.query(`select (select count(*) from watch_offer_recipients where offer_id = ${OID}) a, (select count(*) from watch_offer_recipients where offer_id = ${OID2}) b,
+    (select count(*) from watch_offers where id = ${OID}) o`);
+  ok('watch offers: who got one goes 30 days after it ends, the offer stays', X.recipients === WATCHERS && Number(q.rows[0].a) === 0 && Number(q.rows[0].b) === WATCHERS && Number(q.rows[0].o) === 1,
+    JSON.stringify([X, q.rows]));
+  r = await as('DS', `select watch_offers_prune() p`); ok('watch offers: tidying is the server\'s', !!r.error, r.error);
+  // an email-only alert: the push rule never sends it, and the one-click unsubscribe covers it
+  r = await as('service', `select push_wanted('{}'::jsonb, 'watch_offer') a, push_wanted('{"watch_offer":{"push":true}}'::jsonb, 'watch_offer') b, push_wanted('{}'::jsonb, 'price_drop') c`);
+  ok('watch offers: never a push, whatever is set', r.rows?.[0]?.a === false && r.rows[0].b === false && r.rows[0].c === true, JSON.stringify(r.rows));
+  // the roles say so
+  r = await as('service', `select dealer_role_can('sales') s, dealer_role_can('manager') m`);
+  ok('watch offers: a sales member and a manager can send them', r.rows?.[0]?.s?.includes('watchlist offers') && r.rows[0].m.includes('watchlist offers'), JSON.stringify(r.rows));
+
+  // put back as the later blocks expect
+  await c.query(`update store_private set plan = '${PLAN}' where store_id = ${STD}`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+  await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.WS}', '${U.WK}')`);
+  await c.query(`update profiles set suspended = false where id = '${U.WX}'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

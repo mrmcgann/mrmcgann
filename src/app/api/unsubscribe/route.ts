@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const db = supabaseAdmin();
   const { data: p } = await db.from("profiles").select("notify").eq("id", userId).single();
   const n = { ...(p?.notify || {}) };
-  for (const k of ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply"]) n[k] = { ...(typeof n[k]?.push === "boolean" ? { push: n[k].push } : {}), sms: false, email: false };
+  for (const k of ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply", "watch_offer"]) n[k] = { ...(typeof n[k]?.push === "boolean" ? { push: n[k].push } : {}), sms: false, email: false };
   await db.from("profiles").update({ notify: n }).eq("id", userId);
   // Mail apps' one-click unsubscribe expects a plain 200; people clicking the button get a page.
   if (form?.get("List-Unsubscribe")) return new Response("Unsubscribed", { status: 200 });

@@ -101,7 +101,7 @@ class MemberWordsTest {
     }
 
     @Test fun alerts() {
-        assertEquals(108, list("alertOn").size)
+        assertEquals(120, list("alertOn").size)
         for (c in list("alertOn")) {
             val prefs = (c["prefs"] as? JsonObject)?.mapValues { (_, v) -> (v as JsonObject).mapNotNull { (k, b) -> (b as? JsonPrimitive)?.booleanOrNull?.let { k to it } }.toMap() }
             assertEquals("$c", c.bool("out"), MemberWords.alertOn(prefs, c.str("kind") ?: "", c.str("ch") ?: "", c.bool("market")))

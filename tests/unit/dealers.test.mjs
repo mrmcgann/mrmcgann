@@ -115,9 +115,9 @@ ok('dashboard: the package in words', W.packageWords({ plan: 'premium', used: 3,
 ok('dashboard: a business sees how many (who emailed and what was asked are in its inbox; who was shown its number, never)', W.LEADS_PAGE.lede.includes('you never see')
   && W.LEADS_PAGE.lede.includes('in your inbox') && W.AUDIENCE_PAGE.lede.includes('never who') && m76.includes('a business only ever sees how many'));
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
-  W.INBOX_PAGE, W.LEAD_STATUS]);
+  W.INBOX_PAGE, W.LEAD_STATUS, W.OFFERS_PAGE]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order (the inbox and its forms after the dashboard, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Enquiry forms,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
+ok('dashboard: the menu, in DealerBase\'s order (the inbox, its offers and forms after the dashboard, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Offers,Enquiry forms,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
 
 // the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
 // number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)
@@ -142,6 +142,27 @@ ok('inbox: "Reply by email" opens their own email app, to the buyer, about the l
 ok('inbox: no address, nothing to reply to; a long message is quoted in part', W.leadReplyHref({ email: null, title: 'x', message: 'y', first_name: null, at: '2026-12-20T03:00:00Z' }) === null
   && W.leadReplyHref({ email: 'not an address', title: 'x', message: 'y', first_name: null, at: '2026-12-20T03:00:00Z' }) === null
   && new URLSearchParams(W.leadReplyHref({ email: 'a@b.example', title: 'x', message: 'z'.repeat(3000), first_name: null, at: '2026-12-20T03:00:00Z' }).split('?')[1]).get('body').length < 1100);
+
+// watchlist offers (migration 84; Trade Me Motors' Watchlist Activator): the packages that include them, how long one
+// runs and how often, as the database decides, and the offer in a few words as watch_offer_text() says it
+const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
+const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${name}\\b[\\s\\S]*?\\$\\$;`).exec(sql)?.[0] || '';
+const levels = /select array\[([^\]]*)\]/.exec(fnOf(m84, 'watch_offer_levels'))?.[1] || '';
+ok('offers: Premium and Ultimate packages, as watch_offer_levels() says', W.OFFER_LEVELS.join() === 'premium,ultimate'
+  && levels.replace(/[\s']/g, '') === W.OFFER_LEVELS.join() && W.OFFER_LEVELS.every((l) => D.DEALER_TIERS.includes(l)), levels);
+const send = fnOf(m84, 'watch_offer_send');
+ok('offers: the rest of today and 1 to 7 more days, one a listing every 7 days, an extra of 3 to 50 characters, as the database checks',
+  send.includes(`p_days not between ${W.OFFER_LIMITS.daysMin} and ${W.OFFER_LIMITS.daysMax}`) && send.includes(`v_last + interval '${W.OFFER_LIMITS.gapDays} days' > now()`)
+  && send.includes(`not between ${W.OFFER_LIMITS.extraMin} and ${W.OFFER_LIMITS.extraMax}`) && W.OFFER_LIMITS.defaultDays >= W.OFFER_LIMITS.daysMin
+  && W.OFFER_LIMITS.defaultDays <= W.OFFER_LIMITS.daysMax, send.slice(0, 200));
+ok('offers: in a few words, as the email says them', W.offerWhat({ kind: 'discount', amount: 2000 }) === '$2,000 off'
+  && W.offerWhat({ kind: 'discount', price: 39990, was: 41990 }) === '$2,000 off' && W.offerWhat({ kind: 'extra', extra: 'Free rego transfer' }) === '"Free rego transfer"'
+  && fnOf(m84, 'watch_offer_text').includes(`'$' || to_char(p_was - p_price, 'FM999,999,990') || ' off'`) && fnOf(m84, 'watch_offer_text').includes(`'"' || p_extra || '"'`));
+ok('offers: the page says what Trade Me says: honour it, no contact details, can\'t be changed or taken back, never who got one',
+  W.OFFERS_PAGE.rules.some((r) => r.includes('Honour it')) && W.OFFERS_PAGE.rules.some((r) => r.includes("can't be changed or taken back"))
+  && W.OFFERS_PAGE.rules.some((r) => r.includes('No phone numbers, emails or websites')) && W.OFFERS_PAGE.sentLede.includes("Who got one isn't shown")
+  && W.OFFERS_PAGE.sendGo(1) === 'Send it to 1 member' && W.OFFERS_PAGE.sendGo(12) === 'Send it to 12 members' && W.OFFERS_PAGE.daysChoice(1) === 'Today and tomorrow'
+  && W.OFFERS_PAGE.leads(1, 0) === '1 email, 0 calls' && Object.keys(W.OFFERS_PAGE.status).join() === 'running,ended,sold,down');
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

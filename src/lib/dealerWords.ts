@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -429,6 +429,83 @@ export interface StoreForms {
   /** the account's email, where replies go unless another is given */
   email: string | null;
 }
+
+/** Watchlist offers (migration 84), Trade Me Motors' Watchlist Activator: the dealer packages that include them
+ *  (watch_offer_levels()), how long one runs and how often. */
+export const OFFER_LEVELS: readonly string[] = ["premium", "ultimate"];
+export const OFFER_LIMITS = { daysMin: 1, daysMax: 7, gapDays: 7, extraMin: 3, extraMax: 50, defaultDays: 3 } as const;
+
+export interface DealerOffer {
+  id: number; lot_id: number; title: string; kind: "discount" | "extra"; amount: number | null; price: number | null; was: number; extra: string | null;
+  last_day: string; ends_at: string; state: string | null; sent_at: string; sent_to: number; by: string | null; status: "running" | "ended" | "sold" | "down";
+  emails: number; calls: number;
+}
+export interface OfferListing {
+  id: number; title: string; asking_price: number; state: string | null; stock_ref: string | null; cover_path: string | null; cover_url?: string | null; watchers: number;
+  running: { id: number; kind: "discount" | "extra"; amount: number | null; price: number | null; was: number; extra: string | null; last_day: string; ends_at: string; sent_to: number } | null;
+  next_at: string | null;
+}
+/** GET /api/dealer/offers (dealer_offers()). */
+export interface DealerOffers { store: string; plan: string; live: boolean; role: string; can: boolean; listings: OfferListing[]; offers: DealerOffer[] }
+
+/** An offer in a few words, as watch_offer_text() says it: "$2,000 off", or what's included in quote marks. */
+export function offerWhat(o: { kind: string; price?: number | null; was?: number | null; amount?: number | null; extra?: string | null }): string {
+  if (o.kind === "discount") {
+    const off = o.amount ?? (o.was != null && o.price != null ? Number(o.was) - Number(o.price) : null);
+    return off != null ? `${money(off)} off` : "A lower price";
+  }
+  return o.extra ? `"${o.extra}"` : "Something extra";
+}
+
+export const OFFERS_PAGE = {
+  title: "Watchlist offers",
+  lede: "Send the members watching one of your asking-price listings an offer by email: a lower price, or something extra, for a few days. They take it up by contacting you from the listing.",
+  rules: [
+    "It goes by email to everyone watching the listing when you send it, never to your own team.",
+    "It runs for the rest of today and the days you choose, on the listing's own clock, and ends early if the listing comes down.",
+    "One offer a listing every 7 days. Once it's sent, it can't be changed or taken back.",
+    "Honour it while it runs and the listing is up. No phone numbers, emails or websites in it: buyers contact you from the listing.",
+  ],
+  noPackage: "Watchlist offers come with a Premium or Ultimate dealer package.",
+  changePackage: "Change your package",
+  notLive: "Your store isn't on show, so offers can't go yet.",
+  listings: "Your asking-price listings",
+  listing: (id: number, asking: string, ref: string | null) => `Listing ${id}${ref ? `, stock number ${ref}` : ""}, asking ${asking}`,
+  none: "No live asking-price listings yet. Offers go on an asking-price listing.",
+  watching: (n: number) => (n === 1 ? "1 member watching" : `${n} members watching`),
+  nobody: "Nobody's watching it yet.",
+  running: (what: string, day: string) => `Offer running: ${what}, until the end of ${day}.`,
+  nextFrom: (when: string) => `The next offer can go from ${when}.`,
+  send: "Send an offer",
+  kindLabel: "The offer",
+  kinds: [["discount", "A lower price"], ["extra", "Something extra"]] as [string, string][],
+  amount: "How much off",
+  amountHint: (asking: string) => `In whole dollars, off its asking price of ${asking}.`,
+  extra: "What's included",
+  extraHint: "Up to 50 characters, like: Free rego transfer and a full tank.",
+  days: "How long it runs",
+  daysChoice: (n: number) => (n === 1 ? "Today and tomorrow" : `Today and ${n} more days`),
+  check: "Check it",
+  checking: "Checking…",
+  preview: (n: number) => (n === 1 ? "The email the member watching it will get:" : `The email the ${n} members watching it will get:`),
+  sendGo: (n: number) => (n === 1 ? "Send it to 1 member" : `Send it to ${n} members`),
+  sending: "Sending…",
+  sent: (n: number) => (n === 1 ? "Sent to the 1 member watching it." : `Sent to the ${n} members watching it.`),
+  final: "Once it's sent, it can't be changed or taken back.",
+  cancel: "Cancel",
+  sentTitle: "Offers sent",
+  sentLede: "The last 90 days. How many each went to, and the emails and calls while it ran. Who got one isn't shown.",
+  sentNone: "No offers sent in the last 90 days.",
+  sentColumns: ["Listing", "Offer", "Sent", "Went to", "While it ran", "Now"],
+  sentOn: (when: string, who: string | null) => (who ? `${when} by ${who}` : when),
+  members: (n: number) => (n === 1 ? "1 member" : `${n} members`),
+  leads: (emails: number, calls: number) => `${emails === 1 ? "1 email" : `${emails} emails`}, ${calls === 1 ? "1 call" : `${calls} calls`}`,
+  status: { running: "Running", ended: "Ended", sold: "Sold", down: "Listing came down" } as Record<string, string>,
+  until: (day: string) => `Until the end of ${day}`,
+  loading: "Getting your offers…",
+  failed: "Your offers didn't load.",
+  again: "Try again",
+} as const;
 
 export const FORMS_PAGE = {
   title: "Enquiry forms",

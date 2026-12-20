@@ -10,7 +10,7 @@ import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid, bidUntilClose, payWays,
-  referredLine, soldLine, winAt,
+  referredLine, soldLine, winAt, type WatchOfferView,
 } from '@/lib/buyWords';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
@@ -25,6 +25,8 @@ export interface LotMe {
   my_max: number | null; is_leader: boolean | null; is_seller: boolean | null; watched: boolean; remind_hours: number | null;
   favourite_seller: boolean; invoice_id: string | null; last_offer: { amount: number; status: string } | null;
   questions: { question: string; answer: string | null; status: string }[];
+  /** a business's offer to the members watching it, for a member who got it (migration 84) */
+  watch_offer?: WatchOfferView | null;
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 

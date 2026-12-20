@@ -228,4 +228,17 @@ and takes down listings by their stock numbers, one at a time under a stock file
 answers questions, everything it does in the activity list under its own name. The reference for providers is
 `/developers` ("Dealer software API" in the footer). 300 calls a minute a connection.
 
+## Stage 2, part 8: watchlist offers (built)
+
+Migration 84. Trade Me Motors' Watchlist Activator, in its Premium and Ultimate dealer packages: from DealerBase's Offers
+tab a dealer emails everyone watching a vehicle a time-limited offer, a dollar-off discount or an extra of up to 50
+characters, which can't be edited once sent. Ours: with a Premium or Ultimate package, on the dealer dashboard's Offers
+page (`/dealer/offers`) the owner, a manager or sales picks one of the business's asking-price listings and how many are
+watching it, writes a lower price or something extra, chooses how long (the rest of today and 1 to 7 more days, on the
+listing's clock), checks the email exactly as it goes, and sends it to everyone watching it (never the business's own
+team). One offer a listing every 7 days. Members get it by email only (with their alert settings' row and a one-click
+unsubscribe) and in Notifications, and the listing shows it to each of them while it runs, with "Ask about this offer";
+it ends early if the listing comes down. The business sees how many it went to and the emails and calls while it ran,
+never who. Website only for sending.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.
