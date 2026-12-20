@@ -185,6 +185,9 @@ builder.Services.AddSingleton<ISearchEngine>((sp) => sp.GetRequiredService<Micro
 builder.Services.AddSingleton<SearchService>();
 builder.Services.AddSingleton<SearchIndexer>();
 builder.Services.AddSingleton<StripeMatching>();
+// stock uploads and dealer feeds (migration 77): photos and feeds fetched only from the public internet
+builder.Services.AddSingleton<IWebFetch>((_) => new GuardedWebFetch($"TyrebiterStock/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
+builder.Services.AddSingleton<StockImport>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
@@ -353,6 +356,7 @@ app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapStoreEndpoints();
 app.MapDealerEndpoints();
+app.MapStockEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();

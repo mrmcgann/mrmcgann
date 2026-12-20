@@ -26449,6 +26449,510 @@
  },
  {
   "fn": "friendly",
+  "input": "stock_full",
+  "expect": "There's no room left in your dealer package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_full",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_full",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_full",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_full:123",
+  "expect": "There's no room left in your dealer package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_full:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_full:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_full:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_full:4500:1200",
+  "expect": "There's no room left in your dealer package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_full:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_full:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_full:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_full:the seller has until Friday 5pm",
+  "expect": "There's no room left in your dealer package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_full:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_full:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_full:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_gone",
+  "expect": "That listing has closed, so it wasn't changed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_gone",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_gone",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_gone",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_gone:123",
+  "expect": "That listing has closed, so it wasn't changed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_gone:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_gone:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_gone:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_gone:4500:1200",
+  "expect": "That listing has closed, so it wasn't changed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_gone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_gone:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_gone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_gone:the seller has until Friday 5pm",
+  "expect": "That listing has closed, so it wasn't changed.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_gone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_gone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_gone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_listed",
+  "expect": "Another listing of yours has that stock number.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_listed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_listed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_listed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_listed:123",
+  "expect": "Another listing of yours has that stock number.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_listed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_listed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_listed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_listed:4500:1200",
+  "expect": "Another listing of yours has that stock number.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_listed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_listed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_listed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_listed:the seller has until Friday 5pm",
+  "expect": "Another listing of yours has that stock number.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_listed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_listed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_listed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_row",
+  "expect": "Each row from a stock file is a listing with an asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_row",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_row",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_row",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_row:123",
+  "expect": "Each row from a stock file is a listing with an asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_row:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_row:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_row:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_row:4500:1200",
+  "expect": "Each row from a stock file is a listing with an asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_row:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_row:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_row:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_row:the seller has until Friday 5pm",
+  "expect": "Each row from a stock file is a listing with an asking price.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_row:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_row:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_row:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_running",
+  "expect": "Your last upload is still being brought in. Try again once it's done.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_running",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_running",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_running",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_running:123",
+  "expect": "Your last upload is still being brought in. Try again once it's done.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_running:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_running:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_running:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_running:4500:1200",
+  "expect": "Your last upload is still being brought in. Try again once it's done.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_running:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_running:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_running:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_running:the seller has until Friday 5pm",
+  "expect": "Your last upload is still being brought in. Try again once it's done.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_running:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_running:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_running:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_settings",
+  "expect": "Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_settings",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_settings",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_settings",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_settings:123",
+  "expect": "Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_settings:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_settings:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_settings:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_settings:4500:1200",
+  "expect": "Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_settings:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_settings:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_settings:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "stock_settings:the seller has until Friday 5pm",
+  "expect": "Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "stock_settings:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "stock_settings:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "stock_settings:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "store_approved",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

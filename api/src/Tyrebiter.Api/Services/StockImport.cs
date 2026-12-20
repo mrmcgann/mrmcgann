@@ -1,0 +1,514 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Services;
+
+/// <summary>
+/// Stock uploads and dealer feeds (migration 77; register section 31), the way Trade Me's DealerBase takes a dealer's
+/// stock. A file (uploaded, sent by the dealer's software with its key, or read from the address the software keeps it
+/// at) is read and checked (Words/Stock.cs, with List an item's own rules), compared with the business's listings from
+/// its files, and the result decided: the listings to take down, then to change, then to add. That's started as a
+/// stock_imports row and applied in order, recorded as it goes, as long as the request allows; the clock carries on with
+/// anything left. New listings' photos are fetched on the clock (<see cref="PhotosAsync"/>), and each goes live once its
+/// photos are in. A feed never takes down more than half its listings (more than 5): that's left for a person.
+/// </summary>
+public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger<StockImport> log)
+{
+    private int kicked;
+
+    private static double NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    /// <summary>stock_store(): the business, its package, its stock settings and what stops it, if anything.</summary>
+    public async Task<JsonObject> StoreAsync(Guid seller, CancellationToken ct = default) =>
+        JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_store($1, $2)::text", [seller, ListItem.TermsVersion], ct) ?? "{}") as JsonObject ?? [];
+
+    private async Task<JsonNode?> CallAsync(string sql, object?[] args, CancellationToken ct = default) =>
+        JsonNode.Parse(await db.ScalarAsync(Caller.Service, sql, args, ct) ?? "null");
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Deciding what a file changes
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// What the file changes, worked out from the business's open listings from its files (<paramref name="current"/>,
+    /// stock_current()) and the stock numbers it can't list again (<paramref name="ended"/>, stock_ended()): the actions
+    /// (take down, change, add, in that order), the problems by row, the counts, and lists to show. With
+    /// <paramref name="feed"/>, listings left out of it come down only while that's half of them or fewer (or 5).
+    /// </summary>
+    public static JsonObject Decide(Stock.StockFile file, JsonObject store, JsonArray current, JsonObject ended, bool removeMissing, bool feed, double now)
+    {
+        var place = store["settings"] as JsonObject;
+        var open = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        foreach (var l in current.OfType<JsonObject>())
+            if (l["stock_ref"] is JsonValue v) open.TryAdd(v.GetValue<string>().ToLowerInvariant(), l);
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var downs = new List<JsonObject>();
+        var changes = new List<JsonObject>();
+        var adds = new List<JsonObject>();
+        var problems = new JsonArray();
+        int same = 0, skipped = 0;
+        foreach (var r in file.Rows)
+        {
+            var key = r.Ref.ToLowerInvariant();
+            open.TryGetValue(key, out var lot);
+            var was = lot is null ? null : ListItem.FormFromRow(lot);
+            var form = Stock.Form(r, was, place);
+            var title = form.S("title") is { Length: > 0 } t ? t : r.Ref;
+            void Problem(string why) => problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = why });
+            if (key.Length > 0 && seen.TryGetValue(key, out var first))
+            {
+                Problem(Stock.Words("sameRef", ("row", first.ToString(CultureInfo.InvariantCulture))));
+                continue;
+            }
+            if (key.Length > 0) seen[key] = r.Line;
+            var status = Stock.Status(r);
+            if (status.Length > 0 && key.Length > 0)
+            {
+                if (lot is not null) downs.Add(Action("down", r.Line, r.Ref, Title(lot, r.Ref), lot, sold: status == "sold"));
+                else skipped++;
+                continue;
+            }
+            var problem = Stock.Problem(r, form);
+            if (lot is not null)
+            {
+                problem ??= LockProblem(lot, was!, form, now);
+                if (problem is not null)
+                {
+                    Problem(problem);
+                    continue;
+                }
+                var before = ListItem.ListingRow(new ListItem.Form(was!));
+                var after = ListItem.ListingRow(form);
+                var what = Stock.Changed(before, after);
+                var had = (lot["stock_photo_urls"] as JsonArray)?.Select((x) => Js.String(x)).ToList() ?? [];
+                var photos = r.Photos.Count > 0 && !r.Photos.SequenceEqual(had, StringComparer.Ordinal);
+                if (what.Count == 0 && !photos)
+                {
+                    same++;
+                    continue;
+                }
+                if (photos) what.Add(Stock.Head("photos"));
+                changes.Add(Action("change", r.Line, r.Ref, title, lot, row: what.Count > (photos ? 1 : 0) ? after : null, photos: photos ? r.Photos : null, what: what));
+                continue;
+            }
+            if (ended[key] is JsonObject e)
+            {
+                Problem(Stock.Words($"ended.{Js.String(e["by"])}", ("day", Day(e["at"]))));
+                continue;
+            }
+            if (problem is not null)
+            {
+                Problem(problem);
+                continue;
+            }
+            adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos));
+        }
+        // what's no longer in the file
+        var inFile = file.Rows.Select((r) => r.Ref.ToLowerInvariant()).Where((k) => k.Length > 0).ToHashSet(StringComparer.Ordinal);
+        var missing = open.Where((kv) => !inFile.Contains(kv.Key)).Select((kv) => kv.Value).ToList();
+        var kept = 0;
+        if (removeMissing && missing.Count > 0)
+        {
+            if (feed && missing.Count > Stock.Limits.DownFrom && missing.Count > open.Count * Stock.Limits.DownShare)
+            {
+                kept = missing.Count;
+                problems.Add(new JsonObject { ["why"] = Stock.Words("feed.tooManyDown", ("n", Num(missing.Count)), ("of", Num(open.Count))) });
+            }
+            else
+            {
+                foreach (var l in missing) downs.Add(Action("down", null, Js.String(l["stock_ref"]), Title(l, Js.String(l["stock_ref"])), l, sold: false));
+            }
+        }
+        else
+        {
+            kept = missing.Count;
+        }
+        // room in the package: what it covers less what's up now, and the covered listings coming down
+        static int Whole(JsonNode? n) => Js.Number(n) is var d && double.IsFinite(d) ? (int)d : 0;
+        var limit = Whole(store["limit"]);
+        var used = Whole(store["used"]);
+        var freed = downs.Count((d) => open.Values.Any((l) => Js.Number(l["id"]) == Js.Number(d["lot"]) && Js.Truthy(l["dealer_tier"])));
+        var room = Math.Max(0, limit - used + freed);
+        var fits = adds.Take(room).ToList();
+        var waits = adds.Skip(room).ToList();
+        static JsonArray Brief(IEnumerable<JsonObject> list, params string[] keys) =>
+            new(list.Take(200).Select((a) => (JsonNode?)new JsonObject(keys.Where((k) => a[k] is not null).Select((k) => KeyValuePair.Create(k, (JsonNode?)a[k]!.DeepClone())))).ToArray());
+        var actions = new JsonArray(downs.Concat(changes).Concat(adds).Select((a) => (JsonNode?)a).ToArray());
+        return new JsonObject
+        {
+            ["checked"] = new JsonObject
+            {
+                ["rows"] = file.Rows.Count, ["add"] = fits.Count, ["change"] = changes.Count, ["same"] = same,
+                ["down"] = downs.Count((d) => !Js.Truthy(d["sold"])), ["sold"] = downs.Count((d) => Js.Truthy(d["sold"])),
+                ["full"] = waits.Count, ["problems"] = problems.Count, ["skipped"] = skipped, ["kept"] = kept, ["photos"] = file.HasPhotos,
+            },
+            ["actions"] = actions,
+            ["problems"] = problems,
+            ["lists"] = new JsonObject
+            {
+                ["add"] = Brief(fits, "n", "ref", "title"), ["full"] = Brief(waits, "n", "ref", "title"), ["change"] = Brief(changes, "n", "ref", "title", "lot", "what"),
+                ["down"] = Brief(downs, "n", "ref", "title", "lot", "sold"),
+            },
+        };
+    }
+
+    private static string Num(int n) => n.ToString("N0", CultureInfo.GetCultureInfo("en-AU"));
+
+    private static string Title(JsonObject l, string fallback) => l["title"] is JsonValue t && Js.String(t) is { Length: > 0 } s ? s : fallback;
+
+    /// <summary>A day as the words say it: "18 December".</summary>
+    private static string Day(JsonNode? at) =>
+        DateTimeOffset.TryParse(Js.String(at), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? TimeZoneInfo.ConvertTime(d, TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane")).ToString("d MMMM", CultureInfo.GetCultureInfo("en-AU"))
+            : "";
+
+    private static JsonObject Action(string act, int? line, string reference, string title, JsonObject? lot, JsonObject? row = null, List<string>? photos = null,
+        bool sold = false, List<string>? what = null)
+    {
+        var a = new JsonObject { ["act"] = act, ["ref"] = reference, ["title"] = title };
+        if (line is { } n) a["n"] = n;
+        if (lot is not null) a["lot"] = lot["id"]?.DeepClone();
+        if (row is not null) a["row"] = row;
+        if (photos is not null) a["photos"] = new JsonArray(photos.Select((p) => (JsonNode?)p).ToArray());
+        if (act == "down") a["sold"] = sold;
+        if (what is not null) a["what"] = new JsonArray(what.Select((w) => (JsonNode?)w).ToArray());
+        return a;
+    }
+
+    /// <summary>
+    /// What a listing from the file can't change (List an item's edit rules: a live listing's category, state and how it's
+    /// sold, and after a week a vehicle's make, model, year and kind; one waiting for its photos, its category and state).
+    /// </summary>
+    private static string? LockProblem(JsonObject lot, JsonObject was, ListItem.Form now, double at)
+    {
+        var live = Js.String(lot["status"]) == "live";
+        if (live && ListItem.EditState(lot, at) != "open") return Stock.Words("gone");
+        var locks = live ? ListItem.EditLocks(lot, at) : ["category", "state", "sale"];
+        return ListItem.EditProblem(new ListItem.Form(was), now, locks);
+    }
+
+    /// <summary>The file checked against the business's listings, changing nothing: what bringing it in would do.</summary>
+    public async Task<(JsonObject? Plan, string? Problem, string? Code)> CheckAsync(Guid seller, string? text, bool? removeMissing, bool feed, CancellationToken ct = default)
+    {
+        var store = await StoreAsync(seller, ct);
+        // a file can be checked before the settings are finished; without a store and its package, there's nothing to check
+        if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "no_package") return (null, Stock.Words($"cant.{Js.String(c)}"), Js.String(c));
+        var (file, problem) = Stock.Read(text);
+        if (file is null) return (null, Stock.Words(problem!), problem);
+        var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
+        var ended = await CallAsync("select stock_ended($1, $2)::text", [seller, Stock.Limits.EndedDays], ct) as JsonObject ?? [];
+        // a feed's listings that aren't in it come down if the business chose that; an upload's only when it's asked
+        var remove = removeMissing ?? (feed && store["settings"]?["remove_missing"] is JsonValue r && r.GetValue<bool>());
+        var plan = Decide(file, store, current, ended, remove, feed, NowMs());
+        plan["remove"] = remove;
+        plan["store"] = store.DeepClone();
+        return (plan, null, null);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Bringing it in
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// The file brought in: checked again, started (one at a time for a business), and applied for as long as
+    /// <paramref name="budget"/> allows (the clock carries on). Its view, or why it couldn't start.
+    /// </summary>
+    public async Task<(JsonObject? View, string? Problem, string? Code)> StartAsync(Guid seller, Guid? by, string source, string? name, string? text, bool? removeMissing,
+        string? ip, string? agent, TimeSpan budget, CancellationToken ct = default)
+    {
+        var store = await StoreAsync(seller, ct);
+        if (store["cant"] is JsonValue c) return (null, Stock.Words($"cant.{Js.String(c)}"), Js.String(c));
+        var (plan, problem, code) = await CheckAsync(seller, text, removeMissing, source != "upload", ct);
+        if (plan is null) return (null, problem, code);
+        long id;
+        try
+        {
+            id = long.Parse(await db.ScalarAsync(Caller.Service, "select stock_import_start($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)::text",
+                [(long)Js.Number(store["store"]), seller, by, source, name, (bool)plan["remove"]!, Db.Json(plan["actions"]!.ToJsonString()),
+                 Db.Json(plan["checked"]!.ToJsonString()), Db.Json(plan["problems"]!.ToJsonString()), ip, agent], ct) ?? "", CultureInfo.InvariantCulture);
+        }
+        catch (PostgresException e) when (e.MessageText.Contains("stock_running", StringComparison.Ordinal))
+        {
+            return (null, Stock.Words("cant.running"), "running");
+        }
+        await ApplyAsync(id, budget, ct);
+        return (await ViewAsync(seller, id, ct), null, null);
+    }
+
+    /// <summary>
+    /// Applies a file's actions from where it got to, for as long as <paramref name="budget"/> allows, recording each
+    /// step; done once there are none left. A package with no room left adds nothing more (each row after waits).
+    /// </summary>
+    public async Task<bool> ApplyAsync(long id, TimeSpan budget, CancellationToken ct = default)
+    {
+        if (await CallAsync("select stock_import_claim($1)::text", [id], ct) is not JsonObject claim) return false;
+        var seller = Guid.Parse(Js.String(claim["seller"]));
+        var next = (int)Js.Number(claim["next"]);
+        var actions = (claim["actions"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var started = Stopwatch.GetTimestamp();
+        var saved = started;
+        var done = next;
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var problems = new JsonArray();
+        var full = false;
+        var photos = false;
+        void Count(string k) => counts[k] = counts.GetValueOrDefault(k) + 1;
+        void Problem(JsonObject a, string why) => problems.Add(new JsonObject { ["n"] = a["n"]?.DeepClone(), ["ref"] = a["ref"]?.DeepClone(), ["title"] = a["title"]?.DeepClone(), ["why"] = why });
+        async Task Save(bool finished)
+        {
+            var add = new JsonObject();
+            foreach (var (k, v) in counts) add[k] = v;
+            await db.ScalarAsync(Caller.Service, "select stock_import_step($1, $2, $3, $4, $5)",
+                [id, done, Db.Json(add.ToJsonString()), Db.Json(problems.ToJsonString()), finished], ct);
+            counts.Clear();
+            problems.Clear();
+            saved = Stopwatch.GetTimestamp();
+        }
+        foreach (var a in actions)
+        {
+            if (Stopwatch.GetElapsedTime(started) > budget) break;
+            var act = Js.String(a["act"]);
+            string[]? Photos() => a["photos"] is JsonArray p ? p.Select((x) => Js.String(x)).ToArray() : null;
+            try
+            {
+                switch (act)
+                {
+                    case "down":
+                        var down = await CallAsync("select stock_down($1, $2, $3, $4)::text", [id, seller, (long)Js.Number(a["lot"]), Js.Truthy(a["sold"])], ct);
+                        if (Js.Truthy(down?["ok"])) Count(Js.Truthy(a["sold"]) ? "sold" : "down");
+                        await RemoveAsync(down?["gone"]);
+                        break;
+                    case "change":
+                        var change = await CallAsync("select stock_change($1, $2, $3, $4, $5)::text",
+                            [id, seller, (long)Js.Number(a["lot"]), a["row"] is JsonObject row ? Db.Json(row.ToJsonString()) : null, Photos()], ct);
+                        Count("changed");
+                        if (a["photos"] is not null) photos = true;
+                        await RemoveAsync(change?["gone"]);
+                        break;
+                    case "add" when full:
+                        Count("full");
+                        Problem(a, Stock.Words("full"));
+                        break;
+                    case "add":
+                        var add = await CallAsync("select stock_add($1, $2, $3, $4, $5)::text",
+                            [id, seller, Js.String(a["ref"]), Db.Json(a["row"]!.ToJsonString()), Photos() ?? []], ct);
+                        Count("added");
+                        if (Js.String(add?["state"]) == "photos") photos = true;
+                        break;
+                }
+            }
+            catch (PostgresException e) when (e.MessageText.StartsWith("stock_full", StringComparison.Ordinal))
+            {
+                full = true;
+                Count("full");
+                Problem(a, Stock.Words("full"));
+            }
+            catch (PostgresException e)
+            {
+                Count("failed");
+                Problem(a, e.MessageText.StartsWith("stock_gone", StringComparison.Ordinal) ? Stock.Words("gone") : Members.Friendly(e, log));
+            }
+            done++;
+            if (done % 20 == 0 || Stopwatch.GetElapsedTime(saved) > TimeSpan.FromSeconds(3)) await Save(false);
+        }
+        var finished = done >= next + actions.Count;
+        await Save(finished);
+        if (!finished) await db.ScalarAsync(Caller.Service, "select stock_import_release($1)", [id], ct);
+        if (photos) KickPhotos();
+        return finished;
+    }
+
+    private async Task RemoveAsync(JsonNode? gone)
+    {
+        if (gone is JsonArray g && g.Count > 0) await media.DeleteAsync(ListingsEndpoints.PhotoFolder, g.Select((x) => Js.String(x)).ToArray());
+    }
+
+    /// <summary>The clock: files nobody is working on, carried on while the minute allows. How many finished.</summary>
+    public async Task<int> ContinueAsync(TimeSpan budget, CancellationToken ct = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var ids = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select to_jsonb(stock_imports_due())::text", null, ct) ?? "[]") as JsonArray ?? [];
+        var finished = 0;
+        foreach (var id in ids.Select((x) => (long)Js.Number(x)))
+        {
+            var left = budget - Stopwatch.GetElapsedTime(started);
+            if (left < TimeSpan.FromSeconds(2)) break;
+            if (await ApplyAsync(id, left, ct)) finished++;
+        }
+        return finished;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // What the owner sees
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>stock_import_view(): a file's progress, in words (a listing left as a draft says why; a photo, why not).</summary>
+    public async Task<JsonObject?> ViewAsync(Guid seller, long id, CancellationToken ct = default)
+    {
+        if (await CallAsync("select stock_import_view($1, $2)::text", [seller, id], ct) is not JsonObject v) return null;
+        var lots = v["lots"] as JsonObject ?? [];
+        var problems = new JsonArray();
+        foreach (var p in (v["problems"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (p["code"] is JsonValue code)
+            {
+                var c = Js.String(code);
+                var lot = p["lot"] is null ? null : lots[Js.String(p["lot"])] as JsonObject;
+                problems.Add(new JsonObject
+                {
+                    ["lot"] = p["lot"]?.DeepClone(), ["ref"] = lot?["ref"]?.DeepClone(), ["title"] = lot?["title"]?.DeepClone(),
+                    ["why"] = c == "stopped" ? Stock.Words("feed.stopped") : ErrorWords.Friendly(c).Text,
+                });
+            }
+            else
+            {
+                problems.Add(p.DeepClone());
+            }
+        }
+        v["problems"] = problems;
+        v.Remove("lots");
+        if (v["photos"]?["failed"] is JsonArray failed)
+            foreach (var f in failed.OfType<JsonObject>()) f["why"] = Stock.Words($"photo.{Js.String(f["why"])}");
+        return v;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Photos
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The photos waiting, fetched (six at a time) for as long as <paramref name="budget"/> allows. How many were answered.</summary>
+    public async Task<int> PhotosAsync(TimeSpan budget, CancellationToken ct = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var answered = 0;
+        while (Stopwatch.GetElapsedTime(started) < budget)
+        {
+            var batch = (await CallAsync("select stock_photo_claim($1)::text", [12], ct) as JsonArray ?? []).OfType<JsonObject>().ToList();
+            if (batch.Count == 0) break;
+            await Parallel.ForEachAsync(batch, new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = ct }, async (p, c) => await OnePhotoAsync(p, c));
+            answered += batch.Count;
+        }
+        return answered;
+    }
+
+    private async Task OnePhotoAsync(JsonObject p, CancellationToken ct)
+    {
+        var lot = (long)Js.Number(p["lot"]);
+        var file = await web.GetAsync(Js.String(p["url"]), Stock.Limits.PhotoBytes, ct);
+        string? path = null;
+        var why = file.Problem;
+        if (file.Bytes is { } bytes)
+        {
+            if (ImageMetadata.Strip(bytes) is not { } clean)
+            {
+                why = "not_image";
+            }
+            else
+            {
+                path = $"{lot}/{Guid.NewGuid()}.{ImageMetadata.Extension(clean.Kind)}";
+                if (!await media.PutAsync(ListingsEndpoints.PhotoFolder, path, clean.Bytes, ImageMetadata.ContentType(clean.Kind)))
+                {
+                    path = null;
+                    why = "unreachable";
+                }
+            }
+        }
+        try
+        {
+            var done = await CallAsync("select stock_photo_done($1, $2, $3)::text", [(long)Js.Number(p["id"]), path, path is null ? why ?? "unreachable" : null], ct);
+            if (done?["remove"] is JsonValue r && Js.String(r) is { Length: > 0 } remove) await media.DeleteAsync(ListingsEndpoints.PhotoFolder, [remove]);
+        }
+        catch (PostgresException e)
+        {
+            log.LogWarning(e, "Stock photo {Id} wasn't recorded", Js.String(p["id"]));
+            if (path is not null) await media.DeleteAsync(ListingsEndpoints.PhotoFolder, [path]);
+        }
+    }
+
+    /// <summary>Photos fetched straight after a file's brought in, for up to 20 seconds (the clock carries on).</summary>
+    public void KickPhotos()
+    {
+        if (Interlocked.Exchange(ref kicked, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(100);
+                await PhotosAsync(TimeSpan.FromSeconds(20));
+            }
+            catch (Exception e) when (e is NpgsqlException or HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
+            {
+                log.LogWarning(e, "Stock photos: what's waiting waits for the clock");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref kicked, 0);
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Feeds: a key for the dealer's software to send its file with, or an address to read it from each hour
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>A key as it's kept: its SHA-256, in hex.</summary>
+    public static string KeyHash(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+
+    /// <summary>A new key for the business's feed (shown once; only its hash and last 4 characters are kept).</summary>
+    public async Task<string> NewKeyAsync(Guid seller, CancellationToken ct = default)
+    {
+        var key = "tbf_" + Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+        await db.ScalarAsync(Caller.Service, "select stock_feed_key($1, $2, $3)::text", [seller, KeyHash(key), key[^4..]], ct);
+        return key;
+    }
+
+    public Task RemoveKeyAsync(Guid seller, CancellationToken ct = default) =>
+        db.ScalarAsync(Caller.Service, "select stock_feed_key($1, null, null)::text", [seller], ct);
+
+    /// <summary>Whose feed a key is (the store's owner), or null.</summary>
+    public async Task<Guid?> SellerForKeyAsync(string? key, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 200) return null;
+        var who = await CallAsync("select stock_feed_by_key($1)::text", [KeyHash(key.Trim())], ct);
+        return who?["seller"] is JsonValue s && Guid.TryParse(Js.String(s), out var g) ? g : null;
+    }
+
+    /// <summary>The clock: each feed due (its address not read for an hour), read and brought in, three a minute at most.</summary>
+    public async Task<int> PullAsync(TimeSpan budget, CancellationToken ct = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var due = await CallAsync("select stock_feeds_due($1::numeric)::text", [Stock.Limits.FeedHours], ct) as JsonArray ?? [];
+        var read = 0;
+        foreach (var f in due.OfType<JsonObject>().Take(3))
+        {
+            var left = budget - Stopwatch.GetElapsedTime(started);
+            if (left < TimeSpan.FromSeconds(10)) break;
+            var store = (long)Js.Number(f["store"]);
+            var url = Js.String(f["url"]);
+            string? problem = null;
+            var file = await web.GetAsync(url, Stock.Limits.Bytes, ct);
+            if (file.Bytes is not { } bytes)
+            {
+                problem = Stock.Words("feed.pullFailed", ("why", Stock.Words($"feed.why.{file.Problem}")));
+            }
+            else
+            {
+                var name = Uri.TryCreate(url, UriKind.Absolute, out var u) ? Path.GetFileName(u.AbsolutePath) : null;
+                var (_, why, _) = await StartAsync(Guid.Parse(Js.String(f["seller"])), null, "pull", string.IsNullOrEmpty(name) ? "feed" : name,
+                    Encoding.UTF8.GetString(bytes), null, null, null, left - TimeSpan.FromSeconds(5), ct);
+                problem = why;
+                read++;
+            }
+            await db.ScalarAsync(Caller.Service, "select stock_feed_pulled($1, $2)", [store, problem], ct);
+        }
+        return read;
+    }
+}

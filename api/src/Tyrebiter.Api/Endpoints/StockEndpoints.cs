@@ -1,0 +1,172 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http.Features;
+using Npgsql;
+using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
+
+namespace Tyrebiter.Api.Endpoints;
+
+/// <summary>
+/// Stock uploads and dealer feeds (migration 77; the dealer dashboard's Stock upload page): a business with a dealer
+/// package loads its stock from a spreadsheet, or its dealer software sends the same file with the store's feed key
+/// (or keeps it at an address the clock reads each hour). Everything is the owner's own and is read as them; the work is
+/// <see cref="StockImport"/>'s.
+///  - GET /api/dealer/stock-upload: the business, its package, its stock settings (never the key), its latest files.
+///  - POST /api/dealer/stock-upload { op }: "check" { text, removeMissing } (what it would do, changing nothing),
+///    "import" { text, name, removeMissing } (brought in: as far as this request allows, the clock does the rest),
+///    "settings" { suburb, state, postcode, gst, removeMissing, feedUrl, acks? }, "key" (a new feed key, shown once),
+///    "key-remove".
+///  - GET /api/dealer/stock-upload/{id}: one file's progress and problems.
+///  - POST /api/feeds/stock (Authorization: Bearer the feed key; the file as the body): a feed's file brought in.
+/// </summary>
+public static class StockEndpoints
+{
+    /// <summary>A file sent as JSON's text: the file's limit, with room for its quoting.</summary>
+    private const long MaxBody = 8L << 20;
+
+    public static void MapStockEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/dealer/stock-upload", Home).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/stock-upload", Act).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/stock-upload/{id:long}", One).RequireRateLimiting("member");
+        app.MapPost("/api/feeds/stock", Feed).RequireRateLimiting("member");
+    }
+
+    private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Stock");
+
+    /// <summary>GET: stock_store() (the business, its package and settings, what stops it) and stock_imports_recent().</summary>
+    internal static async Task<IResult> Home(HttpContext ctx, Db db, StockImport stock)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
+        var store = await stock.StoreAsync(who.UserId!.Value, ctx.RequestAborted);
+        if (store["cant"] is JsonValue c && Js.String(c) == "no_store") return Members.Fail(Stock.Words("cant.no_store"), 404);
+        var recent = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_imports_recent($1)::text", [who.UserId], ctx.RequestAborted) ?? "[]");
+        store["imports"] = recent;
+        store["version"] = ListItem.TermsVersion;
+        if (store["cant"] is JsonValue cant) store["cantWords"] = Stock.Words($"cant.{Js.String(cant)}");
+        return Results.Json(store);
+    }
+
+    /// <summary>GET {id}: one of their files, as it's being brought in or once it's done.</summary>
+    internal static async Task<IResult> One(HttpContext ctx, long id, StockImport stock)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
+        return await stock.ViewAsync(who.UserId!.Value, id, ctx.RequestAborted) is { } view ? Results.Json(view) : Members.Fail("We couldn't find that upload.", 404);
+    }
+
+    /// <summary>POST { op }.</summary>
+    internal static async Task<IResult> Act(HttpContext ctx, Db db, StockImport stock, Limits limits)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx, MaxBody);
+        if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
+        var seller = who.UserId!.Value;
+        try
+        {
+            switch (b.Text("op"))
+            {
+                case "check":
+                {
+                    if (!await limits.AllowAsync($"stock-check:{seller}", 60, 3600)) return Members.Fail("Too many checks in an hour. Try again soon.", 429);
+                    var (plan, problem, code) = await stock.CheckAsync(seller, b.Text("text"), Remove(b), feed: false, ctx.RequestAborted);
+                    if (plan is null) return Members.Fail(problem!, code is "no_store" or "no_package" ? 403 : 400);
+                    plan.Remove("actions");
+                    plan.Remove("store");
+                    return Results.Json(plan);
+                }
+                case "import":
+                {
+                    if (!await limits.AllowAsync($"stock-import:{seller}", 30, 3600)) return Members.Fail("Too many uploads in an hour. Try again soon.", 429);
+                    var name = b.Text("name") is { } n ? Path.GetFileName(n.Trim()) : "";
+                    var (view, problem, code) = await stock.StartAsync(seller, seller, "upload", name.Length > 0 ? name[..Math.Min(name.Length, 200)] : "stock.csv",
+                        b.Text("text"), Remove(b), Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(), TimeSpan.FromSeconds(20), ctx.RequestAborted);
+                    if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "no_package" or "suspended" => 403, _ => 400 });
+                    return Results.Json(view);
+                }
+                case "settings":
+                    return await SettingsAsync(b, db, stock, seller, ctx);
+                case "key":
+                {
+                    var store = await stock.StoreAsync(seller, ctx.RequestAborted);
+                    if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "no_package") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
+                    var key = await stock.NewKeyAsync(seller, ctx.RequestAborted);
+                    return Results.Json(new { ok = true, key, hint = key[^4..] });
+                }
+                case "key-remove":
+                    await stock.RemoveKeyAsync(seller, ctx.RequestAborted);
+                    return Results.Json(new { ok = true });
+                default:
+                    return Members.Fail("Unknown request.");
+            }
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("no_store", StringComparison.Ordinal) ? 404 : 400);
+        }
+    }
+
+    /// <summary>removeMissing: true or false as sent, else the settings' (null).</summary>
+    private static bool? Remove(Body b) => b["removeMissing"] is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? v.GetValueKind() == JsonValueKind.True : null;
+
+    /// <summary>The stock settings, each checked: where a row without a place is, GST, the feed, and the declarations (all of them, or none sent).</summary>
+    private static async Task<IResult> SettingsAsync(Body b, Db db, StockImport stock, Guid seller, HttpContext ctx)
+    {
+        var suburb = (b.Text("suburb") ?? "").Trim();
+        var state = (b.Text("state") ?? "").Trim().ToUpperInvariant();
+        var postcode = (b.Text("postcode") ?? "").Trim();
+        if (suburb.Length + state.Length + postcode.Length > 0
+            && (suburb.Length is < 2 or > 60 || !ListItem.States.Contains(state) || postcode.Length != 4 || !postcode.All(char.IsAsciiDigit)))
+            return Members.Fail("Add the suburb, state and postcode where your stock is (or leave all three empty).");
+        if (b["gst"] is not JsonValue g || g.GetValueKind() is not (JsonValueKind.True or JsonValueKind.False))
+            return Members.Fail("Say whether your business is registered for GST.");
+        var feedUrl = (b.Text("feedUrl") ?? "").Trim();
+        if (feedUrl.Length > 0 && (feedUrl.Length > 500 || !GuardedWebFetch.AddressOk(feedUrl, out _))) return Members.Fail(Stock.Words("feed.badUrl"));
+        string[]? acks = null;
+        if (b["acks"] is JsonArray sent)
+        {
+            var ticked = sent.Select((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "").ToHashSet(StringComparer.Ordinal);
+            if (!Stock.Acks.All(ticked.Contains)) return Members.Fail("Tick each declaration to accept it.");
+            acks = [.. Stock.Acks];
+        }
+        var saved = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_settings_save($1, $2, $3, $4, $5, $6, $7, $8, $9)::text",
+            [seller, suburb, state, postcode, g.GetValueKind() == JsonValueKind.True, Remove(b) ?? true, feedUrl, acks, ListItem.TermsVersion], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
+        if (saved["cant"] is JsonValue cant) saved["cantWords"] = Stock.Words($"cant.{Js.String(cant)}");
+        return Results.Json(saved);
+    }
+
+    /// <summary>
+    /// POST /api/feeds/stock: a feed's file from the dealer's software, with the store's key as a bearer token, brought in
+    /// as an upload is (its listings that aren't in it come down if the business chose that). The file is the body (any
+    /// text type), at most 6 MB. What it did, or why not, as JSON.
+    /// </summary>
+    internal static async Task<IResult> Feed(HttpContext ctx, StockImport stock, Limits limits)
+    {
+        Edge.Private(ctx);
+        var auth = ctx.Request.Headers.Authorization.ToString();
+        if (!auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return Members.Fail(Stock.Words("feed.noKey"), 401);
+        if (await stock.SellerForKeyAsync(auth[7..], ctx.RequestAborted) is not { } seller) return Members.Fail(Stock.Words("feed.badKey"), 401);
+        if (!await limits.AllowAsync($"stock-feed:{seller}", 30, 3600)) return Members.Fail("Too many files in an hour. Send it again later.", 429);
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = Stock.Limits.Bytes + 1;
+        string text;
+        try
+        {
+            using var read = new MemoryStream();
+            await ctx.Request.Body.CopyToAsync(read, ctx.RequestAborted);
+            if (read.Length > Stock.Limits.Bytes) return Members.Fail(Stock.Words("tooBig"), 413);
+            text = Encoding.UTF8.GetString(read.ToArray());
+        }
+        catch (BadHttpRequestException)
+        {
+            return Members.Fail(Stock.Words("tooBig"), 413);
+        }
+        var (view, problem, code) = await stock.StartAsync(seller, null, "push", "feed", text, null, Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(),
+            TimeSpan.FromSeconds(20), ctx.RequestAborted);
+        if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "no_package" or "suspended" or "acks" or "gst" or "not_authenticated" or "in_debt" => 403, _ => 400 });
+        return Results.Json(view);
+    }
+}

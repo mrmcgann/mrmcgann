@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings)
+    StripeMatching stripe, Settings settings, StockImport stock)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -36,7 +36,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
-        ["dealerNumbers"] = "dealer numbers",
+        ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up",
     };
 
     /// <summary>
@@ -188,6 +188,24 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var sent = await indexer.DrainAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 30_000)));
             if (sent > 0) s["searchIndexed"] = sent;
+        });
+
+        // 4d. stock files (migration 77): what's left of a file being brought in, each feed's file (hourly), and the photos
+        //     coming in (a new listing goes live once its photos are in)
+        await Guard("stock files", async () =>
+        {
+            var n = await stock.ContinueAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 30_000)));
+            if (n > 0) s["stockFiles"] = n;
+        });
+        await Guard("dealer feeds", async () =>
+        {
+            var n = await stock.PullAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (n > 0) s["stockFeeds"] = n;
+        });
+        await Guard("stock photos", async () =>
+        {
+            var n = await stock.PhotosAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (n > 0) s["stockPhotos"] = n;
         });
 
         // 5. saved-search alerts (every 15 minutes)
@@ -368,6 +386,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("dealer_numbers", 1, 20) && Left() > 60_000)
         {
             if (await Step("dealerNumbers", async () => JsonNode.Parse(await CallAsync("dealer_numbers_fill") ?? "null")?["benchmarks"]?.DeepClone())) await Done("dealer_numbers");
+        }
+        // stock files (migration 77): finished files' actions, old files and old photos' records tidied away
+        if (Due("stock_prune", 3, 40) && Left() > 60_000)
+        {
+            if (await Step("stockPrune", async () => JsonNode.Parse(await CallAsync("stock_prune") ?? "null")?["files"]?.DeepClone())) await Done("stock_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

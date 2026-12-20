@@ -22,9 +22,10 @@ public sealed class Body(JsonObject o, bool parsed = true)
     /// </summary>
     public bool Parsed { get; } = parsed;
 
-    public static async Task<Body> ReadAsync(HttpContext ctx)
+    /// <summary>The body, at most <paramref name="max"/> bytes (1 MB, unless a route takes a file as text: a stock file's 8).</summary>
+    public static async Task<Body> ReadAsync(HttpContext ctx, long max = MaxBytes)
     {
-        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = MaxBytes;
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = max;
         try
         {
             using var doc = await JsonDocument.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted);

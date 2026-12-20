@@ -48,7 +48,7 @@ export class DealerTile {
       @if (row().cover_url) { <img [src]="row().cover_url" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
       <span class="dl-cell-t">
         <b>{{ row().title }}</b>
-        <span class="muted">Listing {{ row().id }}, {{ status() }}@if (row().covered) {<span class="dl-badge">{{ covered }}</span>}</span>
+        <span class="muted">Listing {{ row().id }}, @if (row().stock_ref) {{{ stockRef(row().stock_ref!) }}, }{{ status() }}@if (row().covered) {<span class="dl-badge">{{ covered }}</span>}</span>
       </span>
     </a>
   `,
@@ -56,6 +56,7 @@ export class DealerTile {
 export class StockCell {
   readonly row = input.required<StockRow>();
   readonly covered = STOCK_PAGE.covered;
+  readonly stockRef = STOCK_PAGE.stockRef;
   readonly status = computed(() => stockStatus(this.row()).toLowerCase());
 }
 

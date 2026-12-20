@@ -54,4 +54,61 @@ public static class Csv
         while (i < t.Length && char.IsAsciiDigit(t[i])) i++;
         return i > frac && i == t.Length;
     }
+
+    private static readonly char[] Splits = [',', '\t', ';'];
+
+    /// <summary>
+    /// A CSV file's rows and cells: commas, tabs or semicolons (whichever its first 4,000 characters have most of, or with
+    /// <paramref name="byHead"/> its first line outside quotes: a file whose first row names its columns), quotes around a
+    /// cell (two quotes inside one are a quote, and a quoted cell can hold new lines), any line ending. The bank statement
+    /// (Services/BankStatement.cs) and a dealer's stock file (Words/Stock.cs) are read with it.
+    /// </summary>
+    public static List<List<string>> Read(string text, bool byHead = false)
+    {
+        var sample = text.Length > 4000 ? text[..4000] : text;
+        if (byHead)
+        {
+            var line = new StringBuilder();
+            var inQuotes = false;
+            foreach (var ch in sample)
+            {
+                if (ch == '"') inQuotes = !inQuotes;
+                else if (!inQuotes && ch is '\n' or '\r') break;
+                else if (!inQuotes) line.Append(ch);
+            }
+            sample = line.ToString();
+        }
+        var split = Splits.OrderByDescending((c) => sample.Count((x) => x == c)).First();
+        var rows = new List<List<string>>();
+        var row = new List<string>();
+        var cell = new StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted)
+            {
+                if (c != '"') cell.Append(c);
+                else if (i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; }
+                else quoted = false;
+            }
+            else if (c == '"') quoted = true;
+            else if (c == split) { row.Add(cell.ToString()); cell.Clear(); }
+            else if (c is '\n' or '\r')
+            {
+                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                row.Add(cell.ToString());
+                cell.Clear();
+                rows.Add(row);
+                row = [];
+            }
+            else cell.Append(c);
+        }
+        if (cell.Length > 0 || row.Count > 0)
+        {
+            row.Add(cell.ToString());
+            rows.Add(row);
+        }
+        return rows;
+    }
 }

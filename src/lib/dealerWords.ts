@@ -39,7 +39,7 @@ export interface DealerDashboard {
 }
 export interface Rating { is: "above" | "about" | "below" | null; why?: "new" | "few"; mine?: number; similar?: number; listings?: number; photos?: number | null; words?: number | null; day?: string }
 export interface StockRow {
-  id: number; title: string; category: string; make: string | null; model: string | null; year: number | null;
+  id: number; stock_ref?: string | null; title: string; category: string; make: string | null; model: string | null; year: number | null;
   status: string; method: string | null; package: string | null; covered: boolean; tier: string | null;
   price: number | null; was_price: number | null; bid_count: number | null; cover_url?: string | null;
   published_at: string | null; ends_at: string | null; age: number | null; aged: "aged" | "soon" | null;
@@ -58,7 +58,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/stock", "Stock"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"],
 ];
@@ -155,9 +155,10 @@ export const STOCK_PAGE = {
   title: "Stock",
   lede: "Every listing of yours: what's live, waiting and ended in the last 90 days, each with its numbers for the period.",
   tabs: { live: "Live", drafts: "Drafts", ended: "Ended" } as Record<StockTab, string>,
-  find: "Find a listing by its title or number",
+  find: "Find a listing by its title, number or stock number",
   columns: ["Listing", "Price", "Days listed", "Views", "Watchers", "Leads", "Against similar listings"],
   covered: "Covered by your package",
+  stockRef: (ref: string) => `stock number ${ref}`,
   empty: { live: "Nothing live right now.", drafts: "No drafts.", ended: "Nothing ended in the last 90 days." } as Record<StockTab, string>,
   none: "Nothing matches that.",
   manage: "Manage in My listings",

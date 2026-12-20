@@ -39,6 +39,7 @@ import { ALERT_KINDS } from '../../src/lib/alerts.ts';
 import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
 import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
+import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
@@ -716,6 +717,12 @@ const out = {
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month
   dealers: { tiers: DEALER_TIERS, names: Object.fromEntries(DEALER_TIERS.map((t) => [t, DEALER_LEVELS[t].name])), words: DEALER_SERVER_WORDS,
     prices: DEALER_DEFAULT_PRICES, limits: DEALER_DEFAULT_LIMITS },
+  // stock uploads and dealer feeds (src/lib/stockFile.ts; Words/Stock.cs): the file's columns and the other names each
+  // goes by, what a cell can say, each category's own words, the declarations' keys and the API's words
+  stock: {
+    limits: STOCK_LIMITS, columns: STOCK_COLUMNS.map(({ key, head, names }) => ({ key, head, names })), photoColumn: rx(STOCK_PHOTO_COLUMN),
+    values: STOCK_VALUES, categories: STOCK_CATEGORY_WORDS, acks: DEALER_STOCK_ACKS.map(([k]) => k), words: STOCK_WORDS,
+  },
   // a store's monthly stats email (src/lib/storeStats.ts; StoreStats.cs): when shares show, the state names and the groups
   storeStats: { sharesFrom: STATS_SHARES_FROM, stateNames: STATE_NAMES, sources: STATS_SOURCES, devices: STATS_DEVICES },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)

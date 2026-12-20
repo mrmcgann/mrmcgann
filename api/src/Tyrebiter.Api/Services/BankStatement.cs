@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
 
@@ -25,14 +26,13 @@ public static partial class BankStatement
         "d MMM yyyy", "d MMM yy", "d-MMM-yyyy", "d-MMM-yy", "d MMMM yyyy", "ddd d MMM yyyy", "ddd, d MMM yyyy",
     ];
     private static readonly CultureInfo[] Cultures = [CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo("en-AU")];
-    private static readonly char[] Splits = [',', '\t', ';'];
     private static readonly string[] Say = ["narrative", "description", "details", "particulars", "type", "memo", "payee", "merchant"];
 
     /// <summary>Its lines in the file's order, or the words' key for why it can't be read.</summary>
     public static (List<BankLine>? Lines, string? Problem) Read(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return (null, "bankEmpty");
-        var rows = Rows(text.TrimStart('\uFEFF')).Where((r) => r.Any((c) => c.Trim().Length > 0)).ToList();
+        var rows = Csv.Read(text.TrimStart('\uFEFF')).Where((r) => r.Any((c) => c.Trim().Length > 0)).ToList();
         if (rows.Count == 0) return (null, "bankEmpty");
         var lines = new List<BankLine>();
         var dated = 0;
@@ -147,43 +147,6 @@ public static partial class BankStatement
         Money(cell) is not null && ((cell ?? "").Contains('.', StringComparison.Ordinal) || (cell ?? "").Count(char.IsAsciiDigit) <= 5);
 
     /// <summary>The file's rows and cells (RFC 4180: quoted cells, doubled quotes, line breaks inside quotes), split on commas, tabs or semicolons, whichever the file uses.</summary>
-    private static List<List<string>> Rows(string text)
-    {
-        var sample = text.Length > 4000 ? text[..4000] : text;
-        var split = Splits.OrderByDescending((c) => sample.Count((x) => x == c)).First();
-        var rows = new List<List<string>>();
-        var row = new List<string>();
-        var cell = new StringBuilder();
-        var quoted = false;
-        for (var i = 0; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (quoted)
-            {
-                if (c != '"') cell.Append(c);
-                else if (i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; }
-                else quoted = false;
-            }
-            else if (c == '"') quoted = true;
-            else if (c == split) { row.Add(cell.ToString()); cell.Clear(); }
-            else if (c is '\n' or '\r')
-            {
-                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
-                row.Add(cell.ToString());
-                cell.Clear();
-                rows.Add(row);
-                row = [];
-            }
-            else cell.Append(c);
-        }
-        if (cell.Length > 0 || row.Count > 0)
-        {
-            row.Add(cell.ToString());
-            rows.Add(row);
-        }
-        return rows;
-    }
-
     [GeneratedRegex("[^a-z]+")] private static partial Regex NotLetter();
     [GeneratedRegex("\\s+")] private static partial Regex Spaces();
     [GeneratedRegex("^[0-9]+(\\.[0-9]{1,2})?\\z")] private static partial Regex Amount();

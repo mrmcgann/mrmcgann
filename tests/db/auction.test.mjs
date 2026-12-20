@@ -5042,7 +5042,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
     const pub = o.pub == null ? 'null' : `now() - interval '${o.pub} days'`;
     await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, asking_price, method, seller_id, fees,
-        published_at, starts_at, ends_at, withdrawn_at, show_phone, body, registration, collect_from)
+        published_at, starts_at, ends_at, withdrawn_at, show_phone, take, registration, collect_from)
       values (${id}, '${o.status || 'live'}', '${o.title || '2018 Bloomfield Statesman'}', '${o.cat || 'horse-floats'}', 'two-horse', 2018, 'Bloomfield', 'Statesman', 'QLD', 'Rocklea', '4106',
         ${o.price ?? 15000}, ${o.method === 'auction' ? 'null' : (o.price ?? 15000)}, '${o.method || 'classified'}', '${o.seller || U.DD}',
         ${o.status === 'draft' ? 'null' : `'{"pay_mode": "direct"}'::jsonb`}, ${pub}, ${o.starts === false ? 'null' : pub}, now() + interval '30 days',
@@ -5147,12 +5147,154 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the spreadsheet: the database's own cells
   r = await as('DD', `select dealer_stock_csv(30) x`); const X = r.rows?.[0]?.x || {};
   const xr = (id) => (X.rows || []).find((x) => x[0] === String(id)) || [];
-  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 18 && X.head[6] === 'Views (last 30 days)' && X.rows?.length === 7
-    && xr(G)[2] === 'Sold' && xr(A)[17] === 'More views than similar listings' && xr(D)[3] === 'Auction' && xr(F)[2] === 'Draft' && xr(C)[17] === 'Too new to compare', JSON.stringify(X).slice(0, 1500));
+  ok('dealer dashboard: the stock as a spreadsheet', X.name === `tyrebiter-stock-${T}.csv` && X.head?.length === 19 && X.head[1] === 'Stock number' && X.head[7] === 'Views (last 30 days)' && X.rows?.length === 7
+    && xr(G)[3] === 'Sold' && xr(A)[18] === 'More views than similar listings' && xr(D)[4] === 'Auction' && xr(F)[3] === 'Draft' && xr(C)[18] === 'Too new to compare'
+    && xr(A)[1] === '', JSON.stringify(X).slice(0, 1500));
 
   // the menu: me() says who has a store
   r = await as('DD', `select me()->'has_store' a`); const r2 = await as('DV', `select me()->'has_store' a`);
   ok('dealer dashboard: me() says whether the member has a store', r.rows?.[0]?.a === true && r2.rows?.[0]?.a === false, JSON.stringify([r.rows, r2.rows]));
+}
+
+// ---------- stock uploads and dealer feeds (migration 77): a business's file brought in, its listings matched by their stock numbers ----------
+{
+  Object.assign(U, { DS: 'e7e7e7e7-0000-4000-8000-0000000000e7' });
+  await c.query(`insert into auth.users (id, email) values ('${U.DS}', 'stella@x.example')`);
+  await c.query(`update profiles set details_done=true, first_name='Stella', last_name='Stock', mobile='0491570009', mobile_verified=true, id_status='verified',
+    company_name='Stella Motors Pty Ltd', abn='51824753556', terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id='${U.DS}'`);
+  { const t0 = await as('DS', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_DS')`); }
+  const V = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0]?.v || 'v';
+  const ACKS = `array['stock','price','duties','true','handover']`;
+  const row = (o = {}) => JSON.stringify({ method: 'classified', asking_price: o.price ?? 25000, near_offer: false, show_phone: true, category: 'cars', kind: o.kind || 'ute',
+    vehicle_type: 'ute', backdrop: 'sky', title: o.title || '2019 Toyota HiLux SR5', subtitle: null, take: 'One owner, full service history, new tyres and a tow bar.',
+    condition: null, make: 'Toyota', model: o.model || 'HiLux', variant: 'SR5', year: 2019, odometer: 84500, hours: null, transmission: 'auto', fuel: 'diesel', colour: null,
+    engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null, registration: 'unregistered', rego_plate: null, rego_state: null, rego_expiry: null,
+    suburb: 'Eagle Farm', state: o.state || 'QLD', postcode: '4009', start_price: o.price ?? 25000, buy_now_price: null, run_days: null, end_hour: null, pickup: 'allowed',
+    shipping: [], ship_arrange: false, pay_methods: ['bank'], pay_note: null });
+
+  // nobody but the server reads or runs any of it
+  let r = await as('DS', `select * from stock_feeds`); const r1 = await as('DS', `select * from stock_imports`); const r2 = await as('DS', `select * from stock_photos`);
+  ok('stock uploads: the settings, files and photos are the server\'s alone', [r, r1, r2].every((x) => !!x.error || (x.rows || []).length === 0), JSON.stringify([r, r1, r2]));
+  r = await as('DS', `select stock_store('${U.DS}', 'v') s`); ok('stock uploads: a member can\'t run its functions', !!r.error, r.error);
+  r = await as('anon', `select stock_feed_by_key('x') s`); ok('stock uploads: nor can a visitor', !!r.error, r.error);
+
+  // a business with a store but no dealer package can't; with one, the settings come first
+  r = await as('service', `select stock_store('${U.DS}', '${V}') s`); ok('stock uploads: no store', r.rows?.[0]?.s?.cant === 'no_store', JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select store_save('{"slug":"stella-motors","name":"Stella Motors","dealer_licence":"3402222","dealer_licence_state":"QLD"}'::jsonb) id`); const ST = Number(r.rows?.[0]?.id);
+  await as('ADM', `select admin_store(${ST}, 'approve')`); await as('ADM', `select admin_store(${ST}, 'licence_ok')`);
+  r = await as('service', `select stock_store('${U.DS}', '${V}') s`); ok('stock uploads: a store on its own has no package', r.rows?.[0]?.s?.cant === 'no_package', JSON.stringify(r.rows));
+  await as('DS', `select store_plan_set('lite', 10) p`);
+  await as('service', `select record_store_payment(${ST}, 473, 'in_stella_1', now(), now() + interval '30 days', 'cus_stella', 'sub_stella') id`);
+  r = await as('service', `select stock_store('${U.DS}', '${V}') s`); let S = r.rows?.[0]?.s || {};
+  ok('stock uploads: with a package, its GST answer is wanted first', S.cant === 'gst' && S.package === true && S.tier === 'lite' && S.limit === 10 && S.used === 0, JSON.stringify(S));
+  r = await as('service', `select stock_settings_save('${U.DS}', 'Eagle Farm', 'QLD', '4009', true, true, null, null, '${V}') s`);
+  ok('stock uploads: then its declarations', r.rows?.[0]?.s?.cant === 'acks', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stock_settings_save('${U.DS}', 'Eagle Farm', 'QLD', '4009', true, true, 'https://dms.example/stella.csv', ${ACKS}, '${V}') s`); S = r.rows?.[0]?.s || {};
+  ok('stock uploads: settings done, nothing stops it', S.cant === null && S.settings?.acks_version === V && S.settings.feed_url === 'https://dms.example/stella.csv', JSON.stringify(S));
+  r = await as('service', `select stock_settings_save('${U.DS}', 'Eagle Farm', 'QLD', '4009', true, true, 'http://dms.example/stella.csv', null, '${V}') s`);
+  ok('stock uploads: a feed is read from an https address only', !!r.error, r.error);
+  r = await as('service', `select stock_store('${U.DS}', 'an older version') s`); ok('stock uploads: declarations accepted at an older version are asked for again', r.rows?.[0]?.s?.cant === 'acks', JSON.stringify(r.rows));
+
+  // one at a time for a business
+  r = await as('service', `select stock_import_start(${ST}, '${U.DS}', '${U.DS}', 'upload', 'stock.csv', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`); const IM = Number(r.rows?.[0]?.id);
+  r = await as('service', `select stock_import_start(${ST}, '${U.DS}', '${U.DS}', 'upload', 'again.csv', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`);
+  ok('stock uploads: one file at a time', r.error?.includes('stock_running'), r.error);
+  r = await as('service', `select stock_import_claim(${IM}) c`); const r3 = await as('service', `select stock_import_claim(${IM}) c`);
+  ok('stock uploads: a file is worked on by one at a time (its lease)', r.rows?.[0]?.c?.id === IM && r3.rows?.[0]?.c === null, JSON.stringify([r.rows, r3.rows]));
+
+  // a row without photos: listed, covered, live straight away, with the business's declarations recorded for it
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U1', $1::jsonb, '{}') a`, [row()]); const A1 = r.rows?.[0]?.a || {};
+  let q = await c.query(`select l.status, l.stock_ref, l.dealer_tier, l.gst_status, l.seller_type, l.method, l.title, a.version, a.acknowledgements::text acks, a.owner_type, a.abn,
+    (select count(*)::int from listing_fees f where f.lot_id = l.id and f.dealer = 'lite') credit from lots l join seller_agreements a on a.lot_id = l.id where l.id = $1`, [A1.id]);
+  ok('stock uploads: a new listing from a file is live straight away without photos, covered by the package, its declarations kept', A1.state === 'live' && q.rows[0]?.status === 'live'
+    && q.rows[0].stock_ref === 'U1' && q.rows[0].dealer_tier === 'lite' && q.rows[0].gst_status === 'inc' && q.rows[0].seller_type === 'business' && q.rows[0].method === 'classified'
+    && q.rows[0].version === `stock-${V}` && q.rows[0].acks === '{stock,price,duties,true,handover}' && q.rows[0].owner_type === 'company' && q.rows[0].abn === '51824753556'
+    && q.rows[0].credit === 1, JSON.stringify([A1, q.rows]));
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'u1', $1::jsonb, '{}') a`, [row()]); ok('stock uploads: one open listing a stock number (any case)', r.error?.includes('stock_listed'), r.error);
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U9', $1::jsonb, '{}') a`, [JSON.stringify({ ...JSON.parse(row()), method: 'auction' })]);
+  ok('stock uploads: a file lists asking prices only', r.error?.includes('stock_row'), r.error);
+
+  // a row with photos waits for them; the clock brings each in, and the listing goes live once none are left
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U2', $1::jsonb, array['https://img.example/u2-1.jpg', 'https://img.example/u2-2.jpg']) a`, [row({ model: 'Corolla', kind: 'hatch' })]);
+  const A2 = r.rows?.[0]?.a || {};
+  ok('stock uploads: one with photos waits for them, a draft holding its place in the package', A2.state === 'photos'
+    && (await c.query(`select status from lots where id = ${A2.id}`)).rows[0].status === 'draft' && Number((await c.query(`select dealer_used('${U.DS}') n`)).rows[0].n) === 2, JSON.stringify(A2));
+  r = await as('service', `select stock_photo_claim(10) p`); const PH = r.rows?.[0]?.p || [];
+  ok('stock uploads: the clock claims the photos waiting', PH.length === 2 && PH[0].url === 'https://img.example/u2-1.jpg' && PH[0].tries === 1, JSON.stringify(PH));
+  r = await as('service', `select stock_photo_claim(10) p`); ok('stock uploads: a photo being fetched isn\'t claimed twice', (r.rows?.[0]?.p || []).length === 0, JSON.stringify(r.rows));
+  r = await as('service', `select stock_photo_done(${PH[0].id}, '${A2.id}/one.jpg', null) d`);
+  ok('stock uploads: a photo in is the listing\'s, with where it came from', (await c.query(`select source_url, sort from lot_photos where lot_id = ${A2.id}`)).rows[0]?.source_url === 'https://img.example/u2-1.jpg'
+    && r.rows?.[0]?.d?.state === null, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stock_photo_done(${PH[1].id}, null, 'unreachable') d`);
+  ok('stock uploads: one that didn\'t answer is tried again later', r.rows?.[0]?.d?.retry === true, JSON.stringify(r.rows));
+  await c.query(`update stock_photos set tries = 3 where id = ${PH[1].id}`);
+  r = await as('service', `select stock_photo_done(${PH[1].id}, null, 'unreachable') d`);
+  q = await c.query(`select status, (select status from stock_photos where id = ${PH[1].id}) ps, (select why from stock_photos where id = ${PH[1].id}) why from lots where id = ${A2.id}`);
+  ok('stock uploads: three tries, then it\'s left out, and the listing goes live', r.rows?.[0]?.d?.state === 'live' && q.rows[0].status === 'live' && q.rows[0].ps === 'failed'
+    && q.rows[0].why === 'unreachable', JSON.stringify([r.rows, q.rows]));
+  r = await as('service', `select stock_photo_done(${PH[0].id}, '${A2.id}/again.jpg', null) d`);
+  ok('stock uploads: a photo answered twice: the second copy is removed', r.rows?.[0]?.d?.remove === `${A2.id}/again.jpg`, JSON.stringify(r.rows));
+
+  // a change: a live listing through the seller's own edit, the photos as the file now lists them
+  r = await as('service', `select stock_change(${IM}, '${U.DS}', ${A2.id}, $1::jsonb, array['https://img.example/u2-3.jpg', 'https://img.example/u2-1.jpg']) x`, [row({ model: 'Corolla', kind: 'hatch', price: 23500 })]);
+  q = await c.query(`select asking_price::numeric p, stock_photo_urls::text u, (select string_agg(url || ':' || sort, ',' order by sort) from stock_photos where lot_id = ${A2.id} and status = 'waiting') w,
+    (select string_agg(source_url || ':' || sort, ',') from lot_photos where lot_id = ${A2.id}) k from lots where id = ${A2.id}`);
+  ok('stock uploads: a change from the file is the seller\'s own edit; the photos it still lists keep their place in its order, the new one is fetched',
+    Number(q.rows[0].p) === 23500 && q.rows[0].u === '{https://img.example/u2-3.jpg,https://img.example/u2-1.jpg}' && q.rows[0].w === 'https://img.example/u2-3.jpg:0'
+    && q.rows[0].k === 'https://img.example/u2-1.jpg:1', JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('service', `select stock_change(${IM}, '${U.DS}', ${A2.id}, $1::jsonb, null) x`, [row({ model: 'Corolla', kind: 'hatch', state: 'NSW' })]);
+  ok('stock uploads: what it was listed under stays (its state)', r.error?.includes('edit_state'), r.error);
+
+  // taken down: marked sold in the file, or no longer in it; the stock numbers a file can list again
+  r = await as('service', `select stock_down(${IM}, '${U.DS}', ${A1.id}, false) d`);
+  q = await c.query(`select l.status, l.stock_ended is not null e, p.withdrawn_reason w, p.withdrawn_by = l.seller_id mine from lots l join lot_private p on p.lot_id = l.id where l.id = ${A1.id}`);
+  ok('stock uploads: one no longer in the file comes down, said so', r.rows?.[0]?.d?.ok === true && q.rows[0].status === 'cancelled' && q.rows[0].e === true
+    && q.rows[0].w === 'Not in the stock file' && q.rows[0].mine === true, JSON.stringify(q.rows));
+  r = await as('DS', `select seller_end_listing(${A2.id}, 'sold') x`);
+  r = await as('service', `select stock_ended('${U.DS}', 30) e`); const E = r.rows?.[0]?.e || {};
+  ok('stock uploads: one marked sold by hand isn\'t listed again by a file; one a file took down is', E.u2?.by === 'sold' && !E.u1, JSON.stringify(E));
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U1', $1::jsonb, '{}') a`, [row()]);
+  ok('stock uploads: a stock number a file took down can be listed again', r.rows?.[0]?.a?.state === 'live', JSON.stringify(r.rows || r.error));
+
+  // no room left: nothing kept; drafts never listed go as a deleted draft does
+  await c.query(`update store_private set listing_limit = 1 where store_id = ${ST}`);
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U3', $1::jsonb, '{}') a`, [row({ model: 'Yaris', kind: 'hatch' })]);
+  ok('stock uploads: with no room left in the package, nothing is kept', r.error?.includes('stock_full')
+    && Number((await c.query(`select count(*) n from lots where seller_id = '${U.DS}' and stock_ref = 'U3'`)).rows[0].n) === 0, r.error);
+  await c.query(`update store_private set listing_limit = 10 where store_id = ${ST}`);
+  r = await as('service', `select stock_add(${IM}, '${U.DS}', 'U4', $1::jsonb, array['https://img.example/u4.jpg']) a`, [row({ model: 'Camry', kind: 'sedan' })]); const A4 = r.rows?.[0]?.a || {};
+  r = await as('service', `select stock_down(${IM}, '${U.DS}', ${A4.id}, false) d`);
+  q = await c.query(`select status, withdrawn_at, (select status from stock_photos where lot_id = ${A4.id}) ps from lots where id = ${A4.id}`);
+  ok('stock uploads: one never listed is cancelled with nothing to fetch', q.rows[0].status === 'cancelled' && q.rows[0].withdrawn_at === null && q.rows[0].ps === 'dropped', JSON.stringify(q.rows));
+
+  // its progress, its view for the owner, and done
+  await as('service', `select stock_import_step(${IM}, 3, '{"added": 2, "down": 1}'::jsonb, '[{"n": 4, "ref": "U3", "why": "Waiting"}]'::jsonb, false)`);
+  await as('service', `select stock_import_step(${IM}, 4, '{"added": 1}'::jsonb, '[]'::jsonb, true)`);
+  r = await as('service', `select stock_import_view('${U.DS}', ${IM}) v, stock_import_view('${U.DD}', ${IM}) w, stock_imports_recent('${U.DS}') x`);
+  const IV = r.rows?.[0]?.v || {};
+  ok('stock uploads: its owner sees its progress (nobody else does)', IV.status === 'done' && IV.result?.added === 3 && IV.result.down === 1 && IV.next === 4 && IV.problems?.length === 1
+    && IV.photos?.failed?.length === 1 && IV.photos.failed[0].why === 'unreachable' && r.rows[0].w === null && r.rows[0].x?.[0]?.id === IM, JSON.stringify(r.rows));
+  r = await as('service', `select stock_import_start(${ST}, '${U.DS}', null, 'pull', 'stella.csv', true, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, null, null) id`);
+  ok('stock uploads: once it\'s done, the next can start', Number(r.rows?.[0]?.id) > IM, JSON.stringify(r.rows || r.error));
+
+  // a feed: its key (kept as a hash), the feeds due to be read
+  await as('service', `select stock_feed_key('${U.DS}', 'f00d', 'b1e5')`);
+  r = await as('service', `select stock_feed_by_key('f00d') k, stock_feed_by_key('beef') n`);
+  ok('stock uploads: a feed\'s key finds its business', r.rows?.[0]?.k?.seller === U.DS && r.rows[0].n === null, JSON.stringify(r.rows));
+  r = await as('service', `select stock_feeds_due(1) d`);
+  ok('stock uploads: a feed being brought in isn\'t read again', !(r.rows?.[0]?.d || []).some((f) => f.store === ST), JSON.stringify(r.rows));
+  await c.query(`update stock_imports set status = 'done' where store_id = ${ST} and status = 'running'`);
+  r = await as('service', `select stock_feeds_due(1) d`); const r4 = await as('service', `select stock_feed_pulled(${ST}, null)`); const r5 = await as('service', `select stock_feeds_due(1) d`);
+  ok('stock uploads: a feed is read each hour', (r.rows?.[0]?.d || []).some((f) => f.store === ST && f.url === 'https://dms.example/stella.csv')
+    && !(r5.rows?.[0]?.d || []).some((f) => f.store === ST), JSON.stringify([r.rows, r4.error, r5.rows]));
+
+  // listing one again keeps its stock number, unless another open listing has it now
+  const RL = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+  await c.query(`insert into lots (id, status, title, category, kind, state, suburb, postcode, start_price, method, seller_id, stock_ref, relisted_from, registration, collect_from)
+    values (${RL}, 'draft', 'Copy', 'cars', 'ute', 'QLD', 'Eagle Farm', '4009', 1, 'classified', '${U.DS}', 'U1', ${A1.id}, 'unregistered', 'seller')`);
+  q = await c.query(`select stock_ref from lots where id = ${RL}`);
+  ok('stock uploads: a copy of a listing whose stock number is open again takes none', q.rows[0].stock_ref === null, JSON.stringify(q.rows));
+  r = await as('service', `select stock_prune() p`); ok('stock uploads: the tidy-up runs', !!r.rows?.[0]?.p, JSON.stringify(r.rows || r.error));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

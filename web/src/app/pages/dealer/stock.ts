@@ -82,7 +82,8 @@ export class DealerStockPage {
   });
   readonly shown = computed(() => {
     const q = this.find().trim().toLowerCase();
-    const rows = (this.data.stock() ?? []).filter((r) => stockTab(r) === this.tab() && (!q || r.title.toLowerCase().includes(q) || String(r.id) === q.replace(/^#/, '')));
+    const rows = (this.data.stock() ?? []).filter((r) => stockTab(r) === this.tab()
+      && (!q || r.title.toLowerCase().includes(q) || String(r.id) === q.replace(/^#/, '') || (r.stock_ref ?? '').toLowerCase() === q));
     const by: Record<Sort, (a: StockRow, b: StockRow) => number> = {
       newest: () => 0,
       views: (a, b) => b.views - a.views,

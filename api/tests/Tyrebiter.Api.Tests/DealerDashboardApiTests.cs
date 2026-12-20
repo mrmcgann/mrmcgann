@@ -43,7 +43,7 @@ public sealed class DealerDashboardApiTests(ApiFactory api)
         await api.Database.RunAsync($$"""
             set session_replication_role = replica;
             insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, asking_price, method, seller_id, fees,
-              published_at, starts_at, ends_at, show_phone, body, registration, collect_from, cover_path)
+              published_at, starts_at, ends_at, show_phone, take, registration, collect_from, cover_path)
             values ({{id}}, 'live', '2018 Bloomfield Statesman', 'horse-floats', 'two-horse', 2018, 'Bloomfield', 'Statesman', 'QLD', 'Rocklea', '4106', 15000, 15000,
               'classified', '{{seller}}', '{"pay_mode": "direct"}'::jsonb, now() - interval '5 days', now() - interval '5 days', now() + interval '30 days', true,
               'Two horse float, tidy, new tyres.', 'unregistered', 'seller', 'floats/one.jpg');
@@ -115,8 +115,8 @@ public sealed class DealerDashboardApiTests(ApiFactory api)
         Assert.Equal("text/csv", res.Content.Headers.ContentType!.MediaType);
         Assert.StartsWith("attachment; filename=\"tyrebiter-stock-", res.Content.Headers.ContentDisposition!.ToString(), StringComparison.Ordinal);
         var csv = await res.Content.ReadAsStringAsync();
-        Assert.StartsWith("Listing,Title,Status,How it's sold,Price,Days listed,Views (last 7 days)", csv, StringComparison.Ordinal);
-        Assert.Contains($"{lot},2018 Bloomfield Statesman,Live,Asking price,15000,5,1,", csv, StringComparison.Ordinal);
+        Assert.StartsWith("Listing,Stock number,Title,Status,How it's sold,Price,Days listed,Views (last 7 days)", csv, StringComparison.Ordinal);
+        Assert.Contains($"{lot},,2018 Bloomfield Statesman,Live,Asking price,15000,5,1,", csv, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await nobody.GetAsync(At("/api/dealer/stock.csv"))).StatusCode);
 
         // the member's own answer says they have a store (the dashboard's menu item)

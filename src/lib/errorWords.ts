@@ -122,6 +122,13 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("no_store")) return say("Set up your store first.");
   // the dealer dashboard (migration 76)
   if (m.includes("dealer_days")) return say("Choose the last 7, 14, 30 or 90 days.");
+  // stock uploads and dealer feeds (migration 77)
+  if (m.includes("stock_full")) return say("There's no room left in your dealer package.");
+  if (m.includes("stock_listed")) return say("Another listing of yours has that stock number.");
+  if (m.includes("stock_gone")) return say("That listing has closed, so it wasn't changed.");
+  if (m.includes("stock_running")) return say("Your last upload is still being brought in. Try again once it's done.");
+  if (m.includes("stock_settings")) return say("Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.");
+  if (m.includes("stock_row")) return say("Each row from a stock file is a listing with an asking price.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

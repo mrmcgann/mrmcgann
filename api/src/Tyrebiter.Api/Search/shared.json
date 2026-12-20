@@ -1110,6 +1110,1213 @@
       "max": 500
     }
   },
+  "stock": {
+    "limits": {
+      "rows": 2000,
+      "bytes": 6291456,
+      "photos": 20,
+      "photoBytes": 8388608,
+      "refChars": 40,
+      "feedHours": 1,
+      "endedDays": 30,
+      "downShare": 0.5,
+      "downFrom": 5
+    },
+    "columns": [
+      {
+        "key": "stock_ref",
+        "head": "Stock number",
+        "names": [
+          "stock no",
+          "stock num",
+          "stock id",
+          "stock ref",
+          "stock reference",
+          "stock code",
+          "stock",
+          "stockno",
+          "stock nbr",
+          "reference",
+          "ref",
+          "dealer reference",
+          "dealer ref",
+          "listing reference"
+        ]
+      },
+      {
+        "key": "category",
+        "head": "Category",
+        "names": [
+          "listing category",
+          "item category",
+          "vehicle category"
+        ]
+      },
+      {
+        "key": "kind",
+        "head": "Body style",
+        "names": [
+          "kind",
+          "body type",
+          "body",
+          "body shape",
+          "style",
+          "type"
+        ]
+      },
+      {
+        "key": "title",
+        "head": "Title",
+        "names": [
+          "listing title",
+          "heading",
+          "headline"
+        ]
+      },
+      {
+        "key": "subtitle",
+        "head": "Subtitle",
+        "names": [
+          "sub title",
+          "sub heading",
+          "subheading"
+        ]
+      },
+      {
+        "key": "description",
+        "head": "Description",
+        "names": [
+          "comments",
+          "dealer comments",
+          "seller comments",
+          "listing description",
+          "details",
+          "features and comments"
+        ]
+      },
+      {
+        "key": "make",
+        "head": "Make",
+        "names": [
+          "manufacturer",
+          "brand"
+        ]
+      },
+      {
+        "key": "model",
+        "head": "Model",
+        "names": [
+          "model name"
+        ]
+      },
+      {
+        "key": "variant",
+        "head": "Variant",
+        "names": [
+          "badge",
+          "trim",
+          "grade",
+          "model variant",
+          "series"
+        ]
+      },
+      {
+        "key": "year",
+        "head": "Year",
+        "names": [
+          "build year",
+          "year built",
+          "year of manufacture",
+          "model year",
+          "build date"
+        ]
+      },
+      {
+        "key": "odometer",
+        "head": "Kilometres",
+        "names": [
+          "odometer",
+          "kms",
+          "km",
+          "kilometers",
+          "odometer km",
+          "mileage",
+          "odo"
+        ]
+      },
+      {
+        "key": "hours",
+        "head": "Hours",
+        "names": [
+          "engine hours",
+          "hours used",
+          "hour meter"
+        ]
+      },
+      {
+        "key": "transmission",
+        "head": "Transmission",
+        "names": [
+          "gearbox",
+          "trans",
+          "transmission type"
+        ]
+      },
+      {
+        "key": "fuel",
+        "head": "Fuel",
+        "names": [
+          "fuel type"
+        ]
+      },
+      {
+        "key": "colour",
+        "head": "Colour",
+        "names": [
+          "color",
+          "exterior colour",
+          "exterior color",
+          "body colour",
+          "body color",
+          "paint"
+        ]
+      },
+      {
+        "key": "engine_cc",
+        "head": "Engine size",
+        "names": [
+          "engine cc",
+          "engine capacity",
+          "cc",
+          "capacity",
+          "engine size cc",
+          "engine size l",
+          "engine litres"
+        ]
+      },
+      {
+        "key": "gvm_kg",
+        "head": "GVM",
+        "names": [
+          "gvm kg",
+          "gross vehicle mass",
+          "atm",
+          "atm kg"
+        ]
+      },
+      {
+        "key": "berths",
+        "head": "Berths",
+        "names": [
+          "sleeps",
+          "sleeping berths"
+        ]
+      },
+      {
+        "key": "length_m",
+        "head": "Length",
+        "names": [
+          "length m",
+          "length metres",
+          "length meters",
+          "overall length"
+        ]
+      },
+      {
+        "key": "lams",
+        "head": "LAMS",
+        "names": [
+          "lams approved",
+          "learner approved"
+        ]
+      },
+      {
+        "key": "registered",
+        "head": "Registered",
+        "names": [
+          "registration status",
+          "rego status",
+          "is registered"
+        ]
+      },
+      {
+        "key": "rego_plate",
+        "head": "Rego",
+        "names": [
+          "registration",
+          "registration number",
+          "rego number",
+          "rego no",
+          "registration no",
+          "plate",
+          "number plate",
+          "plate number"
+        ]
+      },
+      {
+        "key": "rego_expiry",
+        "head": "Rego expiry",
+        "names": [
+          "registration expiry",
+          "rego expires",
+          "registration expires",
+          "rego expiry date",
+          "registration expiry date",
+          "rego due"
+        ]
+      },
+      {
+        "key": "suburb",
+        "head": "Suburb",
+        "names": [
+          "location",
+          "city",
+          "town",
+          "yard suburb"
+        ]
+      },
+      {
+        "key": "state",
+        "head": "State",
+        "names": [
+          "yard state"
+        ]
+      },
+      {
+        "key": "postcode",
+        "head": "Postcode",
+        "names": [
+          "post code",
+          "postal code",
+          "zip"
+        ]
+      },
+      {
+        "key": "asking_price",
+        "head": "Price",
+        "names": [
+          "drive away price",
+          "driveaway price",
+          "drive away",
+          "asking price",
+          "price",
+          "sale price",
+          "retail price",
+          "advertised price",
+          "list price"
+        ]
+      },
+      {
+        "key": "near_offer",
+        "head": "Or near offer",
+        "names": [
+          "near offer",
+          "ono",
+          "or nearest offer",
+          "negotiable"
+        ]
+      },
+      {
+        "key": "status",
+        "head": "Status",
+        "names": [
+          "listing status",
+          "stock status",
+          "availability"
+        ]
+      },
+      {
+        "key": "photos",
+        "head": "Photos",
+        "names": [
+          "photo",
+          "images",
+          "image",
+          "pictures",
+          "picture",
+          "photo urls",
+          "photo url",
+          "image urls",
+          "image url",
+          "photo links",
+          "image links"
+        ]
+      }
+    ],
+    "photoColumn": {
+      "source": "^(?:photo|image|picture|pic|img)s? ?(?:url|link|address)? ?(\\d{1,2})$",
+      "flags": ""
+    },
+    "values": {
+      "yes": [
+        "yes",
+        "y",
+        "true",
+        "1",
+        "on",
+        "registered"
+      ],
+      "no": [
+        "no",
+        "n",
+        "false",
+        "0",
+        "off",
+        "unregistered",
+        "not registered",
+        "none"
+      ],
+      "sold": [
+        "sold",
+        "sold pending delivery",
+        "sold awaiting delivery",
+        "delivered"
+      ],
+      "off": [
+        "withdrawn",
+        "not for sale",
+        "unavailable",
+        "inactive",
+        "hidden",
+        "deleted",
+        "removed",
+        "archived",
+        "on hold",
+        "hold",
+        "deposit taken",
+        "under offer",
+        "in transit",
+        "coming soon",
+        "incoming",
+        "draft"
+      ],
+      "categories": {
+        "car": "cars",
+        "passenger": "cars",
+        "passenger car": "cars",
+        "passenger vehicle": "cars",
+        "sedan": "cars:sedan",
+        "hatchback": "cars:hatch",
+        "wagon": "cars:wagon",
+        "suv": "cars:suv",
+        "4x4": "cars:suv",
+        "4wd": "cars:suv",
+        "ute": "cars:ute",
+        "utes": "cars:ute",
+        "utes 4x4": "cars:ute",
+        "light commercial": "cars:ute",
+        "van": "cars:van",
+        "vans": "cars:van",
+        "motorcycle": "motorbikes",
+        "motorcycles": "motorbikes",
+        "bike": "motorbikes",
+        "bikes": "motorbikes",
+        "motor bike": "motorbikes",
+        "scooter": "motorbikes:scooter",
+        "atv": "motorbikes:atv",
+        "quad": "motorbikes:atv",
+        "boat": "boats",
+        "marine": "boats",
+        "jet ski": "boats:jet-ski",
+        "pwc": "boats:jet-ski",
+        "caravan": "caravans",
+        "motorhome": "caravans:motorhome",
+        "motorhomes": "caravans:motorhome",
+        "campervan": "caravans:campervan",
+        "camper trailer": "caravans:camper",
+        "rv": "caravans",
+        "truck": "trucks",
+        "trailer": "trailers",
+        "bus": "buses",
+        "plane": "aircraft",
+        "aeroplane": "aircraft",
+        "helicopter": "aircraft:helicopter",
+        "horse float": "horse-floats",
+        "float": "horse-floats",
+        "classic": "specialist-cars:classic",
+        "classic car": "specialist-cars:classic",
+        "wrecked": "wrecked-cars",
+        "repairable write off": "wrecked-cars:repairable"
+      },
+      "kinds": {
+        "cars": {
+          "hatchback": "hatch",
+          "liftback": "hatch",
+          "sportback": "hatch",
+          "estate": "wagon",
+          "station wagon": "wagon",
+          "4x4": "suv",
+          "4wd": "suv",
+          "4wd wagon": "suv",
+          "sports utility": "suv",
+          "sports utility vehicle": "suv",
+          "utility": "ute",
+          "pick up": "ute",
+          "pickup": "ute",
+          "cab chassis": "ute",
+          "dual cab": "ute",
+          "dual cab ute": "ute",
+          "dual cab utility": "ute",
+          "double cab": "ute",
+          "crew cab": "ute",
+          "single cab": "ute",
+          "single cab chassis": "ute",
+          "extra cab": "ute",
+          "space cab": "ute",
+          "king cab": "ute",
+          "freestyle cab": "ute",
+          "super cab": "ute",
+          "tray": "ute",
+          "tray back": "ute",
+          "people mover": "people-mover",
+          "peoplemover": "people-mover",
+          "mpv": "people-mover",
+          "minivan": "people-mover",
+          "cabriolet": "convertible",
+          "roadster": "convertible",
+          "soft top": "convertible",
+          "panel van": "van",
+          "commercial van": "van",
+          "van low roof": "van",
+          "van high roof": "van",
+          "fastback": "coupe",
+          "2 door coupe": "coupe"
+        },
+        "motorbikes": {
+          "naked": "road",
+          "touring": "road",
+          "commuter": "road",
+          "road bike": "road",
+          "sports": "sport",
+          "supersport": "sport",
+          "sports tourer": "sport",
+          "adventure touring": "adventure",
+          "dual sport": "adventure",
+          "enduro": "dirt",
+          "motocross": "dirt",
+          "trail": "dirt",
+          "off road": "dirt",
+          "dirt bike": "dirt",
+          "quad": "atv",
+          "side by side": "utv",
+          "buggy": "utv"
+        },
+        "caravans": {
+          "pop top": "pop-top",
+          "poptop": "pop-top",
+          "camper trailer": "camper",
+          "fifth wheel": "fifth-wheeler",
+          "5th wheeler": "fifth-wheeler",
+          "campervan": "campervan",
+          "motor home": "motorhome"
+        },
+        "boats": {
+          "jetski": "jet-ski",
+          "pwc": "jet-ski",
+          "personal watercraft": "jet-ski",
+          "tinnie": "tinny",
+          "half cabin": "cabin",
+          "cabin cruiser": "cabin",
+          "bowrider": "runabout",
+          "centre console": "fishing",
+          "sailboat": "yacht",
+          "pontoon boat": "pontoon"
+        },
+        "trucks": {
+          "prime mover": "prime-mover",
+          "tip truck": "tipper",
+          "curtain sider": "curtainsider",
+          "table top": "tray",
+          "tabletop": "tray",
+          "pan tech": "pantech",
+          "fridge": "refrigerated",
+          "tilt slide": "tilt-tray",
+          "crane": "crane",
+          "skip": "hook-lift",
+          "light truck": "light",
+          "rigid": "rigid"
+        },
+        "trailers": {
+          "box": "box",
+          "car carrier": "car",
+          "car trailer": "car",
+          "plant": "plant",
+          "tipper": "tipping",
+          "flat top": "flat-top",
+          "semi trailer": "semi",
+          "horse": "horse",
+          "boat": "boat"
+        }
+      },
+      "fuels": {
+        "petrol": [
+          "petrol",
+          "unleaded",
+          "ulp",
+          "premium unleaded",
+          "pulp",
+          "unleaded petrol",
+          "e10",
+          "petrol unleaded"
+        ],
+        "diesel": [
+          "diesel",
+          "turbo diesel",
+          "diesel turbo"
+        ],
+        "hybrid": [
+          "hybrid",
+          "petrol hybrid",
+          "petrol electric",
+          "plug in hybrid",
+          "phev",
+          "hev",
+          "diesel hybrid"
+        ],
+        "electric": [
+          "electric",
+          "ev",
+          "bev",
+          "battery electric",
+          "electric battery"
+        ],
+        "lpg": [
+          "lpg",
+          "gas",
+          "dual fuel",
+          "lpg dual fuel",
+          "petrol lpg"
+        ]
+      },
+      "transmissions": {
+        "auto": [
+          "automatic",
+          "auto",
+          "cvt",
+          "dct",
+          "dual clutch",
+          "sports automatic",
+          "sports auto",
+          "tiptronic",
+          "semi automatic",
+          "automated manual",
+          "constantly variable",
+          "continuous variable",
+          "auto transmission"
+        ],
+        "manual": [
+          "manual",
+          "man",
+          "manual transmission",
+          "stick"
+        ]
+      },
+      "states": {
+        "qld": "QLD",
+        "queensland": "QLD",
+        "nsw": "NSW",
+        "new south wales": "NSW",
+        "vic": "VIC",
+        "victoria": "VIC",
+        "wa": "WA",
+        "western australia": "WA",
+        "sa": "SA",
+        "south australia": "SA",
+        "tas": "TAS",
+        "tasmania": "TAS",
+        "nt": "NT",
+        "northern territory": "NT",
+        "act": "ACT",
+        "australian capital territory": "ACT"
+      }
+    },
+    "categories": [
+      {
+        "key": "cars",
+        "names": [
+          "cars",
+          "Cars",
+          "Cars",
+          "car"
+        ],
+        "kinds": [
+          [
+            "sedan",
+            "Sedan"
+          ],
+          [
+            "hatch",
+            "Hatchback"
+          ],
+          [
+            "wagon",
+            "Wagon"
+          ],
+          [
+            "suv",
+            "SUV"
+          ],
+          [
+            "coupe",
+            "Coupe"
+          ],
+          [
+            "convertible",
+            "Convertible"
+          ],
+          [
+            "people-mover",
+            "People mover"
+          ],
+          [
+            "ute",
+            "Ute"
+          ],
+          [
+            "van",
+            "Van"
+          ]
+        ]
+      },
+      {
+        "key": "trucks",
+        "names": [
+          "trucks",
+          "Trucks",
+          "Trucks",
+          "truck"
+        ],
+        "kinds": [
+          [
+            "prime-mover",
+            "Prime mover"
+          ],
+          [
+            "tipper",
+            "Tipper"
+          ],
+          [
+            "curtainsider",
+            "Curtainsider"
+          ],
+          [
+            "tray",
+            "Tray / tabletop"
+          ],
+          [
+            "pantech",
+            "Pantech"
+          ],
+          [
+            "refrigerated",
+            "Refrigerated"
+          ],
+          [
+            "cab-chassis",
+            "Cab chassis"
+          ],
+          [
+            "tilt-tray",
+            "Tilt tray"
+          ],
+          [
+            "beavertail",
+            "Beavertail"
+          ],
+          [
+            "crane",
+            "Crane truck"
+          ],
+          [
+            "tanker",
+            "Tanker"
+          ],
+          [
+            "agitator",
+            "Concrete agitator"
+          ],
+          [
+            "hook-lift",
+            "Hook lift / skip"
+          ],
+          [
+            "waste",
+            "Waste / compactor"
+          ],
+          [
+            "vacuum",
+            "Vacuum / sucker"
+          ],
+          [
+            "service",
+            "Service body"
+          ],
+          [
+            "livestock",
+            "Livestock"
+          ],
+          [
+            "car-carrier",
+            "Car carrier"
+          ],
+          [
+            "light",
+            "Light truck"
+          ],
+          [
+            "rigid",
+            "Rigid truck"
+          ]
+        ]
+      },
+      {
+        "key": "trailers",
+        "names": [
+          "trailers",
+          "Trailers",
+          "Trailers",
+          "trailer"
+        ],
+        "kinds": [
+          [
+            "box",
+            "Box trailer"
+          ],
+          [
+            "car",
+            "Car trailer"
+          ],
+          [
+            "plant",
+            "Plant trailer"
+          ],
+          [
+            "tipping",
+            "Tipping trailer"
+          ],
+          [
+            "flat-top",
+            "Flat top"
+          ],
+          [
+            "semi",
+            "Semi-trailer"
+          ],
+          [
+            "horse",
+            "Horse float"
+          ],
+          [
+            "boat",
+            "Boat trailer"
+          ]
+        ]
+      },
+      {
+        "key": "buses",
+        "names": [
+          "buses",
+          "Buses",
+          "Buses",
+          "bus"
+        ],
+        "kinds": [
+          [
+            "minibus",
+            "Minibus"
+          ],
+          [
+            "bus",
+            "Bus"
+          ],
+          [
+            "coach",
+            "Coach"
+          ]
+        ]
+      },
+      {
+        "key": "motorbikes",
+        "names": [
+          "motorbikes",
+          "Motorbikes",
+          "Motorbikes",
+          "motorbike"
+        ],
+        "kinds": [
+          [
+            "road",
+            "Road"
+          ],
+          [
+            "sport",
+            "Sport"
+          ],
+          [
+            "cruiser",
+            "Cruiser"
+          ],
+          [
+            "adventure",
+            "Adventure"
+          ],
+          [
+            "dirt",
+            "Dirt & off-road"
+          ],
+          [
+            "scooter",
+            "Scooter"
+          ],
+          [
+            "atv",
+            "Quad / ATV"
+          ],
+          [
+            "utv",
+            "Side-by-side"
+          ]
+        ]
+      },
+      {
+        "key": "caravans",
+        "names": [
+          "caravans",
+          "Caravans & motorhomes",
+          "Caravans",
+          "caravan"
+        ],
+        "kinds": [
+          [
+            "caravan",
+            "Caravan"
+          ],
+          [
+            "pop-top",
+            "Pop-top"
+          ],
+          [
+            "camper",
+            "Camper trailer"
+          ],
+          [
+            "motorhome",
+            "Motorhome"
+          ],
+          [
+            "campervan",
+            "Campervan"
+          ],
+          [
+            "fifth-wheeler",
+            "Fifth wheeler"
+          ]
+        ]
+      },
+      {
+        "key": "boats",
+        "names": [
+          "boats",
+          "Boats & marine",
+          "Boats",
+          "boat"
+        ],
+        "kinds": [
+          [
+            "runabout",
+            "Runabout"
+          ],
+          [
+            "tinny",
+            "Tinny"
+          ],
+          [
+            "fishing",
+            "Fishing boat"
+          ],
+          [
+            "cabin",
+            "Cabin cruiser"
+          ],
+          [
+            "jet-ski",
+            "Jet ski"
+          ],
+          [
+            "yacht",
+            "Yacht"
+          ],
+          [
+            "pontoon",
+            "Pontoon"
+          ]
+        ]
+      },
+      {
+        "key": "aircraft",
+        "names": [
+          "aircraft",
+          "Aircraft",
+          "Aircraft",
+          "aircraft"
+        ],
+        "kinds": [
+          [
+            "aeroplane",
+            "Aeroplanes"
+          ],
+          [
+            "helicopter",
+            "Helicopters"
+          ],
+          [
+            "glider",
+            "Gliders"
+          ],
+          [
+            "microlight",
+            "Microlights & gyrocopters"
+          ]
+        ]
+      },
+      {
+        "key": "car-parts",
+        "names": [
+          "car-parts",
+          "Car parts & accessories",
+          "Car parts",
+          "part"
+        ],
+        "kinds": [
+          [
+            "wheels-tyres",
+            "Wheels & tyres"
+          ],
+          [
+            "engine",
+            "Engine & drivetrain"
+          ],
+          [
+            "exterior",
+            "Body & exterior"
+          ],
+          [
+            "lighting",
+            "Lights"
+          ],
+          [
+            "interior",
+            "Interior"
+          ],
+          [
+            "performance",
+            "Performance"
+          ],
+          [
+            "towing",
+            "Towing & racks"
+          ],
+          [
+            "accessories",
+            "Accessories"
+          ],
+          [
+            "tools",
+            "Tools & car care"
+          ],
+          [
+            "other",
+            "Other parts"
+          ]
+        ]
+      },
+      {
+        "key": "car-stereos",
+        "names": [
+          "car-stereos",
+          "Car stereos",
+          "Car stereos",
+          "stereo"
+        ],
+        "kinds": [
+          [
+            "head-unit",
+            "Head units"
+          ],
+          [
+            "speakers",
+            "Speakers"
+          ],
+          [
+            "amplifiers",
+            "Amplifiers"
+          ],
+          [
+            "subwoofers",
+            "Subwoofers"
+          ],
+          [
+            "navigation",
+            "GPS & navigation"
+          ],
+          [
+            "other",
+            "Other"
+          ]
+        ]
+      },
+      {
+        "key": "horse-floats",
+        "names": [
+          "horse-floats",
+          "Horse floats",
+          "Horse floats",
+          "horse float"
+        ],
+        "kinds": [
+          [
+            "one-horse",
+            "1 horse"
+          ],
+          [
+            "two-horse",
+            "2 horse"
+          ],
+          [
+            "three-plus",
+            "3 horse or more"
+          ],
+          [
+            "gooseneck",
+            "Gooseneck"
+          ],
+          [
+            "horse-truck",
+            "Horse truck"
+          ]
+        ]
+      },
+      {
+        "key": "specialist-cars",
+        "names": [
+          "specialist-cars",
+          "Specialist cars",
+          "Specialist cars",
+          "car"
+        ],
+        "kinds": [
+          [
+            "classic",
+            "Classic"
+          ],
+          [
+            "muscle",
+            "Muscle & performance"
+          ],
+          [
+            "hot-rod",
+            "Hot rods & customs"
+          ],
+          [
+            "race",
+            "Race & rally"
+          ],
+          [
+            "kit",
+            "Kit & replica"
+          ],
+          [
+            "vintage",
+            "Vintage"
+          ]
+        ]
+      },
+      {
+        "key": "wrecked-cars",
+        "names": [
+          "wrecked-cars",
+          "Wrecked cars",
+          "Wrecked cars",
+          "car"
+        ],
+        "kinds": [
+          [
+            "repairable",
+            "Repairable"
+          ],
+          [
+            "parts",
+            "For parts"
+          ],
+          [
+            "statutory",
+            "Statutory write-off"
+          ]
+        ]
+      }
+    ],
+    "acks": [
+      "stock",
+      "price",
+      "duties",
+      "true",
+      "handover"
+    ],
+    "words": {
+      "noFile": "Choose your stock file (a CSV file).",
+      "empty": "There's nothing in that file.",
+      "tooBig": "That file's over 6 MB. Split it into smaller files.",
+      "tooMany": "That's more than 2,000 rows. Split it into smaller files.",
+      "notCsv": "Save it as a CSV file (in Excel: File, Save as, CSV) and choose that.",
+      "noHead": "The first row needs each column's name: Stock number, Make, Price and so on. Start from our template.",
+      "noRefColumn": "Add a Stock number column: it's how we match each row to its listing.",
+      "noPriceColumn": "Add a Price column: each listing has an asking price.",
+      "noRef": "Add its stock number.",
+      "longRef": "Its stock number is up to 40 characters.",
+      "sameRef": "It has the same stock number as row {row}.",
+      "noCategory": "Check its category: Cars, Motorbikes, Boats & marine, Caravans & motorhomes, Trucks and so on.",
+      "noKind": "Add its body style (Sedan, Hatchback, SUV, Ute and so on), or for anything but a car, its type.",
+      "ended": {
+        "sold": "You marked it sold on {day}, so it isn't listed again. To list it again, give it a new stock number.",
+        "taken": "You took it down on {day}, so it isn't listed again. To list it again, give it a new stock number.",
+        "staff": "Our team took it down on {day}, so it isn't listed again."
+      },
+      "full": "Waiting for room in your dealer package.",
+      "gone": "Its listing has closed, so it wasn't changed.",
+      "cant": {
+        "no_store": "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",
+        "no_package": "Stock uploads come with a dealer package. Choose one on Your store.",
+        "not_authenticated": "Top up your Tyrebiter balance first: listings go live once your account is authenticated.",
+        "suspended": "Your account is suspended, so nothing can be listed.",
+        "in_debt": "Your Tyrebiter balance is in debt. Top up to clear it first.",
+        "acks": "Accept the stock declarations first, in your stock settings.",
+        "gst": "Say whether your business is registered for GST first, in your stock settings.",
+        "running": "Your last upload is still being brought in. Try again once it's done."
+      },
+      "photo": {
+        "not_image": "It isn't a JPEG, PNG or WebP photo.",
+        "too_big": "It's over 8 MB.",
+        "address": "We can't fetch photos from that address (an https:// web address on the internet).",
+        "unreachable": "We couldn't reach it.",
+        "status": "Its address answered with an error.",
+        "limit": "That's as many photos as its listing can have."
+      },
+      "feed": {
+        "noKey": "Send your feed's key as a bearer token.",
+        "badKey": "That feed key isn't one of ours. Make a new one on the dealer dashboard.",
+        "pullFailed": "We couldn't read your feed's address: {why}",
+        "why": {
+          "address": "it isn't an https:// web address on the internet.",
+          "unreachable": "it didn't answer.",
+          "status": "it answered with an error.",
+          "too_big": "the file's over 6 MB."
+        },
+        "tooManyDown": "Your feed left out {n} of your {of} listings from it, so none were taken down. If they've all gone, take them out with a file upload on the dealer dashboard.",
+        "badUrl": "Your feed's address is an https:// web address on the internet, up to 500 characters.",
+        "stopped": "This upload stopped before it finished."
+      }
+    }
+  },
   "storeStats": {
     "sharesFrom": 20,
     "stateNames": {
@@ -10185,7 +11392,8 @@
             "<b>Dealer packages.</b> A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead, the way Trade Me’s dealer packages work: a level, and how many listings it covers at once (from {{DEALER_MIN}} to {{DEALER_MAX}}), priced each listing a month at {{DEALER_PRICES}}, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale.",
             "You can change your package whenever you like. A dearer one starts straight away, and we charge the difference for the rest of the month to your card then; if your card doesn’t pay it, nothing changes. A cheaper one starts with your next month. When a package covers fewer listings, or ends (you stop paying, or your store is suspended), the asking-price listings it no longer covers come down (those not listed yet first, then the newest), and we email you; its auctions run on until they close.",
             "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
-            "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store."
+            "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
+            "<b>Stock files.</b> With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
           ]
         ],
         [
@@ -10300,7 +11508,7 @@
         ],
         [
           "What we collect",
-          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). We don't see or keep your card number: card payments are taken by our payment provider."
+          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter, and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it, our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. We don't see or keep your card number: card payments are taken by our payment provider."
         ],
         [
           "How you use the site",
@@ -10541,6 +11749,10 @@
             [
               "What's the dealer dashboard?",
               "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
+            ],
+            [
+              "Can I load my stock from a spreadsheet or my dealer software?",
+              "Yes, with a dealer package: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing with an asking price, matched by your stock number, so send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
             ]
           ]
         ],

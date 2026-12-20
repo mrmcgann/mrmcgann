@@ -116,7 +116,7 @@ ok('dashboard: a business sees how many, never who (the leads, the audience, the
   && m76.includes('a business only ever sees how many'));
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Stock,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want');
+ok('dashboard: the menu, in DealerBase\'s order', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want');
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

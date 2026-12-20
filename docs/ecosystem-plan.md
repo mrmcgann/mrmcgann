@@ -144,5 +144,20 @@ The new website now counts its visits, searches (the filters, never typed words)
 does: until now only the first website and the old app did, so Insights, a store's monthly email and the dashboard's
 audience would have gone quiet on the switch. The native apps' screen views are still to come.
 
-Next: the rest of the dealer tools (stage 2: stock uploads and dealer feeds, a leads inbox, team log-ins, the partner
-API), then entitlements in general and billing beyond a store's plan.
+## Stage 2, part 3: stock uploads and dealer feeds (built)
+
+Migration 77. Trade Me's dealers load their stock into DealerBase themselves or from their own dealer software; ours do
+it on the dealer dashboard's Stock upload page (`/dealer/upload`), with a dealer package. A file is a spreadsheet (CSV):
+our template's columns, or the names dealer software gives them, each row a listing with an asking price matched by the
+dealer's stock number. It's checked first, showing what it will add, change and take down and every row with a problem
+(in List an item's own words), then brought in: new listings covered by the package (rows over its number wait for
+room; no listing fee is ever taken), changes made as the dealer could by hand, and listings taken down when the file
+marks them sold or (if the dealer chooses) leaves them out. Photos come from their web addresses, fetched only from the
+public internet and cleaned as any photo is, and a new listing goes live once its photos are in. The dealer's software
+can send the same file with the store's key, or keep it at an address read every hour; a feed that leaves out more than
+half its listings takes none down. The dealer accepts its stock declarations once (its own stock, single prices, its
+licence's duties), in place of a private seller's. Also fixed: the dashboard counted a description's words from the
+wrong column.
+
+Next: the rest of the dealer tools (stage 2: a leads inbox, team log-ins, the partner API), then entitlements in
+general and billing beyond a store's plan.

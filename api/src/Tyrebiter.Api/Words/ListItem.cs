@@ -40,6 +40,7 @@ public static partial class ListItem
     public static IReadOnlyList<string> Steps => Shared.Steps;
     public static IReadOnlyList<string> SellerAcks => Shared.SellerAcks;
     public static string TermsVersion => Shared.TermsVersion;
+    public static IReadOnlyList<string> States => Shared.States;
 
     /// <summary>The seller's form: what they sent over the blank one ({ ...BLANK_LISTING, ...form }).</summary>
     public sealed class Form(JsonObject values)
