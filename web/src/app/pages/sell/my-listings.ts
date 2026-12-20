@@ -28,6 +28,8 @@ export type MyListing = CardLot & {
   ended?: 'sold' | 'taken' | 'staff' | 'package' | null;
   /** an asking price that's live and not on sale: when it can go on sale (migration 67) */
   sale_from?: string | null;
+  /** promotions our team gave it, free (migration 83) */
+  given?: { name: string; why: string }[];
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -93,6 +95,9 @@ type Prices = Parameters<typeof classifiedDays>[0];
               } @else {
                 <a class="blue" style="font-size:14px;font-weight:700" [href]="'/api/listing-fee/' + f.id" target="_blank" rel="noreferrer" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ f.account ? a.onInvoice(f.invoice!) : w.feeInvoice(f.raised, k > 0, f.status === 'refunded') }}</a>
               }
+            }
+            @for (g of l.given ?? []; track $index) {
+              <span style="font-size:14px;font-weight:700" [attr.data-testid]="'given-' + l.id + ($index ? '-' + $index : '')">{{ w.given(g.name, g.why) }}</span>
             }
             @if ((l.status === 'live' || l.status === 'scheduled') && l.has_reserve) {
               <tb-seller-reserve [lotId]="l.id" [currentBid]="+l.current_bid || 0" [bidCount]="l.bid_count" (changed)="load()" />

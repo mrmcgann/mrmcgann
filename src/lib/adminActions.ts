@@ -81,6 +81,10 @@ export const ACTION_WORDS = {
   correctChoice: "Choose one of the options.",
   corrected: "Corrected{extended}. A change to a key fact is shown on the listing and sent to its bidders and watchers.",
   correctedExtended: ", and it now closes no earlier than 24 hours from now",
+  // A free promotion (migration 83)
+  giveWhy: "Say why, in a few words: the seller is told.",
+  given: "Given: {plan}, free. The seller's been told.",
+  givenSomething: "a promotion",
 } as const;
 
 /** A word with its blanks filled ("{amount}"), once each: what's filled in is never read for more blanks. */
@@ -356,6 +360,20 @@ export function withdrawnNote(r: unknown): string {
 
 /** What staff are told once a fee is refunded (the amount admin_refund_listing_fee put back on the balance). */
 export const refundedNote = (amount: unknown) => fill(ACTION_WORDS.refunded, { amount: money(Number(amount) || 0, true) });
+
+/** The promotion staff chose to give: a package and extras, only the ones there are (the database cleans it again). */
+export function givePlan(raw: unknown): { package: string; extras: string[] } {
+  const b = body(raw);
+  const pkg = ["basic", "standard", "premium"].includes(String(b.package)) ? String(b.package) : "basic";
+  const extras = Array.isArray(b.extras) ? [...new Set(b.extras.map(String).filter((e) => ["subtitle", "highlight", "feature"].includes(e)))].sort() : [];
+  return { package: pkg, extras };
+}
+
+/** What staff are told once a promotion is given (admin_give_listing's answer, its plan in words). */
+export function givenNote(r: unknown): string {
+  const name = body(r).name;
+  return fill(ACTION_WORDS.given, { plan: typeof name === "string" && name ? name : ACTION_WORDS.givenSomething });
+}
 
 /** What staff are told once a listing is corrected (admin_correct_listing's answer). */
 export const correctedNote = (r: unknown) => fill(ACTION_WORDS.corrected, { extended: body(r).extended === true ? ACTION_WORDS.correctedExtended : "" });

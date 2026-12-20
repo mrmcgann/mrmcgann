@@ -13125,6 +13125,174 @@
  },
  {
   "fn": "friendly",
+  "input": "give_listing",
+  "expect": "Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_listing",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_listing",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "give_listing",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_listing:123",
+  "expect": "Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_listing:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_listing:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "give_listing:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_listing:4500:1200",
+  "expect": "Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_listing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_listing:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "give_listing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_listing:the seller has until Friday 5pm",
+  "expect": "Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_listing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_listing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "give_listing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_nothing",
+  "expect": "It already has that: choose a package or an extra it doesn't have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_nothing",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_nothing",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "give_nothing",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_nothing:123",
+  "expect": "It already has that: choose a package or an extra it doesn't have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_nothing:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_nothing:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "give_nothing:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_nothing:4500:1200",
+  "expect": "It already has that: choose a package or an extra it doesn't have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_nothing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_nothing:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "give_nothing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "give_nothing:the seller has until Friday 5pm",
+  "expect": "It already has that: choose a package or an extra it doesn't have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "give_nothing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "give_nothing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "give_nothing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "gvm_kg",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

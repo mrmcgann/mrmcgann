@@ -72,6 +72,8 @@
    "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
    "end_reason": "Say whether it's sold or no longer for sale.",
    "forbidden": "You don't have permission to do that.",
+   "give_listing": "Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.",
+   "give_nothing": "It already has that: choose a package or an extra it doesn't have.",
    "inbox_kind": "Choose emails, viewing requests or trade-ins.",
    "inspection_ack": "Tick the box to agree to how the inspection works first.",
    "inspection_action": "That isn't a step a booking can take.",

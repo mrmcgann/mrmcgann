@@ -1,7 +1,7 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
-import { evaluate, overall, alertFor, ago, RANK, directAlert, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
+import { evaluate, overall, alertFor, ago, RANK, directAlert, entitlementProblems, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
 let pass = 0, fail = 0;
@@ -238,6 +238,23 @@ ok('prices: not checked for over 50 hours is a warning', c?.status === 'warn' &&
 ok('prices: no check before it has run once', !get(run({}), 'money.prices') && !get(run({ marks: { catalogue: { value: { products: outside } } } }), 'money.prices'));
 ok('pricesProblems: each in words, nothing that isn\'t one', JSON.stringify(pricesProblems({ products: [{ name: 7, settings: true }, 'x'] })) === JSON.stringify(['7: true in the settings, nothing on Prices.'])
   && pricesProblems({ products: 'x' }).length === 0 && pricesProblems({}).length === 0);
+// what's on show (migration 83): no live listing shows more than was paid for or given, no store on show past what's paid
+c = get(run({ marks: { entitlements: { at: iso(7 * 3600_000), value: { listings: 0, stores: 0, live: 120, examples: [] } } } }), 'money.entitlements');
+ok('on show: everything was paid for or given, and says when it was checked', c?.status === 'ok' && c.area === 'Money' && c.title === 'Everything on show was paid for or given'
+  && /^Checked 7 hours ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it\.$/.test(c.detail), JSON.stringify(c));
+const shows = [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }, { kind: 'listing', id: 12, shows: 'Basic', has: null },
+  { kind: 'store', id: 3, name: "Enid's Cars" }, { kind: 'listing', id: 9, title: 'Ute', shows: 'Standard', has: 'Basic' }, null, 'x'];
+c = get(run({ marks: { entitlements: { at: iso(7 * 3600_000), value: { listings: 1, stores: 0, examples: shows.slice(0, 1) } } } }), 'money.entitlements');
+ok('on show: a listing showing more than it has fails, naming it and how to put it right', c?.status === 'fail' && c.title === '1 listing on show beyond what was paid for or given'
+  && c.detail === 'Listing 10842 (2019 Toyota Corolla) shows Premium, but Standard was paid for or given.' && /Admin → Listings/.test(c.fix) && /saying why/.test(c.fix), JSON.stringify(c));
+c = get(run({ marks: { entitlements: { at: iso(7 * 3600_000), value: { listings: 4, stores: 1, examples: shows } } } }), 'money.entitlements');
+ok('on show: listings and stores counted, three named, the rest counted', c?.title === '4 listings and 1 store on show beyond what was paid for or given'
+  && c.detail === "Listing 10842 (2019 Toyota Corolla) shows Premium, but Standard was paid for or given. Listing 12 shows Basic, but nothing was paid for or given. The store Enid's Cars is on show past what's been paid for. And 2 more.", JSON.stringify(c));
+c = get(run({ marks: { entitlements: { at: iso(52 * 3600_000), value: { listings: 0, stores: 0 } } } }), 'money.entitlements');
+ok('on show: not checked for over 50 hours is a warning', c?.status === 'warn' && c.title === "What's on show hasn't been checked for 2 days", JSON.stringify(c));
+ok('on show: no check before it has run once', !get(run({}), 'money.entitlements') && !get(run({ marks: { entitlements: { value: { listings: 3 } } } }), 'money.entitlements'));
+ok('entitlementProblems: each in words, nothing that isn\'t one', JSON.stringify(entitlementProblems({ examples: [{ kind: 'store' }, { id: 7 }, 3] }))
+  === JSON.stringify(["The store #? is on show past what's been paid for.", 'Listing 7 shows a promotion, but nothing was paid for or given.']) && entitlementProblems({ examples: 'x' }).length === 0 && entitlementProblems({}).length === 0);
 ok('ledgerProblems: each, in words', JSON.stringify(ledgerProblems({ unbalanced: 1, unposted: 1, members_off: 3 })) === JSON.stringify(["1 journal doesn't balance.", "1 money row isn't posted.", "3 members' ledgers aren't their balance."])
   && JSON.stringify(ledgerProblems({ total: 0.01 })) === JSON.stringify(["The books don't add up to nothing."]) && ledgerProblems(fine).length === 0 && ledgerProblems({}).length === 0);
 

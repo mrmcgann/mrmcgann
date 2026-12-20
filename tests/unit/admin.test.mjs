@@ -4,8 +4,9 @@
 import fs from 'node:fs';
 import { ADMIN_WORDS, SETTING_KEYS, auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES } from '../../src/lib/metrics.ts';
-import { ACTION_WORDS, CORRECTABLE, adImageProblem, adjustAmount, banNote, bannerInput, bannerSave, correctionInput, creatorInput, creatorMember, leadPatch, likeExact, listingNumber, listingStatus,
-  memberChange, memberEmail, partnerInput, refundedNote, saleState, staffReason, topupNote, topupReceived, withdrawnNote } from '../../src/lib/adminActions.ts';
+import { ACTION_WORDS, CORRECTABLE, adImageProblem, adjustAmount, banNote, bannerInput, bannerSave, correctionInput, creatorInput, creatorMember, givePlan, givenNote, leadPatch, likeExact,
+  listingNumber, listingStatus, memberChange, memberEmail, partnerInput, refundedNote, saleState, staffReason, topupNote, topupReceived, withdrawnNote } from '../../src/lib/adminActions.ts';
+import { EXTRAS, PACKAGES, planName } from '../../src/lib/listingPlans.ts';
 import { MARKET_PAGES, ROBOTS_DISALLOW, marketSitemap, robotsTxt, sitemapXml } from '../../src/lib/sitemap.ts';
 import { MARKET_CATEGORIES, MARKET_FOR_SALE_NOTE, MARKET_SOLD_NOTE, marketForSaleDescription, marketForSaleLede } from '../../src/lib/marketplace.ts';
 import { toCsv } from '../../src/lib/csv.ts';
@@ -165,6 +166,21 @@ ok('sitemap: never members\' or staff pages', !MARKET_PAGES.some((p) => ROBOTS_D
 ok('robots: the same rules on both websites', robotsTxt('https://t.au').includes('Disallow: /admin\n') && robotsTxt('https://t.au').endsWith('Sitemap: https://t.au/sitemap.xml\n') && read('src/app/robots.ts').includes('ROBOTS_DISALLOW'));
 ok('category pages: the marketplace\'s words, never the agent model\'s', MARKET_CATEGORIES.length === 13 && !/PPSR|estimate|consultant|premium|paid us/i.test(MARKET_FOR_SALE_NOTE + MARKET_SOLD_NOTE + marketForSaleLede(2, 'car', 'cars', 'Australia') + marketForSaleDescription('Cars', 'Australia'))
   && marketForSaleLede(1, 'car', 'cars', 'Queensland') === '1 car for sale on Tyrebiter in Queensland right now.' && marketForSaleLede(49, 'car', 'cars', 'Australia').startsWith('49+ cars'));
+
+// ---- a free promotion (migration 83): the plan staff choose, what they're told, and the plan in the database's words ----
+{
+  ok('give: the plan chosen, only packages and extras there are, each once', JSON.stringify(givePlan({ package: 'standard', extras: ['feature', 'subtitle', 'feature', 'gold'] }))
+    === JSON.stringify({ package: 'standard', extras: ['feature', 'subtitle'] }) && JSON.stringify(givePlan(null)) === JSON.stringify({ package: 'basic', extras: [] })
+    && givePlan({ package: 'Premium' }).package === 'basic');
+  ok('give: staff are told what was given', givenNote({ name: 'Premium' }) === "Given: Premium, free. The seller's been told." && givenNote({}) === "Given: a promotion, free. The seller's been told.");
+  const m83 = fs.readFileSync(new URL('../../supabase/migrations/20261231000083_entitlements.sql', import.meta.url), 'utf8');
+  const fn = m83.slice(m83.indexOf('function public.listing_plan_name'), m83.indexOf('$$;', m83.indexOf('function public.listing_plan_name')));
+  ok("give: the database names a plan as planName() does", fn.includes(`when 'premium' then '${PACKAGES.premium.name}' when 'standard' then '${PACKAGES.standard.name}' else '${PACKAGES.basic.name}'`)
+    && fn.includes(`when 'subtitle' then '${EXTRAS.subtitle.name}' when 'highlight' then '${EXTRAS.highlight.name}' else '${EXTRAS.feature.name}'`) && fn.includes("' + '") && fn.includes('order by e')
+    && planName({ package: 'basic', extras: ['highlight', 'feature'] }) === 'Basic + Home page + Highlight' && planName({ package: 'premium', extras: ['highlight'] }) === 'Premium');
+  ok('give: the seller is told it has no cash value and lasts as long as the listing', /It has no cash value, and it lasts as long as the listing does\./.test(m83));
+  ok('give: the refusals are in words', /a promotion/.test(errorWords('give_listing').text) && /doesn't have/.test(errorWords('give_nothing').text));
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

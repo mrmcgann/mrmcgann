@@ -339,6 +339,8 @@ export const MY_WORDS = {
   ends: "Ends",
   reserve: "Reserve",
   reserveMet: (met: boolean | null) => (met == null ? "None" : met ? "Met" : "Not met"),
+  /** a free promotion our team gave the listing (migration 83) */
+  given: (plan: string, why: string) => `Given by Tyrebiter: ${plan}, free${why ? ` (${why.replace(/[.!?]$/, "")})` : ""}.`,
   feeInvoice: (raised: boolean, upgrade: boolean, refunded: boolean) =>
     `${raised ? "Higher price band tax invoice" : upgrade ? "Upgrade tax invoice" : "Listing tax invoice"}${refunded ? " (refunded)" : ""} ›`,
   passedBids: (bid: number) => `Passed in at ${money(bid)}, below your reserve.`,

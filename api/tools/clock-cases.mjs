@@ -187,6 +187,12 @@ export function clockCases() {
   const sr = rng(72);
   const br = rng(73);
   const pr = rng(74);
+  const er = rng(83);
+  const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
+    { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
+      { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
+    { listings: 7, stores: 2, examples: [{ kind: 'listing', id: 1 }, { kind: 'listing', id: 2, title: 'x'.repeat(90), shows: 'Premium', has: 'Basic' }, { kind: 'store', id: 4, name: null }, { kind: 'store' }, null, 'x', [], { kind: 7, id: '5', shows: 3 }] },
+    {}, { listings: '2', stores: null }, { listings: -1, stores: 0.4 }, { stores: 1, examples: 'x' }];
   const catalogueMarks = [{ applied: 0, wrong: 0, products: [] }, { applied: 2, wrong: 0, products: [] }, { applied: 0, restored: 1, wrong: 0, products: [] },
     { applied: 0, wrong: 1, products: [{ product: 'extra.highlight', band: null, name: 'Highlight', settings: '$12', catalogue: '$9' }] },
     { applied: 1, wrong: 5, products: [{ name: 'Basic auction listing, under $5,000', settings: '$25', catalogue: '$19' }, { name: 'Top-up fee', settings: null, catalogue: '2.5% (at least $1)' },
@@ -256,6 +262,11 @@ export function clockCases() {
     if (pr() < 0.4) {
       const ppick = (a) => a[Math.floor(pr() * a.length)];
       s.marks = { ...(s.marks || {}), catalogue: { at: ppick([iso(ppick(ages)), pgIso(ppick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: ppick(catalogueMarks) } };
+    }
+    // what's on show against what was paid for or given (migration 83), from its own generator too
+    if (er() < 0.4) {
+      const epick = (a) => a[Math.floor(er() * a.length)];
+      s.marks = { ...(s.marks || {}), entitlements: { at: epick([iso(epick(ages)), pgIso(epick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: epick(entitlementMarks) } };
     }
     if (chance(0.6)) s.holidays = pick([{ days: 0, until: null, states: 0 }, { days: 40, until: '2027-12-31', states: 8 }, { days: 3, until: '2027-01-26', states: 2 }, { days: 12, until: '2027-03-17', states: 4 }, { days: 9, until: '2026-12-01', states: 8 }]);
     if (chance(0.6)) s.form9 = pick([{ no: '', expiry: '' }, { no: '3456789', expiry: '' }, { no: '3456789', expiry: '2026-12-01' }, { no: '3456789', expiry: '2027-01-20' }, { no: '3456789', expiry: '2028-06-30' }, { no: '  ', expiry: '2028-06-30' }, { no: '1', expiry: '30/06/2028' }]);

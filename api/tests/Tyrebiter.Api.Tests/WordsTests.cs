@@ -36,7 +36,7 @@ public sealed class WordsTests
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
-                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -149,6 +149,8 @@ public sealed class WordsTests
                 "withdrawnNote" => AdminActions.WithdrawnNote(input),
                 "refundedNote" => AdminActions.RefundedNote(input),
                 "correctedNote" => AdminActions.CorrectedNote(input),
+                "givePlan" => Canon(AdminActions.GivePlan(input)),
+                "givenNote" => AdminActions.GivenNote(input),
                 "correctionInput" => AdminActions.CorrectionInput(input!["lot"]!.AsObject(), input["b"]) is var (crow, cnote, cchanged, cerr)
                     ? Canon(cerr is not null ? new JsonObject { ["error"] = cerr }
                         : new JsonObject { ["row"] = crow, ["note"] = cnote, ["changed"] = new JsonArray([.. cchanged!.Select((x) => (JsonNode)x)]) }) : null,

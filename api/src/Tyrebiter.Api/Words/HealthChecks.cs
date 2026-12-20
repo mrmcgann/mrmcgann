@@ -518,6 +518,31 @@ public static partial class HealthChecks
                         $"Checked {Ago(age)} ago: members are charged the catalogue's prices, and every change was planned with its notice."));
         }
 
+        // ---- What's on show (migration 83): each night the clock checks that no live listing shows more than was paid for
+        // or given, and no store is on show past what's been paid for; nothing shows until it has run once
+        if ((s["marks"] as JsonObject)?["entitlements"] is JsonObject en && Js.Truthy(en["at"]))
+        {
+            const string AreaMoney = "Money";
+            var v = en["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var listings = Count("listings");
+            var stores = Count("stores");
+            var shown = EntitlementProblems(v).Take(3).ToList();
+            var more = listings + stores - shown.Count;
+            var age = now - Js.DateMs(Js.String(en["at"]));
+            Add(listings != 0 || stores != 0
+                ? new("money.entitlements", AreaMoney, "fail",
+                    $"{string.Join(" and ", new[] { listings != 0 ? Plural(listings, "listing") : "", stores != 0 ? Plural(stores, "store") : "" }.Where((x) => x.Length > 0))} on show beyond what was paid for or given",
+                    string.Join(" ", shown) + (more > 0 ? $" And {Js.NumberToString(more)} more." : ""),
+                    "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores.")
+                : !(age <= 50 * 3600_000)
+                    ? new("money.entitlements", AreaMoney, "warn", $"What's on show hasn't been checked for {Ago(age)}",
+                        "The clock checks every live listing and every store on show each night.",
+                        "If the clock is running, look for its errors below.")
+                    : new("money.entitlements", AreaMoney, "ok", "Everything on show was paid for or given",
+                        $"Checked {Ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it."));
+        }
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)
@@ -571,6 +596,20 @@ public static partial class HealthChecks
         ? [.. list.OfType<JsonObject>().Select((x) =>
             $"{(x["name"] is null ? "A price" : Js.String(x["name"]))}: {(x["settings"] is null ? "nothing" : Js.String(x["settings"]))} in the settings, {(x["catalogue"] is null ? "nothing" : Js.String(x["catalogue"]))} on Prices.")]
         : [];
+
+    /// <summary>
+    /// entitlementProblems(): what's on show beyond what was paid for or given (entitlement_check(), kept by the clock), a
+    /// sentence each: "Listing 10842 (2019 Toyota Corolla) shows Premium, but Standard was paid for or given."
+    /// </summary>
+    public static List<string> EntitlementProblems(JsonObject? v)
+    {
+        static string Words(JsonNode? x, string none) => x is null ? none : Js.String(x);
+        return v?["examples"] is JsonArray list
+            ? [.. list.OfType<JsonObject>().Select((x) => x["kind"] is JsonValue k && k.GetValueKind() == System.Text.Json.JsonValueKind.String && k.GetValue<string>() == "store"
+                ? $"The store {(x["name"] is null ? $"#{Words(x["id"], "?")}" : Js.String(x["name"]))} is on show past what's been paid for."
+                : $"Listing {Words(x["id"], "?")}{(x["title"] is null ? "" : $" ({Js.String(x["title"])})")} shows {Words(x["shows"], "a promotion")}, but {Words(x["has"], "nothing")} was paid for or given.")]
+            : [];
+    }
 
     /// <summary>ledgerProblems(): what doesn't add up in the money ledger's check (ledger_check()), a sentence each.</summary>
     public static List<string> LedgerProblems(JsonObject? v)

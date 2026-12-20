@@ -6,8 +6,8 @@ import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthS
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
 import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
-  leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem, topupReceived,
-  withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
+  givePlan, givenNote, leadPatch, likeExact, listingNumber, memberChange, memberEmail, partnerInput, partnerProblem, refundedNote, reportNotice, staffReason, topupNote, topupProblem,
+  topupReceived, withdrawalProblem, withdrawnNote } from '../../src/lib/adminActions.ts';
 import { bannerProblem, stripGif } from '../../src/lib/ads.ts';
 import { toCsv } from '../../src/lib/csv.ts';
 
@@ -241,6 +241,10 @@ export function adminCases() {
     ...[{ bidders: 0 }, { bidders: 1 }, { bidders: 3 }, {}, null, { bidders: '2' }, { bidders: -1 }].map((r) => ({ fn: 'withdrawnNote', input: r, expect: withdrawnNote(r) })),
     ...[49, '19.5', 0, null, 'x', 1234.567].map((a) => ({ fn: 'refundedNote', input: a, expect: refundedNote(a) })),
     ...[{ extended: true }, { extended: false }, {}, null, { extended: 'true' }].map((r) => ({ fn: 'correctedNote', input: r, expect: correctedNote(r) })),
+    // a free promotion (migration 83): the plan staff chose, cleaned, and what they're told
+    ...[{ package: 'premium' }, { package: 'standard', extras: ['feature', 'subtitle', 'feature', 'gold'] }, { package: 'gold', extras: 'highlight' }, { extras: [7, null, 'highlight'] }, {}, null,
+      { package: ['premium'] }, { package: 'Premium' }].map((b) => ({ fn: 'givePlan', input: b, expect: givePlan(b) })),
+    ...[{ name: 'Premium' }, { name: 'Basic + Home page + Highlight' }, { name: '' }, { name: 7 }, {}, null, 'x'].map((r) => ({ fn: 'givenNote', input: r, expect: givenNote(r) })),
     ...corrections.map(([lot, b]) => ({ fn: 'correctionInput', input: { lot, b }, expect: correctionInput(lot, b) })),
     // the spreadsheets (src/lib/csv.ts): formulas never run, quotes where needed, CRLF, a BOM for Excel
     ...csvs.map(([head, rows]) => ({ fn: 'toCsv', input: { head, rows }, expect: toCsv(head, rows) })),

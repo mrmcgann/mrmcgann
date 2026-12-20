@@ -81,6 +81,10 @@ public static class SellingEndpoints
                              'account', coalesce(f.stripe_payment_intent like 'account:%', false),
                              'invoice', billing_invoice_of(f.stripe_payment_intent)) order by f.id), '[]'::jsonb)
                            from listing_fees f where f.lot_id = l.id and f.seller_id = auth.uid() and f.kind = 'fee'),
+                -- a free promotion our team gave it (migration 83): what, and why
+                'given', (select coalesce(jsonb_agg(jsonb_build_object('name', listing_plan_name(f.plan), 'why', regexp_replace(coalesce(f.reason, ''), '^Given by Tyrebiter: ', ''))
+                             order by f.id), '[]'::jsonb)
+                           from listing_fees f where f.lot_id = l.id and f.seller_id = auth.uid() and f.given_by is not null and f.status = 'paid'),
                 'feedback', case when l.status in ('sold', 'passed') then seller_lot_feedback(l.id) end,
                 'ended', case when l.status = 'cancelled' then seller_lot_ended(l.id) end,
                 'relist', (select jsonb_build_object('id', x.id, 'status', x.status) from lots x

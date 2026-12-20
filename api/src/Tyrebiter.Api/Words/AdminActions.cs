@@ -474,6 +474,20 @@ public static partial class AdminActions
         return Fill("refunded", ("amount", ErrorWords.Money(double.IsNaN(n) ? 0 : n, true)));
     }
 
+    /// <summary>givePlan(): the promotion staff chose to give, a package and extras, only the ones there are.</summary>
+    public static JsonObject GivePlan(JsonNode? raw)
+    {
+        var b = raw as JsonObject;
+        var pkg = b?["package"] is { } p && Js.String(p) is "basic" or "standard" or "premium" ? Js.String(p) : "basic";
+        var extras = (b?["extras"] as JsonArray ?? []).Select((e) => e is null ? "null" : Js.String(e)).Where((e) => e is "subtitle" or "highlight" or "feature")
+            .Distinct().Order(StringComparer.Ordinal).Select((e) => (JsonNode?)JsonValue.Create(e)).ToArray();
+        return new JsonObject { ["package"] = pkg, ["extras"] = new JsonArray(extras) };
+    }
+
+    /// <summary>givenNote(): what staff are told once a promotion is given (its plan in words).</summary>
+    public static string GivenNote(JsonNode? r) =>
+        Fill("given", ("plan", (r as JsonObject)?["name"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String && v.GetValue<string>() is { Length: > 0 } n ? n : Word("givenSomething")));
+
     /// <summary>correctedNote(): what staff are told once a listing is corrected.</summary>
     public static string CorrectedNote(JsonNode? r) =>
         Fill("corrected", ("extended", IsTrue((r as JsonObject)?["extended"]) ? Word("correctedExtended") : ""));

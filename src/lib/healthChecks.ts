@@ -572,6 +572,27 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `Checked ${ago(age)} ago: members are charged the catalogue's prices, and every change was planned with its notice.` });
   }
 
+  // ---- What's on show (migration 83): each night the clock checks that no live listing shows more than was paid for or
+  // given, and no store is on show past what's been paid for; nothing shows until it has run once.
+  const entitled = s.marks?.entitlements;
+  if (entitled?.at) {
+    const v = entitled.value || {};
+    const count = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const listings = count("listings"), stores = count("stores");
+    const shown = entitlementProblems(v).slice(0, 3), more = listings + stores - shown.length;
+    const age = now - new Date(entitled.at).getTime();
+    add(listings || stores
+      ? { key: "money.entitlements", area: AREA_MONEY, status: "fail",
+          title: `${[listings ? plural(listings, "listing") : "", stores ? plural(stores, "store") : ""].filter(Boolean).join(" and ")} on show beyond what was paid for or given`,
+          detail: shown.join(" ") + (more > 0 ? ` And ${more} more.` : ""),
+          fix: "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores." }
+      : !(age <= 50 * 3600_000)
+      ? { key: "money.entitlements", area: AREA_MONEY, status: "warn", title: `What's on show hasn't been checked for ${ago(age)}`,
+          detail: "The clock checks every live listing and every store on show each night.", fix: "If the clock is running, look for its errors below." }
+      : { key: "money.entitlements", area: AREA_MONEY, status: "ok", title: "Everything on show was paid for or given",
+          detail: `Checked ${ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it.` });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;
@@ -626,6 +647,16 @@ export function pricesProblems(v: Record<string, unknown>): string[] {
   const list: unknown[] = Array.isArray(v.products) ? v.products : [];
   return list.filter((p): p is Record<string, unknown> => p !== null && typeof p === "object" && !Array.isArray(p)).map((x) =>
     `${x.name == null ? "A price" : String(x.name)}: ${x.settings == null ? "nothing" : String(x.settings)} in the settings, ${x.catalogue == null ? "nothing" : String(x.catalogue)} on Prices.`);
+}
+
+/** What's on show beyond what was paid for or given (entitlement_check(), kept by the clock), a sentence each: "Listing
+ *  10842 (2019 Toyota Corolla) shows Premium, but Standard was paid for or given." Admin → Listings puts a listing right. */
+export function entitlementProblems(v: Record<string, unknown>): string[] {
+  const list: unknown[] = Array.isArray(v.examples) ? v.examples : [];
+  const words = (x: unknown, none: string) => (x == null ? none : String(x));
+  return list.filter((x): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x)).map((x) => x.kind === "store"
+    ? `The store ${x.name == null ? `#${words(x.id, "?")}` : String(x.name)} is on show past what's been paid for.`
+    : `Listing ${words(x.id, "?")}${x.title == null ? "" : ` (${String(x.title)})`} shows ${words(x.shows, "a promotion")}, but ${words(x.has, "nothing")} was paid for or given.`);
 }
 
 /** One line for the top of the page. */

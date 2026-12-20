@@ -146,6 +146,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("billing_overdue")) return say("Something on it is still overdue. Record the payment, and it comes off hold by itself.");
   if (m.includes("billing_nothing")) return say("Nothing's due on it now.");
   if (m.includes("billing_no_charge")) return say("We couldn't find that charge.");
+  // free promotions staff give a listing (migration 83)
+  if (m.includes("give_listing")) return say("Only a listing a member is selling, and that isn't sold or taken down, can be given a promotion.");
+  if (m.includes("give_nothing")) return say("It already has that: choose a package or an extra it doesn't have.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

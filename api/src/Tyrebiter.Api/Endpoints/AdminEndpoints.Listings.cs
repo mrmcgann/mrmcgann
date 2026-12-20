@@ -10,8 +10,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// The staff tools' last pieces (migration 58), which the old website wrote straight to the database from the browser:
 /// the partners editor ('partner-save'), and the staff's tools for listings: take one down ('listing-withdraw', the seller
 /// told why and its bidders that nothing was sold), correct an open one on the seller's word ('listing-correct', with
-/// List an item's own checks), refund its fees to the seller's balance ('listing-fee-refund') and remove a bidder's bids
-/// ('remove-bidder'). The pages' data: the admin home's numbers (/api/admin/home), finding listings and one listing
+/// List an item's own checks), refund its fees to the seller's balance ('listing-fee-refund'), give it a promotion free
+/// ('listing-give', migration 83) and remove a bidder's bids ('remove-bidder'). The pages' data: the admin home's numbers (/api/admin/home), finding listings and one listing
 /// (/api/admin/listings), the partners (/api/admin/partners), and the leads spreadsheet (/api/admin-export/leads). Every
 /// rule and word is the website's (src/lib/adminActions.ts); each action runs as the admin, so the database checks them.
 /// </summary>
@@ -155,6 +155,17 @@ public static partial class AdminEndpoints
                 if (AdminActions.StaffReason(b.Root, "reason") is not { } reason) return Refuse(AdminActions.Word("refundWhy"));
                 var r = await db.ScalarAsync(who, "select admin_refund_listing_fee($1::bigint, $2::text)::text", [lot, reason], cancel);
                 return Done(new JsonObject { ["note"] = AdminActions.RefundedNote(JsonValue.Create(Js.StringToNumber(r ?? "0"))) });
+            }
+
+            // a free promotion (migration 83): a package or extras on top of what it has, the seller told why
+            case "listing-give":
+            {
+                if (AdminActions.ListingNumber(b.Root) is not { } lot) return Refuse(AdminActions.Word("listingNumber"));
+                if (AdminActions.StaffReason(b.Root, "why") is not { } why) return Refuse(AdminActions.Word("giveWhy"));
+                var r = await db.ScalarAsync(who, "select admin_give_listing($1::bigint, $2::jsonb, $3::text)::text",
+                    [lot, Db.Json(AdminActions.GivePlan(b.Root).ToJsonString()), why], cancel);
+                ForgetListing(ctx, lot);
+                return Done(new JsonObject { ["note"] = AdminActions.GivenNote(JsonNode.Parse(r ?? "null")) });
             }
 
             // shill bidding, or a bidder who asked out after a correction: the price worked out again, the bidder told why

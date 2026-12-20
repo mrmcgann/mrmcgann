@@ -67,7 +67,7 @@ key (`X-Device`), made once and kept in the Keychain or sealed beside the sessio
 
 Next: the money engine (part 2, below).
 
-## Stage 1, part 2: the money engine (now)
+## Stage 1, part 2: the money engine (built; orders still to come)
 
 Every way Tyrebiter earns, priced and billed in one place, so a new price or product never means rebuilding the
 marketplace:
@@ -125,6 +125,14 @@ business agreed to with Stripe (or from its card), unless it's paid first by car
 invoice's number, which the bank statement matches. No interest or fees; three days overdue with nothing on its way, the
 account goes on hold until it's paid. The books carry it on Business accounts (1130), each charge with its GST when
 it's made. A store paid by card moves onto the account from the end of its month.
+
+Then (migration 83): **what's on show**, the entitlements. What a listing has is worked out from its own fee records
+(what was paid, a dealer package's cover, a free listing or relist, a free promotion), and what a store has from its
+payments, so the marketplace keeps asking only whether a listing or store has something, never how it was paid for.
+Each night the clock checks that no live listing shows more than it has and no store is on show past what's been paid
+for; Site health names any that do, and the staff listing page says so. Staff can give a listing a package or extras
+free, saying why, the way Trade Me gives promotional credit: on top of what it has, never less; the seller is told it's
+free, has no cash value and lasts as long as the listing, and sees it on My listings. Nothing moves in the books.
 
 ## Stage 2, part 1: dealer packages (built)
 
@@ -220,4 +228,4 @@ and takes down listings by their stock numbers, one at a time under a stock file
 answers questions, everything it does in the activity list under its own name. The reference for providers is
 `/developers` ("Dealer software API" in the footer). 300 calls a minute a connection.
 
-Next: entitlements in general (stage 1's last money part), then the rest of stage 2.
+Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

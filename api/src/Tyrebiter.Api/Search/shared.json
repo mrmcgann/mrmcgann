@@ -11765,7 +11765,10 @@
         "correctNote": "Say what the seller asked us to correct (it's kept on file).",
         "correctChoice": "Choose one of the options.",
         "corrected": "Corrected{extended}. A change to a key fact is shown on the listing and sent to its bidders and watchers.",
-        "correctedExtended": ", and it now closes no earlier than 24 hours from now"
+        "correctedExtended": ", and it now closes no earlier than 24 hours from now",
+        "giveWhy": "Say why, in a few words: the seller is told.",
+        "given": "Given: {plan}, free. The seller's been told.",
+        "givenSomething": "a promotion"
       },
       "leadStatuses": [
         "new",
@@ -12155,7 +12158,7 @@
           [
             "Vehicles, boats and aircraft: you choose a package, and any extras, before your listing goes live, and pay from your Tyrebiter balance or by card (or, for a business invoiced monthly, on its account: section 12); the prices include GST, and your tax invoice is in your dashboard (or is your monthly invoice). The packages are {{LISTING_PRICES}}; with an asking price, {{ASKING_PRICES}}. Basic is shown in search results with up to 10 photos and videos; Standard comes above Basic in our default order, with up to 20 and a subtitle; Premium comes first, marked “Featured”, with up to 20, a subtitle, a highlighted card and a spot on the home page. The extras are {{LISTING_EXTRAS}}.",
             "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance (or goes on your account, if your business is invoiced monthly); if the sale is cancelled, we refund it.",
-            "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price), or the asking price, of a live listing into a higher price band costs the difference too, from your balance (or on your account, if your business is invoiced monthly), once you’ve agreed to it; lowering it refunds nothing.",
+            "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price), or the asking price, of a live listing into a higher price band costs the difference too, from your balance (or on your account, if your business is invoiced monthly), once you’ve agreed to it; lowering it refunds nothing. Now and then we give a listing a package or extras free (to make up for a problem on our side, say), and tell you when we do: it has no cash value, can’t be exchanged or moved to another listing, and lasts as long as that listing; upgrading it later costs only the difference.",
             "We take nothing from a vehicle’s price when it sells. If an auction doesn’t sell, you list it again free within {{FREE_RELIST_DAYS}} days of when it first went live (after that, you pay again), and if a sale falls through for a reason we accept, you list it again free. An asking-price listing runs {{CLASSIFIED_DAYS}} days; if it’s still for sale then, renew it free on Basic within {{RENEW_WINDOW}} days of ending, for {{RENEW_DAYS}} more days (Standard or Premium for the difference). After that, you pay again."
           ]
         ],

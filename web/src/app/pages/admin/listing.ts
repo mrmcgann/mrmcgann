@@ -8,6 +8,7 @@ import { CAT } from '@/lib/vehicles';
 import { whenLabel } from '@/lib/viewings';
 import { formFromRow } from '@/lib/listItem';
 import { listingStatus, saleState } from '@/lib/adminActions';
+import { planName } from '@/lib/listingPlans';
 import { FAILED_SALE_REASONS } from '@/lib/marketplace';
 import { LISTING_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
@@ -17,8 +18,10 @@ import { saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
+import { ListingGive } from './listing-give';
 
 type Person = { first_name: string | null; last_name: string | null };
+type Plan = { package?: string; extras?: string[] };
 /** admin_listing() (migration 58): one listing as staff see it. */
 export interface StaffListing {
   lot: Record<string, unknown> & { id: number; title: string; status: string; category: string; state: string | null; seller_id: string | null; withdrawn_at: string | null; fees: { pay_mode?: string } | null };
@@ -26,7 +29,8 @@ export interface StaffListing {
   seller: (Person & { id: string; email: string | null; mobile: string | null; member_name: string | null; authenticated_at: string | null; suspended: boolean; balance: number; listed_year: number;
     store: { slug: string; name: string; status: string } | null }) | null;
   photos: { id: number; path: string }[];
-  fees: { id: number; kind: string; amount: number; gst: number; status: string; reason: string | null; paid_at: string; refunded_at: string | null; paid_by: string | null; plan: { raised?: boolean; package?: string } | null }[];
+  fees: { id: number; kind: string; amount: number; gst: number; status: string; reason: string | null; paid_at: string; refunded_at: string | null; paid_by: string | null;
+    plan: (Plan & { raised?: boolean }) | null; dealer?: string | null; given?: boolean; given_by?: Person | null }[];
   balance: { id: number; kind: string; amount: number; note: string | null; created_at: string }[];
   bidders: (Person & { user_id: string; max: number; mobile: string | null; email: string | null; member_name: string | null; leading: boolean; first_set_at: string })[];
   removed: (Person & { bidder: string | null; max: number | null; reason: string; created_at: string })[];
@@ -37,6 +41,8 @@ export interface StaffListing {
   sale: { id: string; ref: string; status: string; price: number; sold_via: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null;
     buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null } | null;
   problems: { id: number; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null }[];
+  /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
+  has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
 
 const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p.last_name || ''}`.trim() || 'Member' : 'Member');
@@ -48,7 +54,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -65,6 +71,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
       </div>
       @if (notice(); as n) { <div class="notice ok" role="status" data-testid="admin-listing-notice">{{ n }}</div> }
       @if (d.lot.withdrawn_at) { <div class="notice bad" data-testid="admin-listing-withdrawn">{{ w.takenDown(name(d.private.withdrawn_by), when(d.lot.withdrawn_at), d.private.withdrawn_reason || '') }}</div> }
+      @if (d.has?.beyond) { <div class="notice bad" role="status" data-testid="admin-listing-beyond">{{ w.beyond(d.has!.shows_name, d.has!.has_name) }}</div> }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px">
         <h2 style="font-size:22px;font-weight:800">{{ w.listing }}</h2>
@@ -90,6 +97,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
             <tb-staff-action action="listing-withdraw" [payload]="{ lotId: d.lot.id }" [label]="w.takeDown" tone="bad" [field]="{ name: 'reason', placeholder: w.takeDownWhy }" [confirmText]="w.takeDownConfirm" testid="take-down" (done)="after($event)" />
           }
           @if (open(d) && market(d)) { <tb-listing-correct [lotId]="d.lot.id" [category]="d.lot.category" [form]="form(d)" (done)="after($event)" /> }
+          @if (givable(d)) { <tb-listing-give [lotId]="d.lot.id" [has]="d.has!.has" [shows]="d.has!.shows" (done)="after($event)" /> }
           @if (refundable(d) > 0) {
             <tb-staff-action action="listing-fee-refund" [payload]="{ lotId: d.lot.id }" [label]="w.refund" tone="soft" [field]="{ name: 'reason', placeholder: w.refundWhy }" [confirmText]="w.refundConfirm(money(refundable(d), true))" testid="refund-fees" (done)="after($event)" />
           }
@@ -127,7 +135,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <table class="table"><thead><tr>@for (c of w.feeColumns; track c) { <th>{{ c }}</th> }</tr></thead>
             <tbody>
               @for (f of d.fees; track f.id) {
-                <tr><td>{{ feeKind(f) }}</td><td>{{ money(f.amount, true) }} <span class="muted">{{ w.gst(money(f.gst, true)) }}</span></td><td>{{ f.paid_by === 'balance' ? w.byBalance : f.paid_by === 'card' ? w.byCard : '' }}</td>
+                <tr [attr.data-testid]="'fee-' + f.id"><td>{{ feeKind(f) }}@if (f.given && givenWhy(f)) {<br /><span class="muted">{{ givenWhy(f) }}</span>}</td><td>{{ money(f.amount, true) }} <span class="muted">{{ w.gst(money(f.gst, true)) }}</span></td><td>{{ f.paid_by === 'balance' ? w.byBalance : f.paid_by === 'card' ? w.byCard : '' }}</td>
                   <td>{{ when(f.paid_at) }}</td><td>{{ f.status === 'refunded' ? w.refunded(when(f.refunded_at), f.reason || '') : w.paid }}</td></tr>
               }
               @for (e of otherEntries(d); track e.id) { <tr><td>{{ e.note || e.kind }}</td><td>{{ money(e.amount, true) }}</td><td>{{ w.byBalance }}</td><td>{{ when(e.created_at) }}</td><td></td></tr> }
@@ -241,8 +249,13 @@ export class AdminListingPage {
   }
 
   plan(d: StaffListing): string {
-    const extras = Array.isArray(d.lot['extras']) ? (d.lot['extras'] as string[]) : [];
-    return `${this.str(d.lot['package']) || 'basic'}${extras.length ? ` + ${extras.join(', ')}` : ''}`;
+    return planName({ package: d.lot['package'], extras: d.lot['extras'] });
+  }
+
+  /** a listing a member is selling that isn't sold or taken down can be given a promotion (admin_give_listing()), unless
+   *  it already has everything (Premium includes every extra) */
+  givable(d: StaffListing): boolean {
+    return !!d.has && !!d.lot.seller_id && ['draft', 'scheduled', 'live'].includes(d.lot.status) && d.has.has?.package !== 'premium';
   }
 
   form(d: StaffListing) {
@@ -256,9 +269,16 @@ export class AdminListingPage {
   }
 
   feeKind(f: StaffListing['fees'][number]): string {
-    // a credit is a free relist (after a sale that fell through, or within the free relist days) or a free listing (parts)
-    const credit = /^Free relist/.test(f.reason ?? '') ? this.w.freeRelist : this.w.freeListing;
-    return `${f.kind === 'credit' ? credit : f.plan?.raised ? this.w.higherBand : this.w.feeOrUpgrade}${f.plan?.package ? ` (${f.plan.package})` : ''}`;
+    // a credit is a free promotion staff gave (with who), a dealer package's cover, a free relist (after a sale that
+    // fell through, or within the free relist days) or a free listing (parts)
+    const credit = f.given ? this.w.given(f.given_by ? nameOf(f.given_by) : '') : f.dealer ? this.w.covered
+      : /^Free relist/.test(f.reason ?? '') ? this.w.freeRelist : this.w.freeListing;
+    return `${f.kind === 'credit' ? credit : f.plan?.raised ? this.w.higherBand : this.w.feeOrUpgrade}${f.plan?.package ? ` (${planName(f.plan)})` : ''}`;
+  }
+
+  /** why it was given, as the seller was told */
+  givenWhy(f: StaffListing['fees'][number]): string {
+    return (f.reason ?? '').replace(/^Given by Tyrebiter: /, '');
   }
 
   otherEntries(d: StaffListing) {

@@ -6200,6 +6200,122 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select my_invoicing() m`); ok('invoicing: visitors have no account', !!r.error, r.error);
 }
 
+// ---------- entitlements (migration 83): what a listing has, the nightly check that nothing shows more, free promotions ----------
+{
+  Object.assign(U, { EN: '8d8d8d8d-0000-4000-8000-00000000008d' });
+  await c.query(`insert into auth.users (id, email) values ('${U.EN}', 'enid@x.example')`);
+  await c.query(`update profiles set details_done=true, first_name='Enid', last_name='Entwistle', mobile='0491570021', mobile_verified=true, id_status='verified',
+    terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id='${U.EN}'`);
+  { const t = await as('EN', `select topup_start(300, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_auth_EN')`); }
+  const mke = async (o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
+        vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, odometer, gst_status)
+      values (${id}, 'draft', '${o.title || '2018 Mazda CX-5 Maxx'}', 'cars', 'suv', 'car', 2018, 'Mazda', 'CX-5', 'QLD', 'Rocklea', '4106', 12000, now() + interval '30 days', 'unregistered',
+        'auction', '${U.EN}', 'JM0KF000000${String(id).padStart(6, '0')}', now(), 'none', 'drives', false, listing_check_keys(), 80000, 'inc')`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address) values (${id}, 12000, now(), '2 Sample Street, Rocklea QLD 4106')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${U.EN}', 'test', 'Enid', '{}', '{}')`);
+    return id;
+  };
+  const ent = async (who, lot) => (await as(who, `select listing_entitled(${lot}) e`)).rows?.[0]?.e ?? null;
+  const check = async () => (await c.query(`select entitlement_check() v`)).rows[0].v;
+  const said = async (title) => (await c.query(`select body from notifications where user_id = '${U.EN}' and title = $1 order by created_at desc limit 1`, [title])).rows[0]?.body || '';
+
+  // a plan in words, as planName() writes it
+  let q = await c.query(`select listing_plan_name('{"package":"basic"}') a, listing_plan_name('{"package":"basic","extras":["highlight","feature"]}') b,
+    listing_plan_name('{"package":"standard","extras":["feature","subtitle"]}') c2, listing_plan_name('{"package":"premium","extras":["highlight"]}') d, listing_plan_name(null) e`);
+  ok('entitlements: a plan in words, as the website writes it', q.rows[0].a === 'Basic' && q.rows[0].b === 'Basic + Home page + Highlight' && q.rows[0].c2 === 'Standard + Home page'
+    && q.rows[0].d === 'Premium' && q.rows[0].e === 'Basic', JSON.stringify(q.rows[0]));
+
+  // a draft has nothing yet, and isn't counted against it
+  const E1 = await mke();
+  let e = await ent('EN', E1);
+  ok("entitlements: a draft has nothing paid for yet, and that isn't a problem", e?.has === null && e.beyond === false && e.shows_name === 'Basic', JSON.stringify(e));
+  let r = await as('EN', `select pay_listing_from_balance(${E1}, '{"package":"standard"}'::jsonb) q`); ok('entitlements: Standard paid for from the balance', r.rows?.[0]?.q?.has_paid === true, JSON.stringify(r.rows || r.error));
+  await as('service', `update lots set status = 'live' where id = ${E1}`);
+  e = await ent('EN', E1);
+  ok('entitlements: live, it has what was paid for, and shows no more', e?.has_name === 'Standard' && e.shows_name === 'Standard' && e.beyond === false, JSON.stringify(e));
+  r = await as('B', `select listing_entitled(${E1}) e`); ok("entitlements: another member doesn't see what someone's listing has", r.rows?.[0]?.e === null, JSON.stringify(r.rows || r.error));
+  r = await as('EN', `select entitlement_check() v`); ok('entitlements: the check is the server\'s', !!r.error, r.error);
+  r = await as('EN', `select listing_has(${E1}) v`); ok('entitlements: and so is what a listing has, worked out', !!r.error, r.error);
+  let v = await check(); ok('entitlements: a listing paid for isn\'t a problem', !(v.examples || []).some((x) => x.id === E1), JSON.stringify(v));
+
+  // promoted any other way: the check finds it
+  await c.query(`update lots set package = 'premium' where id = ${E1}`);
+  e = await ent('EN', E1); ok('entitlements: shown Premium with Standard paid for is more than it has', e?.beyond === true && e.shows_name === 'Premium' && e.has_name === 'Standard', JSON.stringify(e));
+  v = await check(); const X1 = (v.examples || []).find((x) => x.id === E1);
+  ok('entitlements: the nightly check names it, with what it shows and what it has', v.listings >= 1 && X1?.kind === 'listing' && X1.shows === 'Premium' && X1.has === 'Standard' && X1.title === '2018 Mazda CX-5 Maxx' && v.live >= 1, JSON.stringify(v));
+  await c.query(`update lots set package = 'standard', extras = '{feature}' where id = ${E1}`);
+  e = await ent('EN', E1); ok("entitlements: an extra it wasn't paid for is more than it has too", e?.beyond === true && e.shows_name === 'Standard + Home page', JSON.stringify(e));
+  await c.query(`update lots set extras = '{subtitle}' where id = ${E1}`);
+  e = await ent('EN', E1); ok("entitlements: an extra its package includes isn't (Standard has a subtitle)", e?.beyond === false, JSON.stringify(e));
+  await c.query(`update lots set package = 'premium', extras = '{}' where id = ${E1}`);
+
+  // a free promotion, given by staff: Trade Me's promotional credit
+  r = await as('EN', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'Sorry about the outage') g`); ok('entitlements: only staff give a promotion', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM_PW', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'Sorry about the outage') g`); ok('entitlements: staff with two-step only', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'no') g`); ok('entitlements: giving one says why', r.error?.includes('reason_needed'), r.error);
+  q = await c.query(`select listing_price('{"package":"premium"}'::jsonb, listing_lot_band(${E1})) - listing_paid_value(${E1}) d`); const GIFT = Number(q.rows[0].d);
+  r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'Sorry about Tuesday''s outage') g`); const G1 = r.rows?.[0]?.g || {};
+  ok('entitlements: given Premium, worth what it would have cost on top', G1.ok === true && G1.name === 'Premium' && Number(G1.value) === GIFT && GIFT > 0, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select kind, amount::numeric a, gst::numeric g, reason, given_by, plan->>'package' p, (plan->>'given')::boolean gv from listing_fees where id = ${G1.id}`);
+  ok('entitlements: a credit row, no GST, saying who gave it and why', q.rows[0]?.kind === 'credit' && Number(q.rows[0].a) === GIFT && Number(q.rows[0].g) === 0
+    && q.rows[0].reason === "Given by Tyrebiter: Sorry about Tuesday's outage" && q.rows[0].given_by === U.ADM && q.rows[0].p === 'premium' && q.rows[0].gv === true, JSON.stringify(q.rows));
+  e = await ent('EN', E1);
+  ok('entitlements: now it has what it shows, and the seller sees what was given and why', e?.beyond === false && e.has_name === 'Premium'
+    && e.given?.[0]?.name === 'Premium' && e.given[0].why === "Sorry about Tuesday's outage", JSON.stringify(e));
+  v = await check(); ok('entitlements: the check is clear of it', !(v.examples || []).some((x) => x.id === E1), JSON.stringify(v.examples));
+  ok('entitlements: the seller is told it\'s free, and has no cash value', (await said('A free promotion for your listing')) === `We've given your listing "2018 Mazda CX-5 Maxx" Premium, free: Sorry about Tuesday's outage. It has no cash value, and it lasts as long as the listing does.`,
+    await said('A free promotion for your listing'));
+  q = await c.query(`select count(*)::int n from ledger_journals where source = 'listing_fee' and ref = '${G1.id}'`); ok('entitlements: no money moved, so the books post nothing', q.rows[0].n === 0, JSON.stringify(q.rows));
+  r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"standard"}'::jsonb, 'Second time round') g`); ok('entitlements: nothing to give what it already has', r.error?.includes('give_nothing'), r.error);
+  r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"premium","extras":["feature"]}'::jsonb, 'Home page as well') g`);
+  ok("entitlements: an extra Premium includes isn't more", r.error?.includes('give_nothing'), r.error);
+  r = await as('ADM', `select admin_listing(${E1}) l`); const AL = r.rows?.[0]?.l || {};
+  const GF = (AL.fees || []).find((f) => f.id === G1.id);
+  ok("entitlements: staff's view of the listing names the gift, who gave it, and what it has", GF?.given === true && GF.given_by?.first_name === null && AL.has?.has_name === 'Premium' && AL.has.beyond === false,
+    JSON.stringify([GF, AL.has]));
+  r = await as('ADM', `select admin_give_listing(10432, '{"package":"premium"}'::jsonb, 'A sample listing') g`); ok('entitlements: only a listing with a seller', r.error?.includes('give_listing'), r.error);
+  await c.query(`update lots set status = 'sold' where id = ${E1}`);
+  r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"premium","extras":["subtitle"]}'::jsonb, 'Too late for this one') g`); ok("entitlements: not once it's sold", r.error?.includes('give_listing'), r.error);
+  e = await ent('EN', E1); ok("entitlements: a sold listing isn't checked", e?.beyond === false, JSON.stringify(e));
+
+  // a draft given one lists free, and promoting it later pays only the difference
+  const E2 = await mke({ title: '2016 Subaru Forester' });
+  r = await as('ADM', `select admin_give_listing(${E2}, '{"package":"standard"}'::jsonb, 'Free listing to say thanks') g`); const G2 = r.rows?.[0]?.g || {};
+  ok('entitlements: a draft given Standard', G2.name === 'Standard' && Number(G2.value) > 0, JSON.stringify(r.rows || r.error));
+  r = await as('EN', `select listing_quote(${E2}, '{"package":"standard"}'::jsonb) q`); ok('entitlements: it lists free', Number(r.rows?.[0]?.q?.due) === 0 && r.rows[0].q.has_paid === true, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select listing_price('{"package":"premium"}'::jsonb, listing_lot_band(${E2})) - listing_price('{"package":"standard"}'::jsonb, listing_lot_band(${E2})) d`);
+  r = await as('EN', `select listing_quote(${E2}, '{"package":"premium"}'::jsonb) q`); ok('entitlements: Premium later costs only the difference', Number(r.rows?.[0]?.q?.due) === Number(q.rows[0].d), JSON.stringify([r.rows || r.error, q.rows]));
+  ok('entitlements: the draft\'s gift isn\'t "more than it has"', (await ent('EN', E2))?.beyond === false);
+
+  // a dealer package's cover counts at the level it covers now
+  const E3 = await mke({ title: '2020 Kia Sportage' });
+  await c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, reason, plan, dealer) values (${E3}, '${U.EN}', 'credit', 0, 0, 'Covered by your Standard dealer package', '{"package":"standard","extras":[]}', 'standard')`);
+  await c.query(`update lots set status = 'live', dealer_tier = 'premium', package = 'premium' where id = ${E3}`);
+  e = await ent('EN', E3); ok('entitlements: covered at Premium now, it has Premium', e?.has_name === 'Premium' && e.beyond === false, JSON.stringify(e));
+
+  // a store on show past what's been paid for
+  await c.query(`insert into stores (owner_id, slug, name, status, approval, paid_until) values ('${U.EN}', 'enids-cars', 'Enid''s Cars', 'active', 'approved', now() + interval '20 days')`);
+  const S1 = Number((await c.query(`select id from stores where slug = 'enids-cars'`)).rows[0].id);
+  v = await check(); const XS = (v.examples || []).find((x) => x.kind === 'store' && x.id === S1);
+  ok('entitlements: a store on show with nothing paid is named', v.stores >= 1 && XS?.name === "Enid's Cars" && XS.covered === null, JSON.stringify(v));
+  await c.query(`select record_store_payment(${S1}, 71.5, 'test_ent_${S1}', now() - interval '1 day', now() + interval '25 days', null, null)`);
+  v = await check(); ok('entitlements: paid for, with the days a card has to pay, it isn\'t', !(v.examples || []).some((x) => x.kind === 'store' && x.id === S1), JSON.stringify(v.examples));
+  await c.query(`update stores set paid_until = now() + interval '40 days' where id = ${S1}`);
+  v = await check(); ok('entitlements: kept up past its month any other way, it is', (v.examples || []).some((x) => x.kind === 'store' && x.id === S1), JSON.stringify(v.examples));
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${S1}`);
+
+  // kept for Site health by the clock
+  q = await c.query(`select entitlement_check_mark() v`);
+  q = await c.query(`select value v, at from health_marks where key = 'entitlements'`);
+  ok('entitlements: the check is kept for Site health', q.rows[0]?.v && typeof q.rows[0].v.listings === 'number' && typeof q.rows[0].v.stores === 'number' && Array.isArray(q.rows[0].v.examples), JSON.stringify(q.rows));
+  // the agent model checks nothing about listings
+  await c.query(`update settings set value = jsonb_set(value, '{model}', '"agent"') where key = 'selling'`);
+  q = await c.query(`select entitlement_check() v`); ok("entitlements: the agent model's listings aren't checked", q.rows[0].v.listings === 0 && q.rows[0].v.live === 0, JSON.stringify(q.rows[0].v));
+  await c.query(`update settings set value = jsonb_set(value, '{model}', '"platform"') where key = 'selling'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

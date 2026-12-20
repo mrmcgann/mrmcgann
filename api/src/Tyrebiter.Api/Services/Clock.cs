@@ -37,6 +37,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
+        ["entitlements"] = "what's on show check",
     };
 
     /// <summary>
@@ -385,6 +386,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("ledger_check", 2, 5) && Left() > 60_000)
         {
             if (await Step("ledgerCheck", async () => JsonNode.Parse(await CallAsync("ledger_check_mark") ?? "null"))) await Done("ledger_check");
+        }
+        // what's on show (migration 83): no live listing shows more than was paid for or given, and no store is on show past
+        // what's been paid for; once a day after 2 am, kept for Site health
+        if (Due("entitlements", 2, 15) && Left() > 60_000)
+        {
+            if (await Step("entitlements", async () => JsonNode.Parse(await CallAsync("entitlement_check_mark") ?? "null")?["listings"]?.DeepClone())) await Done("entitlements");
         }
         // the dealer dashboard (migration 76): similar listings and what buyers looked at, worked out each night for the
         // day before (and the oldest days tidied away)
