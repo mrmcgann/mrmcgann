@@ -296,6 +296,12 @@
     "punct": true,
     "trim": true
    },
+   "dealer_right": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "end_bids": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -639,6 +645,12 @@
     "trim": true
    },
    "store_forms": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "store_team": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

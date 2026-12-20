@@ -48,9 +48,11 @@ const market: DealerMarket = {
 };
 
 /** A dealer page with the period's numbers already in hand. */
-function open<T>(page: Type<T>, inbox: { new: number; questions: number } | null = null) {
+const OWNER = { store: 7, slug: 'dash-floats', name: 'Dash Floats', owner: 'o', role: 'owner', rights: ['reports', 'leads', 'stock', 'settings', 'team', 'store'], team: null };
+
+function open<T>(page: Type<T>, inbox: { new: number; questions: number } | null = null, access: Record<string, unknown> = OWNER) {
   const data = { days: signal(30), dash: signal(dash), stock: signal(stock), market: signal(market), failed: signal(false), noStore: signal(false), load: async () => undefined,
-    inbox: signal(inbox), loadInbox: async () => undefined };
+    inbox: signal(inbox), loadInbox: async () => undefined, access: signal(access) };
   TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: DealerData, useValue: data }] });
   const fixture = TestBed.createComponent(page);
   fixture.detectChanges();
@@ -138,15 +140,17 @@ describe('the dealer dashboard', () => {
     await wait();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(asked).toEqual(['/api/dealer/dashboard?days=30', '/api/dealer/stock?days=30', '/api/dealer/market?days=30', '/api/dealer/inbox/counts']);
+    // who they are to a business first: with none, nothing more is asked
+    expect(asked).toEqual(['/api/dealer/access']);
     expect(el.querySelector('[data-testid="dealer-no-store"]')!.textContent).toContain('Set up your store');
+    expect(el.querySelector('[data-testid="dealer-invites-link"]')!.getAttribute('href')).toBe('/account/teams');
     expect(el.querySelector('[data-testid="dealer-days-90"]')).not.toBeNull();
   });
   it('puts the inbox in the menu with how many emails and questions are waiting', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]),
         { provide: Session, useValue: { member: async () => ({ user: { id: 'u1', email: 'dan@example.com' } }) } },
-        { provide: Api, useValue: { get: (path: string) => of(path === '/api/dealer/dashboard' ? dash : path === '/api/dealer/stock' ? { stock } : path === '/api/dealer/market' ? market : { new: 2, questions: 1 }) } }],
+        { provide: Api, useValue: { get: (path: string) => of(path === '/api/dealer/access' ? OWNER : path === '/api/dealer/dashboard' ? dash : path === '/api/dealer/stock' ? { stock } : path === '/api/dealer/market' ? market : { new: 2, questions: 1 }) } }],
     });
     const fixture = TestBed.createComponent(DealerShell);
     fixture.detectChanges();
@@ -160,6 +164,42 @@ describe('the dealer dashboard', () => {
     expect(el.querySelector('[data-testid="dealer-inbox-count"]')!.textContent).toContain('3 waiting');
     // the menu keeps the period, nothing else
     expect(inbox.getAttribute('href')).toBe('/dealer/inbox?days=30');
+  });
+
+  it('shows someone on the team the pages their role has, and the business they work for', async () => {
+    const asked: string[] = [];
+    const sales = { ...OWNER, role: 'sales', rights: ['reports', 'leads'], team: 12 };
+    const stockRole = { ...OWNER, role: 'stock', rights: ['reports', 'stock'], team: 13 };
+    for (const [access, shows, hides] of [[sales, ['inbox', 'team', 'stock'], ['enquiry-forms', 'upload']], [stockRole, ['upload', 'team'], ['inbox', 'enquiry-forms']]] as const) {
+      asked.length = 0;
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]),
+          { provide: Session, useValue: { member: async () => ({ user: { id: 'u2', email: 'sue@example.com' } }) } },
+          { provide: Api, useValue: { get: (path: string) => { asked.push(path); return of(path === '/api/dealer/access' ? access : path === '/api/dealer/dashboard' ? dash : path === '/api/dealer/stock' ? { stock } : path === '/api/dealer/market' ? market : { new: 2, questions: 1 }); } } }],
+      });
+      const fixture = TestBed.createComponent(DealerShell);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await wait();
+      await wait();
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      for (const n of shows) expect(el.querySelector(`[data-testid="dealer-nav-dealer-${n}"]`), n).not.toBeNull();
+      for (const n of hides) expect(el.querySelector(`[data-testid="dealer-nav-dealer-${n}"]`), n).toBeNull();
+      expect(el.querySelector('[data-testid="dealer-business"]')!.textContent!.trim()).toBe(`${dash.store.name} · ${access === sales ? 'Sales' : 'Stock'}`);
+      // the inbox's count only for a role with the inbox
+      expect(asked.includes('/api/dealer/inbox/counts')).toBe(access === sales);
+    }
+  });
+
+  it('shows the package\'s link to its owner only', () => {
+    let page = open(DealerHomePage);
+    expect(page.q('dealer-package-link')!.getAttribute('href')).toBe('/account/store');
+    TestBed.resetTestingModule();
+    page = open(DealerHomePage, null, { ...OWNER, role: 'manager', rights: ['reports', 'leads', 'stock', 'settings', 'team'] });
+    expect(page.q('dealer-package-link')).toBeNull();
+    expect(page.q('dealer-package')!.textContent).toContain('Your package');
   });
 
   it('says what is waiting in the inbox at the top of the dashboard', async () => {

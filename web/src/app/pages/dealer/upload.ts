@@ -6,6 +6,7 @@ import { DEALER_STOCK_ACKS, STOCK_COLUMNS, STOCK_LIMITS, STOCK_SOURCES, STOCK_UP
 import { STATE_NAMES } from '@/lib/vehicles';
 import { dealerName } from '@/lib/dealers';
 import { dateLong, dateTime } from '@/lib/format';
+import { TEAM_SHELL } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 
@@ -22,6 +23,8 @@ interface ImportBrief {
 export interface StockHome {
   store: number; name: string; slug: string; live: boolean; package: boolean; tier: string | null; limit: number | null; used: number;
   cant: string | null; cantWords?: string; settings: StockSettings; imports: ImportBrief[]; version: string;
+  /** the member's role on the business and what it allows (migration 80): the settings, the feed and its key need "settings" */
+  access?: { role: string; rights: string[] };
 }
 interface Line { n?: number; ref?: string; title?: string; lot?: number; what?: string[]; sold?: boolean }
 export interface StockCheck {
@@ -109,7 +112,7 @@ const SHOWN = 30;
     } @else if (!home()) {
       <p class="muted">{{ w.loading }}</p>
     } @else if (!home()!.package) {
-      <div class="empty" data-testid="su-no-package"><span>{{ w.noPackage }}</span><a class="btn btn-dark" routerLink="/account/store">{{ w.noPackageLink }}</a></div>
+      <div class="empty" data-testid="su-no-package"><span>{{ w.noPackage }}</span>@if (owner()) {<a class="btn btn-dark" routerLink="/account/store">{{ w.noPackageLink }}</a>}</div>
     } @else {
       @let h = home()!;
       <p class="su-package" data-testid="su-package">{{ w.package(tierName(), h.used, h.limit ?? 0) }}</p>
@@ -118,10 +121,11 @@ const SHOWN = 30;
       <section class="admin-card su-card" data-testid="su-settings">
         <div class="su-head">
           <h3>{{ w.settingsTitle }}</h3>
-          @if (!editing()) { <button type="button" class="btn btn-soft su-small" (click)="editing.set(true)" data-testid="su-settings-change">{{ w.change }}</button> }
+          @if (!editing() && manage()) { <button type="button" class="btn btn-soft su-small" (click)="editing.set(true)" data-testid="su-settings-change">{{ w.change }}</button> }
         </div>
         @if (!editing()) {
           <p class="su-summary">{{ summary() }}</p>
+          @if (!manage()) { <p class="hint" style="margin:0" data-testid="su-settings-team">{{ team.settingsOnly }}</p> }
           @if (h.settings.acks_at) { <p class="hint" style="margin:0">{{ w.acksTitle }}: {{ w.acksDone(longDay(h.settings.acks_at)) }}</p> }
         } @else {
           <p class="muted" style="margin:0">{{ w.settingsLede }}</p>
@@ -288,6 +292,7 @@ const SHOWN = 30;
       <section class="admin-card su-card" data-testid="su-feed">
         <h3>{{ w.feedTitle }}</h3>
         <p class="muted" style="margin:0;max-width:72ch">{{ w.feedLede }}</p>
+        @if (manage()) {
         <form class="su-form" (submit)="saveFeed($event)" novalidate>
           <label class="field"><span>{{ w.feedUrl }}</span>
             <input class="input" type="url" inputmode="url" placeholder="https://" [value]="feedUrl()" (input)="feedUrl.set($any($event.target).value)" data-testid="su-feed-url" />
@@ -301,6 +306,10 @@ const SHOWN = 30;
           @if (h.settings.pulled_at) { <p class="hint" style="margin:0">{{ w.lastRead(when(h.settings.pulled_at)) }}</p> }
           @if (h.settings.pull_problem) { <p class="notice bad" style="margin:0" data-testid="su-pull-problem">{{ h.settings.pull_problem }}</p> }
         </form>
+        } @else {
+          @if (h.settings.feed_url) { <p class="hint" style="margin:0">{{ w.feedUrl }}: {{ h.settings.feed_url }}</p> }
+          @if (h.settings.pull_problem) { <p class="notice bad" style="margin:0" data-testid="su-pull-problem">{{ h.settings.pull_problem }}</p> }
+        }
         <div class="su-block">
           <h4>{{ w.sendTitle }}</h4>
           <p class="hint" style="margin:0">{{ w.sendLede }}</p>
@@ -311,10 +320,12 @@ const SHOWN = 30;
           } @else if (h.settings.key_hint) {
             <p class="hint" style="margin:0" data-testid="su-key-hint">{{ w.keyHint(h.settings.key_hint, when(h.settings.key_made_at)) }}</p>
           }
-          <div class="su-actions">
-            <button type="button" class="btn btn-soft su-small" [disabled]="busy()" (click)="makeKey()" data-testid="su-make-key">{{ h.settings.key_hint || newKey() ? w.newKey : w.key }}</button>
-            @if (h.settings.key_hint || newKey()) { <button type="button" class="btn btn-soft su-small" [disabled]="busy()" (click)="removeKey()" data-testid="su-remove-key">{{ w.removeKey }}</button> }
-          </div>
+          @if (manage()) {
+            <div class="su-actions">
+              <button type="button" class="btn btn-soft su-small" [disabled]="busy()" (click)="makeKey()" data-testid="su-make-key">{{ h.settings.key_hint || newKey() ? w.newKey : w.key }}</button>
+              @if (h.settings.key_hint || newKey()) { <button type="button" class="btn btn-soft su-small" [disabled]="busy()" (click)="removeKey()" data-testid="su-remove-key">{{ w.removeKey }}</button> }
+            </div>
+          }
         </div>
       </section>
 
@@ -358,6 +369,11 @@ export class DealerUploadPage {
   readonly resultKeys = ['added', 'changed', 'down', 'sold', 'full', 'failed'];
 
   readonly home = signal<StockHome | null>(null);
+  readonly team = TEAM_SHELL;
+  /** their role has the business's settings: the stock settings, the feed and its key (migration 80; no answer: the owner's) */
+  readonly manage = computed(() => { const a = this.home()?.access; return !a || a.rights.includes('settings'); });
+  /** the business's own account: its package is theirs to change */
+  readonly owner = computed(() => { const a = this.home()?.access; return !a || a.role === 'owner'; });
   readonly loadFailed = signal(false);
   // the settings form
   readonly editing = signal(false);
@@ -437,8 +453,8 @@ export class DealerUploadPage {
       this.acks.set(s.acks_version === h.version ? (s.acks ?? []) : []);
       this.feedUrl.set(s.feed_url ?? '');
       this.feedRemove.set(s.remove_missing !== false);
-      // the settings open until they're done
-      this.editing.set(h.cant === 'gst' || h.cant === 'acks');
+      // the settings open until they're done (for the owner and managers: they're theirs to change)
+      this.editing.set((h.cant === 'gst' || h.cant === 'acks') && (!h.access || h.access.rights.includes('settings')));
       // a file still being brought in is followed
       const running = h.imports.find((i) => i.status === 'running');
       if (running && !this.view()) void this.open(running.id);

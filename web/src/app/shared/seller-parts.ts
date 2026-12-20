@@ -15,7 +15,9 @@ export type SaleView = {
   problem: { id: number; reason: string; status: string; at: string } | null;
 };
 
-/** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. */
+/** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
+ *  dashboard's inbox they're the business's, answered for it by whoever on its team has the inbox (base
+ *  /api/dealer/questions: migration 80). */
 @Component({
   selector: 'tb-seller-questions',
   imports: [RouterLink],
@@ -48,6 +50,8 @@ export type SaleView = {
 export class SellerQuestions {
   private readonly api = inject(Api);
   readonly questions = input<SellerQuestion[]>([]);
+  /** where they're answered: the seller's own (My listings), or the business's (the dealer dashboard's inbox) */
+  readonly base = input<'/api/seller/questions' | '/api/dealer/questions'>('/api/seller/questions');
   readonly answered = output<void>();
   readonly w = SELLER_Q;
   readonly day = askedDay;
@@ -64,7 +68,7 @@ export class SellerQuestions {
     this.busy.set(q.id);
     this.err.update((x) => ({ ...x, [q.id]: '' }));
     try {
-      await firstValueFrom(this.api.post('/api/seller/questions', { id: q.id, answer: this.text()[q.id] || '' }));
+      await firstValueFrom(this.api.post(this.base(), { id: q.id, answer: this.text()[q.id] || '' }));
       this.answered.emit();
     } catch (x) {
       this.err.update((m) => ({ ...m, [q.id]: errorText(x) }));

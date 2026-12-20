@@ -184,5 +184,18 @@ watchlist. The email reaches the business and its inbox (shown by kind, with the
 the reply goes to the buyer from "<store> via Tyrebiter", at most once a day from each business, with the business's
 signature, replies going to it, and a link to stop them. Website, iPhone and Android.
 
-Next: the rest of the dealer tools (stage 2: team log-ins, the partner API), then entitlements in general and billing
-beyond a store's plan.
+## Stage 2, part 6: team log-ins (built)
+
+Migration 80. DealerBase gives each dealer user their own privileges, Dealer Studio invites staff from a Team page with
+Default or Manager permissions, and eBay's Team access lets other members act for an account without its password, with
+an activity log. Ours, included with a store: on the dealer dashboard's Team page (`/dealer/team`) the owner (or a
+manager) invites each person by the email they log in with, as a Manager (everything on the dashboard: the inbox, stock
+uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and
+reports, and stock uploads); only the owner changes the store page, the package and how the business pays. The person
+accepts on Business teams in My Tyrebiter (an address with no account is told how to sign up with it; 14 days), and the
+business's dashboard is theirs, with the menu their role allows; the database checks the role on every request. Roles
+are changed and people removed straight away; anyone can leave; a member is on one team at a time, never a store owner;
+up to 30 people a team. The owner and managers see what each person did for 12 months. Website only.
+
+Next: the rest of the dealer tools (stage 2: the partner API, for dealers' own software), then entitlements in general
+and billing beyond a store's plan.

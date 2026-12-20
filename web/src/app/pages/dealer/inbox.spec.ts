@@ -141,11 +141,11 @@ describe('leads inbox', () => {
   it('shows the questions on the listings, to answer there', async () => {
     const { q, asked, go } = open({
       '/api/dealer/inbox': () => of(page()),
-      '/api/seller/questions': () => of({ questions: [{ id: 'q1', lot_id: 501, title: '2018 Bloomfield Statesman', question: 'Have the bearings been done?', answer: null, status: 'open', at: '2026-12-20T01:00:00Z', answered_at: null }] }),
+      '/api/dealer/questions': () => of({ questions: [{ id: 'q1', lot_id: 501, title: '2018 Bloomfield Statesman', question: 'Have the bearings been done?', answer: null, status: 'open', at: '2026-12-20T01:00:00Z', answered_at: null }] }),
       '*': () => of({ new: 1, questions: 1 }),
     });
     await go({ tab: 'questions' });
-    expect(asked).toContain('/api/seller/questions');
+    expect(asked).toContain('/api/dealer/questions');
     expect(q('inbox-tab-questions')!.getAttribute('aria-current')).toBe('page');
     expect(q('question-q1')!.textContent).toContain('Have the bearings been done?');
     expect(q('inbox-list')).toBeNull();

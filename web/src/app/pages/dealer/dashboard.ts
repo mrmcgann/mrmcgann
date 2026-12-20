@@ -42,7 +42,7 @@ import { DealerTile, StockCell } from './parts';
           <h2>{{ w.package }}</h2>
           <p style="margin:0">{{ pkg() }}</p>
           @if (d.store.next_plan && d.store.next_from) { <p class="muted" style="margin:0">{{ w.packageNext(d.store.next_plan, d.store.next_limit, dateLong(d.store.next_from)) }}</p> }
-          <a class="blue" routerLink="/account/store" style="font-weight:700">{{ w.packageLink }}</a>
+          @if (owner()) { <a class="blue" routerLink="/account/store" style="font-weight:700" data-testid="dealer-package-link">{{ w.packageLink }}</a> }
         </div>
         <div class="admin-card dl-card" data-testid="dealer-stock-card">
           <h2>{{ w.stock }}</h2>
@@ -82,6 +82,8 @@ export class DealerHomePage {
   readonly viewPoints = computed(() => dayPoints(this.data.dash()?.daily ?? [], 'views'));
   readonly leadPoints = computed(() => dayPoints(this.data.dash()?.daily ?? [], 'leads'));
   readonly pkg = computed(() => { const d = this.data.dash(); return d ? packageWords(d.store) : ''; });
+  /** the business's own account: its package (and paying for it) are theirs (migration 80) */
+  readonly owner = computed(() => this.data.access()?.role === 'owner');
   readonly top = computed(() => mostViewed(this.data.stock() ?? [], this.data.days(), 3));
   n(v: number | null | undefined): string { return fmtValue(v ?? 0, 'count'); }
   perDayWords(r: StockRow): string { return POPULAR_PAGE.perDay(viewsPerDay(r, this.data.days())); }

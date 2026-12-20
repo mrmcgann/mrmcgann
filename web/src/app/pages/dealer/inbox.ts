@@ -90,7 +90,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
 
     @if (tab() === 'questions') {
       <p class="muted" style="margin:0;max-width:780px">{{ w.questionsLede }}</p>
-      @if (questions(); as qs) { <tb-seller-questions [questions]="qs" (answered)="loadQuestions()" /> } @else { <p class="muted" data-testid="inbox-questions-loading">{{ w.loading }}</p> }
+      @if (questions(); as qs) { <tb-seller-questions [questions]="qs" base="/api/dealer/questions" (answered)="loadQuestions()" /> } @else { <p class="muted" data-testid="inbox-questions-loading">{{ w.loading }}</p> }
     } @else {
       <div class="ib-grid" [class.ib-open]="leadId() !== null">
         <div class="ib-list" role="region" [attr.aria-label]="w.emails">
@@ -401,7 +401,7 @@ export class DealerInboxPage {
   /** The questions on the business's listings (the seller's questions), and the menu's number again. */
   async loadQuestions(): Promise<void> {
     try {
-      const r = await firstValueFrom(this.api.get<{ questions: SellerQuestion[] }>('/api/seller/questions'));
+      const r = await firstValueFrom(this.api.get<{ questions: SellerQuestion[] }>('/api/dealer/questions'));
       this.questions.set(r.questions ?? []);
     } catch {
       this.questions.set([]);

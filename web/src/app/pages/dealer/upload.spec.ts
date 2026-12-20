@@ -145,6 +145,27 @@ describe('stock upload', () => {
     expect(q('su-remove-key')).not.toBeNull();
   });
 
+  it('for someone on the team with stock uploads only, leaves the settings, the feed and its key to the owner and managers', async () => {
+    const done = { ...settings, suburb: 'Eagle Farm', state: 'QLD', postcode: '4009', gst: true, feed_url: 'https://dms.example/stock.csv', key_hint: 'a1b2',
+      key_made_at: '2026-12-20T06:00:00Z', acks: DEALER_STOCK_ACKS.map(([k]) => k), acks_version: '2026-12-20', acks_at: '2026-12-20T06:00:00Z' };
+    const { q, settle } = open({ '/api/dealer/stock-upload': () => of(home({ cant: null, settings: done, access: { role: 'stock', rights: ['reports', 'stock'] } })) });
+    await settle();
+    expect(q('su-settings-change')).toBeNull();
+    expect(q('su-settings-team')!.textContent).toContain('the business\'s owner and managers');
+    expect(q('su-feed-url')).toBeNull();
+    expect(q('su-make-key')).toBeNull();
+    expect(q('su-key-hint')!.textContent).toContain('a1b2');
+    // a file is theirs to bring in
+    expect(q('su-file')).not.toBeNull();
+  });
+
+  it("without a dealer package, sends only the owner to get one", async () => {
+    const { q, settle } = open({ '/api/dealer/stock-upload': () => of(home({ package: false, access: { role: 'manager', rights: ['reports', 'leads', 'stock', 'settings', 'team'] } })) });
+    await settle();
+    expect(q('su-no-package')!.textContent).toContain(STOCK_UPLOAD_PAGE.noPackage);
+    expect(q('su-no-package')!.querySelector('a')).toBeNull();
+  });
+
   it("the template has every column, with an example row", () => {
     const lines = stockTemplate().replace(/^\uFEFF/, '').trim().split('\r\n');
     expect(lines[0].split(',')).toEqual(STOCK_COLUMNS.map((c) => c.head));

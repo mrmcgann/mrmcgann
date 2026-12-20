@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { DealerDashboard, DealerDays, DealerMarket, InboxCounts, StockRow } from '@/lib/dealerWords';
+import type { DealerAccess } from '@/lib/teamWords';
 import { Api } from '../../core/api';
 
 /**
  * The business's numbers for the period chosen (GET /api/dealer/dashboard, stock and market), asked together and shared
- * by every page of the dealer dashboard (one for each shell). Only the latest period's answers are shown; a member
- * without a store is told to set one up (the API's 404).
+ * by every page of the dealer dashboard (one for each shell), and who the member is to the business (GET
+ * /api/dealer/access: its owner, or on its team with a role: migration 80). Only the latest period's answers are shown;
+ * a member with no business is told to set up a store (the API's 404).
  */
 @Injectable()
 export class DealerData {
@@ -20,7 +22,22 @@ export class DealerData {
   readonly noStore = signal(false);
   /** the inbox's numbers for the menu (GET /api/dealer/inbox/counts): new emails, questions waiting */
   readonly inbox = signal<InboxCounts | null>(null);
+  /** who they are to the business, and what their role allows (the menu, and the pages they can open) */
+  readonly access = signal<DealerAccess | null>(null);
   private asked = 0;
+
+  /** Who they are to the business, once (the API checks again on every request). */
+  async loadAccess(): Promise<DealerAccess | null> {
+    try {
+      const a = await firstValueFrom(this.api.get<DealerAccess>('/api/dealer/access'));
+      this.access.set(a);
+      return a;
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status === 404) this.noStore.set(true);
+      else this.failed.set(true);
+      return null;
+    }
+  }
 
   async load(days: DealerDays = this.days()): Promise<void> {
     const mine = ++this.asked;

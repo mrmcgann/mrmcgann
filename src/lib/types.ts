@@ -242,6 +242,10 @@ export interface Profile {
   is_creator?: boolean;
   /** from me() (migration 76): the member has a store, so the dealer dashboard is theirs */
   has_store?: boolean;
+  /** from me() (migration 80): the business whose dealer dashboard they use, as its owner or on its team, and their role */
+  dealer?: { role: "owner" | "manager" | "sales" | "stock"; store: string; slug: string } | null;
+  /** from me() (migration 80): invitations to a business's team waiting for them */
+  team_invites?: number;
   terms_current?: boolean;
 }
 

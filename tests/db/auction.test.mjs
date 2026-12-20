@@ -5474,6 +5474,222 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await save({ hours: null, viewings: false, trade_ins: false, reply: { on: false } });
 }
 
+// ---------- team log-ins (migration 80): staff with log-ins of their own and a role, invitations by email, the activity list ----------
+{
+  Object.assign(U, { TM: 'e7e7e7e7-0000-4000-8000-0000000000a1', TS: 'e7e7e7e7-0000-4000-8000-0000000000a2', TK: 'e7e7e7e7-0000-4000-8000-0000000000a3',
+    NP: 'e7e7e7e7-0000-4000-8000-0000000000a4' });
+  for (const [k, e, f] of [['TM', 'tom@x.example', 'Tom'], ['TS', 'sue@x.example', 'Sue'], ['TK', 'kim@x.example', 'Kim']]) {
+    await c.query(`insert into auth.users (id, email) values ('${U[k]}', '${e}')`);
+    await c.query(`update profiles set first_name = '${f}', last_name = 'Staff' where id = '${U[k]}'`);
+  }
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const SNAME = (await c.query(`select name from stores where id = ${STD}`)).rows[0]?.name;
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  ok('team log-ins: a business with a listing to work on', STD > 0 && !!SNAME && LU1 > 0, JSON.stringify([STD, SNAME, LU1]));
+
+  // what each role may do (word for word with TEAM_ROLES: tests/unit/team.test.mjs reads them here too)
+  let r = await as('service', `select dealer_rights('owner') o, dealer_rights('manager') m, dealer_rights('sales') s, dealer_rights('stock') k, dealer_rights('boss') x,
+    dealer_role_name('sales') n, dealer_role_can('stock') can`);
+  let X = r.rows?.[0] || {};
+  ok('team log-ins: each role\'s rights', X.o?.join() === 'reports,leads,stock,settings,team,store' && X.m?.join() === 'reports,leads,stock,settings,team'
+    && X.s?.join() === 'reports,leads' && X.k?.join() === 'reports,stock' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, and stock uploads',
+    JSON.stringify(X));
+
+  // nobody's on the team yet: the owner is the business; anyone else has no business to work on
+  r = await as('DS', `select dealer_access() a`); X = r.rows?.[0]?.a || {};
+  ok('team log-ins: the owner, with every right', X.role === 'owner' && Number(X.store) === STD && X.owner === U.DS && X.rights?.includes('store') && X.team === null, JSON.stringify(X));
+  r = await as('TM', `select dealer_access() a`); ok('team log-ins: a member on no team has no business', r.error?.includes('no_store'), r.error);
+  r = await as('TM', `select dealer_team() t`); ok('team log-ins: nor its team', r.error?.includes('no_store'), r.error);
+  r = await as('anon', `select dealer_team() t`); ok('team log-ins: nothing signed out', !!r.error, r.error);
+  r = await as('TM', `select * from store_team`); ok('team log-ins: nobody reads the team directly', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('TM', `select store_activity_add(${STD}, '${U.TM}', 'join') x`); ok('team log-ins: nor writes the activity list', !!r.error, r.error);
+
+  // the owner invites: a member (a notice and an email to them) and an address with no account yet (an email to it)
+  const invite = (who, email, role) => as(who, `select dealer_team_invite($1, $2) t`, [email, role]);
+  r = await invite('DS', '  Tom@X.example ', 'manager'); let T = r.rows?.[0]?.t || {};
+  const TOMI = T.invites?.[0]?.id;
+  ok('team log-ins: invited by email with a role', T.manage === true && T.invites?.length === 1 && T.invites[0].email === 'tom@x.example' && T.invites[0].role === 'manager'
+    && T.members?.length === 0 && T.owner?.email === 'stella@x.example' && T.limit === 30, JSON.stringify(r.rows || r.error));
+  let q = await c.query(`select n.title, n.body, n.link, o.to_addr from notifications n join outbox o on o.user_id = n.user_id and o.kind = 'account' and o.channel = 'email'
+    and o.dedupe_key like 'team-invite:${TOMI}:%' where n.user_id = '${U.TM}' and n.kind = 'account' order by n.created_at desc limit 1`);
+  ok('team log-ins: Tom is told, in My Tyrebiter and by email', q.rows[0]?.title === `Join the ${SNAME} team on Tyrebiter` && q.rows[0].link === '/account/teams'
+    && q.rows[0].body.startsWith(`Stella`) && q.rows[0].body.includes(`has invited you to join the ${SNAME} team on Tyrebiter, as Manager: everything on the dealer dashboard`)
+    && q.rows[0].body.endsWith('Accept or decline it in My Tyrebiter, under Business teams. It\'s open for 14 days.') && q.rows[0].to_addr === 'tom@x.example', JSON.stringify(q.rows));
+  r = await invite('DS', 'new.person@x.example', 'stock'); const NPI = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'new.person@x.example')?.id;
+  q = await c.query(`select user_id, to_addr, body from outbox where dedupe_key like 'team-invite:${NPI}:%'`);
+  ok('team log-ins: an address with no account gets the invitation, and how to sign up for it', q.rows.length === 1 && q.rows[0].user_id === null
+    && q.rows[0].to_addr === 'new.person@x.example' && q.rows[0].body.includes('sign up on Tyrebiter with this email address (new.person@x.example)')
+    && q.rows[0].body.endsWith('If you weren\'t expecting it, you can ignore this email.'), JSON.stringify(q.rows));
+  r = await invite('DS', 'not an email', 'sales'); ok('team log-ins: a real email address', r.error?.includes('store_team:enter the email address'), r.error);
+  r = await invite('DS', 'sue@x.example', 'owner'); ok('team log-ins: one of its three roles', r.error?.includes('store_team:choose Manager, Sales or Stock'), r.error);
+  r = await invite('DS', 'STELLA@x.example', 'sales'); ok('team log-ins: not the business\'s own account', r.error?.includes('store_team:that\'s the email of the business'), r.error);
+  r = await invite('DS', 'tom@x.example', 'sales'); ok('team log-ins: once until it\'s answered', r.error?.includes('store_team:you\'ve already invited them'), r.error);
+  r = await invite('TM', 'sue@x.example', 'sales'); ok('team log-ins: inviting is the business\'s', r.error?.includes('no_store'), r.error);
+
+  // Tom sees his invitation (nobody else does) and accepts it: he's on the team, and the owner is told
+  r = await as('TM', `select team_invites() i, me() m`); let I = r.rows?.[0]?.i || {}; let M = r.rows?.[0]?.m || {};
+  ok('team log-ins: the invitation waiting for him, in his own account', I.invites?.length === 1 && I.invites[0].id === TOMI && I.invites[0].store?.name === SNAME
+    && I.invites[0].role === 'manager' && I.invites[0].can.startsWith('everything on the dealer dashboard') && I.invites[0].by === 'Stella Stock' && I.team === null && I.owner === false
+    && M.team_invites === 1 && M.dealer === null, JSON.stringify([I, M]));
+  r = await as('TS', `select team_invites() i`); ok('team log-ins: no one else\'s', r.rows?.[0]?.i?.invites?.length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('TS', `select team_invite_answer(${TOMI}, true) x`); ok('team log-ins: nor accepted by anyone else', r.error?.includes('store_team:we couldn\'t find that invitation'), r.error);
+  r = await as('TM', `select team_invite_answer(${TOMI}, true) x`); I = r.rows?.[0]?.x || {};
+  ok('team log-ins: Tom accepts, and he\'s on the team', I.team?.role === 'manager' && I.team.store?.name === SNAME && I.invites?.length === 0, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select title, body from notifications where user_id = '${U.DS}' and title = 'Tom Staff joined your team'`);
+  ok('team log-ins: the owner is told', q.rows.length === 1 && q.rows[0].body === `Tom Staff accepted your invitation to the ${SNAME} team, as Manager.`, JSON.stringify(q.rows));
+  r = await as('TM', `select dealer_access() a, me() m`); X = r.rows?.[0]?.a || {}; M = r.rows?.[0]?.m || {};
+  ok('team log-ins: he works on the business\'s dashboard as its manager', X.role === 'manager' && X.owner === U.DS && Number(X.store) === STD && X.rights?.includes('team')
+    && !X.rights.includes('store') && M.dealer?.role === 'manager' && M.dealer.store === SNAME && M.has_store === false && M.team_invites === 0, JSON.stringify([X, M]));
+  r = await as('TM', `select team_invite_answer(${TOMI}, true) x`); ok('team log-ins: an invitation is answered once', r.error?.includes('store_team:we couldn\'t find'), r.error);
+
+  // the manager invites Sue (sales) and Kim (stock); they accept
+  r = await invite('TM', 'sue@x.example', 'sales'); const SUEI = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'sue@x.example')?.id;
+  r = await invite('TM', 'kim@x.example', 'stock'); const KIMI = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'kim@x.example')?.id;
+  ok('team log-ins: a manager invites too', !!SUEI && !!KIMI && (r.rows?.[0]?.t?.invites || []).find((i) => i.id === KIMI)?.by === 'Tom Staff', JSON.stringify(r.rows || r.error));
+  await as('TS', `select team_invite_answer(${SUEI}, true)`);
+  await as('TK', `select team_invite_answer(${KIMI}, true)`);
+  q = await c.query(`select count(*)::int n from notifications where user_id = '${U.TM}' and title in ('Sue Staff joined your team', 'Kim Staff joined your team')`);
+  ok('team log-ins: the manager who invited them is told too', q.rows[0].n === 2, JSON.stringify(q.rows));
+
+  // everyone sees the dashboard and the reports; the inbox is the owner's, the managers' and sales'; the settings the owner's and managers'
+  for (const who of ['TM', 'TS', 'TK']) {
+    r = await as(who, `select dealer_dashboard(30) d`);
+    ok(`team log-ins: ${who} sees the dashboard`, r.rows?.[0]?.d?.store?.name === SNAME, JSON.stringify(r.rows || r.error));
+  }
+  r = await as('TK', `select dealer_stock(30) s`); ok('team log-ins: and the stock', Array.isArray(r.rows?.[0]?.s) && r.rows[0].s.length > 0, JSON.stringify(r.rows || r.error));
+  r = await as('TS', `select dealer_inbox() i`); ok('team log-ins: sales reads the inbox', !!r.rows?.[0]?.i?.counts, JSON.stringify(r.rows || r.error));
+  r = await as('TK', `select dealer_inbox() i`); ok('team log-ins: stock doesn\'t', r.error?.includes('dealer_right:your role on this business\'s team doesn\'t include the inbox'), r.error);
+  r = await as('TK', `select dealer_inbox_counts() n`); ok('team log-ins: nor its counts', r.error?.includes('dealer_right:'), r.error);
+  r = await as('TK', `select dealer_leads_csv() s`); ok('team log-ins: nor its spreadsheet', r.error?.includes('dealer_right:'), r.error);
+  r = await as('TS', `select store_forms() f`); ok('team log-ins: sales can\'t change the settings', r.error?.includes('dealer_right:only the business\'s owner or a manager can change its settings'), r.error);
+  r = await as('TM', `select store_forms() f`); ok('team log-ins: a manager can', r.rows?.[0]?.f?.store?.name === SNAME, JSON.stringify(r.rows || r.error));
+  r = await as('TM', `select store_forms_save('{"hours":null,"viewings":false,"trade_ins":true,"reply":{"on":false}}'::jsonb) f`);
+  ok('team log-ins: and saves them', r.rows?.[0]?.f?.trade_ins === true, JSON.stringify(r.rows || r.error));
+  r = await as('TS', `select dealer_need('stock') a`); ok('team log-ins: stock uploads aren\'t sales\'', r.error?.includes('dealer_right:your role on this business\'s team doesn\'t include stock uploads'), r.error);
+  r = await as('TK', `select dealer_need('stock') a`); ok('team log-ins: they\'re stock\'s, as the business\'s owner', r.rows?.[0]?.a?.owner === U.DS, JSON.stringify(r.rows || r.error));
+  r = await as('TK', `select dealer_need('settings') a`); ok('team log-ins: the stock settings and the feed\'s key aren\'t', r.error?.includes('dealer_right:'), r.error);
+  r = await invite('TS', 'pat@x.example', 'sales'); ok('team log-ins: nor the team sales\'', r.error?.includes('dealer_right:only the business\'s owner or a manager can change its team'), r.error);
+
+  // sales answers a question for the business, and moves an email on; stock can't
+  await c.query(`insert into lot_questions (lot_id, user_id, question) values (${LU1}, '${U.DO}', 'Has it had its timing belt done?')`);
+  r = await as('TS', `select dealer_questions() q`); const QN = (r.rows?.[0]?.q || []).find((x) => x.question === 'Has it had its timing belt done?');
+  ok('team log-ins: the business\'s questions, for sales', !!QN && QN.status === 'open' && Number(QN.lot_id) === LU1, JSON.stringify(r.rows || r.error));
+  r = await as('TK', `select dealer_questions() q`); ok('team log-ins: not for stock', r.error?.includes('dealer_right:'), r.error);
+  r = await as('TK', `select dealer_answer_question('${QN?.id}', 'Yes, at 100,000 km.')`); ok('team log-ins: nor answered by stock', r.error?.includes('dealer_right:'), r.error);
+  r = await as('TS', `select dealer_answer_question('${QN?.id}', 'Ring 0412 345 678')`); ok('team log-ins: an answer still has no contact details', r.error?.includes('no_contact_details:'), r.error);
+  r = await as('TS', `select dealer_answer_question('${QN?.id}', 'Yes, at 100,000 km.')`);
+  q = await c.query(`select status, answer, public from lot_questions where id = '${QN?.id}'`);
+  const asked = await c.query(`select count(*)::int n from notifications where user_id = '${U.DO}' and title = 'Your question was answered'`);
+  ok('team log-ins: sales answers it for the business, and the buyer is told', !r.error && q.rows[0]?.status === 'answered' && q.rows[0].answer === 'Yes, at 100,000 km.'
+    && q.rows[0].public === true && asked.rows[0].n >= 1, JSON.stringify([r.error, q.rows]));
+  r = await as('DO', `select send_enquiry(${LU1}, 'Is it still for sale, please?') x`);
+  const LEAD = Number((await c.query(`select id from dealer_leads where store_id = ${STD} and buyer_id = '${U.DO}' order by id desc limit 1`)).rows[0]?.id || 0);
+  r = await as('TS', `select dealer_lead_update(${LEAD}, 'contacted', null) l`); ok('team log-ins: sales moves an email on', r.rows?.[0]?.l?.status === 'contacted', JSON.stringify(r.rows || r.error));
+  r = await as('TK', `select dealer_lead(${LEAD}) l`); ok('team log-ins: stock can\'t open it', r.error?.includes('dealer_right:'), r.error);
+
+  // the activity list: the owner's and managers', newest first, with who did what
+  r = await as('DS', `select dealer_team() t`); T = r.rows?.[0]?.t || {};
+  const acts = (T.activity || []).map((a) => `${a.who}:${a.action}`);
+  ok('team log-ins: what each did, newest first', acts[0] === 'Sue Staff:lead' && acts[1] === 'Sue Staff:answer' && acts.includes('Tom Staff:forms')
+    && acts.includes('Kim Staff:join') && acts.includes('Tom Staff:invite') && acts.includes('Stella Stock:invite') && (T.activity || [])[0].detail?.status === 'contacted'
+    && (T.activity || [])[0].detail.title === '2019 Toyota HiLux SR5', JSON.stringify(acts));
+  ok('team log-ins: the team, the owner first and then in the order they joined', T.members?.map((m) => m.name).join() === 'Tom Staff,Sue Staff,Kim Staff'
+    && T.members.map((m) => m.role).join() === 'manager,sales,stock' && T.members.every((m) => !!m.email && m.you === false) && T.owner?.name === 'Stella Stock',
+    JSON.stringify(T.members));
+  r = await as('TS', `select dealer_team() t`); T = r.rows?.[0]?.t || {};
+  ok('team log-ins: sales sees who\'s on the team, never their emails, the invitations or the activity', T.manage === false && T.members?.length === 3 && T.invites === null
+    && T.activity === null && T.members.every((m) => !('email' in m)) && !('email' in (T.owner || {})) && T.members.find((m) => m.you)?.name === 'Sue Staff', JSON.stringify(T));
+
+  // roles change, people are removed or leave, and each is told; their access goes with it
+  const SUE = (await c.query(`select id from store_team where user_id = '${U.TS}' and status = 'active'`)).rows[0]?.id;
+  const KIM = (await c.query(`select id from store_team where user_id = '${U.TK}' and status = 'active'`)).rows[0]?.id;
+  r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'stock') t`);
+  ok('team log-ins: a manager changes a role', r.rows?.[0]?.t?.members?.find((m) => Number(m.team) === Number(SUE))?.role === 'stock', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select body from notifications where user_id = '${U.TS}' and title = 'Your role on the ${SNAME} team is now Stock'`);
+  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, and stock uploads.', JSON.stringify(q.rows));
+  r = await as('TS', `select dealer_inbox() i`); ok('team log-ins: her new role straight away', r.error?.includes('dealer_right:'), r.error);
+  r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'owner') t`); ok('team log-ins: never the owner\'s role', r.error?.includes('store_team:choose Manager, Sales or Stock'), r.error);
+  r = await as('DD', `select dealer_team_change(${SUE}, 'remove') t`); ok('team log-ins: another business can\'t touch them', r.error?.includes('store_team:they\'re not on your team'), r.error);
+  r = await as('DS', `select dealer_team_change(${KIM}, 'remove') t`);
+  ok('team log-ins: the owner removes someone', r.rows?.[0]?.t?.members?.length === 2, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select count(*)::int n from notifications where user_id = '${U.TK}' and title = 'You''re no longer on the ${SNAME} team'`);
+  r = await as('TK', `select dealer_access() a`);
+  ok('team log-ins: they\'re told, and their access is gone', q.rows[0].n === 1 && r.error?.includes('no_store'), JSON.stringify([q.rows, r.error]));
+  r = await as('TS', `select dealer_team_leave() x`); ok('team log-ins: Sue leaves', r.rows?.[0]?.x?.team === null, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select body from notifications where user_id = '${U.DS}' and title = 'Sue Staff left your team'`);
+  ok('team log-ins: the owner is told', q.rows[0]?.body === `Sue Staff is no longer on the ${SNAME} team.`, JSON.stringify(q.rows));
+  r = await as('TS', `select dealer_team_leave() x`); ok('team log-ins: leaving once', r.error?.includes('store_team:you\'re not on a business\'s team'), r.error);
+
+  // invitations sent again (not twice in a day), cancelled, or run out; one team at a time, and never a store owner
+  r = await as('DS', `select dealer_team_change(${NPI}, 'again') t`); ok('team log-ins: not sent again within a day', r.error?.includes('store_team:you sent it in the last day'), r.error);
+  await c.query(`update store_team set sent_at = now() - interval '2 days' where id = ${NPI}`);
+  r = await as('DS', `select dealer_team_change(${NPI}, 'again') t`);
+  q = await c.query(`select count(*)::int n from outbox where dedupe_key like 'team-invite:${NPI}:%'`);
+  ok('team log-ins: sent again, open another 14 days', !r.error && q.rows[0].n === 2, JSON.stringify([r.error, q.rows]));
+  r = await invite('DS', 'dan@x.example', 'sales'); const DANI = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'dan@x.example')?.id;
+  r = await as('DD', `select team_invite_answer(${DANI}, true) x`); ok('team log-ins: a store owner can\'t join another business\'s team', r.error?.includes('store_team:you have a store of your own'), r.error);
+  r = await as('DD', `select team_invite_answer(${DANI}, false) x`); ok('team log-ins: but declines it', r.rows?.[0]?.x?.invites?.length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('DD', `select dealer_team_invite('tom@x.example', 'sales') t`); const TOM2 = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'tom@x.example')?.id;
+  r = await as('TM', `select team_invite_answer(${TOM2}, true) x`); ok('team log-ins: one team at a time', r.error?.includes('store_team:you\'re on another business\'s team'), r.error);
+  r = await as('DD', `select dealer_team_change(${TOM2}, 'cancel') t`); ok('team log-ins: an invitation cancelled', r.rows?.[0]?.t?.invites?.length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('TM', `select team_invite_answer(${TOM2}, true) x`); ok('team log-ins: and can\'t be accepted', r.error?.includes('store_team:we couldn\'t find'), r.error);
+  for (let i = 0; i < 2; i++) {
+    r = await as('DD', `select dealer_team_invite('tom@x.example', 'manager') t`); const again = (r.rows?.[0]?.t?.invites || []).find((x) => x.email === 'tom@x.example')?.id;
+    await as('DD', `select dealer_team_change(${again}, 'cancel')`);
+  }
+  r = await as('DD', `select dealer_team_invite('tom@x.example', 'manager') t`);
+  ok('team log-ins: never a flood to one address (3 a day from a business)', r.error?.includes('store_team:you\'ve invited them 3 times today'), r.error);
+
+  // the person with no account signs up with that address, and accepts; when one runs out, it can't be
+  await c.query(`insert into auth.users (id, email) values ('${U.NP}', 'New.Person@x.example')`);
+  await c.query(`update profiles set first_name = 'Nell', last_name = 'Person' where id = '${U.NP}'`);
+  r = await as('NP', `select team_invites() i`); I = r.rows?.[0]?.i || {};
+  ok('team log-ins: their invitation is there once they sign up with it', I.invites?.length === 1 && I.invites[0].id === NPI && I.invites[0].role === 'stock', JSON.stringify(I));
+  await c.query(`update store_team set expires_at = now() - interval '1 minute' where id = ${NPI}`);
+  r = await as('NP', `select team_invite_answer(${NPI}, true) x`); ok('team log-ins: one that\'s run out can\'t be accepted', r.error?.includes('store_team:that invitation has run out'), r.error);
+  await c.query(`update store_team set expires_at = now() + interval '1 day' where id = ${NPI}`);
+  r = await as('NP', `select team_invite_answer(${NPI}, true) x`); ok('team log-ins: accepted', r.rows?.[0]?.x?.team?.role === 'stock', JSON.stringify(r.rows || r.error));
+
+  // up to 30 people, counting the invitations waiting
+  const open = Number((await c.query(`select count(*) n from store_team where store_id = ${STD} and (status = 'active' or (status = 'invited' and expires_at > now()))`)).rows[0].n);
+  await c.query(`insert into store_team (store_id, email, role, invited_by) select ${STD}, 'fill' || g || '@x.example', 'sales', '${U.DS}' from generate_series(1, ${30 - open}) g`);
+  r = await invite('DS', 'one.more@x.example', 'sales'); ok('team log-ins: up to 30 people', r.error?.includes('store_team:a team has up to 30 people'), r.error);
+  await c.query(`delete from store_team where store_id = ${STD} and email like 'fill%@x.example'`);
+
+  // a member on a team who opens a store of their own leaves it; one who deletes their account too
+  await c.query(`insert into stores (owner_id, slug, name) values ('${U.NP}', 'nell-motors', 'Nell Motors')`);
+  q = await c.query(`select status from store_team where id = ${NPI}`);
+  const told = await c.query(`select body from notifications where user_id = '${U.DS}' and title = 'Nell Person left your team'`);
+  ok('team log-ins: opening a store of their own takes them off the team, and the owner is told', q.rows[0]?.status === 'left'
+    && told.rows[0]?.body === `Nell Person opened a store of their own, so they're no longer on the ${SNAME} team.`, JSON.stringify([q.rows, told.rows]));
+  await c.query(`update profiles set deleted_at = now() where id = '${U.TK}'`);
+  r = await invite('DS', 'kim@x.example', 'sales'); const KIM2 = (r.rows?.[0]?.t?.invites || []).find((i) => i.email === 'kim@x.example')?.id;
+  r = await as('TM', `select dealer_team() t`);
+  ok('team log-ins: and the manager\'s view of it', r.rows?.[0]?.t?.members?.length === 1 && (r.rows[0].t.invites || []).some((i) => i.id === KIM2), JSON.stringify(r.rows || r.error));
+  await c.query(`update store_team set status = 'active', user_id = '${U.TK}', joined_at = now() where id = ${KIM2}`);
+  await c.query(`update profiles set deleted_at = null where id = '${U.TK}'`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.TK}'`);
+  q = await c.query(`select status from store_team where id = ${KIM2}`);
+  ok('team log-ins: deleting their account takes them off it', q.rows[0]?.status === 'left', JSON.stringify(q.rows));
+
+  // the tidy-up: invitations that ran out, and the activity list's 12 months
+  await invite('DS', 'late@x.example', 'sales');
+  await c.query(`update store_team set expires_at = now() - interval '1 day' where store_id = ${STD} and status = 'invited'`);
+  await c.query(`update store_activity set at = now() - interval '13 months' where id = (select min(id) from store_activity where store_id = ${STD})`);
+  r = await as('service', `select dealer_leads_prune() n`);
+  q = await c.query(`select count(*) filter (where status = 'invited')::int waiting, count(*) filter (where status = 'expired')::int expired from store_team where store_id = ${STD}`);
+  const old = await c.query(`select count(*)::int n from store_activity where at < now() - interval '12 months'`);
+  ok('team log-ins: invitations that ran out are marked, and the activity is kept 12 months', !r.error && q.rows[0].waiting === 0 && q.rows[0].expired >= 1 && old.rows[0].n === 0,
+    JSON.stringify([r.error, q.rows, old.rows]));
+
+  // the owner's own seller pages still work as they did
+  r = await as('DS', `select seller_questions() q`); ok('team log-ins: the owner\'s My listings questions as before', Array.isArray(r.rows?.[0]?.q), JSON.stringify(r.rows || r.error));
+
+  // back as the leads inbox's checks expect it: no emails or questions from here, its forms off
+  await c.query(`delete from dealer_leads where store_id = ${STD}`);
+  await c.query(`delete from lot_questions where lot_id = ${LU1}`);
+  await as('DS', `select store_forms_save('{"hours":null,"viewings":false,"trade_ins":false,"reply":{"on":false}}'::jsonb)`);
+}
 // ---------- the leads inbox (migration 78): a business's emails kept for its inbox, where each is up to, 12 months ----------
 {
   const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);

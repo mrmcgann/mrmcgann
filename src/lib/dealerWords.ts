@@ -61,7 +61,7 @@ export interface DealerMarket {
 export const DEALER_NAV: [string, string][] = [
   ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
-  ["/dealer/searches", "What buyers want"],
+  ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"],
 ];
 
 export const DEALER_HOME = {
@@ -360,7 +360,7 @@ export const INBOX_PAGE = {
   statusHead: "Where it's up to",
   marked: (s: string) => `Marked ${s.toLowerCase()}.`,
   note: "Private note",
-  noteHint: "Only you see this.",
+  noteHint: "Only you and your team see this.",
   saveNote: "Save note",
   noteSaved: "Note saved.",
   others: "Their other emails to you",

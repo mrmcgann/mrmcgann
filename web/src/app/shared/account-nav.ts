@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { LOGIN_SECURITY } from '@/lib/authWords';
 import { DEALER_HOME } from '@/lib/dealerWords';
+import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 
-export type AccountPage = 'account' | 'balance' | 'notifications' | 'security' | 'store' | 'watchlist';
+export type AccountPage = 'account' | 'balance' | 'notifications' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
 @Component({
@@ -25,7 +26,10 @@ export type AccountPage = 'account' | 'balance' | 'notifications' | 'security' |
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
       <a routerLink="/account/store" [class.on]="current() === 'store'">Your store</a>
-      @if (profile()?.has_store) { <a routerLink="/dealer" data-testid="nav-dealer">{{ dealer }}</a> }
+      @if (profile()?.dealer || profile()?.has_store) { <a routerLink="/dealer" data-testid="nav-dealer">{{ dealer }}</a> }
+      @if (profile()?.team_invites || (profile()?.dealer && profile()!.dealer!.role !== 'owner') || current() === 'teams') {
+        <a routerLink="/account/teams" [class.on]="current() === 'teams'" data-testid="nav-teams">{{ teams }}@if (profile()?.team_invites) {<span>{{ profile()!.team_invites }}</span>}</a>
+      }
       <span class="h">Account</span>
       <a routerLink="/account/balance" [class.on]="current() === 'balance'">Balance@if (profile() && !profile()!.authenticated) {<span>!</span>}</a>
       <a routerLink="/account" [class.on]="current() === 'account'">Your details</a>
@@ -43,8 +47,10 @@ export class AccountNav {
   /** our own sign-in is on: how they log in can be changed (Log-in and security) */
   readonly ownSignIn = computed(() => this.session.me()?.config?.signin === 'own');
   readonly security = LOGIN_SECURITY.title;
-  /** a business's numbers and stock (migration 76), for a member with a store */
+  /** a business's numbers and stock (migration 76), for a member with a store or on its team (migration 80) */
   readonly dealer = DEALER_HOME.menu;
+  /** the business teams they're invited to or on (migration 80) */
+  readonly teams = TEAMS_PAGE.menu;
   readonly profile = input<Profile | null>(null);
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);

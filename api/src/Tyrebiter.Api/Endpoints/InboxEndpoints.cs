@@ -12,9 +12,9 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>
 /// The leads inbox (migration 78; the dealer dashboard's Inbox): every email a buyer sent the business from one of its
 /// listings, as the email had it, kept 12 months, with where each is up to and a private note. Read and kept as the
-/// store's owner: the database decides (their own store's only). Replies go from the business's own email; Tyrebiter
-/// sends nothing for it. The questions asked on its listings are the seller's questions (/api/seller/questions),
-/// answered on the listing.
+/// store's owner and everyone on its team whose role has the inbox (migration 80): the database decides (their own
+/// business's only). Replies go from the business's own email; Tyrebiter sends nothing for it but its automatic reply.
+/// The questions asked on its listings are answered on the listing.
 ///  - GET /api/dealer/inbox?status=&amp;kind=&amp;q=&amp;before=: the emails, newest first, 30 at a time, with how many are at
 ///    each step, how many of each kind (migration 79: an email, a viewing request, a trade-in) and how many questions wait.
 ///  - GET /api/dealer/inbox/counts: how many emails are new and how many questions wait (the dealer dashboard's menu).
@@ -24,7 +24,11 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - GET /api/dealer/inbox.csv: the inbox as a spreadsheet.
 ///  - GET /api/dealer/forms and POST /api/dealer/forms { hours, viewings, viewing_note, trade_ins, reply }: the business's
 ///    enquiry forms (migration 79): its opening hours, its "Arrange a viewing" and trade-in forms, its automatic reply
-///    (store_forms(), store_forms_save()). Its store page and listings show them straight away here.
+///    (store_forms(), store_forms_save()). Its store page and listings show them straight away here. The owner's and
+///    managers'.
+///  - GET /api/dealer/questions and POST /api/dealer/questions { id, answer }: the questions on the business's listings,
+///    answered for it (dealer_questions(), dealer_answer_question(): migration 80, for its owner and its team's inbox).
+/// A role that doesn't include it is 403, in words.
 /// </summary>
 public static class InboxEndpoints
 {
@@ -39,14 +43,16 @@ public static class InboxEndpoints
         app.MapPost("/api/dealer/inbox/{id:long}", Update).RequireRateLimiting("member");
         app.MapGet("/api/dealer/forms", Forms).RequireRateLimiting("member");
         app.MapPost("/api/dealer/forms", SaveForms).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/questions", Questions).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/questions", Answer).RequireRateLimiting("member");
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Inbox");
 
-    /// <summary>A refusal in words: no store, or an email that isn't theirs (any more), is 404; anything else 400.</summary>
+    /// <summary>A refusal in words: no store, or an email that isn't theirs (any more), is 404; a role on the business's
+    /// team that doesn't include it 403; anything else 400.</summary>
     private static IResult Refused(HttpContext ctx, PostgresException e) =>
-        Members.Fail(Members.Friendly(e, Log(ctx)),
-            e.MessageText.Contains("no_store", StringComparison.Ordinal) || e.MessageText.Contains("lead_gone", StringComparison.Ordinal) ? 404 : 400);
+        Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("lead_gone", StringComparison.Ordinal) ? 404 : TeamEndpoints.Status(e));
 
     private static async Task<IResult> Read(HttpContext ctx, Db db, string sql, object?[] args)
     {
@@ -147,13 +153,48 @@ public static class InboxEndpoints
         {
             var saved = await db.ScalarAsync(who, "select store_forms_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted);
             cache.Forget("stores");
-            if (await db.ScalarAsync(Caller.Service, "select slug from stores where owner_id = $1", [who.UserId!.Value]) is { } slug) cache.Forget($"store:{slug}");
+            // the business's page, whoever on its team saved them
+            if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
             return Edge.Json(saved);
         }
         catch (PostgresException e)
         {
             return Refused(ctx, e);
         }
+    }
+
+    /// <summary>GET: the questions on the business's listings, the open ones and the last 30 days' answers (dealer_questions()).</summary>
+    internal static async Task<IResult> Questions(HttpContext ctx, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        try
+        {
+            return Edge.Json($"{{\"questions\":{await db.ScalarAsync(who, "select dealer_questions()::text", [], ctx.RequestAborted) ?? "[]"}}}");
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
+
+    /// <summary>POST { id, answer }: answered for the business on the listing, for everyone, and the asker is told.</summary>
+    internal static async Task<IResult> Answer(HttpContext ctx, Db db, Limits limits, Outbox outbox)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        if (!await limits.AllowAsync($"answer:{who.UserId}", 60, 3600)) return Members.Fail("Too many answers in an hour. Try again soon.", 429);
+        try
+        {
+            await db.ScalarAsync(who, "select dealer_answer_question($1::uuid, $2)::text", [b.TextOrEmpty("id"), b.TextOrEmpty("answer")], ctx.RequestAborted);
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+        outbox.Kick(ctx);
+        return Results.Json(new { ok = true });
     }
 
     /// <summary>GET: the inbox as a spreadsheet (dealer_leads_csv(): the database's own cells).</summary>

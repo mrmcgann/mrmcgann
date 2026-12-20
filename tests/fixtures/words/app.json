@@ -7537,7 +7537,7 @@
       },
       {
         "q": "What's the dealer dashboard?",
-        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet."
+        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, too."
       },
       {
         "q": "Can I load my stock from a spreadsheet or my dealer software?",
@@ -7545,7 +7545,7 @@
       },
       {
         "q": "What's the leads inbox?",
-        "a": "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+        "a": "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you and your team see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
       },
       {
         "q": "Can buyers ask for a viewing or offer a trade-in?",
@@ -7554,6 +7554,14 @@
       {
         "q": "What's an automatic reply?",
         "a": "An email we send for you, under your store's name, to a buyer who emails you about one of your listings, as Trade Me's dealer auto response does: at most once a day to each buyer, with your signature and a link to stop them. Write a subject and a message for when you're open and when you're closed (we pick by your opening hours), with the buyer's first name and the listing filled in for you, and give the name and email their replies go to. Set it up on the Enquiry forms page. Keep it to their enquiry and true: it isn't a place for other offers."
+      },
+      {
+        "q": "Can my staff use the dealer dashboard?",
+        "a": "Yes, at no extra cost. On the dealer dashboard's Team page, invite each person by the email they log in to Tyrebiter with (or will sign up with), as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store's owner, change your store page, your package and how you pay. Each person has their own log-in, so nobody shares a password, and you and your managers can see what each person did for 12 months. Change someone's role or remove them any time, and as soon as they leave your business. A team has up to 30 people, counting invitations waiting."
+      },
+      {
+        "q": "I've been invited to a business's team. What now?",
+        "a": "Log in with the email address the invitation was sent to (or sign up with it), then open Business teams in My Tyrebiter to accept or decline it within 14 days. Once you accept, the business's dealer dashboard is in My Tyrebiter, with what your role includes. You can be on one business's team at a time, and not if you have a store of your own on the same account. Leave any time from Business teams; the business can change your role or remove you. Your own buying and selling stay yours: the business doesn't see your watchlist, bids, purchases, listings or balance."
       },
       {
         "q": "How do I spot a scam?",
@@ -7588,7 +7596,8 @@
         "hits": [
           1,
           12,
-          14
+          14,
+          48
         ]
       },
       {
@@ -7599,7 +7608,8 @@
         "hits": [
           1,
           12,
-          14
+          14,
+          48
         ]
       },
       {
@@ -7614,7 +7624,7 @@
           14,
           39,
           46,
-          48
+          50
         ]
       },
       {
@@ -7689,7 +7699,8 @@
           42,
           44,
           45,
-          46
+          46,
+          47
         ]
       },
       {
@@ -8207,6 +8218,18 @@
         },
         {
           "text": " With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days."
+        }
+      ]
+    },
+    {
+      "html": "<b>Your team.</b> You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting.",
+      "runs": [
+        {
+          "text": "Your team.",
+          "bold": true
+        },
+        {
+          "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
         }
       ]
     },

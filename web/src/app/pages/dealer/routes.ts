@@ -13,4 +13,5 @@ export const DEALER_ROUTES: Routes = [
   { path: 'time-to-sell', loadComponent: () => import('./reports').then((m) => m.DealerTimeToSellPage) },
   { path: 'audience', loadComponent: () => import('./reports').then((m) => m.DealerAudiencePage) },
   { path: 'searches', loadComponent: () => import('./reports').then((m) => m.DealerWantPage) },
+  { path: 'team', loadComponent: () => import('./team').then((m) => m.DealerTeamPage) },
 ];

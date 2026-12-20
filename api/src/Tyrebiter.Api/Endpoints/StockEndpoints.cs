@@ -12,8 +12,9 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>
 /// Stock uploads and dealer feeds (migration 77; the dealer dashboard's Stock upload page): a business with a dealer
 /// package loads its stock from a spreadsheet, or its dealer software sends the same file with the store's feed key
-/// (or keeps it at an address the clock reads each hour). Everything is the owner's own and is read as them; the work is
-/// <see cref="StockImport"/>'s.
+/// (or keeps it at an address the clock reads each hour). Everything is the business's own (its owner's listings): its
+/// owner and everyone on its team whose role has stock uploads use it (migration 80; the stock settings and the feed's
+/// key are the owner's and managers'), a role that doesn't is 403. The work is <see cref="StockImport"/>'s.
 ///  - GET /api/dealer/stock-upload: the business, its package, its stock settings (never the key), its latest files.
 ///  - POST /api/dealer/stock-upload { op }: "check" { text, removeMissing } (what it would do, changing nothing),
 ///    "import" { text, name, removeMissing } (brought in: as far as this request allows, the clock does the rest),
@@ -37,26 +38,41 @@ public static class StockEndpoints
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Stock");
 
-    /// <summary>GET: stock_store() (the business, its package and settings, what stops it) and stock_imports_recent().</summary>
+    /// <summary>The owner of the business whose stock it is (their listings), and the business, when the member's role
+    /// has the part asked for ("stock", or "settings" for the stock settings and the feed's key).</summary>
+    private static async Task<(Guid Seller, long Store, JsonObject? Access, IResult? Refusal)> BusinessAsync(HttpContext ctx, Db db, Caller who, string right)
+    {
+        var (access, refusal) = await TeamEndpoints.NeedAsync(ctx, db, who, right);
+        if (access is null) return (Guid.Empty, 0, null, refusal);
+        return (Guid.Parse(Js.String(access["owner"])), (long)Js.Number(access["store"]), access, null);
+    }
+
+    /// <summary>GET: stock_store() (the business, its package and settings, what stops it) and stock_imports_recent(), with
+    /// the member's role on it and what it allows (access).</summary>
     internal static async Task<IResult> Home(HttpContext ctx, Db db, StockImport stock)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
-        var store = await stock.StoreAsync(who.UserId!.Value, ctx.RequestAborted);
+        var (seller, _, access, refusal) = await BusinessAsync(ctx, db, who, "stock");
+        if (refusal is not null) return refusal;
+        var store = await stock.StoreAsync(seller, ctx.RequestAborted);
         if (store["cant"] is JsonValue c && Js.String(c) == "no_store") return Members.Fail(Stock.Words("cant.no_store"), 404);
-        var recent = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_imports_recent($1)::text", [who.UserId], ctx.RequestAborted) ?? "[]");
+        var recent = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_imports_recent($1)::text", [seller], ctx.RequestAborted) ?? "[]");
         store["imports"] = recent;
         store["version"] = ListItem.TermsVersion;
+        store["access"] = new JsonObject { ["role"] = Js.String(access!["role"]), ["rights"] = access["rights"]?.DeepClone() };
         if (store["cant"] is JsonValue cant) store["cantWords"] = Stock.Words($"cant.{Js.String(cant)}");
         return Results.Json(store);
     }
 
-    /// <summary>GET {id}: one of their files, as it's being brought in or once it's done.</summary>
-    internal static async Task<IResult> One(HttpContext ctx, long id, StockImport stock)
+    /// <summary>GET {id}: one of the business's files, as it's being brought in or once it's done.</summary>
+    internal static async Task<IResult> One(HttpContext ctx, long id, Db db, StockImport stock)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
-        return await stock.ViewAsync(who.UserId!.Value, id, ctx.RequestAborted) is { } view ? Results.Json(view) : Members.Fail("We couldn't find that upload.", 404);
+        var (seller, _, _, refusal) = await BusinessAsync(ctx, db, who, "stock");
+        if (refusal is not null) return refusal;
+        return await stock.ViewAsync(seller, id, ctx.RequestAborted) is { } view ? Results.Json(view) : Members.Fail("We couldn't find that upload.", 404);
     }
 
     /// <summary>POST { op }.</summary>
@@ -65,10 +81,13 @@ public static class StockEndpoints
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx, MaxBody);
         if (ctx.Member() is not { } who) return Members.SignInFirst("Log in to load your stock.");
-        var seller = who.UserId!.Value;
+        var op = b.Text("op");
+        // the stock settings (with the business's declarations) and the feed's key are the owner's and managers'
+        var (seller, storeId, _, refusal) = await BusinessAsync(ctx, db, who, op is "settings" or "key" or "key-remove" ? "settings" : "stock");
+        if (refusal is not null) return refusal;
         try
         {
-            switch (b.Text("op"))
+            switch (op)
             {
                 case "check":
                 {
@@ -83,22 +102,28 @@ public static class StockEndpoints
                 {
                     if (!await limits.AllowAsync($"stock-import:{seller}", 30, 3600)) return Members.Fail("Too many uploads in an hour. Try again soon.", 429);
                     var name = b.Text("name") is { } n ? Path.GetFileName(n.Trim()) : "";
-                    var (view, problem, code) = await stock.StartAsync(seller, seller, "upload", name.Length > 0 ? name[..Math.Min(name.Length, 200)] : "stock.csv",
+                    var (view, problem, code) = await stock.StartAsync(seller, who.UserId!.Value, "upload", name.Length > 0 ? name[..Math.Min(name.Length, 200)] : "stock.csv",
                         b.Text("text"), Remove(b), Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString(), TimeSpan.FromSeconds(20), ctx.RequestAborted);
                     if (view is null) return Members.Fail(problem!, code switch { "running" => 409, "no_store" or "no_package" or "suspended" => 403, _ => 400 });
                     return Results.Json(view);
                 }
                 case "settings":
-                    return await SettingsAsync(b, db, stock, seller, ctx);
+                {
+                    var saved = await SettingsAsync(b, db, stock, seller, ctx);
+                    if (saved is IStatusCodeHttpResult { StatusCode: 200 or null }) await ActivityAsync(db, storeId, who, "stock_settings", ctx);
+                    return saved;
+                }
                 case "key":
                 {
                     var store = await stock.StoreAsync(seller, ctx.RequestAborted);
                     if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "no_package") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
                     var key = await stock.NewKeyAsync(seller, ctx.RequestAborted);
+                    await ActivityAsync(db, storeId, who, "feed_key", ctx);
                     return Results.Json(new { ok = true, key, hint = key[^4..] });
                 }
                 case "key-remove":
                     await stock.RemoveKeyAsync(seller, ctx.RequestAborted);
+                    await ActivityAsync(db, storeId, who, "feed_key_remove", ctx);
                     return Results.Json(new { ok = true });
                 default:
                     return Members.Fail("Unknown request.");
@@ -109,6 +134,10 @@ public static class StockEndpoints
             return Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("no_store", StringComparison.Ordinal) ? 404 : 400);
         }
     }
+
+    /// <summary>What someone on the business's team changed, in its activity list (migration 80).</summary>
+    private static async Task ActivityAsync(Db db, long store, Caller who, string action, HttpContext ctx) =>
+        await db.ScalarAsync(Caller.Service, "select store_activity_add($1, $2, $3)::text", [store, who.UserId!.Value, action], ctx.RequestAborted);
 
     /// <summary>removeMissing: true or false as sent, else the settings' (null).</summary>
     private static bool? Remove(Body b) => b["removeMissing"] is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? v.GetValueKind() == JsonValueKind.True : null;

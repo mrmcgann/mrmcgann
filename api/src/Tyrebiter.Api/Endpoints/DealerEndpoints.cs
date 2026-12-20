@@ -13,7 +13,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// the stock and who looked from where), the stock (each listing's numbers, how long it's been up and how it's doing
 /// against similar listings), the market (how quickly its stock sells against similar listings, what buyers searched
 /// for and looked at) and the stock as a spreadsheet. The database works it all out and decides who may see it: a
-/// member with a store, their own only. Never kept anywhere: each answer is the member's alone.
+/// member with a store, their own only, and everyone on its team (migration 80: every role sees these). Never kept
+/// anywhere: each answer is the member's alone.
 /// </summary>
 public static class DealerEndpoints
 {
@@ -36,9 +37,9 @@ public static class DealerEndpoints
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Dealer");
 
-    /// <summary>A refusal in words: a member without a store is told to set one up (404), anything else is 400.</summary>
-    private static IResult Refused(HttpContext ctx, PostgresException e) =>
-        Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("no_store", StringComparison.Ordinal) ? 404 : 400);
+    /// <summary>A refusal in words: a member without a business is told to set up a store (404), a role that doesn't
+    /// include it is 403 (TeamEndpoints.Status), anything else is 400.</summary>
+    private static IResult Refused(HttpContext ctx, PostgresException e) => Members.Fail(Members.Friendly(e, Log(ctx)), TeamEndpoints.Status(e));
 
     private static async Task<IResult> Read(HttpContext ctx, Db db, string sql, object?[] args)
     {
