@@ -61,7 +61,23 @@ const { marketplaceSettings, isMarketLot, MARKET_SELLER_ACKS } = await import('.
 const { premiumLabel } = await import('../../src/lib/transport.ts');
 const S = { selling: { model: 'platform', listing_fee: 49, private_limit: 3 }, fees: { premium_rate: 0.135, admin_fee: 300, pay_mode: 'hold' }, auction: { live_only: true, format: 'weekly' } };
 const numbered = (doc) => doc.every(([, t], i) => t.startsWith(`${i + 1}. `));
-ok('terms: numbered 1 to 16, and the seller terms 1 to 12', MARKET_TERMS.length === 16 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 12 && numbered(MARKET_SELLER_TERMS));
+ok('terms: numbered 1 to 16, and the seller terms 1 to 13', MARKET_TERMS.length === 16 && numbered(MARKET_TERMS) && MARKET_SELLER_TERMS.length === 13 && numbered(MARKET_SELLER_TERMS));
+// monthly invoicing (migration 82; register section 36): what the terms promise is what the engine does
+{
+  const inv = MARKET_SELLER_TERMS.find(([id]) => id === 's-invoicing');
+  const said = inv ? inv[2].join(' ') : '';
+  const m82 = fs.readFileSync(new URL('../../supabase/migrations/20261231000082_monthly_invoicing.sql', import.meta.url), 'utf8');
+  const set = JSON.parse(/'billing', '(\{[^']*\})'/.exec(m82)?.[1] ?? '{}');
+  ok('invoicing: the seller terms have it, as section 12, before their information', inv?.[1] === '12. Monthly invoicing (for businesses)'
+    && MARKET_SELLER_TERMS.findIndex(([id]) => id === 's-invoicing') + 1 === MARKET_SELLER_TERMS.findIndex(([id]) => id === 's-privacy'));
+  ok('invoicing: invoiced on the 1st, due on the 20th, held three days after, as the settings are', /On the 1st of each month/.test(said) && /due on the 20th/.test(said)
+    && /three days after it was due/.test(said) && set.due_day === 20 && set.hold_days === 3);
+  ok("invoicing: Stripe's Direct Debit Request: 30 days' notice of a change, 7 business days to change or stop one, the next business day", /at least 30 days’ notice in writing/.test(said)
+    && /at least 7 business days before the 20th/.test(said) && /If the 20th isn’t a business day, a direct debit is drawn on the next one/.test(said));
+  ok('invoicing: no interest or fee for paying this way, and nothing past the limit or while on hold', /We don’t charge interest or any fee/.test(said) && /past its limit or while it’s on hold/.test(said)
+    && m82.includes("raise exception 'billing_hold'") && m82.includes("That would take your account over its limit"));
+  ok('invoicing: its own tax invoice, so the fees on it get none of their own', /It’s the tax invoice for each fee on it/.test(said));
+}
 const all = JSON.stringify([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP, MARKET_PRIVACY]);
 ok('terms: never "no warranty" or "non-refundable", and no agent words', !/no warranty|non-refundable|Super Trucker|buyer.s premium|consultant|Form 9|as agent for/i.test(all));
 const filled = JSON.stringify(marketLegal([MARKET_TERMS, MARKET_SELLER_TERMS, MARKET_HELP], S)) + JSON.stringify(marketLegal(MARKET_PRIVACY, S, { text: true }));

@@ -5,6 +5,7 @@ import { ID_CHECK, STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_P
   STORE_PROMOS_MAX, STORE_STATES, STORE_WORDS, storeProblem, textOn, type StoreForm, type StoreInfoPage, type StorePromo } from '@/lib/stores';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import { dealerPayLine, isDealerTier, planPrice } from '@/lib/dealers';
+import { ACCOUNT_PAY } from '@/lib/billing';
 import { CAT } from '@/lib/vehicles';
 import { formatAbn } from '@/lib/abn';
 import { dateLong, money } from '@/lib/format';
@@ -22,7 +23,9 @@ interface Mine {
   private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null; declined_why: string | null;
     // its plan (migration 75): the store on its own or a dealer package, a cheaper one waiting, and whether our team has cleared it for one
     plan: string | null; listing_limit: number | null; next_plan: string | null; next_limit: number | null; next_from: string | null; cleared: boolean } | null;
-  payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string; plan?: string | null; part?: boolean }[];
+  payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string; plan?: string | null; part?: boolean;
+    /** on the business's monthly invoice (migration 82), and its number once issued */
+    account?: boolean; invoice?: string | null }[];
   setup_due: boolean;
   business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null; dob: string | null } | null;
   price: number;
@@ -193,7 +196,8 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                 <tb-dealer-package [facts]="dealer()" (saved)="reload()" />
                 <div class="ystore-pay">
                   @if (!m.store.live || cancelled()) {
-                    <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(planNow()) : w.start(planNow(), m.setup_due && !dealerPlan() ? m.setup : 0) }}</button>
+                    <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(planNow()) : onAccount() ? a.storeStart : w.start(planNow(), m.setup_due && !dealerPlan() ? m.setup : 0) }}</button>
+                    @if (onAccount() && !cancelled()) { <span class="hint" data-testid="store-on-account">{{ a.storeNote }}</span> }
                   }
                   @if (m.store.live && !cancelled()) {
                     @if (stopping()) {
@@ -209,7 +213,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <b>{{ w.payments }}</b>
                   <div class="rows">
                     @for (x of m.payments; track x.id) {
-                      <div><span class="muted">{{ day(x.paid_at) }}@if (x.period_end) {<span>{{ w.paymentTo(day(x.period_end)) }}</span>}</span><b>{{ cents(x.amount) }}</b><a class="blue" [href]="'/api/stores/invoice/' + x.id" target="_blank" rel="noreferrer">{{ w.invoice }}</a></div>
+                      <div><span class="muted">{{ day(x.paid_at) }}@if (x.period_end) {<span>{{ w.paymentTo(day(x.period_end)) }}</span>}</span><b>{{ cents(x.amount) }}</b>@if (!x.account) {<a class="blue" [href]="'/api/stores/invoice/' + x.id" target="_blank" rel="noreferrer">{{ w.invoice }}</a>} @else if (x.invoice) {<a class="blue" [href]="'/api/stores/invoice/' + x.id" target="_blank" rel="noreferrer">{{ a.onInvoice(x.invoice) }}</a>} @else {<span class="muted">{{ a.nextInvoice }}</span>}</div>
                     }
                   </div>
                 </div>
@@ -287,6 +291,9 @@ export class YourStorePage {
       running, cancelled: !!p?.cancel_at };
   });
   readonly cancelled = computed(() => !!this.m()?.private?.cancel_at);
+  /** monthly invoicing is on (migration 82): its months go on the business's monthly invoice */
+  readonly onAccount = computed(() => this.me()?.profile?.invoicing?.status === 'open');
+  readonly a = ACCOUNT_PAY;
   /** the web address stays once the store has been paid for */
   readonly fixed = computed(() => !!this.m()?.store?.paid_until);
   readonly liveLine = computed(() => {

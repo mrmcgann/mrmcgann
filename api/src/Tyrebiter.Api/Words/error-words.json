@@ -23,6 +23,17 @@
    "bank_line_closed": "That line has already been dealt with.",
    "bank_note": "Say how it was put right, in a few words.",
    "bank_too_many": "That's over 5,000 lines. Download a shorter range of dates.",
+   "billing_asked": "You've asked already. We'll email you once our team has checked it.",
+   "billing_business": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+   "billing_hold": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
+   "billing_limit_value": "Give a limit from $100 to $100,000, in whole dollars.",
+   "billing_no_charge": "We couldn't find that charge.",
+   "billing_no_method": "Add a way to pay first: a bank account for direct debit, or a card.",
+   "billing_nothing": "Nothing's due on it now.",
+   "billing_off": "Monthly invoicing isn't on for your account.",
+   "billing_open": "Monthly invoicing is already on.",
+   "billing_overdue": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
+   "billing_status": "That account has changed since the page loaded. Reload it.",
    "buy_now_unavailable": "Buy Now is no longer available on this vehicle.",
    "change_not_answered": "First tell us whether you're going ahead after the change our driver noted (on your invoice).",
    "collect_locked": "Where a vehicle is collected from can't change once bidding has opened.",
@@ -263,6 +274,12 @@
    "bidder_not_found": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
+    "punct": true,
+    "trim": true
+   },
+   "billing": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },

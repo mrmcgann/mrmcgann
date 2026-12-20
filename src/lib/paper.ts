@@ -7,6 +7,7 @@ import { StandardFontEmbedder, StandardFonts } from "pdf-lib";
 import { planName } from "./listingPlans.ts";
 import { gstMonthName, gstReceiptLine, MONTH_NAMES, type GstReceiptLine } from "./balance.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
+import { ACCOUNT_INVOICE, billingDate, billingMonth, chargeLine, invoiceNumber, methodWords, type ChargeRow } from "./billing.ts";
 
 export type Colour = readonly [number, number, number];
 export const INK: Colour = [0.114, 0.114, 0.122];
@@ -64,6 +65,8 @@ export class Paper {
     }
     if (cur) { this.text(cur, x, size, { colour }); this.line(size + 3); }
   }
+  /** A new page when the next `height` points won't fit above the foot of this one (the monthly invoice runs long). */
+  room(height: number) { if (this.y - height < 60) { this.pages.push([]); this.y = 790; return true; } return false; }
   row(label: string, value: string, opts: { bold?: boolean } = {}) {
     this.text(label, 50, 10, { bold: opts.bold });
     this.text(value, 0, 10, { bold: opts.bold, right: 545 });
@@ -209,5 +212,45 @@ export function gstReceipt(r: GstReceiptRow, b: PaperBusiness) {
   p.row("GST included", signed(Math.round(cents / 11) / 100));
   p.line(10); p.rule();
   p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in ${gstMonthName(r.month)}. Listing fees, promotions and store payments have their own tax invoices.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}
+
+/** A business's monthly invoice (billing_invoice_doc(), migration 82): its charges and credits that month. */
+export type AccountInvoiceRow = {
+  id: number | string; month: string; issued_on: string; due_on: string; total: number | string; gst: number | string; status?: string | null;
+  billed_to?: BilledTo; pay_by?: string | null; brand?: string | null; last4?: string | null; lines: (ChargeRow & { at?: string | null })[];
+};
+/** Our bank account, for paying by transfer (Site:Bank*), when it's set. */
+export type PaperBank = { name: string; bsb: string; account: string; payid?: string | null } | null;
+
+/** The monthly tax invoice (an adjustment note when credits outweigh the month): issued on the 1st, due on the 20th. */
+export function accountInvoice(doc: AccountInvoiceRow, bank: PaperBank, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const who = doc.billed_to || null;
+  const total = Number(doc.total), gst = Number(doc.gst);
+  const ref = invoiceNumber(doc.id);
+  const month = billingMonth(doc.month);
+  invoiceTop(p, ref, null, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email], [ACCOUNT_INVOICE.service, month],
+    { title: total < 0 ? ACCOUNT_INVOICE.adjustment : ACCOUNT_INVOICE.invoice, number: ACCOUNT_INVOICE.number, issuedLabel: billingDate(doc.issued_on) });
+  for (const l of doc.lines || []) {
+    if (p.room(30)) { p.text(ACCOUNT_INVOICE.continued(ref), 50, 9, { colour: MUTED }); p.line(20); }
+    itemRow(p, `${paperDay(l.at)}: ${chargeLine(l)}`, signed(Number(l.amount)));
+  }
+  if (p.room(150)) { p.text(ACCOUNT_INVOICE.continued(ref), 50, 9, { colour: MUTED }); p.line(20); }
+  p.rule();
+  p.row(ACCOUNT_INVOICE.total, signed(total), { bold: true });
+  p.row(ACCOUNT_INVOICE.gst, signed(gst));
+  p.line(10);
+  p.row(ACCOUNT_INVOICE.status, total < 0 ? ACCOUNT_INVOICE.credit : total === 0 ? ACCOUNT_INVOICE.nothing
+    : doc.status === "paid" ? ACCOUNT_INVOICE.paid : ACCOUNT_INVOICE.due(billingDate(doc.due_on)), { bold: true });
+  p.line(10); p.rule();
+  if (total > 0 && doc.status !== "paid") {
+    if (doc.pay_by) p.wrap(ACCOUNT_INVOICE.take(methodWords(doc.pay_by, doc.brand, doc.last4), billingDate(doc.due_on, true)), 50, 495, 9);
+    if (bank?.name && bank.bsb && bank.account) p.wrap(ACCOUNT_INVOICE.transfer(bank.name, bank.bsb, bank.account, ref), 50, 495, 9);
+    if (bank?.payid) p.wrap(ACCOUNT_INVOICE.payid(bank.payid, ref), 50, 495, 9);
+    p.line(6);
+  }
+  p.wrap(ACCOUNT_INVOICE.supplied(b.legalName, b.abn, month), 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }

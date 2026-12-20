@@ -47,6 +47,7 @@ public static partial class AdminEndpoints
         MapListings(app);
         MapMoney(app);
         MapPrices(app);
+        MapInvoicing(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -266,6 +267,10 @@ public static partial class AdminEndpoints
                 // ---- Prices: the catalogue, a change planned or cancelled, the settings held to it (migration 74; AdminEndpoints.Prices.cs) ----
                 case "price-plan" or "price-cancel" or "prices-restore" or "prices-check":
                     return await PricesActionAsync(ctx, db, who, action, b);
+
+                // ---- Invoicing: businesses' monthly invoicing decided, held, paid, debited again, a store moved (migration 82; AdminEndpoints.Invoicing.cs) ----
+                case "billing" or "billing-payment" or "billing-retry" or "billing-store":
+                    return await InvoicingActionAsync(ctx, db, who, action, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

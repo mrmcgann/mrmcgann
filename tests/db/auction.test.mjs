@@ -4526,7 +4526,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
   const cents = (n) => Math.round(Number(n) * 100);
   ok("ledger: this month: every account, Members' balances owing exactly what members hold, and the latest check",
-    MO.accounts?.length === 16 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
+    MO.accounts?.length === 17 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
     && cents(acct('2110').opening) + cents(acct('2110').debit) - cents(acct('2110').credit) === cents(acct('2110').closing), JSON.stringify(MO).slice(0, 600));
   ok('ledger: the accounts add up to nothing at the end of the month', (MO.accounts || []).reduce((s, a) => s + cents(a.closing), 0) === 0, JSON.stringify(MO.accounts));
   r = await as('ADM', `select ledger_month('2020-01') m`); ok('ledger: a month before anything happened is empty', r.rows?.[0]?.m?.journals === 0 && r.rows[0].m.ended === true && r.rows[0].m.accounts.every((a) => Number(a.closing) === 0), JSON.stringify(r.rows?.[0]?.m).slice(0, 300));
@@ -5953,6 +5953,251 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
   ok('leads inbox: a business owner who deletes their account loses its inbox',
     Number((await c.query(`select count(*) n from dealer_leads where store_id = ${STD}`)).rows[0].n) === 0, 'owner');
+}
+
+// ---------- monthly invoicing (migration 82): a business's account, its charges as they're made, one invoice a month, the direct debit, holds ----------
+{
+  Object.assign(U, { BZ: '8a8a8a8a-0000-4000-8000-00000000008a', BY: '8b8b8b8b-0000-4000-8000-00000000008b', NB: '8c8c8c8c-0000-4000-8000-00000000008c' });
+  await c.query(`insert into auth.users (id, email) values ('${U.BZ}', 'billie@x.example'), ('${U.BY}', 'bo@x.example'), ('${U.NB}', 'nell@x.example')`);
+  for (const [k, first, mob] of [['BZ', 'Billie', '0491570011'], ['BY', 'Bo', '0491570012'], ['NB', 'Nell', '0491570013']]) {
+    await c.query(`update profiles set details_done=true, first_name=$2, last_name='Bizz', mobile=$3, mobile_verified=true, id_status='verified',
+      terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id=$1`, [U[k], first, mob]);
+  }
+  await c.query(`update profiles set company_name = 'Billie Bizz Wreckers Pty Ltd', abn = '51824753556' where id = '${U.BZ}'`);
+  for (const k of ['BZ', 'BY', 'NB']) { const t = await as(k, `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_auth_${k}')`); }
+  const mkb = async (o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    const parts = o.cat === 'car-parts';
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
+        vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, odometer, gst_status, asking_price, buy_now_price, condition)
+      values (${id}, 'draft', '${o.title || '2019 Toyota Corolla'}', '${o.cat || 'cars'}', ${parts ? 'null' : "'hatch'"}, ${parts ? "'part'" : "'car'"}, ${parts ? 'null' : 2019}, 'Toyota', 'Corolla', 'QLD', 'Rocklea', '4106',
+        ${o.start ?? 15000}, now() + interval '30 days', ${parts ? 'null' : "'unregistered'"}, '${o.method || 'auction'}', '${o.seller || U.BZ}', ${parts ? 'null' : `'JTDKB000000${String(id).padStart(6, '0')}'`}, now(), 'none', 'drives', false,
+        listing_check_keys(), ${parts ? 'null' : 60000}, 'inc', ${o.asking ?? 'null'}, ${o.buyNow ?? 'null'}, ${parts ? "'used'" : 'null'})`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address) values (${id}, ${o.reserve ?? 'null'}, now(), '1 Sample Street, Rocklea QLD 4106')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${o.seller || U.BZ}', 'test', 'Billie', '{}', '{}')`);
+    return id;
+  };
+  const nums = async () => (await c.query(`select billing_numbers(id) n from billing_accounts where user_id = '${U.BZ}'`)).rows[0]?.n || {};
+  const lines = async (source, ref) => (await c.query(`select string_agg(l.account || ' ' || trim_scale(l.amount), ', ' order by l.account, l.amount) s from ledger_lines l
+    join ledger_journals j on j.id = l.journal_id where j.source = $1 and j.ref = $2`, [source, String(ref)])).rows[0].s;
+  const notice = async (title) => (await c.query(`select body from notifications where user_id = '${U.BZ}' and title = $1 order by created_at desc limit 1`, [title])).rows[0]?.body || '';
+  const ver = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0].v || '2026-12-20';
+
+  // who can: a business (its name and a valid ABN), authenticated, with a way to pay saved, the terms agreed
+  let r = await as('NB', `select my_invoicing() m`); ok('invoicing: a member who isn\'t a business is told so', r.rows?.[0]?.m?.business === false && r.rows[0].m.account === null, JSON.stringify(r.rows || r.error));
+  r = await as('NB', `select billing_ask($1) a`, [ver]); ok('invoicing: it\'s for businesses (a name and a valid ABN)', r.error?.includes('billing_business'), r.error);
+  r = await as('BZ', `select billing_ask($1) a`, [ver]); ok('invoicing: a way to pay comes first', r.error?.includes('billing_no_method'), r.error);
+  r = await as('BZ', `select billing_method_saved('${U.BZ}', 'direct_debit', 'cus_bz', 'pm_bz', 'mandate_bz', 'https://stripe.example/mandate', null, '3456')`);
+  ok('invoicing: only the server saves a way to pay (after Stripe has)', !!r.error, r.error);
+  r = await as('service', `select billing_method_saved('${U.BZ}', 'direct_debit', 'cus_bz', 'pm_bz', 'mandate_bz', 'https://stripe.example/mandate', null, '3456') x`);
+  ok('invoicing: a bank account saved for direct debit, not asked yet', r.rows?.[0]?.x?.status === 'new', JSON.stringify(r.rows || r.error));
+  r = await as('BZ', `select billing_ask('not a version') a`); ok('invoicing: asking says which terms were agreed', r.error?.includes('terms_outdated'), r.error);
+  r = await as('BZ', `select billing_ask($1) a`, [ver]); ok('invoicing: a business asks', r.rows?.[0]?.a?.status === 'asked', JSON.stringify(r.rows || r.error));
+  r = await as('BZ', `select billing_ask($1) a`, [ver]); ok('invoicing: once until our team decides', r.error?.includes('billing_asked'), r.error);
+  ok('invoicing: told we\'re checking it', (await notice("We've got your request for monthly invoicing")).includes('usually within a business day'));
+  r = await as('ADM', `select admin_today() t`); ok('invoicing: the staff dashboard counts it', r.rows?.[0]?.t?.invoicing >= 1, JSON.stringify(r.rows?.[0]?.t?.invoicing));
+  r = await as('BZ', `select * from billing_accounts`); ok('invoicing: the accounts are server only', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('BZ', `select admin_billing_list() l`); ok('invoicing: only staff see the businesses', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_billing_list() l`); const ACC = (r.rows?.[0]?.l || []).find((a) => a.user_id === U.BZ) || {};
+  ok('invoicing: staff see it first, to decide', ACC.status === 'asked' && r.rows[0].l[0].status === 'asked' && ACC.company_name === 'Billie Bizz Wreckers Pty Ltd' && ACC.last4 === '3456', JSON.stringify(ACC));
+  r = await as('BZ', `select admin_billing(${ACC.id}, 'approve', 2000) x`); ok('invoicing: only staff decide', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'approve', 50) x`); ok('invoicing: a limit from $100 to $100,000', r.error?.includes('billing_limit_value'), r.error);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'decline', null, 'no') x`); ok('invoicing: declining says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'approve', 2000) x`); ok('invoicing: approved with a $2,000 limit', r.rows?.[0]?.x?.status === 'open' && r.rows[0].x.move_store === null, JSON.stringify(r.rows || r.error));
+  ok('invoicing: told it\'s on, with its limit and how it\'s paid', (await notice('Monthly invoicing is on')).includes('Your limit is $2,000') && (await notice('Monthly invoicing is on')).includes('your bank account ending 3456'));
+  r = await as('BZ', `select me() m`); ok('invoicing: me() says it\'s on', r.rows?.[0]?.m?.invoicing?.status === 'open' && r.rows[0].m.invoicing.hold === null, JSON.stringify(r.rows?.[0]?.m?.invoicing));
+
+  // a listing put on the account: charged as it's made, posted to Business accounts, the listing fee not posted again
+  const L1 = await mkb({ reserve: 15000 });
+  r = await as('BZ', `select listing_quote(${L1}, '{"package":"standard"}'::jsonb) q`); const DUE1 = Number(r.rows?.[0]?.q?.due);
+  r = await as('BZ', `select pay_listing_on_account(${L1}, '{"package":"standard"}'::jsonb) q`); ok('invoicing: a listing\'s fee goes on the account', r.rows?.[0]?.q?.has_paid === true && DUE1 > 0, JSON.stringify(r.rows || r.error));
+  let q = await c.query(`select f.stripe_payment_intent i, c.id, c.kind, c.amount::numeric a, c.gst::numeric g, c.fee_account, c.invoice_id, c.plan->>'package' p
+    from listing_fees f join billing_charges c on 'account:' || c.id = f.stripe_payment_intent where f.lot_id = ${L1}`); const C1 = q.rows[0] || {};
+  ok('invoicing: the fee records its charge, its GST a tenth of it to the cent', C1.kind === 'listing' && Number(C1.a) === DUE1 && Number(C1.g) === Math.round(DUE1 / 11 * 100) / 100
+    && C1.fee_account === '4110' && C1.invoice_id === null && C1.p === 'standard', JSON.stringify(q.rows));
+  const gst1 = Math.round(DUE1 / 11 * 100) / 100;
+  ok('invoicing: posted as the charge (1130 for the business, the fee before GST, the GST)', (await lines('billing_charge', C1.id)) === `1130 ${DUE1}, 2200 ${-gst1}, 4110 ${-(Math.round((DUE1 - gst1) * 100) / 100)}`, await lines('billing_charge', C1.id));
+  q = await c.query(`select count(*)::int n from ledger_journals where source = 'listing_fee' and lot_id = ${L1}`); ok("invoicing: the listing fee isn't posted a second time", q.rows[0].n === 0, JSON.stringify(q.rows));
+  r = await as('service', `update lots set status = 'live' where id = ${L1} returning status`); ok('invoicing: the listing goes live, paid for', r.rows?.[0]?.status === 'live', r.error);
+  r = await as('BZ', `select pay_listing_on_account(${L1}, '{"package":"premium"}'::jsonb) q`);
+  q = await c.query(`select kind from billing_charges where lot_id = ${L1} order by id`); ok('invoicing: promoting it later is an upgrade on the account', q.rows.map((x) => x.kind).join() === 'listing,upgrade', JSON.stringify([q.rows, r.error, r.rows]));
+  r = await as('BY', `select pay_listing_on_account(${L1}, null) q`); ok("invoicing: only the seller puts their listing on their account", r.error?.includes('not_seller'), r.error);
+  const L0 = await mkb({ seller: U.BY, reserve: 15000 });
+  r = await as('BY', `select pay_listing_on_account(${L0}, '{"package":"basic"}'::jsonb) q`); ok('invoicing: not without an account of their own', r.error?.includes('billing_off'), r.error);
+
+  // its limit, and holds: nothing new goes on it
+  let N = await nums();
+  ok('invoicing: what\'s on it is counted against the limit', Number(N.unbilled) > 0 && Number(N.exposure) === Number(N.unbilled) && Number(N.room) === 2000 - Number(N.unbilled), JSON.stringify(N));
+  await as('ADM', `select admin_billing(${ACC.id}, 'limit', 100)`);
+  const L2 = await mkb({ reserve: 15000 });
+  r = await as('BZ', `select pay_listing_on_account(${L2}, '{"package":"premium"}'::jsonb) q`);
+  ok('invoicing: over its limit it\'s refused, in words', r.error?.includes('billing:That would take your account over its limit of $100'), r.error);
+  await as('ADM', `select admin_billing(${ACC.id}, 'limit', 2000)`);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'hold', null, 'Checking a payment') x`); ok('invoicing: staff put it on hold, saying why', r.rows?.[0]?.x?.hold === 'staff', JSON.stringify(r.rows || r.error));
+  r = await as('BZ', `select pay_listing_on_account(${L2}, '{"package":"premium"}'::jsonb) q`); ok('invoicing: on hold, nothing new goes on it', r.error?.includes('billing_hold'), r.error);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'release') x`); ok('invoicing: and take it off', r.rows?.[0]?.x?.hold === null, JSON.stringify(r.rows || r.error));
+
+  // a higher price band, while it's on: on the account, not the balance
+  const before = Number((await c.query(`select balance_of('${U.BZ}')::numeric b`)).rows[0].b);
+  r = await as('service', `select seller_edit_listing(${L1}, '${U.BZ}', '{"start_price": 15000}'::jsonb, 40000, 1000) e`);
+  q = await c.query(`select kind, amount::numeric a, plan->>'raised' raised from billing_charges where lot_id = ${L1} order by id desc limit 1`);
+  ok('invoicing: a higher price band goes on the account', q.rows[0]?.kind === 'raised' && Number(q.rows[0].a) > 0 && q.rows[0].raised === 'true', JSON.stringify([q.rows, r.error]));
+  ok('invoicing: ...and not on the balance', Number((await c.query(`select balance_of('${U.BZ}')::numeric b`)).rows[0].b) === before);
+
+  // parts sold: the success fee on the account (whatever its limit), given back if the sale falls through
+  const P1 = await mkb({ cat: 'car-parts', title: 'Four alloy wheels', start: 300, buyNow: 450 });
+  await as('BZ', `select pay_listing_on_account(${P1}, '{"package":"basic"}'::jsonb)`);
+  await as('service', `update lots set status = 'live' where id = ${P1}`);
+  r = await as('BY', `select buy_now(${P1}) x`); ok('invoicing: parts bought with Buy Now', !r.error, r.error);
+  q = await c.query(`select c.id, c.kind, c.amount::numeric a, c.fee_account, c.sale_invoice, (select count(*)::int from balance_entries e where e.lot_id = ${P1} and e.kind = 'success_fee') b
+    from billing_charges c where c.lot_id = ${P1} and c.kind = 'success_fee'`); const SF = q.rows[0] || {};
+  ok('invoicing: the $44.55 success fee goes on the account, not the balance', Number(SF.a) === 44.55 && SF.fee_account === '4130' && SF.b === 0, JSON.stringify(q.rows));
+  ok('invoicing: the seller is told it\'s on their account', (await notice('Success fee: Four alloy wheels')).includes('has gone on your account'));
+  await as('service', `update invoices set status = 'cancelled' where id = '${SF.sale_invoice}'`);
+  await as('service', `update invoices set status = 'paid' where id = '${SF.sale_invoice}'`); await as('service', `update invoices set status = 'cancelled' where id = '${SF.sale_invoice}'`);
+  q = await c.query(`select kind, amount::numeric a, note, credits from billing_charges where credits = ${SF.id}`);
+  ok('invoicing: the sale fell through, the success fee is given back once', q.rows.length === 1 && Number(q.rows[0].a) === -44.55 && q.rows[0].note === 'the sale fell through', JSON.stringify(q.rows));
+  r = await as('service', `select metric, value::numeric v from market_daily_money((now() at time zone 'Australia/Brisbane')::date) where metric = 'success_fees'`);
+  ok('invoicing: the day\'s success fees count the account\'s, given back', r.rows?.length === 1, JSON.stringify(r.rows || r.error));
+
+  // a refunded listing fee comes off the account
+  const L3 = await mkb({ reserve: 15000 });
+  await as('BZ', `select pay_listing_on_account(${L3}, '{"package":"standard"}'::jsonb)`);
+  await as('service', `update lots set status = 'cancelled' where id = ${L3}`);
+  r = await as('ADM', `select admin_refund_listing_fee(${L3}, 'Listed by mistake') x`); const RF = Number(r.rows?.[0]?.x);
+  q = await c.query(`select c.amount::numeric a, c.note, (select status from listing_fees where lot_id = ${L3}) s from billing_charges c join billing_charges o on o.id = c.credits where o.lot_id = ${L3}`);
+  ok('invoicing: a refunded fee on the account is a credit on it', RF > 0 && Number(q.rows[0]?.a) === -RF && q.rows[0].note === 'Listed by mistake' && q.rows[0].s === 'refunded', JSON.stringify([q.rows, r.error]));
+  ok('invoicing: ...and the business is told it\'s off their account', (await notice("We've refunded your listing fee")).includes('off your account'));
+  q = await c.query(`select count(*)::int n from ledger_journals where source = 'listing_fee' and lot_id = ${L3}`); ok('invoicing: the refund is posted as the credit only', q.rows[0].n === 0, JSON.stringify(q.rows));
+
+  // its store's months on the account: started, a dearer plan's rest of the month, renewed by the clock
+  r = await as('BZ', `select store_save('{"slug":"billie-bizz","name":"Billie Bizz Wreckers"}'::jsonb) id`); const BST = Number(r.rows?.[0]?.id);
+  await as('ADM', `select admin_store(${BST}, 'approve')`);
+  r = await as('BZ', `select billing_store_start(${BST}) x`); ok('invoicing: members can\'t start a store on the account themselves (the API does)', !!r.error, r.error);
+  r = await as('service', `select billing_store_start(${BST}) x`); const SS = r.rows?.[0]?.x || {};
+  q = await c.query(`select s.paid_until > now() live, p.billing, p.stripe_subscription sub, (select string_agg(kind || ' ' || trim_scale(amount), ', ' order by id) from billing_charges where store_id = ${BST}) ch,
+    (select stripe_invoice from store_payments where store_id = ${BST} order by id desc limit 1) inv, (select setup::numeric from store_payments where store_id = ${BST} order by id desc limit 1) setup
+    from stores s join store_private p on p.store_id = s.id where s.id = ${BST}`); const SQ = q.rows[0] || {};
+  ok('invoicing: the store starts on the account, its first month and setup on it', SS.live === true && SQ.live === true && SQ.billing === 'account' && SQ.sub === `account:${BST}`
+    && SQ.ch === 'store 71.5, store_setup 359.7' && /^account:\d+$/.test(SQ.inv) && Number(SQ.setup) === 359.7, JSON.stringify([SS, SQ]));
+  q = await c.query(`select count(*)::int n from ledger_journals where source = 'store_payment' and member = '${U.BZ}'`); ok("invoicing: the store's payment isn't posted again", q.rows[0].n === 0);
+  ok('invoicing: told its store is live, on its account', (await notice('Your store is live')).includes("It's on your account, for your next monthly invoice."));
+  await as('ADM', `select admin_store(${BST}, 'dealer_ok', 'A wrecker: no dealer licence needed')`);
+  r = await as('service', `select billing_store_change(${BST}, 'lite', 10) x`); const CH = r.rows?.[0]?.x || {};
+  q = await c.query(`select plan, listing_limit from store_private where store_id = ${BST}`);
+  ok('invoicing: a dearer plan starts now, the rest of the month on the account', CH.when === 'now' && Number(CH.charged) > 0 && q.rows[0].plan === 'lite' && q.rows[0].listing_limit === 10, JSON.stringify([CH, q.rows, r.error]));
+  q = await c.query(`select kind, part from billing_charges c join store_payments p on p.stripe_invoice = 'account:' || c.id where c.store_id = ${BST} order by c.id desc limit 1`);
+  ok("invoicing: ...recorded as the rest of the month", q.rows[0]?.kind === 'store_part' && q.rows[0].part === true, JSON.stringify(q.rows));
+
+  // the month's invoice, on the 1st: every charge so far, due on the 20th, emailed
+  const NEXT = `(date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '1 month' + interval '2 hours') at time zone 'Australia/Brisbane'`;
+  r = await as('BZ', `select billing_issue(now())`); ok('invoicing: only the clock issues invoices', !!r.error, r.error);
+  r = await as('service', `select billing_issue(now()) n`); ok("invoicing: nothing's issued before the month ends", r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select billing_issue(${NEXT}) n`); ok('invoicing: on the 1st, one invoice', r.rows?.[0]?.n === 1, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select billing_issue(${NEXT}) n`); ok('invoicing: and only one', r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select i.id, i.total::numeric t, i.gst::numeric g, to_char(i.due_on, 'DD') due, to_char(i.issued_on, 'DD') iss, i.billed_to->>'abn' abn,
+    (select sum(amount)::numeric from billing_charges where invoice_id = i.id) s, (select sum(gst)::numeric from billing_charges where invoice_id = i.id) sg,
+    (select count(*)::int from billing_charges where account_id = i.account_id and invoice_id is null) left_over from billing_invoices i where i.user_id = '${U.BZ}'`);
+  const INV1 = q.rows[0] || {};
+  ok("invoicing: it's every charge, its GST theirs, issued on the 1st and due on the 20th", Number(INV1.t) === Number(INV1.s) && Number(INV1.g) === Number(INV1.sg) && Number(INV1.t) > 0
+    && INV1.due === '20' && INV1.iss === '01' && INV1.abn === '51824753556' && INV1.left_over === 0, JSON.stringify(q.rows));
+  const no1 = `INV-${String(INV1.id).padStart(5, '0')}`;
+  r = await as('service', `select body from notifications where user_id = '${U.BZ}' and title like 'Your Tyrebiter invoice for %' order by created_at desc limit 1`);
+  ok('invoicing: emailed, with what it is, when it\'s due and how it\'s taken', (r.rows?.[0]?.body || '').includes(`Your invoice ${no1} for `) && r.rows[0].body.includes('due on ')
+    && r.rows[0].body.includes('your bank account ending 3456') && r.rows[0].body.includes(`with ${no1} as the reference`), JSON.stringify(r.rows));
+  r = await as('BZ', `select billing_invoice_doc(${INV1.id}) d`); const DOC = r.rows?.[0]?.d || {};
+  ok('invoicing: the business reads its invoice, line by line', DOC.number === no1 && DOC.lines?.length >= 6 && DOC.status === 'open' && DOC.lines.some((l) => l.kind === 'credit' && l.of?.kind === 'success_fee'), JSON.stringify(DOC).slice(0, 400));
+  r = await as('BY', `select billing_invoice_doc(${INV1.id}) d`); ok("invoicing: nobody else's", r.error?.includes('not_found'), r.error);
+  r = await as('ADM', `select billing_invoice_doc(${INV1.id}) d`); ok('invoicing: staff read any', r.rows?.[0]?.d?.number === no1, r.error);
+
+  // the 20th: taken by direct debit once, on its way, then in
+  const DUE20 = `((date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '1 month' + interval '19 days 10 hours') at time zone 'Australia/Brisbane')`;
+  r = await as('service', `select billing_debits_due(${NEXT}) d`); ok('invoicing: nothing taken before its due day', (r.rows?.[0]?.d || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select billing_debits_due(${DUE20}) d`); const D1 = (r.rows?.[0]?.d || [])[0] || {};
+  ok("invoicing: on the 20th, a debit for what's owing from its bank account", Number(D1.amount) === Number(INV1.t) && D1.method === 'direct_debit' && D1.payment_method === 'pm_bz' && D1.mandate === 'mandate_bz',
+    JSON.stringify(r.rows || r.error));
+  await as('service', `select billing_debit_result(${D1.id}, 'pi_debit_1', 'processing')`);
+  r = await as('service', `select billing_debits_due(${DUE20}) d`); ok('invoicing: once a due day, and not while one is on its way', (r.rows?.[0]?.d || []).length === 0, JSON.stringify(r.rows));
+  N = await nums(); ok('invoicing: on its way, nothing more is due', Number(N.due) === 0 && Number(N.pending) === Number(INV1.t), JSON.stringify(N));
+  r = await as('service', `select billing_stripe_paid('pi_debit_1', '${U.BZ}', ${INV1.t}, 'direct_debit') p`);
+  N = await nums(); ok('invoicing: in, nothing owing', Number(N.owing) === 0 && Number(N.paid) === Number(INV1.t), JSON.stringify(N));
+  ok('invoicing: the payment posted (Stripe against Business accounts)', (await lines('billing_payment', D1.id)) === `1110 ${Number(INV1.t)}, 1130 ${-Number(INV1.t)}`, await lines('billing_payment', D1.id));
+  r = await as('service', `select * from stripe_payment_of('pi_debit_1', null)`); ok("invoicing: matching with Stripe knows the payment", r.rows?.[0]?.matched === `billing_payment:${D1.id}`, JSON.stringify(r.rows));
+  r = await as('BZ', `select my_invoicing() m`); const MI = r.rows?.[0]?.m || {};
+  ok('invoicing: the business sees its invoice paid and the payment', MI.invoices?.[0]?.status === 'paid' && MI.payments?.[0]?.status === 'paid' && MI.account?.last4 === '3456', JSON.stringify(MI).slice(0, 300));
+
+  // next month: a debit that didn't go through, overdue, on hold, paid by bank transfer naming the invoice
+  const L4 = await mkb({ reserve: 15000 });
+  await as('BZ', `select pay_listing_on_account(${L4}, '{"package":"premium"}'::jsonb)`);
+  const NEXT2 = `(date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '2 months' + interval '2 hours') at time zone 'Australia/Brisbane'`;
+  await c.query(`update billing_charges set charged_at = ${NEXT} where lot_id = ${L4}`);
+  r = await as('service', `select billing_issue(${NEXT2}) n`); q = await c.query(`select id, total::numeric t from billing_invoices where user_id = '${U.BZ}' order by id desc limit 1`); const INV2 = q.rows[0] || {};
+  const DUE2 = `((date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '2 months' + interval '19 days 10 hours') at time zone 'Australia/Brisbane')`;
+  r = await as('service', `select billing_debits_due(${DUE2}) d`); const D2 = (r.rows?.[0]?.d || [])[0] || {};
+  r = await as('service', `select billing_debit_result(${D2.id}, 'pi_debit_2', 'failed', 'Insufficient funds') s`); ok("invoicing: a debit that didn't go through", r.rows?.[0]?.s === 'failed', JSON.stringify(r.rows || r.error));
+  ok('invoicing: the business is told, and when it goes on hold', (await notice("Your payment didn't go through")).includes('goes on hold'));
+  const LATE = `((date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '2 months' + interval '24 days 10 hours') at time zone 'Australia/Brisbane')`;
+  r = await as('service', `select billing_sweep(${DUE2}) s`); ok("invoicing: not on hold on the day it was due", r.rows?.[0]?.s?.held === 0, JSON.stringify(r.rows || r.error));
+  r = await as('service', `select billing_sweep(${LATE}) s`); ok('invoicing: three days past due, on hold', r.rows?.[0]?.s?.held === 1, JSON.stringify(r.rows || r.error));
+  ok('invoicing: told it\'s on hold', (await notice('Your account is on hold')).includes('overdue'));
+  // (its store's dealer package covers its listings now: a part's promotion still costs)
+  const P2 = await mkb({ cat: 'car-parts', title: 'Tow bar', start: 100 });
+  r = await as('BZ', `select pay_listing_on_account(${P2}, '{"package":"premium"}'::jsonb) q`); ok('invoicing: on hold for being overdue, nothing new goes on it', r.error?.includes('billing_hold'), r.error);
+  // (its invoices overdue by today's date too, as staff see it: each due day moved back the same, so they stay in order)
+  await c.query(`update billing_invoices set due_on = due_on - ((select due_on from billing_invoices where id = ${INV2.id}) - ((now() at time zone 'Australia/Brisbane')::date - 10))
+    where account_id = ${ACC.id}`);
+  r = await as('ADM', `select admin_billing(${ACC.id}, 'release') x`); ok("invoicing: staff can't take it off hold while it's overdue", r.error?.includes('billing_overdue'), r.error);
+  const today = (await c.query(`select (now() at time zone 'Australia/Brisbane')::date::text d`)).rows[0].d;
+  r = await as('ADM', `select bank_statement('CSVData.csv', $1::jsonb) r`, [JSON.stringify([
+    { day: today, amount: Number(INV2.t), description: `TRANSFER FROM BILLIE BIZZ inv ${INV2.id}`, balance: 5000 },
+    { day: today, amount: 12, description: 'TRANSFER REF INV-99999', balance: 5012 }])]);
+  const BR = r.rows?.[0]?.r || {};
+  q = await c.query(`select b.matched, b.problem from bank_lines b where b.description like '%BILLIE BIZZ%' or b.description like '%INV-99999%' order by b.id`);
+  ok('invoicing: a bank transfer naming the invoice is recorded and matched; one naming no invoice of ours is for a person', /^billing:\d+$/.test(q.rows[0]?.matched || '') && q.rows[1]?.problem?.includes("isn't one of our invoices"),
+    JSON.stringify([BR, q.rows]));
+  const PB = Number(String(q.rows[0]?.matched || '').split(':')[1]);
+  ok('invoicing: posted as a bank transfer, then the bank', (await lines('billing_payment', PB)) === `1120 ${Number(INV2.t)}, 1130 ${-Number(INV2.t)}`, await lines('billing_payment', PB));
+  r = await as('service', `select hold from billing_accounts where id = ${ACC.id}`); ok('invoicing: paid, it comes off hold', r.rows?.[0]?.hold === null, JSON.stringify(r.rows));
+  ok('invoicing: and the business is told', (await notice('Monthly invoicing is back on')).includes('off hold'));
+
+  // the store renews on the account at the end of its month; not while on hold
+  await c.query(`update stores set paid_until = now() + interval '2 days' where id = ${BST}`);
+  r = await as('service', `select billing_sweep(now()) s`); q = await c.query(`select paid_until > now() + interval '27 days' p from stores where id = ${BST}`);
+  ok("invoicing: the store's next month goes on the account", r.rows?.[0]?.s?.renewed === 1 && q.rows[0].p === true, JSON.stringify([r.rows || r.error, q.rows]));
+  await as('ADM', `select admin_billing(${ACC.id}, 'hold', null, 'Checking the account')`);
+  await c.query(`update stores set paid_until = now() + interval '1 day' where id = ${BST}`);
+  r = await as('service', `select billing_sweep(now()) s`); ok("invoicing: on hold, the store doesn't renew", r.rows?.[0]?.s?.renewed === 0 && r.rows[0].s.waiting === 1, JSON.stringify(r.rows || r.error));
+  ok('invoicing: told it hasn\'t renewed', (await notice("Your store hasn't renewed")).includes('while it'));
+  await as('ADM', `select admin_billing(${ACC.id}, 'release')`);
+
+  // the month's store renewals invoiced, then a month of nothing but a credit: an adjustment note, off what's owing straight away
+  const NEXT3 = `(date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '3 months' + interval '2 hours') at time zone 'Australia/Brisbane'`;
+  const NEXT4 = `(date_trunc('month', now() at time zone 'Australia/Brisbane') + interval '4 months' + interval '2 hours') at time zone 'Australia/Brisbane'`;
+  await c.query(`update billing_charges set charged_at = ${NEXT2} where invoice_id is null and account_id = ${ACC.id}`);
+  await as('service', `select billing_issue(${NEXT3})`);
+  const UP = (await c.query(`select id, amount::numeric a from billing_charges where lot_id = ${L1} and kind = 'upgrade'`)).rows[0] || {};
+  r = await as('service', `select billing_credit(${UP.id}, 'Goodwill') x`); const CR = Number(r.rows?.[0]?.x);
+  await c.query(`update billing_charges set charged_at = ${NEXT3} where id = ${CR}`);
+  r = await as('service', `select billing_issue(${NEXT4}) n`);
+  q = await c.query(`select id, total::numeric t, due_on = issued_on same from billing_invoices where user_id = '${U.BZ}' order by id desc limit 1`); const ADJ = q.rows[0] || {};
+  ok('invoicing: a month of nothing but a credit is an adjustment note, off what\'s owing straight away', r.rows?.[0]?.n === 1 && Number(ADJ.t) === -Number(UP.a) && ADJ.same === true, JSON.stringify([q.rows, UP]));
+  r = await as('service', `select body from notifications where user_id = '${U.BZ}' and title like 'Your Tyrebiter adjustment note for %' order by created_at desc limit 1`);
+  ok('invoicing: emailed as an adjustment note', (r.rows?.[0]?.body || '').includes(`takes $${Number(UP.a)} (including GST) off what you owe`), JSON.stringify(r.rows));
+  r = await as('service', `select billing_credit(${UP.id}, 'Again') x`); ok('invoicing: a charge is given back once', Number(r.rows?.[0]?.x) === CR, JSON.stringify(r.rows || r.error));
+  r = await as('BZ', `select my_invoicing() m`); ok('invoicing: shown as a credit', r.rows?.[0]?.m?.invoices?.[0]?.status === 'credit', JSON.stringify(r.rows?.[0]?.m?.invoices?.[0]));
+
+  // the books hold every business's account to its charges and payments
+  r = await as('service', `select ledger_check() k`); const K = r.rows?.[0]?.k || {};
+  ok('invoicing: the money check holds every account to its charges and payments', K.unbalanced === 0 && K.members_off === 0 && K.unposted === 0, JSON.stringify(K));
+
+  // turning it off: nothing new on it, the store not renewed on it, and what's owing stops the account being deleted
+  r = await as('service', `select account_deletion_blockers('${U.BZ}') b`);
+  ok('invoicing: an account can\'t be deleted while monthly invoicing is on', (r.rows?.[0]?.b || []).some((x) => x.includes('Monthly invoicing is still on')), JSON.stringify(r.rows));
+  r = await as('BZ', `select billing_close() x`); ok('invoicing: the business turns it off', r.rows?.[0]?.x?.status === 'closed', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select cancel_at is not null stopping from store_private where store_id = ${BST}`); ok("invoicing: its store isn't renewed on it", q.rows[0].stopping === true, JSON.stringify(q.rows));
+  r = await as('BZ', `select pay_listing_on_account(${P2}, '{"package":"premium"}'::jsonb) q`); ok('invoicing: off, nothing goes on it', r.error?.includes('billing_off'), r.error);
+  r = await as('BZ', `select billing_close() x`); ok("invoicing: off is off", r.error?.includes('billing_off'), r.error);
+  r = await as('anon', `select my_invoicing() m`); ok('invoicing: visitors have no account', !!r.error, r.error);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

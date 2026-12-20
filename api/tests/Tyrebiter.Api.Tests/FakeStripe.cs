@@ -30,6 +30,13 @@ internal sealed class FakeStripe : IPayments
     public List<(SubscriptionItemFacts Item, long Cents, string Name, bool Now, string Key)> PriceChanges { get; } = [];
     /// <summary>The card doesn't pay the rest of the month while this is set.</summary>
     public bool Declines { get; set; }
+    /// <summary>Monthly invoicing (migration 82): customers made, setup pages asked for, saved ways to pay by session, debits asked for, and how the next debit goes.</summary>
+    public List<Guid> Customers { get; } = [];
+    public List<SetupPage> SetupPages { get; } = [];
+    public Dictionary<string, SavedMethod> Setups { get; } = [];
+    public List<SavedCharge> Charges { get; } = [];
+    public ChargeOutcome? NextCharge { get; set; }
+    public Dictionary<string, IntentState> Intents { get; } = [];
     /// <summary>Stripe doesn't answer its lists while this is set.</summary>
     public bool Down { get; set; }
     public bool Ready => true;
@@ -110,6 +117,29 @@ internal sealed class FakeStripe : IPayments
         Task.FromResult(Down ? null : Page(BalanceTransactions.Where((t) => (long?)t["created"] >= since.ToUnixTimeSeconds()), startingAfter));
 
     public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult(IntentInvoices.GetValueOrDefault(intentId));
+
+    public Task<string?> CustomerAsync(Guid userId, string? email, string? name)
+    {
+        Customers.Add(userId);
+        return Task.FromResult<string?>($"cus_test_{userId:N}");
+    }
+
+    public Task<string?> SetupPageAsync(SetupPage page)
+    {
+        SetupPages.Add(page);
+        return Task.FromResult<string?>($"https://checkout.stripe.example/c/setup/cs_test_setup_{SetupPages.Count}");
+    }
+
+    public Task<SavedMethod?> SetupResultAsync(string sessionId) => Task.FromResult(Setups.GetValueOrDefault(sessionId));
+
+    public Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge)
+    {
+        Charges.Add(charge);
+        var outcome = NextCharge ?? new ChargeOutcome(charge.Kind == "direct_debit" ? "processing" : "paid", $"pi_test_debit_{Charges.Count}", null);
+        return Task.FromResult(outcome with { IntentId = outcome.IntentId ?? $"pi_test_debit_{Charges.Count}" });
+    }
+
+    public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult(Intents.GetValueOrDefault(intentId));
 
     /// <summary>Stripe's paging: 2 a page here (so paging is tested), newest first, after the one named.</summary>
     private static StripePage? Page(IEnumerable<JsonObject> all, string? startingAfter)

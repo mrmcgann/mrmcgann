@@ -8,14 +8,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites but NEW_STAFF_PAGES. */
 export const STAFF_NAV: [href: string, label: string][] = [
-  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
+  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices"];
+export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices", "/admin/invoicing"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -63,7 +63,7 @@ export const TWO_STEP_PAGE = {
 
 // ---- The dashboard ----
 
-export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "stores" | "messages" | "leads";
+export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "reports" | "feedback" | "stores" | "messages" | "leads" | "invoicing";
 
 /** What's waiting on the team (admin_today(), migration 58): each tile's words, number, page and colour. */
 export const TODAY_TILES: [label: string, key: TodayKey, href: string, colour: string][] = [
@@ -71,6 +71,7 @@ export const TODAY_TILES: [label: string, key: TodayKey, href: string, colour: s
   ["Joined in 24 hours", "joined", "/admin/users", "panel"], ["Top-ups to match", "topups", "/admin/balances", "lilac"], ["Withdrawals to pay", "withdrawals", "/admin/balances", "lilac"],
   ["Sales that fell through", "sales_problems", "/admin/sales-problems", "berry"], ["Open reports", "reports", "/admin/reports", "coral"], ["Feedback reports", "feedback", "/admin/feedback", "coral"],
   ["Stores to check", "stores", "/admin/stores", "sun"], ["Contact messages", "messages", "/admin/messages", "panel"], ["New finance & insurance leads", "leads", "/admin/leads", "mint"],
+  ["Invoicing to check", "invoicing", "/admin/invoicing", "sun"],
 ];
 
 export const TODAY_PAGE = {
@@ -1200,4 +1201,62 @@ export const HEALTH_PAGE = {
     stackNote: "Where in the code it happened, for Claude and Claude Code. Website errors point at the built files, so file names look scrambled.",
     missing: "There's no such error.",
   },
+};
+
+// ---- Invoicing ----
+
+/** Invoicing (/admin/invoicing; migration 82): businesses invoiced monthly, the new website only. */
+export const INVOICING_ADMIN = {
+  title: "Invoicing",
+  heading: "Invoicing.",
+  lede: "Businesses invoiced monthly, the way Trade Me invoices its dealers. Approve each one with a limit, and keep an eye on what's owing. Each is invoiced on the 1st and debited on the 20th; a bank transfer that names its invoice is matched from the bank statement on Money.",
+  none: "No business has asked yet.",
+  columns: ["Business", "Where it's up to", "Pays with", "Limit", "Owing", "This month", ""],
+  status: { asked: "To decide", open: "On", declined: "Declined", closed: "Off", new: "Not asked" } as Record<string, string>,
+  held: { overdue: "On hold: overdue", staff: "On hold" } as Record<string, string>,
+  noLimit: "None",
+  noMethod: "Nothing saved",
+  open: "Open",
+  back: "All businesses",
+  asked: (day: string) => `Asked ${day}.`,
+  opened: (day: string) => `On since ${day}.`,
+  member: (name: string, email: string) => `${name || "No member name"} · ${email}`,
+  abn: (abn: string) => `ABN ${abn}`,
+  notAuthenticated: "Not authenticated by a top-up yet.",
+  suspended: "Their account is suspended.",
+  declinedWhy: (why: string) => `Declined: ${why}`,
+  closedWhy: (why: string) => `Turned off: ${why}`,
+  heldWhy: (why: string) => `On hold: ${why}`,
+  numbers: { owing: "Owing on invoices", due: "Due now", overdue: "Overdue", pending: "On its way", unbilled: "This month so far", room: "Room before the limit" } as Record<string, string>,
+  approve: "Approve",
+  approveConfirm: "Approve monthly invoicing with this limit? They're emailed.",
+  limitPlaceholder: "Limit in dollars, e.g. 3000",
+  decline: "Decline",
+  why: "Why (they'll see it)",
+  changeLimit: "Change the limit",
+  hold: "Put it on hold",
+  release: "Take it off hold",
+  close: "Turn it off",
+  payment: "Record a payment",
+  paymentLede: "Money that came another way (a cheque, or a transfer that didn't name its invoice). It's put against the oldest invoices first.",
+  amount: "Amount in dollars",
+  paymentNote: "How it came, for the record",
+  record: "Record it",
+  retry: "Try the direct debit again",
+  retryConfirm: "Only once the business has said to, by phone or email. Take it now?",
+  moveStore: "Move the store onto the account",
+  moveConfirm: "Stripe stops charging its card at the end of the month it's paid for, and its months go on the invoice from then. Move it?",
+  storeCard: (name: string) => `${name}: paid by card each month.`,
+  storeAccount: (name: string) => `${name}: its months go on the account.`,
+  unbilled: "This month so far",
+  invoices: "Invoices",
+  payments: "Payments",
+  nothingYet: "None yet.",
+  owingDue: (owing: string, day: string) => `${owing} owing, due ${day}`,
+  done: {
+    approve: "Approved: they've been emailed.", decline: "Declined: they've been told why.", limit: "Limit changed.", hold: "On hold: they've been told why.",
+    release: "Off hold.", close: "Turned off: they've been told why.", payment: "Recorded.", moved: "Its store's months go on the account from the end of the month paid for.",
+    notMoved: "Its store wasn't moved: Stripe didn't answer, or it isn't paid by card. Try again in a while.",
+  } as Record<string, string>,
+  debit: { paid: "It went through.", processing: "Sent: a direct debit takes up to two business days to clear.", failed: "It didn't go through.", error: "Stripe didn't answer. Try again in a while." } as Record<string, string>,
 };

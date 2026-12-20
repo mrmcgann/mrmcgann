@@ -134,6 +134,18 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("lead_status")) return say("Choose New, Contacted, Sold or No sale.");
   if (m.includes("lead_note")) return say("A note is up to 1,000 characters.");
   if (m.includes("inbox_kind")) return say("Choose emails, viewing requests or trade-ins.");
+  // monthly invoicing for businesses (migration 82)
+  if (m.includes("billing_business")) return say("Monthly invoicing is for businesses: add your business name and ABN under Your details first.");
+  if (m.includes("billing_no_method")) return say("Add a way to pay first: a bank account for direct debit, or a card.");
+  if (m.includes("billing_asked")) return say("You've asked already. We'll email you once our team has checked it.");
+  if (m.includes("billing_open")) return say("Monthly invoicing is already on.");
+  if (m.includes("billing_off")) return say("Monthly invoicing isn't on for your account.");
+  if (m.includes("billing_hold")) return say("Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.");
+  if (m.includes("billing_limit_value")) return say("Give a limit from $100 to $100,000, in whole dollars.");
+  if (m.includes("billing_status")) return say("That account has changed since the page loaded. Reload it.");
+  if (m.includes("billing_overdue")) return say("Something on it is still overdue. Record the payment, and it comes off hold by itself.");
+  if (m.includes("billing_nothing")) return say("Nothing's due on it now.");
+  if (m.includes("billing_no_charge")) return say("We couldn't find that charge.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -164,7 +176,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // team log-ins (migration 80): what a role on a business's team doesn't include, and the team's own refusals
     "dealer_right", "store_team",
     // the partner API (migration 81): connecting a business's software
-    "partner"]) {
+    "partner",
+    // monthly invoicing (migration 82): more than an account's limit has room for
+    "billing"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

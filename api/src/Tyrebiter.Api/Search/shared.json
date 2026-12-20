@@ -3094,6 +3094,51 @@
       }
     }
   },
+  "billing": {
+    "said": {
+      "asked": "Thanks: our team is checking it, usually within a business day. We'll email you.",
+      "closed": "Monthly invoicing is off.",
+      "agree": "Tick that you've read Monthly invoicing in the seller terms first.",
+      "payBy": "Choose direct debit or a card.",
+      "stripePage": "Stripe didn't open its page. Try again.",
+      "notYours": "We couldn't find that invoice in your account.",
+      "notYet": "It's on your account, so its tax invoice is your monthly invoice, issued on the 1st.",
+      "editFee": "That puts it in a higher price band, so it costs {due} more to list. It goes on your account, for your next monthly invoice."
+    },
+    "page": {
+      "noCards": "Card payments aren't set up yet. Call us and we'll set up your account.",
+      "stripeFailed": "That didn't go through on Stripe's page. Try again.",
+      "nothing": "There's nothing owing to pay.",
+      "methodSaved": "Saved: that's how your invoices are paid.",
+      "paid": "Thanks: we've received your payment."
+    },
+    "invoice": {
+      "invoice": "Tax invoice",
+      "adjustment": "Adjustment note",
+      "number": "Invoice",
+      "service": "Tyrebiter marketplace fees",
+      "continued": "{number}, continued",
+      "total": "Total (AUD, includes GST)",
+      "gst": "GST included",
+      "status": "Status",
+      "paid": "PAID",
+      "credit": "Taken off what you owe",
+      "due": "DUE {day}",
+      "nothing": "Nothing to pay",
+      "take": "We'll take it from {method} on {day}, unless it's paid before then.",
+      "transfer": "To pay by bank transfer: {bank}, BSB {bsb}, account {account}, with {ref} as the reference.",
+      "payid": "Or by PayID to {payid}, with {ref} as the reference.",
+      "supplied": "Supplied by {legalName} (ABN {abn}), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in {month}, on the business's account, each charged as it was made. Tyrebiter doesn't sell the business's items or act for it."
+    },
+    "brands": {
+      "visa": "Visa",
+      "mastercard": "Mastercard",
+      "amex": "American Express",
+      "diners": "Diners Club",
+      "jcb": "JCB",
+      "unionpay": "UnionPay"
+    }
+  },
   "storeStats": {
     "sharesFrom": 20,
     "stateNames": {
@@ -11954,7 +11999,7 @@
           [
             "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
             "You top up by card, PayID or bank transfer, at least {{MIN_TOPUP}} at a time. We add a top-up fee of {{TOPUP_FEE}}, the same whichever way you pay, for the cost of taking payments and keeping the balance, and you see it before you pay. A card top-up is on your balance straight away; PayID or a bank transfer once it reaches us and we match its reference.",
-            "Fees come off your balance when they’re due: a listing fee when you list, a success fee when an item that carries one sells (section 6). If a success fee takes your balance below zero, top up to clear it before you list again; what you owe is a debt we can ask you to pay. When we refund a fee, it goes back on your balance.",
+            "Fees come off your balance when they’re due: a listing fee when you list, a success fee when an item that carries one sells (section 6). A business invoiced monthly can have them go on its account instead, as the seller terms set out (section 12). If a success fee takes your balance below zero, top up to clear it before you list again; what you owe is a debt we can ask you to pay. When we refund a fee, it goes back on your balance.",
             "You can take what’s left back to a bank account in your name at any time, less a {{CASHOUT_FEE}} fee; we usually pay it the next business day. When an account is closed, we pay what’s left the same way. We can hold a withdrawal while we look into a fraud or a disputed top-up, telling you why."
           ]
         ],
@@ -12108,9 +12153,9 @@
           "s-fees",
           "4. Fees",
           [
-            "Vehicles, boats and aircraft: you choose a package, and any extras, before your listing goes live, and pay from your Tyrebiter balance or by card; the prices include GST, and your tax invoice is in your dashboard. The packages are {{LISTING_PRICES}}; with an asking price, {{ASKING_PRICES}}. Basic is shown in search results with up to 10 photos and videos; Standard comes above Basic in our default order, with up to 20 and a subtitle; Premium comes first, marked “Featured”, with up to 20, a subtitle, a highlighted card and a spot on the home page. The extras are {{LISTING_EXTRAS}}.",
-            "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance; if the sale is cancelled, we refund it.",
-            "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price), or the asking price, of a live listing into a higher price band costs the difference too, from your balance, once you’ve agreed to it; lowering it refunds nothing.",
+            "Vehicles, boats and aircraft: you choose a package, and any extras, before your listing goes live, and pay from your Tyrebiter balance or by card (or, for a business invoiced monthly, on its account: section 12); the prices include GST, and your tax invoice is in your dashboard (or is your monthly invoice). The packages are {{LISTING_PRICES}}; with an asking price, {{ASKING_PRICES}}. Basic is shown in search results with up to 10 photos and videos; Standard comes above Basic in our default order, with up to 20 and a subtitle; Premium comes first, marked “Featured”, with up to 20, a subtitle, a highlighted card and a spot on the home page. The extras are {{LISTING_EXTRAS}}.",
+            "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance (or goes on your account, if your business is invoiced monthly); if the sale is cancelled, we refund it.",
+            "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price), or the asking price, of a live listing into a higher price band costs the difference too, from your balance (or on your account, if your business is invoiced monthly), once you’ve agreed to it; lowering it refunds nothing.",
             "We take nothing from a vehicle’s price when it sells. If an auction doesn’t sell, you list it again free within {{FREE_RELIST_DAYS}} days of when it first went live (after that, you pay again), and if a sale falls through for a reason we accept, you list it again free. An asking-price listing runs {{CLASSIFIED_DAYS}} days; if it’s still for sale then, renew it free on Basic within {{RENEW_WINDOW}} days of ending, for {{RENEW_DAYS}} more days (Standard or Premium for the difference). After that, you pay again."
           ]
         ],
@@ -12163,13 +12208,13 @@
           "s-store",
           "11. Stores (for businesses)",
           [
-            "A business can have a store page for {{STORE_PRICE}} a month and a one-off setup fee of {{STORE_SETUP}}, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
+            "A business can have a store page for {{STORE_PRICE}} a month and a one-off setup fee of {{STORE_SETUP}}, including GST, paid by card (or on your monthly invoice: section 12) and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
             "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
             "What you put in your store (your name, logo, banners, words, opening hours, automatic reply, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the price of a store or a dealer package changes, and you can stop before it does.",
             "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
             "<b>Viewings, trade-ins and automatic replies.</b> While your store is on show, you can let buyers ask from your asking-price listings to see one at a day and time your opening hours allow (in the next 14 days, from an hour ahead; your hours show on your store page), and send you their trade-in’s details. A viewing isn’t booked until you reply and confirm it, so reply to each request, whether or not you can do it. You can also have an automatic reply: we email it for you, under your store’s name, with your signature and a link to stop them, to a buyer who emails you about one of your listings, at most once a day to each buyer, and their reply comes to the email you give us. Keep it to their enquiry and true: it isn’t a place for other offers.",
             "<b>Dealer packages.</b> A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead, the way Trade Me’s dealer packages work: a level, and how many listings it covers at once (from {{DEALER_MIN}} to {{DEALER_MAX}}), priced each listing a month at {{DEALER_PRICES}}, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale.",
-            "You can change your package whenever you like. A dearer one starts straight away, and we charge the difference for the rest of the month to your card then; if your card doesn’t pay it, nothing changes. A cheaper one starts with your next month. When a package covers fewer listings, or ends (you stop paying, or your store is suspended), the asking-price listings it no longer covers come down (those not listed yet first, then the newest), and we email you; its auctions run on until they close.",
+            "You can change your package whenever you like. A dearer one starts straight away, and we charge the difference for the rest of the month to your card then (or put it on your account); if your card doesn’t pay it, nothing changes. A cheaper one starts with your next month. When a package covers fewer listings, or ends (you stop paying, or your store is suspended), the asking-price listings it no longer covers come down (those not listed yet first, then the newest), and we email you; its auctions run on until they close.",
             "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
             "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
             "<b>Stock files.</b> With a dealer package, you can list asking prices from a stock file instead of one by one: a spreadsheet you upload, or a file your dealer software sends us or keeps at an address we read every hour. Each row is a listing under these terms, matched by your stock number, and each listing it makes carries the stock declarations you accept once in your stock settings, in place of a private seller’s. A file changes a listing only as you could yourself, and a listing comes down when the file marks it sold or, if you choose, when it’s no longer in the file (but if a feed leaves out more than half its listings and more than five of them, none do, and we tell you). Rows over your package’s number wait for room: a file never takes a listing fee. A listing you or we took down isn’t listed again by a file for 30 days.",
@@ -12178,8 +12223,20 @@
           ]
         ],
         [
+          "s-invoicing",
+          "12. Monthly invoicing (for businesses)",
+          [
+            "A business with its ABN on its account can ask to be invoiced monthly for what it buys on Tyrebiter, the way Trade Me invoices its dealers. On Monthly invoicing, add a bank account (for direct debit) or a card on the page of our payment provider, Stripe, then ask. Our team decides each request, usually within a business day, and sets a limit: the most that can be owing on your account at once, invoiced or not. If we can’t offer it, we tell you why.",
+            "While it’s on, your store’s months (and its setup fee), the success fee on parts you sell and the cost of moving a live listing into a higher price band go on your account, and you can put a listing fee or a promotion on it when you pay. Each is charged when you buy it, at the same price as paying any other way. Nothing goes on your account past its limit or while it’s on hold: pay from your balance or by card instead. If your store is paid by card when monthly invoicing starts, its months move onto your account from the end of the month you’ve paid for.",
+            "On the 1st of each month, we email you a tax invoice for everything on your account in the month before. It’s the tax invoice for each fee on it, so those fees don’t get one of their own. It’s due on the 20th, when we take it from the bank account or card you gave us, unless you’ve paid it before then (by card on Monthly invoicing, or by bank transfer with the invoice’s number as the reference). If the 20th isn’t a business day, a direct debit is drawn on the next one. We don’t charge interest or any fee for paying this way.",
+            "A direct debit is made under the Direct Debit Request you agree to with Stripe on its page: Stripe debits your account for us. We give you at least 30 days’ notice in writing before we change how your debits work. To change or stop a debit, tell us at least 7 business days before the 20th (or turn monthly invoicing off); you can also ask your bank. If something on an invoice looks wrong, tell us as soon as you can, before the 20th if possible: we look into it in good faith, and put right anything we got wrong.",
+            "If anything on your account is still unpaid three days after it was due, with no payment on its way, your account goes on hold: nothing new goes on it and your store doesn’t renew on it until it’s paid, and then the hold comes off straight away. We can also put an account on hold, telling you why, if a payment doesn’t go through or we have another good reason. If what’s owing stays unpaid, we can turn monthly invoicing off, suspend your Tyrebiter account under the marketplace terms and ask a debt collector to collect it.",
+            "You can turn monthly invoicing off at any time on Monthly invoicing, and we can turn it off, telling you why. Either way, what’s already on your account goes on your next invoice and is taken when it’s due, as usual, and your store stays up to the end of its month (keep it by paying for it by card)."
+          ]
+        ],
+        [
           "s-privacy",
-          "12. Your information",
+          "13. Your information",
           [
             "Your listing shows your suburb and your member name (or your store), never your real name or street. On an asking-price listing, signed-in members see your mobile number if you choose to show it, and a buyer who emails you through Tyrebiter gets your reply at their email. If you have a store, the emails buyers send you (with the viewing times they ask for, their trade-ins and their mobile numbers, if they send them) are in your leads inbox for 12 months, which the people on your team whose role includes it, and dealer software you connect for your leads, see too: you, they and your software use a buyer’s details only to answer them about that listing. After an auction sale, your buyer gets your name, mobile and email, the account you gave us for their payment and, for a pick-up, your address once you’ve confirmed their payment. Queensland law governs these terms, without taking away the protections of your own state."
           ]
@@ -12289,7 +12346,7 @@
         ],
         [
           "What we collect",
-          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it (with your opening hours, enquiry forms and automatic reply), our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change). If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), and what it listed, changed or took down. We don't see or keep your card number: card payments are taken by our payment provider."
+          "Your name, date of birth, address, email and mobile, a company name and ABN if you give one, your top-ups, balance and withdrawals (with the bank account you ask us to pay), the questions you ask and answer, the emails you send sellers through Tyrebiter (with the viewing times you ask for, your trade-in's details and your mobile, if you send them), and when you're shown a seller's number. Sellers: the address where an item is, and the bank account (and PayID, if given) your buyer pays you into. Bids, offers, purchases and listings, the listings you watch (and when to remind you), the searches and the sellers you save, and messages with us. If you open a store: what you put on it (with your opening hours, enquiry forms and automatic reply), our decision on it (and why, if we can't approve it), your motor dealer licence if you give one, and the result of the check of your ID (our ID check provider sees your licence or passport; we keep the result, not a copy). If your business loads its stock from files: your stock settings and declarations, a record of each file and what it did (with when, and the internet address and browser an upload came from), the web addresses of your feed and your photos (we fetch each photo from its address), and your feed's key, kept so it can't be read back. If a business invites you to its team: the invitation, your role and when you joined or left, and a list of what you do on its dealer dashboard (emails you mark, questions you answer, files you bring in, settings you change). If your business connects its dealer software: each connection's name, what it can use, who connected it and when it was last used, its secret (kept so it can't be read back), and what it listed, changed or took down. If your business is invoiced monthly: how it pays (a bank account's or a card's last digits and a card's brand: the full details, and your Direct Debit Request, are kept by our payment provider, Stripe), its limit, and its invoices and payments. We don't see or keep your card number: card payments are taken by our payment provider."
         ],
         [
           "How you use the site",
@@ -12462,6 +12519,10 @@
               "After an auction, only your buyer, for a pick-up, once you've confirmed their payment. With an asking price, only the people you choose to give it to. Your listing shows your suburb."
             ],
             [
+              "Can my business be invoiced monthly?",
+              "Yes, if it has its ABN on its account: one invoice a month, the way Trade Me invoices its dealers. On the website, open Monthly invoicing in My Tyrebiter, add a bank account for direct debit (or a card) and ask. Once our team says yes, your store's months, the success fee on parts and a higher price band go on your account, and you can put listing fees and promotions on it when you pay. On the 1st we email you a tax invoice for the month before, due on the 20th, when we take it by direct debit or from your card unless you've paid it already. There's no interest or fee for it. If it's still owing three days after it's due, your account goes on hold until it's paid."
+            ],
+            [
               "What if my buyer doesn't pay?",
               "Tell us in My listings once their {{PAY_DAYS}} business days are up. We ask them for their side, and if we cancel the sale, you list it again free and they can't buy on Tyrebiter again."
             ]
@@ -12525,7 +12586,7 @@
             ],
             [
               "How much is a store?",
-              "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
+              "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card (or on your monthly invoice), and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
             ],
             [
               "Can a licensed dealer have a store?",

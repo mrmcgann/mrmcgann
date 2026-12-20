@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -225,6 +225,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
         // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70)
         if (minute == 11) await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
+        // monthly invoicing (migration 82), every five minutes: the month's invoices on the 1st, overdue accounts on hold and
+        // stores renewed on their accounts, the debits due from 9 am on the 20th, and (hourly) Stripe asked about any still
+        // on its way after five days
+        if (minute % 5 == 2 && Left() > 120_000)
+            await Guard("monthly invoicing", async () => s["invoicing"] = await invoicing.RunAsync(now, askStripe: minute == 22));
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());

@@ -8,6 +8,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'balances', loadComponent: () => import('./balances').then((m) => m.AdminBalancesPage) },
   { path: 'money', loadComponent: () => import('./money').then((m) => m.AdminMoneyPage) },
   { path: 'prices', loadComponent: () => import('./prices').then((m) => m.AdminPricesPage) },
+  { path: 'invoicing', loadComponent: () => import('./invoicing').then((m) => m.AdminInvoicingPage) },
   { path: 'sales-problems', loadComponent: () => import('./problems').then((m) => m.AdminProblemsPage) },
   { path: 'reports', loadComponent: () => import('./reports').then((m) => m.AdminReportsPage) },
   { path: 'questions', loadComponent: () => import('./questions').then((m) => m.AdminQuestionsPage) },

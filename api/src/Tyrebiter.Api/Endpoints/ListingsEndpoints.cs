@@ -193,7 +193,8 @@ public static partial class ListingsEndpoints
     /// <summary>
     /// { op: "edit", id, form, pay? }: a change to their live listing until the first bid (migration 57), checked as a draft
     /// is at every step, then against what stays once it's live; the database decides the rest. A higher price band answers
-    /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay`.
+    /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay` (on the seller's
+    /// account while monthly invoicing is on: `account`).
     /// </summary>
     private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Guid userId)
     {
@@ -217,9 +218,15 @@ public static partial class ListingsEndpoints
         }
         catch (PostgresException e) when (ErrorWords.EditFee().Match(e.MessageText) is { Success: true } fee)
         {
-            // a higher price band: the amount, for the seller to agree to before it comes off their balance
-            return Results.Json(new JsonObject { ["error"] = Members.Friendly(e, Log(ctx)), ["code"] = "edit_fee", ["due"] = Js.StringToNumber(fee.Groups[1].Value) },
-                statusCode: 402);
+            // a higher price band: the amount, for the seller to agree to before it comes off their balance (or, with monthly
+            // invoicing on, goes on their account: migration 82)
+            var due = Js.StringToNumber(fee.Groups[1].Value);
+            var account = await db.ScalarAsync(Caller.Service, "select billing_on($1)::text", [userId]) == "true";
+            return Results.Json(new JsonObject
+            {
+                ["error"] = account ? Billing.Said("editFee").Replace("{due}", ErrorWords.Cents(due), StringComparison.Ordinal) : Members.Friendly(e, Log(ctx)),
+                ["code"] = "edit_fee", ["due"] = due, ["account"] = account,
+            }, statusCode: 402);
         }
     }
 

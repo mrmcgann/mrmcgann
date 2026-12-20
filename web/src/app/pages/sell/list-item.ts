@@ -12,6 +12,7 @@ import {
 import { moneyAuto } from '@/lib/format';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
 import { phoneShown } from '@/lib/buyWords';
+import { ACCOUNT_PAY } from '@/lib/billing';
 import { LIST_PAGE, LIST_WORDS } from '@/lib/sellWords';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
@@ -89,7 +90,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
               <div class="notice" style="display:flex;flex-direction:column;gap:10px" role="alert" data-testid="li-fee">
                 <span>{{ fe.text }}</span>
                 <span style="display:flex;gap:10px;flex-wrap:wrap">
-                  <button type="button" class="btn btn-blue" style="height:44px" (click)="saveEdit(fe.due)" [disabled]="busy()" data-testid="li-fee-pay">{{ busy() ? w.saving : w.payAndSave(fe.due) }}</button>
+                  <button type="button" class="btn btn-blue" style="height:44px" (click)="saveEdit(fe.due)" [disabled]="busy()" data-testid="li-fee-pay">{{ busy() ? w.saving : fe.account ? accountPay.edit(fe.due) : w.payAndSave(fe.due) }}</button>
                   <button type="button" class="btn btn-soft" style="height:44px" (click)="fee.set(null)" [disabled]="busy()">{{ w.keepPrice }}</button>
                 </span>
               </div>
@@ -449,7 +450,9 @@ export class ListItemPage {
   readonly edit = signal<Draft['edit']>(null);
   readonly busy = signal(false);
   readonly err = signal('');
-  readonly fee = signal<{ due: number; text: string } | null>(null);
+  readonly fee = signal<{ due: number; text: string; account: boolean } | null>(null);
+  /** a business invoiced monthly: a higher price band goes on its account (migration 82) */
+  readonly accountPay = ACCOUNT_PAY;
   readonly saved = signal<string | null>(null);
   readonly c = signal<ConfirmForm>({ memberName: '', address: '', addressNotes: '', bankName: '', bsb: '', account: '', payid: '', business: false, gst: false, abn: '' });
   readonly acks = signal<string[]>([]);
@@ -620,8 +623,8 @@ export class ListItemPage {
       this.saved.set(this.w.saved(d.paid ? moneyAuto(Number(d.paid)) : null, d.extended && d.ends_at ? closeLabel(d.ends_at, this.f().state || null) : null));
     } catch (x) {
       if (errorCode(x) === 'edit_fee') {
-        const body = (x as { error?: { due?: unknown; error?: unknown } }).error;
-        this.fee.set({ due: Number(body?.due), text: String(body?.error || '') });
+        const body = (x as { error?: { due?: unknown; error?: unknown; account?: unknown } }).error;
+        this.fee.set({ due: Number(body?.due), text: String(body?.error || ''), account: body?.account === true });
       } else {
         this.fee.set(null);
         this.err.set(errorText(x, this.w.saveFailed));

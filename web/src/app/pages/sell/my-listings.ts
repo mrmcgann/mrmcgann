@@ -7,6 +7,7 @@ import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
+import { ACCOUNT_PAY } from '@/lib/billing';
 import { Api, type CardLot } from '../../core/api';
 import { Session } from '../../core/session';
 import { Site } from '../../core/site';
@@ -21,7 +22,7 @@ import { SalePrice } from '../../shared/sale-price';
 export type MyListing = CardLot & {
   watchers: number; bids: { amount: number; created_at: string; bidder_mask: string; is_auto: boolean }[] | null;
   offers: { id: string; amount: number; status: string; created_at: string }[] | null; sale: SaleView | null; fee_paid: boolean;
-  fees: { id: number; status: string; raised: boolean }[]; feedback: { invoice: string; view: SaleFeedbackView } | null;
+  fees: { id: number; status: string; raised: boolean; account?: boolean; invoice?: string | null }[]; feedback: { invoice: string; view: SaleFeedbackView } | null;
   relist: { id: number; status: string } | null;
   /** a listing that came down (migration 64): its seller marked it sold or took it down, or our team did */
   ended?: 'sold' | 'taken' | 'staff' | 'package' | null;
@@ -87,7 +88,11 @@ type Prices = Parameters<typeof classifiedDays>[0];
             </div>
             }
             @for (f of l.fees; track f.id; let k = $index) {
-              <a class="blue" style="font-size:14px;font-weight:700" [href]="'/api/listing-fee/' + f.id" target="_blank" rel="noreferrer" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ w.feeInvoice(f.raised, k > 0, f.status === 'refunded') }}</a>
+              @if (f.account && !f.invoice) {
+                <span class="muted" style="font-size:14px;font-weight:700" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ a.nextInvoice }}</span>
+              } @else {
+                <a class="blue" style="font-size:14px;font-weight:700" [href]="'/api/listing-fee/' + f.id" target="_blank" rel="noreferrer" [attr.data-testid]="'fee-invoice-' + l.id + (k ? '-' + k : '')">{{ f.account ? a.onInvoice(f.invoice!) : w.feeInvoice(f.raised, k > 0, f.status === 'refunded') }}</a>
+              }
             }
             @if ((l.status === 'live' || l.status === 'scheduled') && l.has_reserve) {
               <tb-seller-reserve [lotId]="l.id" [currentBid]="+l.current_bid || 0" [bidCount]="l.bid_count" (changed)="load()" />
@@ -250,6 +255,8 @@ export class MyListingsPage {
   readonly phone = inject(Site).config.phone;
 
   readonly w = MY_WORDS;
+  /** a fee on the business's monthly invoice (migration 82) */
+  readonly a = ACCOUNT_PAY;
   readonly decideWords = DECIDE;
   readonly tabs = MY_TABS;
   readonly relistLine = MARKET_RELIST_LINE;

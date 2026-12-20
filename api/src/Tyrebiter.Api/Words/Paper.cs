@@ -176,6 +176,15 @@ public sealed partial class Paper
         }
     }
 
+    /// <summary>room(): a new page when the next lines (this many points) won't fit above the foot of this one. True when it started one.</summary>
+    public bool Room(double height)
+    {
+        if (Y - height >= 60) return false;
+        Pages.Add([]);
+        Y = 790;
+        return true;
+    }
+
     /// <summary>A label on the left and its amount on the right.</summary>
     public void Row(string label, string value, bool bold = false)
     {

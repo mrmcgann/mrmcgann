@@ -101,6 +101,8 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
                         "topup" when Js.Id(Js.StringToNumber(Js.String(meta["topup_id"]))) is { } topup =>
                             await db.ScalarAsync(Caller.Service, "select status from balance_topups where id = $1", [topup], cancel) == "pending",
                         "listing_fee" => await db.ScalarAsync(Caller.Service, "select id::text from listing_fees where stripe_payment_intent = $1 limit 1", [intent], cancel) is null,
+                        // a business's account (migration 82): not yet recorded as in
+                        "billing" => await db.ScalarAsync(Caller.Service, "select id::text from billing_payments where stripe_payment_intent = $1 and status = 'paid' limit 1", [intent], cancel) is null,
                         _ => false,
                     };
                     if (!waiting) return false;

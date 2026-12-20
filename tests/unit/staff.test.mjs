@@ -35,11 +35,13 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-two pages, each under /admin', STAFF_NAV.length === 22 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-three pages, each under /admin', STAFF_NAV.length === 23 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
 ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
 ok('menu: Prices, after Money, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/prices') === STAFF_NAV.findIndex(([h]) => h === '/admin/money') + 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/prices') && !fs.existsSync(new URL('../../src/app/admin/prices', import.meta.url)));
+ok('menu: Invoicing, after Prices, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/invoicing') === STAFF_NAV.findIndex(([h]) => h === '/admin/prices') + 1
+  && STAFF.NEW_STAFF_PAGES.includes('/admin/invoicing') && !fs.existsSync(new URL('../../src/app/admin/invoicing', import.meta.url)));
 ok('menu: the first website\'s staff layout uses it, less the pages only the new website has',
   /MARKET_NAV = STAFF_NAV\.filter\(\(\[href\]\) => !NEW_STAFF_PAGES\.includes\(href\)\)/.test(read('src/app/admin/layout.tsx'))
   && STAFF.NEW_STAFF_PAGES.every((h) => STAFF_NAV.some(([x]) => x === h)) && !fs.existsSync(new URL('../../src/app/admin/money', import.meta.url)));
@@ -108,7 +110,10 @@ for (const [label, key, href] of TODAY_TILES) {
   ok(`today: "${label}" is one of admin_today()'s numbers`, todayFn.includes(`'${key}'`), key);
   ok(`today: "${label}" goes to a staff page`, STAFF_NAV.some(([h]) => h === href.split('?')[0]), href);
 }
-ok('today: twelve tiles, and the latest sales', TODAY_TILES.length === 12 && TODAY_PAGE.columns.length === 5);
+ok('today: thirteen tiles, and the latest sales', TODAY_TILES.length === 13 && TODAY_PAGE.columns.length === 5);
+ok("today: the first website's dashboard leaves out the tiles for pages only the new website has",
+  /MARKET_TILES = TODAY_TILES\.filter\(\(\[, , href\]\) => !NEW_STAFF_PAGES\.includes\(href\.split\("\?"\)\[0\]\)\)/.test(read('src/app/admin/page.tsx'))
+  && !/\{TODAY_TILES\.map/.test(read('src/app/admin/page.tsx')) && TODAY_TILES.some(([, k, h]) => k === 'invoicing' && STAFF.NEW_STAFF_PAGES.includes(h)));
 ok("today: buyers pay sellers directly, nothing of the price through us", /pay sellers directly/.test(TODAY_PAGE.note));
 
 // ----- listings: the API's own statuses (AdminEndpoints.Listings.cs) -----
@@ -142,6 +147,23 @@ ok('questions: staff never answer for a seller (no answer buttons, and the API h
   !/answer \+|answer privately/i.test(text(QUESTIONS_PAGE)) && !everydayCs.includes('"answer-question"'));
 ok('questions: the tabs are the API\'s statuses', QUESTIONS_PAGE.tabs.every(([k]) => ['open', 'answered', 'hidden', 'all'].includes(k)));
 ok("questions: the first website refuses a staff answer in the marketplace", /QUESTIONS_PAGE\.sellerAnswers/.test(read('src/app/api/admin/[action]/route.ts')));
+
+// ----- invoicing (migration 82): the page's buttons are the API's actions and admin_billing()'s steps -----
+{
+  const { INVOICING_ADMIN } = STAFF;
+  const page = read('web/src/app/pages/admin/invoicing.ts');
+  const m82 = read('supabase/migrations/20261231000082_monthly_invoicing.sql');
+  ok('invoicing: every action the page sends, the API takes', ['billing', 'billing-retry', 'billing-store'].every((a) => page.includes(`action="${a}"`))
+    && page.includes("'/api/admin/billing-payment'") && /case "billing" or "billing-payment" or "billing-retry" or "billing-store":/.test(everydayCs));
+  const steps = [...page.matchAll(/do: '([a-z]+)'/g)].map((x) => x[1]);
+  ok("invoicing: each step is one of admin_billing()'s, and says what happened", steps.length >= 6
+    && steps.every((k) => m82.includes(`p_action = '${k}'`) || m82.includes(`p_action in ('approve', '${k}')`) || new RegExp(`'${k}'`).test(m82.slice(m82.indexOf('function public.admin_billing('))))
+    && steps.every((k) => typeof INVOICING_ADMIN.done[k] === 'string'), steps.join());
+  ok("invoicing: a limit is asked for in whole dollars, as the database checks", /dollars/.test(INVOICING_ADMIN.limitPlaceholder) && m82.includes("p_limit <> round(p_limit)"));
+  ok('invoicing: the direct debit is tried again only on the business\'s word', /Only once the business has said to/.test(INVOICING_ADMIN.retryConfirm));
+  ok('invoicing: each answer of the retry has its words', ['paid', 'processing', 'failed', 'error'].every((k) => INVOICING_ADMIN.debit[k]));
+  ok('invoicing: the owing line', INVOICING_ADMIN.owingDue('$10', 'Wednesday 20 January 2027') === '$10 owing, due Wednesday 20 January 2027');
+}
 
 // ----- feedback -----
 ok('feedback: decided within 7 days, never taken down for being negative', /7 days/.test(FEEDBACK_PAGE.decide));

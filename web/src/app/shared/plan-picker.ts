@@ -9,6 +9,7 @@ import {
 } from '@/lib/listingPlans';
 import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
+import { ACCOUNT_PAY } from '@/lib/billing';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -21,6 +22,8 @@ export interface PlanView {
   asking?: boolean;
   /** a dealer package covering it (migration 75): its level, how much is in use, and whether it's this listing's now */
   covered?: { tier: string; used?: number; limit?: number; now: boolean } | null;
+  /** monthly invoicing (migration 82): what's due can go on the business's account (on hold, and the room before its limit) */
+  account?: { hold: boolean; room: number | null } | null;
 }
 
 /**
@@ -105,10 +108,16 @@ export interface PlanView {
         }
         @if (due() > 0) {
           <div class="chips" role="group" aria-label="How to pay" data-testid="plan-how">
-            <button type="button" [attr.aria-pressed]="how() === 'balance' && v.balance >= due()" [disabled]="v.balance < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
-            <button type="button" [attr.aria-pressed]="how() === 'card' || v.balance < due()" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
+            @if (v.account) {
+              <button type="button" [attr.aria-pressed]="method() === 'account'" [disabled]="!onAccount()" (click)="how.set('account')" data-testid="plan-on-account">{{ a.option }}</button>
+            }
+            <button type="button" [attr.aria-pressed]="method() === 'balance'" [disabled]="v.balance < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
+            <button type="button" [attr.aria-pressed]="method() === 'card'" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
           </div>
-          @if (v.balance < due()) {
+          @if (v.account; as acct) {
+            <span class="hint" style="margin:0" data-testid="plan-account-note">{{ acct.hold ? a.held : !onAccount() ? a.full(acct.room ?? 0) : a.note }}</span>
+          }
+          @if (v.balance < due() && method() !== 'account') {
             <span class="hint" style="margin:0">{{ w.balanceShort(money(max(v.balance, 0))) }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }">{{ w.topItUp }}</a>{{ w.orCard }}</span>
           }
         }
@@ -116,7 +125,7 @@ export interface PlanView {
         <p class="muted" style="font-size:13px;margin:0">{{ w.noPromise }}</p>
 
         <button type="button" class="btn btn-blue" (click)="go()" [disabled]="busy() || (live() && !more() && !subChanged())" [attr.data-testid]="'pay-listing-' + v.lotId">
-          {{ busy() ? w.busy : w.go(due(), fromBalance(), live()) }}
+          {{ busy() ? w.busy : method() === 'account' ? a.go(due(), live()) : w.go(due(), fromBalance(), live()) }}
         </button>
         @if (err()) { <div class="notice bad" role="alert" data-testid="plan-error">{{ err() }}</div> }
       </div>
@@ -160,7 +169,8 @@ export class PlanPicker {
   readonly days = signal(String(DEFAULT_RUN_DAYS));
   readonly hour = signal(String(DEFAULT_END_HOUR));
   readonly sub = signal('');
-  readonly how = signal<'balance' | 'card'>('balance');
+  readonly how = signal<'balance' | 'card' | 'account'>('balance');
+  readonly a = ACCOUNT_PAY;
   readonly busy = signal(false);
   readonly err = signal('');
 
@@ -180,7 +190,17 @@ export class PlanPicker {
   readonly closes = computed(() => closeLabel(closeAt(new Date(), Number(this.days()), Number(this.hour()), this.view()?.state ?? null), this.view()?.state ?? null));
   readonly showSub = computed(() => planHas(this.plan(), 'subtitle'));
   readonly subChanged = computed(() => this.showSub() && this.sub().trim() !== (this.view()?.subtitle || '').trim());
-  readonly fromBalance = computed(() => this.how() === 'balance' && (this.view()?.balance || 0) >= this.due());
+  /** the account can take what's due: on, not on hold, and within its limit */
+  readonly onAccount = computed(() => { const a = this.view()?.account; return !!a && !a.hold && (a.room == null || a.room >= this.due()); });
+  /** how it's paid: on the account when chosen and it can, from the balance when it has enough, else by card */
+  readonly method = computed<'balance' | 'card' | 'account'>(() => {
+    const v = this.view(), due = this.due();
+    if (!v || due <= 0) return 'balance';
+    if (this.how() === 'account' && this.onAccount()) return 'account';
+    if (this.how() !== 'card' && v.balance >= due) return 'balance';
+    return 'card';
+  });
+  readonly fromBalance = computed(() => this.method() === 'balance');
   readonly relistLine = computed(() => (this.view()?.asking ? renewLine(this.view()?.prices) : freeRelistLine(freeRelistDays(this.view()?.prices))));
   readonly askingDays = computed(() => classifiedDays(this.view()?.prices));
 
@@ -197,6 +217,8 @@ export class PlanPicker {
       this.days.set(String(v.runDays ?? DEFAULT_RUN_DAYS));
       this.hour.set(String(v.endHour ?? DEFAULT_END_HOUR));
       this.sub.set(v.subtitle || '');
+      // a business invoiced monthly puts it on its account unless it chooses otherwise
+      if (v.account && !v.account.hold) this.how.set('account');
     } catch (x) {
       this.loadErr.set(errorText(x));
     }
@@ -231,7 +253,7 @@ export class PlanPicker {
         await this.load();
         return;
       }
-      const method = this.due() <= 0 || this.fromBalance() ? 'balance' : 'card';
+      const method = this.method();
       const d = await firstValueFrom(this.api.post<{ url?: string; live?: boolean; liveError?: string }>('/api/listing-fee', { lotId: v.lotId, plan: this.plan(), options, method }));
       if (d.url) { location.href = d.url; return; }
       if (d.liveError) this.err.set(this.w.notLive(d.liveError));

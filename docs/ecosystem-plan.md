@@ -115,6 +115,17 @@ start the next day. The clock writes each change into the settings just after mi
 change, and checks every night that the settings still hold the catalogue's prices: one changed any other way shows on
 Site health, and staff put it back. A store's price is left to billing, which carries its subscription.
 
+Then (migration 82): **monthly invoicing for businesses**, the way Trade Me invoices its dealers. A business (its ABN on
+its account, authenticated) saves a bank account for direct debit, or a card, on Stripe's own page and asks on Monthly
+invoicing (`/account/invoicing`); our team approves it with a limit on Admin → Invoicing. Its store's months, the
+success fee on parts and a higher price band go on its account, and listing fees and promotions too when it chooses
+(the plan picker's "On my account"). On the 1st it gets one tax invoice for the month before (an adjustment note when
+it comes to less than nothing), due on the 20th, when it's taken by direct debit under the Direct Debit Request the
+business agreed to with Stripe (or from its card), unless it's paid first by card or by a bank transfer quoting the
+invoice's number, which the bank statement matches. No interest or fees; three days overdue with nothing on its way, the
+account goes on hold until it's paid. The books carry it on Business accounts (1130), each charge with its GST when
+it's made. A store paid by card moves onto the account from the end of its month.
+
 ## Stage 2, part 1: dealer packages (built)
 
 Migration 75. A business's store is paid for by its plan: the store on its own, or a dealer package, one of Trade Me's
@@ -209,4 +220,4 @@ and takes down listings by their stock numbers, one at a time under a stock file
 answers questions, everything it does in the activity list under its own name. The reference for providers is
 `/developers` ("Dealer software API" in the footer). 300 calls a minute a connection.
 
-Next: entitlements in general and billing beyond a store's plan (stage 1's last money parts), then the rest of stage 2.
+Next: entitlements in general (stage 1's last money part), then the rest of stage 2.

@@ -102,10 +102,12 @@ public static partial class StoreEndpoints
               'private', (select jsonb_build_object('dealer_licence', p.dealer_licence, 'dealer_licence_state', p.dealer_licence_state,
                   'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note, 'declined_why', p.declined_why,
                   'plan', p.plan, 'listing_limit', p.listing_limit, 'next_plan', p.next_plan, 'next_limit', p.next_limit, 'next_from', p.next_from,
-                  'cleared', p.licence_checked_at is not null or p.dealer_ok_at is not null)
+                  'cleared', p.licence_checked_at is not null or p.dealer_ok_at is not null, 'billing', p.billing)
                   from store_private p join stores s on s.id = p.store_id where s.owner_id = (select auth.uid())),
               'payments', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'amount', x.amount, 'setup', x.setup, 'period_start', x.period_start,
-                  'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status, 'plan', x.plan, 'listing_limit', x.listing_limit, 'part', x.part)
+                  'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status, 'plan', x.plan, 'listing_limit', x.listing_limit, 'part', x.part,
+                  -- on the business's account (migration 82): its tax invoice is the month's, once it's issued
+                  'account', coalesce(x.stripe_invoice like 'account:%', false), 'invoice', billing_invoice_of(x.stripe_invoice))
                   order by x.paid_at desc)
                   from (select y.* from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid()) order by y.paid_at desc limit 24) x), '[]'),
               'setup_due', not exists (select 1 from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid())),

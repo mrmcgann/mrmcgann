@@ -43,6 +43,26 @@ public sealed record PaymentFacts(bool Paid, IReadOnlyDictionary<string, string>
 public sealed record StripePage(IReadOnlyList<JsonObject> Data, bool HasMore);
 
 /// <summary>
+/// Stripe's own page to save a way to pay for later (monthly invoicing, migration 82): a bank account for BECS Direct
+/// Debit, with the Direct Debit Request it shows and records (kind "direct_debit"), or a card ("card"), for a customer.
+/// </summary>
+public sealed record SetupPage(string Kind, string CustomerId, IReadOnlyDictionary<string, string> Metadata, string SuccessUrl, string CancelUrl, string IdempotencyKey);
+
+/// <summary>A way to pay saved on Stripe's page: done, its metadata, the customer and payment method, its kind, a card's brand, the last digits, and a direct debit's mandate.</summary>
+public sealed record SavedMethod(bool Done, IReadOnlyDictionary<string, string> Metadata, string? CustomerId, string? PaymentMethodId, string Kind, string? Brand, string? Last4,
+    string? MandateId, string? MandateUrl);
+
+/// <summary>Taking money from a saved way to pay (an account's monthly invoice): how much, from what, and the key that makes a retry the same payment.</summary>
+public sealed record SavedCharge(long AmountCents, string Kind, string CustomerId, string PaymentMethodId, string? MandateId, IReadOnlyDictionary<string, string> Metadata,
+    string IdempotencyKey, string Description);
+
+/// <summary>How taking it went: "paid", "processing" (a direct debit takes up to two business days), "failed" (and why), or "error" (Stripe didn't answer: try again).</summary>
+public sealed record ChargeOutcome(string Status, string? IntentId, string? Failure);
+
+/// <summary>A payment intent's state as Stripe reports it, and why it failed.</summary>
+public sealed record IntentState(string Status, string? Failure, long AmountCents, IReadOnlyDictionary<string, string> Metadata);
+
+/// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
 /// </summary>
@@ -110,6 +130,21 @@ public interface IPayments
 
     /// <summary>The Stripe invoice a card payment paid (a store's month), or null.</summary>
     Task<string?> InvoiceForIntentAsync(string intentId);
+
+    /// <summary>A customer to save a member's way to pay under (once: the key makes a retry the same customer), or null.</summary>
+    Task<string?> CustomerAsync(Guid userId, string? email, string? name);
+
+    /// <summary>Stripe's checkout page in setup mode, to save a way to pay: its address, or null.</summary>
+    Task<string?> SetupPageAsync(SetupPage page);
+
+    /// <summary>A setup session, with the way to pay it saved, or null if Stripe doesn't know it.</summary>
+    Task<SavedMethod?> SetupResultAsync(string sessionId);
+
+    /// <summary>Takes money from a saved way to pay, off session.</summary>
+    Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge);
+
+    /// <summary>A payment intent's state, or null if Stripe doesn't know it.</summary>
+    Task<IntentState?> IntentStateAsync(string intentId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -387,6 +422,117 @@ public sealed class StripePayments(StripeClient client) : IPayments
         return PriceChange.Done;
     }
 
+    private static readonly Dictionary<string, string> MethodTypes = new(StringComparer.Ordinal) { ["direct_debit"] = "au_becs_debit", ["card"] = "card" };
+
+    public async Task<string?> CustomerAsync(Guid userId, string? email, string? name)
+    {
+        try
+        {
+            var c = await new CustomerService(client).CreateAsync(new CustomerCreateOptions
+            {
+                Email = string.IsNullOrEmpty(email) ? null : email,
+                Name = string.IsNullOrEmpty(name) ? null : name,
+                Metadata = new() { ["user_id"] = userId.ToString() },
+            }, new RequestOptions { IdempotencyKey = $"billing-customer-{userId}" });
+            return c.Id;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> SetupPageAsync(SetupPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var meta = new Dictionary<string, string>(page.Metadata);
+        var session = await new SessionService(client).CreateAsync(new SessionCreateOptions
+        {
+            Mode = "setup",
+            Customer = page.CustomerId,
+            Currency = "aud",
+            // the one way chosen (Stripe.net leaves the list to the Dashboard's settings, so it's sent as Stripe's own parameter)
+            ExtraParams = new Dictionary<string, object> { ["payment_method_types"] = new List<string> { MethodTypes.GetValueOrDefault(page.Kind, "card") } },
+            SetupIntentData = new() { Metadata = meta },
+            Metadata = meta,
+            SuccessUrl = page.SuccessUrl,
+            CancelUrl = page.CancelUrl,
+        }, new RequestOptions { IdempotencyKey = page.IdempotencyKey });
+        return session.Url;
+    }
+
+    public async Task<SavedMethod?> SetupResultAsync(string sessionId)
+    {
+        try
+        {
+            var s = await new SessionService(client).GetAsync(sessionId, new SessionGetOptions { Expand = ["setup_intent", "setup_intent.payment_method", "setup_intent.mandate"] });
+            var si = s.SetupIntent;
+            var pm = si?.PaymentMethod;
+            var becs = pm?.Type == "au_becs_debit";
+            return new(s.Status == "complete" && si?.Status == "succeeded", s.Metadata ?? [], s.CustomerId, pm?.Id ?? si?.PaymentMethodId,
+                becs ? "direct_debit" : "card", becs ? null : pm?.Card?.Brand, becs ? pm?.AuBecsDebit?.Last4 : pm?.Card?.Last4,
+                si?.MandateId ?? si?.Mandate?.Id, si?.Mandate?.PaymentMethodDetails?.AuBecsDebit?.Url);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge)
+    {
+        ArgumentNullException.ThrowIfNull(charge);
+        var becs = charge.Kind == "direct_debit";
+        try
+        {
+            // a direct debit off the Direct Debit Request the business agreed to (its mandate); a card off session
+            var pi = await new PaymentIntentService(client).CreateAsync(new PaymentIntentCreateOptions
+            {
+                Amount = charge.AmountCents,
+                Currency = "aud",
+                Customer = charge.CustomerId,
+                PaymentMethod = charge.PaymentMethodId,
+                ExtraParams = new Dictionary<string, object> { ["payment_method_types"] = new List<string> { becs ? "au_becs_debit" : "card" } },
+                Mandate = becs ? charge.MandateId : null,
+                OffSession = becs ? null : true,
+                Confirm = true,
+                Description = charge.Description,
+                Metadata = new Dictionary<string, string>(charge.Metadata),
+            }, new RequestOptions { IdempotencyKey = charge.IdempotencyKey });
+            return pi.Status switch
+            {
+                "succeeded" => new("paid", pi.Id, null),
+                "processing" => new("processing", pi.Id, null),
+                _ => new("failed", pi.Id, pi.LastPaymentError?.Message ?? pi.Status),
+            };
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "card_error" || e.HttpStatusCode == System.Net.HttpStatusCode.PaymentRequired)
+        {
+            return new("failed", e.StripeError?.PaymentIntent?.Id, e.StripeError?.Message ?? "Declined");
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "invalid_request_error")
+        {
+            return new("failed", e.StripeError?.PaymentIntent?.Id, e.StripeError?.Message ?? "Stripe refused it");
+        }
+        catch (StripeException)
+        {
+            return new("error", null, null);
+        }
+    }
+
+    public async Task<IntentState?> IntentStateAsync(string intentId)
+    {
+        try
+        {
+            var pi = await new PaymentIntentService(client).GetAsync(intentId);
+            return new(pi.Status, pi.LastPaymentError?.Message, pi.AmountReceived > 0 ? pi.AmountReceived : pi.Amount, pi.Metadata ?? []);
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
     public async Task DeleteCustomerAsync(string customerId)
     {
         try
@@ -436,4 +582,9 @@ public sealed class NoPayments : IPayments
     public Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
     public Task<StripePage?> BalanceTransactionsAsync(DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);
     public Task<string?> InvoiceForIntentAsync(string intentId) => Task.FromResult<string?>(null);
+    public Task<string?> CustomerAsync(Guid userId, string? email, string? name) => Task.FromResult<string?>(null);
+    public Task<string?> SetupPageAsync(SetupPage page) => Task.FromResult<string?>(null);
+    public Task<SavedMethod?> SetupResultAsync(string sessionId) => Task.FromResult<SavedMethod?>(null);
+    public Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge) => Task.FromResult(new ChargeOutcome("error", null, null));
+    public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult<IntentState?>(null);
 }

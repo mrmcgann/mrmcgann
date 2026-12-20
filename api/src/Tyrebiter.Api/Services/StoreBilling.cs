@@ -14,6 +14,9 @@ namespace Tyrebiter.Api.Services;
 /// checkout page. Each paid month is recorded once (the return from Stripe and invoice.paid both record it; the invoice
 /// counts once) and keeps the store on show until the month ends, plus a few days' grace for the next payment.
 /// Cancelling stops the next month; the store stays up until the end of the one paid for. Test mode pretends.
+/// A business with monthly invoicing on (migration 82) pays for its store on its account instead: its months go on the
+/// account (billing_store_start(), renewed by the clock), a dearer plan's rest of the month too (billing_store_change()),
+/// and cancelling stops the renewals; Stripe isn't involved.
 /// A store's plan (migration 75) sets the price: the store on its own, or a dealer package (a level and how many listings
 /// it covers at once). Changing it while paying: Stripe first (dearer charges the rest of the month now, and only goes
 /// ahead if the card pays; cheaper is Stripe's price from the next month), then the database (store_plan_change()).
@@ -65,6 +68,19 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         var id = (long)st["id"]!;
         var pv = await PrivateAsync(id);
         if (Js.Truthy(st["paid_ahead"]) && Js.Truthy(pv?["stripe_subscription"]) && !Js.Truthy(pv?["cancel_at"])) return new(Live: true);
+        // monthly invoicing on: the store's months go on the account (a store paid for that was stopped carries on)
+        if (await db.ScalarAsync(Caller.Service, "select billing_on($1)::text", [ownerId]) == "true")
+        {
+            try
+            {
+                await db.ScalarAsync(Caller.Service, "select billing_store_start($1)::text", [id]);
+                return new(Live: true);
+            }
+            catch (PostgresException e)
+            {
+                return new(Error: ErrorWords.Friendly(e.MessageText).Text);
+            }
+        }
         // the plan chosen (migration 75): a dealer package is priced by its listings, with no setup
         var plan = (string?)pv?["plan"] is { } chosen && Dealers.IsPlan(chosen) ? chosen : "store";
         var limit = Limit(pv?["listing_limit"]);
@@ -121,7 +137,7 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         var until = st["paid_until"] is { } paid && Js.Truthy(paid)
             ? Iso(DateTimeOffset.Parse((string)paid!, CultureInfo.InvariantCulture).AddMilliseconds(-3 * 86400000L))
             : Iso(DateTimeOffset.UtcNow);
-        if (payments.Ready && sub is not null && !sub.StartsWith("test_", StringComparison.Ordinal))
+        if (payments.Ready && sub is not null && !sub.StartsWith("test_", StringComparison.Ordinal) && !sub.StartsWith("account:", StringComparison.Ordinal))
         {
             if (await payments.CancelAtPeriodEndAsync(sub) is not { } r) return (null, "We couldn't cancel it with Stripe. Try again, or call us.");
             var t = Js.Truthy(r["current_period_end"]) ? r["current_period_end"] : (r["items"]?["data"] as JsonArray)?.FirstOrDefault()?["current_period_end"];
@@ -167,6 +183,20 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         var fromPrice = Js.Number(preview["from_price"]);
         var pv = await PrivateAsync(id);
         var sub = Js.Truthy(pv?["stripe_subscription"]) ? (string?)pv!["stripe_subscription"] : null;
+        // on the business's account (migration 82): the rest of the month goes on it, then the plan, in one go
+        if (sub is not null && sub.StartsWith("account:", StringComparison.Ordinal))
+        {
+            try
+            {
+                var onAccount = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select billing_store_change($1, $2, $3)::text", [id, plan, lim]) ?? "{}") as JsonObject ?? [];
+                onAccount["until"] = IsoOf(onAccount["until"]);
+                return (onAccount, null);
+            }
+            catch (PostgresException e)
+            {
+                return (null, ErrorWords.Friendly(e.MessageText).Text);
+            }
+        }
         var stripe = payments.Ready && sub is not null && !sub.StartsWith("test_", StringComparison.Ordinal);
         if (stripe)
         {

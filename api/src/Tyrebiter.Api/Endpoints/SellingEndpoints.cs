@@ -76,7 +76,10 @@ public static class SellingEndpoints
                   then (select coalesce(jsonb_agg(to_jsonb(o) order by o.created_at), '[]'::jsonb) from seller_lot_offers(l.id) o) end,
                 'sale', case when l.status = 'sold' then seller_lot_sale(l.id) end,
                 'fee_paid', case when l.status in ('draft', 'scheduled') then listing_fee_ok(l.id) else true end,
-                'fees', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'status', f.status, 'raised', coalesce(f.plan->'raised' = 'true'::jsonb, false)) order by f.id), '[]'::jsonb)
+                'fees', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'status', f.status, 'raised', coalesce(f.plan->'raised' = 'true'::jsonb, false),
+                             -- on the seller's account (migration 82): its tax invoice is the month's, once it's issued
+                             'account', coalesce(f.stripe_payment_intent like 'account:%', false),
+                             'invoice', billing_invoice_of(f.stripe_payment_intent)) order by f.id), '[]'::jsonb)
                            from listing_fees f where f.lot_id = l.id and f.seller_id = auth.uid() and f.kind = 'fee'),
                 'feedback', case when l.status in ('sold', 'passed') then seller_lot_feedback(l.id) end,
                 'ended', case when l.status = 'cancelled' then seller_lot_ended(l.id) end,
@@ -127,6 +130,11 @@ public static class SellingEndpoints
             ["packagePrices"] = priced["packagePrices"]?.DeepClone(), ["extraPrices"] = priced["extraPrices"]?.DeepClone(),
             // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
             ["covered"] = q.Covered?.DeepClone(),
+            // monthly invoicing (migration 82): whether what's due can go on the seller's account (on hold, and the room left)
+            ["account"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+                select jsonb_build_object('hold', a.hold is not null, 'room', billing_numbers(a.id)->'room')::text
+                  from billing_accounts a where a.user_id = $1 and a.status = 'open'
+                """, [who.UserId!.Value]) ?? "null"),
         }.ToJsonString());
     }
 
@@ -161,7 +169,8 @@ public static class SellingEndpoints
     /// <summary>
     /// POST: { sessionId } back from Stripe (recorded, then live); { lotId, publish: true } puts a paid draft live;
     /// { lotId, plan, options?, method? } saves the options, then pays what's due: from the balance (method "balance"),
-    /// on Stripe's page, or nothing (then live at once).
+    /// on the seller's account (method "account": monthly invoicing, migration 82), on Stripe's page, or nothing (then
+    /// live at once).
     /// </summary>
     internal static async Task<IResult> PayForListing(HttpContext ctx, Limits limits, ListingFees fees, Db db, Outbox outbox)
     {
@@ -186,11 +195,13 @@ public static class SellingEndpoints
             return ok ? Results.Json(new { ok = true, live = true }) : Members.Fail(error ?? "It couldn't go live.");
         }
         if (b["options"] is JsonObject options && await SaveOptionsAsync(db, who, lotId, options, fromPay: true) is { } refused) return refused;
-        if (b.Text("method") == "balance")
+        if (b.Text("method") is "balance" or "account")
         {
             try
             {
-                await db.ScalarAsync(who, "select pay_listing_from_balance($1, $2::jsonb)::text", [lotId, Db.Json(Plans.Clean(b["plan"]).ToJson().ToJsonString())]);
+                // from the balance, or (monthly invoicing, migration 82) on the seller's account
+                await db.ScalarAsync(who, b.Text("method") == "account" ? "select pay_listing_on_account($1, $2::jsonb)::text" : "select pay_listing_from_balance($1, $2::jsonb)::text",
+                    [lotId, Db.Json(Plans.Clean(b["plan"]).ToJson().ToJsonString())]);
             }
             catch (PostgresException e)
             {

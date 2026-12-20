@@ -28,7 +28,8 @@ import { consentText } from '../../src/lib/partners.ts';
 import { mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
-import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt } from '../../src/lib/paper.ts';
+import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice } from '../../src/lib/paper.ts';
+import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
@@ -628,6 +629,36 @@ const receipts = [
   { month: '2027-02', who: gstWho, lines: [{ at: '2027-02-01T00:00:00Z', kind: 'something_new', amount: 0 }, { at: '2027-02-02T00:00:00Z', kind: 'success_refund', amount: -1.01, lot_id: null, title: 'Mags' }] },
 ];
 
+// monthly invoicing (src/lib/billing.ts, accountInvoice() in src/lib/paper.ts; Words/Billing.cs, Invoices.Account): every kind
+// of charge and credit, ways to pay, days, and invoices short and long (a second page), owing, paid, nothing and a credit
+const billWho = { first_name: 'Billie', last_name: 'Bizz', email: 'billie@example.com', company_name: 'Billie Bizz Wreckers Pty Ltd', abn: '51824753556' };
+const charges = [
+  { kind: 'listing', amount: 69, at: '2026-12-03T01:00:00Z', lot_id: 10842, title: '2019 Toyota Corolla Ascent', plan: { package: 'standard', extras: [] } },
+  { kind: 'upgrade', amount: '40.00', at: '2026-12-04T23:30:00Z', lot_id: 10842, title: '2019 Toyota Corolla Ascent', plan: { package: 'premium', extras: ['feature'] } },
+  { kind: 'raised', amount: 20, at: '2026-12-05T02:00:00Z', lot_id: '345', title: null, plan: { package: 'basic', extras: [], band: 2, raised: true } },
+  { kind: 'success_fee', amount: 44.55, at: '2026-12-31T13:59:00Z', lot_id: 9, title: 'Four alloy wheels ' + ch(0x2013) + ' 2022 Ford Ranger ' + ch(0x201c) + 'Wildtrak' + ch(0x201d) },
+  { kind: 'store', amount: 3256, at: '2026-12-20T10:00:00Z', store: 'Billie Bizz Wreckers', plan: { plan: 'premium', limit: 20 }, start: '2026-12-20T10:00:00Z', end: '2027-01-20T10:00:00Z' },
+  { kind: 'store', amount: 71.5, at: '2026-12-20T10:00:00Z', store: null, plan: { plan: 'store', limit: null }, start: null },
+  { kind: 'store_part', amount: 401.5, at: '2026-12-21T00:00:00Z', store: 'Billie Bizz Wreckers', plan: { plan: 'lite', limit: '10' }, end: '2027-01-20T10:00:00Z' },
+  { kind: 'store_setup', amount: 359.7, at: '2026-12-20T10:00:00Z', store: 'Billie Bizz Wreckers' },
+  { kind: 'credit', amount: -44.55, at: '2027-01-02T00:00:00Z', note: 'the sale fell through', of: { kind: 'success_fee', title: 'Four alloy wheels', lot_id: 9 } },
+  { kind: 'credit', amount: -69, at: '2027-01-03T00:00:00Z', note: null, of: { kind: 'listing', title: '2019 Toyota Corolla', lot_id: 10842, plan: { package: 'standard' } } },
+  { kind: 'credit', amount: -1, at: '2027-01-03T00:00:00Z', note: 'Odd', of: { kind: 'credit' } },
+  { kind: 'something_new', amount: 5, at: null }, { kind: null }, null, {},
+];
+const payWays = [['direct_debit', null, '3456'], ['card', 'visa', '4242'], ['card', 'amex', '0005'], ['card', 'unknown_brand', '1111'], ['card', 'Mastercard', null],
+  ['direct_debit', null, null], ['transfer', null, '1'], [null, null, null], ['card', 'constructor', '1']];
+const billDays = ['2027-01-20', '2027-02-29', '2028-02-29', '2027-13-01', '2026-12-01T00:00:00Z', '20 Jan 2027', '', null, '0050-01-01'];
+const billBanks = [{ name: 'Commonwealth Bank', bsb: '064-000', account: '1234 5678', payid: 'pay@tyrebiter.example' }, { name: 'NAB', bsb: '082-000', account: '12345678', payid: null }, null];
+const invoiceDocs = [
+  { id: 12, month: '2026-12', issued_on: '2027-01-01', due_on: '2027-01-20', total: 4157.3, gst: 377.94, status: 'open', billed_to: billWho, pay_by: 'direct_debit', brand: null, last4: '3456', lines: charges.slice(0, 10) },
+  { id: 13, month: '2027-01', issued_on: '2027-02-01', due_on: '2027-02-20', total: 70, gst: 6.36, status: 'paid', billed_to: { ...billWho, company_name: null, abn: null }, pay_by: 'card', brand: 'visa', last4: '4242', lines: [charges[0]] },
+  { id: 14, month: '2027-02', issued_on: '2027-03-01', due_on: '2027-03-01', total: -40, gst: -3.64, status: 'credit', billed_to: null, pay_by: 'card', brand: 'mastercard', last4: '0001', lines: [charges[8]] },
+  { id: 15, month: '2027-03', issued_on: '2027-04-01', due_on: '2027-04-20', total: 0, gst: 0, status: 'paid', billed_to: billWho, pay_by: null, lines: [charges[0], charges[9]] },
+  { id: 123456, month: '2027-12', issued_on: '2028-01-01', due_on: '2028-01-20', total: '9999.99', gst: '909.09', status: 'overdue', billed_to: billWho, pay_by: 'direct_debit', last4: '3456',
+    lines: Array.from({ length: 48 }, (_, k) => ({ ...charges[k % 8], at: `2027-12-${String(1 + (k % 28)).padStart(2, '0')}T03:00:00Z` })) },
+];
+
 // the legal documents (legalDoc() in src/content/marketplace.ts; Words/Legal.cs), filled from the public settings with
 // the marketplace's overlay, as the API serves them: the defaults, the live settings, prices with cents and numbers as
 // text, values in the wrong shape, the business's details with characters the markup escapes, and addresses odd and bad
@@ -761,6 +792,14 @@ const cases = [
   ...pays.flatMap((pay, i) => people.map((who, j) => ({ who, b: (i + j) % 2 ? shop : shopDev })).map(({ who, b }) => {
     const r = storeInvoice(pay, who, b);
     return { fn: 'storeInvoice', input: { pay, who, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
+  ...charges.map((input) => ({ fn: 'chargeLine', input, expect: chargeLine(input) })),
+  ...payWays.map(([payBy, brand, last4]) => ({ fn: 'methodWords', input: { payBy, brand, last4 }, expect: `${methodWords(payBy, brand, last4)}|${methodLabel(payBy, brand, last4)}` })),
+  ...billDays.flatMap((input) => [false, true].map((weekday) => ({ fn: 'billingDate', input: { day: input, weekday }, expect: billingDate(input, weekday) }))),
+  ...invoiceDocs.flatMap((doc, i) => billBanks.map((bank, j) => {
+    const b = (i + j) % 2 ? shop : shopDev;
+    const r = accountInvoice(doc, bank, b);
+    return { fn: 'accountInvoice', input: { doc, bank, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
   // the clock's last jobs: SEO, the numbers, insights and the briefing, Site health, Claude Code's progress
   ...clockCases(),

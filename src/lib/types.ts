@@ -246,6 +246,8 @@ export interface Profile {
   dealer?: { role: "owner" | "manager" | "sales" | "stock"; store: string; slug: string } | null;
   /** from me() (migration 80): invitations to a business's team waiting for them */
   team_invites?: number;
+  /** from me() (migration 82): monthly invoicing for a business (its account's status, and a hold) */
+  invoicing?: { status: "new" | "asked" | "open" | "declined" | "closed"; hold: "overdue" | "staff" | null } | null;
   terms_current?: boolean;
 }
 

@@ -184,4 +184,58 @@ public static class Invoices
         p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: the fees for using the Tyrebiter marketplace in {MonthName(month)}. Listing fees, promotions and store payments have their own tax invoices.", 50, 495, 8);
         return (p, $"Tyrebiter-{reference}.pdf");
     }
+
+    /// <summary>
+    /// accountInvoice(): a business's monthly tax invoice (billing_invoice_doc(), migration 82), an adjustment note when
+    /// credits outweigh the month: its charges and credits a line each, the total and its GST, its state, and (still owing)
+    /// how it's taken and how to pay it by transfer. Runs onto more pages when it's long.
+    /// </summary>
+    public static (Paper Paper, string Filename) Account(JsonObject doc, JsonObject? bank, PaperBusiness b)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(b);
+        var p = new Paper();
+        p.Letterhead(b);
+        var who = doc["billed_to"] as JsonObject;
+        var total = Js.Number(doc["total"]);
+        var gst = Js.Number(doc["gst"]);
+        var reference = Billing.Number(doc["id"]);
+        var month = MonthName(Str(doc["month"]) ?? "");
+        Top(p, reference, null,
+            [Str(who?["company_name"]), FullName(who), Str(who?["abn"]) is { } abn ? $"ABN {abn}" : null, Str(who?["email"])],
+            [Billing.Invoice("service"), month],
+            total < 0 ? Billing.Invoice("adjustment") : Billing.Invoice("invoice"), Billing.Invoice("number"), Billing.Date(Str(doc["issued_on"])));
+        void Continued()
+        {
+            p.Text(Billing.Invoice("continued", ("number", reference)), 50, 9, colour: Paper.Muted);
+            p.Line(20);
+        }
+        foreach (var l in (doc["lines"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (p.Room(30)) Continued();
+            ItemRow(p, $"{Paper.Day(Str(l["at"]))}: {Billing.ChargeLine(l)}", Signed(Js.Number(l["amount"])));
+        }
+        if (p.Room(150)) Continued();
+        p.Rule();
+        p.Row(Billing.Invoice("total"), Signed(total), bold: true);
+        p.Row(Billing.Invoice("gst"), Signed(gst));
+        p.Line(10);
+        var status = Str(doc["status"]);
+        var due = Billing.Date(Str(doc["due_on"]));
+        p.Row(Billing.Invoice("status"), total < 0 ? Billing.Invoice("credit") : total == 0 ? Billing.Invoice("nothing")
+            : status == "paid" ? Billing.Invoice("paid") : Billing.Invoice("due", ("day", due)), bold: true);
+        p.Line(10);
+        p.Rule();
+        if (total > 0 && status != "paid")
+        {
+            if (Str(doc["pay_by"]) is { } payBy)
+                p.Wrap(Billing.Invoice("take", ("method", Billing.MethodWords(payBy, Str(doc["brand"]), Str(doc["last4"]))), ("day", Billing.Date(Str(doc["due_on"]), true))), 50, 495, 9);
+            if (Str(bank?["name"]) is { } name && Str(bank?["bsb"]) is { } bsb && Str(bank?["account"]) is { } account)
+                p.Wrap(Billing.Invoice("transfer", ("bank", name), ("bsb", bsb), ("account", account), ("ref", reference)), 50, 495, 9);
+            if (Str(bank?["payid"]) is { } payid) p.Wrap(Billing.Invoice("payid", ("payid", payid), ("ref", reference)), 50, 495, 9);
+            p.Line(6);
+        }
+        p.Wrap(Billing.Invoice("supplied", ("legalName", b.LegalName), ("abn", b.Abn), ("month", month)), 50, 495, 8);
+        return (p, $"Tyrebiter-{reference}.pdf");
+    }
 }

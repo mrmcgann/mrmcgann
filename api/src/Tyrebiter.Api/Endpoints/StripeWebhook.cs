@@ -91,6 +91,14 @@ public static class StripeWebhook
             case "payment_intent.succeeded":
                 if (await PaymentSucceededAsync(db, fees, obj)) outbox.Kick(ctx);
                 break;
+            // a direct debit (or card) for a business's monthly invoice that didn't go through (migration 82)
+            case "payment_intent.payment_failed":
+                if ((string?)obj["metadata"]?["kind"] == "billing")
+                {
+                    await Invoicing.StripeFailedAsync(db, obj["metadata"] as JsonObject ?? [], (string?)obj["id"] ?? "", (string?)obj["last_payment_error"]?["message"]);
+                    outbox.Kick(ctx);
+                }
+                break;
             default:
                 log.LogDebug("Stripe sent {Type}; nothing to do", type);
                 break;
@@ -117,6 +125,12 @@ public static class StripeWebhook
         if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
         {
             await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
+            return true;
+        }
+        // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page
+        if (M("kind") == "billing")
+        {
+            await Invoicing.StripePaidAsync(db, meta, intent, received);
             return true;
         }
         return false;

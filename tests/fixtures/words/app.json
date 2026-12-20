@@ -7480,6 +7480,10 @@
         "a": "After an auction, only your buyer, for a pick-up, once you've confirmed their payment. With an asking price, only the people you choose to give it to. Your listing shows your suburb."
       },
       {
+        "q": "Can my business be invoiced monthly?",
+        "a": "Yes, if it has its ABN on its account: one invoice a month, the way Trade Me invoices its dealers. On the website, open Monthly invoicing in My Tyrebiter, add a bank account for direct debit (or a card) and ask. Once our team says yes, your store's months, the success fee on parts and a higher price band go on your account, and you can put listing fees and promotions on it when you pay. On the 1st we email you a tax invoice for the month before, due on the 20th, when we take it by direct debit or from your card unless you've paid it already. There's no interest or fee for it. If it's still owing three days after it's due, your account goes on hold until it's paid."
+      },
+      {
         "q": "What if my buyer doesn't pay?",
         "a": "Tell us in My listings once their 3 business days are up. We ask them for their side, and if we cancel the sale, you list it again free and they can't buy on Tyrebiter again."
       },
@@ -7525,7 +7529,7 @@
       },
       {
         "q": "How much is a store?",
-        "a": "$71.50 a month and $359.70 once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
+        "a": "$71.50 a month and $359.70 once to set it up, including GST, by card (or on your monthly invoice), and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."
       },
       {
         "q": "Can a licensed dealer have a store?",
@@ -7601,7 +7605,7 @@
           1,
           12,
           14,
-          49
+          50
         ]
       },
       {
@@ -7613,7 +7617,7 @@
           1,
           12,
           14,
-          49
+          50
         ]
       },
       {
@@ -7626,10 +7630,10 @@
           1,
           13,
           14,
-          39,
-          44,
-          47,
-          51
+          40,
+          45,
+          48,
+          52
         ]
       },
       {
@@ -7651,7 +7655,7 @@
           5,
           6,
           27,
-          36
+          37
         ]
       },
       {
@@ -7663,7 +7667,7 @@
         "hits": [
           14,
           17,
-          41
+          42
         ]
       },
       {
@@ -7695,14 +7699,14 @@
         ],
         "hits": [
           14,
-          36,
+          28,
           37,
           38,
           39,
           40,
           41,
           42,
-          45,
+          43,
           46,
           47,
           48
@@ -7715,7 +7719,7 @@
           "reply"
         ],
         "hits": [
-          33
+          34
         ]
       },
       {

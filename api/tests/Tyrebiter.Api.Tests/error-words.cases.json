@@ -5733,6 +5733,1014 @@
  },
  {
   "fn": "friendly",
+  "input": "billing",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_asked",
+  "expect": "You've asked already. We'll email you once our team has checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_asked",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_asked",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_asked",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_asked:123",
+  "expect": "You've asked already. We'll email you once our team has checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_asked:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_asked:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_asked:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_asked:4500:1200",
+  "expect": "You've asked already. We'll email you once our team has checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_asked:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_asked:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_asked:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_asked:the seller has until Friday 5pm",
+  "expect": "You've asked already. We'll email you once our team has checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_asked:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_asked:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_asked:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_business",
+  "expect": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_business",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_business",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_business",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_business:123",
+  "expect": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_business:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_business:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_business:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_business:4500:1200",
+  "expect": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_business:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_business:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_business:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_business:the seller has until Friday 5pm",
+  "expect": "Monthly invoicing is for businesses: add your business name and ABN under Your details first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_business:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_business:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_business:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_hold",
+  "expect": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_hold",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_hold",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_hold",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_hold:123",
+  "expect": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_hold:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_hold:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_hold:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_hold:4500:1200",
+  "expect": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_hold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_hold:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_hold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_hold:the seller has until Friday 5pm",
+  "expect": "Your account is on hold until what's owing is paid, so nothing new can go on it. Pay it on Monthly invoicing, or call us.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_hold:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_hold:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_hold:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_limit_value",
+  "expect": "Give a limit from $100 to $100,000, in whole dollars.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_limit_value",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_limit_value",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_limit_value",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_limit_value:123",
+  "expect": "Give a limit from $100 to $100,000, in whole dollars.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_limit_value:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_limit_value:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_limit_value:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_limit_value:4500:1200",
+  "expect": "Give a limit from $100 to $100,000, in whole dollars.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_limit_value:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_limit_value:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_limit_value:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_limit_value:the seller has until Friday 5pm",
+  "expect": "Give a limit from $100 to $100,000, in whole dollars.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_limit_value:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_limit_value:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_limit_value:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_charge",
+  "expect": "We couldn't find that charge.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_charge",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_charge",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_charge",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_charge:123",
+  "expect": "We couldn't find that charge.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_charge:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_charge:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_charge:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_charge:4500:1200",
+  "expect": "We couldn't find that charge.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_charge:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_charge:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_charge:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_charge:the seller has until Friday 5pm",
+  "expect": "We couldn't find that charge.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_charge:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_charge:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_charge:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_method",
+  "expect": "Add a way to pay first: a bank account for direct debit, or a card.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_method",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_method",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_method",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_method:123",
+  "expect": "Add a way to pay first: a bank account for direct debit, or a card.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_method:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_method:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_method:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_method:4500:1200",
+  "expect": "Add a way to pay first: a bank account for direct debit, or a card.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_method:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_method:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_method:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_no_method:the seller has until Friday 5pm",
+  "expect": "Add a way to pay first: a bank account for direct debit, or a card.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_no_method:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_no_method:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_no_method:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_nothing",
+  "expect": "Nothing's due on it now.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_nothing",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_nothing",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_nothing",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_nothing:123",
+  "expect": "Nothing's due on it now.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_nothing:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_nothing:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_nothing:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_nothing:4500:1200",
+  "expect": "Nothing's due on it now.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_nothing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_nothing:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_nothing:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_nothing:the seller has until Friday 5pm",
+  "expect": "Nothing's due on it now.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_nothing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_nothing:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_nothing:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_off",
+  "expect": "Monthly invoicing isn't on for your account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_off",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_off",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_off",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_off:123",
+  "expect": "Monthly invoicing isn't on for your account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_off:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_off:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_off:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_off:4500:1200",
+  "expect": "Monthly invoicing isn't on for your account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_off:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_off:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_off:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_off:the seller has until Friday 5pm",
+  "expect": "Monthly invoicing isn't on for your account.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_off:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_off:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_off:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_open",
+  "expect": "Monthly invoicing is already on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_open",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_open",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_open",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_open:123",
+  "expect": "Monthly invoicing is already on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_open:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_open:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_open:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_open:4500:1200",
+  "expect": "Monthly invoicing is already on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_open:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_open:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_open:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_open:the seller has until Friday 5pm",
+  "expect": "Monthly invoicing is already on.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_open:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_open:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_open:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_overdue",
+  "expect": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_overdue",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_overdue",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_overdue",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_overdue:123",
+  "expect": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_overdue:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_overdue:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_overdue:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_overdue:4500:1200",
+  "expect": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_overdue:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_overdue:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_overdue:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_overdue:the seller has until Friday 5pm",
+  "expect": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_overdue:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_overdue:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_overdue:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_status",
+  "expect": "That account has changed since the page loaded. Reload it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_status",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_status",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_status",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_status:123",
+  "expect": "That account has changed since the page loaded. Reload it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_status:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_status:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_status:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_status:4500:1200",
+  "expect": "That account has changed since the page loaded. Reload it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_status:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "billing_status:the seller has until Friday 5pm",
+  "expect": "That account has changed since the page loaded. Reload it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "billing_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "billing_status:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "billing_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "buy_now",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -28293,6 +29301,90 @@
  {
   "fn": "balance",
   "input": "store_forms:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_not_approved",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_not_approved",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_not_approved",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "store_not_approved",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_not_approved:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_not_approved:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_not_approved:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "store_not_approved:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_not_approved:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_not_approved:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_not_approved:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "store_not_approved:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_not_approved:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_not_approved:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_not_approved:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "store_not_approved:the seller has until Friday 5pm",
   "expect": null
  },
  {

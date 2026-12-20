@@ -34,7 +34,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
@@ -205,6 +205,10 @@ public sealed class WordsTests
                 "listingFeeInvoice" => Canon(InvoiceJson(Invoices.ListingFee(input!["fee"]!.AsObject(), input["who"] as JsonObject, (long)input["earlier"]!, PaperBusinessOf(input["b"]!)))),
                 "gstReceipt" => Canon(InvoiceJson(Invoices.GstReceipt(input!["r"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "storeInvoice" => Canon(InvoiceJson(Invoices.Store(input!["pay"]!.AsObject(), input["who"] as JsonObject, PaperBusinessOf(input["b"]!)))),
+                "accountInvoice" => Canon(InvoiceJson(Invoices.Account(input!["doc"]!.AsObject(), input["bank"] as JsonObject, PaperBusinessOf(input["b"]!)))),
+                "chargeLine" => Billing.ChargeLine(input as JsonObject),
+                "methodWords" => $"{Billing.MethodWords((string?)input!["payBy"], (string?)input["brand"], (string?)input["last4"])}|{Billing.MethodLabel((string?)input["payBy"], (string?)input["brand"], (string?)input["last4"])}",
+                "billingDate" => Billing.Date((string?)input!["day"], (bool)input["weekday"]!),
                 _ => Clock.Contains(fn) ? ClockCase(fn, input) : throw new InvalidOperationException(fn),
             };
             if (got != expect) wrong.Add($"{fn}({input?.ToJsonString()}) = {got ?? "null"}, website: {expect ?? "null"}");

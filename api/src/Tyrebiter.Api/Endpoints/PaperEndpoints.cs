@@ -19,6 +19,7 @@ public static class PaperEndpoints
         app.MapGet("/api/listing-fee/{id}", ListingFee);
         app.MapGet("/api/stores/invoice/{id}", StoreInvoice);
         app.MapGet("/api/balance/gst-receipt", GstReceipt);
+        app.MapGet("/api/account/invoicing/{id}", AccountInvoice);
     }
 
     private static IResult NotFound() => Members.Fail("Not found", 404);
@@ -34,11 +35,53 @@ public static class PaperEndpoints
         return Results.Bytes(PdfFile.Write(paper, Path.GetFileNameWithoutExtension(filename)), "application/pdf");
     }
 
-    internal static async Task<IResult> ListingFee(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site)
+    /// <summary>
+    /// A business's monthly invoice (migration 82): billing_invoice_doc() as the caller (their own, or any for staff), on
+    /// paper with our bank account for paying by transfer.
+    /// </summary>
+    internal static async Task<IResult> AccountInvoice(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Key(id) is not { } key) return NotFound();
+        return await MonthlyAsync(ctx, who, key, db, site, invoicing);
+    }
+
+    private static async Task<IResult> MonthlyAsync(HttpContext ctx, Caller who, long invoiceId, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
+    {
+        JsonObject? doc;
+        try
+        {
+            doc = JsonNode.Parse(await db.ScalarAsync(who, "select billing_invoice_doc($1)::text", [invoiceId]) ?? "null") as JsonObject;
+        }
+        catch (Npgsql.PostgresException)
+        {
+            return NotFound();
+        }
+        if (doc is null) return NotFound();
+        var (paper, filename) = Invoices.Account(doc, invoicing.Bank(), Business(site.Value));
+        return Pdf(ctx, paper, filename);
+    }
+
+    /// <summary>
+    /// Something put on a business's account (a listing fee, a store's month): its tax invoice is the month's invoice, once
+    /// it's issued; until then it's on the next one.
+    /// </summary>
+    private static async Task<IResult?> OnAccountAsync(HttpContext ctx, Caller who, string? marker, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
+    {
+        if (marker is null || !marker.StartsWith("account:", StringComparison.Ordinal)) return null;
+        var invoice = await db.ScalarAsync(Caller.Service, "select invoice_id::text from billing_charges where 'account:' || id = $1", [marker]);
+        if (invoice is null) return Members.Fail(Wording.Billing.Said("notYet"), 409);
+        return await MonthlyAsync(ctx, who, long.Parse(invoice, System.Globalization.CultureInfo.InvariantCulture), db, site, invoicing);
+    }
+
+    internal static async Task<IResult> ListingFee(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         if (Key(id) is not { } key || await db.ScalarAsync(who, "select id::text from listing_fees where id = $1", [key]) is null) return NotFound();
+        if (await OnAccountAsync(ctx, who, await db.ScalarAsync(Caller.Service, "select stripe_payment_intent from listing_fees where id = $1", [key]), db, site, invoicing) is { } monthly)
+            return monthly;
         var row = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'fee', to_jsonb(f) || jsonb_build_object('lots', (select jsonb_build_object('title', l.title, 'suburb', l.suburb, 'state', l.state) from lots l where l.id = f.lot_id)),
@@ -53,11 +96,13 @@ public static class PaperEndpoints
         return Pdf(ctx, paper, filename);
     }
 
-    internal static async Task<IResult> StoreInvoice(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> StoreInvoice(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         if (Key(id) is not { } key || await db.ScalarAsync(who, "select id::text from store_payments where id = $1", [key]) is null) return NotFound();
+        if (await OnAccountAsync(ctx, who, await db.ScalarAsync(Caller.Service, "select stripe_invoice from store_payments where id = $1", [key]), db, site, invoicing) is { } monthly)
+            return monthly;
         var row = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'pay', to_jsonb(sp) || jsonb_build_object('stores', (select jsonb_build_object('name', s.name, 'slug', s.slug, 'owner_id', s.owner_id, 'abn', s.abn) from stores s where s.id = sp.store_id)),

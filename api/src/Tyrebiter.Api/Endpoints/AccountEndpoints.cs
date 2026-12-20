@@ -235,6 +235,9 @@ public static partial class AccountEndpoints
         if (!Js.Truthy(r?["ok"])) return Edge.Json(new JsonObject { ["ok"] = false, ["blockers"] = r?["blockers"]?.DeepClone() ?? new JsonArray() }.ToJsonString(), 409);
         // the saved card (Stripe keeps payment records for the law), then the sign-in itself (soft: sale records stay linked)
         if (payments.Ready && Js.Truthy(before?["stripe_customer_id"])) await payments.DeleteCustomerAsync(Js.String(before!["stripe_customer_id"]));
+        // and the customer monthly invoicing's way to pay is saved under (migration 82)
+        if (payments.Ready && await db.ScalarAsync(Caller.Service, "select billing_customer_of($1)", [who.UserId!.Value]) is { } billingCustomer)
+            await payments.DeleteCustomerAsync(billingCustomer);
         var authError = await auth.DeleteUserAsync(who.UserId!.Value);
         var s = site.Value;
         await email.SendAsync(s.SupportEmail, "Account deleted",

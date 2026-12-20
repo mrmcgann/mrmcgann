@@ -42,6 +42,7 @@ import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../.
 import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
 import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
 import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '../../src/lib/partnerApi.ts';
+import { ACCOUNT_INVOICE, BILLING_BRANDS, BILLING_SAID, INVOICING_PAGE } from '../../src/lib/billing.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
@@ -736,6 +737,18 @@ const out = {
   // the partner API (src/lib/partnerApi.ts; Words/Partner.cs): its limits, scopes and words, and what it answers at
   // /api/partner/v1/metadata (a listing's fields, the categories it lists and their kinds, the words it reads)
   partner: { limits: PARTNER_LIMITS, scopes: PARTNER_SCOPES.map(([k]) => k), words: PARTNER_WORDS, metadata: partnerMetadata() },
+  // monthly invoicing for businesses (src/lib/billing.ts; Words/Billing.cs): what the API says, the monthly invoice's
+  // words with their blanks ({day}, {method} …), and the card brands' names
+  billing: {
+    said: BILLING_SAID,
+    page: Object.fromEntries(['noCards', 'stripeFailed', 'nothing', 'methodSaved', 'paid'].map((k) => [k, INVOICING_PAGE[k]])),
+    invoice: Object.fromEntries(Object.entries({
+      ...ACCOUNT_INVOICE, continued: ACCOUNT_INVOICE.continued('{number}'), due: ACCOUNT_INVOICE.due('{day}'), take: ACCOUNT_INVOICE.take('{method}', '{day}'),
+      transfer: ACCOUNT_INVOICE.transfer('{bank}', '{bsb}', '{account}', '{ref}'), payid: ACCOUNT_INVOICE.payid('{payid}', '{ref}'),
+      supplied: ACCOUNT_INVOICE.supplied('{legalName}', '{abn}', '{month}'),
+    })),
+    brands: BILLING_BRANDS,
+  },
   // a store's monthly stats email (src/lib/storeStats.ts; StoreStats.cs): when shares show, the state names and the groups
   storeStats: { sharesFrom: STATS_SHARES_FROM, stateNames: STATE_NAMES, sources: STATS_SOURCES, devices: STATS_DEVICES },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)

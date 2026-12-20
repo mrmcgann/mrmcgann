@@ -5,7 +5,10 @@ import { money, dateTime } from "@/lib/format";
 import { getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 import { saleState } from "@/lib/adminActions";
-import { TODAY_PAGE, TODAY_TILES, type TodayKey } from "@/lib/staffWords";
+import { NEW_STAFF_PAGES, TODAY_PAGE, TODAY_TILES, type TodayKey } from "@/lib/staffWords";
+
+// the tiles for pages only the new website has are left out here
+const MARKET_TILES = TODAY_TILES.filter(([, , href]) => !NEW_STAFF_PAGES.includes(href.split("?")[0]));
 
 type Today = Record<TodayKey, number>
   & { sales: { id: string; ref: string; price: number; status: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null; lot_id: number; title: string }[] };
@@ -17,7 +20,7 @@ function MarketToday({ t }: { t: Today }) {
     <>
       <h1 className="d2">{w.heading}</h1>
       <div className="four">
-        {TODAY_TILES.map(([label, key, href, bg]) => (
+        {MARKET_TILES.map(([label, key, href, bg]) => (
           // each tile's colour on the element itself: the tile's own white comes later in the stylesheet than the bg- classes
           <Link key={label} href={href} className="tile" style={{ padding: 22, background: `var(--${bg})` }}>
             <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>{t[key]}</span><b>{label}</b>

@@ -42,6 +42,8 @@ builder.Services.AddSingleton<Sales>();
 builder.Services.AddSingleton<ListingFees>();
 builder.Services.AddSingleton<HealthMarks>();
 builder.Services.AddSingleton<StoreBilling>();
+// monthly invoicing for businesses (migration 82): Stripe for saving a way to pay and taking what's owing
+builder.Services.AddSingleton<Invoicing>();
 builder.Services.AddSingleton<ErrorReports>();
 builder.Services.AddSingleton<Partners>();
 builder.Services.AddHttpContextAccessor();
@@ -367,6 +369,7 @@ app.MapStockEndpoints();
 app.MapInboxEndpoints();
 app.MapTeamEndpoints();
 app.MapPartnerEndpoints();
+app.MapBillingEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();

@@ -78,7 +78,9 @@ public sealed class MoneyApiTests(ApiFactory api)
         var month = await Json(await staff.GetAsync(new Uri("/api/admin/money?m=13", UriKind.Relative)));
         Assert.Equal(thisMonth, (string?)month["month"]);
         var accounts = month["accounts"]!.AsArray();
-        Assert.Equal(16, accounts.Count);
+        // 17 with Business accounts (1130: monthly invoicing, migration 82)
+        Assert.Equal(17, accounts.Count);
+        Assert.Contains(accounts, (a) => (string?)a!["code"] == "1130" && (string?)a["name"] == "Business accounts");
         Assert.Contains(accounts, (a) => (string?)a!["code"] == "2110" && (double)a["credit"]! >= 50 && (string?)a["name"] == "Members' balances");
         Assert.True((long)month["journals"]! > 0 && (long)month["xero_lines"]! > 0);
         var before = await Json(await staff.GetAsync(new Uri("/api/admin/money?m=2020-01", UriKind.Relative)));
