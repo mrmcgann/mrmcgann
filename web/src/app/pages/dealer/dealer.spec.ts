@@ -3,7 +3,7 @@ import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import type { DealerDashboard, DealerMarket, StockRow } from '@/lib/dealerWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -48,8 +48,9 @@ const market: DealerMarket = {
 };
 
 /** A dealer page with the period's numbers already in hand. */
-function open<T>(page: Type<T>) {
-  const data = { days: signal(30), dash: signal(dash), stock: signal(stock), market: signal(market), failed: signal(false), noStore: signal(false), load: async () => undefined };
+function open<T>(page: Type<T>, inbox: { new: number; questions: number } | null = null) {
+  const data = { days: signal(30), dash: signal(dash), stock: signal(stock), market: signal(market), failed: signal(false), noStore: signal(false), load: async () => undefined,
+    inbox: signal(inbox), loadInbox: async () => undefined };
   TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: DealerData, useValue: data }] });
   const fixture = TestBed.createComponent(page);
   fixture.detectChanges();
@@ -128,7 +129,7 @@ describe('the dealer dashboard', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]),
         { provide: Session, useValue: { member: async () => ({ user: { id: 'u1', email: 'dan@example.com' } }) } },
-        { provide: Api, useValue: { get: (path: string, params: Record<string, string>) => { asked.push(`${path}?days=${params['days']}`); return throwError(() => new HttpErrorResponse({ status: 404, error: { error: 'Set up your store first.' } })); } } }],
+        { provide: Api, useValue: { get: (path: string, params?: Record<string, string>) => { asked.push(params ? `${path}?days=${params['days']}` : path); return throwError(() => new HttpErrorResponse({ status: 404, error: { error: 'Set up your store first.' } })); } } }],
     });
     const fixture = TestBed.createComponent(DealerShell);
     fixture.detectChanges();
@@ -137,8 +138,36 @@ describe('the dealer dashboard', () => {
     await wait();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(asked).toEqual(['/api/dealer/dashboard?days=30', '/api/dealer/stock?days=30', '/api/dealer/market?days=30']);
+    expect(asked).toEqual(['/api/dealer/dashboard?days=30', '/api/dealer/stock?days=30', '/api/dealer/market?days=30', '/api/dealer/inbox/counts']);
     expect(el.querySelector('[data-testid="dealer-no-store"]')!.textContent).toContain('Set up your store');
     expect(el.querySelector('[data-testid="dealer-days-90"]')).not.toBeNull();
+  });
+  it('puts the inbox in the menu with how many emails and questions are waiting', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]),
+        { provide: Session, useValue: { member: async () => ({ user: { id: 'u1', email: 'dan@example.com' } }) } },
+        { provide: Api, useValue: { get: (path: string) => of(path === '/api/dealer/dashboard' ? dash : path === '/api/dealer/stock' ? { stock } : path === '/api/dealer/market' ? market : { new: 2, questions: 1 }) } }],
+    });
+    const fixture = TestBed.createComponent(DealerShell);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await wait();
+    await wait();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const inbox = el.querySelector('[data-testid="dealer-nav-dealer-inbox"]') as HTMLAnchorElement;
+    expect(inbox.textContent).toContain('Inbox');
+    expect(el.querySelector('[data-testid="dealer-inbox-count"]')!.textContent).toContain('3 waiting');
+    // the menu keeps the period, nothing else
+    expect(inbox.getAttribute('href')).toBe('/dealer/inbox?days=30');
+  });
+
+  it('says what is waiting in the inbox at the top of the dashboard', async () => {
+    let page = open(DealerHomePage);
+    expect(page.q('dealer-inbox-notice')).toBeNull();
+    TestBed.resetTestingModule();
+    page = open(DealerHomePage, { new: 2, questions: 1 });
+    expect(page.q('dealer-inbox-notice')!.textContent).toContain('2 new emails and 1 question waiting in your inbox.');
+    expect(page.q('dealer-inbox-notice')!.getAttribute('href')).toBe('/dealer/inbox?days=30');
   });
 });

@@ -112,11 +112,36 @@ ok('dashboard: aged stock is 60 days or more, nearly aged 45, as the database dr
   && m76.includes(">= 45 then 'soon'") && W.AGED_PAGE.lede(60, 45).startsWith("Aged stock is a listing that's been up for 60 days or more; nearly aged, 45 to 59 days."));
 ok('dashboard: the package in words', W.packageWords({ plan: 'premium', used: 3, limit: 20 }) === 'Premium dealer package: 3 of 20 listings covered.'
   && W.packageWords({ plan: 'store', used: 0, limit: null }) === W.DEALER_HOME.storeOnly);
-ok('dashboard: a business sees how many, never who (the leads, the audience, the calls)', W.LEADS_PAGE.lede.includes('never who') && W.AUDIENCE_PAGE.lede.includes('never who')
-  && m76.includes('a business only ever sees how many'));
-const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV]);
+ok('dashboard: a business sees how many (who emailed and what was asked are in its inbox; who was shown its number, never)', W.LEADS_PAGE.lede.includes('you never see')
+  && W.LEADS_PAGE.lede.includes('in your inbox') && W.AUDIENCE_PAGE.lede.includes('never who') && m76.includes('a business only ever sees how many'));
+const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
+  W.INBOX_PAGE, W.LEAD_STATUS]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want');
+ok('dashboard: the menu, in DealerBase\'s order (the inbox after the dashboard)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want');
+
+// the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
+// number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)
+const m78 = read('supabase/migrations/20261231000078_leads_inbox.sql');
+ok('inbox: its steps are the database\'s, in its order, worded as the spreadsheet words them', W.LEAD_STATUS.map(([k]) => k).join() === 'new,contacted,sold,lost'
+  && m78.includes("check (status in ('new', 'contacted', 'sold', 'lost'))") && m78.includes("case d.status when 'new' then 'New' when 'contacted' then 'Contacted' when 'sold' then 'Sold' else 'No sale' end")
+  && W.LEAD_STATUS.map(([, w]) => w).join() === 'New,Contacted,Sold,No sale' && W.leadStatusName('lost') === 'No sale' && W.leadStatusName('odd') === 'odd');
+ok('inbox: kept 12 months, as the words say', m78.includes("interval '12 months'") && W.INBOX_PAGE.keep === 'Emails stay in your inbox for 12 months.');
+ok('inbox: who an email is from', W.leadFrom({ first_name: 'Bea', handle: 'beab', deleted: false }) === 'Bea (beab)' && W.leadFrom({ first_name: ' Bea ', handle: null, deleted: false }) === 'Bea'
+  && W.leadFrom({ first_name: null, handle: 'beab', deleted: false }) === 'beab' && W.leadFrom({ first_name: null, handle: null, deleted: false }) === 'A member'
+  && W.leadFrom({ first_name: 'Bea', handle: 'beab', deleted: true }) === 'Deleted member');
+ok('inbox: the menu\'s number', W.inboxWaiting({ new: 2, questions: 1 }) === 3 && W.inboxWaiting(null) === 0 && W.inboxWaiting({ new: -1, questions: 'x' }) === 0
+  && W.INBOX_PAGE.waiting(1) === '1 waiting' && W.INBOX_PAGE.waiting(3) === '3 waiting');
+ok('inbox: what\'s waiting, in words', W.INBOX_PAGE.waitingLine(2, 1) === '2 new emails and 1 question waiting in your inbox.'
+  && W.INBOX_PAGE.waitingLine(1, 0) === '1 new email waiting in your inbox.' && W.INBOX_PAGE.waitingLine(0, 3) === '3 questions waiting in your inbox.');
+const mail = W.leadReplyHref({ email: 'bea+cars@example.com', title: '2018 Bloomfield Statesman', message: 'Still for sale?\nCould I see it Saturday?', first_name: 'Bea', at: '2026-12-20T03:00:00Z' });
+const [addr, query] = mail.slice('mailto:'.length).split('?');
+const sp = new URLSearchParams(query);
+ok('inbox: "Reply by email" opens their own email app, to the buyer, about the listing, their message quoted', addr === 'bea%2Bcars@example.com' && decodeURIComponent(addr) === 'bea+cars@example.com'
+  && sp.get('subject') === 'Your enquiry about the 2018 Bloomfield Statesman'
+  && sp.get('body') === '\r\n\r\nOn Sun, 20 Dec, 1:00 pm, Bea wrote:\r\n> Still for sale?\r\n> Could I see it Saturday?', mail);
+ok('inbox: no address, nothing to reply to; a long message is quoted in part', W.leadReplyHref({ email: null, title: 'x', message: 'y', first_name: null, at: '2026-12-20T03:00:00Z' }) === null
+  && W.leadReplyHref({ email: 'not an address', title: 'x', message: 'y', first_name: null, at: '2026-12-20T03:00:00Z' }) === null
+  && new URLSearchParams(W.leadReplyHref({ email: 'a@b.example', title: 'x', message: 'z'.repeat(3000), first_name: null, at: '2026-12-20T03:00:00Z' }).split('?')[1]).get('body').length < 1100);
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

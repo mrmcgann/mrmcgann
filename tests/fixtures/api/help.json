@@ -199,11 +199,15 @@
     ],
     [
      "What's the dealer dashboard?",
-     "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many, never who, and you can download your stock as a spreadsheet."
+     "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet."
     ],
     [
      "Can I load my stock from a spreadsheet or my dealer software?",
      "Yes, with a dealer package: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing with an asking price, matched by your stock number, so send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
+    ],
+    [
+     "What's the leads inbox?",
+     "If your business has a store, the emails buyers send you from your listings are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
     ]
    ]
   ],

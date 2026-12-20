@@ -5297,6 +5297,106 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select stock_prune() p`); ok('stock uploads: the tidy-up runs', !!r.rows?.[0]?.p, JSON.stringify(r.rows || r.error));
 }
 
+// ---------- the leads inbox (migration 78): a business's emails kept for its inbox, where each is up to, 12 months ----------
+{
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const OTHER = Number((await c.query(`select l.id from lots l where l.status = 'live' and l.method = 'classified' and l.seller_id = '${U.DO}'
+    and not exists (select 1 from stores s where s.owner_id = l.seller_id) order by l.id limit 1`)).rows[0]?.id || 0);
+
+  // nobody reads it but through its functions, and only a business with a store has one
+  let r = await as('DS', `select * from dealer_leads`);
+  ok('leads inbox: nobody reads the emails directly', !!r.error || (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select dealer_inbox() i`); ok('leads inbox: nor runs its functions signed out', !!r.error, r.error);
+  r = await as('DV', `select dealer_inbox() i`); ok('leads inbox: a member without a store has none', r.error?.includes('no_store'), r.error);
+
+  // an email to a business is kept for its inbox as it was sent; one to a seller without a store isn't
+  r = await as('DV', `select send_enquiry(${LU1}, E'Is the HiLux still available?\\nCould I see it on Saturday?') x`);
+  ok('leads inbox: a buyer emails a business from its listing', r.rows?.[0]?.x?.ok === true, JSON.stringify(r.rows || r.error));
+  let q = await c.query(`select first_name, handle, email, message, title, stock_ref, status, lot_id, enquiry_id is not null e from dealer_leads where store_id = ${STD}`);
+  ok('leads inbox: kept as the email had it', q.rows.length === 1 && q.rows[0].first_name === 'Viv' && q.rows[0].email === 'viv@x.example'
+    && q.rows[0].message === 'Is the HiLux still available?\nCould I see it on Saturday?' && q.rows[0].stock_ref === 'U1' && q.rows[0].status === 'new'
+    && Number(q.rows[0].lot_id) === LU1 && q.rows[0].e === true && q.rows[0].title === '2019 Toyota HiLux SR5', JSON.stringify(q.rows));
+  ok('leads inbox: a seller without a store to email', OTHER > 0, 'none');
+  if (OTHER) {
+    r = await as('DV', `select send_enquiry(${OTHER}, 'Is it still for sale, please?') x`);
+    q = await c.query(`select count(*)::int n from dealer_leads where lot_id = ${OTHER}`);
+    ok('leads inbox: an email to a seller without a store goes in no inbox', r.rows?.[0]?.x?.ok === true && q.rows[0].n === 0, JSON.stringify([r.rows || r.error, q.rows]));
+  }
+
+  // the business sees it (another doesn't), opens it, and it's read
+  r = await as('DS', `select dealer_inbox() i`); let I = r.rows?.[0]?.i || {};
+  const L1 = I.leads?.[0] || {};
+  ok('leads inbox: the business sees it, new and unread', I.counts?.all === 1 && I.counts.new === 1 && L1.first_name === 'Viv' && L1.read === false
+    && L1.preview === 'Is the HiLux still available? Could I see it on Saturday?' && L1.status === 'new' && I.more === false && Number(L1.lot) === LU1, JSON.stringify(I));
+  r = await as('DD', `select dealer_inbox() i`); ok('leads inbox: another business doesn\'t', r.rows?.[0]?.i?.counts?.all === 0, JSON.stringify(r.rows || r.error));
+  r = await as('DD', `select dealer_lead(${L1.id}) l`); ok('leads inbox: nor opens it', r.error?.includes('lead_gone'), r.error);
+  r = await as('DS', `select dealer_lead(${L1.id}) l`); const LV = r.rows?.[0]?.l || {};
+  ok('leads inbox: opened in full, with the listing as it is now, and read', LV.message === 'Is the HiLux still available?\nCould I see it on Saturday?' && LV.read === true
+    && LV.listing?.id === LU1 && LV.listing.status === 'live' && LV.listing.method === 'classified' && LV.listing.stock_ref === 'U1' && (LV.others || []).length === 0
+    && !!(await c.query(`select read_at from dealer_leads where id = ${L1.id}`)).rows[0].read_at, JSON.stringify(LV));
+
+  // the same buyer again: their other emails to the business are beside it
+  await as('DV', `select send_enquiry(${LU1}, 'Also, does it come with a tow bar?')`);
+  r = await as('DS', `select dealer_lead(${L1.id}) l`); const OT = r.rows?.[0]?.l?.others || [];
+  ok('leads inbox: the same buyer\'s other emails to the business', OT.length === 1 && OT[0].status === 'new' && OT[0].title === '2019 Toyota HiLux SR5', JSON.stringify(OT));
+
+  // found by a name, email, listing number, stock number or words, never by a wildcard; 30 at a time
+  const find = async (s) => ((await as('DS', `select dealer_inbox(null, $1) i`, [s])).rows?.[0]?.i?.leads || []).length;
+  ok('leads inbox: found by a name, email, listing, stock number or words', await find('viv') === 2 && await find('X.EXAMPLE') === 2 && await find(String(LU1)) === 2
+    && await find('u1') === 2 && await find('tow bar') === 1 && await find('hilux') === 2, 'search');
+  ok('leads inbox: never by a wildcard, and nothing for no match', await find('%') === 0 && await find('_') === 0 && await find('nobody') === 0 && await find('99999999999999999999') === 0, 'search');
+  r = await as('DS', `select dealer_inbox(null, null, null, 1) i`); const P1 = r.rows?.[0]?.i || {};
+  r = await as('DS', `select dealer_inbox(null, null, ${P1.leads?.[0]?.id ?? 0}, 1) i`); const P2 = r.rows?.[0]?.i || {};
+  ok('leads inbox: a page at a time, newest first', P1.leads?.length === 1 && P1.more === true && P2.leads?.length === 1 && P2.more === false && P2.leads[0].id === L1.id
+    && P1.leads[0].id > L1.id, JSON.stringify([P1, P2]));
+
+  // where it's up to, and a private note
+  r = await as('DS', `select dealer_lead_update(${L1.id}, 'contacted', '  Rang back: Saturday 10am  ') l`); const S1 = r.rows?.[0]?.l || {};
+  ok('leads inbox: where it\'s up to, and a private note', S1.status === 'contacted' && S1.note === 'Rang back: Saturday 10am' && !!S1.contacted_at && !!S1.status_at && S1.noted === true,
+    JSON.stringify(r.rows || r.error));
+  r = await as('DS', `select dealer_lead_update(${L1.id}, 'maybe', null) l`); ok('leads inbox: only its four steps', r.error?.includes('lead_status'), r.error);
+  r = await as('DS', `select dealer_lead_update(${L1.id}, null, repeat('x', 1001)) l`); ok('leads inbox: a note is up to 1,000 characters', r.error?.includes('lead_note'), r.error);
+  r = await as('DS', `select dealer_lead_update(${L1.id}, 'sold', null) l`); const S2 = r.rows?.[0]?.l || {};
+  ok('leads inbox: the note stays when only the step changes, and it was first contacted when it was', S2.status === 'sold' && S2.note === 'Rang back: Saturday 10am'
+    && S2.contacted_at === S1.contacted_at, JSON.stringify(S2));
+  r = await as('DS', `select dealer_lead_update(${L1.id}, null, '') l`); ok('leads inbox: an empty note takes it away', r.rows?.[0]?.l?.note === null && r.rows[0].l.status === 'sold', JSON.stringify(r.rows || r.error));
+  r = await as('DD', `select dealer_lead_update(${L1.id}, 'lost', null) l`); ok('leads inbox: another business can\'t change it', r.error?.includes('lead_gone'), r.error);
+  r = await as('DS', `select dealer_inbox('sold') i`); I = r.rows?.[0]?.i || {};
+  ok('leads inbox: each step counted, and each shown on its own', I.counts?.sold === 1 && I.counts.new === 1 && I.counts.all === 2 && I.leads?.length === 1 && I.leads[0].id === L1.id,
+    JSON.stringify(I));
+  r = await as('DS', `select dealer_inbox('maybe') i`); ok('leads inbox: a step it doesn\'t have', r.error?.includes('lead_status'), r.error);
+
+  // the menu's count: new emails, and questions waiting for an answer
+  await c.query(`insert into lot_questions (lot_id, user_id, question) values (${LU1}, '${U.DO}', 'Has it had its timing belt done?')`);
+  r = await as('DS', `select dealer_inbox_counts() n`);
+  ok('leads inbox: new emails and questions waiting', r.rows?.[0]?.n?.new === 1 && r.rows[0].n.questions === 1, JSON.stringify(r.rows || r.error));
+
+  // as a spreadsheet
+  r = await as('DS', `select dealer_leads_csv() s`); const CS = r.rows?.[0]?.s || {};
+  ok('leads inbox: as a spreadsheet, newest first', CS.head?.join('|') === 'Received|Listing|Stock number|Title|Name|Member name|Email|Message|Status|Note'
+    && CS.rows?.length === 2 && CS.rows[0][8] === 'New' && CS.rows[1][8] === 'Sold' && CS.rows[1][4] === 'Viv' && CS.rows[1][6] === 'viv@x.example'
+    && CS.rows[1][1] === String(LU1) && CS.rows[1][2] === 'U1' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(CS.rows[1][0]) && /^tyrebiter-leads-\d{4}-\d{2}-\d{2}\.csv$/.test(CS.name),
+    JSON.stringify(CS));
+
+  // a buyer who deletes their account is taken out (where each was up to stays); a business owner's inbox goes with theirs
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DV}'`);
+  q = await c.query(`select count(*) filter (where deleted_at is not null and email is null and first_name is null and message = '')::int gone, count(*)::int n,
+    string_agg(status, ',' order by id) s from dealer_leads where store_id = ${STD}`);
+  ok('leads inbox: a buyer who deletes their account is taken out of it', q.rows[0].gone === 2 && q.rows[0].n === 2 && q.rows[0].s === 'sold,new', JSON.stringify(q.rows));
+  r = await as('DS', `select dealer_inbox() i`); I = r.rows?.[0]?.i || {};
+  ok('leads inbox: and shown that way', I.leads?.every((l) => l.deleted === true && l.email === null && l.preview === ''), JSON.stringify(I));
+
+  // kept for 12 months
+  await c.query(`update dealer_leads set created_at = now() - interval '13 months' where id = ${L1.id}`);
+  r = await as('DS', `select dealer_leads_prune() n`); ok('leads inbox: the tidy-up is the server\'s', !!r.error, r.error);
+  r = await as('service', `select dealer_leads_prune() n`);
+  ok('leads inbox: kept for 12 months', r.rows?.[0]?.n === 1 && Number((await c.query(`select count(*) n from dealer_leads where id = ${L1.id}`)).rows[0].n) === 0, JSON.stringify(r.rows || r.error));
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+  ok('leads inbox: a business owner who deletes their account loses its inbox',
+    Number((await c.query(`select count(*) n from dealer_leads where store_id = ${STD}`)).rows[0].n) === 0, 'owner');
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

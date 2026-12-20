@@ -625,6 +625,22 @@ the dealer's own software). Each row is a listing with an asking price, matched 
 | Photos come from the addresses the business gives, fetched only from the public internet (never a private network or our own servers), at most 8 MB each, and are cleaned of their metadata (the place a photo was taken, the camera) as any listing's photo is. The business's file says they're its photos of the item (seller terms section 3 and the website terms on who owns a listing's photos). | `GuardedWebFetch` (`AddressOk`, `Public`), `ImageMetadata.Strip`; `stock_photos` | Privacy Act 1988 (Cth) APP 11; Copyright Act 1968 (Cth) |
 | What we keep: the stock settings and declarations; each file's record (what it did, its problems, when, and for an upload the internet address and browser it came from, as a seller agreement records); the feed's address; and its key, kept only as a hash. The Privacy policy says so ("What we collect"). | `stock_feeds`, `stock_imports`, `stock_photos` (server only); `stock_prune()` | Privacy Act 1988 (Cth) APPs 3, 5, 11 |
 
+## 32. The leads inbox (20 December 2026)
+
+Rory (20 December 2026, "Next" after stock uploads): one place on the dealer dashboard where a business sees every email
+a buyer sends it from a listing, and the questions asked on its listings, and keeps track of where each one is up to.
+Trade Me sends a dealer the buyer's message and email address, the dealer replies straight to them, and DealerBase
+shows the dealer the enquiries it's getting. Migration 78.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What the inbox holds is what the seller's email already has: the message, and the buyer's first name, member name and email address, given so the seller can reply. Holding a copy for a business to keep track of its enquiries is the purpose the buyer gave them for, and the Privacy policy ("Who sees what", "How long we keep it") and the buyer terms (section 15) say a business with a store keeps them in its inbox. It's kept only for a seller with a store (a private seller has the email), only its owner reads it, and nobody reads it any other way. | `send_enquiry()` (`dealer_leads`, server only), `dealer_owner()`; Privacy, terms section 15 | Privacy Act 1988 (Cth) APPs 3, 5, 6 |
+| Kept 12 months, then deleted by the clock; a buyer who deletes their account is taken out of every inbox (their details and words, keeping only where the business had it up to); a business owner who deletes theirs loses its inbox. | `dealer_leads_prune()` (the clock's "leads inbox tidy-up"), trigger `zz_profile_forget_leads` | APP 11.2 (destroy what's no longer needed); APP 13 |
+| A business uses a buyer's details only to answer them about that listing (seller terms section 12, the buyer terms' "Use them only for that sale, or that listing", Help). | Seller terms section 12, terms section 15, Help "What's the leads inbox?" | APP 6; Spam Act 2003 (Cth) |
+| Tyrebiter sends nothing to a buyer on a business's behalf: "Reply by email" opens the business's own email app, so its reply is its own message, from its own address, with its own obligations. Nothing here is a commercial electronic message we send. | `leadReplyHref()` (`src/lib/dealerWords.ts`) | Spam Act 2003 (Cth) ss 16 to 18 |
+| Questions stay as they were: answered on the listing for everyone, and never who asked (the inbox shows the questions without the asker, as My listings does). Who was shown a business's number stays a count. | `/api/seller/questions` (`seller_questions()`), `lot_calls` (section 30) | APP 6; section 30 |
+| Where an email is up to (new, contacted, sold, no sale) and the private note are the business's own, for its own use; the note is seen only by it. | `dealer_lead_update()` | APP 11 |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document

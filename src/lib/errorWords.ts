@@ -129,6 +129,10 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("stock_running")) return say("Your last upload is still being brought in. Try again once it's done.");
   if (m.includes("stock_settings")) return say("Finish your stock settings first: say whether you're registered for GST, and accept the stock declarations.");
   if (m.includes("stock_row")) return say("Each row from a stock file is a listing with an asking price.");
+  // the leads inbox (migration 78)
+  if (m.includes("lead_gone")) return say("That email isn't in your inbox any more.");
+  if (m.includes("lead_status")) return say("Choose New, Contacted, Sold or No sale.");
+  if (m.includes("lead_note")) return say("A note is up to 1,000 characters.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").

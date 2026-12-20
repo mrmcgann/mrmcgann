@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
-import { DEALER_DAYS, DEALER_HOME, DEALER_NAV, dealerDays } from '@/lib/dealerWords';
+import { DEALER_DAYS, DEALER_HOME, DEALER_NAV, INBOX_PAGE, dealerDays, inboxWaiting } from '@/lib/dealerWords';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { DealerData } from './data';
@@ -10,7 +10,8 @@ import { DealerData } from './data';
 /**
  * The dealer dashboard (/dealer, migration 76; Trade Me's DealerBase), around each of its pages: the period (the last 7,
  * 14, 30 or 90 days, in the address as ?days=), the spreadsheet of the stock, and the menu (the dashboard, the stock and
- * the reports). For a member with a store: signed out, they're sent to log in first; without a store, to set one up.
+ * the reports, the inbox with how many emails and questions are waiting). For a member with a store: signed out, they're
+ * sent to log in first; without a store, to set one up.
  * The numbers are asked for in the browser, once a period, and shared by the pages (DealerData).
  */
 @Component({
@@ -18,6 +19,10 @@ import { DealerData } from './data';
   imports: [RouterLink, RouterOutlet],
   providers: [DealerData],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .dl-badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;
+      display:inline-flex;align-items:center;justify-content:center;margin-left:8px}
+  `,
   template: `
     <div class="wrap" data-testid="dealer-shell">
       <div class="dealer-head">
@@ -38,7 +43,9 @@ import { DealerData } from './data';
         <nav class="side-nav" aria-label="Dealer dashboard" style="display:flex">
           <span class="h">{{ w.navHead }}</span>
           @for (n of nav; track n[0]) {
-            <a [routerLink]="n[0]" queryParamsHandling="preserve" [class.on]="on(n[0])" [attr.aria-current]="on(n[0]) ? 'page' : null">{{ n[1] }}</a>
+            <a [routerLink]="n[0]" [queryParams]="{ days: data.days() }" [class.on]="on(n[0])" [attr.aria-current]="on(n[0]) ? 'page' : null"
+              [attr.data-testid]="'dealer-nav-' + n[0].slice(1).replace('/', '-')">{{ n[1] }}@if (n[0] === '/dealer/inbox' && waiting() > 0) {<span class="dl-badge" data-testid="dealer-inbox-count"><span
+                aria-hidden="true">{{ waiting() }}</span><span class="sr-only">{{ inboxWords.waiting(waiting()) }}</span></span>}</a>
           }
         </nav>
         <div class="dealer-page">
@@ -70,6 +77,9 @@ export class DealerShell {
   private readonly path = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url.split(/[?#]/)[0])),
     { initialValue: this.router.url.split(/[?#]/)[0] });
   readonly sheet = computed(() => `/api/dealer/stock.csv?days=${this.data.days()}`);
+  readonly inboxWords = INBOX_PAGE;
+  /** the inbox's number in the menu: new emails and questions waiting */
+  readonly waiting = computed(() => inboxWaiting(this.data.inbox()));
 
   constructor() {
     privatePage(DEALER_HOME.title);
@@ -77,6 +87,8 @@ export class DealerShell {
       if (!(await this.session.member(this.router.url))) return;
       // the numbers for the period in the address, and again whenever it changes
       this.days$.pipe(takeUntilDestroyed(this.destroy)).subscribe((d) => void this.data.load(d));
+      // and the inbox's number for the menu, once
+      void this.data.loadInbox();
     });
   }
 

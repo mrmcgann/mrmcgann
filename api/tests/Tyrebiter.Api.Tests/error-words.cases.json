@@ -14385,6 +14385,258 @@
  },
  {
   "fn": "friendly",
+  "input": "lead_gone",
+  "expect": "That email isn't in your inbox any more.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_gone",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_gone",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_gone",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_gone:123",
+  "expect": "That email isn't in your inbox any more.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_gone:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_gone:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_gone:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_gone:4500:1200",
+  "expect": "That email isn't in your inbox any more.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_gone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_gone:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_gone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_gone:the seller has until Friday 5pm",
+  "expect": "That email isn't in your inbox any more.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_gone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_gone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_gone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_note",
+  "expect": "A note is up to 1,000 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_note",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_note",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_note",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_note:123",
+  "expect": "A note is up to 1,000 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_note:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_note:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_note:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_note:4500:1200",
+  "expect": "A note is up to 1,000 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_note:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_note:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_note:the seller has until Friday 5pm",
+  "expect": "A note is up to 1,000 characters.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_note:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_note:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_status",
+  "expect": "Choose New, Contacted, Sold or No sale.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_status",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_status",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_status",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_status:123",
+  "expect": "Choose New, Contacted, Sold or No sale.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_status:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_status:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_status:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_status:4500:1200",
+  "expect": "Choose New, Contacted, Sold or No sale.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_status:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lead_status:the seller has until Friday 5pm",
+  "expect": "Choose New, Contacted, Sold or No sale.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lead_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lead_status:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "lead_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "ledger_range",
   "expect": "Choose up to 31 days for Xero, from the first day to the last.",
   "unexpected": false

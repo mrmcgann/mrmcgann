@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DEALER_HOME, POPULAR_PAGE, dayPoints, leadsOf, mostViewed, packageWords, viewsPerDay, type StockRow } from '@/lib/dealerWords';
+import { DEALER_HOME, INBOX_PAGE, POPULAR_PAGE, dayPoints, leadsOf, mostViewed, packageWords, viewsPerDay, type StockRow } from '@/lib/dealerWords';
 import { dateLong, money } from '@/lib/format';
 import { fmtValue } from '@/lib/metrics';
 import { TrendChart } from '../../shared/charts';
@@ -20,6 +20,10 @@ import { DealerTile, StockCell } from './parts';
   template: `
     @if (data.dash(); as d) {
       <p class="muted" style="margin:0;max-width:780px">{{ w.lede }}</p>
+      @if (waiting(); as c) {
+        <a class="notice" routerLink="/dealer/inbox" [queryParams]="{ days: d.period.days }" style="display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;color:var(--ink)"
+          data-testid="dealer-inbox-notice">{{ inbox.waitingLine(c.new, c.questions) }} <b class="blue">{{ inbox.openInbox }} ›</b></a>
+      }
       <div class="kpis" data-testid="dealer-tiles">
         <tb-dealer-tile [label]="w.views" [value]="n(d.totals.views)" [now]="d.totals.views" [was]="d.was.views" [days]="d.period.days" [hint]="w.viewsHint" testid="tile-views" />
         <tb-dealer-tile [label]="w.leads" [value]="n(leads())" [now]="leads()" [was]="leadsWas()" [days]="d.period.days" [hint]="w.leadsHint" testid="tile-leads" />
@@ -68,6 +72,9 @@ import { DealerTile, StockCell } from './parts';
 export class DealerHomePage {
   readonly data = inject(DealerData);
   readonly w = DEALER_HOME;
+  readonly inbox = INBOX_PAGE;
+  /** what's waiting in the inbox (the menu's numbers), when anything is */
+  readonly waiting = computed(() => { const c = this.data.inbox(); return c && (c.new > 0 || c.questions > 0) ? c : null; });
   readonly money = money;
   readonly dateLong = dateLong;
   readonly leads = computed(() => leadsOf(this.data.dash()?.totals));

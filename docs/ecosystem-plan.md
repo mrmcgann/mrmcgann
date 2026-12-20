@@ -159,5 +159,16 @@ half its listings takes none down. The dealer accepts its stock declarations onc
 licence's duties), in place of a private seller's. Also fixed: the dashboard counted a description's words from the
 wrong column.
 
-Next: the rest of the dealer tools (stage 2: a leads inbox, team log-ins, the partner API), then entitlements in
-general and billing beyond a store's plan.
+## Stage 2, part 4: the leads inbox (built)
+
+Migration 78. Trade Me sends a dealer the buyer's message and email, the dealer replies straight to them, and DealerBase
+shows the dealer the enquiries it's getting. Ours: the dealer dashboard's Inbox (`/dealer/inbox`) has every email a
+buyer sends the business from a listing (kept as the email had it, for 12 months) and the questions asked on its
+listings (answered there, never who asked). The business replies from its own email ("Reply by email", or copies the
+address), marks where each one is up to (new, contacted, sold, no sale), keeps a private note, sees the buyer's other
+emails to it, finds them by name, email, listing or stock number, and downloads them as a spreadsheet. The menu and the
+dashboard say how many are waiting. A buyer who deletes their account is taken out of every inbox. Tyrebiter sends
+nothing on the business's behalf.
+
+Next: the rest of the dealer tools (stage 2: Trade Me's enquiry forms (arrange a viewing, trade-ins) and its automatic
+reply, team log-ins, the partner API), then entitlements in general and billing beyond a store's plan.

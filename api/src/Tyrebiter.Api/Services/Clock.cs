@@ -36,7 +36,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
-        ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up",
+        ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
     };
 
     /// <summary>
@@ -391,6 +391,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("stock_prune", 3, 40) && Left() > 60_000)
         {
             if (await Step("stockPrune", async () => JsonNode.Parse(await CallAsync("stock_prune") ?? "null")?["files"]?.DeepClone())) await Done("stock_prune");
+        }
+        // the leads inbox (migration 78): emails kept for 12 months
+        if (Due("leads_prune", 3, 50) && Left() > 60_000)
+        {
+            if (await Step("leadsPrune", async () => JsonNode.Parse(await CallAsync("dealer_leads_prune") ?? "null"))) await Done("leads_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

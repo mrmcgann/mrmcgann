@@ -4,7 +4,7 @@
 import { change, DEVICE_LABELS, SOURCE_LABELS } from "./metrics.ts";
 import { CAT, STATE_NAMES } from "./vehicles.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
-import { money } from "./format.ts";
+import { dateTime, money } from "./format.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -58,7 +58,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"],
 ];
@@ -220,7 +220,7 @@ export const POPULAR_PAGE = {
 
 export const LEADS_PAGE = {
   title: "Leads",
-  lede: "How buyers got in touch about your listings: emails, numbers shown, questions, bids and offers. You see how many, never who.",
+  lede: "How buyers got in touch about your listings: emails, numbers shown, questions, bids and offers. Here you see how many. The emails and questions themselves are in your inbox; who was shown your number, you never see.",
   chart: "Leads each day",
   byKind: "By kind",
   byListing: "By listing",
@@ -289,3 +289,103 @@ export function packageWords(s: DealerDashboard["store"]): string {
 
 /** "Thu 12 Dec": a day of the period in words (Brisbane's days, as the database counts them). */
 export const dayWords = (day: string) => new Date(`${day}T00:00:00+10:00`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The leads inbox (migration 78): the emails buyers send a business from its listings, kept 12 months, with where each
+// is up to (dealer_inbox(), dealer_lead(), dealer_lead_update() through /api/dealer/inbox), and the questions on its
+// listings (/api/seller/questions). Replies go from the business's own email.
+// ---------------------------------------------------------------------------------------------------------------------
+export type LeadStatus = "new" | "contacted" | "sold" | "lost";
+/** Where an email is up to, in order (the database's steps; the spreadsheet's words are the same). */
+export const LEAD_STATUS: [LeadStatus, string][] = [["new", "New"], ["contacted", "Contacted"], ["sold", "Sold"], ["lost", "No sale"]];
+export const leadStatusName = (s: string) => LEAD_STATUS.find(([k]) => k === s)?.[1] ?? s;
+
+/** dealer_lead_line(): one email in the list. */
+export interface InboxLead {
+  id: number; lot: number | null; title: string; stock_ref: string | null; first_name: string | null; handle: string | null; email: string | null;
+  preview: string; status: LeadStatus; read: boolean; noted: boolean; deleted: boolean; at: string;
+}
+/** dealer_inbox(): a page of emails, how many are at each step (all of them), and how many questions wait. */
+export interface InboxList { counts: Record<LeadStatus | "all", number>; questions: number; leads: InboxLead[]; more: boolean }
+/** dealer_inbox_counts(): the menu's numbers. */
+export interface InboxCounts { new: number; questions: number }
+/** dealer_lead(): one email in full, the listing as it is now, the same buyer's other emails to the business. */
+export interface LeadView extends InboxLead {
+  message: string; note: string | null; read_at: string | null; contacted_at: string | null; status_at: string | null;
+  listing: { id: number; title: string; status: string; method: string | null; price: number | string | null; stock_ref: string | null; cover_url?: string | null } | null;
+  others: { id: number; title: string; status: LeadStatus; at: string }[];
+}
+
+export const INBOX_PAGE = {
+  title: "Inbox",
+  lede: "The emails buyers send you from your listings, and the questions they ask on them, in one place. Reply from your own email, then mark where each one is up to.",
+  emails: "Emails",
+  questions: "Questions",
+  all: "All",
+  find: "Find by name, email, listing or stock number",
+  findPlaceholder: "Search your inbox",
+  findButton: "Find",
+  clear: "Clear",
+  none: "No emails yet. When a buyer emails you from one of your listings, it's here as well as in your email.",
+  noneStatus: (s: string) => `No emails marked ${s.toLowerCase()}.`,
+  noneFound: "Nothing matches that.",
+  more: "Show more",
+  loading: "Getting your inbox…",
+  failed: "Your inbox didn't load.",
+  again: "Try again",
+  pick: "Choose an email to read it.",
+  someone: "A member",
+  deletedName: "Deleted member",
+  deleted: "This member has deleted their account, so their details and message have been taken out.",
+  unread: "Unread",
+  received: (when: string) => `Received ${when}`,
+  stock: (ref: string) => `Stock number ${ref}`,
+  listingGone: "This listing has been removed.",
+  openListing: "View listing",
+  reply: "Reply by email",
+  replyHint: "Your reply goes from your own email, straight to them.",
+  copy: "Copy email address",
+  copied: "Copied",
+  replySubject: (title: string) => `Your enquiry about the ${title}`,
+  quoteHead: (first: string | null, at: string) => `On ${dateTime(at)}, ${(first || "").trim() || "you"} wrote:`,
+  statusHead: "Where it's up to",
+  marked: (s: string) => `Marked ${s.toLowerCase()}.`,
+  note: "Private note",
+  noteHint: "Only you see this.",
+  saveNote: "Save note",
+  noteSaved: "Note saved.",
+  others: "Their other emails to you",
+  keep: "Emails stay in your inbox for 12 months.",
+  download: "Download as a spreadsheet",
+  back: "Back to your inbox",
+  questionsLede: "Questions buyers ask on your listings. Your answer shows on the listing for everyone to see, and nobody sees who asked.",
+  waiting: (n: number) => (n === 1 ? "1 waiting" : `${n} waiting`),
+  waitingLine: (emails: number, questions: number) => {
+    const e = emails > 0 ? (emails === 1 ? "1 new email" : `${emails} new emails`) : "";
+    const q = questions > 0 ? (questions === 1 ? "1 question" : `${questions} questions`) : "";
+    return `${[e, q].filter(Boolean).join(" and ")} waiting in your inbox.`;
+  },
+  openInbox: "Open your inbox",
+};
+
+/** Who an email is from, as the inbox names them: their first name and member name, or "A member". */
+export function leadFrom(l: Pick<InboxLead, "first_name" | "handle" | "deleted">): string {
+  if (l.deleted) return INBOX_PAGE.deletedName;
+  const first = (l.first_name || "").trim();
+  const handle = (l.handle || "").trim();
+  return first && handle ? `${first} (${handle})` : first || handle || INBOX_PAGE.someone;
+}
+
+/** The menu's number: new emails and questions waiting for an answer. */
+export const inboxWaiting = (c: InboxCounts | null | undefined) =>
+  c ? Math.max(0, Math.floor(Number(c.new) || 0)) + Math.max(0, Math.floor(Number(c.questions) || 0)) : 0;
+
+/** "Reply by email": the business's own email app, to the buyer, about the listing, their message quoted under it (its
+ *  first 1,000 characters, so the link stays short enough for every email app). Null without an address to reply to. */
+export function leadReplyHref(l: Pick<LeadView, "email" | "title" | "message" | "first_name" | "at">): string | null {
+  const to = (l.email || "").trim();
+  if (!/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(to)) return null;
+  const quote = (l.message || "").slice(0, 1000).split("\n").map((s) => `> ${s}`).join("\r\n");
+  const body = `\r\n\r\n${INBOX_PAGE.quoteHead(l.first_name, l.at)}\r\n${quote}`;
+  return `mailto:${encodeURIComponent(to).replace(/%40/g, "@")}?subject=${encodeURIComponent(INBOX_PAGE.replySubject(l.title))}&body=${encodeURIComponent(body)}`;
+}
