@@ -5690,6 +5690,171 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from lot_questions where lot_id = ${LU1}`);
   await as('DS', `select store_forms_save('{"hours":null,"viewings":false,"trade_ins":false,"reply":{"on":false}}'::jsonb)`);
 }
+// ---------- the partner API (migration 81): a business's software connected with a client ID and a secret, its tokens, its stock and leads ----------
+{
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const hash = async (s) => (await c.query(`select encode(sha256(convert_to($1, 'UTF8')), 'hex') h`, [s])).rows[0].h;
+  const CA = 'tbc_' + 'a'.repeat(32);
+  const asVia = async (who, via, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query(`set local role authenticated`);
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U[who], role: 'authenticated', aal: 'aal1', via })]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  ok('partner API: a business with a listing to work on', STD > 0 && LU1 > 0, JSON.stringify([STD, LU1]));
+
+  // nobody but the server reads or runs any of it
+  let r = await as('DS', `select * from partner_clients`); const r1 = await as('DS', `select * from partner_tokens`);
+  ok('partner API: connections and tokens are the server\'s alone', [r, r1].every((x) => !!x.error || (x.rows || []).length === 0), JSON.stringify([r, r1]));
+  r = await as('DS', `select partner_clients_of(${STD}) x`); ok('partner API: a member can\'t run its functions', !!r.error, r.error);
+  r = await as('anon', `select partner_token_check('x', 10) x`); ok('partner API: nor can a visitor', !!r.error, r.error);
+
+  // connecting software: its name, what it may do (stock, leads or both), up to 5 a business
+  const make = async (name, scopes, id, secret, hint = 'ab12') => as('service', `select partner_client_make(${STD}, '${U.DS}', $1, $2::text[], $3, $4, $5) x`,
+    [name, scopes, id, await hash(secret), hint]);
+  r = await make('  DMS   Pro ', ['stock', 'leads', 'stock'], CA, 'secret-a');
+  let L = r.rows?.[0]?.x || [];
+  ok('partner API: software connected with its name and what it may do (its secret never shown)', L.length === 1 && L[0].name === 'DMS Pro' && L[0].client_id === CA
+    && L[0].scopes?.join() === 'leads,stock' && L[0].hint === 'ab12' && L[0].made_by === 'Stella Stock' && L[0].used_at === null && !('secret_hash' in L[0]), JSON.stringify(r.rows || r.error));
+  const CID = L[0]?.id;
+  r = await make('x', ['stock'], 'tbc_' + 'b'.repeat(32), 'secret-b'); ok('partner API: a name of 2 characters or more', r.error?.includes('partner:give it the name of the software'), r.error);
+  r = await make('Feed Bot', [], 'tbc_' + 'b'.repeat(32), 'secret-b'); ok('partner API: something it may do', r.error?.includes('partner:choose what it can do'), r.error);
+  r = await make('Feed Bot', ['money'], 'tbc_' + 'b'.repeat(32), 'secret-b'); ok('partner API: only stock and leads', r.error?.includes('partner:choose what it can do'), r.error);
+  r = await make('Copy', ['stock'], CA, 'secret-b'); ok('partner API: each client ID once', !!r.error, r.error);
+  for (const n of [2, 3, 4, 5]) await make(`Tool ${n}`, ['stock'], 'tbc_' + String(n).repeat(32), `secret-${n}`);
+  r = await make('Tool 6', ['stock'], 'tbc_' + '6'.repeat(32), 'secret-6'); ok('partner API: up to 5 a business', r.error?.includes('partner:a business can connect up to 5'), r.error);
+  let q = await c.query(`select detail->>'name' n, detail->'scopes' s, actor from store_activity where store_id = ${STD} and action = 'api_connect' order by id limit 1`);
+  ok('partner API: connecting it is in the activity list', q.rows[0]?.n === 'DMS Pro' && q.rows[0].actor === U.DS && q.rows[0].s?.join() === 'leads,stock', JSON.stringify(q.rows));
+
+  // a token: the secret traded for one good for an hour, narrowed if asked; a wrong secret gets nothing
+  const issue = async (id, secret, scopes, token) => as('service', `select partner_token_issue($1, $2, $3::text[], $4, 3600) x`, [id, await hash(secret), scopes, await hash(token)]);
+  r = await issue(CA, 'secret-a', null, 'token-1'); let T = r.rows?.[0]?.x || {};
+  ok('partner API: a token for its scopes and an hour', T.scopes?.join() === 'leads,stock' && T.expires_in === 3600 && T.store === STD, JSON.stringify(r.rows || r.error));
+  r = await issue(CA, 'not it', null, 'token-x'); ok('partner API: a wrong secret gets no token', r.error?.includes('partner_client'), r.error);
+  r = await issue('tbc_' + 'z'.repeat(32), 'secret-a', null, 'token-x'); ok('partner API: nor does a client ID that isn\'t one', r.error?.includes('partner_client'), r.error);
+  r = await issue(CA, 'secret-a', ['leads'], 'token-2'); ok('partner API: a token narrowed to what\'s asked for', r.rows?.[0]?.x?.scopes?.join() === 'leads', JSON.stringify(r.rows || r.error));
+  r = await issue(CA, 'secret-a', ['money'], 'token-x'); ok('partner API: never more than the connection may do', r.error?.includes('partner_scope'), r.error);
+  r = await issue('tbc_' + '2'.repeat(32), 'secret-2', ['leads'], 'token-x'); ok('partner API: a stock-only connection can\'t ask for leads', r.error?.includes('partner_scope'), r.error);
+  const check = async (token, max = 300) => as('service', `select partner_token_check($1, $2) x`, [await hash(token), max]);
+  r = await check('token-1'); let K = r.rows?.[0]?.x || {};
+  ok('partner API: a token says whose it is and what it may do', K.owner === U.DS && Number(K.store) === STD && K.client === CID && K.client_id === CA && K.name === 'DMS Pro'
+    && K.slug === 'stella-motors' && K.scopes?.join() === 'leads,stock' && K.allowed === true, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select used_at is not null u from partner_clients where id = ${CID}`); ok('partner API: when it was last used', q.rows[0]?.u === true, JSON.stringify(q.rows));
+  r = await check('token-x'); ok('partner API: a token that isn\'t one is nothing', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+  r = await check('token-1', 1); ok('partner API: over its calls a minute, it says so', r.rows?.[0]?.x?.allowed === false, JSON.stringify(r.rows || r.error));
+  await c.query(`update partner_tokens set expires_at = now() - interval '1 second' where hash = $1`, [await hash('token-2')]);
+  r = await check('token-2'); ok('partner API: a token that\'s run out is nothing', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
+  for (let i = 0; i < 25; i++) await issue(CA, 'secret-a', null, `many-${i}`);
+  q = await c.query(`select count(*)::int n from partner_tokens where client = ${CID}`); ok('partner API: a connection keeps 20 tokens at most', q.rows[0].n === 20, JSON.stringify(q.rows));
+  r = await check('many-24'); const r2 = await check('many-0');
+  ok('partner API: the newest kept, the oldest gone', r.rows?.[0]?.x?.client === CID && r2.rows?.[0]?.x === null, JSON.stringify([r.rows, r2.rows]));
+  await c.query(`update profiles set suspended = true where id = '${U.DS}'`);
+  r = await check('many-24'); const r3 = await issue(CA, 'secret-a', null, 'token-s');
+  ok('partner API: nothing for a business whose owner is suspended', r.rows?.[0]?.x === null && r3.error?.includes('partner_client'), JSON.stringify([r.rows, r3.error]));
+  await c.query(`update profiles set suspended = false where id = '${U.DS}'`);
+
+  // stock through the API: an "api" import of one row; calls don't wait for each other, but none starts while a file is coming in
+  const start = (source, name) => as('service', `select stock_import_start(${STD}, '${U.DS}', null, '${source}', '${name}', false, '[]'::jsonb, '{}'::jsonb, '[]'::jsonb, '203.0.113.9', 'DMS Pro/1.0') id`);
+  r = await start('api', 'DMS Pro'); const IA = Number(r.rows?.[0]?.id); r = await start('api', 'DMS Pro'); const IB = Number(r.rows?.[0]?.id);
+  ok('partner API: its calls don\'t wait for each other', IA > 0 && IB > IA, JSON.stringify(r.rows || r.error));
+  r = await start('upload', 'stock.csv'); const IF = Number(r.rows?.[0]?.id); ok('partner API: a file can start while they run', IF > IB, JSON.stringify(r.rows || r.error));
+  r = await start('api', 'DMS Pro'); ok('partner API: but no call starts while a file is being brought in', r.error?.includes('stock_running'), r.error);
+  await c.query(`update stock_imports set status = 'done', finished_at = now() where id = ${IF}`);
+  const row = JSON.stringify({ method: 'classified', asking_price: 31990, near_offer: false, show_phone: true, category: 'cars', kind: 'ute', vehicle_type: 'ute', backdrop: 'sky',
+    title: '2020 Ford Ranger XLT', subtitle: null, take: 'One owner, dealer serviced, tow pack and canopy.', condition: null, make: 'Ford', model: 'Ranger', variant: 'XLT',
+    year: 2020, odometer: 61000, hours: null, transmission: 'auto', fuel: 'diesel', colour: null, engine_cc: null, gvm_kg: null, berths: null, length_m: null, lams: null,
+    registration: 'unregistered', rego_plate: null, rego_state: null, rego_expiry: null, suburb: 'Eagle Farm', state: 'QLD', postcode: '4009', start_price: 31990,
+    buy_now_price: null, run_days: null, end_hour: null, pickup: 'allowed', shipping: [], ship_arrange: false, pay_methods: ['bank'], pay_note: null });
+  r = await as('service', `select stock_add(${IA}, '${U.DS}', 'P1', $1::jsonb, '{}') a`, [row]); const P1 = r.rows?.[0]?.a?.id;
+  r = await as('service', `select stock_add(${IB}, '${U.DS}', 'P2', $1::jsonb, array['https://img.example/p2.jpg']) a`, [row]); const P2 = r.rows?.[0]?.a?.id;
+  ok('partner API: a call lists as a file does', P1 > 0 && P2 > 0 && (await c.query(`select status from lots where id = ${P1}`)).rows[0].status === 'live', JSON.stringify(r.rows || r.error));
+  r = await as('service', `select stock_imports_recent('${U.DS}') x`);
+  ok('partner API: its calls stay out of the latest files', (r.rows?.[0]?.x || []).every((i) => i.source !== 'api') && (r.rows?.[0]?.x || []).some((i) => i.id === IF), JSON.stringify(r.rows));
+  q = await c.query(`select last_import from stock_feeds where store_id = ${STD}`); ok('partner API: nor are they the feed\'s last file', Number(q.rows[0]?.last_import) === IF, JSON.stringify(q.rows));
+
+  // what the API shows of each: where it's up to, what it is, its photos and numbers
+  const listing = async (ref) => (await as('service', `select partner_stock('${U.DS}', $1, null, null, null) v`, [ref])).rows?.[0]?.v;
+  let V = await listing('p1');
+  ok('partner API: a listing by its stock number (any case): live, what it is, its price and numbers', V?.stock_number === 'P1' && V.listing_id === P1 && V.status === 'live'
+    && V.title === '2020 Ford Ranger XLT' && V.make === 'Ford' && Number(V.price) === 31990 && V.covered === true && V.path === `/lot/${P1}` && V.photos?.count === 0
+    && V.numbers?.views === 0 && V.numbers.watchers === 0 && V.ended_by === null && V.problem === null, JSON.stringify(V));
+  V = await listing('P2'); ok('partner API: one waiting for its photos says so', V?.status === 'waiting' && V.photos?.waiting === 1, JSON.stringify(V));
+  await c.query(`update stock_imports set problems = problems || jsonb_build_array(jsonb_build_object('lot', ${P2}, 'code', 'publish_photos')) where id = ${IB}`);
+  await c.query(`update stock_photos set status = 'failed', why = 'unreachable', done_at = now() where lot_id = ${P2}`);
+  V = await listing('P2'); ok('partner API: one left as a draft says why, and its photos that didn\'t come in', V?.status === 'draft' && V.problem === 'publish_photos'
+    && V.photos?.failed?.[0]?.why === 'unreachable' && V.photos.failed[0].url === 'https://img.example/p2.jpg', JSON.stringify(V));
+  r = await as('service', `select stock_down(${IA}, '${U.DS}', ${P1}, false) d`);
+  V = await listing('P1'); q = await c.query(`select withdrawn_reason w from lot_private where lot_id = ${P1}`);
+  ok('partner API: one the software takes down says so', r.rows?.[0]?.d?.ok === true && V?.status === 'ended' && V.ended_by === 'software'
+    && q.rows[0]?.w === 'Taken down by your software', JSON.stringify([V, q.rows]));
+  r = await as('service', `select stock_down(${IB}, '${U.DS}', ${P2}, true) d`); V = await listing('P2');
+  ok('partner API: one never listed goes as a deleted draft does', V?.status === 'deleted', JSON.stringify(V));
+  r = await as('service', `select stock_add(${IA}, '${U.DS}', 'P3', $1::jsonb, '{}') a`, [row]); const P3 = r.rows?.[0]?.a?.id;
+  await as('service', `select stock_down(${IA}, '${U.DS}', ${P3}, true) d`); V = await listing('P3');
+  ok('partner API: one marked sold', V?.status === 'sold' && V.ended_by === 'sold', JSON.stringify(V));
+  r = await as('service', `select partner_stock('${U.DS}', null, 'open', 1, 500) v`); let VS = r.rows?.[0]?.v || {};
+  ok('partner API: the open ones, a page at a time (200 at most)', VS.page === 1 && VS.page_size === 200 && VS.total >= 1 && VS.listings?.some((v) => v.stock_number === 'U1')
+    && VS.listings.every((v) => ['live', 'waiting', 'draft'].includes(v.status)), JSON.stringify(VS).slice(0, 600));
+  r = await as('service', `select partner_stock('${U.DS}', null, 'ended', 1, 2) v`); VS = r.rows?.[0]?.v || {};
+  ok('partner API: the ended ones, newest first', VS.page_size === 2 && VS.listings?.length === 2 && VS.listings[0].stock_number === 'P3' && VS.total >= 3, JSON.stringify(VS).slice(0, 600));
+  r = await as('service', `select partner_stock('${U.DS}', null, 'everything', 1, 2) v`); ok('partner API: only open, ended or all', r.error?.includes('partner_status'), r.error);
+  r = await as('service', `select partner_stock('${U.DD}', 'P1', null, null, null) v`); ok('partner API: never another business\'s', r.rows?.[0]?.v === null, JSON.stringify(r.rows));
+
+  // leads: oldest first after the last one the software has, 100 at most; a buyer who's deleted their account comes without their details
+  await c.query(`insert into dealer_leads (store_id, seller_id, lot_id, buyer_id, first_name, handle, email, message, title, stock_ref, kind, viewing_at, viewing_state, phone)
+    values (${STD}, '${U.DS}', ${LU1}, '${U.A}', 'Alex', 'alex_buys', 'alex@x.example', 'Is it still for sale?', '2019 Toyota HiLux SR5', 'U1', 'general', null, null, null),
+           (${STD}, '${U.DS}', ${LU1}, '${U.A}', 'Alex', 'alex_buys', 'alex@x.example', 'Can I see it Saturday?', '2019 Toyota HiLux SR5', 'U1', 'viewing', '2026-12-26 23:30+00', 'QLD', '0491570110'),
+           (${STD}, '${U.DS}', ${LU1}, null, 'Gone', 'gone_member', 'gone@x.example', 'Hello', '2019 Toyota HiLux SR5', 'U1', 'general', null, null, null)`);
+  await c.query(`update dealer_leads set deleted_at = now(), first_name = null, email = null, message = '' where store_id = ${STD} and handle = 'gone_member'`);
+  const leadIds = (await c.query(`select id from dealer_leads where store_id = ${STD} order by id`)).rows.map((x) => Number(x.id));
+  r = await as('service', `select partner_leads('${U.DS}', 0, 2) x`); let LD = r.rows?.[0]?.x || {};
+  ok('partner API: leads oldest first, with the id to ask after next', LD.leads?.length === 2 && Number(LD.leads[0].id) === leadIds[0] && Number(LD.next) === leadIds[1]
+    && LD.leads[0].buyer?.email === 'alex@x.example' && LD.leads[0].listing?.stock_number === 'U1' && LD.leads[0].listing.listing_id === LU1 && LD.leads[0].status === 'new',
+    JSON.stringify(LD).slice(0, 600));
+  ok('partner API: a viewing with its time on the business\'s clock, and the mobile they sent', LD.leads[1].kind === 'viewing' && LD.leads[1].viewing?.local === '2026-12-27T09:30'
+    && LD.leads[1].viewing.zone === 'Brisbane' && LD.leads[1].buyer?.mobile === '0491570110', JSON.stringify(LD.leads[1]));
+  r = await as('service', `select partner_leads('${U.DS}', ${leadIds[1]}, 100) x`); LD = r.rows?.[0]?.x || {};
+  ok('partner API: a deleted buyer\'s lead comes without their details or words', LD.leads?.length === 1 && LD.leads[0].deleted === true && LD.leads[0].buyer === null
+    && LD.leads[0].message === '' && Number(LD.next) === leadIds[2], JSON.stringify(LD));
+  r = await as('service', `select partner_leads('${U.DS}', ${leadIds[2]}, 100) x`);
+  ok('partner API: nothing new, the same id to ask after', r.rows?.[0]?.x?.leads?.length === 0 && Number(r.rows[0].x.next) === leadIds[2], JSON.stringify(r.rows));
+  r = await as('service', `select partner_leads('${U.DD}', 0, 100) x`); ok('partner API: never another business\'s leads', r.rows?.[0]?.x?.leads?.length === 0, JSON.stringify(r.rows));
+
+  // what's done through the software is in the activity list with its name; what a person does, without
+  r = await asVia('DS', 'DMS Pro', `select dealer_lead_update(${leadIds[0]}, 'contacted', null) x`);
+  q = await c.query(`select detail->>'via' via, actor from store_activity where store_id = ${STD} and action = 'lead' order by id desc limit 1`);
+  ok('partner API: a lead marked through the software, in the activity list with its name', !r.error && q.rows[0]?.via === 'DMS Pro' && q.rows[0].actor === U.DS, JSON.stringify([r.error, q.rows]));
+  await as('DS', `select dealer_lead_update(${leadIds[0]}, 'sold', null) x`);
+  q = await c.query(`select detail ? 'via' v from store_activity where store_id = ${STD} and action = 'lead' order by id desc limit 1`);
+  ok('partner API: one marked by a person, without', q.rows[0]?.v === false, JSON.stringify(q.rows));
+
+  // switched off: its tokens go, and so does it
+  r = await as('service', `select partner_client_revoke(${STD}, '${U.DS}', ${CID}) x`);
+  q = await c.query(`select count(*)::int n from partner_tokens where client = ${CID}`); const r4 = await check('many-24'); const r5 = await issue(CA, 'secret-a', null, 'token-z');
+  ok('partner API: switched off, its tokens and its secret are no good', !(r.rows?.[0]?.x || []).some((x) => x.id === CID) && q.rows[0].n === 0 && r4.rows?.[0]?.x === null
+    && r5.error?.includes('partner_client'), JSON.stringify([r.rows, q.rows, r4.rows, r5.error]));
+  r = await as('service', `select partner_client_revoke(${STD}, '${U.DS}', ${CID}) x`); ok('partner API: switched off once', r.error?.includes('partner:that connection has already been switched off'), r.error);
+  r = await as('service', `select partner_client_revoke(${STD + 999}, '${U.DS}', (select min(id) from partner_clients where revoked_at is null and store_id = ${STD})) x`);
+  ok('partner API: only by its own business', r.error?.includes('partner:that connection has already been switched off'), r.error);
+  q = await c.query(`select detail->>'name' n from store_activity where store_id = ${STD} and action = 'api_disconnect' order by id desc limit 1`);
+  ok('partner API: switching it off is in the activity list', q.rows[0]?.n === 'DMS Pro', JSON.stringify(q.rows));
+
+  // the tidy-up: the API's calls after a week, tokens a day after they run out
+  await c.query(`update stock_imports set status = 'done', finished_at = now(), created_at = now() - interval '8 days' where id in (${IA}, ${IB})`);
+  await c.query(`update partner_tokens set expires_at = now() - interval '2 days' where hash = $1`, [await hash('token-1')]);
+  r = await as('service', `select stock_prune() p`);
+  q = await c.query(`select (select count(*)::int from stock_imports where id in (${IA}, ${IB})) calls, (select count(*)::int from stock_imports where id = ${IF}) files`);
+  ok('partner API: its calls are tidied after a week, files as before', !r.error && q.rows[0].calls === 0 && q.rows[0].files === 1, JSON.stringify([r.error, q.rows]));
+
+  // back as the leads inbox's checks expect it: no emails from here, no connections
+  await c.query(`delete from dealer_leads where store_id = ${STD}`);
+  await c.query(`update partner_clients set revoked_at = now() where store_id = ${STD} and revoked_at is null`);
+}
 // ---------- the leads inbox (migration 78): a business's emails kept for its inbox, where each is up to, 12 months ----------
 {
   const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);

@@ -500,6 +500,12 @@
     "punct": true,
     "trim": true
    },
+   "partner": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "phone_hidden": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

@@ -117,7 +117,7 @@ ok('dashboard: a business sees how many (who emailed and what was asked are in i
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
   W.INBOX_PAGE, W.LEAD_STATUS]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order (the inbox and its forms after the dashboard, the team last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Enquiry forms,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team');
+ok('dashboard: the menu, in DealerBase\'s order (the inbox and its forms after the dashboard, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Enquiry forms,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
 
 // the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
 // number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)

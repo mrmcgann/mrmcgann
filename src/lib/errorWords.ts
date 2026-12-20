@@ -162,7 +162,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // mobile, and a business's settings
     "enquiry_kind", "enquiry_form", "enquiry_time", "enquiry_trade", "enquiry_phone", "store_forms",
     // team log-ins (migration 80): what a role on a business's team doesn't include, and the team's own refusals
-    "dealer_right", "store_team"]) {
+    "dealer_right", "store_team",
+    // the partner API (migration 81): connecting a business's software
+    "partner"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

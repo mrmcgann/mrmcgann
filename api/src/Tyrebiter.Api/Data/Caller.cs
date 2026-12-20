@@ -10,11 +10,17 @@ public enum CallerKind { Anon, Member, Service }
 /// role and the claims set for each transaction, exactly as they did behind Supabase's PostgREST, so every money,
 /// bidding and privacy rule in the migrations keeps working unchanged.
 /// </summary>
-public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, string Aal = "aal1", string? Email = null)
+public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, string Aal = "aal1", string? Email = null, string? Via = null)
 {
     public static Caller Anon => new(CallerKind.Anon);
     public static Caller Service => new(CallerKind.Service);
     public static Caller Member(Guid id, string aal = "aal1", string? email = null) => new(CallerKind.Member, id, aal, email);
+
+    /// <summary>
+    /// A business's software calling through the partner API (migration 81): as the business's owner, with the software's
+    /// name in the claims ("via"), so what it does is in the business's activity list under that name.
+    /// </summary>
+    public static Caller Software(Guid owner, string name) => new(CallerKind.Member, owner, "aal1", null, name);
 
     internal string DbRole => Kind switch
     {
@@ -25,6 +31,8 @@ public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, strin
 
     internal string Claims => Kind switch
     {
+        CallerKind.Member when Via is { Length: > 0 } via => JsonSerializer.Serialize(new Dictionary<string, object?>
+            { ["sub"] = UserId, ["role"] = "authenticated", ["aal"] = Aal, ["email"] = Email, ["via"] = via }),
         CallerKind.Member => JsonSerializer.Serialize(new Dictionary<string, object?> { ["sub"] = UserId, ["role"] = "authenticated", ["aal"] = Aal, ["email"] = Email }),
         _ => JsonSerializer.Serialize(new Dictionary<string, string> { ["role"] = DbRole }),
     };

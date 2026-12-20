@@ -7537,11 +7537,15 @@
       },
       {
         "q": "What's the dealer dashboard?",
-        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, too."
+        "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, and connect your dealer software, too."
       },
       {
         "q": "Can I load my stock from a spreadsheet or my dealer software?",
         "a": "Yes, with a dealer package: on the dealer dashboard's Stock upload page, upload a CSV file (start from our template, or your dealer software's export), and we check it and show you what it will do before anything changes. Each row is a listing with an asking price, matched by your stock number, so send the file again whenever your stock changes: we add what's new, change what's changed and, if you choose, take down what's gone. Photos come from their web addresses, and a new listing goes live once its photos are in. Your dealer software can also keep the file at a web address we read every hour, or send it to us with your key. Rows over your package's number wait for room, and a listing you took down yourself isn't listed again by a file for 30 days (give it a new stock number to list it again)."
+      },
+      {
+        "q": "Can my dealer software connect to Tyrebiter?",
+        "a": "Yes, at no extra cost. On the dealer dashboard's Software page, you (or a manager) name your dealer software and choose what it can use: your stock, your leads or both. We show you a client ID and a secret (the secret only once) to give your software provider. With them, your software can list, change and take down your listings by their stock numbers (with a dealer package and your stock settings finished, as for stock files) and collect the emails and questions buyers send you; your provider finds how on our Dealer software API page, linked at the foot of every page. You can connect up to five, and switch one off any time: do it straight away if you stop using it or its secret may be known to someone else."
       },
       {
         "q": "What's the leads inbox?",
@@ -7597,7 +7601,7 @@
           1,
           12,
           14,
-          48
+          49
         ]
       },
       {
@@ -7609,7 +7613,7 @@
           1,
           12,
           14,
-          48
+          49
         ]
       },
       {
@@ -7623,8 +7627,9 @@
           13,
           14,
           39,
-          46,
-          50
+          44,
+          47,
+          51
         ]
       },
       {
@@ -7697,10 +7702,10 @@
           40,
           41,
           42,
-          44,
           45,
           46,
-          47
+          47,
+          48
         ]
       },
       {
@@ -8230,6 +8235,18 @@
         },
         {
           "text": " You can give the people who work for your business their own log-in to your dealer dashboard, included with your store: invite each of them by the email they log in to Tyrebiter with, as a Manager (everything on the dashboard: the inbox, stock uploads, the enquiry forms and the team), Sales (the dashboard and reports, and the inbox) or Stock (the dashboard and reports, and stock uploads). Only you, the store’s owner, change your store page, your package and how you pay. Each person uses their own account, so never share your password. Your business answers for what your team does on Tyrebiter as for what you do yourself: give each person only the role they need, and remove them as soon as they no longer need it (when they leave your business, say). You and your managers can see what each person did on the dashboard for 12 months. A team has up to 30 people, counting invitations waiting."
+        }
+      ]
+    },
+    {
+      "html": "<b>Your software.</b> You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules, declarations and package as a stock file; with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended.",
+      "runs": [
+        {
+          "text": "Your software.",
+          "bold": true
+        },
+        {
+          "text": " You or a manager can connect your dealer software to Tyrebiter on your dealer dashboard, included with your store, up to five connections: each gets its own client ID and secret, for your stock, your leads or both. With your stock, your software lists, changes and takes down your listings by their stock numbers, under the same rules, declarations and package as a stock file; with your leads, it collects the emails buyers send you and the questions on your listings, marks where each is up to and answers questions. Your business answers for what your software does on Tyrebiter as for what you do yourself: keep each secret safe, allow only what your software needs, and switch a connection off as soon as you stop using it or its secret may be known to someone else. A connection stops working while your account is suspended."
         }
       ]
     },

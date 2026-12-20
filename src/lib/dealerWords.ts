@@ -61,7 +61,7 @@ export interface DealerMarket {
 export const DEALER_NAV: [string, string][] = [
   ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
-  ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"],
+  ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
 
 export const DEALER_HOME = {

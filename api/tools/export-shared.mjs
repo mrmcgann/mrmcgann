@@ -41,6 +41,7 @@ import { REMIND_HOURS } from '../../src/lib/reminders.ts';
 import { STORE_PROMO_SIZE, STORE_SERVER_WORDS, STORE_STATES, textOn } from '../../src/lib/stores.ts';
 import { DEALER_TIERS, DEALER_LEVELS, DEALER_SERVER_WORDS, DEALER_DEFAULT_PRICES, DEALER_DEFAULT_LIMITS } from '../../src/lib/dealers.ts';
 import { STOCK_LIMITS, STOCK_COLUMNS, STOCK_PHOTO_COLUMN, STOCK_VALUES, STOCK_CATEGORY_WORDS, DEALER_STOCK_ACKS, STOCK_WORDS } from '../../src/lib/stockFile.ts';
+import { PARTNER_LIMITS, PARTNER_SCOPES, PARTNER_WORDS, partnerMetadata } from '../../src/lib/partnerApi.ts';
 import { STATS_DEVICES, STATS_SHARES_FROM, STATS_SOURCES } from '../../src/lib/storeStats.ts';
 import { STATES as PROFILE_STATES } from '../../src/lib/grades.ts';
 import { IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX } from '../../src/lib/ads.ts';
@@ -732,6 +733,9 @@ const out = {
     limits: STOCK_LIMITS, columns: STOCK_COLUMNS.map(({ key, head, names }) => ({ key, head, names })), photoColumn: rx(STOCK_PHOTO_COLUMN),
     values: STOCK_VALUES, categories: STOCK_CATEGORY_WORDS, acks: DEALER_STOCK_ACKS.map(([k]) => k), words: STOCK_WORDS,
   },
+  // the partner API (src/lib/partnerApi.ts; Words/Partner.cs): its limits, scopes and words, and what it answers at
+  // /api/partner/v1/metadata (a listing's fields, the categories it lists and their kinds, the words it reads)
+  partner: { limits: PARTNER_LIMITS, scopes: PARTNER_SCOPES.map(([k]) => k), words: PARTNER_WORDS, metadata: partnerMetadata() },
   // a store's monthly stats email (src/lib/storeStats.ts; StoreStats.cs): when shares show, the state names and the groups
   storeStats: { sharesFrom: STATS_SHARES_FROM, stateNames: STATE_NAMES, sources: STATS_SOURCES, devices: STATS_DEVICES },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)

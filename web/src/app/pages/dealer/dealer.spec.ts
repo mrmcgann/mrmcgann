@@ -170,7 +170,7 @@ describe('the dealer dashboard', () => {
     const asked: string[] = [];
     const sales = { ...OWNER, role: 'sales', rights: ['reports', 'leads'], team: 12 };
     const stockRole = { ...OWNER, role: 'stock', rights: ['reports', 'stock'], team: 13 };
-    for (const [access, shows, hides] of [[sales, ['inbox', 'team', 'stock'], ['enquiry-forms', 'upload']], [stockRole, ['upload', 'team'], ['inbox', 'enquiry-forms']]] as const) {
+    for (const [access, shows, hides] of [[sales, ['inbox', 'team', 'stock'], ['enquiry-forms', 'upload', 'software']], [stockRole, ['upload', 'team'], ['inbox', 'enquiry-forms', 'software']]] as const) {
       asked.length = 0;
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({

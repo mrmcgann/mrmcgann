@@ -10,6 +10,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const m80 = read('supabase/migrations/20261231000080_team_logins.sql');
+const m81 = read('supabase/migrations/20261231000081_partner_api.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
 // the roles, word for word with the database's
@@ -27,8 +28,9 @@ ok('roles: names and sentences', T.roleName('sales') === 'Sales' && T.roleName('
   && T.roleCan(null) === '' && T.hasRight({ rights: ['reports', 'leads'] }, 'leads') && !T.hasRight({ rights: ['reports'] }, 'leads') && !T.hasRight(null, 'reports'));
 
 // which pages need which right; the menu has the team
-ok('pages: the inbox, the enquiry forms and stock uploads need theirs; the rest are the numbers', T.pageRight('/dealer/inbox') === 'leads'
-  && T.pageRight('/dealer/enquiry-forms') === 'settings' && T.pageRight('/dealer/upload') === 'stock' && T.pageRight('/dealer') === 'reports'
+ok('pages: the inbox, the enquiry forms, stock uploads and software need theirs; the rest are the numbers', T.pageRight('/dealer/inbox') === 'leads'
+  && T.pageRight('/dealer/enquiry-forms') === 'settings' && T.pageRight('/dealer/upload') === 'stock' && T.pageRight('/dealer/software') === 'settings'
+  && T.pageRight('/dealer') === 'reports'
   && T.pageRight('/dealer/team') === 'reports' && T.pageRight('/dealer/stock') === 'reports' && T.pageRight('/dealer/inboxes') === 'reports');
 ok('pages: each needing a right is in the dealer menu, with the team', T.DEALER_PAGE_RIGHTS.every(([p]) => DEALER_NAV.some(([h]) => h === p))
   && DEALER_NAV.some(([h, w]) => h === '/dealer/team' && w === T.TEAM_PAGE.menu));
@@ -50,8 +52,16 @@ ok('activity: who did what', line('invite', { email: 'kim@x.example', role: 'sto
   && line('stock_file') === 'Sue Staff brought in a stock file' && line('stock_settings') === 'Sue Staff changed the stock settings'
   && line('feed_key') === 'Sue Staff made a new key for the dealer feed' && line('feed_key_remove') === 'Sue Staff took the dealer feed\'s key away'
   && line('something_new') === 'Sue Staff made a change' && T.activityLine({ who: '', action: 'decline', detail: {} }) === 'Someone declined the invitation');
-const actions = /action text not null check \(action in \(([^)]*)\)\)/.exec(m80)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
-ok('activity: every action the database keeps has its words', actions.length === 15 && actions.every((x) => !line(x, { email: 'a@b.c', role: 'sales', name: 'N', title: 'T', status: 'new' }).endsWith('made a change')), actions);
+// connected software (migration 81): connecting it and switching it off, and what it does by its own name
+ok('activity: connected software', line('api_connect', { name: 'DealerSoft DMS', scopes: ['leads', 'stock'] }) === 'Sue Staff connected the software DealerSoft DMS'
+  && line('api_disconnect', { name: 'DealerSoft DMS' }) === 'Sue Staff switched off the software DealerSoft DMS'
+  && line('lead', { title: '2019 Toyota HiLux SR5', status: 'contacted', via: 'LeadDesk' }) === 'LeadDesk (software) marked an email about the 2019 Toyota HiLux SR5 as Contacted'
+  && line('answer', { title: '2019 Toyota HiLux SR5', via: 'LeadDesk' }) === 'LeadDesk (software) answered a question on the 2019 Toyota HiLux SR5');
+// the database's list as it stands (migration 81 widened 80's)
+const actions = /add constraint store_activity_action_check check \(action in \(([^)]*)\)\)/.exec(m81)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
+const first = /action text not null check \(action in \(([^)]*)\)\)/.exec(m80)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
+ok('activity: every action the database keeps has its words', actions.length === 17 && first.every((x) => actions.includes(x))
+  && actions.every((x) => !line(x, { email: 'a@b.c', role: 'sales', name: 'N', title: 'T', status: 'new' }).endsWith('made a change')), actions);
 
 // the refusals in words
 ok('refusals: a role that doesn\'t include it', errorWords("dealer_right:your role on this business's team doesn't include the inbox. Ask its owner or a manager").text

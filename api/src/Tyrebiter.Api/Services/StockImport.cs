@@ -456,6 +456,78 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, ILogger
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // The partner API (migration 81): one listing at a time, as a stock import of one row (source "api")
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// What one call did: its result ("added", "changed", "unchanged", "sold", "down", or "pending" while the clock
+    /// finishes it), or why not: a code ("not_ready" with its reason, "problem", "full", "running", "not_found") and the
+    /// words to say.
+    /// </summary>
+    public sealed record OneResult(string? Result, string? Code = null, string? Problem = null, string? Reason = null);
+
+    /// <summary>
+    /// One listing listed or changed from its fields (a row of one, as a stock file's): checked with a file's own rules,
+    /// then brought in straight away as an "api" import named for the software. It never takes anything else down.
+    /// </summary>
+    public async Task<OneResult> PutAsync(Guid seller, string software, Stock.Row row, string? ip, string? agent, CancellationToken ct = default)
+    {
+        var store = await StoreAsync(seller, ct);
+        if (store["cant"] is JsonValue c) return new(null, "not_ready", Stock.Words($"cant.{Js.String(c)}"), Js.String(c));
+        var file = new Stock.StockFile([.. row.Cells.Keys], row.Photos.Count > 0, [row]);
+        var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
+        var ended = await CallAsync("select stock_ended($1, $2)::text", [seller, Stock.Limits.EndedDays], ct) as JsonObject ?? [];
+        var plan = Decide(file, store, current, ended, removeMissing: false, feed: false, NowMs());
+        if ((plan["problems"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault() is { } p) return new(null, "problem", Js.String(p["why"]));
+        if ((plan["actions"] as JsonArray ?? []).Count == 0) return new("unchanged");
+        if (Js.Number(plan["checked"]?["full"]) > 0) return new(null, "full", Stock.Words("full"));
+        return await OneAsync(seller, store, software, plan, ip, agent, ct);
+    }
+
+    /// <summary>A listing taken down by its stock number: marked sold, or no longer for sale.</summary>
+    public async Task<OneResult> DownAsync(Guid seller, string software, string reference, bool sold, string? ip, string? agent, CancellationToken ct = default)
+    {
+        var store = await StoreAsync(seller, ct);
+        if (store["store"] is null) return new(null, "not_ready", Stock.Words("cant.no_store"), "no_store");
+        var current = await CallAsync("select stock_current($1)::text", [seller], ct) as JsonArray ?? [];
+        var lot = current.OfType<JsonObject>().FirstOrDefault((l) => string.Equals(Js.String(l["stock_ref"]), reference, StringComparison.OrdinalIgnoreCase));
+        if (lot is null) return new(null, "not_found", Partner.Words("notFound"));
+        var plan = new JsonObject
+        {
+            ["actions"] = new JsonArray(Action("down", 1, Js.String(lot["stock_ref"]), Title(lot, reference), lot, sold: sold)),
+            ["checked"] = new JsonObject { ["rows"] = 1, ["down"] = sold ? 0 : 1, ["sold"] = sold ? 1 : 0 },
+        };
+        return await OneAsync(seller, store, software, plan, ip, agent, ct);
+    }
+
+    /// <summary>A call's actions brought in as an "api" import (never while a file is coming in), and what it did.</summary>
+    private async Task<OneResult> OneAsync(Guid seller, JsonObject store, string software, JsonObject plan, string? ip, string? agent, CancellationToken ct)
+    {
+        long id;
+        try
+        {
+            id = long.Parse(await db.ScalarAsync(Caller.Service, "select stock_import_start($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)::text",
+                [(long)Js.Number(store["store"]), seller, null, "api", software, false, Db.Json(plan["actions"]!.ToJsonString()),
+                 Db.Json(plan["checked"]!.ToJsonString()), Db.Json("[]"), ip, agent], ct) ?? "", CultureInfo.InvariantCulture);
+        }
+        catch (PostgresException e) when (e.MessageText.Contains("stock_running", StringComparison.Ordinal))
+        {
+            return new(null, "running", Partner.Words("running"));
+        }
+        // one listing is a moment's work; if it isn't done in time, the clock finishes it
+        if (!await ApplyAsync(id, TimeSpan.FromSeconds(15), ct)) return new("pending");
+        var done = await CallAsync("select jsonb_build_object('result', result, 'problems', problems)::text from stock_imports where id = $1", [id], ct);
+        var result = done?["result"] as JsonObject ?? [];
+        var why = (done?["problems"] as JsonArray ?? []).OfType<JsonObject>().Select((x) => x["why"]).OfType<JsonValue>().Select((x) => Js.String(x)).FirstOrDefault();
+        if (Js.Number(result["full"]) > 0) return new(null, "full", Stock.Words("full"));
+        if (Js.Number(result["failed"]) > 0) return new(null, "problem", why ?? Stock.Words("gone"));
+        foreach (var k in new[] { "added", "changed", "sold", "down" })
+            if (Js.Number(result[k]) > 0) return new(k);
+        // a listing a file already took down (or a change that came to nothing) leaves it as it is
+        return new("unchanged");
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     // Feeds: a key for the dealer's software to send its file with, or an address to read it from each hour
     // -----------------------------------------------------------------------------------------------------------------
 

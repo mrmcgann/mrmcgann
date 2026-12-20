@@ -261,7 +261,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         // the website's pages send the session in its cookie; an app's Authorization header comes first
         OnMessageReceived = (ctx) =>
         {
-            if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.AccessCookie] is { Length: > 0 } token) ctx.Token = token;
+            // the partner API's tokens are its own (PartnerEndpoints), never a member's session
+            if (ctx.Request.Headers.Authorization.ToString() is var auth && auth.StartsWith("Bearer tbt_", StringComparison.OrdinalIgnoreCase)) ctx.NoResult();
+            else if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.AccessCookie] is { Length: > 0 } token) ctx.Token = token;
             return Task.CompletedTask;
         },
     };
@@ -298,6 +300,11 @@ builder.Services.AddRateLimiter((o) =>
     o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         (_) => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // The partner API: a flood guard by address (one dealer software company calls for many businesses); the database
+    // holds each connection to its own number a minute, in words (partner_token_check, PartnerEndpoints)
+    o.AddPolicy("partner", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -359,6 +366,7 @@ app.MapDealerEndpoints();
 app.MapStockEndpoints();
 app.MapInboxEndpoints();
 app.MapTeamEndpoints();
+app.MapPartnerEndpoints();
 app.MapAccountEndpoints();
 app.MapTelemetryEndpoints();
 app.MapSiteEndpoints();

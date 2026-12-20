@@ -197,5 +197,16 @@ business's dashboard is theirs, with the menu their role allows; the database ch
 are changed and people removed straight away; anyone can leave; a member is on one team at a time, never a store owner;
 up to 30 people a team. The owner and managers see what each person did for 12 months. Website only.
 
-Next: the rest of the dealer tools (stage 2: the partner API, for dealers' own software), then entitlements in general
-and billing beyond a store's plan.
+## Stage 2, part 7: the partner API (built)
+
+Migration 81. Trade Me replaced dealers' FTP files with the DealerBase RestAPI on 1 July 2024, so dealer management
+systems send each change as it happens. Ours, included with a store: on the dealer dashboard's Software page
+(`/dealer/software`) the owner (or a manager) names the dealer software and chooses what it can use, the business's
+stock, its leads or both, and gets a client ID and a secret (shown once) for its provider; up to 5 connections, each
+switched off at once. The software trades them for an hour's token (OAuth 2.0's client credentials), then lists, changes
+and takes down listings by their stock numbers, one at a time under a stock file's own rules (`PUT` and `DELETE
+/api/partner/v1/stock/{stock_number}`), reads the business's stock and its leads, marks where each lead is up to and
+answers questions, everything it does in the activity list under its own name. The reference for providers is
+`/developers` ("Dealer software API" in the footer). 300 calls a minute a connection.
+
+Next: entitlements in general and billing beyond a store's plan (stage 1's last money parts), then the rest of stage 2.

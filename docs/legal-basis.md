@@ -677,6 +677,24 @@ with an activity log. Included with a store: no charge for a team. Migration 80.
 | Kept 12 months: the activity list, and an invitation or a place on a team once it has ended (declined, cancelled, run out, removed, left); then deleted by the clock. | `dealer_leads_prune()` (the clock's "leads inbox tidy-up") | APP 11.2 |
 | Not yet: a second step for team members. eBay asks its team members for two-step verification; ours comes with our own sign-in (migration 70), switched on at the data move, and requiring it of team members is a decision for then. | (phase 4) | APP 11.1 |
 
+## 35. The partner API: dealer software connected (20 December 2026)
+
+Rory (20 December 2026, "Next" after team log-ins): the link that lets a business's own dealer software list, change and
+take down its stock and collect its leads on Tyrebiter. Trade Me replaced its dealers' FTP files with the DealerBase
+RestAPI on 1 July 2024 (its Motors REST API, for car dealers and vehicle management system integrators): vehicles,
+their images, the branch and the metadata, so dealer management systems send each change as it happens. Ours does the
+same with OAuth 2.0's client credentials, one connection per piece of software. Included with a store. Migration 81.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Software does only what a stock file can (section 31): it lists, changes and takes down the business's own stock by its stock numbers, one listing at a time, as asking prices under List an item's checks, the business's stock declarations and its package, never a listing fee, and a listing the business took down by hand isn't listed again for 30 days. While a file is coming in for the business, the API waits its turn. | `StockImport.PutAsync`, `DownAsync` (an import of source "api"), `stock_import_start()`, `PartnerEndpoints` | Trade Me, DealerBase RestAPI; Trade Me Motors REST API document; section 31 |
+| Each business connects its own software and can switch it off at once: up to 5 connections, each with a client ID and a secret shown once and kept as a hash; a token lasts an hour and is kept as a hash (20 at most a connection). Software asks for a token with its own credentials (the client credentials grant), never a member's password: the password grant must not be used. The token's answer is never cached, and every refusal is in the standards' own codes. | `partner_clients`, `partner_tokens` (server only), `partner_client_make()`, `partner_client_revoke()`, `partner_token_issue()`, `partner_token_check()`; `/api/partner/token`, `/api/dealer/software` | RFC 6749 ss 2.3.1, 4.4, 5.1, 5.2; RFC 6750 s 3; RFC 9700 s 2.4; APP 11.1 |
+| Least privilege: each connection can use only what the business chose (its stock, its leads or both), checked on every call; only the owner and managers connect or switch off software (the stock settings' right); a connection stops working while the owner's account is suspended or once it's deleted. | `partner_token_check()`, `dealer_need('settings')`; seller terms s 11 ("Your software") | APP 11.1; ASD's ACSC (control access to personal data) |
+| Buyers' details reach the business's software only when the business connects it for its leads: the details its inbox already has, for the same purpose (answering the buyer about that listing), and a buyer who deletes their account comes as deleted, without them. The buyer terms (s 15) and the Privacy policy ("Who sees what") say so; the business answers for its software as for itself (seller terms ss 11, 12), and the developer page's rules say its provider uses them for that business only. | `partner_leads()`; terms s 15; seller terms ss 11, 12; Privacy; `/developers` | APPs 5, 6, 11 |
+| A record: connecting and switching off software, and the leads and questions it deals with, in the business's activity list under the software's own name (the API's "via" claim), kept 12 months; what it listed, changed or took down, 7 days; tokens deleted a day after they run out. | `store_activity_add()` ("via"), `stock_prune()` | APP 11.2; ASD's ACSC (log access to personal data) |
+| Load: each connection makes up to 300 calls a minute (and 60 tokens an hour), with a guard by address in front; past that, 429 with Retry-After. | `partner_token_check()` (`hit_rate_limit`), the API's "partner" rate limit | RFC 6750 s 3 |
+| Not yet: a staff action to switch off one connection. Until there is one, suspending the business's account stops all of its connections, and the business switches one off itself. | (staff tools) | APP 11.1 |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document
@@ -879,3 +897,11 @@ The rest of this list is for the agent model only:
 - OAIC, Australian Privacy Principles guidelines, chapter 11 (APP 11: reasonable steps, technical and organisational measures): https://www.oaic.gov.au/privacy/australian-privacy-principles/australian-privacy-principles-guidelines/chapter-11-app-11-security-of-personal-information
 - OAIC, Guide to securing personal information: https://www.oaic.gov.au/agencies-and-organisations/guides/guide-to-securing-personal-information
 - ASD's ACSC, Securing customer personal data for small to medium businesses (control and log access to personal data): https://www.cyber.gov.au/sites/default/files/2023-11/2023_ACSC_Guide_Securing_Customer_Personal_Data_for_Sml_to_Med%20_Businesses.pdf
+- Trade Me, "Key information for our new DealerBase RestAPI" (released 1 July 2024, retiring FTP): https://www.trademe.co.nz/c/dealership/article/key-information-for-our-new-dealerbase-restapi
+- Trade Me Motors REST API document (Vehicle, Images (replace one, delete all, checksums), Branch and Metadata resources): https://docs.google.com/document/d/1bm9chLCv8PJozqqGZOGNUnuSWM_Av7drX4dmePyNX7s/export?format=pdf
+- Trade Me Developer (the Motors REST API for car dealers and vehicle management system integrators): https://developer.trademe.co.nz/
+- Trade Me Help, "Using the Trade Me API" (in-trade sellers manage their own listings, once approved): https://help.trademe.co.nz/hc/en-us/articles/7498025705753-Using-the-Trade-Me-API
+- Motorcentral, "Change to how car listings will be uploaded to Trade Me" (the dealer management system moves to the DealerBase API for its dealers): https://motorcentral.co.nz/blog/change-to-how-car-listings-will-be-uploaded-to-trade-me
+- RFC 6749, The OAuth 2.0 Authorization Framework (s 2.3.1 client password, s 4.4 client credentials grant, s 5.1 no-store, s 5.2 errors): https://www.rfc-editor.org/rfc/rfc6749
+- RFC 6750, OAuth 2.0 Bearer Token Usage (s 3, WWW-Authenticate and its errors): https://www.rfc-editor.org/rfc/rfc6750
+- RFC 9700, Best Current Practice for OAuth 2.0 Security (s 2.4, the resource owner password credentials grant must not be used): https://www.rfc-editor.org/rfc/rfc9700

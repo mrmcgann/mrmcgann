@@ -21325,6 +21325,342 @@
  },
  {
   "fn": "friendly",
+  "input": "partner",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "partner",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "partner:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "partner:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "partner:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_client",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_client",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_client",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_client",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_client:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_client:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_client:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_client:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_client:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_client:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_client:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_client:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_client:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_client:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_client:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_client:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_scope",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_scope",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_scope",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_scope",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_scope:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_scope:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_scope:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_scope:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_scope:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_scope:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_scope:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_scope:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_scope:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_scope:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_scope:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_scope:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_status",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_status",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_status",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_status",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_status:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_status:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_status:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_status:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_status:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_status:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_status:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "partner_status:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "partner_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "partner_status:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "partner_status:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "phone_hidden",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

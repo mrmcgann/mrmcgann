@@ -31,7 +31,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/upload", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
 ];
 
 /** The right a dealer dashboard page needs (its numbers, for every other page). */
@@ -134,10 +134,13 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";
       case "feed_key_remove": return "took the dealer feed's key away";
+      case "api_connect": return `connected the software ${s("name")}`;
+      case "api_disconnect": return `switched off the software ${s("name")}`;
       default: return "made a change";
     }
   })();
-  return `${a.who || "Someone"} ${what}`;
+  // done by the business's connected software (the partner API, migration 81): the software's name, not its owner's
+  return s("via") ? `${s("via")} (software) ${what}` : `${a.who || "Someone"} ${what}`;
 }
 
 /** The member's own page of business teams (/account/teams). */
