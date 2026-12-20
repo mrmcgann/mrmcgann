@@ -189,6 +189,16 @@ fun DealerPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
 }
 
+@PreviewTest
+@Preview(name = "Listing, spin", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun SpinPreview() = Frame(Tab.Discover, members, me()) {
+    // the same business once it's added a 360° spin (migration 88): with no photos here, its spin is the first page, with
+    // its tag and "Tap to spin it" (its pictures aren't fetched in a screenshot)
+    val listing = TyrebiterApi.parseListing(fixture("lot-spin.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
 /** The listing Tia's winning, with two questions of her own (one answered). */
 @Composable
 private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {

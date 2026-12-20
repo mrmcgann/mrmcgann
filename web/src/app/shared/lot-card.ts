@@ -6,6 +6,7 @@ import { money } from '@/lib/format';
 import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicles';
 import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
+import { SPIN_TAG } from '@/lib/spins';
 import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
@@ -108,6 +109,7 @@ export class FactIcon {
         <span class="status-tag" data-testid="card-reserve" [style.background]="r === 'No reserve' ? 'var(--lime)' : 'var(--mint)'" style="color:var(--ink)">{{ r }}</span>
       }
       @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
+      @if (lot().spin) { <span class="spin-tag" data-testid="card-spin">{{ spinTag }}</span> }
     </ng-template>
     <ng-template #prices>
       <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : null">
@@ -125,6 +127,8 @@ export class LotCard {
   readonly wide = input(false);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
+  /** the 360° tag on a listing with a spin (migration 88: Trade Me's "360° tag on your listings") */
+  readonly spinTag = SPIN_TAG;
 
   readonly parts = computed(() => isParts(this.lot().category));
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */

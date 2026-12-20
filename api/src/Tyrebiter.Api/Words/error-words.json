@@ -683,6 +683,12 @@
     "punct": true,
     "trim": true
    },
+   "spin": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "store_approved": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

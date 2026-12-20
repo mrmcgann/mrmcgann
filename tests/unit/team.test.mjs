@@ -12,12 +12,13 @@ const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf
 const m80 = read('supabase/migrations/20261231000080_team_logins.sql');
 const m81 = read('supabase/migrations/20261231000081_partner_api.sql');
 const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
+const m88 = read('supabase/migrations/20261231000088_spins.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
 // the roles, word for word with the database's
 const fnIn = (m, name) => m.slice(m.indexOf(`function public.${name}(`), m.indexOf('$$;', m.indexOf(`function public.${name}(`)));
-// each function's latest definition (dealer_role_can() since watchlist offers, migration 84)
-const fn = (name) => fnIn(m84.includes(`function public.${name}(`) ? m84 : m80, name);
+// each function's latest definition (dealer_rights() and dealer_role_can() since 360° spins, migration 88)
+const fn = (name) => fnIn([m88, m84, m80].find((m) => m.includes(`function public.${name}(`)), name);
 ok('roles: the database\'s four, in order', T.TEAM_ROLES.map((r) => r.id).join() === 'owner,manager,sales,stock'
   && m80.includes("check (role in ('manager', 'sales', 'stock'))") && T.INVITE_ROLES.map((r) => r.id).join() === 'manager,sales,stock');
 for (const r of T.TEAM_ROLES) {
@@ -27,18 +28,22 @@ for (const r of T.TEAM_ROLES) {
 }
 ok('roles: only the owner has the store (its page, package and payments)', T.TEAM_ROLES.filter((r) => r.rights.includes('store')).map((r) => r.id).join() === 'owner');
 ok('roles: every role sees the numbers', T.TEAM_ROLES.every((r) => r.rights.includes('reports')));
-ok('roles: names and sentences', T.roleName('sales') === 'Sales' && T.roleName('boss') === '' && T.roleCan('stock') === 'The dashboard and reports, and stock uploads'
+ok('roles: names and sentences', T.roleName('sales') === 'Sales' && T.roleName('boss') === '' && T.roleCan('stock') === 'The dashboard and reports, stock uploads and 360° spins'
   && T.roleCan(null) === '' && T.hasRight({ rights: ['reports', 'leads'] }, 'leads') && !T.hasRight({ rights: ['reports'] }, 'leads') && !T.hasRight(null, 'reports'));
 
 // which pages need which right; the menu has the team
 ok('pages: the inbox and its offers, the enquiry forms, stock uploads and software need theirs; the rest are the numbers', T.pageRight('/dealer/inbox') === 'leads'
   && T.pageRight('/dealer/offers') === 'leads'
   && T.pageRight('/dealer/enquiry-forms') === 'settings' && T.pageRight('/dealer/upload') === 'stock' && T.pageRight('/dealer/software') === 'settings'
+  && T.pageRight('/dealer/spins') === 'spins'
   && T.pageRight('/dealer') === 'reports'
   && T.pageRight('/dealer/team') === 'reports' && T.pageRight('/dealer/stock') === 'reports' && T.pageRight('/dealer/inboxes') === 'reports');
 ok('pages: each needing a right is in the dealer menu, with the team', T.DEALER_PAGE_RIGHTS.every(([p]) => DEALER_NAV.some(([h]) => h === p))
   && DEALER_NAV.some(([h, w]) => h === '/dealer/team' && w === T.TEAM_PAGE.menu));
-ok('pages: the routes the database checks are the ones the menu hides', m80.includes("perform dealer_need('leads')") && m80.includes("perform dealer_need('settings')"));
+ok('pages: the routes the database checks are the ones the menu hides', m80.includes("perform dealer_need('leads')") && m80.includes("perform dealer_need('settings')")
+  && m88.includes("dealer_need('spins')") && fn('dealer_need').includes("when 'spins' then"));
+// 360° spins (migration 88): every role, as each of Trade Me's roles with its Dealer 360° app
+ok('roles: every role takes 360° spins', T.TEAM_ROLES.every((r) => r.rights.includes('spins')));
 
 // the activity list in words
 const line = (action, detail = {}) => T.activityLine({ who: 'Sue Staff', action, detail });
@@ -66,10 +71,14 @@ ok('activity: connected software', line('api_connect', { name: 'DealerSoft DMS',
   && line('api_disconnect', { name: 'DealerSoft DMS' }) === 'Sue Staff switched off the software DealerSoft DMS'
   && line('lead', { title: '2019 Toyota HiLux SR5', status: 'contacted', via: 'LeadDesk' }) === 'LeadDesk (software) marked an email about the 2019 Toyota HiLux SR5 as Contacted'
   && line('answer', { title: '2019 Toyota HiLux SR5', via: 'LeadDesk' }) === 'LeadDesk (software) answered a question on the 2019 Toyota HiLux SR5');
-// the database's list as it stands (migration 81 widened 80's)
-const actions = /add constraint store_activity_action_check check \(action in \(([^)]*)\)\)/.exec(m81)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
+// 360° spins (migration 88): which listing, never the pictures
+ok('activity: 360° spins', line('spin', { title: '2019 Toyota HiLux SR5', frames: 36 }) === 'Sue Staff added a 360° spin to the 2019 Toyota HiLux SR5'
+  && line('spin_again', { title: '2019 Toyota HiLux SR5' }) === 'Sue Staff made the 360° spin of the 2019 Toyota HiLux SR5 again'
+  && line('spin_remove', { title: '2019 Toyota HiLux SR5' }) === 'Sue Staff took the 360° spin off the 2019 Toyota HiLux SR5');
+// the database's list as it stands (migration 88 widened 81's, as 84 and 86 did)
+const actions = /add constraint store_activity_action_check check \(action in \(([^)]*)\)\)/.exec(m88)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
 const first = /action text not null check \(action in \(([^)]*)\)\)/.exec(m80)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
-ok('activity: every action the database keeps has its words', actions.length === 17 && first.every((x) => actions.includes(x))
+ok('activity: every action the database keeps has its words', actions.length === 22 && first.every((x) => actions.includes(x))
   && actions.every((x) => !line(x, { email: 'a@b.c', role: 'sales', name: 'N', title: 'T', status: 'new' }).endsWith('made a change')), actions);
 
 // the refusals in words

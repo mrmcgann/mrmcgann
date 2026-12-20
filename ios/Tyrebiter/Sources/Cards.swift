@@ -81,6 +81,8 @@ struct LotCardView: View {
                 .overlay(alignment: .bottom) {
                     HStack {
                         if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white) }
+                        // the 360° tag (migration 88)
+                        if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: .white) }
                         Spacer()
                         if let reserve = lot.reserveLabel { TagView(label: reserve, colour: reserve == "No reserve" ? Palette.lime : Palette.mint) }
                         // a store's sale (migration 67): how much off, or "On sale"
@@ -159,6 +161,9 @@ struct MiniCardView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white).padding(10) }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: .white).padding(10) }
                 }
                 .padding(.bottom, 6)
             Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lineLimit(2)

@@ -10,7 +10,7 @@ what it says, the days and times it offers on its own clock, and the trade-in fo
 answers once the business has a Premium dealer package (migration 85): `seller.store.branded`, with its store's own tagline, words
 (450 characters at most), banner and logo (each with its `url`), website, place, opening hours and banners (`promos`, each with its
 `url`), as `store.json` has them, how many listings it has live (`listings`), its standard text for every listing's description
-(`standard_text`, migration 86), and `more`: up to 4 of its other live listings as cards, Premium first. Both native apps read them in their tests and screenshots, so a change to the API's
+(`standard_text`, migration 86), and `more`: up to 4 of its other live listings as cards, Premium first. `lot-spin.json` is `lot-branded.json` once the business has added a 360° spin (migration 88): `spin`, with its pictures' addresses in order (`urls`), their size and which way round it turns, and the 360° tag on its card (`lot.spin`, and the first of `more`). Both native apps read them in their tests and screenshots, so a change to the API's
 shape that would break an app shows up there first. Save them again when the shape changes on purpose.
 
 A member's own answers, as the apps get them (no `Origin` header, so the session comes in the answer), saved from the

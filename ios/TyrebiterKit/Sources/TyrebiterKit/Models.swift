@@ -48,6 +48,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     /// A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither).
     public var wasPrice: Double?
     public var saleEndsAt: String?
+    /// Whether it shows a 360° spin (migration 88): the 360° tag on its card.
+    public var spin: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -57,13 +59,13 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
-        case cardSubtitle = "card_subtitle"
+        case cardSubtitle = "card_subtitle", spin
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
-        nearOffer = false; showPhone = true
+        nearOffer = false; showPhone = true; spin = false
     }
 
     // Every field but the id, title and status may be missing or null: a missing one takes its default.
@@ -112,6 +114,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
         wasPrice = try c.decodeIfPresent(Double.self, forKey: .wasPrice)
         saleEndsAt = try c.decodeIfPresent(String.self, forKey: .saleEndsAt)
+        spin = (try? c.decodeIfPresent(Bool.self, forKey: .spin)) ?? false
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.
@@ -384,4 +387,6 @@ public struct Listing: Sendable {
     public var relist: Int64?
     /// While it's for sale: what it'd cost a week on finance at the lowest advertised rate (none when no lender fits).
     public var finance: FinanceEstimate?
+    /// Its 360° spin, while it shows one (migration 88): second in its photos.
+    public var spin: ListingSpin?
 }

@@ -221,6 +221,7 @@ public struct TyrebiterAPI: Sendable {
             var questions: [AnsweredQuestion]?
             var relist: Relist?
             var finance: FinanceEstimate?
+            var spin: ListingSpin?
         }
         struct Facts: Decodable { var lot: ListingFacts }
         struct Trade: Decodable { var lot: ListingTrade }
@@ -233,6 +234,7 @@ public struct TyrebiterAPI: Sendable {
         listing.relist = b.relist?.id
         listing.finance = b.finance
         listing.more = b.more ?? []
+        listing.spin = b.spin.flatMap { $0.urls.isEmpty ? nil : $0 }
         return listing
     }
 

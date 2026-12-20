@@ -69,6 +69,7 @@ import {
   membershipLine, sellingAsLine,
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
+import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
 import {
@@ -170,6 +171,9 @@ const apps = {
       membership: { ...MEMBERSHIP_WORDS, kinds: MEMBERSHIPS.map(([value, label, line]) => ({ value, label, line })) },
     },
     notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
+    // 360° spins (src/lib/spins.ts, migration 88): the viewer on a listing and the tag on its card
+    spins: { ...Object.fromEntries(Object.entries(SPIN_VIEW).filter(([, v]) => typeof v === 'string')), label: SPIN_VIEW.label('{title}'),
+      loading: SPIN_VIEW.loading('{pct}'), angle: SPIN_VIEW.angle('{deg}') },
     // the alerts a member chooses (alerts.ts): email and push only in the marketplace
     alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE, emailOnly: [...EMAIL_ONLY_ALERTS] },
     // watchlist reminders and favourite sellers (reminders.ts)
@@ -552,6 +556,12 @@ const appCases = {
   membershipLine: [['personal', null], ['personal', '2026-05-01T00:00:00Z'], ['business', '2026-12-20T14:30:00Z'], ['business', '2026-01-31T15:00:00Z'], ['business', null]]
     .map(([membership, since]) => ({ membership, since, out: membershipLine(membership, since) })),
   sellingAsLine: ['Mel Motors Pty Ltd', null, ''].map((name) => ({ name, out: sellingAsLine(name) })),
+  // 360° spins (spins.ts, migration 88): the viewer's step, the picture a drag turns to, and how far round it is
+  spinStep: [[390, 36], [900, 36], [320, 72], [1440, 12], [0, 36], [390, 0], [100, 72]].map(([width, count]) => ({ width, count, out: spinStep(width, count) })),
+  spinFrame: [[0, 0, 13.5, 36, false], [0, 14, 13.5, 36, false], [0, -14, 13.5, 36, false], [0, 14, 13.5, 36, true], [35, -20, 13.5, 36, false],
+    [5, 486, 13.5, 36, false], [5, -486, 13.5, 36, true], [10, 6.7, 13.5, 36, false], [10, 6.8, 13.5, 36, false], [3, 100, 0, 12, false], [0, 50, 10, 0, false], [71, 1000, 4, 72, true]]
+    .map(([start, dx, step, count, reverse]) => ({ start, dx, step, count, reverse, out: spinFrame(start, dx, step, count, reverse) })),
+  spinAngle: [[0, 36], [9, 36], [35, 36], [36, 36], [-1, 36], [5, 24], [7, 0]].map(([frame, count]) => ({ frame, count, out: spinAngle(frame, count) })),
   // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
   clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
     .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),
@@ -751,6 +761,8 @@ const out = {
     states: PROFILE_STATES,
     membership: { name: MEMBERSHIP_WORDS.nameError, abn: MEMBERSHIP_WORDS.abnError, gst: MEMBERSHIP_WORDS.gstError, agree: MEMBERSHIP_WORDS.agreeError },
   },
+  // 360° spins (src/lib/spins.ts; Words/Spins.cs, migration 88): how many pictures, how big, and what the API says
+  spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS },
   // dealer packages (src/lib/dealers.ts; Dealers.cs): the levels, their names, and Stripe's lines for a plan by the month

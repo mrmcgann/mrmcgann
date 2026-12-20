@@ -27,7 +27,7 @@ public sealed class DatabaseErrorException : Exception
 /// checks for different hosts).
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
-    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing)
+    StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -37,7 +37,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
-        ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up",
+        ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
     };
 
     /// <summary>
@@ -413,6 +413,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("offers_prune", 3, 55) && Left() > 60_000)
         {
             if (await Step("offersPrune", async () => JsonNode.Parse(await CallAsync("watch_offers_prune") ?? "null"))) await Done("offers_prune");
+        }
+        // 360° spins (migration 88): 90 days after their listing ends, and their pictures once no listing has them
+        if (Due("spins_prune", 4, 5) && Left() > 60_000)
+        {
+            if (await Step("spinsPrune", async () => JsonValue.Create(await spins.PruneAsync()))) await Done("spins_prune");
         }
 
         // 12. the rest of the minute: send what's queued (when this server can send)

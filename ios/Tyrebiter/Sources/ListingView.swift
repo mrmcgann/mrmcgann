@@ -176,7 +176,7 @@ struct ListingBody: View {
     private var gallery: some View {
         ZStack(alignment: .bottom) {
             Palette.backdrop(lot.backdrop)
-            if photos.isEmpty {
+            if photos.isEmpty && listing.spin == nil {
                 CarArt(type: lot.vehicleType ?? app.shared.category(lot.category)?.silhouette)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
                     .padding(.bottom, 24)
@@ -187,9 +187,12 @@ struct ListingBody: View {
                             if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
                         }
                         .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
+                        // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88)
+                        if index == 0, let spin = listing.spin { SpinPage(spin: spin, title: lot.title) }
                     }
+                    if photos.isEmpty, let spin = listing.spin { SpinPage(spin: spin, title: lot.title) }
                 }
-                .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .always : .never))
+                .tabViewStyle(.page(indexDisplayMode: photos.count + (listing.spin == nil ? 0 : 1) > 1 ? .always : .never))
             }
         }
         .aspectRatio(4 / 3, contentMode: .fit)

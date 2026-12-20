@@ -4,6 +4,7 @@ import { isPlatformBrowser } from '@angular/common';
 import type { Fees, Lot } from '@/lib/types';
 import type { SearchFilters, Facets } from '@/lib/search';
 import type { SellerCard } from '@/lib/feedback';
+import type { ListingSpin } from '@/lib/spins';
 import { Site } from './site';
 
 /** A listing as the API sends it for a card: the listing and its cover photo's address. */
@@ -43,6 +44,8 @@ export interface LotBundle {
   similar: CardLot[];
   /** the seller's other live listings, while they have a store on show (migration 85: Trade Me's dealer's other listings) */
   more?: CardLot[];
+  /** its 360° spin, while it shows one (migration 88: second in its photos) */
+  spin?: ListingSpin | null;
   seller: SellerCard | null;
   history: { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }[];
   fees: Fees;
@@ -87,6 +90,8 @@ export class Api {
   get<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers }); }
   post<T>(path: string, body: unknown = {}) { return this.http.post<T>(this.url(path), body, { headers: this.headers }); }
   request<T>(method: 'DELETE' | 'PUT' | 'PATCH', path: string, body: unknown = {}) { return this.http.request<T>(method, this.url(path), { body, headers: this.headers }); }
+  /** A form with files, from the browser, telling how much has been sent as it goes (a 360° spin's pictures). */
+  upload<T>(path: string, body: FormData) { return this.http.post<T>(this.url(path), body, { headers: this.headers, reportProgress: true, observe: 'events' }); }
   search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
   lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
 }

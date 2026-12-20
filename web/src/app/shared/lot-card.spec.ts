@@ -43,6 +43,20 @@ describe('LotCard', () => {
     await f.whenStable();
     expect(el.querySelector('.rcard.big')).toBeNull();
   });
+  it('carries the 360° tag on a listing with a spin, on both cards (migration 88)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    f.componentRef.setInput('lot', { ...(lot as object), spin: true });
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="card-spin"]')?.textContent?.trim()).toBe('360°');
+    f.componentRef.setInput('wide', true);
+    await f.whenStable();
+    expect(el.querySelector('.rcard [data-testid="card-spin"]')?.textContent?.trim()).toBe('360°');
+    f.componentRef.setInput('lot', { ...(lot as object), spin: false });
+    await f.whenStable();
+    expect(el.querySelector('[data-testid="card-spin"]')).toBeNull();
+  });
   it('shows the price the buyer pays and Buy Now, with no all-in line', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

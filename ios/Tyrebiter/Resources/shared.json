@@ -543,6 +543,20 @@
       "line": "Everything we've sent you, in one place.",
       "empty": "Nothing yet. Outbid alerts, wins, questions and reminders will appear here."
     },
+    "spins": {
+      "tag": "360°",
+      "thumb": "360° spin",
+      "hint": "Drag to spin",
+      "open": "Tap to spin it",
+      "keys": "Drag it, or use the arrow keys, to turn it round",
+      "failed": "The spin didn't load.",
+      "again": "Try again",
+      "play": "Spin it",
+      "stop": "Stop spinning",
+      "label": "360° spin of the {title}",
+      "loading": "Loading the spin… {pct}%",
+      "angle": "{deg}° round"
+    },
     "alerts": {
       "kinds": [
         "outbid",

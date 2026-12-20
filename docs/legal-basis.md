@@ -874,6 +874,24 @@ The rest of this list is for the agent model only:
 - Watch items for later states: Victoria's tighter auction-house rules (announced 11 July 2026); each other state's
   "use or permit" offence for unregistered vehicles (section 14).
 
+## 42. 360° spins (21 December 2026)
+
+Rory (21 December 2026, "Next" after personal and business memberships): Trade Me Motors' Dealer 360°. Its dealers "Take
+interior and exterior 360° spins" with a phone app: walk round the vehicle once (45 seconds to a minute, 2 to 3 metres
+away), and the exterior spin "appears in second position in the carousel, pushing the second photo to third", doesn't
+count toward the 20-photo limit, and gives the listing a 360° tag. One exterior spin, one interior spin (with a Ricoh 360°
+camera) and one video a listing. It's "Available as an add-on to your current package" (no price published); the app's
+roles are Administrator, Decision Maker, Stock Manager and Sales; content is kept "until your listing expires", and after a
+downgrade what's there stays until the end of the billing cycle. Ours is the exterior spin: made on our website from a
+walk-around video (turned into still pictures on the device) or photos taken all the way round. Migration 88.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A spin is part of its listing: the business that lists it says what it shows, so it must be of the item listed, as it is now, and the listing rules apply to it as to its photos (a spin of a better one, or of it before damage, would mislead buyers about its condition). It can't be moved to another listing (Trade Me's spins can't be reused across vehicles), but a relist of the same listing keeps it. | seller terms s 11 ("360° spins"); the dealer dashboard's 360° spins page (its rules); `spin_lot()` (the business's own open listing, never parts), `relist_core()` (a relist shares the spin); Help "What's a 360° spin?" | Australian Consumer Law ss 18, 29(1)(a) (false or misleading representations that goods are of a particular standard, quality or condition); Trade Me, "A guide to Dealer 360°" (spins can't be reused across vehicles) |
+| Privacy: a walk-around video can catch people, other people's cars and the sound of whoever's talking, so the video never leaves the device: the website takes still pictures from it there, and only those are sent. Each picture is stripped of everything but the picture (where it was taken, the camera), as every listing photo is. We keep a spin with its listing and delete its pictures 90 days after the listing ends (once no relist has them), as no longer needed. The Privacy policy says what we collect and how long we keep it. | the spin maker (`web/src/app/pages/dealer/spin-frames.ts`: pictures drawn afresh on the device); `ImageMetadata.Strip` (the API); `spins_prune()` and the clock's "360° spins tidy-up"; Privacy "What we collect", "How long we keep it" | Privacy Act 1988 (Cth), APP 3 (collect only what's reasonably necessary), APP 5 (notice), APP 11 and 11.2 (security; destroy what's no longer needed) |
+| Who: a business with a dealer package while its store is on show, and anyone on its team (every role, as each of Trade Me's roles with its app can). Trade Me sells it as an add-on but doesn't publish the price, so ours is included with a dealer package for now, and the seller terms say we'll tell businesses before that changes (a charge is a change not in their favour: 14 days' notice, section 10). | `store_spins()`, `spin_ready()`, `dealer_rights()` ("spins" for every role), `dealer_need('spins')`; seller terms s 11 ("Your team", "360° spins"); Help "How do I add a 360° spin?" | Trade Me, dealership products (Dealer 360° "Available as an add-on to your current package"); Trade Me, "A guide to Dealer 360°" (the roles with app access); ACL Part 2-3 (unfair contract terms; section 10) |
+| Where it shows: second in the listing's photos, not counted toward them, with a 360° tag on its card, as Trade Me's does; turned by dragging, the arrow keys or a screen reader (it's a slider saying how far round), and never moving on its own unless asked ("Spin it"). It shows while the business's store is on show; after a downgrade, a spin already made stays (as Trade Me's stays to the end of the billing cycle), and no new one can be made. | `lot_spin_shown()`, the listing's `spin` and every card's `spin` (`PublicEndpoints`); `SpinView` and the gallery (the website), `SpinPage`/`SpinViewer` (both apps) | Trade Me, "A guide to Dealer 360°" (second in the carousel; not in the 20-photo limit; after a downgrade); Disability Discrimination Act 1992 (Cth) s 24 and WCAG 2.2 success criteria 2.1.1 (Keyboard) and 2.2.2 (Pause, Stop, Hide) |
+
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
@@ -1050,3 +1068,5 @@ The rest of this list is for the agent model only:
 - NT Consumer Affairs, "ACCC guidance for buying or selling second-hand products online" (11 July 2025: check whether you're buying from a business or a private seller): https://consumeraffairs.nt.gov.au/news/2025/accc-guidance-for-buying-or-selling-second-hand-products-online
 - business.gov.au, "Tax registration for your business" (most businesses need an ABN, but it isn't compulsory for all; an ABN is needed to register for GST): https://business.gov.au/registrations/register-for-taxes/tax-registration-for-your-business
 - ATO, "Registering for GST" (you need an ABN before you register): https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/registering-for-gst
+- Trade Me, dealership products (Dealer 360°: "Take interior and exterior 360° spins of your vehicles", a 360° tag on your listings, an add-on to your current package): https://www.trademe.co.nz/c/dealership/product/products
+- Trade Me, "A guide to Dealer 360°" (taking spins with the app, second in the carousel, not counted in the photo limit, the roles with access, storage until the listing expires, downgrading): https://www.trademe.co.nz/c/dealership/article/dealer-360-guide

@@ -196,7 +196,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a business's standard subtitle and text for every listing (migration 86)
     "listing_text",
     // personal and business memberships (migration 87): a business's details, switching, and our team's changes
-    "membership"]) {
+    "membership",
+    // 360° spins (migration 88): who can make one, of which listing, and its pictures
+    "spin"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

@@ -273,4 +273,13 @@ changed back. Every listing follows its seller's membership (a business's, or a 
 the listing says, and a business's profile says so. Our team can make a membership a business one where it's clear the
 member sells in trade, or back to personal when it was a mistake and nothing was sold as a business, telling them why.
 
+## Stage 2, part 12: 360° spins (built)
+
+Migration 88. Trade Me Motors' Dealer 360°: a business with a dealer package (anyone on its team) gives a listing a 360°
+spin, made on the dealer dashboard from a walk-around video filmed on a phone (only still pictures leave the phone) or
+from 12 to 72 photos taken all the way round. It shows second in the listing's photos, not counted toward them, turned by
+dragging, with a 360° tag on its card, on the website and in both apps. A relist keeps it; it goes 90 days after the
+listing ends. Included with a dealer package for now (Trade Me's add-on price isn't published). Not yet: interior spins,
+hotspots and spins through stock files and the partner API.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

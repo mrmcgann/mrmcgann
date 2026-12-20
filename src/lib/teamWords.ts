@@ -6,16 +6,17 @@ import { securityDate } from "./authWords.ts";
 import { leadStatusName } from "./dealerWords.ts";
 
 export type TeamRole = "owner" | "manager" | "sales" | "stock";
-/** What a part of the dealer dashboard needs: its numbers (every role), the inbox, stock uploads, the business's
- *  settings (the enquiry forms, the stock settings, the feed's key), the team, and the store itself (the owner's). */
-export type TeamRight = "reports" | "leads" | "stock" | "settings" | "team" | "store";
+/** What a part of the dealer dashboard needs: its numbers (every role), the inbox, stock uploads, 360° spins (every
+ *  role, as each of Trade Me's roles with its Dealer 360° app: migration 88), the business's settings (the enquiry
+ *  forms, the stock settings, the feed's key), the team, and the store itself (the owner's). */
+export type TeamRight = "reports" | "leads" | "stock" | "spins" | "settings" | "team" | "store";
 
 export const TEAM_ROLES: { id: TeamRole; name: string; can: string; rights: TeamRight[] }[] = [
-  { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "settings", "team", "store"] },
-  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, the enquiry forms and the team",
-    rights: ["reports", "leads", "stock", "settings", "team"] },
-  { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox (the emails and questions buyers send) and watchlist offers", rights: ["reports", "leads"] },
-  { id: "stock", name: "Stock", can: "the dashboard and reports, and stock uploads", rights: ["reports", "stock"] },
+  { id: "owner", name: "Owner", can: "everything, with the store page, the package and paying for it", rights: ["reports", "leads", "stock", "spins", "settings", "team", "store"] },
+  { id: "manager", name: "Manager", can: "everything on the dealer dashboard: the inbox, watchlist offers, stock uploads, 360° spins, the enquiry forms and the team",
+    rights: ["reports", "leads", "stock", "spins", "settings", "team"] },
+  { id: "sales", name: "Sales", can: "the dashboard and reports, the inbox (the emails and questions buyers send), watchlist offers and 360° spins", rights: ["reports", "leads", "spins"] },
+  { id: "stock", name: "Stock", can: "the dashboard and reports, stock uploads and 360° spins", rights: ["reports", "stock", "spins"] },
 ];
 
 /** The roles someone can be invited with (the owner is the business's own account). */
@@ -31,7 +32,8 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/upload", "stock"],
+  ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
 /** The right a dealer dashboard page needs (its numbers, for every other page). */
@@ -131,6 +133,10 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "answer": return `answered a question on the ${s("title") || "listing"}`;
       case "forms": return "changed the enquiry forms";
       case "listing_text": return "changed the standard listing text";
+      // 360° spins (migration 88)
+      case "spin": return `added a 360° spin to the ${s("title") || "listing"}`;
+      case "spin_again": return `made the 360° spin of the ${s("title") || "listing"} again`;
+      case "spin_remove": return `took the 360° spin off the ${s("title") || "listing"}`;
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

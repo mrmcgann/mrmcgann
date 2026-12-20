@@ -64,6 +64,8 @@ data class CardLot(
     /** A store's sale (migration 67): the price it came down from and when the sale ends (both, or neither). */
     @SerialName("was_price") val wasPrice: Double? = null,
     @SerialName("sale_ends_at") val saleEndsAt: String? = null,
+    /** Whether it shows a 360° spin (migration 88): the 360° tag on its card. */
+    val spin: Boolean = false,
 ) {
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
@@ -343,7 +345,12 @@ data class SharedWords(
     val legal: LegalWords = LegalWords(),
     /** Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them). */
     val finance: FinanceWords = FinanceWords(),
+    /** 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in). */
+    val spins: Map<String, String> = mapOf("tag" to "360°"),
 ) {
+    /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
+    fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
+
     /** One of signing in's words ("tooMany"), with its blanks filled ("{email}"). */
     fun auth(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(auth[key] ?: "", blanks)
 
@@ -495,6 +502,8 @@ data class LotBundle(
     val relist: Relist? = null,
     /** While it's for sale: what it'd cost a week on finance at the lowest advertised rate (none when no lender fits). */
     val finance: FinanceEstimate? = null,
+    /** Its 360° spin, while it shows one (migration 88): second in its photos. */
+    val spin: ListingSpin? = null,
 )
 
 /**

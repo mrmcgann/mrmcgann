@@ -70,7 +70,11 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             Stage(lot, shared, Modifier.fillMaxWidth().height(if (compact) 170.dp else 220.dp).clip(RoundedCornerShape(Shape.card)))
             if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                if (featured) Tag(shared.words.featured, C.ink, ink = Color.White) else Box(Modifier)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (featured) Tag(shared.words.featured, C.ink, ink = Color.White)
+                    // the 360° tag (migration 88)
+                    if (lot.spin) Tag(shared.words.spin("tag"), C.ink, ink = Color.White)
+                }
                 lot.reserveLabel?.let { Tag(it, if (it == "No reserve") C.lime else C.mint) }
                 sale?.let { Tag(it.off ?: shared.words.buy.onSale, C.sun) }
             }
@@ -135,6 +139,7 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
         Box(Modifier.padding(bottom = 6.dp)) {
             Stage(lot, shared, Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(22.dp)), artWidth = 0.8f)
             if (featured) Tag(shared.words.featured, C.ink, Modifier.padding(10.dp), ink = Color.White)
+            if (lot.spin) Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.BottomStart).padding(10.dp), ink = Color.White)
         }
         Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(Words.money(if (buyNowOnly) lot.buyNowPrice else lot.shownPrice), style = T.price)

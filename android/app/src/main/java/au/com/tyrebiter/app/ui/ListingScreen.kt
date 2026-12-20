@@ -136,14 +136,23 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         // photos, or the silhouette on its colour
         Box(pad.fillMaxWidth().aspectRatio(4f / 3f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)), contentAlignment = Alignment.BottomCenter) {
-            if (photos.isEmpty()) {
+            // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88)
+            val spin = listing.bundle.spin
+            val pages = photos.size + (if (spin != null) 1 else 0)
+            if (pages == 0) {
                 CarArt(lot.vehicleType ?: shared.category(lot.category)?.silhouette, Modifier.fillMaxWidth(0.8f).padding(bottom = 24.dp))
             } else {
-                val pager = rememberPagerState { photos.size }
+                val pager = rememberPagerState { pages }
                 HorizontalPager(pager, Modifier.fillMaxSize().clipCard()) { page ->
-                    AsyncImage(photos[page], contentDescription = "Photo ${page + 1} of ${photos.size}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    val spinAt = if (photos.isEmpty()) 0 else 1
+                    if (spin != null && page == spinAt) {
+                        SpinPage(spin, lot.title, shared)
+                    } else {
+                        val n = if (spin != null && page > spinAt) page - 1 else page
+                        AsyncImage(photos[n], contentDescription = "Photo ${n + 1} of ${photos.size}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    }
                 }
-                if (photos.size > 1) Tag("${pager.currentPage + 1} / ${photos.size}", Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                if (pages > 1) Tag("${pager.currentPage + 1} / $pages", Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
         }
 

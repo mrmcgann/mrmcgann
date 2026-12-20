@@ -23,6 +23,8 @@ export interface Lot {
   highlighted?: boolean;
   home_feature?: boolean;
   card_subtitle?: boolean;
+  /** whether it shows a 360° spin (a card's 360° tag; the API's cards carry it: migration 88) */
+  spin?: boolean | null;
   vehicle_type: import("./vehicles").VehicleType;
   category: import("./vehicles").CategoryKey;
   kind?: string | null;

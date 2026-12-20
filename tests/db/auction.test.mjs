@@ -5495,8 +5495,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let r = await as('service', `select dealer_rights('owner') o, dealer_rights('manager') m, dealer_rights('sales') s, dealer_rights('stock') k, dealer_rights('boss') x,
     dealer_role_name('sales') n, dealer_role_can('stock') can`);
   let X = r.rows?.[0] || {};
-  ok('team log-ins: each role\'s rights', X.o?.join() === 'reports,leads,stock,settings,team,store' && X.m?.join() === 'reports,leads,stock,settings,team'
-    && X.s?.join() === 'reports,leads' && X.k?.join() === 'reports,stock' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, and stock uploads',
+  // (360° spins since migration 88: every role)
+  ok('team log-ins: each role\'s rights', X.o?.join() === 'reports,leads,stock,spins,settings,team,store' && X.m?.join() === 'reports,leads,stock,spins,settings,team'
+    && X.s?.join() === 'reports,leads,spins' && X.k?.join() === 'reports,stock,spins' && X.x?.length === 0 && X.n === 'Sales' && X.can === 'the dashboard and reports, stock uploads and 360° spins',
     JSON.stringify(X));
 
   // nobody's on the team yet: the owner is the business; anyone else has no business to work on
@@ -5610,7 +5611,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'stock') t`);
   ok('team log-ins: a manager changes a role', r.rows?.[0]?.t?.members?.find((m) => Number(m.team) === Number(SUE))?.role === 'stock', JSON.stringify(r.rows || r.error));
   q = await c.query(`select body from notifications where user_id = '${U.TS}' and title = 'Your role on the ${SNAME} team is now Stock'`);
-  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, and stock uploads.', JSON.stringify(q.rows));
+  ok('team log-ins: and she\'s told what she can use now', q.rows[0]?.body === 'You can now use the dashboard and reports, stock uploads and 360° spins.', JSON.stringify(q.rows));
   r = await as('TS', `select dealer_inbox() i`); ok('team log-ins: her new role straight away', r.error?.includes('dealer_right:'), r.error);
   r = await as('TM', `select dealer_team_change(${SUE}, 'role', 'owner') t`); ok('team log-ins: never the owner\'s role', r.error?.includes('store_team:choose Manager, Sales or Stock'), r.error);
   r = await as('DD', `select dealer_team_change(${SUE}, 'remove') t`); ok('team log-ins: another business can\'t touch them', r.error?.includes('store_team:they\'re not on your team'), r.error);
@@ -6683,6 +6684,127 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select admin_membership('${U.MP}', 'personal', 'Asked to be personal')`); ok('memberships: not signed out', !!r.error, r.error);
 
   await c.query(`delete from lots where id in (${L1}, ${L2})`);
+}
+
+// ---------- 360° spins (migration 88): Trade Me's Dealer 360°, made from a walk-around, second in a listing's photos ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const WAS = (await c.query(`select s.paid_until, p.plan, p.listing_limit from stores s join store_private p on p.store_id = s.id where s.id = ${STD}`)).rows[0] || {};
+  const OTHER = Number((await c.query(`select id from lots where status = 'live' and seller_id is not null and seller_id <> '${U.DS}' order by id limit 1`)).rows[0]?.id || 0);
+  ok('spins: a business\'s live listing to spin, with a dealer package', STD > 0 && LU1 > 0 && OTHER > 0 && WAS.plan && WAS.plan !== 'store', JSON.stringify([STD, LU1, OTHER, WAS]));
+  for (const k of ['W1', 'WS', 'WK']) await c.query(`update profiles set suspended = false, deleted_at = null where id = '${U[k]}'`);
+  await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WS}', '${U.WK}')`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'w1@x.example', '${U.W1}', 'manager', 'active', now()),
+    (${STD}, 'ws@x.example', '${U.WS}', 'sales', 'active', now()), (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now())`);
+  const PARTS = Number((await c.query(`select nextval('lot_number_seq') n`)).rows[0].n);
+  const ENDED = Number((await c.query(`select nextval('lot_number_seq') n`)).rows[0].n);
+  const DRAFT = Number((await c.query(`select nextval('lot_number_seq') n`)).rows[0].n);
+  await c.query(`insert into lots (id, status, title, category, seller_id, gst_status) values (${PARTS}, 'draft', 'Hilux bull bar', 'car-parts', '${U.DS}', 'inc'),
+    (${ENDED}, 'sold', '2015 Isuzu FRR', 'trucks', '${U.DS}', 'inc'), (${DRAFT}, 'draft', '2019 Hino 500', 'trucks', '${U.DS}', 'inc')`);
+  const key = () => crypto.randomUUID();
+  const save = (who, lot, k, frames = 36, w = 1280, h = 720, rev = false, src = 'video') =>
+    as(who, `select spin_save(${lot}, '${k}', ${frames}, ${w}, ${h}, ${rev}, '${src}') x`);
+
+  // every role on the team takes spins, as each of Trade Me's roles with the Dealer 360° app does
+  let r = await as('service', `select dealer_rights('owner') o, dealer_rights('manager') m, dealer_rights('sales') s, dealer_rights('stock') k, dealer_rights('boss') b`);
+  ok('spins: a right of every role', ['o', 'm', 's', 'k'].every((x) => r.rows?.[0]?.[x]?.includes('spins')) && r.rows[0].b.length === 0, JSON.stringify(r.rows));
+  r = await as('DS', `select dealer_spins() d`); let D = r.rows?.[0]?.d || {};
+  ok('spins: the page lists its open listings, but not parts or ended ones', D.can === true && D.live === true && D.limits?.min_frames === 12 && D.limits.max_frames === 72
+    && D.listings?.some((l) => Number(l.id) === LU1 && l.spin === null) && D.listings.some((l) => Number(l.id) === DRAFT)
+    && !D.listings.some((l) => [PARTS, ENDED].includes(Number(l.id))), JSON.stringify(r.error || D));
+  for (const k of ['W1', 'WS', 'WK']) {
+    r = await as(k, `select dealer_spins() d`);
+    ok(`spins: the page for ${k === 'W1' ? 'a manager' : k === 'WS' ? 'sales' : 'stock'}`, r.rows?.[0]?.d?.can === true, r.error);
+  }
+  r = await as('B1', `select dealer_spins()`); ok('spins: not someone without a business', !!r.error && r.error.includes('no_store'), r.error);
+  r = await as('anon', `select dealer_spins()`); ok('spins: not signed out', !!r.error, r.error);
+
+  // what can't be saved
+  for (const [lot, frames, w, h, src, words, what] of [[LU1, 11, 1280, 720, 'video', '12 to 72', 'too few pictures'], [LU1, 73, 1280, 720, 'video', '12 to 72', 'too many'],
+    [LU1, 36, 100, 720, 'video', 'odd size', 'too narrow'], [LU1, 36, 1280, 3000, 'video', 'odd size', 'too tall'], [LU1, 36, 1280, 720, 'film', 'video or photos', 'made some other way'],
+    [OTHER, 36, 1280, 720, 'video', "couldn't find", 'someone else\'s listing'], [PARTS, 36, 1280, 720, 'video', 'parts listings', 'parts'],
+    [ENDED, 36, 1280, 720, 'video', 'has ended', 'an ended listing']]) {
+    r = await save('DS', lot, key(), frames, w, h, false, src);
+    ok(`spins: refused (${what})`, !!r.error && r.error.includes('spin:') && r.error.includes(words), r.error);
+  }
+  r = await as('WS', `select spin_ready(${LU1}) x`);
+  ok('spins: the API asks first whether one can be made', Number(r.rows?.[0]?.x?.lot) === LU1 && Number(r.rows[0].x.store) === STD && r.rows[0].x.owner === U.DS, JSON.stringify(r.error || r.rows));
+  r = await as('anon', `select spin_ready(${LU1})`); ok('spins: not signed out', !!r.error, r.error);
+  // saved by its sales person: shown on the listing and its card, the pictures' order and size public, not who made it or how
+  const K1 = key();
+  r = await save('WS', LU1, K1); let X = r.rows?.[0]?.x || {};
+  ok('spins: saved by sales on its team', X.ok === true && X.gone === null && X.spin?.frames === 36 && X.spin.key === K1, JSON.stringify(r.error || X));
+  let q = await c.query(`select made_by, source from lot_spins where lot_id = ${LU1}`);
+  ok('spins: who made it, and how', q.rows[0]?.made_by === U.WS && q.rows[0].source === 'video', JSON.stringify(q.rows));
+  q = await c.query(`select action, detail from store_activity where store_id = ${STD} and action like 'spin%' order by id`);
+  ok('spins: in the team\'s activity', q.rows.length === 1 && q.rows[0].action === 'spin' && q.rows[0].detail.title && q.rows[0].detail.frames === 36, JSON.stringify(q.rows));
+  r = await as('anon', `select lot_spin_shown(${LU1}, '${U.DS}') s, (select jsonb_build_object('key', key, 'frames', frames, 'w', width, 'h', height, 'rev', reverse) from lot_spins where lot_id = ${LU1}) p`);
+  ok('spins: anyone sees it on the listing and its card', r.rows?.[0]?.s === true && r.rows[0].p?.key === K1 && r.rows[0].p.frames === 36 && r.rows[0].p.w === 1280 && r.rows[0].p.rev === false,
+    JSON.stringify(r.error || r.rows));
+  r = await as('anon', `select made_by from lot_spins where lot_id = ${LU1}`); ok('spins: not who on the team made it', !!r.error, r.error);
+  r = await as('anon', `select source from lot_spins where lot_id = ${LU1}`); ok('spins: nor how', !!r.error, r.error);
+  r = await as('anon', `select lot_spin_shown(${DRAFT}, '${U.DS}') s`); ok('spins: a listing without one has none', r.rows?.[0]?.s === false, JSON.stringify(r.rows));
+  r = await save('DS', LU1, K1); ok('spins: the same pictures can\'t be saved twice', !!r.error && r.error.includes('saved already'), r.error);
+  r = await as('DS', `select dealer_spins() d`);
+  ok('spins: the page shows it, and who made it', r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === LU1)?.spin?.by === 'Sal Watcher', JSON.stringify(r.error || r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === LU1)));
+  // made again by its owner: the old pictures are named to go
+  const K2 = key();
+  r = await save('DS', LU1, K2, 48, 1600, 900, true, 'photos'); X = r.rows?.[0]?.x || {};
+  ok('spins: made again, the old pictures go', X.ok === true && X.gone?.key === K1 && X.gone.frames === 36 && X.spin.reverse === true, JSON.stringify(r.error || X));
+  q = await c.query(`select action from store_activity where store_id = ${STD} and action like 'spin%' order by id`);
+  ok('spins: "made again" in the activity', q.rows.map((x) => x.action).join() === 'spin,spin_again', JSON.stringify(q.rows));
+  r = await as('W1', `select spin_turn(${LU1}, false) x`); q = await c.query(`select reverse from lot_spins where lot_id = ${LU1}`);
+  ok('spins: turned the other way round by a manager', r.rows?.[0]?.x?.reverse === false && q.rows[0].reverse === false, JSON.stringify(r.error || r.rows));
+  r = await as('DS', `select spin_turn(${DRAFT}, true)`); ok('spins: not one that isn\'t there', !!r.error && r.error.includes('no spin'), r.error);
+  r = await as('B1', `select spin_turn(${LU1}, true)`); ok('spins: not by someone outside the business', !!r.error && r.error.includes('no_store'), r.error);
+
+  // a business without a dealer package can't make one; one already made stays while its store is on show
+  await c.query(`update store_private set plan = 'store', listing_limit = null where store_id = ${STD}`);
+  r = await save('DS', DRAFT, key()); ok('spins: they come with a dealer package', !!r.error && r.error.includes('dealer package'), r.error);
+  r = await as('DS', `select dealer_spins() d`); ok('spins: the page says so', r.rows?.[0]?.d?.can === false && r.rows[0].d.plan === 'store', JSON.stringify(r.error || r.rows?.[0]?.d?.can));
+  r = await as('anon', `select lot_spin_shown(${LU1}, '${U.DS}') s`); ok('spins: one already made stays while the store is on show', r.rows?.[0]?.s === true, JSON.stringify(r.rows));
+  await c.query(`update store_private set plan = $1, listing_limit = $2 where store_id = ${STD}`, [WAS.plan, WAS.listing_limit]);
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${STD}`);
+  r = await as('anon', `select lot_spin_shown(${LU1}, '${U.DS}') s`); ok('spins: none while the store isn\'t on show', r.rows?.[0]?.s === false, JSON.stringify(r.rows));
+  r = await save('DS', DRAFT, key()); ok('spins: nor made', !!r.error && r.error.includes('dealer package'), r.error);
+  await c.query(`update stores set paid_until = $1 where id = ${STD}`, [WAS.paid_until]);
+
+  // a relist (an asking price's free renewal) keeps it; the pictures go 90 days after the last listing with them ends
+  const K3 = key();
+  r = await save('WK', DRAFT, K3, 24); ok('spins: saved on a draft by stock', r.rows?.[0]?.x?.ok === true, r.error);
+  await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '100 days' where id = ${DRAFT}`);
+  r = await as('service', `select relist_core(${DRAFT}) n`); const RELIST = Number(r.rows?.[0]?.n || 0);
+  q = await c.query(`select key, frames from lot_spins where lot_id = ${RELIST}`);
+  ok('spins: a relist keeps its spin', RELIST > 0 && q.rows[0]?.key === K3 && q.rows[0].frames === 24, JSON.stringify(r.error || q.rows));
+  r = await as('service', `select spins_prune() x`); X = r.rows?.[0]?.x || {};
+  q = await c.query(`select lot_id from lot_spins where key = '${K3}'`);
+  ok('spins: the ended listing\'s goes, but its pictures stay with the relist', X.gone?.length === 0 && q.rows.length === 1 && Number(q.rows[0].lot_id) === RELIST, JSON.stringify(r.error || [X, q.rows]));
+  await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '91 days' where id = ${RELIST}`);
+  r = await as('service', `select spins_prune() x`); X = r.rows?.[0]?.x || {};
+  ok('spins: then the pictures go too', X.gone?.length === 1 && X.gone[0].key === K3 && X.gone[0].frames === 24, JSON.stringify(r.error || X));
+  r = await as('service', `select spins_prune() x`); ok('spins: once', r.rows?.[0]?.x?.gone?.length === 0, JSON.stringify(r.rows));
+  q = await c.query(`select count(*) n from lot_spins where lot_id = ${LU1}`); ok('spins: a live listing\'s stays', Number(q.rows[0].n) === 1, q.rows[0].n);
+
+  // taken off by stock
+  r = await as('WK', `select spin_remove(${LU1}) x`); X = r.rows?.[0]?.x || {};
+  ok('spins: taken off, its pictures named to go', X.ok === true && X.gone?.key === K2 && X.gone.frames === 48, JSON.stringify(r.error || X));
+  r = await as('WK', `select spin_remove(${LU1})`); ok('spins: not twice', !!r.error && r.error.includes('no spin'), r.error);
+  q = await c.query(`select action from store_activity where store_id = ${STD} and action like 'spin%' order by id`);
+  ok('spins: each change in the activity', q.rows.map((x) => x.action).join() === 'spin,spin_again,spin,spin_remove', JSON.stringify(q.rows));
+  r = await as('anon', `select lot_spin_shown(${LU1}, '${U.DS}') s`); ok('spins: gone from the listing', r.rows?.[0]?.s === false, JSON.stringify(r.rows));
+  for (const [who, sql, what] of [['anon', `select spin_save(${LU1}, '${key()}', 36, 1280, 720, false, 'video')`, 'saving, signed out'],
+    ['DS', `select spins_prune()`, 'tidying, by a member'], ['DS', `select store_spins(${STD})`, 'the package check, by a member'],
+    ['anon', `select spin_remove(${LU1})`, 'taking off, signed out'], ['DS', `select spin_gone('${K1}', 36)`, 'naming pictures to go, by a member']]) {
+    r = await as(who, sql); ok(`spins: not ${what}`, !!r.error, r.error);
+  }
+  r = await as('anon', `select spin_limits() l`); ok('spins: the limits are anyone\'s to read', r.rows?.[0]?.l?.keep_days === 90, JSON.stringify(r.rows));
+
+  // put back as the later blocks expect
+  await c.query(`delete from lots where id in (${PARTS}, ${ENDED}, ${DRAFT}, ${RELIST})`);
+  await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WS}', '${U.WK}')`);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

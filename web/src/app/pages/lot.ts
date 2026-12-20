@@ -96,7 +96,7 @@ function details(lot: Lot): [string, string][] {
           </div>
         </div>
 
-        <tb-gallery [photos]="b.photos" [backdrop]="lot.backdrop" [type]="lot.vehicle_type" [title]="lot.title" />
+        <tb-gallery [photos]="b.photos" [spin]="b.spin" [backdrop]="lot.backdrop" [type]="lot.vehicle_type" [title]="lot.title" />
 
         <div class="lotgrid">
           <div class="lotmain">

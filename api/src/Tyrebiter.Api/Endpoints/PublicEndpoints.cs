@@ -25,11 +25,17 @@ public static class PublicEndpoints
     internal static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
 
     /// <summary>
-    /// A listing for a card: the listing, its cover photo's address, and its subtitle as buyers see it (its own, else its
-    /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86).
+    /// A listing for a card: the listing, its cover photo's address, its subtitle as buyers see it (its own, else its
+    /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86), and whether it shows a
+    /// 360° spin (the 360° tag: <c>lot_spin_shown()</c>, migration 88).
     /// </summary>
     internal static string Card(string alias) =>
-        $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id)))";
+        $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id), " +
+        $"'spin', lot_spin_shown({alias}.id, {alias}.seller_id)))";
+
+    /// <summary>A 360° spin's pictures' addresses, in order (migration 88): spins/&lt;key&gt;/00.jpg … in the public photo store ($1).</summary>
+    internal static string SpinUrls(string key, string frames) =>
+        $"(select jsonb_agg($1 || '/lot-photos/spins/' || ({key}) || '/' || lpad(g::text, 2, '0') || '.jpg' order by g) from generate_series(0, ({frames})::int - 1) g)";
 
     /// <summary>
     /// A search result's card: a card, and on a live Premium listing its next two photos (<c>more</c>), for the larger card
@@ -179,6 +185,8 @@ public static class PublicEndpoints
                  from (select question, answer, answered_at, created_at from lot_questions where lot_id = l.id and public and status = 'answered' order by created_at limit 50) q), '[]'),
               'watchers', lot_watchers(l.id),
               'videos', coalesce((select jsonb_agg(to_jsonb(v) || jsonb_build_object('url', case when v.public_path ~ '^https?:' then v.public_path else $2 || '/lot-videos/' || v.public_path end)) from lot_videos_public(l.id) v), '[]'),
+              'spin', (select jsonb_build_object('frames', s.frames, 'width', s.width, 'height', s.height, 'reverse', s.reverse, 'urls', {SpinUrls("s.key::text", "s.frames")})
+                 from lot_spins s where s.lot_id = l.id and lot_spin_shown(l.id, l.seller_id)),
               'corrections', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at) from (select field, label, before, after, created_at from lot_corrections where lot_id = l.id order by created_at limit 100) c), '[]'),
               'seller', (select case when jsonb_typeof(x.c->'store') = 'object' then jsonb_set(x.c, array['store'], (x.c->'store')
                     || jsonb_build_object('logo_url', {StoreEndpoints.Picture("x.c->'store'->>'logo_path'")})

@@ -28801,6 +28801,90 @@
  },
  {
   "fn": "friendly",
+  "input": "spin",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "spin",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "spin",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "spin",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "spin:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "spin:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "spin:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "spin:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "spin:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "spin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "spin:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "spin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "spin:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "spin:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "spin:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "spin:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "st_ref",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false

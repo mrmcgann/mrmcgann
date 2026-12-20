@@ -402,10 +402,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var legal: LegalWords?
     /// Finance and insurance: the pages', the listing's box and "Ask them to call me" (the law's own words among them).
     public var finance: FinanceWords?
+    /// 360° spins (migration 88): the viewer's words and the tag on a card ("{title}", "{pct}" and "{deg}" filled in).
+    public var spins: [String: String]
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins
     }
 
     public init(from decoder: Decoder) throws {
@@ -440,6 +442,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         compare = c.maybe(.compare)
         legal = c.maybe(.legal)
         finance = c.maybe(.finance)
+        spins = c.or(.spins, ["tag": "360°"])
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").
@@ -449,6 +452,9 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     /// One of logging in's buttons or headings ("checkTitle", "passkeyLogin").
     public func label(_ key: String) -> String { authLabels[key] ?? "" }
+
+    /// One of the 360° spin's words ("hint"), with its blanks filled ("{title}").
+    public func spin(_ key: String, _ blanks: [String: String] = [:]) -> String { Words.fill(spins[key] ?? "", blanks) }
 
     /// One of Log-in and security's words ("gateButton"), with its blanks filled ("{n}").
     public func security(_ key: String, _ blanks: [String: String] = [:]) -> String {

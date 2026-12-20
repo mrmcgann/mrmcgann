@@ -388,7 +388,8 @@ class TyrebiterApi(
 
         /** The listing object carries the page's facts as well as the card's: read both from the same JSON. */
         fun parseListing(text: String): Listing {
-            val bundle = json.decodeFromString(LotBundle.serializer(), text)
+            // a spin with no pictures is no spin (migration 88)
+            val bundle = json.decodeFromString(LotBundle.serializer(), text).let { if (it.spin?.urls.isNullOrEmpty()) it.copy(spin = null) else it }
             val lot = json.parseToJsonElement(text).jsonObject["lot"]
             val facts = if (lot != null) json.decodeFromJsonElement(ListingFacts.serializer(), lot) else ListingFacts()
             val trade = lot?.let { runCatching { json.decodeFromJsonElement(ListingTrade.serializer(), it) }.getOrNull() } ?: ListingTrade()
