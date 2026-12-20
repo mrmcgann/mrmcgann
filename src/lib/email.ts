@@ -1,6 +1,6 @@
 import "server-only";
 import { env, has } from "@/lib/env";
-import { mailHtmlFor, type Business, type Mail } from "@/lib/outboxWords";
+import { mailHtmlFor, withFromName, type Business, type Mail } from "@/lib/outboxWords";
 
 export type { Mail } from "@/lib/outboxWords";
 
@@ -22,7 +22,7 @@ export async function sendEmail(m: Mail): Promise<SendResult> {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.resendKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env.emailFrom, to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers, attachments: m.attachments }),
+    body: JSON.stringify({ from: withFromName(env.emailFrom, m.fromName), to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers, attachments: m.attachments }),
   });
   return { ok: res.ok, status: res.status, error: res.ok ? undefined : (await res.text()).slice(0, 300) };
 }
@@ -37,7 +37,7 @@ export async function sendEmailBatch(list: Mail[]): Promise<SendResult> {
   const res = await fetch("https://api.resend.com/emails/batch", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.resendKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(list.map((m) => ({ from: env.emailFrom, to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers }))),
+    body: JSON.stringify(list.map((m) => ({ from: withFromName(env.emailFrom, m.fromName), to: m.to, subject: m.subject, text: m.text, html: m.html, headers: m.headers }))),
   });
   return { ok: res.ok, status: res.status, error: res.ok ? undefined : (await res.text()).slice(0, 300) };
 }

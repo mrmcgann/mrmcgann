@@ -33,6 +33,7 @@ import { MARKET_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/ma
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
 import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
+import { ENQUIRY_KINDS, ENQUIRY_WORDS, HOURS_DAYS, enquiryDay, enquiryTime, hoursLine } from '../../src/lib/enquiries.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
 import { AUTH_FREE } from '../../src/lib/balance.ts';
 import { ALERT_KINDS } from '../../src/lib/alerts.ts';
@@ -65,7 +66,7 @@ import {
   ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
-import { MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
+import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
 import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS, WATCH_NOTE_MAX, remindLabel, remindOption } from '../../src/lib/reminders.ts';
 import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
@@ -163,7 +164,7 @@ const apps = {
     account: { rows: ACCOUNT_ROWS, settings: SETTINGS_WORDS, purchasesTitle: PURCHASES_TITLE, purchasesEmpty: PURCHASES_EMPTY, sellingLine: SELLING_LINE },
     notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
     // the alerts a member chooses (alerts.ts): email and push only in the marketplace
-    alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE },
+    alerts: { kinds: [...ALERT_KINDS], rows: MARKET_ALERT_ROWS.map(([kind, label]) => ({ kind, label })), note: MARKET_ALERT_NOTE, emailOnly: [...EMAIL_ONLY_ALERTS] },
     // watchlist reminders and favourite sellers (reminders.ts)
     remind: {
       choices: REMIND_CHOICES.map(([hours, label]) => ({ hours, label })), short: REMIND_SHORT.map(([hours, label]) => ({ hours, label })),
@@ -194,7 +195,7 @@ const apps = {
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
-      lot: LOT_WORDS, asking: ASKING_WORDS, onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
+      lot: LOT_WORDS, asking: ASKING_WORDS, enquiry: ENQUIRY_WORDS, enquiryKinds: ENQUIRY_KINDS.map(([kind, label]) => ({ kind, label })), onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
     },
@@ -250,7 +251,9 @@ const apps = {
     update: { ...UPDATE_WORDS, fallback: STORE_FALLBACK },
     // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
-    stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS },
+    stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS,
+      // a store's opening hours, a day a line (migration 79; enquiries.ts HOURS_DAYS, hoursLine() held by app.json)
+      days: HOURS_DAYS.map(([key, label]) => ({ key, label })) },
     // compare (compare.ts, compareRows.ts, pageWords.ts): up to four listings side by side, the rows the apps write
     // their own way (marketCompareRows(), held by app.json), every category's name and each kind of seller
     compare: {
@@ -355,6 +358,9 @@ const appCases = {
     return { lots, categories: storeCategories(lots), cases: [['', null], ['isuzu', null], ['  ISUZU   frr ', null], ['', 'trailers'], ['trailer ramps', 'trailers'], ['2016', null],
       ['hilux bull', 'car-parts'], ['nothing', null], ['one owner', 'trucks'], ['500', 'trailers']].map(([text, cat]) => ({ text, cat, out: storeSearch(lots, text, cat).map((l) => l.id) })) };
   })(),
+  // a store's opening hours, a day at a time (hoursLine(); migration 79): "8:30 am to 5:30 pm", or "Closed"
+  hoursLine: [[{ mon: ['08:30', '17:30'], sun: null }, 'mon'], [{ mon: ['08:30', '17:30'], sun: null }, 'sun'], [{ sat: ['00:00', '12:00'] }, 'sat'],
+    [{ fri: ['12:30', '23:30'] }, 'fri'], [{}, 'tue'], [null, 'wed']].map(([hours, day]) => ({ hours, day, out: hoursLine(hours, day) })),
   storeStart: [{}, { cat: 'trailers' }, { cat: 'utes' }, { q: 'x'.repeat(50) }, { cat: 'boats', q: 'tinny' }, { cat: '', q: '' }]
     .map((p) => ({ params: p, out: storeStart({ get: (k) => (k in p ? p[k] : null) }) })),
   // compare (compare.ts, compareRows.ts): the picks kept on the phone, the listings from a link, and the rows, with each
@@ -550,6 +556,9 @@ const appCases = {
     .map(([created, used]) => ({ created, used, out: stepLine(created, used), date: securityDate(created) })),
   // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), Trade Me's line above a listing
   locatedLine: [['Dandenong, VIC', 40], ['Perth, WA', 1], ['Hobart, TAS', 0], ['', 7], ['Cairns, QLD', null]].map(([where, views]) => ({ where, views, out: locatedLine(where, views) })),
+  // a viewing's day and time in words (enquiryDay(), enquiryTime(); migration 79): "Saturday 2 January", "9:30 am"
+  enquiryDay: ['2027-01-02', '2026-12-25', '2028-02-29', '2027-07-04', '2027-02-29', '2027-13-01', 'not a day', '', '2027-1-2'].map((day) => ({ day, out: enquiryDay(day) })),
+  enquiryTime: ['00:00', '00:30', '09:30', '11:30', '12:00', '12:30', '17:00', '23:30', '24:00', '12:60', '9:30', ''].map((time) => ({ time, out: enquiryTime(time) })),
   // "18 others watchlisted" (watchedLine()): everyone watching but the member looking
   watchedLine: [[18, false], [19, true], [1, false], [2, true], [1, true], [0, false], [null, false]].map(([watchers, mine]) => ({ watchers, mine, out: watchedLine(watchers, mine) })),
   listedAgo: ['2026-12-18T01:00:00Z', '2026-12-17T13:59:00Z', '2026-12-17T14:01:00Z', '2026-12-16T05:00:00Z', '2026-11-18T05:00:00Z', '2026-11-17T05:00:00Z',

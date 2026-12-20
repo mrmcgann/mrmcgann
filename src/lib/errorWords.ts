@@ -133,6 +133,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("lead_gone")) return say("That email isn't in your inbox any more.");
   if (m.includes("lead_status")) return say("Choose New, Contacted, Sold or No sale.");
   if (m.includes("lead_note")) return say("A note is up to 1,000 characters.");
+  if (m.includes("inbox_kind")) return say("Choose emails, viewing requests or trade-ins.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -156,7 +157,10 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a price rise planned too soon, with the earliest day it can start (migration 74)
     "price_notice",
     // a dealer package's number of listings, with the fewest and most (migration 75)
-    "plan_limit"]) {
+    "plan_limit",
+    // enquiry forms and the automatic reply (migration 79): what it's about, a viewing's time, a trade-in, the buyer's
+    // mobile, and a business's settings
+    "enquiry_kind", "enquiry_form", "enquiry_time", "enquiry_trade", "enquiry_phone", "store_forms"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

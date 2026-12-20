@@ -10605,6 +10605,174 @@
  },
  {
   "fn": "friendly",
+  "input": "enquiry_form",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_form",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_form",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_form",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_form:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_form:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_form:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_form:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_form:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_form:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_form:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_form:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_form:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_form:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_form:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_form:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_kind",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_kind",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_kind",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_kind",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_kind:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_kind:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_kind:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_kind:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_kind:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_kind:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_kind:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_kind:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "enquiry_limit",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -10857,6 +11025,90 @@
  },
  {
   "fn": "friendly",
+  "input": "enquiry_phone",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_phone",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_phone",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_phone",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_phone:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_phone:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_phone:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_phone:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_phone:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_phone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_phone:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_phone:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_phone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_phone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_phone:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_phone:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "enquiry_short",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -10937,6 +11189,174 @@
  {
   "fn": "balance",
   "input": "enquiry_short:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_time",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_time",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_time",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_time",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_time:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_time:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_time:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_time:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_time:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_time:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_time:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_time:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_time:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_time:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_time:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_time:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_trade",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_trade",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_trade",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_trade",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_trade:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_trade:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_trade:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_trade:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_trade:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_trade:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_trade:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_trade:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "enquiry_trade:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "enquiry_trade:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "enquiry_trade:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "enquiry_trade:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -11861,6 +12281,90 @@
  {
   "fn": "balance",
   "input": "in_person:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "inbox_kind",
+  "expect": "Choose emails, viewing requests or trade-ins.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "inbox_kind",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "inbox_kind",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "inbox_kind",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "inbox_kind:123",
+  "expect": "Choose emails, viewing requests or trade-ins.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "inbox_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "inbox_kind:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "inbox_kind:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "inbox_kind:4500:1200",
+  "expect": "Choose emails, viewing requests or trade-ins.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "inbox_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "inbox_kind:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "inbox_kind:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "inbox_kind:the seller has until Friday 5pm",
+  "expect": "Choose emails, viewing requests or trade-ins.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "inbox_kind:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "inbox_kind:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "inbox_kind:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -27285,6 +27789,90 @@
  {
   "fn": "balance",
   "input": "store_approved:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_forms",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_forms",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_forms",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "store_forms",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_forms:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_forms:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_forms:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "store_forms:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_forms:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_forms:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_forms:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "store_forms:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_forms:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_forms:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_forms:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "store_forms:the seller has until Friday 5pm",
   "expect": null
  },
  {

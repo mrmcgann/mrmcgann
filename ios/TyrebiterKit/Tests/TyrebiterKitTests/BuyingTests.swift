@@ -176,6 +176,36 @@ struct BuyingTests {
         #expect(!auction.lot.isAsking && auction.lot.askingPrice == nil && !auction.lot.nearOffer && auction.lot.showPhone)
     }
 
+    @Test func aBusinessesEnquiryForms() throws {
+        // migration 79: the days and times a business offers in words, word for word with the website's
+        #expect(Self.list("enquiryDay").count >= 6 && Self.list("enquiryTime").count >= 8)
+        for c in Self.list("enquiryDay") { #expect(Words.enquiryDay(c["day"]?.string ?? "") == c["out"]?.string, "\(c)") }
+        for c in Self.list("enquiryTime") { #expect(Words.enquiryTime(c["time"]?.string ?? "") == c["out"]?.string, "\(c)") }
+        // its listing carries its forms (lot-dealer.json: lot-asking.json sold through a store)
+        let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-dealer.json"))
+        let f = try #require(l.seller?.store?.forms)
+        #expect(f.viewing && f.tradeIn && f.state == "QLD" && f.note?.hasPrefix("Test drives welcome") == true)
+        #expect(f.days.map(\.day) == ["2026-12-21", "2026-12-22", "2026-12-26"] && f.days[0].times.first == "08:30")
+        #expect(Words.enquiryDay(f.days[2].day) == "Saturday 26 December" && Words.enquiryTime(f.days[0].times.last ?? "") == "5:00 pm")
+        #expect(try TyrebiterAPI.parseListing(try Fixture.api("lot-asking.json")).seller?.store == nil)
+        // the words: the kinds in the form's order, and a trade-in checked before it goes
+        let buy = try #require(try Fixture.shared().words.buy)
+        #expect(buy.enquiryKinds.map(\.value) == ["general", "viewing", "trade_in"] && buy.enquiryKinds.map(\.label) == ["Email", "Arrange a viewing", "Trade-in"])
+        #expect(buy.enquiry["zone"] == "Times are {city} time." && buy.enquiry["phone"].contains("{mobile}") && !buy.enquiry["sentViewing"].isEmpty)
+        #expect(TradeIn(year: "15", make: "Toyota", model: "Corolla").problem(buy.enquiry) == buy.enquiry["tradeYear"])
+        #expect(TradeIn(year: "2015", make: "Toyota", model: " ").problem(buy.enquiry) == buy.enquiry["tradeMakeModel"])
+        #expect(TradeIn(year: "2015", make: "Toyota", model: "Corolla").problem(buy.enquiry) == nil)
+        // a store's opening hours, a day at a time, word for word with the website's
+        #expect(Self.list("hoursLine").count >= 5)
+        for c in Self.list("hoursLine") {
+            var hours: [String: [String]] = [:]
+            if case let .object(o) = c["hours"] { for (k, v) in o { if case let .array(a) = v { hours[k] = a.compactMap(\.string) } } }
+            #expect(StoreLines.hoursLine(hours, day: c["day"]?.string ?? "") == c["out"]?.string, "\(c)")
+        }
+        let alerts = try #require(try Fixture.shared().words.alerts)
+        #expect(alerts.emailOnly == ["dealer_reply"] && alerts.rows.contains { $0.value == "dealer_reply" })
+    }
+
     @Test func aListingsBiddingParts() throws {
         let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-bid.json"))
         #expect(l.lot.id == 10599 && l.lot.status == "live" && l.lot.hasReserve)
@@ -271,7 +301,7 @@ struct BuyingTests {
             case ("GET", "/api/purchases/inv-1"): return (404, #"{"error":"Not found."}"#)
             case ("GET", "/api/lots/10600/phone"): return (200, #"{"phone":"0477 000 013","tel":"+61477000013"}"#)
             case ("GET", "/api/lots/10601/phone"): return (400, #"{"error":"The seller's number isn't shown on this listing. Email them instead."}"#)
-            case ("POST", "/api/lots/10600/enquiry"): return (200, #"{"ok":true}"#)
+            case ("POST", "/api/lots/10600/enquiry"): return (200, #"{"ok":true,"watched":true,"replied":false}"#)
             case ("POST", "/api/balance"):
                 return request.json?["op"] == "topup"
                     ? (200, #"{"topup":{"id":"t1","reference":"TU100","amount":20,"fee":1,"total":21,"method":"card","status":"pending"},"clientSecret":"pi_1_secret_1"}"#)
@@ -300,6 +330,9 @@ struct BuyingTests {
         #expect(phone.phone == "0477 000 013" && phone.tel == "+61477000013")
         await #expect(throws: APIFailure.self) { try await api.sellerPhone(10601) }
         try await api.emailSeller(10600, message: "Is it still for sale?")
+        let viewing = try await api.emailSeller(10600, message: "", kind: "viewing", viewing: (day: "2026-12-21", time: "09:30"), phone: true, copy: true)
+        #expect(viewing.ok && viewing.watched)
+        try await api.emailSeller(10600, message: "It has new tyres.", kind: "trade_in", trade: TradeIn(year: "2015", make: "Toyota", model: "Corolla", km: "120500", rego: "ABC 123"))
 
         let sent = fake.requests
         #expect(sent.first { $0.path == "/api/bid" && $0.method == "POST" }?.json == ["lotId": 10599, "max": 8000])
@@ -310,7 +343,12 @@ struct BuyingTests {
         #expect(sent.first { $0.path == "/api/questions" }?.json == ["lotId": 10599, "question": "Is there a spare key?"])
         #expect(sent.first { $0.path == "/api/reports" }?.json == ["lotId": 10599, "type": "Something else", "details": "Looks odd"])
         #expect(sent.filter { $0.path == "/api/feedback" }.map { $0.json } == [["invoiceId": "inv-1", "rating": "positive", "comment": "Great"], ["id": 101, "reply": "Thanks"]])
-        #expect(sent.first { $0.path == "/api/lots/10600/enquiry" }?.json == ["message": "Is it still for sale?"])
+        let emails = sent.filter { $0.path == "/api/lots/10600/enquiry" }.map(\.json)
+        #expect(emails.count == 3)
+        #expect(emails.first == ["message": "Is it still for sale?", "kind": "general", "phone": false, "copy": false])
+        #expect(emails.dropFirst().first == ["message": "", "kind": "viewing", "phone": true, "copy": true, "viewing": ["day": "2026-12-21", "time": "09:30"]])
+        #expect(emails.last == ["message": "It has new tyres.", "kind": "trade_in", "phone": false, "copy": false,
+                                "trade": ["year": "2015", "make": "Toyota", "model": "Corolla", "km": "120500", "rego": "ABC 123"]])
     }
 
     @Test func linksToBuying() {

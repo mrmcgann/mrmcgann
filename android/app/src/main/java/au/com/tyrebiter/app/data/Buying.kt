@@ -274,6 +274,27 @@ data class CardTopup(val topup: Topup = Topup(), val clientSecret: String? = nul
 object BuyLines {
     private fun money(n: Double?) = MemberWords.money(n, cents = false)
 
+    // ---- a business's enquiry forms (migration 79): a viewing's day and time
+
+    private val dayLong = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    private val monthLong = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+    /** A day a business offers ("2027-01-02") in words (enquiryDay()): "Saturday 2 January"; "" for anything else. */
+    fun enquiryDay(day: String): String {
+        if (!Regex("""\d{4}-\d{2}-\d{2}""").matches(day)) return ""
+        val d = try { java.time.LocalDate.parse(day) } catch (_: java.time.format.DateTimeParseException) { return "" }
+        return "${dayLong[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${monthLong[d.monthValue - 1]}"
+    }
+
+    /** A time it offers ("09:30") in words (enquiryTime()): "9:30 am", "12:00 pm", "12:30 am"; "" for anything else. */
+    fun enquiryTime(time: String): String {
+        if (!Regex("""\d{2}:\d{2}""").matches(time)) return ""
+        val h = time.substring(0, 2).toInt()
+        val m = time.substring(3, 5).toInt()
+        if (h > 23 || m > 59) return ""
+        return "${(h + 11) % 12 + 1}:${time.substring(3, 5)} ${if (h < 12) "am" else "pm"}"
+    }
+
     // ---- an asking price (migration 64): contacted, not bid on
 
     /** "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer"). */
@@ -520,3 +541,18 @@ data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long 
         return copy(live = next.copy(serverTime = null), skewMs = skew)
     }
 }
+
+/** What would be traded in, as the member types it (the API checks it: enquiry_trade_clean()). */
+data class TradeIn(val year: String = "", val make: String = "", val model: String = "", val km: String = "", val rego: String = "") {
+    /** What's missing before it's sent (tradeProblem()): the year, then the make and model; null when it can go. */
+    fun problem(words: WordSet): String? {
+        val y = year.trim()
+        if (y.length != 4 || !y.all { it in '0'..'9' }) return words["tradeYear"]
+        if (make.isBlank() || model.isBlank()) return words["tradeMakeModel"]
+        return null
+    }
+}
+
+/** The answer to an email to a seller: sent, and whether it went on the member's watchlist. */
+@kotlinx.serialization.Serializable
+data class EnquirySent(val ok: Boolean = true, val watched: Boolean = false)

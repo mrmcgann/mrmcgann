@@ -170,6 +170,15 @@ fun AskingPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
 }
 
+@PreviewTest
+@Preview(name = "Listing, arrange a viewing", widthDp = 412, heightDp = 3000, showBackground = true)
+@Composable
+fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
+    // the same asking price from a business whose store is on show (migration 79): a viewing asked for at a time it offers
+    val listing = TyrebiterApi.parseListing(fixture("lot-dealer.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, enquiry = "viewing")
+}
+
 /** The listing Tia's winning, with two questions of her own (one answered). */
 @Composable
 private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {

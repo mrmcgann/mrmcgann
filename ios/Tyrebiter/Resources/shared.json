@@ -507,6 +507,7 @@
         "searches",
         "favourites",
         "price_drop",
+        "dealer_reply",
         "marketing"
       ],
       "rows": [
@@ -539,11 +540,18 @@
           "label": "Price drop on a watched listing"
         },
         {
+          "kind": "dealer_reply",
+          "label": "Automatic replies from businesses you email"
+        },
+        {
           "kind": "marketing",
           "label": "News and featured listings"
         }
       ],
-      "note": "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want."
+      "note": "Messages about what you buy and sell always go out, by email and on the Tyrebiter app. Choose push alerts in the app. We send alerts as fast as we can, but delivery isn't guaranteed, so keep an eye on anything you really want.",
+      "emailOnly": [
+        "dealer_reply"
+      ]
     },
     "remind": {
       "choices": [
@@ -856,6 +864,44 @@
           "Meet somewhere safe, and take someone with you."
         ]
       },
+      "enquiry": {
+        "about": "What's it about?",
+        "viewingLead": "Choose a day and time that suits you. It isn't booked until the seller replies to confirm.",
+        "day": "Day",
+        "time": "Time",
+        "zone": "Times are {city} time.",
+        "noTimes": "There are no times to choose in the next two weeks. Email the seller instead.",
+        "tradeLead": "Tell them what you'd trade in. They'll reply with what they'd give for it.",
+        "year": "Year",
+        "make": "Make",
+        "model": "Model",
+        "km": "Kilometres (optional)",
+        "rego": "Rego (optional)",
+        "more": "Anything else? (optional)",
+        "phone": "Send my mobile too ({mobile}), so they can ring you",
+        "copy": "Email me a copy",
+        "sendViewing": "Ask for this time",
+        "sendTrade": "Send my trade-in",
+        "sentViewing": "Sent. It isn't booked until the seller replies to confirm the time.",
+        "sentTrade": "Sent. The seller will reply to your email with what they'd give for it.",
+        "watched": "It's on your watchlist too.",
+        "tradeYear": "Enter its year, like 2015.",
+        "tradeMakeModel": "Enter its make and model."
+      },
+      "enquiryKinds": [
+        {
+          "kind": "general",
+          "label": "Email"
+        },
+        {
+          "kind": "viewing",
+          "label": "Arrange a viewing"
+        },
+        {
+          "kind": "trade_in",
+          "label": "Trade-in"
+        }
+      ],
       "onSale": "On sale",
       "seePurchase": "See your purchase",
       "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
@@ -5566,10 +5612,43 @@
         "play": "Play the banners",
         "missing": "That store isn’t open.",
         "missingSub": "It may have closed, or the address is wrong.",
-        "allStores": "See every store"
+        "allStores": "See every store",
+        "hours": "Opening hours",
+        "hoursZone": "{city} time",
+        "tradeIns": "Trade-ins welcome"
       },
       "searchFrom": 7,
-      "promoSeconds": 6
+      "promoSeconds": 6,
+      "days": [
+        {
+          "key": "mon",
+          "label": "Monday"
+        },
+        {
+          "key": "tue",
+          "label": "Tuesday"
+        },
+        {
+          "key": "wed",
+          "label": "Wednesday"
+        },
+        {
+          "key": "thu",
+          "label": "Thursday"
+        },
+        {
+          "key": "fri",
+          "label": "Friday"
+        },
+        {
+          "key": "sat",
+          "label": "Saturday"
+        },
+        {
+          "key": "sun",
+          "label": "Sunday"
+        }
+      ]
     },
     "compare": {
       "tick": "Compare",

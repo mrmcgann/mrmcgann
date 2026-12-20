@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
 import { ASKING_WORDS, saleLines } from '@/lib/buyWords';
+import { ENQUIRY_KINDS, ENQUIRY_WORDS, enquiryDay, enquiryTime, tradeProblem, zoneCity, type EnquiryForms, type EnquiryKind } from '@/lib/enquiries';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { errorText } from '../core/errors';
@@ -15,7 +16,9 @@ import type { LotMe } from './bid-panel';
  * An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of
  * a bid box. Their number shows only to a signed-in member who asks for it (never in the page, which the edge keeps for
  * everyone), and "Email the seller" sends the message, the member's name and email to the seller, who replies direct.
- * The words are both websites' (ASKING_WORDS in src/lib/buyWords.ts).
+ * A business with a store on show can take viewing requests at a day and time it offers, and trade-ins (migration 79):
+ * the email is then about one of those. The member can send their checked mobile and get a copy; the listing goes on
+ * their watchlist. The words are both websites' (ASKING_WORDS in src/lib/buyWords.ts, ENQUIRY_WORDS in enquiries.ts).
  */
 @Component({
   selector: 'tb-asking-box',
@@ -59,13 +62,59 @@ import type { LotMe } from './bid-panel';
             <span class="muted" style="font-size:15px">{{ w.emailOnly }}</span>
           }
           <form (submit)="send($event)" style="display:flex;flex-direction:column;gap:10px" novalidate data-testid="asking-email">
-            <label class="field"><span>{{ w.email }}</span>
-              <textarea class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="w.emailHint" style="min-height:110px" data-testid="asking-message"></textarea>
+            @if (kinds().length > 1) {
+              <div class="segfull" role="radiogroup" [attr.aria-label]="e.about" [style.grid-template-columns]="'repeat(' + kinds().length + ',minmax(0,1fr))'" data-testid="enquiry-kinds">
+                @for (k of kinds(); track k[0]) {
+                  <button type="button" role="radio" [attr.aria-checked]="kind() === k[0]" [class.on]="kind() === k[0]" (click)="pick(k[0])"
+                    style="height:auto;min-height:46px;padding:6px;font-size:14px;line-height:1.15" [attr.data-testid]="'enquiry-' + k[0]">{{ k[1] }}</button>
+                }
+              </div>
+            }
+            @if (kind() === 'viewing') {
+              @if (forms()?.note; as note) { <div class="soft" style="padding:12px 14px;font-size:14px;gap:0" data-testid="enquiry-note">{{ note }}</div> }
+              <span class="hint" style="margin:0">{{ e.viewingLead }}</span>
+              @if (days().length) {
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <label class="field"><span>{{ e.day }}</span>
+                    <select class="input" (change)="pickDay($any($event.target).value)" data-testid="enquiry-day">
+                      @for (d of days(); track d.day) { <option [value]="d.day" [selected]="d.day === day()">{{ dayLabel(d.day) }}</option> }
+                    </select>
+                  </label>
+                  <label class="field"><span>{{ e.time }}</span>
+                    <select class="input" (change)="time.set($any($event.target).value)" data-testid="enquiry-time">
+                      @for (t of times(); track t) { <option [value]="t" [selected]="t === time()">{{ timeLabel(t) }}</option> }
+                    </select>
+                  </label>
+                </div>
+                <span class="hint" style="margin:0">{{ zoneLine() }}</span>
+              } @else {
+                <div class="notice" data-testid="enquiry-no-times">{{ e.noTimes }}</div>
+              }
+            } @else if (kind() === 'trade_in') {
+              <span class="hint" style="margin:0">{{ e.tradeLead }}</span>
+              <div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px">
+                <label class="field"><span>{{ e.year }}</span><input class="input" inputmode="numeric" maxlength="4" autocomplete="off" [value]="trade().year" (input)="setTrade('year', $any($event.target).value)" data-testid="trade-year" /></label>
+                <label class="field"><span>{{ e.make }}</span><input class="input" maxlength="40" autocomplete="off" [value]="trade().make" (input)="setTrade('make', $any($event.target).value)" data-testid="trade-make" /></label>
+              </div>
+              <label class="field"><span>{{ e.model }}</span><input class="input" maxlength="60" autocomplete="off" [value]="trade().model" (input)="setTrade('model', $any($event.target).value)" data-testid="trade-model" /></label>
+              <div class="row2" style="gap:10px">
+                <label class="field"><span>{{ e.km }}</span><input class="input" inputmode="numeric" maxlength="9" autocomplete="off" [value]="trade().km" (input)="setTrade('km', $any($event.target).value)" data-testid="trade-km" /></label>
+                <label class="field"><span>{{ e.rego }}</span><input class="input" maxlength="10" autocomplete="off" [value]="trade().rego" (input)="setTrade('rego', $any($event.target).value)" data-testid="trade-rego" /></label>
+              </div>
+            }
+            <label class="field"><span>{{ kind() === 'general' ? w.email : e.more }}</span>
+              <textarea class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() === 'general' ? w.emailHint : ''" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
               <span class="hint">{{ w.emailLead }}</span>
             </label>
+            @if (signedIn() && mobile(); as m) {
+              <label class="checkrow" style="font-size:14px"><input type="checkbox" [checked]="sendPhone()" (change)="sendPhone.set($any($event.target).checked)" data-testid="enquiry-phone" />{{ phoneLine(m) }}</label>
+            }
+            @if (signedIn()) {
+              <label class="checkrow" style="font-size:14px"><input type="checkbox" [checked]="copy()" (change)="copy.set($any($event.target).checked)" data-testid="enquiry-copy" />{{ e.copy }}</label>
+            }
             @if (msg(); as m) { <div class="notice" [class.ok]="m.ok" [class.bad]="!m.ok" [attr.role]="m.ok ? 'status' : 'alert'" data-testid="asking-sent">{{ m.text }}</div> }
-            <button class="btn btn-dark" style="height:48px" [disabled]="busy() || (signedIn() && text().trim().length < 10)" data-testid="asking-send">
-              {{ busy() ? 'Sending…' : signedIn() ? w.send : w.emailSignIn }}
+            <button class="btn btn-dark" style="height:48px" [disabled]="busy() || (signedIn() && !ready())" data-testid="asking-send">
+              {{ busy() ? 'Sending…' : signedIn() ? sendLabel() : w.emailSignIn }}
             </button>
           </form>
         </div>
@@ -88,19 +137,69 @@ export class AskingBox {
   readonly me = input<LotMe | null>(null);
   /** "Listed 3 days ago", worked out once by the page */
   readonly listed = input('');
+  /** a business's forms (its store's, while it's on show): viewing requests and trade-ins */
+  readonly forms = input<EnquiryForms | null>(null);
   readonly changed = output<void>();
   /** a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends */
   readonly sale = computed(() => (this.lot().status === 'live' ? saleLines(this.lot()) : null));
   readonly w = ASKING_WORDS;
+  readonly e = ENQUIRY_WORDS;
   readonly money = money;
+  readonly dayLabel = enquiryDay;
+  readonly timeLabel = enquiryTime;
   readonly phone = signal<{ phone: string; tel: string } | null>(null);
   readonly phoneBusy = signal(false);
   readonly phoneError = signal('');
   readonly text = signal('');
   readonly busy = signal(false);
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
+  readonly kind = signal<EnquiryKind>('general');
+  readonly day = signal('');
+  readonly time = signal('');
+  readonly trade = signal({ year: '', make: '', model: '', km: '', rego: '' });
+  readonly sendPhone = signal(false);
+  readonly copy = signal(false);
+
+  /** the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on */
+  readonly kinds = computed(() => {
+    const f = this.forms();
+    return ENQUIRY_KINDS.filter(([k]) => k === 'general' || (k === 'viewing' && !!f?.viewing) || (k === 'trade_in' && !!f?.trade_in));
+  });
+  readonly days = computed(() => this.forms()?.days ?? []);
+  readonly times = computed(() => this.days().find((d) => d.day === this.day())?.times ?? []);
+  readonly zoneLine = computed(() => this.e.zone.replace('{city}', zoneCity(this.forms()?.state)));
+  /** the member's checked mobile, to send if they choose */
+  readonly mobile = computed(() => {
+    const p = this.session.profile();
+    const m = String(p?.mobile ?? '');
+    return p?.mobile_verified && m ? m.replace(/^(04\d{2})(\d{3})(\d{3})$/, '$1 $2 $3') : '';
+  });
+  readonly ready = computed(() => {
+    if (this.kind() === 'viewing') return !!this.day() && !!this.time();
+    if (this.kind() === 'trade_in') return tradeProblem(this.trade()) === null;
+    return this.text().trim().length >= 10;
+  });
+  readonly sendLabel = computed(() => (this.kind() === 'viewing' ? this.e.sendViewing : this.kind() === 'trade_in' ? this.e.sendTrade : this.w.send));
 
   signedIn() { return this.session.hasCookie(); }
+
+  phoneLine(m: string) { return this.e.phone.replace('{mobile}', m); }
+
+  pick(k: EnquiryKind) {
+    this.kind.set(k);
+    this.msg.set(null);
+    if (k === 'viewing' && !this.day() && this.days().length) this.pickDay(this.days()[0].day);
+  }
+
+  pickDay(day: string) {
+    this.day.set(day);
+    const times = this.days().find((d) => d.day === day)?.times ?? [];
+    if (!times.includes(this.time())) this.time.set(times[0] ?? '');
+  }
+
+  setTrade(key: 'year' | 'make' | 'model' | 'km' | 'rego', value: string) {
+    this.trade.update((t) => ({ ...t, [key]: value }));
+  }
 
   private signIn() {
     return this.router.navigate(['/signin'], { queryParams: { next: `/lot/${this.lot().id}` }, fragment: 'bid' });
@@ -124,12 +223,26 @@ export class AskingBox {
   async send(e: Event) {
     e.preventDefault();
     if (!this.signedIn()) { await this.signIn(); return; }
+    const kind = this.kind();
+    if (kind === 'trade_in') {
+      const problem = tradeProblem(this.trade());
+      if (problem) { this.msg.set({ ok: false, text: problem }); return; }
+    }
     this.busy.set(true);
     this.msg.set(null);
     try {
-      await firstValueFrom(this.api.post(`/api/lots/${this.lot().id}/enquiry`, { message: this.text() }));
-      this.msg.set({ ok: true, text: ASKING_WORDS.sent });
+      const t = this.trade();
+      const body = {
+        message: this.text(), kind, phone: this.sendPhone() && !!this.mobile(), copy: this.copy(),
+        ...(kind === 'viewing' ? { viewing: { day: this.day(), time: this.time() } } : {}),
+        ...(kind === 'trade_in' ? { trade: { year: t.year.trim(), make: t.make.trim(), model: t.model.trim(), km: t.km.replace(/[,\s]/g, ''), rego: t.rego.trim() } } : {}),
+      };
+      const d = await firstValueFrom(this.api.post<{ ok: boolean; watched?: boolean }>(`/api/lots/${this.lot().id}/enquiry`, body));
+      const said = kind === 'viewing' ? this.e.sentViewing : kind === 'trade_in' ? this.e.sentTrade : ASKING_WORDS.sent;
+      this.msg.set({ ok: true, text: d?.watched ? `${said} ${this.e.watched}` : said });
       this.text.set('');
+      if (kind === 'trade_in') this.trade.set({ year: '', make: '', model: '', km: '', rego: '' });
+      if (d?.watched) { this.changed.emit(); void this.session.load(true); }
     } catch (x) {
       if ((x as { status?: number }).status === 401) { await this.signIn(); return; }
       this.msg.set({ ok: false, text: errorText(x) });

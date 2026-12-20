@@ -248,14 +248,16 @@ public struct SellerCard: Decodable, Sendable, Hashable {
     }
 }
 
-/// A store as a listing names its seller's: its name and page, its colour, and a dealer's licence.
+/// A store as a listing names its seller's: its name and page, its colour, a dealer's licence, and its enquiry forms on an
+/// asking-price listing (migration 79).
 public struct SellerStore: Decodable, Sendable, Hashable {
     public var slug: String
     public var name: String
     public var colour: String?
     public var licence: String?
+    public var forms: EnquiryForms?
 
-    enum CodingKeys: String, CodingKey { case slug, name, colour, licence }
+    enum CodingKeys: String, CodingKey { case slug, name, colour, licence, forms }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -263,7 +265,41 @@ public struct SellerStore: Decodable, Sendable, Hashable {
         name = c.or(.name, "")
         colour = c.maybe(.colour)
         licence = c.maybe(.licence)
+        forms = c.maybe(.forms)
     }
+}
+
+/// A business's enquiry forms beside its listing (lot_seller_card()'s store.forms, migration 79): whether it takes viewing
+/// requests and what its form says, whether it takes trade-ins, its clock's state, and the days and times it offers.
+public struct EnquiryForms: Decodable, Sendable, Hashable {
+    public var viewing: Bool
+    public var note: String?
+    public var tradeIn: Bool
+    public var state: String?
+    public var days: [EnquiryDay]
+
+    enum CodingKeys: String, CodingKey { case viewing, note, state, days, tradeIn = "trade_in" }
+
+    public init(viewing: Bool = false, note: String? = nil, tradeIn: Bool = false, state: String? = nil, days: [EnquiryDay] = []) {
+        self.viewing = viewing; self.note = note; self.tradeIn = tradeIn; self.state = state; self.days = days
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        viewing = c.or(.viewing, false)
+        note = c.maybe(.note)
+        tradeIn = c.or(.tradeIn, false)
+        state = c.maybe(.state)
+        days = c.or(.days, [])
+    }
+}
+
+/// A day a business offers viewings ("2027-01-02") and its times ("09:30").
+public struct EnquiryDay: Decodable, Sendable, Hashable {
+    public var day: String
+    public var times: [String]
+
+    public init(day: String, times: [String]) { self.day = day; self.times = times }
 }
 
 /// The facts a listing page shows beyond its card.

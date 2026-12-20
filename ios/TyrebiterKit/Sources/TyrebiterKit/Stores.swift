@@ -63,10 +63,15 @@ public struct StorePage: Decodable, Sendable {
         public var bannerURL: String?
         public var pages: [InfoPage]
         public var promos: [Promo]
+        /// Its opening hours (migration 79): each open day's opening and closing ("mon": ["08:30", "17:30"]); a day not
+        /// there is closed. On its own state's clock.
+        public var hours: [String: [String]]
+        /// Whether it takes trade-ins (its listings' trade-in form, migration 79).
+        public var tradeIns: Bool
 
         enum CodingKeys: String, CodingKey {
-            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos
-            case logoURL = "logo_url", bannerURL = "banner_url"
+            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, about, pages, promos, hours
+            case logoURL = "logo_url", bannerURL = "banner_url", tradeIns = "trade_ins"
         }
 
         public init(from decoder: Decoder) throws {
@@ -86,6 +91,8 @@ public struct StorePage: Decodable, Sendable {
             bannerURL = c.maybe(.bannerURL)
             pages = c.or(.pages, [])
             promos = c.or(.promos, [])
+            hours = ((try? c.decodeIfPresent([String: [String]?].self, forKey: .hours)) ?? nil)?.compactMapValues { $0 }.filter { $0.value.count == 2 } ?? [:]
+            tradeIns = c.or(.tradeIns, false)
         }
     }
 
@@ -119,7 +126,10 @@ public struct StoreWords: Decodable, Sendable, Hashable {
     /// Each banner shows this long before the next (STORE_PROMO_SECONDS).
     public var promoSeconds: Int
 
-    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds }
+    /// The days of the week, Monday first, as a store's opening hours list them (HOURS_DAYS).
+    public var days: [Choice<String>]
+
+    enum CodingKeys: String, CodingKey { case list, page, searchFrom, promoSeconds, days }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -127,6 +137,7 @@ public struct StoreWords: Decodable, Sendable, Hashable {
         page = c.or(.page, [:])
         searchFrom = c.or(.searchFrom, 7)
         promoSeconds = c.or(.promoSeconds, 6)
+        days = c.or(.days, [])
     }
 
     public subscript(_ key: String) -> String { page[key] ?? "" }
@@ -147,6 +158,12 @@ public struct StoreWords: Decodable, Sendable, Hashable {
 
 /// A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json.
 public enum StoreLines {
+    /// One day's opening hours in words (hoursLine()): "8:30 am to 5:30 pm", or "Closed".
+    public static func hoursLine(_ hours: [String: [String]], day: String) -> String {
+        guard let h = hours[day], h.count == 2 else { return "Closed" }
+        return "\(Words.enquiryTime(h[0])) to \(Words.enquiryTime(h[1]))"
+    }
+
     /// "51 824 753 556": an ABN's digits in fours after the first two (formatAbn()).
     public static func formatAbn(_ v: String?) -> String {
         let digits = String((v ?? "").filter { !($0.isWhitespace || $0 == "-") })

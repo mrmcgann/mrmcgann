@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { STORE_PAGE, storeMeta, storeRecord } from '@/lib/pageWords';
+import { HOURS_DAYS, hasHours, hoursLine, zoneCity } from '@/lib/enquiries';
 import { STORE_SEARCH_FROM, storeCategories, storePromoHref, storeSearch, storeStart, textOn, type StorePage as StoreData, type StorePromo } from '@/lib/stores';
 import { CAT } from '@/lib/vehicles';
 import { summaryLine } from '@/lib/feedback';
@@ -54,6 +55,15 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               @if (s.website) { <a class="blue" [href]="s.website" target="_blank" rel="noopener noreferrer nofollow">{{ site() }}</a> }
               <span>{{ summary() }}@if (p.member) {<span> · <a class="blue" [routerLink]="['/members', p.member]">{{ w.feedback }}</a></span>}</span>
               @if (record()) { <span class="muted">{{ record() }}</span> }
+              @if (s.trade_ins) { <span style="font-weight:700" data-testid="store-trade-ins">{{ w.tradeIns }}</span> }
+              @if (hasHours(s.hours)) {
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px" data-testid="store-hours">
+                  <b>{{ w.hours }}<span class="muted" style="font-weight:500">&nbsp;· {{ zone() }}</span></b>
+                  <dl style="display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:15px">
+                    @for (d of week; track d[0]) { <dt style="font-weight:600">{{ d[1] }}</dt><dd style="margin:0">{{ hoursLine(s.hours, d[0]) }}</dd> }
+                  </dl>
+                </div>
+              }
               @if (s.pages?.length) {
                 <div class="store-info" data-testid="store-pages">
                   @for (pg of s.pages; track pg.title) { <details><summary>{{ pg.title }}</summary><p>{{ pg.body }}</p></details> }
@@ -98,6 +108,9 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
 })
 export class StorePage {
   readonly w = STORE_PAGE;
+  readonly week = HOURS_DAYS;
+  readonly hasHours = hasHours;
+  readonly hoursLine = hoursLine;
   private readonly api = inject(Api);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly setMeta = pageMeta();
@@ -149,4 +162,6 @@ export class StorePage {
   }
   readonly summary = computed(() => summaryLine(this.data()?.summary));
   readonly record = computed(() => { const p = this.data(); return p ? storeRecord(p) : ''; });
+  /** its opening hours are its own state's clock (migration 79): "Melbourne time" */
+  readonly zone = computed(() => this.w.hoursZone.replace('{city}', zoneCity(this.data()?.store.state)));
 }

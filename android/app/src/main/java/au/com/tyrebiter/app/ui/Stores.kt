@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -200,6 +201,22 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         page.member?.let { m -> Text(" · ", style = T.body); TextLink(w["feedback"], { nav.go(Route.Member(m)) }) }
                     }
                     StoreLines.record(page.idVerified, page.since, w).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
+                    // that it takes trade-ins, and its opening hours on its own clock (migration 79)
+                    if (s.tradeIns) Text(w["tradeIns"], style = T.strong)
+                    if (s.hours.values.any { it != null && it.size == 2 }) {
+                        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(w["hours"], style = T.strong)
+                                Text(" · ${w["hoursZone"].replace("{city}", shared.zone(s.state).name)}", style = T.muted)
+                            }
+                            w.days.forEach { d ->
+                                Row {
+                                    Text(d.label, style = T.label, modifier = Modifier.width(110.dp))
+                                    Text(StoreLines.hoursLine(s.hours, d.id), style = T.body)
+                                }
+                            }
+                        }
+                    }
                     s.pages.forEach { p -> InfoPageRow(p) }
                     Text(w["own"], style = T.small)
                 }

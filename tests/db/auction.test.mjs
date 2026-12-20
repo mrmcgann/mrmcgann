@@ -4146,8 +4146,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('T2', `select count(*)::int n from lot_enquiries`); ok('email: nobody reads who emailed whom', r.rows?.[0]?.n === 0, JSON.stringify(r.rows || r.error));
     await as('T2', `select send_enquiry(${KA}, 'One more question about the tyres.')`); await as('T2', `select send_enquiry(${KA}, 'And one about the service books.')`);
     r = await as('T2', `select send_enquiry(${KA}, 'And another thing about the keys.')`); ok('email: three a day to each seller', r.error?.includes('enquiry_limit'), r.error);
-    // watching it: no reminders before it runs out, and a lower asking price is news
-    r = await as('T2', `insert into watchlist (user_id, lot_id, remind, remind_hours) values ('${U.T2}', ${KA}, true, 24) returning remind`);
+    // watching it (emailing the seller put it on the watchlist, migration 79): no reminders before it runs out, and a lower asking price is news
+    r = await as('T2', `insert into watchlist (user_id, lot_id, remind, remind_hours) values ('${U.T2}', ${KA}, true, 24)
+      on conflict (user_id, lot_id) do update set remind = true, remind_hours = 24 returning remind`);
     ok('watching: an asking price never reminds before it runs out', r.rows?.[0]?.remind === false, JSON.stringify(r.rows || r.error));
     const AROW = { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', take: 'Tidy Mazda with books.', make: 'Toyota', model: 'HiLux', year: 2015, registration: 'unregistered',
       state: 'NSW', suburb: 'Penrith', postcode: '2750', start_price: 12500, asking_price: 11000, near_offer: false, show_phone: true, buy_now_price: null, run_days: null, end_hour: null,
@@ -5297,6 +5298,182 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select stock_prune() p`); ok('stock uploads: the tidy-up runs', !!r.rows?.[0]?.p, JSON.stringify(r.rows || r.error));
 }
 
+// ---------- enquiry forms and the automatic reply (migration 79): a viewing, a trade-in, a copy, the watchlist, the business's reply ----------
+{
+  Object.assign(U, { BE: 'e7e7e7e7-0000-4000-8000-0000000000be' });
+  await c.query(`insert into auth.users (id, email) values ('${U.BE}', 'bea@x.example')`);
+  await c.query(`update profiles set first_name = 'Bea', last_name = 'Buyer', mobile = '0491570079', mobile_verified = true where id = '${U.BE}'`);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const SNAME = (await c.query(`select name from stores where id = ${STD}`)).rows[0]?.name;
+  const OTHER = Number((await c.query(`select l.id from lots l where l.status = 'live' and l.method = 'classified' and l.seller_id = '${U.DO}'
+    and not exists (select 1 from stores s where s.owner_id = l.seller_id) order by l.id limit 1`)).rows[0]?.id || 0);
+  ok('enquiry forms: a business\'s asking-price listing and a private seller\'s to try them on', LU1 > 0 && STD > 0 && OTHER > 0, JSON.stringify([LU1, STD, OTHER]));
+
+  // the times, on the store's own clock (fixed times, so these never depend on when the test runs)
+  const SAT = `'{"sat":["09:00","12:00"]}'::jsonb`, NOW = `'2027-01-01 22:00:00+00'::timestamptz`; // 9 am on Saturday 2 January in Melbourne
+  let r = await as('service', `select store_viewing_days(${SAT}, 'VIC', ${NOW}) d`); const D = r.rows?.[0]?.d || [];
+  ok('enquiry forms: the days and times offered: from an hour ahead, each half hour to the last before closing, 14 days', D.length === 2 && D[0].day === '2027-01-02'
+    && D[0].times.join() === '10:00,10:30,11:00,11:30' && D[1].day === '2027-01-09' && D[1].times.join() === '09:00,09:30,10:00,10:30,11:00,11:30', JSON.stringify(D));
+  r = await as('service', `select store_viewing_at(${SAT}, 'VIC', '2027-01-02', '09:30', ${NOW}) a, store_viewing_at(${SAT}, 'VIC', '2027-01-02', '09:00', ${NOW}) past,
+    store_viewing_at(${SAT}, 'VIC', '2027-01-02', '12:00', ${NOW}) shut, store_viewing_at(${SAT}, 'VIC', '2027-01-16', '10:00', ${NOW}) far,
+    store_viewing_at(${SAT}, 'VIC', '2027-01-03', '10:00', ${NOW}) sunday, store_viewing_at(${SAT}, 'VIC', '2027-01-09', '10:15', ${NOW}) quarter,
+    store_viewing_at(${SAT}, 'VIC', '2027-02-30', '10:00', ${NOW}) bad`);
+  let X = r.rows?.[0] || {};
+  ok('enquiry forms: a time is one it offers, from half an hour ahead (a little leeway), never past, closing, after 13 days, a closed day or off the half hour',
+    X.a?.toISOString() === '2027-01-01T22:30:00.000Z' && X.past === null && X.shut === null && X.far === null && X.sunday === null && X.quarter === null && X.bad === null,
+    JSON.stringify(X));
+  r = await as('service', `select store_open_now(${SAT}, 'VIC', ${NOW}) open, store_open_now(${SAT}, 'VIC', '2027-01-02 01:30:00+00') shut,
+    store_open_now(null, 'VIC', ${NOW}) unset, enquiry_when('2027-01-02 00:30:00+00', 'VIC') w, enquiry_when('2027-01-02 00:30:00+00', 'ACT') act`);
+  X = r.rows?.[0] || {};
+  ok('enquiry forms: open or closed by its hours (no hours counts as open), and a time in words on its clock', X.open === true && X.shut === false && X.unset === true
+    && X.w === 'Saturday 2 January at 11:30 am (Melbourne time)' && X.act === 'Saturday 2 January at 11:30 am (Canberra time)', JSON.stringify(X));
+  // the automatic reply, word for word with fillReply() and replyBody() (tests/unit/dealers.test.mjs holds the same)
+  r = await as('service', `select dealer_reply_body(dealer_reply_fill('Hi {first_name},\n\nThanks for asking about the {year} {make} {model}. {dealer} will be in touch.',
+    '{"first_name":"Bea","listing":"2019 Toyota HiLux SR5","year":"2019","make":"Toyota","model":"HiLux","dealer":"Stella Motors"}'), 'Sam', 'Stella Motors', '07 3000 0000',
+    'Eagle Farm', 'QLD', 'https://stella.example', '2019 Toyota HiLux SR5') b, dealer_reply_body('Thanks.', null, 'Stella Motors', null, null, null, null, 'Boat') bare`);
+  X = r.rows?.[0] || {};
+  ok('enquiry forms: the reply\'s words filled in and signed', X.b === 'Hi Bea,\n\nThanks for asking about the 2019 Toyota HiLux. Stella Motors will be in touch.\n\nSam\nStella Motors\n07 3000 0000\nEagle Farm, QLD\nhttps://stella.example\n\nThis is an automatic reply from Stella Motors to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.'
+    && X.bare === 'Thanks.\n\nStella Motors\n\nThis is an automatic reply from Stella Motors to your email about their Boat on Tyrebiter. Reply to this email to reach them.', JSON.stringify(X));
+
+  // nothing on the listing until the business turns the forms on; nobody but it reads or changes them
+  r = await as('anon', `select lot_seller_card(${LU1}) s`);
+  ok('enquiry forms: none on its listings until it turns them on', r.rows?.[0]?.s?.store?.name === SNAME && r.rows[0].s.store.forms === null, JSON.stringify(r.rows || r.error));
+  r = await as('BE', `select send_enquiry(${LU1}, '', 'viewing', '{"day":"2027-01-02","time":"10:00"}') x`);
+  ok('enquiry forms: no viewing request while its form is off', r.error?.includes('enquiry_form:'), r.error);
+  r = await as('BE', `select send_enquiry(${LU1}, '', 'trade_in', null, '{"year":2015,"make":"Toyota","model":"Corolla"}') x`);
+  ok('enquiry forms: nor a trade-in', r.error?.includes('enquiry_form:'), r.error);
+  r = await as('BE', `select send_enquiry(${LU1}, 'Is it still for sale, please?', 'swap') x`); ok('enquiry forms: only its three kinds', r.error?.includes('enquiry_kind:'), r.error);
+  r = await as('anon', `select store_forms() f`); ok('enquiry forms: the settings aren\'t a visitor\'s', !!r.error, r.error);
+  r = await as('BE', `select store_forms() f`); ok('enquiry forms: nor a member\'s without a store', r.error?.includes('no_store'), r.error);
+  r = await as('DS', `select store_forms() f`); let F = r.rows?.[0]?.f || {};
+  ok('enquiry forms: the business\'s own, all off to start with', F.viewings === false && F.trade_ins === false && F.hours === null && F.reply?.on === false
+    && F.email === 'stella@x.example' && F.store?.name === SNAME && F.store.live === true, JSON.stringify(F));
+  r = await as('DS', `select * from store_private where store_id = ${STD}`);
+  ok('enquiry forms: its reply is its own to read', (r.rows || []).length === 1, JSON.stringify(r.rows || r.error));
+  r = await as('BE', `select reply_open from store_private where store_id = ${STD}`); ok('enquiry forms: and no one else\'s', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+
+  // saved together, each part checked
+  const save = (o) => as('DS', `select store_forms_save($1::jsonb) f`, [JSON.stringify(o)]);
+  const ALL = { mon: ['00:00', '23:30'], tue: ['00:00', '23:30'], wed: ['00:00', '23:30'], thu: ['00:00', '23:30'], fri: ['00:00', '23:30'], sat: ['00:00', '23:30'], sun: ['00:00', '23:30'] };
+  const REPLY = { on: true, name: 'Sam', email: 'Sales@Stella.example', subject: 'Thanks for your enquiry about the {listing}',
+    open: 'Hi {first_name}, thanks for asking about the {year} {make} {model}.', closed: 'Hi {first_name}, we\'re closed: we\'ll be in touch when we open.' };
+  r = await save({ viewings: true }); ok('enquiry forms: viewings need opening hours', r.error?.includes('store_forms:add your opening hours'), r.error);
+  r = await save({ hours: { mon: ['17:00', '08:00'] } }); ok('enquiry forms: a day opens before it closes', r.error?.includes('store_forms:'), r.error);
+  r = await save({ hours: { mon: ['08:15', '17:00'] } }); ok('enquiry forms: on the hour or half hour', r.error?.includes('store_forms:'), r.error);
+  r = await save({ hours: { funday: ['08:00', '17:00'] } }); ok('enquiry forms: only the days of the week', r.error?.includes('store_forms:'), r.error);
+  r = await save({ viewing_note: 'x'.repeat(301) }); ok('enquiry forms: what the viewing form says is up to 300 characters', r.error?.includes('store_forms:'), r.error);
+  r = await save({ reply: { ...REPLY, subject: '' } }); ok('enquiry forms: a reply needs a subject and a message', r.error?.includes('store_forms:give your automatic reply'), r.error);
+  r = await save({ reply: { ...REPLY, open: 'Hi {frist_name}' } }); ok('enquiry forms: a word it doesn\'t fill in is a mistake', r.error?.includes('{frist_name}'), r.error);
+  r = await save({ reply: { ...REPLY, email: 'sales at stella' } }); ok('enquiry forms: replies go to a real email address', r.error?.includes('store_forms:'), r.error);
+  r = await c.query(`update stores set hours = '{"tue":["12:00","09:00"]}' where id = ${STD}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('enquiry forms: the table keeps hours that make sense', !!r.error, r.error);
+  r = await save({ hours: { ...ALL, sun: null }, viewings: true, viewing_note: '  Test drives welcome 7 days.  ', trade_ins: true, reply: REPLY }); F = r.rows?.[0]?.f || {};
+  ok('enquiry forms: saved together', F.viewings === true && F.trade_ins === true && F.viewing_note === 'Test drives welcome 7 days.' && F.hours?.mon?.join() === '00:00,23:30'
+    && F.hours.sun === null && F.reply?.on === true && F.reply.email === 'sales@stella.example' && F.reply.name === 'Sam' && F.reply.subject === REPLY.subject, JSON.stringify(r.rows || r.error));
+  r = await save({ hours: ALL, viewings: true, viewing_note: 'Test drives welcome 7 days.', trade_ins: true, reply: REPLY });
+  r = await as('anon', `select lot_seller_card(${LU1}) s`); const FM = r.rows?.[0]?.s?.store?.forms || {};
+  ok('enquiry forms: its listing shows them, with the days and times on its clock', FM.viewing === true && FM.trade_in === true && FM.note === 'Test drives welcome 7 days.'
+    && FM.state === 'QLD' && FM.days?.length >= 13 && FM.days.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.day) && d.times.length > 0), JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select store_page((select slug from stores where id = ${STD})) p`); const SP = r.rows?.[0]?.p?.store || {};
+  ok('enquiry forms: its page shows its hours and that it takes trade-ins, never its reply', SP.hours?.sat?.join() === '00:00,23:30' && SP.trade_ins === true
+    && !('reply_open' in SP), JSON.stringify(SP));
+
+  // a viewing request: the business gets it by email and in its inbox; Bea gets its reply and a copy, and it's on her watchlist
+  const ask = FM.days[FM.days.length - 1];
+  const open = (await as('service', `select store_open_now(hours, 'QLD') o from stores where id = ${STD}`)).rows?.[0]?.o;
+  await c.query(`delete from watchlist where user_id = '${U.BE}'`);
+  r = await as('BE', `select send_enquiry(${LU1}, '', 'viewing', $1::jsonb, null, true, true) x`, [JSON.stringify({ day: ask.day, time: ask.times[0] })]);
+  ok('enquiry forms: Bea asks to see it, with her mobile and a copy', r.rows?.[0]?.x?.ok === true && r.rows[0].x.watched === true && r.rows[0].x.replied === true, JSON.stringify(r.rows || r.error));
+  let q = await c.query(`select kind, viewing_at, viewing_state, phone, replied_at is not null replied, message, trade_in from dealer_leads where store_id = ${STD} and buyer_id = '${U.BE}'`);
+  const WHEN = (await as('service', `select enquiry_when($1::timestamptz, 'QLD') w`, [q.rows[0]?.viewing_at])).rows?.[0]?.w;
+  ok('enquiry forms: in its inbox, what and when, her mobile, and that its reply went', q.rows.length === 1 && q.rows[0].kind === 'viewing' && q.rows[0].viewing_state === 'QLD'
+    && q.rows[0].phone === '0491 570 079' && q.rows[0].replied === true && q.rows[0].message === '' && q.rows[0].trade_in === null
+    && WHEN?.startsWith(new Date(`${ask.day}T00:00:00Z`).toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' })), JSON.stringify([q.rows, WHEN]));
+  q = await c.query(`select title, body from notifications where user_id = '${U.DS}' order by created_at desc limit 1`);
+  ok('enquiry forms: the business\'s email says when, and that it isn\'t booked until they confirm', q.rows[0]?.title === 'Viewing request: 2019 Toyota HiLux SR5'
+    && q.rows[0].body === `Bea would like to see your 2019 Toyota HiLux SR5 (listing ${LU1}) on ${WHEN}. It isn't booked until you reply to confirm the time, or suggest another.\n\nTheir mobile: 0491 570 079\n\nReply to this email to answer: it goes straight to bea@x.example, and Tyrebiter doesn't see it. Meet somewhere safe to show it, and hand it over only once the money is in your account.`,
+    JSON.stringify(q.rows));
+  q = await c.query(`select to_addr, title, body, link, meta, priority from outbox where kind = 'dealer_reply' and user_id = '${U.BE}'`);
+  ok('enquiry forms: its automatic reply goes to Bea by email, filled in and signed, replying to the business', q.rows.length === 1 && q.rows[0].to_addr === 'bea@x.example'
+    && q.rows[0].title === 'Thanks for your enquiry about the 2019 Toyota HiLux SR5' && q.rows[0].link === `/lot/${LU1}` && q.rows[0].meta?.reply_to === 'sales@stella.example'
+    && q.rows[0].meta?.from_name === SNAME && q.rows[0].body.startsWith(open ? 'Hi Bea, thanks for asking about the 2019 Toyota HiLux.\n\nSam\n' + SNAME : 'Hi Bea, we\'re closed')
+    && q.rows[0].body.endsWith(`This is an automatic reply from ${SNAME} to your email about their 2019 Toyota HiLux SR5 on Tyrebiter. Reply to this email to reach them.`),
+    JSON.stringify(q.rows));
+  q = await c.query(`select title, body, kind from outbox where kind = 'account' and user_id = '${U.BE}' and dedupe_key like 'enquiry-copy:%'`);
+  ok('enquiry forms: her copy, by email only', q.rows.length === 1 && q.rows[0].title === 'Your email about the 2019 Toyota HiLux SR5'
+    && q.rows[0].body.startsWith(`A copy of what you sent ${SNAME} about the 2019 Toyota HiLux SR5 (listing ${LU1}):\n\nYou asked to see it on ${WHEN}.`)
+    && q.rows[0].body.includes('Your mobile went with it: 0491 570 079') && Number((await c.query(`select count(*) n from notifications where user_id = '${U.BE}'`)).rows[0].n) === 0,
+    JSON.stringify(q.rows));
+  ok('enquiry forms: and it\'s on her watchlist', Number((await c.query(`select count(*) n from watchlist where user_id = '${U.BE}' and lot_id = ${LU1}`)).rows[0].n) === 1, 'watch');
+  r = await as('BE', `select send_enquiry(${LU1}, '', 'viewing', $1::jsonb) x`, [JSON.stringify({ day: ask.day, time: '23:30' })]);
+  ok('enquiry forms: a time it doesn\'t offer', r.error?.includes('enquiry_time:'), r.error);
+  r = await as('BE', `select send_enquiry(${LU1}, '', 'viewing', '{"day":"2099-01-01","time":"10:00"}') x`); ok('enquiry forms: nor a day too far ahead', r.error?.includes('enquiry_time:'), r.error);
+  await c.query(`update profiles set mobile_verified = false where id = '${U.BE}'`);
+  r = await as('BE', `select send_enquiry(${LU1}, 'Can I see it tomorrow?', 'general', null, null, true) x`);
+  ok('enquiry forms: a mobile goes only once it\'s checked', r.error?.includes('enquiry_phone:'), r.error);
+  await c.query(`update profiles set mobile_verified = true where id = '${U.BE}'`);
+
+  // a trade-in: checked, sent, kept; the business's reply went already today
+  const trade = (t) => as('BE', `select send_enquiry(${LU1}, '', 'trade_in', null, $1::jsonb) x`, [JSON.stringify(t)]);
+  for (const [t, why] of [[{ year: 'abcd', make: 'Toyota', model: 'Corolla' }, 'the year'], [{ year: 1850, make: 'Toyota', model: 'Corolla' }, 'a year too long ago'],
+    [{ year: 2015, make: 'Toyota' }, 'a model'], [{ year: 2015, make: 'Toyota', model: 'Corolla', km: '12.5' }, 'whole kilometres'],
+    [{ year: 2015, make: 'Toyota', model: 'Corolla', rego: '!!' }, 'a rego'], [null, 'something']]) {
+    r = await trade(t); ok(`enquiry forms: a trade-in needs ${why}`, r.error?.includes('enquiry_trade:'), r.error);
+  }
+  r = await as('BE', `select send_enquiry(${LU1}, 'Happy to bring it in on Saturday.', 'trade_in', null, $1::jsonb) x`,
+    [JSON.stringify({ year: '2015', make: ' Toyota ', model: 'Corolla  Ascent', km: '120500', rego: 'abc 123' })]);
+  ok('enquiry forms: Bea offers a trade-in; one automatic reply a day from each business', r.rows?.[0]?.x?.ok === true && r.rows[0].x.replied === false && r.rows[0].x.watched === false,
+    JSON.stringify(r.rows || r.error));
+  q = await c.query(`select title, body from notifications where user_id = '${U.DS}' order by created_at desc limit 1`);
+  ok('enquiry forms: the business\'s email says what it is', q.rows[0]?.title === 'Trade-in enquiry: 2019 Toyota HiLux SR5'
+    && q.rows[0].body.startsWith(`Bea would like to trade in something for your 2019 Toyota HiLux SR5 (listing ${LU1}):\n\n2015 Toyota Corolla Ascent\nKilometres: 120,500\nRego: ABC 123\n\nHappy to bring it in on Saturday.\n\nReply to this email`),
+    JSON.stringify(q.rows));
+  ok('enquiry forms: still one reply', Number((await c.query(`select count(*) n from outbox where kind = 'dealer_reply' and user_id = '${U.BE}'`)).rows[0].n) === 1, 'one');
+  ok('enquiry forms: each email is counted by what it\'s about', (await c.query(`select string_agg(kind, ',' order by id) k from lot_enquiries where buyer_id = '${U.BE}'`)).rows[0].k === 'viewing,trade_in', 'kinds');
+
+  // a buyer who turns them off gets none
+  await c.query(`delete from outbox where kind = 'dealer_reply' and user_id = '${U.BE}'`);
+  await c.query(`update profiles set notify = coalesce(notify, '{}'::jsonb) || '{"dealer_reply":{"email":false}}' where id = '${U.BE}'`);
+  r = await as('BE', `select send_enquiry(${LU1}, 'Does it have a tow bar?') x`);
+  ok('enquiry forms: a buyer who turned the replies off gets none', r.rows?.[0]?.x?.replied === false
+    && Number((await c.query(`select count(*) n from outbox where kind = 'dealer_reply' and user_id = '${U.BE}'`)).rows[0].n) === 0, JSON.stringify(r.rows || r.error));
+
+  // a private seller: an email, with a copy and on the watchlist, but no forms
+  r = await as('BE', `select send_enquiry(${OTHER}, '', 'viewing', '{"day":"2099-01-01","time":"10:00"}') x`);
+  ok('enquiry forms: a private seller has no viewing form', r.error?.includes('enquiry_form:'), r.error);
+  r = await as('BE', `select send_enquiry(${OTHER}, 'Is it still for sale, please?', 'general', null, null, false, true) x`);
+  q = await c.query(`select body from outbox where kind = 'account' and user_id = '${U.BE}' and title like 'Your email about%' order by id desc limit 1`);
+  ok('enquiry forms: an email to a private seller, with a copy and on the watchlist', r.rows?.[0]?.x?.ok === true && r.rows[0].x.watched === true && r.rows[0].x.replied === false
+    && q.rows[0]?.body.includes('A copy of what you sent the seller about') && q.rows[0].body.includes('Is it still for sale, please?'), JSON.stringify([r.rows || r.error, q.rows]));
+
+  // the inbox, by what each is about
+  r = await as('DS', `select dealer_inbox(null, 'viewing') i`); let I = r.rows?.[0]?.i || {};
+  ok('enquiry forms: the inbox by what each is about', I.leads?.length === 1 && I.leads[0].kind === 'viewing' && !!I.leads[0].viewing_at && I.leads[0].viewing_state === 'QLD'
+    && I.kinds?.viewing === 1 && I.kinds.trade_in === 1 && I.kinds.general >= 1 && I.counts?.all === 1, JSON.stringify(I));
+  r = await as('DS', `select dealer_inbox(null, 'swap') i`); ok('enquiry forms: only its kinds', r.error?.includes('inbox_kind'), r.error);
+  r = await as('DS', `select dealer_inbox(null, null, 'corolla') i`); I = r.rows?.[0]?.i || {};
+  ok('enquiry forms: a trade-in found by what it is', I.leads?.length === 1 && I.leads[0].kind === 'trade_in' && I.leads[0].trade_in?.model === 'Corolla Ascent', JSON.stringify(I));
+  r = await as('DS', `select dealer_lead(${I.leads?.[0]?.id ?? 0}) l`); const TL = r.rows?.[0]?.l || {};
+  ok('enquiry forms: opened, with the trade-in, and the same buyer\'s others and what each was', TL.trade_in?.km === 120500 && TL.trade_in.rego === 'ABC 123' && TL.phone === null
+    && TL.replied_at === null && TL.others?.some((o) => o.kind === 'viewing'), JSON.stringify(TL));
+  r = await as('DS', `select dealer_leads_csv() s`); const CS = r.rows?.[0]?.s || {};
+  const crow = (k) => CS.rows?.find((x) => x[1] === k && x[5] === 'Bea') || [];
+  ok('enquiry forms: the spreadsheet says what each is, when, the trade-in and the mobile', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Status|Note'
+    && crow('Viewing')[8] === '0491 570 079' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} Brisbane time$/.test(crow('Viewing')[10])
+    && crow('Trade-in')[11] === '2015 Toyota Corolla Ascent, Kilometres: 120,500, Rego: ABC 123' && crow('Email')[0] !== undefined, JSON.stringify(CS.rows?.filter((x) => x[5] === 'Bea')));
+
+  // a buyer who deletes their account: their mobile and trade-in come out too
+  await c.query(`update profiles set deleted_at = now() where id = '${U.BE}'`);
+  q = await c.query(`select count(*) filter (where phone is null and trade_in is null and email is null and message = '' and deleted_at is not null)::int gone, count(*)::int n
+    from dealer_leads where buyer_id = '${U.BE}'`);
+  ok('enquiry forms: a buyer who deletes their account takes their mobile and trade-in with them', q.rows[0].n === 3 && q.rows[0].gone === 3, JSON.stringify(q.rows));
+
+  // back as the leads inbox's checks expect it
+  await c.query(`delete from dealer_leads where buyer_id = '${U.BE}'`);
+  await save({ hours: null, viewings: false, trade_ins: false, reply: { on: false } });
+}
+
 // ---------- the leads inbox (migration 78): a business's emails kept for its inbox, where each is up to, 12 months ----------
 {
   const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
@@ -5342,12 +5519,12 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('leads inbox: the same buyer\'s other emails to the business', OT.length === 1 && OT[0].status === 'new' && OT[0].title === '2019 Toyota HiLux SR5', JSON.stringify(OT));
 
   // found by a name, email, listing number, stock number or words, never by a wildcard; 30 at a time
-  const find = async (s) => ((await as('DS', `select dealer_inbox(null, $1) i`, [s])).rows?.[0]?.i?.leads || []).length;
+  const find = async (s) => ((await as('DS', `select dealer_inbox(null, null, $1) i`, [s])).rows?.[0]?.i?.leads || []).length;
   ok('leads inbox: found by a name, email, listing, stock number or words', await find('viv') === 2 && await find('X.EXAMPLE') === 2 && await find(String(LU1)) === 2
     && await find('u1') === 2 && await find('tow bar') === 1 && await find('hilux') === 2, 'search');
   ok('leads inbox: never by a wildcard, and nothing for no match', await find('%') === 0 && await find('_') === 0 && await find('nobody') === 0 && await find('99999999999999999999') === 0, 'search');
-  r = await as('DS', `select dealer_inbox(null, null, null, 1) i`); const P1 = r.rows?.[0]?.i || {};
-  r = await as('DS', `select dealer_inbox(null, null, ${P1.leads?.[0]?.id ?? 0}, 1) i`); const P2 = r.rows?.[0]?.i || {};
+  r = await as('DS', `select dealer_inbox(null, null, null, null, 1) i`); const P1 = r.rows?.[0]?.i || {};
+  r = await as('DS', `select dealer_inbox(null, null, null, ${P1.leads?.[0]?.id ?? 0}, 1) i`); const P2 = r.rows?.[0]?.i || {};
   ok('leads inbox: a page at a time, newest first', P1.leads?.length === 1 && P1.more === true && P2.leads?.length === 1 && P2.more === false && P2.leads[0].id === L1.id
     && P1.leads[0].id > L1.id, JSON.stringify([P1, P2]));
 
@@ -5374,9 +5551,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // as a spreadsheet
   r = await as('DS', `select dealer_leads_csv() s`); const CS = r.rows?.[0]?.s || {};
-  ok('leads inbox: as a spreadsheet, newest first', CS.head?.join('|') === 'Received|Listing|Stock number|Title|Name|Member name|Email|Message|Status|Note'
-    && CS.rows?.length === 2 && CS.rows[0][8] === 'New' && CS.rows[1][8] === 'Sold' && CS.rows[1][4] === 'Viv' && CS.rows[1][6] === 'viv@x.example'
-    && CS.rows[1][1] === String(LU1) && CS.rows[1][2] === 'U1' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(CS.rows[1][0]) && /^tyrebiter-leads-\d{4}-\d{2}-\d{2}\.csv$/.test(CS.name),
+  ok('leads inbox: as a spreadsheet, newest first', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Status|Note'
+    && CS.rows?.length === 2 && CS.rows[0][12] === 'New' && CS.rows[1][12] === 'Sold' && CS.rows[1][5] === 'Viv' && CS.rows[1][7] === 'viv@x.example' && CS.rows[1][1] === 'Email'
+    && CS.rows[1][2] === String(LU1) && CS.rows[1][3] === 'U1' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(CS.rows[1][0]) && /^tyrebiter-leads-\d{4}-\d{2}-\d{2}\.csv$/.test(CS.name),
     JSON.stringify(CS));
 
   // a buyer who deletes their account is taken out (where each was up to stays); a business owner's inbox goes with theirs

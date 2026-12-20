@@ -181,7 +181,7 @@ function details(lot: Lot): [string, string][] {
 
           <aside class="bidcard" id="bid">
             @if (asking()) {
-              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" (changed)="onChanged()" />
+              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
             } @else {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
             }

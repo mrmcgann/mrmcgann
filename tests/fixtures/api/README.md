@@ -4,7 +4,9 @@
 the listings (a live Premium listing's with `more`, its next two photos: none on the seed), the counts beside every filter, the search as the API read it, its heading and its chips), saved from the
 API running on the seed data (trimmed to a few listings). `lot-asking.json` is `lot.json` as the API answers for the same listing put up with an asking
 price instead (migration 64): `method` "classified", `asking_price` (with `start_price` the same), `near_offer`,
-`show_phone`, no reserve, Buy Now, bids or run days, and 90 days from when it went up. Both native apps read them in their tests and screenshots, so a change to the API's
+`show_phone`, no reserve, Buy Now, bids or run days, and 90 days from when it went up. `lot-dealer.json` is `lot-asking.json` sold by a
+business through its store, with its enquiry forms (migration 79: `seller.store.forms`, the "Arrange a viewing" form with
+what it says, the days and times it offers on its own clock, and the trade-in form). Both native apps read them in their tests and screenshots, so a change to the API's
 shape that would break an app shows up there first. Save them again when the shape changes on purpose.
 
 A member's own answers, as the apps get them (no `Origin` header, so the session comes in the answer), saved from the
@@ -37,7 +39,8 @@ and paid for the month) selling seven of the seed's listings (six trucks and a u
 range kept for fiction, its website's on `.example` and its owner's id is a stand-in:
 
 - `stores.json`: `GET /api/stores`
-- `store.json`: `GET /api/stores/westside-trucks`
+- `store.json`: `GET /api/stores/westside-trucks` (with its opening hours and forms as the API answers them since migration 79: `hours`, `viewings`,
+  `viewing_note`, `trade_ins`)
 - `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)
 
 The legal documents and Help as the API serves them (`GET /api/legal/{doc}`), saved from the same API: its business

@@ -122,7 +122,7 @@ private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scroll: ScrollState = rememberScrollState()) {
+fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scroll: ScrollState = rememberScrollState(), enquiry: String = "general") {
     val member = LocalMember.current
     val lot = listing.bundle.lot
     val facts = listing.facts
@@ -156,7 +156,7 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
 
         if (lot.isAsking) {
             // an asking price (migration 64): contacted, not bid on
-            AskingBox(listing, bid.me, shared, nav, pad)
+            AskingBox(listing, bid.me, shared, nav, pad, enquiry)
         } else {
             BidPanel(listing, bid, shared, nav, pad)
             BidHistory(bid.history, shared, pad)

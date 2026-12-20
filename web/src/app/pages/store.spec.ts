@@ -55,6 +55,22 @@ const promoted = {
 };
 
 describe('StorePage', () => {
+  it('shows its opening hours on its own clock, and that it takes trade-ins (migration 79)', async () => {
+    const hours = { mon: ['08:30', '17:30'], tue: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null };
+    const f = await page({}, { ...served, store: { ...served.store, state: 'VIC', hours, trade_ins: true } });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-hours"]') as HTMLElement;
+    expect(box.querySelector('b')!.textContent).toContain('Opening hours');
+    expect(box.querySelector('b')!.textContent).toContain('· Melbourne time');
+    expect([...box.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['8:30 am to 5:30 pm', '8:30 am to 5:30 pm', 'Closed', 'Closed', 'Closed', '9:00 am to 12:00 pm', 'Closed']);
+    expect(el.querySelector('[data-testid="store-trade-ins"]')!.textContent).toBe('Trade-ins welcome');
+    // none set, none shown
+    TestBed.resetTestingModule();
+    const g = await page();
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-hours"]')).toBeNull();
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-trade-ins"]')).toBeNull();
+  });
+
   it("shows the store's banners one at a time, each saying what it says, with a button for each and a pause button", async () => {
     const f = await page({}, promoted);
     const el = f.nativeElement as HTMLElement;

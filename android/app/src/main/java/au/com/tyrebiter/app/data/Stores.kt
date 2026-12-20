@@ -52,6 +52,11 @@ data class StorePage(
         @SerialName("banner_url") val bannerUrl: String? = null,
         val pages: List<InfoPage> = emptyList(),
         val promos: List<Promo> = emptyList(),
+        /** Its opening hours (migration 79): each open day's opening and closing ("mon": ["08:30", "17:30"]); a day not
+         *  there, or null, is closed. On its own state's clock. */
+        val hours: Map<String, List<String>?> = emptyMap(),
+        /** Whether it takes trade-ins (its listings' trade-in form, migration 79). */
+        @SerialName("trade_ins") val tradeIns: Boolean = false,
     )
 }
 
@@ -67,6 +72,8 @@ data class StoreWords(
     val searchFrom: Int = 7,
     /** Each banner shows this long before the next (STORE_PROMO_SECONDS). */
     val promoSeconds: Int = 6,
+    /** The days of the week, Monday first, as a store's opening hours list them (HOURS_DAYS). */
+    val days: List<Choice> = emptyList(),
 ) {
     operator fun get(key: String): String = page[key] ?: ""
     fun aboutDefault(name: String) = "$name sells on Tyrebiter."
@@ -79,6 +86,12 @@ data class StoreWords(
 
 /** A store's lines and its search, the website's own (src/lib/pageWords.ts, stores.ts, abn.ts), held by app.json. The iPhone app's are the same. */
 object StoreLines {
+    /** One day's opening hours in words (hoursLine()): "8:30 am to 5:30 pm", or "Closed". */
+    fun hoursLine(hours: Map<String, List<String>?>, day: String): String {
+        val h = hours[day]
+        return if (h != null && h.size == 2) "${BuyLines.enquiryTime(h[0])} to ${BuyLines.enquiryTime(h[1])}" else "Closed"
+    }
+
     /** "51 824 753 556": an ABN's digits in fours after the first two (formatAbn()). */
     fun formatAbn(v: String?): String {
         val d = (v ?: "").filter { !(it.isWhitespace() || it == '-') }

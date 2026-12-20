@@ -15,13 +15,16 @@ namespace Tyrebiter.Api.Endpoints;
 /// store's owner: the database decides (their own store's only). Replies go from the business's own email; Tyrebiter
 /// sends nothing for it. The questions asked on its listings are the seller's questions (/api/seller/questions),
 /// answered on the listing.
-///  - GET /api/dealer/inbox?status=&amp;q=&amp;before=: the emails, newest first, 30 at a time, with how many are at each step
-///    and how many questions wait.
+///  - GET /api/dealer/inbox?status=&amp;kind=&amp;q=&amp;before=: the emails, newest first, 30 at a time, with how many are at
+///    each step, how many of each kind (migration 79: an email, a viewing request, a trade-in) and how many questions wait.
 ///  - GET /api/dealer/inbox/counts: how many emails are new and how many questions wait (the dealer dashboard's menu).
 ///  - GET /api/dealer/inbox/{id}: one email in full (marked read), the listing as it is now, the buyer's other emails.
 ///  - POST /api/dealer/inbox/{id} { status?, note? }: where it's up to ("new", "contacted", "sold", "lost"); the note
 ///    ("" takes it away).
 ///  - GET /api/dealer/inbox.csv: the inbox as a spreadsheet.
+///  - GET /api/dealer/forms and POST /api/dealer/forms { hours, viewings, viewing_note, trade_ins, reply }: the business's
+///    enquiry forms (migration 79): its opening hours, its "Arrange a viewing" and trade-in forms, its automatic reply
+///    (store_forms(), store_forms_save()). Its store page and listings show them straight away here.
 /// </summary>
 public static class InboxEndpoints
 {
@@ -34,6 +37,8 @@ public static class InboxEndpoints
         app.MapGet("/api/dealer/inbox.csv", Sheet).RequireRateLimiting("member");
         app.MapGet("/api/dealer/inbox/{id:long}", One).RequireRateLimiting("member");
         app.MapPost("/api/dealer/inbox/{id:long}", Update).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/forms", Forms).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/forms", SaveForms).RequireRateLimiting("member");
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Inbox");
@@ -65,15 +70,16 @@ public static class InboxEndpoints
         from {call} l
         """;
 
-    /// <summary>GET ?status=&amp;q=&amp;before=: dealer_inbox(status, q, before, 30).</summary>
+    /// <summary>GET ?status=&amp;kind=&amp;q=&amp;before=: dealer_inbox(status, kind, q, before, 30).</summary>
     internal static Task<IResult> List(HttpContext ctx, Db db)
     {
         var query = ctx.Request.Query;
         var status = query["status"].FirstOrDefault() is { Length: > 0 } s ? s : null;
+        var kind = query["kind"].FirstOrDefault() is { Length: > 0 } k ? k : null;
         var find = (query["q"].FirstOrDefault() ?? "").Trim();
         long? before = long.TryParse(query["before"].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var b) && b > 0 ? b : null;
-        return Read(ctx, db, "select dealer_inbox($1::text, $2::text, $3::bigint, 30)::text",
-            [status, find.Length > 0 ? find[..Math.Min(find.Length, 100)] : null, before]);
+        return Read(ctx, db, "select dealer_inbox($1::text, $2::text, $3::text, $4::bigint, 30)::text",
+            [status, kind, find.Length > 0 ? find[..Math.Min(find.Length, 100)] : null, before]);
     }
 
     /// <summary>GET: dealer_inbox_counts().</summary>
@@ -95,6 +101,54 @@ public static class InboxEndpoints
         try
         {
             return Edge.Json(await db.ScalarAsync(who, Lead("dealer_lead_update($2::bigint, $3::text, $4::text)"), [site.Value.PhotoBase, id, status, note], ctx.RequestAborted));
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
+
+    /// <summary>GET: store_forms(), the business's settings as they're saved.</summary>
+    internal static Task<IResult> Forms(HttpContext ctx, Db db) => Read(ctx, db, "select store_forms()::text", []);
+
+    /// <summary>
+    /// POST { hours, viewings, viewing_note, trade_ins, reply: { on, name, email, subject, open, closed } }: store_forms_save(),
+    /// which checks every part. Only those parts go to it, each as the type it should be; the store's page and this server's
+    /// copy of its listings forget what they had.
+    /// </summary>
+    internal static async Task<IResult> SaveForms(HttpContext ctx, Db db, PublicCache cache)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        static JsonNode? Text(JsonNode? n, int max) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? Js.Slice(v.GetValue<string>(), max) : null;
+        static JsonNode? Flag(JsonNode? n) => n is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? v.GetValue<bool>() : null;
+        JsonObject? hours = null;
+        if (b.Object("hours") is { } h)
+        {
+            hours = [];
+            foreach (var (day, value) in h.Take(7))
+                hours[Js.Slice(day, 10)] = value is JsonArray a && a.Count == 2 ? new JsonArray(Text(a[0], 5), Text(a[1], 5)) : null;
+        }
+        var r = b.Object("reply");
+        var body = new JsonObject
+        {
+            ["hours"] = hours,
+            ["viewings"] = Flag(b["viewings"]),
+            ["viewing_note"] = Text(b["viewing_note"], 1000),
+            ["trade_ins"] = Flag(b["trade_ins"]),
+            ["reply"] = new JsonObject
+            {
+                ["on"] = Flag(r?["on"]), ["name"] = Text(r?["name"], 200), ["email"] = Text(r?["email"], 300), ["subject"] = Text(r?["subject"], 500),
+                ["open"] = Text(r?["open"], 5000), ["closed"] = Text(r?["closed"], 5000),
+            },
+        };
+        try
+        {
+            var saved = await db.ScalarAsync(who, "select store_forms_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted);
+            cache.Forget("stores");
+            if (await db.ScalarAsync(Caller.Service, "select slug from stores where owner_id = $1", [who.UserId!.Value]) is { } slug) cache.Forget($"store:{slug}");
+            return Edge.Json(saved);
         }
         catch (PostgresException e)
         {

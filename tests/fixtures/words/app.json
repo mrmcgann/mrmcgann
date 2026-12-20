@@ -6187,6 +6187,60 @@
       }
     ]
   },
+  "hoursLine": [
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sun": null
+      },
+      "day": "mon",
+      "out": "8:30 am to 5:30 pm"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sun": null
+      },
+      "day": "sun",
+      "out": "Closed"
+    },
+    {
+      "hours": {
+        "sat": [
+          "00:00",
+          "12:00"
+        ]
+      },
+      "day": "sat",
+      "out": "12:00 am to 12:00 pm"
+    },
+    {
+      "hours": {
+        "fri": [
+          "12:30",
+          "23:30"
+        ]
+      },
+      "day": "fri",
+      "out": "12:30 pm to 11:30 pm"
+    },
+    {
+      "hours": {},
+      "day": "tue",
+      "out": "Closed"
+    },
+    {
+      "hours": null,
+      "day": "wed",
+      "out": "Closed"
+    }
+  ],
   "storeStart": [
     {
       "params": {},
@@ -7330,6 +7384,10 @@
         "a": "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
       },
       {
+        "q": "Can I ask to see it, or offer a trade-in?",
+        "a": "On an asking-price listing from a business that takes them, yes. Choose Arrange a viewing and pick a day and time the business offers (it's on the business's own clock), or Trade-in and give your trade-in's year, make, model, kilometres and rego. It isn't booked until the business replies to confirm it. Add your mobile if you'd like them to ring you, and tick Email me a copy to keep one. Anything you email a seller about goes on your watchlist."
+      },
+      {
         "q": "How do I pay?",
         "a": "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
       },
@@ -7434,6 +7492,10 @@
         "a": "Save a seller from About the seller on one of their listings, or from their profile, and we tell you when they list something new: at most once a day for each seller. They aren't told who saved them. See and remove them on your watchlist."
       },
       {
+        "q": "Why did I get an automatic reply?",
+        "a": "You emailed a business from one of its listings, and it has an automatic reply, as dealers do on Trade Me: it lets you know they have your email and what happens next. We send it for the business, by email only, at most once a day from each business. Reply to it to reach the business. Stop them in your notification settings, or with the link at the bottom of the email."
+      },
+      {
         "q": "How do alerts reach me?",
         "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
       },
@@ -7483,7 +7545,15 @@
       },
       {
         "q": "What's the leads inbox?",
-        "a": "If your business has a store, the emails buyers send you from your listings are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+        "a": "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+      },
+      {
+        "q": "Can buyers ask for a viewing or offer a trade-in?",
+        "a": "Yes, while your store is on show: on the dealer dashboard's Enquiry forms page, set your opening hours (they show on your store page) and turn on Arrange a viewing, with a line of your own for the form, and Trade-ins. Buyers pick a day and time you're open in the next 14 days, from an hour ahead, on an asking-price listing. It isn't booked until you reply and confirm it, so answer each request. Their requests come by email and into your inbox."
+      },
+      {
+        "q": "What's an automatic reply?",
+        "a": "An email we send for you, under your store's name, to a buyer who emails you about one of your listings, as Trade Me's dealer auto response does: at most once a day to each buyer, with your signature and a link to stop them. Write a subject and a message for when you're open and when you're closed (we pick by your opening hours), with the buyer's first name and the listing filled in for you, and give the name and email their replies go to. Set it up on the Enquiry forms page. Keep it to their enquiry and true: it isn't a place for other offers."
       },
       {
         "q": "How do I spot a scam?",
@@ -7517,8 +7587,8 @@
         ],
         "hits": [
           1,
-          11,
-          13
+          12,
+          14
         ]
       },
       {
@@ -7528,8 +7598,8 @@
         ],
         "hits": [
           1,
-          11,
-          13
+          12,
+          14
         ]
       },
       {
@@ -7540,10 +7610,11 @@
         ],
         "hits": [
           1,
-          12,
           13,
-          37,
-          44
+          14,
+          39,
+          46,
+          48
         ]
       },
       {
@@ -7553,7 +7624,7 @@
           "met"
         ],
         "hits": [
-          15
+          16
         ]
       },
       {
@@ -7562,10 +7633,10 @@
           "pick-up"
         ],
         "hits": [
-          4,
           5,
-          26,
-          34
+          6,
+          27,
+          36
         ]
       },
       {
@@ -7575,9 +7646,9 @@
           "gst"
         ],
         "hits": [
-          13,
-          16,
-          39
+          14,
+          17,
+          41
         ]
       },
       {
@@ -7608,15 +7679,17 @@
           "store"
         ],
         "hits": [
-          13,
-          34,
-          35,
+          14,
           36,
           37,
           38,
           39,
           40,
-          42
+          41,
+          42,
+          44,
+          45,
+          46
         ]
       },
       {
@@ -7626,7 +7699,7 @@
           "reply"
         ],
         "hits": [
-          31
+          33
         ]
       },
       {
@@ -8074,6 +8147,18 @@
         },
         {
           "text": " Buyers ring you (if you show your mobile) or email you through Tyrebiter, and you reply to them direct. Any deal is yours to make with the buyer, off Tyrebiter: agree the price, let them see it, take the payment before you hand it over, and do your part of the transfer. You can sell it anywhere you like while it’s listed, but take the listing down from My listings as soon as it’s sold."
+        }
+      ]
+    },
+    {
+      "html": "<b>Viewings, trade-ins and automatic replies.</b> While your store is on show, you can let buyers ask from your asking-price listings to see one at a day and time your opening hours allow (in the next 14 days, from an hour ahead; your hours show on your store page), and send you their trade-in’s details. A viewing isn’t booked until you reply and confirm it, so reply to each request, whether or not you can do it. You can also have an automatic reply: we email it for you, under your store’s name, with your signature and a link to stop them, to a buyer who emails you about one of your listings, at most once a day to each buyer, and their reply comes to the email you give us. Keep it to their enquiry and true: it isn’t a place for other offers.",
+      "runs": [
+        {
+          "text": "Viewings, trade-ins and automatic replies.",
+          "bold": true
+        },
+        {
+          "text": " While your store is on show, you can let buyers ask from your asking-price listings to see one at a day and time your opening hours allow (in the next 14 days, from an hour ahead; your hours show on your store page), and send you their trade-in’s details. A viewing isn’t booked until you reply and confirm it, so reply to each request, whether or not you can do it. You can also have an automatic reply: we email it for you, under your store’s name, with your signature and a link to stop them, to a buyer who emails you about one of your listings, at most once a day to each buyer, and their reply comes to the email you give us. Keep it to their enquiry and true: it isn’t a place for other offers."
         }
       ]
     },
@@ -13237,6 +13322,162 @@
           "push": true
         }
       },
+      "kind": "dealer_reply",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "push",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "dealer_reply",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "push",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "dealer_reply",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "email",
+      "market": true,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "dealer_reply",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "email",
+      "market": false,
+      "out": true
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "dealer_reply",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "sms",
+      "market": true,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
+      "kind": "dealer_reply",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": null,
+      "kind": "dealer_reply",
+      "ch": "sms",
+      "market": false,
+      "out": false
+    },
+    {
+      "prefs": {
+        "outbid": {
+          "push": false,
+          "email": true
+        },
+        "marketing": {
+          "email": true
+        },
+        "searches": {
+          "sms": true,
+          "push": true
+        }
+      },
       "kind": "marketing",
       "ch": "push",
       "market": true,
@@ -14689,6 +14930,94 @@
       "where": "Cairns, QLD",
       "views": null,
       "out": "Seller located in Cairns, QLD · 0 views"
+    }
+  ],
+  "enquiryDay": [
+    {
+      "day": "2027-01-02",
+      "out": "Saturday 2 January"
+    },
+    {
+      "day": "2026-12-25",
+      "out": "Friday 25 December"
+    },
+    {
+      "day": "2028-02-29",
+      "out": "Tuesday 29 February"
+    },
+    {
+      "day": "2027-07-04",
+      "out": "Sunday 4 July"
+    },
+    {
+      "day": "2027-02-29",
+      "out": ""
+    },
+    {
+      "day": "2027-13-01",
+      "out": ""
+    },
+    {
+      "day": "not a day",
+      "out": ""
+    },
+    {
+      "day": "",
+      "out": ""
+    },
+    {
+      "day": "2027-1-2",
+      "out": ""
+    }
+  ],
+  "enquiryTime": [
+    {
+      "time": "00:00",
+      "out": "12:00 am"
+    },
+    {
+      "time": "00:30",
+      "out": "12:30 am"
+    },
+    {
+      "time": "09:30",
+      "out": "9:30 am"
+    },
+    {
+      "time": "11:30",
+      "out": "11:30 am"
+    },
+    {
+      "time": "12:00",
+      "out": "12:00 pm"
+    },
+    {
+      "time": "12:30",
+      "out": "12:30 pm"
+    },
+    {
+      "time": "17:00",
+      "out": "5:00 pm"
+    },
+    {
+      "time": "23:30",
+      "out": "11:30 pm"
+    },
+    {
+      "time": "24:00",
+      "out": ""
+    },
+    {
+      "time": "12:60",
+      "out": ""
+    },
+    {
+      "time": "9:30",
+      "out": ""
+    },
+    {
+      "time": "",
+      "out": ""
     }
   ],
   "watchedLine": [

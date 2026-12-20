@@ -116,6 +116,10 @@ struct StoresCompareTests {
         #expect(StoreLines.record(idVerified: page.idVerified, since: page.since, words: words) == "ID verified · Member since Monday, 2 March 2026")
         #expect(page.store.pages.map(\.title) == ["Opening hours", "Payment and pick-up"])
         #expect(page.store.promos.map(\.q) == ["tipper", "prime mover"] && page.store.promos.allSatisfy { $0.url != nil })
+        // its opening hours, Monday first, and that it takes trade-ins (migration 79)
+        #expect(page.store.tradeIns && words.days.map(\.value) == ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] && words.days.first?.label == "Monday")
+        #expect(words.days.map { StoreLines.hoursLine(page.store.hours, day: $0.value) } == Array(repeating: "8:30 am to 5:30 pm", count: 5) + ["9:00 am to 1:00 pm", "Closed"])
+        #expect(words["hours"] == "Opening hours" && words["tradeIns"] == "Trade-ins welcome" && words["hoursZone"] == "{city} time")
         // seven live: the search box shows, with its two categories
         #expect(page.lots.count == 7 && page.lots.count >= words.searchFrom)
         #expect(StoreLines.categories(page.lots) { $0.storeFields }.map { "\($0.0) \($0.1)" } == ["trucks 6", "cars 1"])

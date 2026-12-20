@@ -62,7 +62,7 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
 
     private JsonObject Json(Wording.Mail m)
     {
-        var o = new JsonObject { ["from"] = options.EmailFrom, ["to"] = m.To, ["subject"] = m.Subject, ["text"] = m.Text };
+        var o = new JsonObject { ["from"] = Wording.OutboxWords.WithFromName(options.EmailFrom, m.FromName), ["to"] = m.To, ["subject"] = m.Subject, ["text"] = m.Text };
         if (m.Html is not null) o["html"] = m.Html;
         if (m.Headers is { } h) o["headers"] = new JsonObject(h.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value)));
         return o;

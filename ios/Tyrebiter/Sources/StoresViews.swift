@@ -262,6 +262,21 @@ struct StoreView: View {
                 }
             }
             if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
+            // that it takes trade-ins, and its opening hours on its own clock (migration 79)
+            if s.tradeIns { Text(w?["tradeIns"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink) }
+            if !s.hours.isEmpty, let w {
+                VStack(alignment: .leading, spacing: 4) {
+                    (Text(w["hours"]).font(Txt.strong).foregroundColor(Palette.ink)
+                        + Text(" · \(w["hoursZone"].replacingOccurrences(of: "{city}", with: app.shared.zone(s.state).name))").font(Txt.body).foregroundColor(Palette.muted))
+                    ForEach(w.days, id: \.value) { d in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(d.label).font(Txt.label).foregroundStyle(Palette.ink).frame(width: 110, alignment: .leading)
+                            Text(StoreLines.hoursLine(s.hours, day: d.value)).font(Txt.body).foregroundStyle(Palette.ink)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
             ForEach(s.pages) { p in InfoPageRow(page: p) }
             Text(w?["own"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }

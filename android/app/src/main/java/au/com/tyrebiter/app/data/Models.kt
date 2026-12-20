@@ -151,7 +151,13 @@ data class AccountWords(
 
 /** The alerts a member chooses, in the order the settings list them, and what always goes out. */
 @Serializable
-data class AlertWords(val kinds: List<String> = emptyList(), val rows: List<Choice> = emptyList(), val note: String = "")
+data class AlertWords(
+    val kinds: List<String> = emptyList(),
+    val rows: List<Choice> = emptyList(),
+    val note: String = "",
+    /** The kinds that only ever come by email (a business's automatic reply, migration 79): no push switch for them. */
+    val emailOnly: List<String> = emptyList(),
+)
 
 /** Watchlist reminders and favourite sellers (src/lib/reminders.ts). */
 @Serializable
@@ -232,6 +238,9 @@ data class BuyWords(
     val lot: WordSet = WordSet(),
     /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
     val asking: WordSet = WordSet(),
+    /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */
+    val enquiry: WordSet = WordSet(),
+    val enquiryKinds: List<Choice> = emptyList(),
     /** The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off). */
     val onSale: String = "",
     val seePurchase: String = "",
@@ -382,9 +391,25 @@ data class SellerCard(
     val store: SellerStore? = null,
 )
 
-/** A store as a listing names its seller's: its name and page (on the website), its colour, and a dealer's licence. */
+/** A store as a listing names its seller's: its name and page (on the website), its colour, a dealer's licence, and its
+ *  enquiry forms on an asking-price listing (migration 79). */
 @Serializable
-data class SellerStore(val slug: String = "", val name: String = "", val colour: String? = null, val licence: String? = null)
+data class SellerStore(val slug: String = "", val name: String = "", val colour: String? = null, val licence: String? = null, val forms: EnquiryForms? = null)
+
+/** A business's enquiry forms beside its listing (lot_seller_card()'s store.forms, migration 79): whether it takes viewing
+ *  requests and what its form says, whether it takes trade-ins, its clock's state, and the days and times it offers. */
+@Serializable
+data class EnquiryForms(
+    val viewing: Boolean = false,
+    val note: String? = null,
+    @SerialName("trade_in") val tradeIn: Boolean = false,
+    val state: String? = null,
+    val days: List<EnquiryDay> = emptyList(),
+)
+
+/** A day a business offers viewings ("2027-01-02") and its times ("09:30"). */
+@Serializable
+data class EnquiryDay(val day: String = "", val times: List<String> = emptyList())
 
 /** The listing that replaced this one, once the seller listed it again. */
 @Serializable

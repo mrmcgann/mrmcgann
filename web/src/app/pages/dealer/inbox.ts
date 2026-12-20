@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, type ParamMap } from '@angular/router';
 import { distinctUntilChanged, firstValueFrom } from 'rxjs';
-import { INBOX_PAGE, LEAD_STATUS, leadFrom, leadReplyHref, leadStatusName, type InboxList, type LeadStatus, type LeadView } from '@/lib/dealerWords';
+import { INBOX_KINDS, INBOX_PAGE, LEAD_KIND_TAG, LEAD_STATUS, leadFrom, leadReplyHref, leadStatusName, type InboxLead, type InboxList, type LeadStatus, type LeadView } from '@/lib/dealerWords';
+import { enquiryWhen, tradeLines, type EnquiryKind } from '@/lib/enquiries';
+import { phoneTel } from '@/lib/buyWords';
 import { ago, dateTime, money } from '@/lib/format';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -98,6 +100,12 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
               <button type="button" class="ib-step" [class.on]="status() === s[0]" [attr.aria-pressed]="status() === s[0]" (click)="pick(s[0])" [attr.data-testid]="'inbox-step-' + s[0]">{{ s[1] }} <span style="opacity:.7">{{ list()?.counts?.[s[0]] ?? 0 }}</span></button>
             }
           </div>
+          <label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700"><span>{{ w.kindLabel }}</span>
+            <select class="input" style="height:40px;flex:1;min-width:0;font-size:14px" (change)="pickKind($any($event.target).value)" data-testid="inbox-kind">
+              <option value="" [selected]="kind() === null">{{ w.kindAll }}</option>
+              @for (k of kinds; track k[0]) { <option [value]="k[0]" [selected]="kind() === k[0]">{{ k[1] }} ({{ list()?.kinds?.[k[0]] ?? 0 }})</option> }
+            </select>
+          </label>
           <form class="ib-find" role="search" (submit)="find($event)">
             <input class="input" type="search" [value]="typed()" (input)="typed.set($any($event.target).value)" [attr.aria-label]="w.find" [placeholder]="w.findPlaceholder" maxlength="100" data-testid="inbox-find" />
             <button class="btn btn-soft" style="height:44px;flex:none" data-testid="inbox-find-go">{{ w.findButton }}</button>
@@ -111,12 +119,12 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                 <li><a class="ib-row" [routerLink]="[]" [queryParams]="{ lead: l.id }" queryParamsHandling="merge" [class.unread]="!l.read" [class.on]="l.id === leadId()"
                     [attr.aria-current]="l.id === leadId() ? 'true' : null" [attr.data-testid]="'inbox-row-' + l.id">
                   <span class="ib-row-top"><span class="ib-from">@if (!l.read) {<span class="ib-dot" aria-hidden="true"></span><span class="sr-only">{{ w.unread }}: </span>}{{ from(l) }}</span><span class="ib-when">{{ ago(l.at) }}</span></span>
-                  <span class="ib-row-title">{{ l.title }}@if (l.stock_ref) {<span>&nbsp;· {{ w.stock(l.stock_ref) }}</span>}</span>
-                  <span class="ib-preview">{{ l.deleted ? w.deleted : l.preview }}</span>
+                  <span class="ib-row-title">@if (l.kind && l.kind !== 'general') {<span class="tag" style="margin-right:6px;font-size:11px;background:var(--panel2)" [attr.data-testid]="'inbox-tag-' + l.id">{{ tag(l.kind) }}</span>}{{ l.title }}@if (l.stock_ref) {<span>&nbsp;· {{ w.stock(l.stock_ref) }}</span>}</span>
+                  <span class="ib-preview">{{ preview(l) }}</span>
                   <span class="ib-pill" [attr.data-s]="l.status">{{ stepName(l.status) }}</span>
                 </a></li>
               } @empty {
-                <li class="muted ib-none" data-testid="inbox-none">{{ asked() ? w.noneFound : status() ? w.noneStatus(stepName(status()!)) : w.none }}</li>
+                <li class="muted ib-none" data-testid="inbox-none">{{ asked() ? w.noneFound : status() ? w.noneStatus(stepName(status()!)) : kind() ? w.noneKind(kindName(kind()!)) : w.none }}</li>
               }
             </ul>
             @if (page.more) { <button type="button" class="btn btn-soft" style="align-self:center" [disabled]="loadingMore()" (click)="load(true)" data-testid="inbox-more">{{ w.more }}</button> }
@@ -147,11 +155,25 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
               } @else {
                 <p class="muted" style="margin:0" data-testid="inbox-listing-gone">{{ l.title }} · {{ w.listingGone }}</p>
               }
+              @if (l.kind === 'viewing' && l.viewing_at) {
+                <div class="ib-message" style="display:flex;flex-direction:column;gap:4px" data-testid="inbox-viewing">
+                  <b>{{ w.viewingAsked(viewingWhen(l)) }}</b><span class="muted" style="font-size:14px">{{ w.viewingHint }}</span>
+                </div>
+              }
+              @if (l.kind === 'trade_in' && l.trade_in) {
+                <div class="ib-message" style="display:flex;flex-direction:column;gap:2px" data-testid="inbox-trade">
+                  <span class="muted" style="font-size:13px;font-weight:700">{{ w.tradeHead }}</span>@for (t of tradeOf(l); track $index) { <span [style.font-weight]="$first ? 800 : 400">{{ t }}</span> }
+                </div>
+              }
               @if (l.deleted) {
                 <p class="notice" style="margin:0" data-testid="inbox-deleted">{{ w.deleted }}</p>
-              } @else {
+              } @else if (l.message) {
                 <p class="ib-message" data-testid="inbox-message">{{ l.message }}</p>
               }
+              @if (l.phone) {
+                <span style="font-size:15px" data-testid="inbox-phone">{{ w.phone }}: <a class="blue" style="font-weight:700" [href]="'tel:' + tel(l.phone)">{{ l.phone }}</a></span>
+              }
+              @if (l.replied_at) { <span class="muted" style="font-size:13px" data-testid="inbox-replied">{{ w.replied }}</span> }
               @if (reply(); as href) {
                 <div class="ib-actions">
                   <a class="btn btn-dark" style="height:46px" [href]="href" data-testid="inbox-reply">{{ w.reply }}</a>
@@ -178,7 +200,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                   <b>{{ w.others }}</b>
                   <ul>
                     @for (o of l.others; track o.id) {
-                      <li><a class="blue" [routerLink]="[]" [queryParams]="{ lead: o.id }" queryParamsHandling="merge">{{ o.title }}</a><span class="muted">&nbsp; {{ when(o.at) }} · {{ stepName(o.status) }}</span></li>
+                      <li><a class="blue" [routerLink]="[]" [queryParams]="{ lead: o.id }" queryParamsHandling="merge">{{ o.title }}</a><span class="muted">&nbsp; {{ when(o.at) }} · {{ o.kind && o.kind !== 'general' ? tag(o.kind) + ' · ' : '' }}{{ stepName(o.status) }}</span></li>
                     }
                   </ul>
                 </div>
@@ -200,6 +222,7 @@ export class DealerInboxPage {
   private readonly destroy = inject(DestroyRef);
   readonly w = INBOX_PAGE;
   readonly steps = LEAD_STATUS;
+  readonly kinds = INBOX_KINDS;
   readonly from = leadFrom;
   readonly stepName = leadStatusName;
   readonly ago = ago;
@@ -210,6 +233,8 @@ export class DealerInboxPage {
   readonly leadId = computed(() => leadOf(this.params()));
 
   readonly status = signal<LeadStatus | null>(null);
+  /** what they're about: emails, viewing requests or trade-ins (migration 79), or everything */
+  readonly kind = signal<EnquiryKind | null>(null);
   /** what's typed in the search box, and what was searched for */
   readonly typed = signal('');
   readonly asked = signal('');
@@ -248,6 +273,8 @@ export class DealerInboxPage {
     const params: Record<string, string> = {};
     const status = this.status();
     if (status) params['status'] = status;
+    const kind = this.kind();
+    if (kind) params['kind'] = kind;
     if (this.asked()) params['q'] = this.asked();
     if (more && page?.leads.length) params['before'] = String(page.leads[page.leads.length - 1].id);
     if (more) this.loadingMore.set(true);
@@ -267,6 +294,26 @@ export class DealerInboxPage {
     if (this.status() === s) return;
     this.status.set(s);
     void this.load();
+  }
+
+  pickKind(k: string): void {
+    const next = (INBOX_KINDS.find(([x]) => x === k)?.[0] ?? null) as EnquiryKind | null;
+    if (this.kind() === next) return;
+    this.kind.set(next);
+    void this.load();
+  }
+
+  tag(k: EnquiryKind): string { return LEAD_KIND_TAG[k] ?? ''; }
+  tel(phone: string): string { return phoneTel(phone); }
+  kindName(k: EnquiryKind): string { return INBOX_KINDS.find(([x]) => x === k)?.[1] ?? ''; }
+  viewingWhen(l: Pick<InboxLead, 'viewing_at' | 'viewing_state'>): string { return l.viewing_at ? enquiryWhen(l.viewing_at, l.viewing_state) : ''; }
+  tradeOf(l: Pick<InboxLead, 'trade_in'>): string[] { return tradeLines(l.trade_in); }
+
+  /** A row's second line: a viewing's time or what's to be traded in, then the start of their words. */
+  preview(l: InboxLead): string {
+    if (l.deleted) return this.w.deleted;
+    const head = l.kind === 'viewing' ? this.viewingWhen(l) : l.kind === 'trade_in' ? this.w.tradeShort(l.trade_in) : '';
+    return [head, l.preview].filter(Boolean).join(' · ');
   }
 
   find(e: Event): void {

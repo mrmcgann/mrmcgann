@@ -201,7 +201,12 @@ struct AlertsView: View {
             ForEach(app.words.alerts?.rows ?? [], id: \.value) { row in
                 HStack(spacing: 8) {
                     Text(row.label).font(Txt.body).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    toggle(row.value, "push", row.label).frame(width: 60)
+                    // a business's automatic reply only ever comes by email (migration 79): no push switch for it
+                    if app.words.alerts?.emailOnly.contains(row.value) == true {
+                        Color.clear.frame(width: 60, height: 1).accessibilityHidden(true)
+                    } else {
+                        toggle(row.value, "push", row.label).frame(width: 60)
+                    }
                     toggle(row.value, "email", row.label).frame(width: 60)
                 }
                 .padding(.vertical, 10)

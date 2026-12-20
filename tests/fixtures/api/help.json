@@ -24,6 +24,10 @@
      "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
     ],
     [
+     "Can I ask to see it, or offer a trade-in?",
+     "On an asking-price listing from a business that takes them, yes. Choose Arrange a viewing and pick a day and time the business offers (it's on the business's own clock), or Trade-in and give your trade-in's year, make, model, kilometres and rego. It isn't booked until the business replies to confirm it. Add your mobile if you'd like them to ring you, and tick Email me a copy to keep one. Anything you email a seller about goes on your watchlist."
+    ],
+    [
      "How do I pay?",
      "After an auction, straight to the seller, within 3 business days, in a way the listing offers: bank transfer or PayID into the account on your purchase page (it's in the seller's name), or cash at pick-up. Never pay anywhere else, and never use bank details someone sends you by email, text or phone: that's how scams work."
     ],
@@ -146,6 +150,10 @@
      "Save a seller from About the seller on one of their listings, or from their profile, and we tell you when they list something new: at most once a day for each seller. They aren't told who saved them. See and remove them on your watchlist."
     ],
     [
+     "Why did I get an automatic reply?",
+     "You emailed a business from one of its listings, and it has an automatic reply, as dealers do on Trade Me: it lets you know they have your email and what happens next. We send it for the business, by email only, at most once a day from each business. Reply to it to reach the business. Stop them in your notification settings, or with the link at the bottom of the email."
+    ],
+    [
      "How do alerts reach me?",
      "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers and price drops. Choose which way for each in your notification settings. Messages about what you've bought or sold always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
     ]
@@ -207,7 +215,15 @@
     ],
     [
      "What's the leads inbox?",
-     "If your business has a store, the emails buyers send you from your listings are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+     "If your business has a store, the emails buyers send you from your listings (with their viewing requests and trade-ins) are in the inbox on your dealer dashboard as well as in your email, with the questions asked on your listings. Show everything, or just the viewings or the trade-ins. Reply by email (your reply goes from your own email, straight to the buyer), mark where each one is up to (new, contacted, sold or no sale), keep a private note only you see, and download them as a spreadsheet. Emails stay in your inbox for 12 months. Use a buyer's details only to answer them about that listing."
+    ],
+    [
+     "Can buyers ask for a viewing or offer a trade-in?",
+     "Yes, while your store is on show: on the dealer dashboard's Enquiry forms page, set your opening hours (they show on your store page) and turn on Arrange a viewing, with a line of your own for the form, and Trade-ins. Buyers pick a day and time you're open in the next 14 days, from an hour ahead, on an asking-price listing. It isn't booked until you reply and confirm it, so answer each request. Their requests come by email and into your inbox."
+    ],
+    [
+     "What's an automatic reply?",
+     "An email we send for you, under your store's name, to a buyer who emails you about one of your listings, as Trade Me's dealer auto response does: at most once a day to each buyer, with your signature and a link to stop them. Write a subject and a message for when you're open and when you're closed (we pick by your opening hours), with the buyer's first name and the listing filled in for you, and give the name and email their replies go to. Set it up on the Enquiry forms page. Keep it to their enquiry and true: it isn't a place for other offers."
     ]
    ]
   ],

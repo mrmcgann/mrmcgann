@@ -134,7 +134,7 @@ public sealed class DealerInboxApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.StartsWith("tyrebiter-leads-", res.Content.Headers.ContentDisposition!.FileName!.Trim('"'), StringComparison.Ordinal);
         var csv = await res.Content.ReadAsStringAsync();
-        Assert.Contains("Received,Listing,Stock number,Title,Name,Member name,Email,Message,Status,Note", csv, StringComparison.Ordinal);
-        Assert.Contains($",{lot},F1,2018 Bloomfield Statesman,Bea,,inbox-buyer@example.com,Is the float still for sale? Could I see it Saturday?,Contacted,", csv, StringComparison.Ordinal);
+        Assert.Contains("Received,About,Listing,Stock number,Title,Name,Member name,Email,Mobile,Message,Viewing asked for,Trade-in,Status,Note", csv, StringComparison.Ordinal);
+        Assert.Contains($",Email,{lot},F1,2018 Bloomfield Statesman,Bea,,inbox-buyer@example.com,,Is the float still for sale? Could I see it Saturday?,,,Contacted,", csv, StringComparison.Ordinal);
     }
 }

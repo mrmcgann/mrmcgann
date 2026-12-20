@@ -167,8 +167,22 @@ buyer sends the business from a listing (kept as the email had it, for 12 months
 listings (answered there, never who asked). The business replies from its own email ("Reply by email", or copies the
 address), marks where each one is up to (new, contacted, sold, no sale), keeps a private note, sees the buyer's other
 emails to it, finds them by name, email, listing or stock number, and downloads them as a spreadsheet. The menu and the
-dashboard say how many are waiting. A buyer who deletes their account is taken out of every inbox. Tyrebiter sends
-nothing on the business's behalf.
+dashboard say how many are waiting. A buyer who deletes their account is taken out of every inbox. Tyrebiter sent
+nothing on the business's behalf until its automatic reply (part 5).
 
-Next: the rest of the dealer tools (stage 2: Trade Me's enquiry forms (arrange a viewing, trade-ins) and its automatic
-reply, team log-ins, the partner API), then entitlements in general and billing beyond a store's plan.
+## Stage 2, part 5: enquiry forms and the automatic reply (built)
+
+Migration 79. On Trade Me a dealer's listing has an "Arrange a viewing" form (the buyer asks for a day and time, and it
+isn't booked until the dealer replies), a trade-in form the dealer turns on in DealerBase, and DealerBase's Email Auto
+Response answers each enquiry straight away from the dealer's template, with one message for business hours and one
+for after hours. Ours, for a store on show and its asking-price listings: the business sets its opening hours (shown on
+its store page), turns on viewings (with a line of its own for the form) and trade-ins, and writes an automatic reply
+on the dealer dashboard's Enquiry forms page (`/dealer/enquiry-forms`). On the listing, the buyer chooses Email,
+Arrange a viewing (a day and a half-hour the business is open, in the next 14 days, on its own clock) or Trade-in
+(year, make, model, kilometres, rego), can add their checked mobile and ask for a copy, and the listing goes on their
+watchlist. The email reaches the business and its inbox (shown by kind, with the time asked for and the trade-in), and
+the reply goes to the buyer from "<store> via Tyrebiter", at most once a day from each business, with the business's
+signature, replies going to it, and a link to stop them. Website, iPhone and Android.
+
+Next: the rest of the dealer tools (stage 2: team log-ins, the partner API), then entitlements in general and billing
+beyond a store's plan.

@@ -1426,7 +1426,37 @@
   "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
   "logo_path": "00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
   "banner_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png",
-  "banner_path": "00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png"
+  "banner_path": "00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png",
+  "hours": {
+   "mon": [
+    "08:30",
+    "17:30"
+   ],
+   "tue": [
+    "08:30",
+    "17:30"
+   ],
+   "wed": [
+    "08:30",
+    "17:30"
+   ],
+   "thu": [
+    "08:30",
+    "17:30"
+   ],
+   "fri": [
+    "08:30",
+    "17:30"
+   ],
+   "sat": [
+    "09:00",
+    "13:00"
+   ],
+   "sun": null
+  },
+  "viewings": true,
+  "viewing_note": "Test drives welcome Monday to Saturday. Ask us about finance.",
+  "trade_ins": true
  },
  "member": "westsidetrucks",
  "summary": {

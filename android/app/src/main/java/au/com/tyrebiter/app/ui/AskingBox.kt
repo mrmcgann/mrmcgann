@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +24,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
+import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.TradeIn
 import au.com.tyrebiter.app.data.Words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -33,11 +37,13 @@ import kotlinx.coroutines.launch
 /**
  * An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of a
  * bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
- * member's name and email to the seller, who replies direct. The words are the website's (ASKING_WORDS). It only draws
- * until something is pressed, so the screenshots never call the API.
+ * member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests at
+ * a day and time it offers, and trade-ins (migration 79): the email is then about one of those ([startKind] for a
+ * screenshot), with the member's checked mobile and a copy if they choose. The words are the website's (ASKING_WORDS,
+ * ENQUIRY_WORDS). It only draws until something is pressed, so the screenshots never call the API.
  */
 @Composable
-fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier = Modifier) {
+fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier = Modifier, startKind: String = "general") {
     val member = LocalMember.current
     val now = LocalNow.current
     val context = LocalContext.current
@@ -51,6 +57,23 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<Say?>(null) }
     var watchError by remember { mutableStateOf<String?>(null) }
+    val e = shared.words.buy.enquiry
+    // the business's forms, while its store is on show; the kinds this listing takes (an email always)
+    val forms = listing.bundle.seller?.store?.forms
+    val kinds = shared.words.buy.enquiryKinds.filter { it.id == "general" || (it.id == "viewing" && forms?.viewing == true) || (it.id == "trade_in" && forms?.tradeIn == true) }
+    var kind by remember(lot.id) { mutableStateOf(if (kinds.any { it.id == startKind }) startKind else "general") }
+    var day by remember(lot.id) { mutableStateOf(forms?.days?.firstOrNull()?.day ?: "") }
+    var time by remember(lot.id) { mutableStateOf(forms?.days?.firstOrNull()?.times?.firstOrNull() ?: "") }
+    var trade by remember(lot.id) { mutableStateOf(TradeIn()) }
+    var sendPhone by remember { mutableStateOf(false) }
+    var copy by remember { mutableStateOf(false) }
+    // the member's checked mobile, to send if they choose
+    val mobile = member.profile?.takeIf { it.mobileVerified && !it.mobile.isNullOrEmpty() }?.mobile?.let { SellLines.phoneShown(it) }
+    val ready = when (kind) {
+        "viewing" -> day.isNotEmpty() && time.isNotEmpty()
+        "trade_in" -> trade.problem(e) == null
+        else -> text.trim().length >= 10
+    }
 
     Column(
         modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(20.dp).testTag("asking-box"),
@@ -109,23 +132,71 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                 } else {
                     Text(w["emailOnly"], style = T.muted)
                 }
-                Text(w["email"], style = T.label)
-                WriteBox(text, { text = it.take(2000) }, w["email"], w["emailHint"], minLines = 4)
+                if (kinds.size > 1) {
+                    ChipRow(kinds.map { it.id to it.label }, kind, Modifier.testTag("enquiry-kinds")) { kind = it; msg = null }
+                }
+                when (kind) {
+                    "viewing" -> {
+                        forms?.note?.takeIf { it.isNotEmpty() }?.let { note ->
+                            Text(note, style = T.small.copy(color = C.ink), modifier = Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(12.dp))
+                        }
+                        Text(e["viewingLead"], style = T.small)
+                        val days = forms?.days.orEmpty()
+                        if (days.isNotEmpty()) {
+                            Text(e["day"], style = T.label)
+                            SelectBox(e["day"], days.map { FilterOption(it.day, BuyLines.enquiryDay(it.day)) }, day, Modifier.fillMaxWidth().testTag("enquiry-day")) { d ->
+                                day = d
+                                val offered = days.firstOrNull { it.day == d }?.times.orEmpty()
+                                if (time !in offered) time = offered.firstOrNull() ?: ""
+                            }
+                            Text(e["time"], style = T.label)
+                            SelectBox(e["time"], days.firstOrNull { it.day == day }?.times.orEmpty().map { FilterOption(it, BuyLines.enquiryTime(it)) }, time,
+                                Modifier.fillMaxWidth().testTag("enquiry-time")) { time = it }
+                            Text(e["zone"].replace("{city}", shared.zone(forms?.state).name), style = T.small)
+                        } else {
+                            Notice(e["noTimes"])
+                        }
+                    }
+                    "trade_in" -> {
+                        Text(e["tradeLead"], style = T.small)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Field(e["year"], trade.year, { trade = trade.copy(year = it.take(4)) }, Modifier.width(96.dp), kind = FieldKind.Number)
+                            Field(e["make"], trade.make, { trade = trade.copy(make = it.take(40)) }, Modifier.weight(1f))
+                        }
+                        Field(e["model"], trade.model, { trade = trade.copy(model = it.take(60)) }, Modifier.fillMaxWidth())
+                        Field(e["km"], trade.km, { trade = trade.copy(km = it.take(9)) }, Modifier.fillMaxWidth(), kind = FieldKind.Number)
+                        Field(e["rego"], trade.rego, { trade = trade.copy(rego = it.take(10)) }, Modifier.fillMaxWidth())
+                    }
+                }
+                Text(if (kind == "general") w["email"] else e["more"], style = T.label)
+                WriteBox(text, { text = it.take(2000) }, if (kind == "general") w["email"] else e["more"], if (kind == "general") w["emailHint"] else "", minLines = if (kind == "general") 4 else 2)
                 Text(w["emailLead"], style = T.small)
+                if (member.signedIn && mobile != null) SwitchRow(e["phone"].replace("{mobile}", mobile), sendPhone) { sendPhone = it }
+                if (member.signedIn) SwitchRow(e["copy"], copy) { copy = it }
                 msg?.let { Notice(it.text, ok = it.ok) }
-                val short = member.signedIn && text.trim().length < 10
-                PillButton(if (busy) "Sending…" else if (member.signedIn) w["send"] else w["emailSignIn"], {
+                val notReady = member.signedIn && !ready
+                val sendLabel = when (kind) { "viewing" -> e["sendViewing"]; "trade_in" -> e["sendTrade"]; else -> w["send"] }
+                PillButton(if (busy) "Sending…" else if (member.signedIn) sendLabel else w["emailSignIn"], {
                     if (!member.signedIn) {
                         nav.signIn(Route.Listing(lot.id))
                         return@PillButton
                     }
+                    if (kind == "trade_in") trade.problem(e)?.let { msg = Say(false, it); return@PillButton }
                     busy = true
                     msg = null
+                    val sending = kind
                     scope.launch {
                         try {
-                            member.api.emailSeller(lot.id, text)
-                            msg = Say(true, w["sent"])
+                            val t = TradeIn(trade.year.trim(), trade.make.trim(), trade.model.trim(), trade.km.filter { it != ',' && it != ' ' }, trade.rego.trim())
+                            val sent = member.api.emailSeller(
+                                lot.id, text, sending, viewing = if (sending == "viewing") day to time else null, trade = if (sending == "trade_in") t else null,
+                                phone = sendPhone && mobile != null, copy = copy,
+                            )
+                            val said = when (sending) { "viewing" -> e["sentViewing"]; "trade_in" -> e["sentTrade"]; else -> w["sent"] }
+                            msg = Say(true, if (sent.watched) "$said ${e["watched"]}" else said)
                             text = ""
+                            if (sending == "trade_in") trade = TradeIn()
+                            if (sent.watched) member.load()
                         } catch (c: CancellationException) {
                             throw c
                         } catch (x: Exception) {
@@ -134,7 +205,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                             busy = false
                         }
                     }
-                }, enabled = !busy && !short, height = 48.dp)
+                }, enabled = !busy && !notReady, height = 48.dp)
             }
         }
         val watching = lot.id in member.watched

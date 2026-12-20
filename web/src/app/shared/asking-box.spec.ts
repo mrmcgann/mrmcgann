@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { of, throwError, type Observable } from 'rxjs';
+import type { Lot } from '@/lib/types';
+import { ASKING_WORDS } from '@/lib/buyWords';
+import { ENQUIRY_WORDS, type EnquiryForms } from '@/lib/enquiries';
+import { Api } from '../core/api';
+import { Session } from '../core/session';
+import { AskingBox } from './asking-box';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+const lot = { id: 501, title: '2019 Toyota HiLux SR5', status: 'live', method: 'classified', asking_price: 41990, start_price: 41990, show_phone: true, near_offer: false } as unknown as Lot;
+const forms: EnquiryForms = {
+  viewing: true, note: 'Test drives welcome 7 days.', trade_in: true, state: 'VIC',
+  days: [{ day: '2027-01-02', times: ['10:00', '10:30'] }, { day: '2027-01-04', times: ['08:30', '09:00', '17:00'] }],
+};
+
+function open(o: { forms?: EnquiryForms | null; signedIn?: boolean; mobile?: string | null; post?: (body: Record<string, unknown>) => Observable<unknown> } = {}) {
+  const sent: Record<string, unknown>[] = [];
+  let reloads = 0;
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: Api, useValue: { get: () => of({}), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return o.post?.(body) ?? of({ ok: true, watched: true, replied: false }); } } },
+      { provide: Session, useValue: { hasCookie: () => o.signedIn !== false, profile: signal(o.mobile === null ? { mobile: null, mobile_verified: false } : { mobile: o.mobile ?? '0491570079', mobile_verified: true }), load: () => { reloads++; return Promise.resolve({}); } } },
+    ],
+  });
+  const fixture = TestBed.createComponent(AskingBox);
+  fixture.componentRef.setInput('lot', lot);
+  fixture.componentRef.setInput('forms', o.forms === undefined ? forms : o.forms);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const settle = async () => { await wait(); fixture.detectChanges(); await wait(); fixture.detectChanges(); };
+  const type = (id: string, value: string) => { const i = q(id) as HTMLInputElement; i.value = value; i.dispatchEvent(new Event('input')); fixture.detectChanges(); };
+  const submit = async () => { (q('asking-email') as HTMLFormElement).dispatchEvent(new Event('submit')); await settle(); };
+  return { fixture, el, q, sent, settle, type, submit, reloads: () => reloads };
+}
+
+describe('asking box', () => {
+  it('emails a private seller as before, with a copy and the watchlist', async () => {
+    const { q, sent, type, submit, reloads } = open({ forms: null });
+    expect(q('enquiry-kinds')).toBeNull();
+    expect((q('asking-send') as HTMLButtonElement).disabled).toBe(true);
+    type('asking-message', 'Is it still for sale, please?');
+    (q('enquiry-copy') as HTMLInputElement).click();
+    expect(q('enquiry-phone')!.parentElement!.textContent).toContain('Send my mobile too (0491 570 079), so they can ring you');
+    await submit();
+    expect(sent[0]).toEqual({ message: 'Is it still for sale, please?', kind: 'general', phone: false, copy: true });
+    expect(q('asking-sent')!.textContent).toBe(`${ASKING_WORDS.sent} ${ENQUIRY_WORDS.watched}`);
+    expect(reloads()).toBe(1);
+  });
+
+  it('asks a business for a viewing at a day and time it offers, on its clock', async () => {
+    const { q, sent, settle, submit } = open();
+    expect([...q('enquiry-kinds')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Email', 'Arrange a viewing', 'Trade-in']);
+    q('enquiry-viewing')!.click();
+    await settle();
+    expect(q('enquiry-viewing')!.getAttribute('aria-checked')).toBe('true');
+    expect(q('enquiry-note')!.textContent).toBe('Test drives welcome 7 days.');
+    const day = q('enquiry-day') as HTMLSelectElement;
+    expect([...day.options].map((x) => x.textContent)).toEqual(['Saturday 2 January', 'Monday 4 January']);
+    expect([...(q('enquiry-time') as HTMLSelectElement).options].map((x) => x.textContent)).toEqual(['10:00 am', '10:30 am']);
+    expect(q('asking-contact')!.textContent).toContain('Times are Melbourne time.');
+    day.value = '2027-01-04';
+    day.dispatchEvent(new Event('change'));
+    await settle();
+    const time = q('enquiry-time') as HTMLSelectElement;
+    expect([...time.options].map((x) => x.textContent)).toEqual(['8:30 am', '9:00 am', '5:00 pm']);
+    time.value = '17:00';
+    time.dispatchEvent(new Event('change'));
+    (q('enquiry-phone') as HTMLInputElement).click();
+    expect(q('asking-send')!.textContent!.trim()).toBe(ENQUIRY_WORDS.sendViewing);
+    await submit();
+    expect(sent[0]).toEqual({ message: '', kind: 'viewing', phone: true, copy: false, viewing: { day: '2027-01-04', time: '17:00' } });
+    expect(q('asking-sent')!.textContent).toContain(ENQUIRY_WORDS.sentViewing);
+  });
+
+  it('offers a trade-in, checked before it goes, and says what the API refuses', async () => {
+    const { q, sent, settle, type, submit } = open({ mobile: null, post: (b) => (b['trade'] ? throwError(() => new HttpErrorResponse({ status: 400, error: { error: "That's a lot of messages for now." } })) : of({ ok: true })) });
+    expect(q('enquiry-phone')).toBeNull();
+    q('enquiry-trade_in')!.click();
+    await settle();
+    type('trade-year', '15');
+    type('trade-make', 'Toyota');
+    type('trade-model', 'Corolla');
+    expect((q('asking-send') as HTMLButtonElement).disabled).toBe(true);
+    type('trade-year', '2015');
+    type('trade-km', '120,500');
+    type('trade-rego', 'ABC 123');
+    expect((q('asking-send') as HTMLButtonElement).disabled).toBe(false);
+    await submit();
+    expect(sent[0]).toEqual({ message: '', kind: 'trade_in', phone: false, copy: false, trade: { year: '2015', make: 'Toyota', model: 'Corolla', km: '120500', rego: 'ABC 123' } });
+    expect(q('asking-sent')!.textContent).toBe("That's a lot of messages for now.");
+    expect(q('asking-sent')!.getAttribute('role')).toBe('alert');
+  });
+
+  it('says so when a business has no times left to offer', async () => {
+    const { q, settle } = open({ forms: { ...forms, trade_in: false, days: [] } });
+    expect([...q('enquiry-kinds')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Email', 'Arrange a viewing']);
+    q('enquiry-viewing')!.click();
+    await settle();
+    expect(q('enquiry-no-times')!.textContent).toBe(ENQUIRY_WORDS.noTimes);
+    expect((q('asking-send') as HTMLButtonElement).disabled).toBe(true);
+  });
+});

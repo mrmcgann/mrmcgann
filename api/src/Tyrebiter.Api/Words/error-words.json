@@ -61,6 +61,7 @@
    "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
    "end_reason": "Say whether it's sold or no longer for sale.",
    "forbidden": "You don't have permission to do that.",
+   "inbox_kind": "Choose emails, viewing requests or trade-ins.",
    "inspection_ack": "Tick the box to agree to how the inspection works first.",
    "inspection_action": "That isn't a step a booking can take.",
    "inspection_after_auction": "Book it at least two hours before the auction starts.",
@@ -319,6 +320,18 @@
     "punct": true,
     "trim": true
    },
+   "enquiry_form": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_kind": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "enquiry_limit": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -337,7 +350,25 @@
     "punct": true,
     "trim": true
    },
+   "enquiry_phone": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "enquiry_short": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_time": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "enquiry_trade": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -602,6 +633,12 @@
     "trim": true
    },
    "store_approved": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "store_forms": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

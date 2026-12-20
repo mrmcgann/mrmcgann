@@ -128,6 +128,10 @@ class StoresCompareTest {
         assertEquals("ID verified · Member since Monday, 2 March 2026", StoreLines.record(page.idVerified, page.since, words))
         assertEquals(listOf("Opening hours", "Payment and pick-up"), page.store.pages.map { it.title })
         assertTrue(page.store.promos.map { it.q } == listOf("tipper", "prime mover") && page.store.promos.all { it.url != null })
+        // its opening hours, Monday first, and that it takes trade-ins (migration 79)
+        assertTrue(page.store.tradeIns && words.days.map { it.id } == listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun") && words.days.first().label == "Monday")
+        assertEquals(List(5) { "8:30 am to 5:30 pm" } + listOf("9:00 am to 1:00 pm", "Closed"), words.days.map { StoreLines.hoursLine(page.store.hours, it.id) })
+        assertTrue(words["hours"] == "Opening hours" && words["tradeIns"] == "Trade-ins welcome" && words["hoursZone"] == "{city} time")
         // seven live: the search box shows, with its two categories
         assertTrue(page.lots.size == 7 && page.lots.size >= words.searchFrom)
         assertEquals(listOf("trucks" to 6, "cars" to 1), StoreLines.categories(page.lots) { it.storeFields })

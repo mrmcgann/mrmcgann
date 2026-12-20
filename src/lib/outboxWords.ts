@@ -11,6 +11,8 @@ export interface OutboxRow {
 
 export interface Mail {
   to: string;
+  /** the name it's from, when it isn't Tyrebiter's own ("Stella Motors via Tyrebiter": a business's automatic reply) */
+  fromName?: string;
   subject: string;
   text: string;
   html?: string;
@@ -19,8 +21,9 @@ export interface Mail {
 }
 
 // Messages people can opt out of (Spam Act): these carry a manage/unsubscribe link.
-// (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54)
-export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question"]);
+// (favourite sellers, price drops and questions too: each can be turned off in the alert settings; migration 54; and a
+// business's automatic reply, migration 79)
+export const OPTIONAL = new Set(["ending", "searches", "marketing", "outbid", "favourites", "price_drop", "question", "dealer_reply"]);
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -65,6 +68,20 @@ export function emailExtra(meta: Record<string, string> | null | undefined): str
   return v ? v.slice(0, 1000) : null;
 }
 
+/** Whose name an email goes out under (meta.from_name: a business's automatic reply, migration 79): "Stella Motors via
+ *  Tyrebiter". Plain words only (nothing that could break the header or pose as someone else's address), up to 60. */
+export function fromName(meta: Record<string, string> | null | undefined): string | null {
+  const v = String(meta?.from_name ?? "").replace(/[^\p{L}\p{N} \t\r\n&'.,()-]|[\u{10000}-\u{10FFFF}]/gu, "").replace(/[ \t\r\n]+/g, " ").trim().slice(0, 60).trim();
+  return v ? `${v} via Tyrebiter` : null;
+}
+
+/** The sender's From with another name in front of its address: "Tyrebiter <hello@…>" and "Stella Motors via Tyrebiter"
+ *  make "Stella Motors via Tyrebiter" <hello@…>. */
+export function withFromName(from: string, name: string | null | undefined): string {
+  const address = /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from.trim();
+  return name ? `"${name.replace(/["\\]/g, "")}" <${address}>` : from;
+}
+
 /** A queued email as it's sent: text and HTML, for alerts people can turn off the manage link and one-click headers, and a
  *  reply address when there is one. */
 export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => string): Mail {
@@ -76,11 +93,13 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
   const extra = emailExtra(r.meta);
   const body = extra ? `${r.body}\n\n${extra}` : r.body;
   const text = `${body}\n\n${url}\n\n${b.legalName} · ABN ${b.abn}${manage ? `\nManage alerts or unsubscribe: ${manage}` : ""}`;
+  const from = r.kind === "dealer_reply" ? fromName(r.meta) : null;
   return {
     to: r.to_addr,
+    ...(from ? { fromName: from } : {}),
     subject: r.title,
     text,
-    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : "Open Tyrebiter",
+    html: mailHtmlFor(b, r.title, body, url, r.kind === "won" ? "View invoice and collection" : r.kind === "dealer_reply" ? "See the listing" : "Open Tyrebiter",
       manage ? `<a href="${manage}" style="color:#6E6E73">Manage alerts or unsubscribe</a>` : undefined),
     headers: token || reply ? {
       ...(reply ? { "Reply-To": reply } : {}),

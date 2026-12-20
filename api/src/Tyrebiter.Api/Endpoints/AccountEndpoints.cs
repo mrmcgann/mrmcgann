@@ -18,7 +18,7 @@ namespace Tyrebiter.Api.Endpoints;
 public static partial class AccountEndpoints
 {
     private static readonly string[] States = LoadStates();
-    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop"];
+    private static readonly string[] Optional = ["marketing", "searches", "ending", "favourites", "price_drop", "dealer_reply"];
 
     private static string[] LoadStates()
     {
@@ -247,7 +247,8 @@ public static partial class AccountEndpoints
 
     /// <summary>
     /// POST ?t= (or the form's t): one-click unsubscribe (RFC 8058) from optional emails (marketing, saved searches,
-    /// watchlist reminders, favourite sellers, price drops); push on the app is the app's own setting, left as it was.
+    /// watchlist reminders, favourite sellers, price drops, businesses' automatic replies); push on the app is the app's own
+    /// setting, left as it was.
     /// </summary>
     internal static async Task<IResult> Unsubscribe(HttpContext ctx, Db db, SignedLinks links, IOptions<SiteOptions> site)
     {

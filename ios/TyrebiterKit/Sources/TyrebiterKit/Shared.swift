@@ -102,14 +102,17 @@ public struct AlertWords: Decodable, Sendable, Hashable {
     public var kinds: [String]
     public var rows: [Choice<String>]
     public var note: String
+    /// The kinds that only ever come by email (a business's automatic reply, migration 79): no push switch for them.
+    public var emailOnly: [String]
 
-    enum CodingKeys: String, CodingKey { case kinds, rows, note }
+    enum CodingKeys: String, CodingKey { case kinds, rows, note, emailOnly }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kinds = c.or(.kinds, [])
         rows = c.or(.rows, [])
         note = c.or(.note, "")
+        emailOnly = c.or(.emailOnly, [])
     }
 }
 
@@ -220,6 +223,9 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var lot: WordSet
     /// An asking-price listing's (migration 64): its price, contacting the seller, buying safely.
     public var asking: WordSet
+    /// A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order.
+    public var enquiry: WordSet
+    public var enquiryKinds: [Choice<String>]
     /// The card's mark for a store's listing on sale (migration 67): "On sale" (when it's under 5% off).
     public var onSale: String
     public var seePurchase: String
@@ -232,7 +238,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var rightsLine: [String: String]
 
     enum CodingKeys: String, CodingKey {
-        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
     }
 
     public init(from decoder: Decoder) throws {
@@ -248,6 +254,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         purchase = c.or(.purchase, WordSet())
         lot = c.or(.lot, WordSet())
         asking = c.or(.asking, WordSet())
+        enquiry = c.or(.enquiry, WordSet())
+        enquiryKinds = c.or(.enquiryKinds, [])
         onSale = c.or(.onSale, "")
         seePurchase = c.or(.seePurchase, "")
         reserveNote = c.or(.reserveNote, "")

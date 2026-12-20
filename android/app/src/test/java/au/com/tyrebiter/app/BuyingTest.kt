@@ -13,12 +13,15 @@ import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipOption
+import au.com.tyrebiter.app.data.StoreLines
+import au.com.tyrebiter.app.data.TradeIn
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.ui.Route
 import au.com.tyrebiter.app.ui.Tab
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -194,6 +197,35 @@ class BuyingTest {
         assertTrue(!auction.isAsking && auction.askingPrice == null && !auction.nearOffer && auction.showPhone)
     }
 
+    @Test fun aBusinessesEnquiryForms() {
+        // migration 79: the days and times a business offers in words, word for word with the website's
+        assertTrue(list("enquiryDay").size >= 6 && list("enquiryTime").size >= 8)
+        for (c in list("enquiryDay")) assertEquals("$c", c.str("out"), BuyLines.enquiryDay(c.str("day") ?: ""))
+        for (c in list("enquiryTime")) assertEquals("$c", c.str("out"), BuyLines.enquiryTime(c.str("time") ?: ""))
+        // a store's opening hours, a day at a time
+        assertTrue(list("hoursLine").size >= 5)
+        for (c in list("hoursLine")) {
+            val hours = (c["hours"] as? JsonObject)?.mapValues { (_, v) -> (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } } ?: emptyMap()
+            assertEquals("$c", c.str("out"), StoreLines.hoursLine(hours, c.str("day") ?: ""))
+        }
+        // its listing carries its forms (lot-dealer.json: lot-asking.json sold through a store)
+        val f = TyrebiterApi.parseListing(fixture("lot-dealer.json")).bundle.seller?.store?.forms!!
+        assertTrue(f.viewing && f.tradeIn && f.state == "QLD" && f.note!!.startsWith("Test drives welcome"))
+        assertEquals(listOf("2026-12-21", "2026-12-22", "2026-12-26"), f.days.map { it.day })
+        assertEquals("Saturday 26 December", BuyLines.enquiryDay(f.days[2].day))
+        assertEquals("5:00 pm", BuyLines.enquiryTime(f.days[0].times.last()))
+        assertNull(TyrebiterApi.parseListing(fixture("lot-asking.json")).bundle.seller?.store)
+        // the words: the kinds in the form's order, and a trade-in checked before it goes
+        assertEquals(listOf("general", "viewing", "trade_in"), buy.enquiryKinds.map { it.id })
+        assertEquals(listOf("Email", "Arrange a viewing", "Trade-in"), buy.enquiryKinds.map { it.label })
+        assertTrue(buy.enquiry["zone"] == "Times are {city} time." && "{mobile}" in buy.enquiry["phone"] && buy.enquiry["sentViewing"].isNotEmpty())
+        assertEquals(buy.enquiry["tradeYear"], TradeIn(year = "15", make = "Toyota", model = "Corolla").problem(buy.enquiry))
+        assertEquals(buy.enquiry["tradeMakeModel"], TradeIn(year = "2015", make = "Toyota", model = " ").problem(buy.enquiry))
+        assertNull(TradeIn(year = "2015", make = "Toyota", model = "Corolla").problem(buy.enquiry))
+        assertEquals(listOf("dealer_reply"), shared.words.alerts.emailOnly)
+        assertTrue(shared.words.alerts.rows.any { it.id == "dealer_reply" })
+    }
+
     @Test fun aListingsBiddingParts() {
         val l = TyrebiterApi.parseListing(fixture("lot-bid.json"))
         val lot = l.bundle.lot
@@ -280,7 +312,7 @@ class BuyingTest {
                 "GET" to "/api/purchases/inv-1" -> 404 to """{"error":"Not found."}"""
                 "GET" to "/api/lots/10600/phone" -> 200 to """{"phone":"0477 000 013","tel":"+61477000013"}"""
                 "GET" to "/api/lots/10601/phone" -> 400 to """{"error":"The seller's number isn't shown on this listing. Email them instead."}"""
-                "POST" to "/api/lots/10600/enquiry" -> 200 to """{"ok":true}"""
+                "POST" to "/api/lots/10600/enquiry" -> 200 to """{"ok":true,"watched":true,"replied":false}"""
                 "POST" to "/api/balance" -> if (r.str("op") == "topup") {
                     200 to """{"topup":{"id":1,"reference":"TU100","amount":20,"fee":1,"total":21,"method":"card"},"clientSecret":"pi_1_secret_1"}"""
                 } else {
@@ -309,6 +341,9 @@ class BuyingTest {
         assertEquals("0477 000 013" to "+61477000013", api.sellerPhone(10600))
         assertEquals(400, failure { api.sellerPhone(10601) }.status)
         api.emailSeller(10600, "Is it still for sale?")
+        val viewing = api.emailSeller(10600, "", "viewing", viewing = "2026-12-21" to "09:30", phone = true, copy = true)
+        assertTrue(viewing.ok && viewing.watched)
+        api.emailSeller(10600, "It has new tyres.", "trade_in", trade = TradeIn("2015", "Toyota", "Corolla", "120500", "ABC 123"))
 
         val sent = fake.requests
         assertEquals("""{"lotId":10599,"max":8000.0}""", sent.first { it.path == "/api/bid" && it.method == "POST" }.body)
@@ -322,7 +357,14 @@ class BuyingTest {
             listOf("""{"invoiceId":"inv-1","rating":"positive","comment":"Great"}""", """{"id":101,"reply":"Thanks"}"""),
             sent.filter { it.path == "/api/feedback" }.map { it.body },
         )
-        assertEquals("""{"message":"Is it still for sale?"}""", sent.first { it.path == "/api/lots/10600/enquiry" }.body)
+        assertEquals(
+            listOf(
+                """{"message":"Is it still for sale?","kind":"general","phone":false,"copy":false}""",
+                """{"message":"","kind":"viewing","phone":true,"copy":true,"viewing":{"day":"2026-12-21","time":"09:30"}}""",
+                """{"message":"It has new tyres.","kind":"trade_in","phone":false,"copy":false,"trade":{"year":"2015","make":"Toyota","model":"Corolla","km":"120500","rego":"ABC 123"}}""",
+            ),
+            sent.filter { it.path == "/api/lots/10600/enquiry" }.map { it.body },
+        )
     }
 
     @Test fun linksToBuying() {

@@ -5,6 +5,7 @@ import { change, DEVICE_LABELS, SOURCE_LABELS } from "./metrics.ts";
 import { CAT, STATE_NAMES } from "./vehicles.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
 import { dateTime, money } from "./format.ts";
+import { enquiryWhen, tradeLines, type EnquiryKind, type TradeIn } from "./enquiries.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -58,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"],
 ];
@@ -300,21 +301,29 @@ export type LeadStatus = "new" | "contacted" | "sold" | "lost";
 export const LEAD_STATUS: [LeadStatus, string][] = [["new", "New"], ["contacted", "Contacted"], ["sold", "Sold"], ["lost", "No sale"]];
 export const leadStatusName = (s: string) => LEAD_STATUS.find(([k]) => k === s)?.[1] ?? s;
 
-/** dealer_lead_line(): one email in the list. */
+/** dealer_lead_line(): one email in the list, with what it's about (migration 79): a viewing asked for, or a trade-in. */
 export interface InboxLead {
   id: number; lot: number | null; title: string; stock_ref: string | null; first_name: string | null; handle: string | null; email: string | null;
   preview: string; status: LeadStatus; read: boolean; noted: boolean; deleted: boolean; at: string;
+  kind?: EnquiryKind; viewing_at?: string | null; viewing_state?: string | null; trade_in?: TradeIn | null;
 }
-/** dealer_inbox(): a page of emails, how many are at each step (all of them), and how many questions wait. */
-export interface InboxList { counts: Record<LeadStatus | "all", number>; questions: number; leads: InboxLead[]; more: boolean }
+/** dealer_inbox(): a page of emails, how many are at each step (of the kind shown), how many of each kind, and how many
+ *  questions wait. */
+export interface InboxList { counts: Record<LeadStatus | "all", number>; kinds?: Record<EnquiryKind, number>; questions: number; leads: InboxLead[]; more: boolean }
 /** dealer_inbox_counts(): the menu's numbers. */
 export interface InboxCounts { new: number; questions: number }
 /** dealer_lead(): one email in full, the listing as it is now, the same buyer's other emails to the business. */
 export interface LeadView extends InboxLead {
   message: string; note: string | null; read_at: string | null; contacted_at: string | null; status_at: string | null;
+  /** the buyer's mobile, when they chose to send it; when the business's automatic reply went to them */
+  phone?: string | null; replied_at?: string | null;
   listing: { id: number; title: string; status: string; method: string | null; price: number | string | null; stock_ref: string | null; cover_url?: string | null } | null;
-  others: { id: number; title: string; status: LeadStatus; at: string }[];
+  others: { id: number; title: string; status: LeadStatus; kind?: EnquiryKind; at: string }[];
 }
+
+/** What each email is about, as the inbox shows and finds them (the spreadsheet says Email, Viewing, Trade-in). */
+export const INBOX_KINDS: [EnquiryKind, string][] = [["general", "Emails"], ["viewing", "Viewing requests"], ["trade_in", "Trade-ins"]];
+export const LEAD_KIND_TAG: Record<EnquiryKind, string> = { general: "Email", viewing: "Viewing", trade_in: "Trade-in" };
 
 export const INBOX_PAGE = {
   title: "Inbox",
@@ -366,6 +375,17 @@ export const INBOX_PAGE = {
     return `${[e, q].filter(Boolean).join(" and ")} waiting in your inbox.`;
   },
   openInbox: "Open your inbox",
+  // what each is about (migration 79)
+  kindLabel: "Showing",
+  kindAll: "Everything",
+  noneKind: (k: string) => `No ${k.toLowerCase()} yet.`,
+  viewingAsked: (when: string) => `Asked to see it on ${when}.`,
+  viewingHint: "It isn't booked until you confirm: reply to agree the time, or suggest another.",
+  tradeHead: "What they'd trade in",
+  phone: "Their mobile",
+  call: "Call them",
+  replied: "Your automatic reply went to them.",
+  tradeShort: (t: TradeIn | null | undefined) => tradeLines(t)[0] ?? "",
 };
 
 /** Who an email is from, as the inbox names them: their first name and member name, or "A member". */
@@ -376,16 +396,79 @@ export function leadFrom(l: Pick<InboxLead, "first_name" | "handle" | "deleted">
   return first && handle ? `${first} (${handle})` : first || handle || INBOX_PAGE.someone;
 }
 
+/** What the buyer sent, as the email to the business has it: a viewing's time, a trade-in's details, then their words. */
+export function leadSaid(l: Partial<Pick<LeadView, "kind" | "viewing_at" | "viewing_state" | "trade_in" | "message">>): string {
+  const head = l.kind === "viewing" && l.viewing_at ? [INBOX_PAGE.viewingAsked(enquiryWhen(l.viewing_at, l.viewing_state))]
+    : l.kind === "trade_in" ? tradeLines(l.trade_in) : [];
+  return [head.join("\n"), (l.message || "").trim()].filter(Boolean).join("\n\n");
+}
+
 /** The menu's number: new emails and questions waiting for an answer. */
 export const inboxWaiting = (c: InboxCounts | null | undefined) =>
   c ? Math.max(0, Math.floor(Number(c.new) || 0)) + Math.max(0, Math.floor(Number(c.questions) || 0)) : 0;
 
 /** "Reply by email": the business's own email app, to the buyer, about the listing, their message quoted under it (its
  *  first 1,000 characters, so the link stays short enough for every email app). Null without an address to reply to. */
-export function leadReplyHref(l: Pick<LeadView, "email" | "title" | "message" | "first_name" | "at">): string | null {
+export function leadReplyHref(l: Pick<LeadView, "email" | "title" | "message" | "first_name" | "at"> & Partial<Pick<LeadView, "kind" | "viewing_at" | "viewing_state" | "trade_in">>): string | null {
   const to = (l.email || "").trim();
   if (!/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(to)) return null;
-  const quote = (l.message || "").slice(0, 1000).split("\n").map((s) => `> ${s}`).join("\r\n");
+  const quote = leadSaid(l).slice(0, 1000).split("\n").map((s) => `> ${s}`).join("\r\n");
   const body = `\r\n\r\n${INBOX_PAGE.quoteHead(l.first_name, l.at)}\r\n${quote}`;
   return `mailto:${encodeURIComponent(to).replace(/%40/g, "@")}?subject=${encodeURIComponent(INBOX_PAGE.replySubject(l.title))}&body=${encodeURIComponent(body)}`;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enquiry forms (migration 79): a business's opening hours, its "Arrange a viewing" and trade-in forms, and its automatic
+// reply (store_forms(), store_forms_save() through /api/dealer/forms). The new website's /dealer/enquiry-forms.
+// ---------------------------------------------------------------------------------------------------------------------
+/** store_forms(): the business's settings as they're saved. */
+export interface StoreForms {
+  store: { name: string; slug: string; state: string | null; live: boolean; phone: string | null; suburb: string | null; website: string | null };
+  hours: Partial<Record<string, [string, string] | null>> | null; viewings: boolean; viewing_note: string | null; trade_ins: boolean;
+  reply: { on: boolean; name: string | null; email: string | null; subject: string | null; open: string | null; closed: string | null };
+  /** the account's email, where replies go unless another is given */
+  email: string | null;
+}
+
+export const FORMS_PAGE = {
+  title: "Enquiry forms",
+  lede: "How buyers get in touch from your listings: asking for a viewing at a time that suits them, offering a trade-in, and the automatic reply they get the moment they email you.",
+  hoursTitle: "Opening hours",
+  hoursLede: (city: string) => `Shown on your store's page. Buyers choose viewing times from them, and they decide which automatic reply goes. They're ${city} time, your store's clock.`,
+  open: "Open",
+  opens: "Opens",
+  closes: "Closes",
+  closed: "Closed",
+  sameWeek: "Use Monday's hours Monday to Friday",
+  viewingTitle: "Arrange a viewing",
+  viewingOn: "Show the Arrange a viewing form on my listings",
+  viewingLede: "Buyers choose a day and time in your opening hours over the next two weeks. Their request comes to you by email and in your inbox. It isn't booked until you reply to confirm.",
+  viewingNote: "What buyers see on the form (optional)",
+  viewingNoteHint: "Up to 300 characters, like: Test drives welcome 7 days. Ask us about finance.",
+  needsHours: "Add your opening hours first: buyers choose a time from them.",
+  tradeTitle: "Trade-ins",
+  tradeOn: "Show the trade-in form on my listings",
+  tradeLede: "Buyers tell you the year, make and model of what they'd trade in, and its kilometres and rego. You reply with what you'd give for it. Your store's page says you take trade-ins.",
+  replyTitle: "Automatic reply",
+  replyOn: "Send an automatic reply when a buyer emails me",
+  replyLede: "Sent by email the moment a buyer emails you from a listing (at most once a day to each buyer), signed with your store's details. When they reply, it comes to you. Buyers can turn these replies off.",
+  replyName: "Signed by (optional)",
+  replyNameHint: "Your name or your sales team's. Your store's name goes under it.",
+  replyEmail: "Replies go to",
+  replyEmailHint: (email: string | null) => (email ? `Leave it empty and they go to ${email}, your account's email.` : "Leave it empty and they go to your account's email."),
+  subject: "Subject",
+  openMsg: "While you're open",
+  closedMsg: "While you're closed (optional)",
+  closedHint: "Without one, the same message goes at any time.",
+  words: "Words we fill in",
+  preview: "How it looks",
+  previewFor: (title: string) => `To a buyer called Alex, about your ${title}`,
+  previewTitle: "2019 Toyota HiLux SR5",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Saved.",
+  notLive: "Your store isn't on show yet, so buyers won't see these until it is.",
+  loading: "Getting your settings…",
+  failed: "Your settings didn't load.",
+  again: "Try again",
+};

@@ -17,6 +17,33 @@ extension Words {
         return n == 0 ? "" : "\(n) \(n == 1 ? lot["other"] : lot["others"]) \(lot["watchlisted"])"
     }
 
+    // ---- a business's enquiry forms (migration 79): a viewing's day and time
+
+    private static let dayLong = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    private static let monthLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+    /// A day a business offers ("2027-01-02") in words (enquiryDay()): "Saturday 2 January"; "" for anything else.
+    public static func enquiryDay(_ day: String) -> String {
+        let parts = day.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]) else { return "" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        guard let date = cal.date(from: DateComponents(year: y, month: m, day: d)) else { return "" }
+        let back = cal.dateComponents([.year, .month, .day, .weekday], from: date)
+        guard back.year == y, back.month == m, back.day == d, let w = back.weekday else { return "" }
+        return "\(dayLong[w - 1]) \(d) \(monthLong[m - 1])"
+    }
+
+    /// A time it offers ("09:30") in words (enquiryTime()): "9:30 am", "12:00 pm", "12:30 am"; "" for anything else.
+    public static func enquiryTime(_ time: String) -> String {
+        let parts = time.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2, parts[0].count == 2, parts[1].count == 2, parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let h = Int(parts[0]), let m = Int(parts[1]), h <= 23, m <= 59 else { return "" }
+        return "\((h + 11) % 12 + 1):\(parts[1]) \(h < 12 ? "am" : "pm")"
+    }
+
     // ---- an asking price (migration 64): contacted, not bid on
 
     /// "$12,500" or "$12,500 or near offer" (askingLine()); `nearOffer` is the asking words' own ("or near offer").

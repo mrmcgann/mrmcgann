@@ -168,6 +168,10 @@ export const STORE_PAGE = {
   missing: "That store isn’t open.",
   missingSub: "It may have closed, or the address is wrong.",
   allStores: "See every store",
+  // its opening hours and that it takes trade-ins (migration 79), on its own clock
+  hours: "Opening hours",
+  hoursZone: "{city} time",
+  tradeIns: "Trade-ins welcome",
 };
 /** The line under a store's name: where it is, its licence and its ABN ("Rocklea QLD · MD 4321 · ABN 51 824 753 556"). */
 export function storeMeta(s: { suburb?: string | null; state?: string | null; licence?: string | null; abn?: string | null }): string {

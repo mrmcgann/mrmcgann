@@ -387,6 +387,7 @@ public sealed class WordsTests
     private static JsonObject MailJson(Mail m)
     {
         var o = new JsonObject { ["to"] = m.To, ["subject"] = m.Subject, ["text"] = m.Text, ["html"] = m.Html };
+        if (m.FromName is not null) o["fromName"] = m.FromName;
         if (m.Headers is { } h) o["headers"] = new JsonObject(h.Select((kv) => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value)));
         return o;
     }

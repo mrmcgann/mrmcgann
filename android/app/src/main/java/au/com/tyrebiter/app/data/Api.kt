@@ -315,8 +315,17 @@ class TyrebiterApi(
         return a.phone to (a.tel ?: "")
     }
 
-    /** "Email the seller" (migration 64): the message, the member's name and email go to the seller, who replies direct. */
-    suspend fun emailSeller(lotId: Long, message: String) { call("POST", "/api/lots/$lotId/enquiry", buildJsonObject { put("message", message) }) }
+    /** "Email the seller" (migration 64): the message, the member's name and email go to the seller, who replies direct.
+     *  Since migration 79 it can ask a business for a viewing at a day and time it offers (day, time), or offer a trade-in,
+     *  with the member's checked mobile and a copy to them if they choose; whether it went on their watchlist comes back. */
+    suspend fun emailSeller(
+        lotId: Long, message: String, kind: String = "general", viewing: Pair<String, String>? = null, trade: TradeIn? = null,
+        phone: Boolean = false, copy: Boolean = false,
+    ): EnquirySent = decode(EnquirySent.serializer(), call("POST", "/api/lots/$lotId/enquiry", buildJsonObject {
+        put("message", message); put("kind", kind); put("phone", phone); put("copy", copy)
+        viewing?.let { (day, time) -> put("viewing", buildJsonObject { put("day", day); put("time", time) }) }
+        trade?.let { t -> put("trade", buildJsonObject { put("year", t.year); put("make", t.make); put("model", t.model); put("km", t.km); put("rego", t.rego) }) }
+    }))
 
     /** A concern about a listing, for our team. */
     suspend fun report(lotId: Long, kind: String, details: String) {

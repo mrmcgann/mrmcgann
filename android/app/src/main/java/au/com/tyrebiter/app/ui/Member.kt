@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -276,7 +277,9 @@ fun AlertKinds(shared: Shared, on: Map<String, Map<String, Boolean>>, set: (Stri
             val kind = row.id
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.label, style = T.body, modifier = Modifier.weight(1f))
-                listOf("push", "email").forEach { channel ->
+                // a business's automatic reply only ever comes by email (migration 79): no push switch for it
+                if (kind in shared.words.alerts.emailOnly) Spacer(Modifier.width(64.dp))
+                listOf("push", "email").filter { it == "email" || kind !in shared.words.alerts.emailOnly }.forEach { channel ->
                     val value = on[kind]?.get(channel) ?: false
                     Switch(
                         checked = value, onCheckedChange = { set(kind, channel, it) },

@@ -3,7 +3,9 @@ import TyrebiterKit
 
 /// An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of a
 /// bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
-/// member's name and email to the seller, who replies direct. The words are the website's (ASKING_WORDS).
+/// member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests
+/// at a day and time it offers, and trade-ins (migration 79): the email is then about one of those, with the member's
+/// checked mobile and a copy if they choose. The words are the website's (ASKING_WORDS, ENQUIRY_WORDS).
 struct AskingBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -20,9 +22,35 @@ struct AskingBox: View {
     @State private var busy = false
     @State private var msg: Say?
     @State private var watchError: String?
+    @State private var kind = "general"
+    @State private var day = ""
+    @State private var time = ""
+    @State private var trade = TradeIn()
+    @State private var sendPhone = false
+    @State private var copy = false
 
     private var lot: CardLot { listing.lot }
     private var w: WordSet { app.words.buy?.asking ?? WordSet() }
+    private var e: WordSet { app.words.buy?.enquiry ?? WordSet() }
+    /// the business's forms, while its store is on show
+    private var forms: EnquiryForms? { listing.seller?.store?.forms }
+    /// the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on
+    private var kinds: [Choice<String>] {
+        (app.words.buy?.enquiryKinds ?? []).filter { $0.value == "general" || ($0.value == "viewing" && forms?.viewing == true) || ($0.value == "trade_in" && forms?.tradeIn == true) }
+    }
+    private var times: [String] { forms?.days.first { $0.day == day }?.times ?? [] }
+    /// the member's checked mobile, to send if they choose
+    private var mobile: String? {
+        guard let p = member.profile, p.mobileVerified, let m = p.mobile, !m.isEmpty else { return nil }
+        return Words.phoneShown(m)
+    }
+    private var ready: Bool {
+        switch kind {
+        case "viewing": !day.isEmpty && !time.isEmpty
+        case "trade_in": trade.problem(e) == nil
+        default: text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -84,25 +112,113 @@ struct AskingBox: View {
             } else {
                 Text(w["emailOnly"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
-            Text(w["email"]).font(Txt.label).foregroundStyle(Palette.ink)
+            if kinds.count > 1 {
+                Picker(e["about"], selection: $kind) {
+                    ForEach(kinds, id: \.value) { Text($0.label).tag($0.value) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: kind) { _, next in
+                    msg = nil
+                    if next == "viewing", day.isEmpty, let first = forms?.days.first { pickDay(first.day) }
+                }
+                .accessibilityIdentifier("enquiry-kinds")
+            }
+            if kind == "viewing" { viewing }
+            if kind == "trade_in" { tradeIn }
+            Text(kind == "general" ? w["email"] : e["more"]).font(Txt.label).foregroundStyle(Palette.ink)
             TextEditor(text: $text)
                 .font(Txt.body)
-                .frame(minHeight: 110)
+                .frame(minHeight: kind == "general" ? 110 : 72)
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topLeading) {
-                    if text.isEmpty { Text(w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
+                    if text.isEmpty && kind == "general" { Text(w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
                 }
                 .onChange(of: text) { _, now in if now.count > 2000 { text = String(now.prefix(2000)) } }
-                .accessibilityLabel(w["email"])
+                .accessibilityLabel(kind == "general" ? w["email"] : e["more"])
             Text(w["emailLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+            if member.signedIn, let mobile {
+                Toggle(isOn: $sendPhone) { Text(e["phone"].replacingOccurrences(of: "{mobile}", with: mobile)).font(Txt.small).foregroundStyle(Palette.ink) }
+                    .tint(Palette.blue)
+            }
+            if member.signedIn {
+                Toggle(isOn: $copy) { Text(e["copy"]).font(Txt.small).foregroundStyle(Palette.ink) }
+                    .tint(Palette.blue)
+            }
             if let msg { NoticeBox(text: msg.text, ok: msg.ok) }
-            let short = member.signedIn && text.trimmingCharacters(in: .whitespacesAndNewlines).count < 10
-            PillButton(title: busy ? "Sending…" : member.signedIn ? w["send"] : w["emailSignIn"], height: 48) { Task { await send() } }
-                .disabled(busy || short)
-                .opacity(busy || short ? 0.5 : 1)
+            let notReady = member.signedIn && !ready
+            PillButton(title: busy ? "Sending…" : member.signedIn ? sendLabel : w["emailSignIn"], height: 48) { Task { await send() } }
+                .disabled(busy || notReady)
+                .opacity(busy || notReady ? 0.5 : 1)
         }
+    }
+
+    private var sendLabel: String {
+        switch kind {
+        case "viewing": e["sendViewing"]
+        case "trade_in": e["sendTrade"]
+        default: w["send"]
+        }
+    }
+
+    /// A viewing request: what the business's form says, the days and times it offers, on its own clock.
+    @ViewBuilder
+    private var viewing: some View {
+        if let note = forms?.note, !note.isEmpty {
+            Text(note).font(Txt.small).foregroundStyle(Palette.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        Text(e["viewingLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+        if let days = forms?.days, !days.isEmpty {
+            Text(e["day"]).font(Txt.label).foregroundStyle(Palette.ink)
+            Picker(e["day"], selection: Binding(get: { day }, set: { pickDay($0) })) {
+                ForEach(days, id: \.day) { Text(Words.enquiryDay($0.day)).tag($0.day) }
+            }
+            .pickerStyle(.menu)
+            .tint(Palette.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 52)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityIdentifier("enquiry-day")
+            Text(e["time"]).font(Txt.label).foregroundStyle(Palette.ink)
+            Picker(e["time"], selection: $time) {
+                ForEach(times, id: \.self) { Text(Words.enquiryTime($0)).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .tint(Palette.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 52)
+            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityIdentifier("enquiry-time")
+            Text(e["zone"].replacingOccurrences(of: "{city}", with: app.shared.zone(forms?.state).name))
+                .font(Txt.small).foregroundStyle(Palette.muted)
+        } else {
+            NoticeBox(text: e["noTimes"])
+        }
+    }
+
+    /// A trade-in: the year, make and model, and its kilometres and rego if they like.
+    @ViewBuilder
+    private var tradeIn: some View {
+        Text(e["tradeLead"]).font(Txt.small).foregroundStyle(Palette.muted)
+        HStack(alignment: .top, spacing: 10) {
+            FieldBox(label: e["year"], text: $trade.year, kind: .number).frame(width: 96)
+            FieldBox(label: e["make"], text: $trade.make)
+        }
+        FieldBox(label: e["model"], text: $trade.model)
+        FieldBox(label: e["km"], text: $trade.km, kind: .number)
+        FieldBox(label: e["rego"], text: $trade.rego)
+    }
+
+    private func pickDay(_ d: String) {
+        day = d
+        let offered = forms?.days.first { $0.day == d }?.times ?? []
+        if !offered.contains(time) { time = offered.first ?? "" }
     }
 
     private func showPhone() async {
@@ -125,13 +241,24 @@ struct AskingBox: View {
             nav.signIn(then: .listing(id: lot.id))
             return
         }
+        if kind == "trade_in", let problem = trade.problem(e) {
+            msg = Say(ok: false, text: problem)
+            return
+        }
         busy = true
         defer { busy = false }
         msg = nil
         do {
-            try await app.api.emailSeller(lot.id, message: text)
-            msg = Say(ok: true, text: w["sent"])
+            let t = TradeIn(year: trade.year.trimmingCharacters(in: .whitespaces), make: trade.make.trimmingCharacters(in: .whitespaces),
+                            model: trade.model.trimmingCharacters(in: .whitespaces), km: trade.km.filter { $0 != "," && $0 != " " },
+                            rego: trade.rego.trimmingCharacters(in: .whitespaces))
+            let sent = try await app.api.emailSeller(lot.id, message: text, kind: kind, viewing: kind == "viewing" ? (day: day, time: time) : nil,
+                                                     trade: kind == "trade_in" ? t : nil, phone: sendPhone && mobile != nil, copy: copy)
+            let said = kind == "viewing" ? e["sentViewing"] : kind == "trade_in" ? e["sentTrade"] : w["sent"]
+            msg = Say(ok: true, text: sent.watched ? "\(said) \(e["watched"])" : said)
             text = ""
+            if kind == "trade_in" { trade = TradeIn() }
+            if sent.watched { await member.load() }
         } catch {
             msg = Say(ok: false, text: member.words(error))
         }

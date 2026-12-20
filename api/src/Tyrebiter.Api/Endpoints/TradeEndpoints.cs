@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Npgsql;
@@ -53,8 +54,12 @@ public static partial class TradeEndpoints
     }
 
     /// <summary>
-    /// POST /api/lots/{id}/enquiry { message }: "Email the seller" on an asking-price listing (migration 64). The database
-    /// sends the seller the message with the member's name and email address, and the seller replies to them direct.
+    /// POST /api/lots/{id}/enquiry { message, kind?, viewing?: { day, time }, trade?: { year, make, model, km, rego }, phone?,
+    /// copy? }: "Email the seller" on an asking-price listing (migration 64). The database sends the seller the message
+    /// with the member's name and email address, and the seller replies to them direct. Since migration 79 it can be a
+    /// viewing request at a day and time the business offers, or a trade-in, with the member's checked mobile if they
+    /// choose, and a copy to them; the listing goes on their watchlist, and a business's automatic reply goes to them.
+    /// { ok, watched, replied }.
     /// </summary>
     internal static async Task<IResult> Enquiry(long id, HttpContext ctx, Db db, Outbox outbox)
     {
@@ -63,16 +68,26 @@ public static partial class TradeEndpoints
         if (ctx.Member() is not { } who) return Members.Fail("Sign in to email the seller.", 401);
         if (id <= 0) return Members.Fail("Which listing?");
         var message = b.TextOrEmpty("message");
+        // only the parts the database reads, each as words of a sensible length (it checks them all)
+        static JsonNode? Part(JsonObject o, string key, int max) => o[key] is JsonValue v && v.GetValueKind() is JsonValueKind.String or JsonValueKind.Number
+            ? Js.Slice(Js.String(v), max) : null;
+        var viewing = b.Object("viewing") is { } v ? new JsonObject { ["day"] = Part(v, "day", 10), ["time"] = Part(v, "time", 5) }.ToJsonString() : null;
+        var trade = b.Object("trade") is { } t ? new JsonObject
+        {
+            ["year"] = Part(t, "year", 10), ["make"] = Part(t, "make", 100), ["model"] = Part(t, "model", 100), ["km"] = Part(t, "km", 20), ["rego"] = Part(t, "rego", 20),
+        }.ToJsonString() : null;
         try
         {
-            await db.ScalarAsync(who, "select send_enquiry($1, $2)::text", [id, message.Length > 4000 ? message[..4000] : message]);
+            var answer = await db.ScalarAsync(who, "select send_enquiry($1, $2, $3::text, $4::jsonb, $5::jsonb, $6, $7)::text",
+                [id, message.Length > 4000 ? message[..4000] : message, b.Text("kind") is { Length: > 0 and <= 20 } kind ? kind : "general", viewing, trade,
+                 b.Truthy("phone"), b.Truthy("copy")]);
+            outbox.Kick(ctx);
+            return Edge.Json(answer);
         }
         catch (PostgresException e)
         {
             return Members.Fail(Members.Friendly(e, Log(ctx)), e.MessageText.Contains("enquiry_limit", StringComparison.Ordinal) ? 429 : 400);
         }
-        outbox.Kick(ctx);
-        return Results.Json(new { ok = true });
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Trade");

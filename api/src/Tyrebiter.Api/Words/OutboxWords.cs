@@ -10,8 +10,9 @@ public sealed record Business(string SiteUrl, string LegalName, string Abn, stri
 /// <summary>A queued message (a row of the outbox, as claim_outbox() hands it over).</summary>
 public sealed record OutboxRow(long Id, string? UserId, string Channel, string To, string Kind, string Title, string Body, string? Link, JsonObject? Meta);
 
-/// <summary>An email as it's sent (Resend's fields).</summary>
-public sealed record Mail(string To, string Subject, string Text, string? Html = null, IReadOnlyDictionary<string, string>? Headers = null);
+/// <summary>An email as it's sent (Resend's fields). FromName: the name it's from when it isn't Tyrebiter's own ("Stella
+/// Motors via Tyrebiter": a business's automatic reply, migration 79).</summary>
+public sealed record Mail(string To, string Subject, string Text, string? Html = null, IReadOnlyDictionary<string, string>? Headers = null, string? FromName = null);
 
 /// <summary>
 /// What a queued message says when it's sent (src/lib/outboxWords.ts): an email's text and HTML with its opt-out link
@@ -89,6 +90,23 @@ public static partial class OutboxWords
         return v.Length == 0 ? null : Js.Slice(v, 1000);
     }
 
+    /// <summary>fromName(): whose name an email goes out under (meta.from_name), "Stella Motors via Tyrebiter": plain words
+    /// only, up to 60.</summary>
+    public static string? FromName(JsonObject? meta)
+    {
+        var v = meta?["from_name"] is { } n ? Js.String(n) : "";
+        v = Js.Trim(Js.Slice(Js.Trim(Spaces().Replace(NotNameChars().Replace(v, ""), " ")), 60));
+        return v.Length == 0 ? null : $"{v} via Tyrebiter";
+    }
+
+    /// <summary>withFromName(): the sender's From with another name in front of its address.</summary>
+    public static string WithFromName(string from, string? name)
+    {
+        var m = FromAddress().Match(from);
+        var address = m.Success ? m.Groups[1].Value : Js.Trim(from);
+        return name is null || name.Length == 0 ? from : $"\"{name.Replace("\"", "", StringComparison.Ordinal).Replace("\\", "", StringComparison.Ordinal)}\" <{address}>";
+    }
+
     public static Mail MailFor(Business b, OutboxRow r, Func<string, string> sign)
     {
         var url = Url(b, r);
@@ -97,7 +115,7 @@ public static partial class OutboxWords
         var extra = EmailExtra(r.Meta);
         var body = extra is null ? r.Body : $"{r.Body}\n\n{extra}";
         var text = $"{body}\n\n{url}\n\n{b.LegalName} · ABN {b.Abn}{(manage is null ? "" : $"\nManage alerts or unsubscribe: {manage}")}";
-        var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : "Open Tyrebiter",
+        var html = MailHtml(b, r.Title, body, url, r.Kind == "won" ? "View invoice and collection" : r.Kind == "dealer_reply" ? "See the listing" : "Open Tyrebiter",
             manage is null ? null : $"<a href=\"{manage}\" style=\"color:#6E6E73\">Manage alerts or unsubscribe</a>");
         var reply = ReplyTo(r.Meta);
         Dictionary<string, string>? headers = null;
@@ -111,9 +129,18 @@ public static partial class OutboxWords
                 headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
             }
         }
-        return new Mail(r.To, r.Title, text, html, headers);
+        return new Mail(r.To, r.Title, text, html, headers, r.Kind == "dealer_reply" ? FromName(r.Meta) : null);
     }
 
     [GeneratedRegex(@"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\z")]
     private static partial Regex ReplyAddress();
+
+    [GeneratedRegex(@"[^\p{L}\p{N} \t\r\n&'.,()-]")]
+    private static partial Regex NotNameChars();
+
+    [GeneratedRegex(@"[ \t\r\n]+")]
+    private static partial Regex Spaces();
+
+    [GeneratedRegex(@"<([^<>]+)>\s*\z")]
+    private static partial Regex FromAddress();
 }

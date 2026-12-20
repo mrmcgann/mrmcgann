@@ -4,6 +4,7 @@ import type { Routes } from '@angular/router';
 export const DEALER_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./dashboard').then((m) => m.DealerHomePage) },
   { path: 'inbox', loadComponent: () => import('./inbox').then((m) => m.DealerInboxPage) },
+  { path: 'enquiry-forms', loadComponent: () => import('./forms').then((m) => m.DealerFormsPage) },
   { path: 'stock', loadComponent: () => import('./stock').then((m) => m.DealerStockPage) },
   { path: 'upload', loadComponent: () => import('./upload').then((m) => m.DealerUploadPage) },
   { path: 'leads', loadComponent: () => import('./reports').then((m) => m.DealerLeadsPage) },

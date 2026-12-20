@@ -594,8 +594,17 @@ extension TyrebiterAPI {
     }
 
     /// "Email the seller" (migration 64): the message, the member's name and email go to the seller, who replies direct.
-    public func emailSeller(_ lotId: Int64, message: String) async throws {
-        _ = try await call("POST", "/api/lots/\(lotId)/enquiry", body: ["message": .string(message)])
+    /// Since migration 79 it can ask a business for a viewing at a day and time it offers, or offer a trade-in, with the
+    /// member's checked mobile and a copy to them if they choose; whether the listing went on their watchlist comes back.
+    @discardableResult
+    public func emailSeller(_ lotId: Int64, message: String, kind: String = "general", viewing: (day: String, time: String)? = nil,
+                            trade: TradeIn? = nil, phone: Bool = false, copy: Bool = false) async throws -> EnquirySent {
+        var body: [String: JSON] = ["message": .string(message), "kind": .string(kind), "phone": .bool(phone), "copy": .bool(copy)]
+        if let viewing { body["viewing"] = .object(["day": .string(viewing.day), "time": .string(viewing.time)]) }
+        if let trade {
+            body["trade"] = .object(["year": .string(trade.year), "make": .string(trade.make), "model": .string(trade.model), "km": .string(trade.km), "rego": .string(trade.rego)])
+        }
+        return try decode(EnquirySent.self, try await call("POST", "/api/lots/\(lotId)/enquiry", body: .object(body)))
     }
 
     /// A concern about a listing, for our team.
@@ -653,5 +662,40 @@ extension TyrebiterAPI {
     public func confirmCardTopUp(_ intentId: String) async throws -> Bool {
         struct Answer: Decodable { var ok: Bool? }
         return try decode(Answer.self, try await call("POST", "/api/balance", body: ["op": "confirm-intent", "intentId": .string(intentId)])).ok ?? false
+    }
+}
+
+/// What would be traded in, as the member types it (the API checks it: enquiry_trade_clean()).
+public struct TradeIn: Sendable, Hashable {
+    public var year: String
+    public var make: String
+    public var model: String
+    public var km: String
+    public var rego: String
+
+    public init(year: String = "", make: String = "", model: String = "", km: String = "", rego: String = "") {
+        self.year = year; self.make = make; self.model = model; self.km = km; self.rego = rego
+    }
+
+    /// What's missing before it's sent (tradeProblem()): the year, then the make and model; nil when it can go.
+    public func problem(_ words: WordSet) -> String? {
+        let y = year.trimmingCharacters(in: .whitespaces)
+        if y.count != 4 || !y.allSatisfy({ $0.isASCII && $0.isNumber }) { return words["tradeYear"] }
+        if make.trimmingCharacters(in: .whitespaces).isEmpty || model.trimmingCharacters(in: .whitespaces).isEmpty { return words["tradeMakeModel"] }
+        return nil
+    }
+}
+
+/// The answer to an email to a seller: sent, and whether it went on the member's watchlist.
+public struct EnquirySent: Decodable, Sendable, Hashable {
+    public var ok: Bool
+    public var watched: Bool
+
+    enum CodingKeys: String, CodingKey { case ok, watched }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = c.or(.ok, true)
+        watched = c.or(.watched, false)
     }
 }

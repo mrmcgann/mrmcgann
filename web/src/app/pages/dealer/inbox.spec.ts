@@ -151,6 +151,43 @@ describe('leads inbox', () => {
     expect(q('inbox-list')).toBeNull();
   });
 
+  it('shows what each email is about: a viewing request and a trade-in, found by kind', async () => {
+    const viewing: InboxLead = { ...bea, id: 21, preview: '', kind: 'viewing', viewing_at: '2027-01-02T00:30:00Z', viewing_state: 'QLD', trade_in: null };
+    const trade: InboxLead = { ...cal, id: 22, preview: 'Happy to bring it in.', kind: 'trade_in', trade_in: { year: 2015, make: 'Toyota', model: 'Corolla', km: 120500, rego: 'ABC 123' } };
+    const { q, asked, go, settle } = open({
+      '/api/dealer/inbox': (p) => of(page({ leads: p?.['kind'] === 'viewing' ? [viewing] : [viewing, trade], kinds: { general: 1, viewing: 1, trade_in: 1 } })),
+      '/api/dealer/inbox/21': () => of(view({ ...viewing, read: true, message: '', phone: '0491 570 079', replied_at: '2026-12-20T03:00:01Z',
+        others: [{ id: 22, title: '2018 Bloomfield Statesman', status: 'new', kind: 'trade_in', at: '2026-12-20T02:00:00Z' }] })),
+      '/api/dealer/inbox/22': () => of(view({ ...trade, read: true, message: 'Happy to bring it in.', others: [] })),
+      '*': () => of({ new: 1, questions: 0 }),
+    });
+    await settle();
+    expect(q('inbox-tag-21')!.textContent).toBe('Viewing');
+    expect(q('inbox-row-21')!.querySelector('.ib-preview')!.textContent).toBe('Saturday 2 January at 10:30 am (Brisbane time)');
+    expect(q('inbox-row-22')!.querySelector('.ib-preview')!.textContent).toBe('2015 Toyota Corolla · Happy to bring it in.');
+    const kind = q('inbox-kind') as HTMLSelectElement;
+    expect([...kind.options].map((o) => o.textContent)).toEqual(['Everything', 'Emails (1)', 'Viewing requests (1)', 'Trade-ins (1)']);
+    kind.value = 'viewing';
+    kind.dispatchEvent(new Event('change'));
+    await settle();
+    expect(asked.at(-1)).toBe('/api/dealer/inbox?kind=viewing');
+    // the viewing request: when, that it isn't booked yet, their mobile, and that the business's reply went
+    await go({ lead: 21 });
+    expect(q('inbox-viewing')!.textContent).toContain('Asked to see it on Saturday 2 January at 10:30 am (Brisbane time).');
+    expect(q('inbox-viewing')!.textContent).toContain(INBOX_PAGE.viewingHint);
+    expect(q('inbox-message')).toBeNull();
+    expect(q('inbox-phone')!.querySelector('a')!.getAttribute('href')).toBe('tel:+61491570079');
+    expect(q('inbox-replied')!.textContent).toBe(INBOX_PAGE.replied);
+    expect(q('inbox-others')!.textContent).toContain('Trade-in · New');
+    expect(decodeURIComponent(q('inbox-reply')!.getAttribute('href')!)).toContain('> Asked to see it on Saturday 2 January at 10:30 am (Brisbane time).');
+    // the trade-in: what it is, a line each
+    await go({ lead: 22 });
+    expect(q('inbox-trade')!.textContent).toContain(INBOX_PAGE.tradeHead);
+    expect([...q('inbox-trade')!.querySelectorAll('span')].slice(1).map((s) => s.textContent)).toEqual(['2015 Toyota Corolla', 'Kilometres: 120,500', 'Rego: ABC 123']);
+    expect(q('inbox-message')!.textContent).toBe('Happy to bring it in.');
+    expect(q('inbox-phone')).toBeNull();
+  });
+
   it('says so when the inbox does not load', async () => {
     const { q, settle } = open({ '/api/dealer/inbox': () => throwError(() => new HttpErrorResponse({ status: 500 })) });
     await settle();

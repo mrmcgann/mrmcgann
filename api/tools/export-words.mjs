@@ -441,6 +441,14 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
 ].map(([email_extra, reply_to, kind], i) => ({
   id: 200 + i, user_id: 'u' + i, channel: 'email', to_addr: 'trader@example.com', kind, title: 'Sold: your 2015 Mazda 3 for $12,500', body: bodies[i % bodies.length],
   link: kind === 'won' ? '/account/invoices/9' : '/sell/dashboard', meta: { email_extra, ...(reply_to ? { reply_to } : {}) },
+})), [
+  // a business's automatic reply (migration 79): under its name, replying to it, with the opt-out link and "See the listing"
+  ['Stella Motors', 'sales@stella.example'], ['  Café Cars & Co. (Qld)  ', null], ['<x@evil.example> "Tyrebiter Support"\r\nBcc: a@b.c', 'x@y.au'], ['', 'a@b.au'],
+  ['Z'.repeat(80), null], [42, null], [null, null],
+].map(([from_name, reply_to], i) => ({
+  id: 300 + i, user_id: i === 3 ? null : 'u' + i, channel: 'email', to_addr: 'buyer@example.com', kind: i === 6 ? 'seller' : 'dealer_reply',
+  title: 'Thanks for your enquiry about the 2019 Toyota HiLux SR5', body: bodies[(i + 3) % bodies.length], link: '/lot/10599',
+  meta: { ...(from_name === null ? {} : { from_name }), ...(reply_to ? { reply_to } : {}) },
 })));
 
 // the paperwork (src/lib/paper.ts; Paper.cs and Invoices.cs): measuring, the characters kept, dates and dollars, wrapping,

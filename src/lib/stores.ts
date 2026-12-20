@@ -50,11 +50,15 @@ export const STORE_SERVER_WORDS = {
   notApproved: "Our team checks every store before it goes live, usually within two business days. You can pay for your store once it's approved.",
 };
 
-export interface StoreCard { slug: string; name: string; logo_path: string | null; colour: string; licence: string | null }
+export interface StoreCard { slug: string; name: string; logo_path: string | null; colour: string; licence: string | null;
+  /** its enquiry forms on an asking-price listing (migration 79) */
+  forms?: import("./enquiries").EnquiryForms | null }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
 export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {
-  store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string };
+  store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string;
+    /** its opening hours and whether it takes trade-ins (migration 79) */
+    hours?: import("./enquiries").StoreHours; trade_ins?: boolean };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
 }
 
