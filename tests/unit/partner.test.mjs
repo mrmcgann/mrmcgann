@@ -67,7 +67,10 @@ ok('software: a connection\'s scopes in their own order', P.scopesLine(['leads',
 ok('software: who connected it, or when', P.SOFTWARE_PAGE.madeBy('Pia Partner', '18 December 2026') === 'Connected by Pia Partner on 18 December 2026.'
   && P.SOFTWARE_PAGE.madeBy(null, '18 December 2026') === 'Connected on 18 December 2026.');
 const ex = P.partnerExamples('https://tyrebiter.example/');
-ok('examples: at the site\'s address, with placeholders, never a key', ex.length === 3 && ex.every(([, code]) => code.includes('https://tyrebiter.example/api/partner/') && !code.includes('example//'))
+// each example calls the API at the site's own address (its origin, read as a browser reads it), once
+const calls = (code) => [...code.matchAll(/https?:\/\/[^\s"'\\]+/g)].map((m) => new URL(m[0])).filter((u) => u.pathname.startsWith('/api/partner/'));
+ok('examples: at the site\'s address, with placeholders, never a key', ex.length === 3
+  && ex.every(([, code]) => calls(code).length === 1 && calls(code)[0].origin === 'https://tyrebiter.example')
   && ex[0][1].includes('$CLIENT_ID:$CLIENT_SECRET') && ex[1][1].includes('Bearer $TOKEN') && !/tb[cst]_[A-Za-z0-9]/.test(ex.map(([, c]) => c).join()));
 const body = JSON.parse(/-d '([^']+)'/.exec(ex[1][1])[1]);
 ok('examples: a listing\'s body is its fields, by their keys', Object.keys(body).every((k) => fields.some((f) => f.key === k)) && fields.filter((f) => f.need).every((f) => f.key in body));
