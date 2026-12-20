@@ -43,7 +43,11 @@ export class VideoReader {
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
-    const url = URL.createObjectURL(file);
+    // an object URL is always "blob:" and an id: the address is written from that constant, so nothing read from the
+    // page could make it another kind of address (CodeQL's js/xss-through-dom)
+    const made = URL.createObjectURL(file);
+    if (!made.startsWith('blob:')) { URL.revokeObjectURL(made); throw new SpinFramesError('unreadable'); }
+    const url = `blob:${made.slice('blob:'.length)}`;
     const reader = new VideoReader(video, url);
     try {
       const ready = once(video, 'loadeddata', 20000);
