@@ -16653,6 +16653,90 @@
  },
  {
   "fn": "friendly",
+  "input": "no_store",
+  "expect": "Set up your store first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_store",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_store",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "no_store",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_store:123",
+  "expect": "Set up your store first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_store:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_store:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "no_store:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_store:4500:1200",
+  "expect": "Set up your store first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_store:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_store:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "no_store:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "no_store:the seller has until Friday 5pm",
+  "expect": "Set up your store first.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "no_store:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "no_store:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "no_store:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "no_such_member",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -20737,6 +20821,594 @@
  },
  {
   "fn": "friendly",
+  "input": "plan_cancelled",
+  "expect": "You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_cancelled",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_cancelled",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_cancelled",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_cancelled:123",
+  "expect": "You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_cancelled:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_cancelled:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_cancelled:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_cancelled:4500:1200",
+  "expect": "You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_cancelled:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_cancelled:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_cancelled:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_cancelled:the seller has until Friday 5pm",
+  "expect": "You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_cancelled:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_cancelled:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_cancelled:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_dealer",
+  "expect": "Dealer packages are for licensed motor dealers: add your licence number to your store and save it, then choose one once we've checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_dealer",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_dealer",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_dealer",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_dealer:123",
+  "expect": "Dealer packages are for licensed motor dealers: add your licence number to your store and save it, then choose one once we've checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_dealer:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_dealer:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_dealer:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_dealer:4500:1200",
+  "expect": "Dealer packages are for licensed motor dealers: add your licence number to your store and save it, then choose one once we've checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_dealer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_dealer:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_dealer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_dealer:the seller has until Friday 5pm",
+  "expect": "Dealer packages are for licensed motor dealers: add your licence number to your store and save it, then choose one once we've checked it.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_dealer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_dealer:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_dealer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_limit",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_limit",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_limit",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_limit",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_limit:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_limit:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_limit:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_limit:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_limit:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_limit:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_limit:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_limit:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_limit:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_limit:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_limit:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_limit:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_not_paying",
+  "expect": "Your store isn't being paid for now: choose a package, then pay for your first month.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_not_paying",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_not_paying",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_not_paying",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_not_paying:123",
+  "expect": "Your store isn't being paid for now: choose a package, then pay for your first month.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_not_paying:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_not_paying:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_not_paying:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_not_paying:4500:1200",
+  "expect": "Your store isn't being paid for now: choose a package, then pay for your first month.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_not_paying:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_not_paying:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_not_paying:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_not_paying:the seller has until Friday 5pm",
+  "expect": "Your store isn't being paid for now: choose a package, then pay for your first month.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_not_paying:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_not_paying:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_not_paying:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_paying",
+  "expect": "Your store is paid for this month, so change its package with Change my package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_paying",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_paying",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_paying",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_paying:123",
+  "expect": "Your store is paid for this month, so change its package with Change my package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_paying:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_paying:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_paying:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_paying:4500:1200",
+  "expect": "Your store is paid for this month, so change its package with Change my package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_paying:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_paying:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_paying:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_paying:the seller has until Friday 5pm",
+  "expect": "Your store is paid for this month, so change its package with Change my package.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_paying:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_paying:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_paying:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_same",
+  "expect": "That's the package you have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_same",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_same",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_same",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_same:123",
+  "expect": "That's the package you have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_same:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_same:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_same:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_same:4500:1200",
+  "expect": "That's the package you have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_same:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_same:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_same:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_same:the seller has until Friday 5pm",
+  "expect": "That's the package you have.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_same:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_same:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_same:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_unknown",
+  "expect": "Choose one of the packages.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_unknown",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_unknown",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_unknown",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_unknown:123",
+  "expect": "Choose one of the packages.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_unknown:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_unknown:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_unknown:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_unknown:4500:1200",
+  "expect": "Choose one of the packages.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_unknown:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_unknown:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_unknown:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "plan_unknown:the seller has until Friday 5pm",
+  "expect": "Choose one of the packages.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "plan_unknown:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "plan_unknown:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "plan_unknown:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "price_band",
   "expect": "Choose which price band it's for.",
   "unexpected": false
@@ -21326,7 +21998,7 @@
  {
   "fn": "friendly",
   "input": "price_store",
-  "expect": "A store's price changes with its billing, not here.",
+  "expect": "A store's or a dealer package's price changes with its billing, not here.",
   "unexpected": false
  },
  {
@@ -21347,7 +22019,7 @@
  {
   "fn": "friendly",
   "input": "price_store:123",
-  "expect": "A store's price changes with its billing, not here.",
+  "expect": "A store's or a dealer package's price changes with its billing, not here.",
   "unexpected": false
  },
  {
@@ -21368,7 +22040,7 @@
  {
   "fn": "friendly",
   "input": "price_store:4500:1200",
-  "expect": "A store's price changes with its billing, not here.",
+  "expect": "A store's or a dealer package's price changes with its billing, not here.",
   "unexpected": false
  },
  {
@@ -21389,7 +22061,7 @@
  {
   "fn": "friendly",
   "input": "price_store:the seller has until Friday 5pm",
-  "expect": "A store's price changes with its billing, not here.",
+  "expect": "A store's or a dealer package's price changes with its billing, not here.",
   "unexpected": false
  },
  {

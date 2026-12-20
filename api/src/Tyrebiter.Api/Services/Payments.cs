@@ -24,6 +24,12 @@ public sealed record SubscriptionLine(string Name, string Description, long Amou
 public sealed record SubscriptionPage(IReadOnlyList<SubscriptionLine> Lines, IReadOnlyDictionary<string, string> Metadata, string SuccessUrl, string CancelUrl,
     string IdempotencyKey, string? Email);
 
+/// <summary>A subscription's line by the month: its item, its product and its price now, in cents.</summary>
+public sealed record SubscriptionItemFacts(string ItemId, string ProductId, long AmountCents);
+
+/// <summary>How a new price for a subscription went: done, the card didn't pay the rest of the month (nothing changed), or Stripe refused.</summary>
+public enum PriceChange { Done, Declined, Failed }
+
 /// <summary>A Stripe Identity check just started: its id, and the page the member goes to.</summary>
 public sealed record IdentityStart(string Id, string? Url);
 
@@ -76,6 +82,16 @@ public interface IPayments
 
     /// <summary>Ends a subscription when the period paid for ends: the subscription as Stripe sends it, or null if Stripe refused.</summary>
     Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId);
+
+    /// <summary>A subscription's line by the month (a store's plan), or null if Stripe doesn't know it.</summary>
+    Task<SubscriptionItemFacts?> SubscriptionItemAsync(string subscriptionId);
+
+    /// <summary>
+    /// A new price for a subscription's line by the month, its product named again: charging the difference for the rest of
+    /// the month straight away (nothing changes if the card doesn't pay it: Stripe's error_if_incomplete), or from the
+    /// next month with nothing charged now (dealer packages, migration 75).
+    /// </summary>
+    Task<PriceChange> ChangeSubscriptionPriceAsync(SubscriptionItemFacts item, long amountCents, string name, bool chargeNow, string idempotencyKey);
 
     /// <summary>
     /// Starts an ID check: a live photo of the member's own driver licence or passport (no selfie), their email given to
@@ -324,6 +340,53 @@ public sealed class StripePayments(StripeClient client) : IPayments
         }
     }
 
+    public async Task<SubscriptionItemFacts?> SubscriptionItemAsync(string subscriptionId)
+    {
+        try
+        {
+            var sub = await new SubscriptionService(client).GetAsync(subscriptionId);
+            var item = sub.Items?.Data?.FirstOrDefault((i) => i.Price?.Recurring is not null);
+            return item?.Price is { } price ? new(item.Id, price.ProductId, price.UnitAmount ?? 0) : null;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<PriceChange> ChangeSubscriptionPriceAsync(SubscriptionItemFacts item, long amountCents, string name, bool chargeNow, string idempotencyKey)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        try
+        {
+            await new SubscriptionItemService(client).UpdateAsync(item.ItemId, new SubscriptionItemUpdateOptions
+            {
+                PriceData = new() { Currency = "aud", Product = item.ProductId, UnitAmount = amountCents, Recurring = new() { Interval = "month" } },
+                Quantity = 1,
+                ProrationBehavior = chargeNow ? "always_invoice" : "none",
+                PaymentBehavior = chargeNow ? "error_if_incomplete" : null,
+                OffSession = chargeNow ? true : null,
+            }, new RequestOptions { IdempotencyKey = idempotencyKey });
+        }
+        catch (StripeException e) when (e.StripeError?.Type == "card_error" || e.HttpStatusCode == System.Net.HttpStatusCode.PaymentRequired)
+        {
+            return PriceChange.Declined;
+        }
+        catch (StripeException)
+        {
+            return PriceChange.Failed;
+        }
+        try
+        {
+            // the line's name on Stripe's own invoices follows the plan: not worth undoing the change for
+            await new ProductService(client).UpdateAsync(item.ProductId, new ProductUpdateOptions { Name = name });
+        }
+        catch (StripeException)
+        {
+        }
+        return PriceChange.Done;
+    }
+
     public async Task DeleteCustomerAsync(string customerId)
     {
         try
@@ -365,6 +428,9 @@ public sealed class NoPayments : IPayments
     public Task<JsonObject?> CheckoutJsonAsync(string sessionId) => Task.FromResult<JsonObject?>(null);
     public Task<JsonObject?> InvoiceJsonAsync(string invoiceId) => Task.FromResult<JsonObject?>(null);
     public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId) => Task.FromResult<JsonObject?>(null);
+    public Task<SubscriptionItemFacts?> SubscriptionItemAsync(string subscriptionId) => Task.FromResult<SubscriptionItemFacts?>(null);
+    public Task<PriceChange> ChangeSubscriptionPriceAsync(SubscriptionItemFacts item, long amountCents, string name, bool chargeNow, string idempotencyKey) =>
+        Task.FromResult(PriceChange.Failed);
     public Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl) => throw new InvalidOperationException("ID checks aren't set up.");
     public Task DeleteCustomerAsync(string customerId) => Task.CompletedTask;
     public Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter) => Task.FromResult<StripePage?>(null);

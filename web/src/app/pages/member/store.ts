@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ID_CHECK, STORE_COLOURS, STORE_PAGE_BODY_MAX, STORE_PAGE_IDEAS, STORE_PAGE_TITLE_MAX, STORE_PAGES_MAX, STORE_PAY_LINE, STORE_PERKS, STORE_PROMO_ALT_MAX, STORE_PROMO_Q_MAX,
   STORE_PROMOS_MAX, STORE_STATES, STORE_WORDS, storeProblem, textOn, type StoreForm, type StoreInfoPage, type StorePromo } from '@/lib/stores';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
+import { dealerPayLine, isDealerTier, planPrice } from '@/lib/dealers';
 import { CAT } from '@/lib/vehicles';
 import { formatAbn } from '@/lib/abn';
 import { dateLong, money } from '@/lib/format';
@@ -13,16 +14,21 @@ import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { AccountNav } from '../../shared/account-nav';
+import { DealerPackage, type DealerFacts } from '../../shared/dealer-package';
 
 /** The member's own store (GET /api/account/store). */
 interface Mine {
   store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; approval: 'asked' | 'approved' | 'declined'; paid_until: string | null; live: boolean }) | null;
-  private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null; declined_why: string | null } | null;
-  payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string }[];
+  private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null; declined_why: string | null;
+    // its plan (migration 75): the store on its own or a dealer package, a cheaper one waiting, and whether our team has cleared it for one
+    plan: string | null; listing_limit: number | null; next_plan: string | null; next_limit: number | null; next_from: string | null; cleared: boolean } | null;
+  payments: { id: number; amount: number; setup: number; period_start: string | null; period_end: string | null; paid_at: string; status: string; plan?: string | null; part?: boolean }[];
   setup_due: boolean;
   business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null; dob: string | null } | null;
   price: number;
   setup: number;
+  /** dealer packages: each level's price a listing, the fewest and most listings, and how many the package covers now */
+  dealer?: { packages: Record<string, number> | null; limits: { min?: number; max?: number } | null; used: number };
 }
 
 const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
@@ -36,7 +42,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
  */
 @Component({
   selector: 'tb-your-store',
-  imports: [RouterLink, AccountNav],
+  imports: [RouterLink, AccountNav, DealerPackage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -184,9 +190,10 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
               </form>
 
               @if (m.store && m.store.status !== 'suspended' && m.store.approval === 'approved') {
+                <tb-dealer-package [facts]="dealer()" (saved)="reload()" />
                 <div class="ystore-pay">
                   @if (!m.store.live || cancelled()) {
-                    <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(m.price) : w.start(m.price, m.setup_due ? m.setup : 0) }}</button>
+                    <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="subscribe()" data-testid="store-subscribe">{{ paying() ? w.opening : cancelled() ? w.keep(planNow()) : w.start(planNow(), m.setup_due && !dealerPlan() ? m.setup : 0) }}</button>
                   }
                   @if (m.store.live && !cancelled()) {
                     @if (stopping()) {
@@ -260,7 +267,25 @@ export class YourStorePage {
   readonly idChecked = computed(() => this.idStatus() === 'verified');
   readonly fullName = computed(() => [this.m()?.business?.first_name, this.m()?.business?.last_name].filter(Boolean).join(' '));
   readonly abn = computed(() => formatAbn(this.m()?.business?.abn));
-  readonly payLine = computed(() => STORE_PAY_LINE(this.m()?.price ?? 0, this.m()?.setup ?? 0));
+  /** the plan the next payment is for (migration 75), and its price by the month */
+  readonly dealerPlan = computed(() => { const p = this.m()?.private; return isDealerTier(p?.plan) && p?.listing_limit ? p.plan : null; });
+  readonly planNow = computed(() => {
+    const m = this.m();
+    const tier = this.dealerPlan();
+    return tier ? planPrice(tier, m?.private?.listing_limit, { dealer_packages: m?.dealer?.packages }) : m?.price ?? 0;
+  });
+  readonly payLine = computed(() => {
+    const tier = this.dealerPlan();
+    return tier ? dealerPayLine(tier, this.m()?.private?.listing_limit ?? 0, this.planNow()) : STORE_PAY_LINE(this.m()?.price ?? 0, this.m()?.setup ?? 0);
+  });
+  readonly dealer = computed<DealerFacts>(() => {
+    const m = this.m();
+    const p = m?.private;
+    const running = !!m?.store?.paid_until && new Date(m.store.paid_until).getTime() > Date.now();
+    return { plan: p?.plan ?? 'store', listing_limit: p?.listing_limit ?? null, next_plan: p?.next_plan ?? null, next_limit: p?.next_limit ?? null, next_from: p?.next_from ?? null,
+      cleared: !!p?.cleared, packages: m?.dealer?.packages ?? null, limits: m?.dealer?.limits ?? null, used: m?.dealer?.used ?? 0, storePrice: m?.price ?? 0,
+      running, cancelled: !!p?.cancel_at };
+  });
   readonly cancelled = computed(() => !!this.m()?.private?.cancel_at);
   /** the web address stays once the store has been paid for */
   readonly fixed = computed(() => !!this.m()?.store?.paid_until);
@@ -294,7 +319,7 @@ export class YourStorePage {
     await this.reload(true);
   }
 
-  private async reload(fill = false) {
+  async reload(fill = false) {
     const m = await firstValueFrom(this.api.get<Mine>('/api/account/store'));
     this.m.set(m);
     if (fill || !this.form().slug) {

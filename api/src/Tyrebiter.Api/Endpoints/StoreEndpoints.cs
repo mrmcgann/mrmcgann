@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -32,6 +33,7 @@ public static partial class StoreEndpoints
         app.MapPost("/api/stores/image", Image).RequireRateLimiting("member");
         app.MapPost("/api/stores/subscribe", Subscribe).RequireRateLimiting("member");
         app.MapPost("/api/stores/cancel", Cancel).RequireRateLimiting("member");
+        app.MapPost("/api/stores/plan", Plan).RequireRateLimiting("member");
         app.MapPost("/api/identity/start", IdentityStart).RequireRateLimiting("member");
         app.MapPost("/api/identity/refresh", IdentityRefresh).RequireRateLimiting("member");
     }
@@ -98,22 +100,62 @@ public static partial class StoreEndpoints
                   'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {Picture("e->>'path'")})) from jsonb_array_elements(s.promos) e), '[]'),
                   'live', store_live(s)) from stores s where s.owner_id = (select auth.uid())),
               'private', (select jsonb_build_object('dealer_licence', p.dealer_licence, 'dealer_licence_state', p.dealer_licence_state,
-                  'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note, 'declined_why', p.declined_why)
+                  'licence_checked_at', p.licence_checked_at, 'cancel_at', p.cancel_at, 'note', p.note, 'declined_why', p.declined_why,
+                  'plan', p.plan, 'listing_limit', p.listing_limit, 'next_plan', p.next_plan, 'next_limit', p.next_limit, 'next_from', p.next_from,
+                  'cleared', p.licence_checked_at is not null or p.dealer_ok_at is not null)
                   from store_private p join stores s on s.id = p.store_id where s.owner_id = (select auth.uid())),
               'payments', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'amount', x.amount, 'setup', x.setup, 'period_start', x.period_start,
-                  'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status) order by x.paid_at desc)
+                  'period_end', x.period_end, 'paid_at', x.paid_at, 'status', x.status, 'plan', x.plan, 'listing_limit', x.listing_limit, 'part', x.part)
+                  order by x.paid_at desc)
                   from (select y.* from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid()) order by y.paid_at desc limit 24) x), '[]'),
               'setup_due', not exists (select 1 from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid())),
               'business', (select jsonb_build_object('company_name', company_name, 'abn', abn, 'id_status', id_status, 'first_name', first_name,
                   'last_name', last_name, 'dob', dob, 'details_done', details_done) from profiles where id = (select auth.uid())),
-              'prices', (select jsonb_build_object('store_price', value->'store_price', 'store_setup', value->'store_setup') from settings where key = 'selling'))::text
+              'prices', (select jsonb_build_object('store_price', value->'store_price', 'store_setup', value->'store_setup',
+                  'dealer_packages', value->'dealer_packages', 'dealer_limits', value->'dealer_limits') from settings where key = 'selling'))::text
             """, [site.Value.PhotoBase]);
         var body = JsonNode.Parse(json ?? "{}")!.AsObject();
         var prices = body["prices"] as JsonObject;
         body["price"] = Stores.StorePrice(prices);
         body["setup"] = Stores.StoreSetup(prices);
+        // dealer packages (migration 75): each level's price a listing, the fewest and most listings, and how many the
+        // package covers now
+        var used = await db.ScalarAsync(Caller.Service, "select dealer_used($1)", [who.UserId!.Value]);
+        body["dealer"] = new JsonObject
+        {
+            ["packages"] = prices?["dealer_packages"]?.DeepClone(), ["limits"] = prices?["dealer_limits"]?.DeepClone(),
+            ["used"] = int.TryParse(used, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0,
+        };
         body.Remove("prices");
         return Edge.Json(body.ToJsonString());
+    }
+
+    /// <summary>
+    /// POST /api/stores/plan { plan, limit, dry }: the plan a store pays for (migration 75): the store on its own, or a
+    /// dealer package's level and how many listings it covers at once. dry: what it would do and cost, changing nothing.
+    /// </summary>
+    internal static async Task<IResult> Plan(HttpContext ctx, Db db, Limits limits, StoreBilling billing, PublicCache cache, ILogger<StoreBilling> log)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        var plan = Js.String(b["plan"]);
+        if (!Dealers.IsPlan(plan)) return Members.Fail(ErrorWords.Friendly("plan_unknown").Text);
+        var limitNumber = Js.Number(b["limit"]);
+        int? limit = plan == "store" ? null : double.IsFinite(limitNumber) && limitNumber == Math.Floor(limitNumber) && limitNumber is >= 0 and <= 100000 ? (int)limitNumber : -1;
+        var dry = b.Truthy("dry");
+        if (!await limits.AllowAsync($"store-plan:{who.UserId}", dry ? 120 : 20, 3600)) return Members.Fail("Too many changes. Try again in a while.", 429);
+        try
+        {
+            var (result, error) = await billing.ChangeAsync(who, plan, limit, dry);
+            if (error is not null) return Members.Fail(error);
+            if (!dry) await ForgetAsync(db, cache, who.UserId!.Value);
+            return Edge.Json(result!.ToJsonString());
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, log));
+        }
     }
 
     private static bool IsText(JsonNode? v, out string text)

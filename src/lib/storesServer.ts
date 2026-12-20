@@ -2,23 +2,26 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getStripe, cents } from "@/lib/stripe";
 import { env } from "@/lib/env";
-import { STORE_SERVER_WORDS, storePrice, storeSetup } from "@/lib/stores";
+import { STORE_SERVER_WORDS, storeSetup } from "@/lib/stores";
+import { DEALER_SERVER_WORDS, dealerName, fillWords, isStorePlan, planPrice, type StorePlan } from "@/lib/dealers";
 
 // Paying for a store by the month (migration 49): Stripe's subscriptions on Stripe's own checkout page. Each paid
 // month is recorded once (the return from Stripe, checkout.session.completed and invoice.paid all record it; the
 // invoice counts once) and keeps the store on show until the month ends (plus a few days' grace for the next payment).
 // Cancelling stops the next month; the store stays up until the end of the one paid for. Test mode pretends.
+// A store's plan (migration 75) sets the price: the store on its own, or a dealer package (no setup). Changing a plan
+// while paying is the new website's (the API's StoreBilling.ChangeAsync).
 
-type Inv = { id: string; amount_paid?: number; customer?: string | { id: string } | null; subscription?: string | { id: string } | null;
+type Inv = { id: string; amount_paid?: number; billing_reason?: string | null; customer?: string | { id: string } | null; subscription?: string | { id: string } | null;
   parent?: { subscription_details?: { subscription?: string | { id: string } | null; metadata?: Record<string, string> | null } | null } | null;
   subscription_details?: { metadata?: Record<string, string> | null } | null; lines?: { data?: { period?: { start?: number; end?: number } }[] } };
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id) || null;
 
-async function priceNow() {
+async function priceNow(plan: StorePlan, limit: number | null) {
   const { data } = await supabaseAdmin().from("settings").select("value").eq("key", "selling").maybeSingle();
-  const v = (data?.value || {}) as { store_price?: unknown; store_setup?: unknown };
-  return { price: storePrice(v), setup: storeSetup(v) };
+  const v = (data?.value || {}) as { store_price?: unknown; store_setup?: unknown; dealer_packages?: unknown };
+  return { price: planPrice(plan, limit, v), setup: plan === "store" ? storeSetup(v) : 0 };
 }
 
 /** The one-off setup is on a store's first payment only (migration 51 keeps it on its own line). */
@@ -49,6 +52,8 @@ export async function recordStoreInvoice(raw: unknown): Promise<boolean> {
     p_start: period?.start ? new Date(period.start * 1000).toISOString() : new Date().toISOString(),
     p_end: period?.end ? new Date(period.end * 1000).toISOString() : new Date(Date.now() + 31 * 86400000).toISOString(),
     p_customer: idOf(inv.customer), p_subscription: sub,
+    // a dealer package changed to a dearer one charges the rest of the month on its own invoice (migration 75)
+    p_part: inv.billing_reason === "subscription_update",
   });
   if (!error && setup > 0) await db.from("store_payments").update({ setup }).eq("stripe_invoice", inv.id);
   return !error;
@@ -62,9 +67,11 @@ export async function startStore(ownerId: string, email?: string | null): Promis
   if (st.status === "suspended") return { error: "Your store is suspended. Call us to sort it out." };
   // our team approves a store before it goes live (migration 66): nobody pays for one we haven't
   if (st.approval !== "approved") return { error: STORE_SERVER_WORDS.notApproved };
-  const { data: pv } = await db.from("store_private").select("stripe_subscription, cancel_at").eq("store_id", st.id).maybeSingle();
+  const { data: pv } = await db.from("store_private").select("stripe_subscription, cancel_at, plan, listing_limit").eq("store_id", st.id).maybeSingle();
   if (st.paid_until && new Date(st.paid_until).getTime() > Date.now() && pv?.stripe_subscription && !pv.cancel_at) return { live: true };
-  const { price, setup: setupFee } = await priceNow();
+  const plan: StorePlan = isStorePlan(pv?.plan) ? pv.plan : "store";
+  const limit = pv?.listing_limit ? Number(pv.listing_limit) : null;
+  const { price, setup: setupFee } = await priceNow(plan, limit);
   const setup = setupFee > 0 && (await setupDue(st.id)) ? setupFee : 0;
   const stripe = getStripe();
   if (!stripe) {
@@ -82,7 +89,8 @@ export async function startStore(ownerId: string, email?: string | null): Promis
     customer_email: email || undefined,
     line_items: [
       { quantity: 1, price_data: { currency: "aud", unit_amount: cents(price), recurring: { interval: "month" },
-        product_data: { name: `Tyrebiter store: ${st.name}`, description: "Your store page on Tyrebiter, by the month. Includes GST." } } },
+        product_data: plan === "store" ? { name: fillWords(DEALER_SERVER_WORDS.storeLine, { store: st.name }), description: DEALER_SERVER_WORDS.storeAbout }
+          : { name: fillWords(DEALER_SERVER_WORDS.dealerLine, { name: dealerName(plan), store: st.name }), description: fillWords(DEALER_SERVER_WORDS.dealerAbout, { limit: limit || 0 }) } } },
       ...(setup > 0 ? [{ quantity: 1, price_data: { currency: "aud", unit_amount: cents(setup),
         product_data: { name: "Store setup", description: "Once, with your first month. Includes GST." } } }] : []),
     ],
@@ -90,7 +98,7 @@ export async function startStore(ownerId: string, email?: string | null): Promis
     metadata: meta,
     success_url: `${env.siteUrl}/account/store?session={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.siteUrl}/account/store`,
-  }, { idempotencyKey: `store-${st.id}-${Math.floor(Date.now() / 600000)}` });
+  }, { idempotencyKey: `store-${st.id}-${plan}-${limit || 0}-${Math.floor(Date.now() / 600000)}` });
   return session.url ? { url: session.url } : { error: "Stripe didn't start the payment. Try again." };
 }
 

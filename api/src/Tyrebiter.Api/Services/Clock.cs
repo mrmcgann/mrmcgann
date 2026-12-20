@@ -178,6 +178,9 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
 
+        // 4b. and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up
+        await Guard("dealer packages", async () => s["dealers"] = JsonNode.Parse(await CallAsync("dealer_sweep") ?? "null"));
+
         // 4c. the search engine's index (migration 69): every listing that changed this minute (closed, bid on, edited, sold)
         //     sent to it; without an engine the queue is only emptied
         await Guard("search index", async () =>

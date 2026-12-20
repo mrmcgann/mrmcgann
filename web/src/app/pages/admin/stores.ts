@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { dateLong } from '@/lib/format';
 import { formatAbn } from '@/lib/abn';
 import { STORES_ADMIN } from '@/lib/staffWords';
+import { dealerName, isDealerTier } from '@/lib/dealers';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
@@ -15,7 +16,10 @@ export interface StaffStore {
   id: number; slug: string; name: string; status: string; approval: string; asked_at: string | null; paid_until: string | null; abn: string | null; licence: string | null;
   owner_id: string; created_at: string;
   store_private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null;
-    declined_why: string | null } | null;
+    declined_why: string | null; plan?: string | null; listing_limit?: number | null; next_plan?: string | null; next_limit?: number | null; next_from?: string | null;
+    dealer_ok_at?: string | null; dealer_ok_why?: string | null } | null;
+  /** how many listings its dealer package covers now (migration 75) */
+  dealer_used?: number;
 }
 
 /**
@@ -56,6 +60,8 @@ export interface StaffStore {
           <br /><span class="muted">{{ state(s) }}{{ s.approval === 'asked' && s.asked_at ? ' · ' + w.asked(long(s.asked_at)) : '' }}{{ s.store_private?.cancel_at ? w.stopping(long(s.store_private.cancel_at)) : '' }}</span>
           @if (s.approval === 'declined' && s.store_private?.declined_why) { <br /><span class="muted">{{ w.declinedWhy(s.store_private.declined_why) }}</span> }
           @if (s.store_private?.dealer_licence) { <br /><span>{{ w.licence(s.store_private.dealer_licence_state || '', s.store_private.dealer_licence) }} {{ s.licence ? w.shown : w.notChecked(s.store_private.dealer_licence_state || '') }}</span> }
+          @if (planLine(s); as p) { <br /><span data-testid="store-plan">{{ p }}</span> }
+          @if (s.store_private?.dealer_ok_at) { <br /><span class="muted">{{ w.cleared(s.store_private.dealer_ok_why || '') }}</span> }
           @if (s.store_private?.note) { <br /><span class="muted">{{ s.store_private.note }}</span> }
         </span>
         <span class="pill-row">
@@ -63,6 +69,11 @@ export interface StaffStore {
           @if (s.approval === 'asked' && s.status !== 'suspended') { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'decline' }" [label]="w.decline" [field]="{ name: 'note', placeholder: w.declineWhy }" testid="store-decline" (done)="after($event)" /> }
           @if (s.store_private?.dealer_licence && !s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_ok' }" [label]="w.licenceOk" tone="blue" [confirmText]="w.licenceOkConfirm" testid="store-licence-ok" (done)="after($event)" /> }
           @if (s.licence) { <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'licence_clear' }" [label]="w.licenceClear" testid="store-licence-clear" (done)="after($event)" /> }
+          @if (!s.store_private?.dealer_ok_at) {
+            <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'dealer_ok' }" [label]="w.dealerOk" [field]="{ name: 'note', placeholder: w.dealerOkWhy }" testid="store-dealer-ok" (done)="after($event)" />
+          } @else {
+            <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'dealer_clear' }" [label]="w.dealerClear" testid="store-dealer-clear" (done)="after($event)" />
+          }
           @if (s.status !== 'suspended') {
             <tb-staff-action action="store" [payload]="{ id: s.id, decision: 'suspend' }" [label]="w.suspend" tone="bad" [field]="{ name: 'note', placeholder: w.suspendWhy }" testid="store-suspend" (done)="after($event)" />
           } @else {
@@ -95,6 +106,14 @@ export class AdminStoresPage {
     if (s.approval === 'declined') return this.w.declined;
     const live = s.status === 'active' && !!s.paid_until && new Date(s.paid_until).getTime() > Date.now();
     return live ? this.w.live(dateLong(s.paid_until)) : s.paid_until ? this.w.lapsed : this.w.unpaid;
+  }
+
+  /** the store's dealer package, and a change waiting (migration 75) */
+  planLine(s: StaffStore): string {
+    const p = s.store_private;
+    if (!p || !isDealerTier(p.plan) || !p.listing_limit) return '';
+    const next = p.next_plan && p.next_from ? this.w.planNext(isDealerTier(p.next_plan) ? dealerName(p.next_plan) : null, p.next_limit ?? null, dateLong(p.next_from)) : '';
+    return this.w.plan(dealerName(p.plan), p.listing_limit, s.dealer_used ?? 0) + next;
   }
 
   after(answer: unknown): void {

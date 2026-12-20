@@ -76,7 +76,7 @@ public sealed class PricesApiTests(ApiFactory api)
             Assert.Equal(HttpStatusCode.Forbidden, (await mine.GetAsync(new Uri("/api/admin/prices", UriKind.Relative))).StatusCode);
             var page = await Json(await staff.GetAsync(new Uri("/api/admin/prices", UriKind.Relative)));
             var products = page["products"]!.AsArray();
-            Assert.Equal(32, products.Count);
+            Assert.Equal(37, products.Count);
             var highlight = products.First((p) => (string?)p!["code"] == "extra.highlight")!;
             Assert.Equal(("Highlight", "$9", "2026-01-01", Day(15), true), ((string?)highlight["name"], (string?)highlight["words"], (string?)highlight["since"], (string?)highlight["earliest"], (bool)highlight["plannable"]!));
             var members = long.Parse((await Row("select count(*) from catalogue_members()"))!, CultureInfo.InvariantCulture);

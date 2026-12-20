@@ -545,7 +545,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 }
             }
             "cancelled" -> l.ended?.let { by ->
-                Text(words[if (by == "sold") "endedSold" else if (by == "taken") "endedTaken" else "endedStaff"], style = T.muted)
+                Text(words[if (by == "sold") "endedSold" else if (by == "taken") "endedTaken" else if (by == "package") "endedPackage" else "endedStaff"], style = T.muted)
             }
             "sold" -> l.sale?.let { SaleBox(it, shared, actions) }
         }

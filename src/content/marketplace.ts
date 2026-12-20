@@ -8,14 +8,15 @@ import { fillLegal, type LegalSite } from "./legal.ts";
 import { listingFee, privateLimit, type SellingSettings } from "../lib/marketplace.ts";
 import { askingPricesText, classifiedDays, extrasText, freeRelistDays, listingFrom, pricesText, renewDays, renewWindowDays } from "../lib/listingPlans.ts";
 import { storePrice, storeSetup } from "../lib/stores.ts";
+import { dealerLimits, dealerPricesText } from "../lib/dealers.ts";
 import { balanceRules, type BalanceSettings } from "../lib/balance.ts";
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
 export type Doc = [string, string, string[]][];
 
-export const MARKET_TERMS_VERSION = "2026-12-19";
-export const MARKET_TERMS_VERSION_LABEL = "Version 19 December 2026";
-export const MARKET_SELLER_TERMS_VERSION_LABEL = "Version 19 December 2026";
+export const MARKET_TERMS_VERSION = "2026-12-20";
+export const MARKET_TERMS_VERSION_LABEL = "Version 20 December 2026";
+export const MARKET_SELLER_TERMS_VERSION_LABEL = "Version 20 December 2026";
 export const MARKET_WEBSITE_TERMS_VERSION_LABEL = "Version 18 December 2026";
 
 /** Everyone who buys or sells on Tyrebiter: what we do, what we don’t, the balance, and how a sale between members works. */
@@ -52,7 +53,7 @@ export const MARKET_TERMS: Doc = [
   ["m-fees", "6. Prices and fees", [
     "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
     "Vehicles, boats and aircraft: the seller pays to list, by auction or with an asking price, from {{LISTING_FROM}} including GST, and nothing comes off the price when it sells. Car parts and car stereos are free to list, and the seller pays a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, when one sells; we refund it if the sale is cancelled. The seller terms set out the packages and extras. An auction that doesn’t sell goes up again free within {{FREE_RELIST_DAYS}} days of first going live, and so does one whose sale falls through for a reason we accept (section 8). An asking-price listing that runs its time can be renewed free on Basic within {{RENEW_WINDOW}} days of ending, for {{RENEW_DAYS}} more days.",
-    "A business can pay by the month for a store page ({{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST): section 14. The balance has its own top-up and withdrawal fees (section 3).",
+    "A business can pay by the month for a store page ({{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST), or for a dealer package (each listing a month: {{DEALER_PRICES}}, including GST): section 14. The balance has its own top-up and withdrawal fees (section 3).",
   ]],
   ["m-pay", "7. Paying the seller, and pick-up or shipping", [
     "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the full price (and the shipping, if they chose it) directly, within {{PAY_DAYS}} business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. <b>Never pay anywhere else.</b> Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us.",
@@ -90,6 +91,7 @@ export const MARKET_TERMS: Doc = [
   ["m-stores", "14. Stores", [
     "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
     "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+    "A business can pay for a dealer package, as on Trade Me. Its listings are placed higher in our default search order the way a Premium or Standard listing is, by what the business pays: it isn’t our recommendation of the business or its listings, and it changes nothing about how you buy.",
     "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store.",
   ]],
   ["m-privacy", "15. Your information", [
@@ -144,8 +146,10 @@ export const MARKET_SELLER_TERMS: Doc = [
   ["s-store", "11. Stores (for businesses)", [
     "A business can have a store page for {{STORE_PRICE}} a month and a one-off setup fee of {{STORE_SETUP}}, including GST, paid by card and renewing each month; your tax invoice for each month is on your store page. Your listings still pay to list. You can stop paying any time: the store stays up until the end of the month you’ve paid for.",
     "Our team checks each store before it goes live, usually within two business days, and you pay nothing until we’ve approved it. If we can’t approve it, we tell you why and what to change, and look again when you save it.",
-    "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the store price changes, and you can stop before it does.",
+    "What you put in your store (your name, logo, banners, words, phone number and website) is yours, must be true and must be yours to use, and the law on advertising applies to it as it does to any business. We can take it down, telling you why, if it breaks these terms or misleads; if we close a store for no fault of yours, we refund any whole month you’ve paid for and not had. We tell you at least 30 days before the price of a store or a dealer package changes, and you can stop before it does.",
     "We show your motor dealer licence once we’ve checked it on your state’s register, and check it again if you change it.",
+    "<b>Dealer packages.</b> A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead, the way Trade Me’s dealer packages work: a level, and how many listings it covers at once (from {{DEALER_MIN}} to {{DEALER_MAX}}), priced each listing a month at {{DEALER_PRICES}}, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale.",
+    "You can change your package whenever you like. A dearer one starts straight away, and we charge the difference for the rest of the month to your card then; if your card doesn’t pay it, nothing changes. A cheaper one starts with your next month. When a package covers fewer listings, or ends (you stop paying, or your store is suspended), the asking-price listings it no longer covers come down (those not listed yet first, then the newest), and we email you; its auctions run on until they close.",
     "<b>Sale prices.</b> You can put one of your store’s asking-price listings on sale once its price has been the same for 28 days: at least 5% off, for up to 28 days, with the price before the sale shown beside it (“Was …”). Going lower during a sale keeps that price and the end; when the sale ends, the listing goes back to its price, which has to stay the same another 28 days before the next sale. Any other change of the price ends a sale. Everyone watching the listing is told the price dropped. Put a listing on sale only at a price you mean to sell at: you answer for your prices under the Australian Consumer Law.",
     "<b>Your numbers.</b> Each month we email your store’s numbers for the month before: how often your listings and store page were viewed, the states people looked from and the kinds of device and website they came on, new watchers, questions, emails, what sold and your most viewed listings. They’re totals: never who anyone is. Turn the email off on Your store.",
   ]],
@@ -206,6 +210,7 @@ export const MARKET_HELP: [string, string, [string, string][]][] = [
     ["What does \"Was\" mean on a listing?", "The store has put it on sale. \"Was\" is the price it had for at least the 28 days before the sale. A sale is at least 5% off and runs up to 28 days, and then the listing goes back to that price. Only stores run sales, and only on asking-price listings."],
     ["How much is a store?", "{{STORE_PRICE}} a month and {{STORE_SETUP}} once to set it up, including GST, by card, and each listing still pays to list. Stop any time: your store stays up until the end of the month you've paid for. Open one from Your store in your account: our team checks each store before it goes live, usually within two business days, and you pay nothing until it's approved."],
     ["Can a licensed dealer have a store?", "Yes. You meet your dealer duties on each sale (warranty, cooling-off and notices where your state requires them), and we show your licence once we've checked it on your state's register."],
+    ["What's a dealer package?", "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: {{DEALER_PRICES}}, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."],
   ]],
   ["h-scams", "Trading safely", [
     ["How do I spot a scam?", "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."],
@@ -305,13 +310,16 @@ export function marketLegal<T>(content: T, settings: Settings, opts: { text?: bo
     FREE_RELIST_DAYS: String(freeRelistDays(prices)),
     STORE_PRICE: money2(storePrice(sel as { store_price?: unknown })),
     STORE_SETUP: money2(storeSetup(sel as { store_setup?: unknown })),
+    DEALER_PRICES: dealerPricesText(sel as { dealer_packages?: unknown }),
+    DEALER_MIN: String(dealerLimits(sel as { dealer_limits?: unknown }).min),
+    DEALER_MAX: String(dealerLimits(sel as { dealer_limits?: unknown }).max),
     MIN_TOPUP: money2(bal.minTopup),
     TOPUP_FEE: `${Math.round(bal.feeRate * 1000) / 10}% of the top-up, at least ${money2(bal.feeMin)}`,
     CASHOUT_FEE: money2(bal.withdrawalFee),
     SUCCESS_RATE: `${Math.round(successRate * 1000) / 10}%`,
     SUCCESS_CAP: money2(successCap),
   };
-  return JSON.parse(JSON.stringify(filled).replace(/\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}/g, (_m, k: string) => values[k]));
+  return JSON.parse(JSON.stringify(filled).replace(/\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}/g, (_m, k: string) => values[k]));
 }
 
 /** The legal documents as both websites show them and the API serves them (GET /api/legal/{doc}; the apps read them there

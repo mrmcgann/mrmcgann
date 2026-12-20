@@ -24,7 +24,7 @@ public static partial class AppConfig
 
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     private static readonly string[] PriceKeys = ["packages", "package_bands", "extras", "parts", "free_relist_days", "private_limit", "store_price", "store_setup",
-        "classified_packages", "classified_days", "renew_days", "renew_window_days"];
+        "classified_packages", "classified_days", "renew_days", "renew_window_days", "dealer_packages", "dealer_limits"];
     private static readonly Lists Shared = Load();
 
     private static Lists Load()

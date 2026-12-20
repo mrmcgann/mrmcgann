@@ -177,7 +177,7 @@ struct MyListingView: View {
         case "passed": passedBox(l)
         case "cancelled":
             if let by = l.ended {
-                Text(words[by == "sold" ? "endedSold" : by == "taken" ? "endedTaken" : "endedStaff"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                Text(words[by == "sold" ? "endedSold" : by == "taken" ? "endedTaken" : by == "package" ? "endedPackage" : "endedStaff"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
         case "sold":
             if let sale = l.sale { SaleBox(sale: sale) { await load() } }

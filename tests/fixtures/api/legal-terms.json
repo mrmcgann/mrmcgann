@@ -1,6 +1,6 @@
 {
  "doc": "terms",
- "version": "Version 19 December 2026",
+ "version": "Version 20 December 2026",
  "html": true,
  "sections": [
   [
@@ -58,7 +58,7 @@
    [
     "<b>Buyers pay no fees.</b> The price you bid, offer or see is the price you pay the seller: we add nothing to it. Shipping, if you choose it, is the seller’s price on the listing. If the seller is a business registered for GST, the price includes the GST, and the seller gives you their tax invoice.",
     "Vehicles, boats and aircraft: the seller pays to list, by auction or with an asking price, from $9 including GST, and nothing comes off the price when it sells. Car parts and car stereos are free to list, and the seller pays a success fee of 9.9% of the price, at most $409, when one sells; we refund it if the sale is cancelled. The seller terms set out the packages and extras. An auction that doesn’t sell goes up again free within 90 days of first going live, and so does one whose sale falls through for a reason we accept (section 8). An asking-price listing that runs its time can be renewed free on Basic within 45 days of ending, for 30 more days.",
-    "A business can pay by the month for a store page ($71.50 a month and $359.70 once to set it up, including GST): section 14. The balance has its own top-up and withdrawal fees (section 3)."
+    "A business can pay by the month for a store page ($71.50 a month and $359.70 once to set it up, including GST), or for a dealer package (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST): section 14. The balance has its own top-up and withdrawal fees (section 3)."
    ]
   ],
   [
@@ -128,6 +128,7 @@
    [
     "A business can have a store page on Tyrebiter: its name, logo and colours, what it says about itself (on its page, its own pages, such as its opening hours or how it takes payment, and its banners), its contact details and every listing it has live. What a store says is the business’s own, and the business answers for it. A store changes nothing about how buying works: you bid or buy on an auction, or call or email the business about an asking price; the business is the seller, and you pay it directly.",
     "Our team checks each store before it goes live, and we show a store’s motor dealer licence only once we’ve checked it on the state’s register. A store isn’t our recommendation of the business.",
+    "A business can pay for a dealer package, as on Trade Me. Its listings are placed higher in our default search order the way a Premium or Standard listing is, by what the business pays: it isn’t our recommendation of the business or its listings, and it changes nothing about how you buy.",
     "A store can put one of its asking-price listings on sale: the listing shows the sale price, with the price it had before (“Was …”) beside it. We allow it only once the listing has had that price for the 28 days before the sale, for at least 5% off and for up to 28 days, and then it goes back to its price. The business answers for its prices, as for everything in its store."
    ]
   ],

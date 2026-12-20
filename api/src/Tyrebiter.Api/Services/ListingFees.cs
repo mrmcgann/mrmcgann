@@ -8,8 +8,8 @@ using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
 
-/// <summary>What a plan costs a listing now (listing_quote()): its band, price, what's been paid, what's due.</summary>
-public sealed record ListingQuote(Plan Plan, int Band, decimal Price, decimal Paid, decimal Due, bool HasPaid, bool More, string Status, Plan Current);
+/// <summary>What a plan costs a listing now (listing_quote()): its band, price, what's been paid, what's due, and the dealer package covering it.</summary>
+public sealed record ListingQuote(Plan Plan, int Band, decimal Price, decimal Paid, decimal Due, bool HasPaid, bool More, string Status, Plan Current, JsonObject? Covered = null);
 
 /// <summary>
 /// The seller's listing fee (migrations 44 and 47; src/lib/listingFees.ts and publish.ts): a package and extras, priced by
@@ -34,7 +34,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         }
         if (JsonNode.Parse(json ?? "null") is not JsonObject q) return null;
         return new(new((string)q["package"]!, q["extras"]!.AsArray().Select((e) => (string)e!).ToList()), (int)Js.Number(q["band"]), Dec(q["price"]), Dec(q["paid"]),
-            Dec(q["due"]), Js.Truthy(q["has_paid"]), Js.Truthy(q["more"]), (string?)q["status"] ?? "", Plans.Clean(q["current"]));
+            Dec(q["due"]), Js.Truthy(q["has_paid"]), Js.Truthy(q["more"]), (string?)q["status"] ?? "", Plans.Clean(q["current"]), q["covered"]?.DeepClone() as JsonObject);
     }
 
     /// <summary>

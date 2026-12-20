@@ -24,7 +24,7 @@ export type MyListing = CardLot & {
   fees: { id: number; status: string; raised: boolean }[]; feedback: { invoice: string; view: SaleFeedbackView } | null;
   relist: { id: number; status: string } | null;
   /** a listing that came down (migration 64): its seller marked it sold or took it down, or our team did */
-  ended?: 'sold' | 'taken' | 'staff' | null;
+  ended?: 'sold' | 'taken' | 'staff' | 'package' | null;
   /** an asking price that's live and not on sale: when it can go on sale (migration 67) */
   sale_from?: string | null;
 };
@@ -194,7 +194,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 }
               }
               @case ('cancelled') {
-                @if (l.ended; as by) { <span class="muted" [attr.data-testid]="'ended-by-' + l.id">{{ by === 'sold' ? w.endedSold : by === 'taken' ? w.endedTaken : w.endedStaff }}</span> }
+                @if (l.ended; as by) { <span class="muted" [attr.data-testid]="'ended-by-' + l.id">{{ by === 'sold' ? w.endedSold : by === 'taken' ? w.endedTaken : by === 'package' ? w.endedPackage : w.endedStaff }}</span> }
               }
               @case ('sold') {
                 @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }

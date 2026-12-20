@@ -25,6 +25,11 @@ internal sealed class FakeStripe : IPayments
     public List<JsonObject> BalanceTransactions { get; } = [];
     /// <summary>Which Stripe invoice a card payment paid.</summary>
     public Dictionary<string, string> IntentInvoices { get; } = [];
+    /// <summary>Each subscription's line by the month, and every new price asked for (dealer packages).</summary>
+    public Dictionary<string, SubscriptionItemFacts> Items { get; } = [];
+    public List<(SubscriptionItemFacts Item, long Cents, string Name, bool Now, string Key)> PriceChanges { get; } = [];
+    /// <summary>The card doesn't pay the rest of the month while this is set.</summary>
+    public bool Declines { get; set; }
     /// <summary>Stripe doesn't answer its lists while this is set.</summary>
     public bool Down { get; set; }
     public bool Ready => true;
@@ -68,6 +73,17 @@ internal sealed class FakeStripe : IPayments
     public Task<JsonObject?> CheckoutJsonAsync(string sessionId) => Task.FromResult(Sessions.GetValueOrDefault(sessionId)?.DeepClone() as JsonObject);
 
     public Task<JsonObject?> InvoiceJsonAsync(string invoiceId) => Task.FromResult(Invoices.GetValueOrDefault(invoiceId)?.DeepClone() as JsonObject);
+
+    public Task<SubscriptionItemFacts?> SubscriptionItemAsync(string subscriptionId) => Task.FromResult(Items.GetValueOrDefault(subscriptionId));
+
+    public Task<PriceChange> ChangeSubscriptionPriceAsync(SubscriptionItemFacts item, long amountCents, string name, bool chargeNow, string idempotencyKey)
+    {
+        PriceChanges.Add((item, amountCents, name, chargeNow, idempotencyKey));
+        if (chargeNow && Declines) return Task.FromResult(PriceChange.Declined);
+        foreach (var (sub, it) in Items.ToList())
+            if (it.ItemId == item.ItemId) Items[sub] = it with { AmountCents = amountCents };
+        return Task.FromResult(PriceChange.Done);
+    }
 
     public Task<JsonObject?> CancelAtPeriodEndAsync(string subscriptionId)
     {

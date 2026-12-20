@@ -476,6 +476,14 @@ const pays = [
   { id: 1, amount: 431.2, gst: 39.2, setup: 359.7, status: 'paid', paid_at: '2026-12-11T02:00:00Z', period_start: '2026-12-11T02:00:00Z', period_end: '2027-01-11T02:00:00Z', stores: { name: 'Seller & Sons', slug: 'seller-and-sons', abn: '51 824 753 556' } },
   { id: 23, amount: '71.50', gst: '6.50', setup: '0', status: 'refunded', paid_at: '2027-01-11T02:00:00Z', period_start: null, period_end: '2027-02-11T02:00:00Z', stores: { name: 'A store name that runs on long enough to need two lines here', slug: null, abn: null } },
   { id: 4567, amount: 71.5, gst: 6.5, setup: null, status: 'paid', paid_at: '2027-02-11T02:00:00Z', stores: null },
+  // dealer packages (migration 75): a month, the rest of a month after a dearer change, a refund, and the store on its own
+  { id: 77, amount: 3256, gst: 296, setup: null, status: 'paid', paid_at: '2026-12-20T02:00:00Z', period_start: '2026-12-20T02:00:00Z', period_end: '2027-01-20T02:00:00Z',
+    stores: { name: 'Dee Motors', slug: 'dee-motors', abn: '51 824 753 556' }, plan: 'premium', listing_limit: 20, part: false },
+  { id: 78, amount: '1200.55', gst: '109.14', setup: '0', status: 'paid', paid_at: '2027-01-02T02:00:00Z', period_start: '2027-01-02T02:00:00Z', period_end: '2027-01-20T02:00:00Z',
+    stores: { name: 'Dee Motors', slug: 'dee-motors', abn: null }, plan: 'ultimate', listing_limit: '30', part: true },
+  { id: 79, amount: 473, gst: 43, setup: null, status: 'refunded', paid_at: '2027-01-20T02:00:00Z', stores: null, plan: 'lite', listing_limit: 10, part: false },
+  { id: 80, amount: 71.5, gst: 6.5, setup: null, status: 'paid', paid_at: '2027-02-20T02:00:00Z', stores: null, plan: 'store', listing_limit: null, part: false },
+  { id: 81, amount: 95.7, gst: 8.7, setup: null, status: 'paid', paid_at: '2027-02-20T02:00:00Z', stores: null, plan: 'gold', listing_limit: 1, part: true },
 ];
 
 // the weekly newsletter (src/lib/newsletterWords.ts; NewsletterWords.cs, the marketplace's): the week it belongs to, when

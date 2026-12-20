@@ -365,7 +365,7 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal(owner.ToString(), page.Metadata["owner_id"]);
         Assert.Equal("https://tyrebiter.com.au/account/store?session={CHECKOUT_SESSION_ID}", page.SuccessUrl);
         Assert.Equal("https://tyrebiter.com.au/account/store", page.CancelUrl);
-        Assert.Matches($"^store-{id}-[0-9]+$", page.IdempotencyKey);
+        Assert.Matches($"^store-{id}-store-0-[0-9]+$", page.IdempotencyKey);
         Assert.Equal("store-stripe@example.com", page.Email);
 
         // back from Stripe: the first month recorded from Stripe's own invoice (the setup on its own line)

@@ -125,6 +125,8 @@ public static class SellingEndpoints
             // an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown
             ["asking"] = lot["asking"] is JsonValue a && a.GetValueKind() == JsonValueKind.True,
             ["packagePrices"] = priced["packagePrices"]?.DeepClone(), ["extraPrices"] = priced["extraPrices"]?.DeepClone(),
+            // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
+            ["covered"] = q.Covered?.DeepClone(),
         }.ToJsonString());
     }
 

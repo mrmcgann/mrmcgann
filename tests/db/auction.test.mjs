@@ -3182,7 +3182,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (19 December 2026: stores approved by our team, banners, sale prices and a monthly email), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-19' && TERMS_REAL.seller_version === '2026-12-19', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (20 December 2026: dealer packages), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-20' && TERMS_REAL.seller_version === '2026-12-20', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -3297,7 +3297,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select record_listing_fee(${P9}, '${U.BS}', 149, 'pi_mk_premium', '{"package":"premium","extras":["highlight"]}') id`);
   r = await as('service', `select package, extras, promo_rank, highlighted, home_feature, card_subtitle, lot_media_max(id) m from lots where id = ${P9}`);
   ok('marketplace: Premium paid for: top of search, highlighted, on the home page, a subtitle, 20 photos and videos', r.rows?.[0]?.package === 'premium' && r.rows[0].extras.length === 0
-    && r.rows[0].promo_rank === 2 && r.rows[0].highlighted && r.rows[0].home_feature && r.rows[0].card_subtitle && r.rows[0].m === 20, JSON.stringify(r.rows || r.error));
+    && r.rows[0].promo_rank === 4 && r.rows[0].highlighted && r.rows[0].home_feature && r.rows[0].card_subtitle && r.rows[0].m === 20, JSON.stringify(r.rows || r.error));
   r = await as('service', `select plan from listing_fees where lot_id = ${P9}`); ok('marketplace: the payment records what it bought, and the band', r.rows?.[0]?.plan?.package === 'premium' && r.rows[0].plan.band === 2, JSON.stringify(r.rows));
   r = await pub(P9); ok('marketplace: Premium goes live', r.rows?.[0]?.status === 'live', r.error);
   r = await as('service', `select lot_media_max(${P1}) m`); ok('marketplace: Basic has 10 photos and videos', r.rows?.[0]?.m === 10, JSON.stringify(r.rows));
@@ -3306,7 +3306,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select apply_listing_plan(${P2}, '${U.PS}', '{"package":"standard"}') q`); ok('marketplace: and it has to be paid for', r.error?.includes('fee_due:20'), r.error);
   r = await as('service', `select record_listing_fee(${P2}, '${U.PS}', 20, 'pi_mk_up', '{"package":"standard"}') id`); ok('marketplace: the upgrade is paid', Number(r.rows?.[0]?.id) > 0, JSON.stringify(r.rows || r.error));
   r = await as('service', `select package, promo_rank, card_subtitle, lot_media_max(id) m from lots where id = ${P2}`);
-  ok('marketplace: now Standard: above Basic in search, a subtitle, 20 photos and videos', r.rows?.[0]?.package === 'standard' && r.rows[0].promo_rank === 1 && r.rows[0].card_subtitle && r.rows[0].m === 20, JSON.stringify(r.rows));
+  ok('marketplace: now Standard: above Basic in search, a subtitle, 20 photos and videos', r.rows?.[0]?.package === 'standard' && r.rows[0].promo_rank === 2 && r.rows[0].card_subtitle && r.rows[0].m === 20, JSON.stringify(r.rows));
   r = await as('service', `select record_listing_fee(${P2}, '${U.PS}', 20, 'pi_mk_up2', '{"package":"basic"}') id`); ok('marketplace: a live listing is never moved down', r.error?.includes('already_paid'), r.error);
   r = await as('anon', `select id from search_lots('{"cat":"cars","type":"ute"}'::jsonb, 50, 0)`); const order = (r.rows || []).map((x) => Number(x.id));
   ok('marketplace: Featured first: Premium, then Standard, then the rest', order[0] === P9 && order[1] === P2 && order.indexOf(P1) > 1, JSON.stringify(order));
@@ -4525,7 +4525,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
   const cents = (n) => Math.round(Number(n) * 100);
   ok("ledger: this month: every account, Members' balances owing exactly what members hold, and the latest check",
-    MO.accounts?.length === 15 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
+    MO.accounts?.length === 16 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
     && cents(acct('2110').opening) + cents(acct('2110').debit) - cents(acct('2110').credit) === cents(acct('2110').closing), JSON.stringify(MO).slice(0, 600));
   ok('ledger: the accounts add up to nothing at the end of the month', (MO.accounts || []).reduce((s, a) => s + cents(a.closing), 0) === 0, JSON.stringify(MO.accounts));
   r = await as('ADM', `select ledger_month('2020-01') m`); ok('ledger: a month before anything happened is empty', r.rows?.[0]?.m?.journals === 0 && r.rows[0].m.ended === true && r.rows[0].m.accounts.every((a) => Number(a.closing) === 0), JSON.stringify(r.rows?.[0]?.m).slice(0, 300));
@@ -4764,7 +4764,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     as(who, `select admin_price_plan($1, $2::int, $3::numeric, $4::numeric, $5::numeric, '${today}'::date + ${days}, $6, $7) p`, [product, band, amount, rate, lim, why, dry]);
   let q = await c.query(`select catalogue_check() k, (select count(*)::int from catalogue_products) n, (select count(*)::int from catalogue_prices where planned_by is null and applied_at is not null) launch,
     (select amount::numeric from catalogue_prices where product = 'auction.premium' and band = 2) top, (select rate::numeric || '/' || lim::numeric from catalogue_prices where product = 'topup.fee') fee`);
-  ok("catalogue: twenty products, 32 prices at launch (each listing package in three bands), the settings' own", q.rows[0].n === 20 && q.rows[0].launch === 32
+  ok("catalogue: 25 products, 37 prices at launch (each listing package in three bands, the five dealer packages), the settings' own", q.rows[0].n === 25 && q.rows[0].launch === 37
     && q.rows[0].k.length === 0 && Number(q.rows[0].top) === 149 && q.rows[0].fee === '0.0250/1.00', JSON.stringify(q.rows));
   q = await c.query(`select catalogue_price_words(null, 0.025, 1, 'min') a, catalogue_price_words(null, 0.099, 409, 'cap') b, catalogue_price_words(4.1, null, null, null) c,
     catalogue_price_words(149, null, null, null) d, catalogue_name('Basic auction listing', 1) e, catalogue_name('Premium auction listing', 2) f, catalogue_name('Subtitle', null) g`);
@@ -4820,7 +4820,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select catalogue_now()`); ok('catalogue: closed to visitors', !!r.error, r.error);
   r = await as('ADM', `select catalogue_now() n`); const N = r.rows?.[0]?.n || {};
   const basic0 = (N.products || []).find((x) => x.code === 'auction.basic' && x.band === 0) || {};
-  ok("catalogue: staff see every price with since when, what's planned (soonest first) and what was cancelled", (N.products || []).length === 32 && basic0.words === '$19'
+  ok("catalogue: staff see every price with since when, what's planned (soonest first) and what was cancelled", (N.products || []).length === 37 && basic0.words === '$19'
     && basic0.name === 'Basic auction listing, under $5,000' && basic0.since === '2026-01-01' && basic0.earliest === D.earliest && basic0.plannable === true
     && (N.planned || []).map((x) => x.id).join() === [CUT.id, RISE.id].join() && N.planned[1].told === members && N.planned[1].words === '$25'
     && (N.changed || []).length === 1 && N.changed[0].cancelled === true && N.members === members
@@ -4855,6 +4855,171 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('ADM', `select admin_price_cancel(${AGAIN.id}) x`);
   ok("catalogue: cancelling a cut nobody was told about tells nobody", r.rows?.[0]?.x?.told === 0
     && (await c.query(`select count(*)::int n from outbox where dedupe_key like $1`, [`price-cancel:${AGAIN.id}:%`])).rows[0].n === 0, JSON.stringify(r.rows || r.error));
+}
+
+// ---------- dealer packages (migration 75): Trade Me's levels in Australian dollars, by the month on a store, listings up to its number with no listing fee ----------
+{
+  Object.assign(U, { DL: 'd5d5d5d5-0000-4000-8000-0000000000d5' });
+  await c.query(`insert into auth.users (id, email) values ('${U.DL}', 'dee@x.example')`);
+  await c.query(`update profiles set details_done=true, first_name='Dee', last_name='Dealer', mobile='0491570001', mobile_verified=true, id_status='verified',
+    company_name='Dee Motors Pty Ltd', abn='51824753556', terms_version=(select value->>'buyer_version' from settings where key = 'terms') where id='${U.DL}'`);
+  { const t0 = await as('DL', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_DL')`); }
+  const mkd = async (o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, state, suburb, postcode, start_price, ends_at, registration, method, seller_id,
+        vin, ppsr_checked_at, write_off_status, runs, statutory_warranty, verified, odometer, gst_status, asking_price)
+      values (${id}, 'draft', '2019 Toyota Corolla', '${o.cat || 'cars'}', '${o.kind || 'hatch'}', 2019, 'Toyota', 'Corolla', 'QLD', 'Rocklea', '4106', ${o.start ?? 15000}, now() + interval '30 days',
+        'unregistered', '${o.method || 'auction'}', '${U.DL}', 'JTDKB000000${String(id).padStart(6, '0')}', now(), 'none', 'drives', false, listing_check_keys(), 60000, 'inc', ${o.asking ?? 'null'})`);
+    await c.query(`insert into lot_private (lot_id, reserve_price, ownership_checked_at, seller_address) values (${id}, ${o.reserve ?? 'null'}, now(), '1 Sample Street, Rocklea QLD 4106')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${U.DL}', 'test', 'Dee', '{}', '{}')`);
+    return id;
+  };
+  const live = (id) => as('service', `update lots set status = 'live' where id = ${id} returning status`);
+  const lot = async (id) => (await c.query(`select status, package, extras, dealer_tier, promo_rank, listing_paid_value(id)::numeric paid, listing_lot_band(id) band, listing_fee_ok(id) ok,
+    ends_at from lots where id = $1`, [id])).rows[0];
+  const worth = async (plan, band) => Number((await c.query(`select listing_price($1::jsonb, $2::int)::numeric p`, [JSON.stringify(plan), band])).rows[0].p);
+
+  // the prices: Trade Me's rates in Australian dollars, GST included, each listing a month; one catalogue
+  let q = await c.query(`select value->'dealer_packages' p, value->'dealer_limits' l from settings where key = 'selling'`);
+  ok("dealers: Trade Me's five levels in Australian dollars, GST included, each listing a month ($43, 74, 87, 148 and 213 before GST), from 10 to 500 listings",
+    JSON.stringify(q.rows[0].p) === JSON.stringify({ lite: 47.3, premium: 162.8, enhanced: 95.7, standard: 81.4, ultimate: 234.3 }) && q.rows[0].l.min === 10 && q.rows[0].l.max === 500, JSON.stringify(q.rows));
+  q = await c.query(`select store_plan_price('premium', 20)::numeric a, store_plan_price('lite', 10)::numeric b, store_plan_price('store', null)::numeric c, store_plan_price('nothing', 10) d,
+    dealer_limits() l, catalogue_check() k, (select count(*)::int from catalogue_products where code like 'dealer.%' and not plannable and account = '4160' and notice_days = 30) n,
+    (select string_agg(catalogue_price_words(amount, null, null, null), ' ' order by product) from catalogue_prices where product like 'dealer.%') w`);
+  ok('dealers: a plan by the month (each listing times how many), the catalogue holding every level, none planned there', Number(q.rows[0].a) === 3256 && Number(q.rows[0].b) === 473
+    && Number(q.rows[0].c) === 71.5 && q.rows[0].d === null && q.rows[0].l.join() === '10,500' && q.rows[0].k.length === 0 && q.rows[0].n === 5
+    && q.rows[0].w === '$95.70 $47.30 $162.80 $81.40 $234.30', JSON.stringify(q.rows));
+  let r = await as('ADM', `select admin_price_plan('dealer.premium', null, 170, null, null, (now() at time zone 'Australia/Brisbane')::date + 40, 'Our costs went up') p`);
+  ok("dealers: a package's price changes with its billing, not on Prices", r.error?.includes('price_store'), r.error);
+
+  // the store, then the plan: a level only for a business our team has cleared
+  r = await as('DL', `select store_save('{"slug":"dee-motors","name":"Dee Motors","dealer_licence":"3401111","dealer_licence_state":"QLD"}'::jsonb) id`); const ST = Number(r.rows?.[0]?.id);
+  await as('ADM', `select admin_store(${ST}, 'approve')`);
+  r = await as('DL', `select store_plan_set('premium', 20) p`); ok('dealers: a level is for a business our team has cleared (its licence checked)', r.error?.includes('plan_dealer'), r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'dealer_ok', 'ok')`); ok('dealers: clearing one without a licence says why', r.error?.includes('reason_needed'), r.error);
+  r = await as('DL', `select admin_store(${ST}, 'dealer_ok', 'A boat dealer: no licence needed')`); ok('dealers: only our team clears a business', r.error?.includes('forbidden'), r.error);
+  r = await as('ADM', `select admin_store(${ST}, 'dealer_ok', 'A boat dealer: no licence needed') x`);
+  r = await as('DL', `select store_plan_set('premium', 20) p`); ok('dealers: cleared without a licence, it can choose a level', r.rows?.[0]?.p?.plan === 'premium', JSON.stringify(r.rows || r.error));
+  await as('ADM', `select admin_store(${ST}, 'dealer_clear')`); await as('ADM', `select admin_store(${ST}, 'licence_ok')`);
+  r = await as('DL', `select store_plan_set('gold', 20) p`); ok('dealers: one of the five levels', r.error?.includes('plan_unknown'), r.error);
+  r = await as('DL', `select store_plan_set('premium', 9) p`); ok('dealers: at least 10 listings', r.error?.includes('plan_limit:a package covers from 10 to 500 listings at once'), r.error);
+  r = await as('DL', `select store_plan_set('premium', 20) p`); ok('dealers: with its licence checked, the plan and its price by the month', r.rows?.[0]?.p?.limit === 20 && Number(r.rows[0].p.price) === 3256, JSON.stringify(r.rows || r.error));
+  r = await as('DL', `select store_plan_change(${ST}, 'ultimate', 30) p`); ok('dealers: only the server changes a plan that is being paid for (once Stripe has)', !!r.error, r.error);
+  r = await as('DL', `select dealer_sweep() s`); ok("dealers: members can't run the clock's step", !!r.error, r.error);
+  r = await as('anon', `select plan, listing_limit from store_private`); ok('dealers: the plan stays private', (r.rows || []).length === 0, JSON.stringify(r.rows || r.error));
+
+  // its first month: recorded with its plan, posted to Dealer packages; the plan stays as it was paid for until it ends
+  r = await as('service', `select record_store_payment(${ST}, 3256, 'in_dee_1', now(), now() + interval '30 days', 'cus_dee', 'sub_dee') id`); const PAY1 = Number(r.rows?.[0]?.id);
+  q = await c.query(`select p.plan, p.listing_limit, p.part, (select string_agg(l.account || ' ' || trim_scale(l.amount), ', ' order by l.account) from ledger_lines l join ledger_journals j on j.id = l.journal_id
+    where j.source = 'store_payment' and j.ref = p.id::text) lines, (select body from notifications where user_id = '${U.DL}' and title = 'Your store is live') body from store_payments p where p.id = ${PAY1}`);
+  ok('dealers: a month paid is kept with its plan, and posted to 4160 Dealer packages', q.rows[0]?.plan === 'premium' && q.rows[0].listing_limit === 20 && q.rows[0].part === false
+    && q.rows[0].lines === '1110 3256, 2200 -296, 4160 -2960', JSON.stringify(q.rows));
+  ok('dealers: the store live, with what its package covers', q.rows[0]?.body?.includes('Your Premium dealer package covers 20 listings at once, with no listing fee.'), q.rows[0]?.body);
+  r = await as('DL', `select store_plan_set('lite', 10) p`); ok('dealers: while a month is running, the plan changes only through billing', r.error?.includes('plan_paying'), r.error);
+
+  // a listing it covers: nothing to pay for the level's options, its credit recorded, shown its level's way
+  const L1 = await mkd({ method: 'classified', asking: 18000 });
+  r = await as('DL', `select listing_quote(${L1}, '{"package": "basic"}'::jsonb) q`); const Q1 = r.rows?.[0]?.q || {};
+  const premium5 = await worth({ package: 'premium' }, 5);
+  ok('dealers: the quote counts the package as paid for, saying so', Q1.due === 0 && Q1.package === 'premium' && Number(Q1.paid) === premium5 && Q1.covered?.tier === 'premium'
+    && Q1.covered.now === true && Q1.covered.used === 0 && Q1.covered.limit === 20 && Q1.current?.package === 'premium', JSON.stringify(Q1));
+  r = await as('service', `select apply_listing_plan(${L1}, '${U.DL}', '{"package": "basic"}'::jsonb) q`);
+  q = await c.query(`select kind, amount::numeric, gst::numeric, dealer, reason, plan->>'band' band, status from listing_fees where lot_id = ${L1}`);
+  ok('dealers: applying it records the credit, no money moved', q.rows.length === 1 && q.rows[0].kind === 'credit' && Number(q.rows[0].amount) === premium5 && Number(q.rows[0].gst) === 0
+    && q.rows[0].dealer === 'premium' && q.rows[0].reason === 'Covered by your Premium dealer package' && q.rows[0].band === '5', JSON.stringify(q.rows));
+  r = await live(L1); let LT = await lot(L1);
+  ok('dealers: it goes live on Premium, placed with Premium', r.rows?.[0]?.status === 'live' && LT.package === 'premium' && LT.dealer_tier === 'premium' && LT.promo_rank === 4 && LT.ok === true, JSON.stringify([r, LT]));
+  q = await c.query(`select (select count(*)::int from ledger_journals where source = 'listing_fee' and lot_id = ${L1}) j, dealer_package_of('${U.DL}') p`);
+  ok("dealers: a covered listing isn't in the books, and counts against the package", q.rows[0].j === 0 && q.rows[0].p.used === 1 && q.rows[0].p.limit === 20, JSON.stringify(q.rows));
+  q = await c.query(`select (select promo_rank from lots where dealer_tier is null and package = 'premium' limit 1) p, (select promo_rank from lots where dealer_tier is null and package = 'standard' limit 1) s,
+    (select promo_rank from lots where dealer_tier is null and package = 'basic' limit 1) b`);
+  ok("dealers: a private seller's Premium places with a Premium package's, Standard with Standard's, Basic last", q.rows[0].p === 4 && q.rows[0].s === 2 && q.rows[0].b === 0, JSON.stringify(q.rows));
+  const PARTS = await mkd({ cat: 'car-parts', kind: 'wheels', start: 100 });
+  r = await as('DL', `select listing_quote(${PARTS}, null) q`); ok('dealers: parts are never covered (they list free)', r.rows?.[0]?.q?.covered === null, JSON.stringify(r.rows || r.error));
+
+  // editing a covered listing into a higher price band: the level's part costs nothing
+  r = await as('service', `select seller_edit_listing(${L1}, '${U.DL}', '{"asking_price": 30000}'::jsonb, null) e`); LT = await lot(L1);
+  q = await c.query(`select reason, dealer, plan->>'band' band, (plan->>'raised')::boolean raised from listing_fees where lot_id = ${L1} order by id desc limit 1`);
+  ok('dealers: a covered listing moved into a higher band pays nothing for its level, and is in that band', Number(r.rows?.[0]?.e?.paid) === 0 && LT.band === 6
+    && q.rows[0].reason === 'Covered by your Premium dealer package, in a higher price band' && q.rows[0].dealer === 'premium' && q.rows[0].raised === true
+    && Number(LT.paid) === await worth({ package: 'premium' }, 6), JSON.stringify([r.rows || r.error, LT, q.rows]));
+
+  // over its number, a listing pays its own fee, as anyone's does
+  await c.query(`update store_private set listing_limit = 1 where store_id = ${ST}`);
+  const L2 = await mkd({ reserve: 25000 });
+  r = await as('DL', `select listing_quote(${L2}, '{"package": "basic"}'::jsonb) q`);
+  ok("dealers: over the package's number, a listing pays its own fee", r.rows?.[0]?.q?.covered === null && r.rows[0].q.due === await worth({ package: 'basic' }, 2), JSON.stringify(r.rows || r.error));
+  await c.query(`update store_private set listing_limit = 20 where store_id = ${ST}`);
+
+  // changing the plan: dearer starts now (Stripe charged the rest of the month), cheaper with the next month
+  r = await as('service', `select store_plan_change(${ST}, 'premium', 20) p`); ok('dealers: the same plan is no change', r.error?.includes('plan_same'), r.error);
+  r = await as('service', `select store_plan_change(${ST}, 'lite', 10, true) p`); let PC = r.rows?.[0]?.p || {};
+  ok('dealers: checking a change first says when it starts and what it costs, changing nothing', PC.when === 'next' && Number(PC.price) === 473 && Number(PC.from_price) === 3256 && PC.used === 1 && PC.over === 0,
+    JSON.stringify(PC));
+  r = await as('service', `select store_plan_change(${ST}, 'lite', 10) p`); PC = r.rows?.[0]?.p || {};
+  q = await c.query(`select p.plan, p.next_plan, p.next_limit, p.next_from = s.paid_until - interval '3 days' at_end from store_private p join stores s on s.id = p.store_id where p.store_id = ${ST}`);
+  ok('dealers: cheaper waits for the end of the month paid for', PC.when === 'next' && q.rows[0].plan === 'premium' && q.rows[0].next_plan === 'lite' && q.rows[0].next_limit === 10 && q.rows[0].at_end === true,
+    JSON.stringify([PC, q.rows]));
+  r = await as('service', `select store_plan_change(${ST}, 'premium', 20) p`); q = await c.query(`select next_plan from store_private where store_id = ${ST}`);
+  ok('dealers: choosing the plan it has takes back the change waiting', r.rows?.[0]?.p?.when === 'kept' && q.rows[0].next_plan === null, JSON.stringify([r.rows || r.error, q.rows]));
+  r = await as('service', `select store_plan_change(${ST}, 'ultimate', 30) p`); LT = await lot(L1);
+  ok('dealers: dearer starts now, and the listings it covers move up with it', r.rows?.[0]?.p?.when === 'now' && Number(r.rows[0].p.price) === 7029 && LT.dealer_tier === 'ultimate'
+    && LT.promo_rank === 5 && LT.package === 'premium', JSON.stringify([r.rows || r.error, LT]));
+  r = await as('service', `select record_store_payment(${ST}, 1200, 'in_dee_part', now(), now() + interval '20 days', null, 'sub_dee', true) id`);
+  q = await c.query(`select plan, listing_limit, part from store_payments where stripe_invoice = 'in_dee_part'`);
+  ok('dealers: the rest of the month, charged by Stripe, is kept as a part of a month on the new plan', q.rows[0]?.plan === 'ultimate' && q.rows[0].listing_limit === 30 && q.rows[0].part === true,
+    JSON.stringify(q.rows));
+
+  // a Lite package (from its next month), and a listing that wants more than Lite gives: the payment is for the rest
+  await as('service', `select store_plan_change(${ST}, 'lite', 10)`);
+  await c.query(`update store_private set next_from = now() - interval '1 hour' where store_id = ${ST}`);
+  r = await as('service', `select record_store_payment(${ST}, 473, 'in_dee_2', now(), now() + interval '30 days', null, 'sub_dee') id`); LT = await lot(L1);
+  q = await c.query(`select plan, listing_limit from store_payments where stripe_invoice = 'in_dee_2'`);
+  ok("dealers: the cheaper plan starts with its month's payment, and what it covers moves down with it", q.rows[0]?.plan === 'lite' && q.rows[0].listing_limit === 10
+    && LT.dealer_tier === 'lite' && LT.package === 'basic' && LT.promo_rank === 1 && Number(LT.paid) === await worth({ package: 'basic' }, 6), JSON.stringify([q.rows, LT]));
+  r = await as('DL', `select listing_quote(${L2}, '{"package": "premium"}'::jsonb) q`); const Q2 = r.rows?.[0]?.q || {};
+  const premium2 = await worth({ package: 'premium' }, 2), basic2 = await worth({ package: 'basic' }, 2);
+  ok('dealers: on Lite, Premium costs the difference', Q2.due === premium2 - basic2 && Q2.covered?.tier === 'lite', JSON.stringify(Q2));
+  r = await as('service', `select record_listing_fee(${L2}, '${U.DL}', ${premium2 - basic2}, 'pi_dee_l2', '{"package": "premium"}'::jsonb) id`); LT = await lot(L2);
+  q = await c.query(`select string_agg(kind || ':' || trim_scale(amount) || ':' || coalesce(dealer, '-'), ' ' order by id) f, (select count(*)::int from ledger_journals where source = 'listing_fee' and lot_id = ${L2}) j
+    from listing_fees where lot_id = ${L2}`);
+  ok("dealers: paying the difference records the package's credit beside it; only the payment is in the books", q.rows[0].f === `fee:${premium2 - basic2}:- credit:${basic2}:lite` && q.rows[0].j === 1
+    && LT.package === 'premium' && LT.dealer_tier === 'lite' && LT.promo_rank === 4 && Number(LT.paid) === premium2, JSON.stringify([q.rows, LT]));
+  r = await live(L2);
+
+  // the clock: a covered asking price that's due to end runs on while the package does
+  await c.query(`update lots set ends_at = now() + interval '2 hours' where id = ${L1}`);
+  r = await as('service', `select dealer_sweep() s`); LT = await lot(L1);
+  ok("dealers: a covered asking price doesn't need relisting", r.rows?.[0]?.s?.renewed === 1 && new Date(LT.ends_at) > new Date(Date.now() + 89 * 86400000) && LT.status === 'live',
+    JSON.stringify([r.rows || r.error, LT]));
+  const L3 = await mkd({ method: 'classified', asking: 9000 }); await as('service', `select apply_listing_plan(${L3}, '${U.DL}', null)`); await live(L3);
+  const L4 = await mkd({ method: 'classified', asking: 9500 }); await as('service', `select apply_listing_plan(${L4}, '${U.DL}', null)`);
+
+  // fewer listings from a plan's next month: those not up yet first, then the newest asking price comes down; auctions run on
+  await c.query(`update store_private set next_plan = 'lite', next_limit = 2, next_from = now() - interval '1 minute' where store_id = ${ST}`);
+  r = await as('service', `select dealer_sweep() s`);
+  const [a1, a2, a3, a4] = [await lot(L1), await lot(L2), await lot(L3), await lot(L4)];
+  q = await c.query(`select status from listing_fees where lot_id = ${L4} and dealer is not null`);
+  ok('dealers: over a lower number, the one not up yet stops being covered first (Basic again, its credit no longer counting)', a4.status === 'draft' && a4.dealer_tier === null && a4.package === 'basic'
+    && a4.ok === false && q.rows[0]?.status === 'refunded', JSON.stringify([a4, q.rows]));
+  ok('dealers: then the newest asking price comes down, the rest still covered', a3.status === 'cancelled' && a3.dealer_tier === null && a1.status === 'live' && a1.dealer_tier === 'lite'
+    && a2.status === 'live' && a2.dealer_tier === 'lite' && r.rows?.[0]?.s?.changed === 1, JSON.stringify([r.rows || r.error, a1, a2, a3]));
+  r = await as('DL', `select seller_lot_ended(${L3}) e`); ok('dealers: My listings says the package stopped covering it', r.rows?.[0]?.e === 'package', JSON.stringify(r.rows || r.error));
+  q = await c.query(`select body from notifications where user_id = '${U.DL}' and title = 'Your dealer package has changed'`);
+  ok('dealers: the dealer is told what came down', q.rows[0]?.body === 'Your Lite dealer package covers 2 listings at once now, so 1 asking-price listing it covered came down. Your auctions run on until they close.',
+    JSON.stringify(q.rows));
+
+  // the package ends: the asking prices it covered come down, its auctions run on as they were paid for, one notice
+  await c.query(`update stores set paid_until = now() - interval '1 minute' where id = ${ST}`);
+  r = await as('service', `select dealer_sweep() s`); const [e1, e2] = [await lot(L1), await lot(L2)];
+  ok('dealers: when a package ends, the asking prices it covered come down', r.rows?.[0]?.s?.down === 1 && e1.status === 'cancelled' && e1.dealer_tier === null, JSON.stringify([r.rows || r.error, e1]));
+  ok('dealers: and its auctions run on as they were paid for, its credit counting for nothing', e2.status === 'live' && e2.dealer_tier === null && e2.package === 'premium'
+    && Number(e2.paid) === premium2 - basic2 && e2.promo_rank === 4, JSON.stringify(e2));
+  q = await c.query(`select count(*)::int n, min(body) b from notifications where user_id = '${U.DL}' and title = 'Your dealer package has ended'`);
+  ok('dealers: the dealer is told once', q.rows[0].n === 1 && q.rows[0].b?.startsWith('Your dealer package has ended, so the 1 asking-price listing it covered came down.'), JSON.stringify(q.rows));
+  r = await as('service', `select dealer_sweep() s`); ok('dealers: once', r.rows?.[0]?.s?.down === 0 && r.rows[0].s.kept === 0, JSON.stringify(r.rows || r.error));
+  q = await c.query(`select ledger_check() k`);
+  ok('dealers: the books still add up', q.rows[0].k.unbalanced === 0 && q.rows[0].k.unposted === 0 && q.rows[0].k.members_off === 0, JSON.stringify(q.rows[0].k));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

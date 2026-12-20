@@ -111,7 +111,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
     // a listing that came down (migration 64): its seller marked it sold or took it down, or our team did
     const { data: endedBy } = market && l.status === "cancelled" ? await supabase.rpc("seller_lot_ended", { p_lot: l.id }) : { data: null };
     const mk = { sale: (mkSale.data || null) as SaleView | null, feePaid: mkFee.data !== false, plan: mkPlan, feedback: fbv?.view ? { invoice: fbv.invoice, view: fbv.view } : null,
-      ended: (endedBy || null) as "sold" | "taken" | "staff" | null };
+      ended: (endedBy || null) as "sold" | "taken" | "staff" | "package" | null };
     return { mk, offers: (offers.data || []) as Offer[], coll: ((coll.data || []) as Coll[])[0] || null, watchers: Number(watchers.data || 0), bids: (bids.data || []) as Bid[], videos: ((vids || []) as Video[]).filter((v) => v.lot_id === l.id), transfer: ((tr.data || []) as Transfer[])[0] || null, pickup: ((pk.data || []) as SellerTransport[])[0] || null, after: (af.data || null) as SellerAfterView | null, appointment: (ap.data || null) as SellerAppointmentView | null };
   }));
   const payoutFor = (id: number) => ((payouts || []) as Payout[]).find((p) => p.lot_id === id && p.kind !== "forfeit");
@@ -187,7 +187,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
                 </div>
               );
             })()}
-            {market && l.status === "cancelled" && mk.ended && <span className="muted" data-testid={`ended-by-${l.id}`}>{mk.ended === "sold" ? MY_WORDS.endedSold : mk.ended === "taken" ? MY_WORDS.endedTaken : MY_WORDS.endedStaff}</span>}
+            {market && l.status === "cancelled" && mk.ended && <span className="muted" data-testid={`ended-by-${l.id}`}>{mk.ended === "sold" ? MY_WORDS.endedSold : mk.ended === "taken" ? MY_WORDS.endedTaken : mk.ended === "package" ? MY_WORDS.endedPackage : MY_WORDS.endedStaff}</span>}
             {market && !asking && l.status === "passed" && (() => {
               const again = relistOf(l.id);
               return (

@@ -6,6 +6,7 @@
 import { StandardFontEmbedder, StandardFonts } from "pdf-lib";
 import { planName } from "./listingPlans.ts";
 import { gstMonthName, gstReceiptLine, MONTH_NAMES, type GstReceiptLine } from "./balance.ts";
+import { dealerName, isDealerTier } from "./dealers.ts";
 
 export type Colour = readonly [number, number, number];
 export const INK: Colour = [0.114, 0.114, 0.122];
@@ -149,6 +150,8 @@ export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: numb
 export type StorePaymentRow = {
   id: number; amount: number | string; gst: number | string; setup?: number | string | null; status: string; paid_at: string | null;
   period_start?: string | null; period_end?: string | null; stores?: { name?: string | null; slug?: string | null; abn?: string | null } | null;
+  // its plan (migration 75): the store on its own, or a dealer package's level and number of listings; part: the rest of a month
+  plan?: string | null; listing_limit?: number | string | null; part?: boolean | null;
 };
 
 /** The business's tax invoice for a month of its store (and the setup, with the first). */
@@ -158,18 +161,23 @@ export function storeInvoice(pay: StorePaymentRow, who: BilledTo, b: PaperBusine
   const st = pay.stores || {};
   const amount = Number(pay.amount), gst = Number(pay.gst);
   const ref = `ST-${String(pay.id).padStart(5, "0")}`;
+  const tier = isDealerTier(pay.plan) ? pay.plan : null;
+  const limit = Number(pay.listing_limit) || 0;
   invoiceTop(p, ref, pay.paid_at, [who?.company_name, fullName(who), (who?.abn || st.abn) ? `ABN ${who?.abn || st.abn}` : null, who?.email],
-    ["Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null, pay.period_start && pay.period_end ? `${paperDay(pay.period_start)} to ${paperDay(pay.period_end)}` : null]);
+    [tier ? `${dealerName(tier)} dealer package on Tyrebiter` : "Store page on Tyrebiter", st.name, st.slug ? `tyrebiter.com.au/stores/${st.slug}` : null,
+      pay.period_start && pay.period_end ? `${paperDay(pay.period_start)} to ${paperDay(pay.period_end)}` : null]);
   const setup = Number(pay.setup) || 0;
   if (setup > 0) p.row("Store setup (once)", aud(setup));
-  p.row("Store page: one month", aud(amount - setup));
+  p.row(tier ? `${dealerName(tier)} dealer package, ${limit} listings: ${pay.part ? "the rest of the month" : "one month"}` : "Store page: one month", aud(amount - setup));
   p.rule();
   p.row("Total (AUD, includes GST)", aud(amount), { bold: true });
   p.row("GST included", aud(gst));
   p.line(10);
   p.row("Status", pay.status === "refunded" ? "REFUNDED" : `PAID ${paperDay(pay.paid_at)}`, { bold: true });
   p.line(10); p.rule();
-  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.`, 50, 495, 8);
+  p.wrap(tier
+    ? `Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a dealer package on the Tyrebiter marketplace, by the month, with a branded store page. Up to ${limit} listings at once list with no listing fee; any more pay their own. Tyrebiter doesn't sell the business's items or act for it.`
+    : `Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.`, 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }
 

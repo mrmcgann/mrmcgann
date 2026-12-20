@@ -86,6 +86,8 @@ export async function GET(req: Request) {
 
   // 4b. A store's sale price that has run its time goes back to the listing's price (migration 67)
   await guard("sale prices", async () => { s.salesEnded = Number((await call("end_due_sales")) || 0); });
+  // and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up
+  await guard("dealer packages", async () => { s.dealers = await call("dealer_sweep"); });
 
   // 5. Saved-search alerts (every 15 minutes)
   if (new Date().getMinutes() % 15 === 0) {

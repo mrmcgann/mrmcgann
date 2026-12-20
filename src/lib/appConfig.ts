@@ -72,8 +72,9 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // what listing costs (packages by price band, extras, parts) and a store, for the app's List an item and the new
     // website's sell page: the same public settings the first website's sell page reads (listingPlans.ts and stores.ts
     // work the prices out from them); an asking price's own (migration 64): its prices, how long it runs, its renewal
-    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days }) =>
-      ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days }))(
+    // and dealer packages' (migration 75): each level's price a listing, and the fewest and most listings
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits }) =>
+      ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits }))(
       (settings.selling || {}) as Record<string, unknown>),
   };
 }

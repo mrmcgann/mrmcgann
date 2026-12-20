@@ -5,6 +5,7 @@ import { catchError, of } from 'rxjs';
 import { PACKAGES, PACKAGE_KEYS } from '@/lib/listingPlans';
 import { SELL_PAGE, SELL_SAFE, SELL_STEPS, marketFees, type MarketBalance, type MarketPrices } from '@/lib/sellWords';
 import { MARKET_PAGE_META } from '@/lib/seo';
+import { DEALER_LEVELS, DEALER_PERKS, DEALER_TIERS, DEALER_WORDS, dealerPrices } from '@/lib/dealers';
 import { Api } from '../../core/api';
 import { pageMeta } from '../../core/meta';
 import { CarArt } from '../../shared/car-art';
@@ -88,6 +89,18 @@ interface SellConfig {
               <p>{{ w.storeLine(f.storeEx, f.store, f.setupEx, f.setup) }}</p>
               <a class="btn" style="background:#FFFFFF;color:var(--ink);align-self:flex-start" routerLink="/account/store">{{ w.storeOpen }}</a>
             </div>
+            <div class="msell-card plain msell-wide" data-testid="sell-dealers">
+              <h3>{{ dw.title }}</h3>
+              <p class="muted">{{ dw.lede }}</p>
+              <div class="msell-table dealers" role="table" aria-label="Dealer packages">
+                <div role="row" class="h"><span role="columnheader">{{ dw.levelHead }}</span><span role="columnheader">{{ dw.priceHead }}</span><span role="columnheader">{{ dw.shownHead }}</span></div>
+                @for (t of tiers; track t) {
+                  <div role="row"><span role="cell"><b>{{ levels[t].name }}</b></span><span role="cell"><b>{{ dw.eachShort(dealerPrices()[t]) }}</b></span><span role="cell">{{ levels[t].shown }}. {{ levels[t].place }}.</span></div>
+                }
+              </div>
+              <ul class="msell-does">@for (x of dealerPerks; track x) { <li>{{ x }}</li> }</ul>
+              <a class="btn btn-blue" style="align-self:flex-start" routerLink="/account/store" data-testid="sell-dealers-open">{{ dw.open }}</a>
+            </div>
           </div>
         </section>
       }
@@ -111,6 +124,10 @@ interface SellConfig {
       </section>
     </div>
   `,
+  styles: `
+    .msell-wide{grid-column:1/-1}
+    .msell-table.dealers > div{grid-template-columns:minmax(90px,.7fr) minmax(130px,1fr) minmax(0,3fr)}
+  `,
 })
 export class SellPage {
   readonly w = SELL_PAGE;
@@ -118,6 +135,10 @@ export class SellPage {
   readonly safe = SELL_SAFE;
   readonly packages = PACKAGES;
   readonly packageKeys = PACKAGE_KEYS;
+  readonly dw = DEALER_WORDS;
+  readonly tiers = DEALER_TIERS;
+  readonly levels = DEALER_LEVELS;
+  readonly dealerPerks = DEALER_PERKS;
   private readonly api = inject(Api);
   private readonly config = toSignal(this.api.get<SellConfig>('/api/app/config').pipe(catchError(() => of(null))), { initialValue: null });
   /** Help's selling questions, filled with the live fees (GET /api/legal/help) */
@@ -129,6 +150,9 @@ export class SellPage {
     const c = this.config();
     return c ? marketFees(c.prices || ({} as MarketPrices), c.balance) : null;
   });
+
+  /** each dealer package's price a listing (migration 75), from the same public settings */
+  readonly dealerPrices = computed(() => dealerPrices(this.config()?.prices as { dealer_packages?: unknown } | undefined));
 
   constructor() {
     const m = MARKET_PAGE_META.sell;

@@ -388,6 +388,7 @@ export const MY_WORDS = {
   endedSold: "Sold. You took it down.",
   endedTaken: "You took it down.",
   endedStaff: "Our team took it down, and emailed you why.",
+  endedPackage: "It came down when your dealer package stopped covering it. We emailed you about it.",
   ended: (window: number, days: number) => `It's run its time. Still for sale? Renew it free on Basic within ${window} days of ending: it runs another ${days} days.`,
   endedLate: "It's run its time. List it again with a new listing fee.",
   renew: "Renew it",

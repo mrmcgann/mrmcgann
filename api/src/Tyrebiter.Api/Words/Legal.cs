@@ -192,6 +192,14 @@ public static partial class Legal
     internal static string ExtrasText(JsonObject? sel) =>
         $"a subtitle on the search card {MoneyAuto(ExtraPrice(sel, "subtitle"))}, a highlighted card {MoneyAuto(ExtraPrice(sel, "highlight"))} and a spot on the home page {MoneyAuto(ExtraPrice(sel, "feature"))}";
 
+    /// <summary>dealerPricesText(): "Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30".</summary>
+    internal static string DealerPricesText(JsonObject? sel)
+    {
+        var p = Dealers.Prices(sel);
+        var each = Dealers.Tiers.Select((t) => $"{Dealers.Name(t)} {MoneyAuto(p[t])}").ToList();
+        return $"{string.Join(", ", each.Take(each.Count - 1))} and {each[^1]}";
+    }
+
     private static Dictionary<string, string> MarketValues(JsonObject s)
     {
         var selNode = s["selling"];
@@ -225,6 +233,10 @@ public static partial class Legal
             ["FREE_RELIST_DAYS"] = Js.NumberToString(relist > 0 ? relist : 90),
             ["STORE_PRICE"] = MoneyAuto(Stores.StorePrice(selNode)),
             ["STORE_SETUP"] = MoneyAuto(Stores.StoreSetup(selNode)),
+            // dealer packages (migration 75): dealerPricesText() and dealerLimits()
+            ["DEALER_PRICES"] = DealerPricesText(sel),
+            ["DEALER_MIN"] = Js.NumberToString(Dealers.Limits(sel).Min),
+            ["DEALER_MAX"] = Js.NumberToString(Dealers.Limits(sel).Max),
             ["MIN_TOPUP"] = MoneyAuto(B("min_topup", 10)),
             ["TOPUP_FEE"] = $"{Js.NumberToString(Js.Round(feeRate * 1000) / 10)}% of the top-up, at least {MoneyAuto(B("topup_fee_min", 1))}",
             ["CASHOUT_FEE"] = MoneyAuto(B("withdrawal_fee", 4.1)),
@@ -236,6 +248,6 @@ public static partial class Legal
     [GeneratedRegex(@"^(?:\[\[[a-z|]+\]\])+")] private static partial Regex Tags();
     [GeneratedRegex(@"\[\[([a-z|]+)\]\]")] private static partial Regex Tag();
     [GeneratedRegex(@"\{\{([A-Za-z0-9_]+)\}\}")] private static partial Regex Token();
-    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
+    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
     private static partial Regex MarketToken();
 }

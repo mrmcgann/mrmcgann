@@ -559,6 +559,13 @@ export const STORES_ADMIN = {
   suspend: "Suspend",
   suspendWhy: "Why (they see this)",
   reinstate: "Reinstate",
+  // dealer packages (migration 75): the level a store pays for, and a business cleared for one without a motor dealer licence
+  plan: (level: string, limit: number, used: number) => `${level} dealer package, ${limit} listings at once (${used} in use)`,
+  planNext: (level: string | null, limit: number | null, from: string) => (level ? ` · from ${from}: ${level}, ${limit} listings` : ` · from ${from}: no dealer package`),
+  cleared: (why: string) => `Cleared for a dealer package without a licence: ${why}`,
+  dealerOk: "Clear for a dealer package",
+  dealerOkWhy: "Why, without a motor dealer licence (a boat or trailer dealer, say)",
+  dealerClear: "Take back the clearing",
 };
 
 export const MESSAGES_PAGE = {

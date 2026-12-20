@@ -14,6 +14,9 @@ namespace Tyrebiter.Api.Services;
 /// checkout page. Each paid month is recorded once (the return from Stripe and invoice.paid both record it; the invoice
 /// counts once) and keeps the store on show until the month ends, plus a few days' grace for the next payment.
 /// Cancelling stops the next month; the store stays up until the end of the one paid for. Test mode pretends.
+/// A store's plan (migration 75) sets the price: the store on its own, or a dealer package (a level and how many listings
+/// it covers at once). Changing it while paying: Stripe first (dearer charges the rest of the month now, and only goes
+/// ahead if the card pays; cheaper is Stripe's price from the next month), then the database (store_plan_change()).
 /// </summary>
 public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<SiteOptions> site)
 {
@@ -31,15 +34,22 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         from stores where owner_id = $1 limit 1
         """, [ownerId]) ?? "null") as JsonObject;
 
-    private async Task<JsonObject?> PrivateAsync(long storeId) => JsonNode.Parse(await db.ScalarAsync(Caller.Service,
-        "select jsonb_build_object('stripe_subscription', stripe_subscription, 'cancel_at', cancel_at)::text from store_private where store_id = $1", [storeId]) ?? "null") as JsonObject;
+    private async Task<JsonObject?> PrivateAsync(long storeId) => JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+        select jsonb_build_object('stripe_subscription', stripe_subscription, 'cancel_at', cancel_at, 'plan', plan, 'listing_limit', listing_limit,
+          'next_plan', next_plan)::text from store_private where store_id = $1
+        """, [storeId]) ?? "null") as JsonObject;
 
-    /// <summary>A store by the month and its one-off setup, GST included (the settings as they're saved).</summary>
-    private async Task<(double Price, double Setup)> PriceNowAsync()
-    {
-        var selling = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select value::text from settings where key = 'selling'") ?? "null");
-        return (Stores.StorePrice(selling), Stores.StoreSetup(selling));
-    }
+    /// <summary>A store's one-off setup, GST included (the settings as they're saved).</summary>
+    private async Task<double> SetupNowAsync() =>
+        Stores.StoreSetup(JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select value::text from settings where key = 'selling'") ?? "null"));
+
+    /// <summary>store_plan_price(): a plan by the month, GST included.</summary>
+    private async Task<double> PlanPriceAsync(string plan, int? limit) =>
+        Js.Number(JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select to_jsonb(store_plan_price($1, $2))::text", [plan, limit]) ?? "null"));
+
+    private static int? Limit(JsonNode? v) => Js.Truthy(v) ? (int)Js.Number(v) : null;
+
+    private static string? IsoOf(JsonNode? t) => Js.Truthy(t) ? Iso(DateTimeOffset.Parse((string)t!, CultureInfo.InvariantCulture)) : null;
 
     /// <summary>The one-off setup is on a store's first payment only (migration 51 keeps it on its own line).</summary>
     private async Task<bool> SetupDueAsync(long storeId) =>
@@ -55,7 +65,11 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
         var id = (long)st["id"]!;
         var pv = await PrivateAsync(id);
         if (Js.Truthy(st["paid_ahead"]) && Js.Truthy(pv?["stripe_subscription"]) && !Js.Truthy(pv?["cancel_at"])) return new(Live: true);
-        var (price, setupFee) = await PriceNowAsync();
+        // the plan chosen (migration 75): a dealer package is priced by its listings, with no setup
+        var plan = (string?)pv?["plan"] is { } chosen && Dealers.IsPlan(chosen) ? chosen : "store";
+        var limit = Limit(pv?["listing_limit"]);
+        var price = await PlanPriceAsync(plan, limit);
+        var setupFee = plan == "store" ? await SetupNowAsync() : 0;
         var setup = setupFee > 0 && await SetupDueAsync(id) ? setupFee : 0;
         if (!payments.Ready)
         {
@@ -75,10 +89,11 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
             return new(Live: true);
         }
         var meta = new Dictionary<string, string> { ["kind"] = "store", ["store_id"] = id.ToString(CultureInfo.InvariantCulture), ["owner_id"] = ownerId.ToString() };
-        List<SubscriptionLine> lines = [new($"Tyrebiter store: {(string?)st["name"]}", "Your store page on Tyrebiter, by the month. Includes GST.", Cents(price), true)];
+        var (lineName, lineAbout) = Dealers.Line(plan, limit, (string?)st["name"] ?? "");
+        List<SubscriptionLine> lines = [new(lineName, lineAbout, Cents(price), true)];
         if (setup > 0) lines.Add(new("Store setup", "Once, with your first month. Includes GST.", Cents(setup), false));
         var url = await payments.SubscriptionPageAsync(new(lines, meta, $"{site.Value.SiteUrl}/account/store?session={{CHECKOUT_SESSION_ID}}",
-            $"{site.Value.SiteUrl}/account/store", $"store-{id}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+            $"{site.Value.SiteUrl}/account/store", $"store-{id}-{plan}-{limit ?? 0}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
         return url is not null ? new(Url: url) : new(Error: "Stripe didn't start the payment. Try again.");
     }
 
@@ -124,6 +139,71 @@ public sealed partial class StoreBilling(Db db, IPayments payments, IOptions<Sit
             }
         }
         return (until, null);
+    }
+
+    /// <summary>
+    /// The plan a store pays for (migration 75). With no month running: the next payment's (store_plan_set(), the
+    /// owner's own). With one running: what a change would do (dry), else Stripe's price first, then the database
+    /// (store_plan_change()). A refusal from the database comes through as it is, for its words.
+    /// </summary>
+    public async Task<(JsonObject? Result, string? Error)> ChangeAsync(Caller who, string plan, int? limit, bool dry)
+    {
+        var ownerId = who.UserId!.Value;
+        if (await StoreAsync(ownerId) is not { } st) return (null, ErrorWords.Friendly("no_store").Text);
+        var id = (long)st["id"]!;
+        var lim = plan == "store" ? null : limit;
+        if (!Js.Truthy(st["paid_ahead"]))
+        {
+            if (dry) return (new JsonObject { ["when"] = "set", ["price"] = await PlanPriceAsync(plan, lim) }, null);
+            var set = JsonNode.Parse(await db.ScalarAsync(who, "select store_plan_set($1, $2)::text", [plan, lim]) ?? "{}") as JsonObject ?? [];
+            set["when"] = "set";
+            return (set, null);
+        }
+        var preview = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select store_plan_change($1, $2, $3, true)::text", [id, plan, lim]) ?? "{}") as JsonObject ?? [];
+        preview["until"] = IsoOf(preview["until"]);
+        if (dry) return (preview, null);
+        var when = (string?)preview["when"];
+        var price = Js.Number(preview["price"]);
+        var fromPrice = Js.Number(preview["from_price"]);
+        var pv = await PrivateAsync(id);
+        var sub = Js.Truthy(pv?["stripe_subscription"]) ? (string?)pv!["stripe_subscription"] : null;
+        var stripe = payments.Ready && sub is not null && !sub.StartsWith("test_", StringComparison.Ordinal);
+        if (stripe)
+        {
+            if (await payments.SubscriptionItemAsync(sub!) is not { } item) return (null, Dealers.Words("stripeFailed"));
+            var name = (string?)st["name"] ?? "";
+            var key = $"store-plan-{id}-{Guid.NewGuid():N}";
+            if (when == "now" && Js.Truthy(pv?["next_plan"]))
+            {
+                // a cheaper plan waiting has Stripe on its price already: back to the one paid for this month first, so the
+                // difference charged is from what was paid
+                var back = await payments.ChangeSubscriptionPriceAsync(item, Cents(fromPrice),
+                    Dealers.Line((string?)pv!["plan"] ?? "store", Limit(pv["listing_limit"]), name).Name, false, key + "-back");
+                if (back != PriceChange.Done) return (null, Dealers.Words("stripeFailed"));
+                item = item with { AmountCents = Cents(fromPrice) };
+            }
+            var changed = await payments.ChangeSubscriptionPriceAsync(item, Cents(price), Dealers.Line(plan, lim, name).Name, when == "now", key);
+            if (changed == PriceChange.Declined) return (null, Dealers.Words("declined"));
+            if (changed != PriceChange.Done) return (null, Dealers.Words("stripeFailed"));
+        }
+        else if (!site.Value.TestMode)
+        {
+            return (null, Dealers.Words("noCards"));
+        }
+        var done = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select store_plan_change($1, $2, $3)::text", [id, plan, lim]) ?? "{}") as JsonObject ?? [];
+        done["until"] = IsoOf(done["until"]);
+        if (when == "now" && !stripe)
+        {
+            // test mode: the rest of the month, as Stripe would charge it, recorded straight away
+            var now = DateTimeOffset.UtcNow;
+            var until = Js.Truthy(done["until"]) ? DateTimeOffset.Parse((string)done["until"]!, CultureInfo.InvariantCulture) : now;
+            var share = Math.Clamp((until - now).TotalDays / 30, 0, 1);
+            var amount = Math.Round((price - fromPrice) * share, 2, MidpointRounding.AwayFromZero);
+            if (amount > 0)
+                await db.ScalarAsync(Caller.Service, "select record_store_payment($1, $2::numeric, $3, $4, $5, null, $6, true)::text",
+                    [id, amount, $"test_store_part_{id}_{now.ToUnixTimeMilliseconds()}", now, until, sub]);
+        }
+        return (done, null);
     }
 
     [GeneratedRegex("^cs_[A-Za-z0-9_]+\\z")] private static partial Regex CheckoutId();

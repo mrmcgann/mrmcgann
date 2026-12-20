@@ -151,9 +151,11 @@ public static class StripeWebhook
         var invoiceId = (string?)inv["id"] ?? "";
         try
         {
-            await db.ScalarAsync(Caller.Service, "select record_store_payment($1, $2, $3, $4, $5, $6, $7)::text",
+            // a dealer package changed to a dearer one charges the rest of the month on its own invoice (migration 75)
+            await db.ScalarAsync(Caller.Service, "select record_store_payment($1, $2, $3, $4, $5, $6, $7, $8)::text",
                 [storeId, (Js.Number(inv["amount_paid"]) is var p && double.IsFinite(p) ? (decimal)p : 0) / 100, invoiceId,
-                 At(period?["start"]) ?? DateTimeOffset.UtcNow, At(period?["end"]) ?? DateTimeOffset.UtcNow.AddDays(31), IdOf(inv["customer"]), sub]);
+                 At(period?["start"]) ?? DateTimeOffset.UtcNow, At(period?["end"]) ?? DateTimeOffset.UtcNow.AddDays(31), IdOf(inv["customer"]), sub,
+                 (string?)inv["billing_reason"] == "subscription_update"]);
         }
         catch (PostgresException)
         {

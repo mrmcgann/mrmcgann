@@ -80,7 +80,17 @@ ok('terms: a licensed dealer meets its own dealer duties', /From a licensed moto
 const SL = JSON.stringify(MARKET_SELLER_TERMS);
 ok('seller terms: packages change how a listing is shown, never a promise of views, bids or a sale', /we don’t promise any number of views, bids or a sale/.test(SL) && /never moved down/.test(SL) && /pay only the difference/.test(SL));
 ok('seller terms: stores stop any time, 30 days’ notice of a price change, a refund if we close one for no fault', /stays up until the end of the month you’ve paid for/.test(SL)
-  && /at least 30 days before the store price changes/.test(SL) && /no fault of yours, we refund/.test(SL));
+  && /at least 30 days before the price of a store or a dealer package changes/.test(SL) && /no fault of yours, we refund/.test(SL));
+// dealer packages (migration 75): what a level covers and how it's shown, a change and when it starts, what comes down
+// when one ends, and never a promise of views; the buyer terms say the placement is paid for, not our recommendation
+ok('seller terms: dealer packages as Trade Me runs them, the levels in the database\'s words', /<b>Dealer packages\.<\/b>/.test(SL) && /from 10 to 500/.test(filled)
+  && /Lite \$47\.30, Standard \$81\.40, Enhanced \$95\.70, Premium \$162\.80 and Ultimate \$234\.30, including GST/.test(filled)
+  && /Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium/.test(SL) && /a listing over the number pays its own fee/.test(SL)
+  && /we don’t promise any number of views, enquiries or a sale/.test(SL) && /A dearer one starts straight away/.test(SL) && /if your card doesn’t pay it, nothing changes/.test(SL)
+  && /A cheaper one starts with your next month/.test(SL) && /its auctions run on until they close/.test(SL), SL.match(/Dealer packages.{0,300}/)?.[0]);
+ok('terms: a dealer package places listings by what the business pays, never our recommendation', /placed higher in our default search order the way a Premium or Standard listing is, by what the business pays: it isn’t our recommendation/.test(T0)
+  && /or for a dealer package \(each listing a month: Lite \$47\.30/.test(filled));
+ok('help: what a dealer package is', MARKET_HELP.find(([k]) => k === 'h-stores')?.[2].some(([q]) => q === "What's a dealer package?"));
 ok('help: the feedback and stores sections the site links to', MARKET_HELP.some(([k]) => k === 'h-feedback') && MARKET_HELP.some(([k]) => k === 'h-stores'));
 const T = JSON.stringify(MARKET_TERMS);
 ok("terms: we don't sell, buy or act for either side, and the contract is theirs", /We don’t sell or buy anything listed, and we don’t act for the seller or the buyer/.test(T) && /the contract for the item is between them/.test(T));
@@ -96,7 +106,7 @@ ok('terms: a falling-through sale: the buyer is heard first, and their rights ag
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-19' && /"buyer_version": "2026-12-19", "seller_version": "2026-12-19"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261227000067_store_sales_stats.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-20' && /"buyer_version": "2026-12-20", "seller_version": "2026-12-20"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000075_dealer_packages.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing isn\'t a sale on Tyrebiter: the price, payment and pick-up are between buyer and seller', /An asking-price listing isn’t a sale on Tyrebiter/.test(T) && /Nobody bids, buys or makes an offer on it here/.test(T)

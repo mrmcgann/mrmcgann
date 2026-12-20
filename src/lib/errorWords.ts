@@ -104,7 +104,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("bank_too_many")) return say("That's over 5,000 lines. Download a shorter range of dates.");
   // the catalogue (migration 74): Admin → Prices
   if (m.includes("price_product")) return say("We couldn't find that price.");
-  if (m.includes("price_store")) return say("A store's price changes with its billing, not here.");
+  if (m.includes("price_store")) return say("A store's or a dealer package's price changes with its billing, not here.");
   if (m.includes("price_band")) return say("Choose which price band it's for.");
   if (m.includes("price_value")) return say("Enter the new price: dollars up to $10,000, or a rate up to 50% with its least or most.");
   if (m.includes("price_date")) return say("Choose a day from tomorrow to a year ahead.");
@@ -112,6 +112,14 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("price_same")) return say("That's already the price then.");
   if (m.includes("price_planned")) return say("A change to that price is already planned. Cancel it first, or wait until it starts.");
   if (m.includes("price_started")) return say("That change has already started or been cancelled.");
+  // dealer packages (migration 75): Your store
+  if (m.includes("plan_unknown")) return say("Choose one of the packages.");
+  if (m.includes("plan_dealer")) return say("Dealer packages are for licensed motor dealers: add your licence number to your store and save it, then choose one once we've checked it.");
+  if (m.includes("plan_paying")) return say("Your store is paid for this month, so change its package with Change my package.");
+  if (m.includes("plan_not_paying")) return say("Your store isn't being paid for now: choose a package, then pay for your first month.");
+  if (m.includes("plan_cancelled")) return say("You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.");
+  if (m.includes("plan_same")) return say("That's the package you have.");
+  if (m.includes("no_store")) return say("Set up your store first.");
   if (m.includes("referral_expired")) return say("The time to accept this bid has passed, so offers are now open.");
   if (m.includes("status_locked")) return say("This vehicle has already sold or closed, so it can't be put back on sale from here.");
   // Errors that carry their own plain-English message after the code ("code:message").
@@ -133,7 +141,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a store's sale price on an asking-price listing (migration 67)
     "sale_not_open", "sale_store", "sale_too_soon", "sale_days", "sale_lower", "sale_price",
     // a price rise planned too soon, with the earliest day it can start (migration 74)
-    "price_notice"]) {
+    "price_notice",
+    // a dealer package's number of listings, with the fewest and most (migration 75)
+    "plan_limit"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

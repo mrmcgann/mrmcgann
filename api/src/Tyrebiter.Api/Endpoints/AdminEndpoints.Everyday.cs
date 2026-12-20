@@ -384,11 +384,17 @@ public static partial class AdminEndpoints
             where p.id in (select reported_by from sp union select i.buyer_id from sp join invoices i on i.id = sp.invoice_id)), '{}'))::text
         """, []);
 
-    /// <summary>GET /api/admin/stores: every store (latest 500) with how our decision on it went (migration 66) and its private details (the licence to check, a cancellation, staff notes, why we declined it).</summary>
+    /// <summary>
+    /// GET /api/admin/stores: every store (latest 500) with how our decision on it went (migration 66), its private details
+    /// (the licence to check, a cancellation, staff notes, why we declined it), and its dealer package (migration 75): the
+    /// plan, how many listings it covers and how many it covers now, a change waiting, and whether staff cleared it.
+    /// </summary>
     internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
           select s.id, s.slug, s.name, s.status, s.approval, s.asked_at, s.decided_at, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
-                 (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why from store_private where store_id = s.id) v) store_private
+                 (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why, plan, listing_limit,
+                    next_plan, next_limit, next_from, dealer_ok_at, dealer_ok_why from store_private where store_id = s.id) v) store_private,
+                 (select count(*) from lots l where l.seller_id = s.owner_id and l.dealer_tier is not null and l.status in ('draft', 'scheduled', 'live'))::int dealer_used
             from stores s order by s.created_at desc, s.id desc limit 500) x
         """, []);
 

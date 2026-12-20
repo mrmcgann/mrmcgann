@@ -82,13 +82,18 @@ public static class Invoices
         var amount = Js.Number(pay["amount"]);
         var reference = Ref("ST", pay["id"]);
         var abn = Str(who?["abn"]) ?? Str(st?["abn"]);
+        // its plan (migration 75): a dealer package's level and number of listings, or the store on its own
+        var tier = pay["plan"] is JsonValue pl && Dealers.IsTier(Js.String(pl)) ? Js.String(pl) : null;
+        var limit = Js.NumberToString(Js.Number(pay["listing_limit"]) is var l && !double.IsNaN(l) ? l : 0);
         Top(p, reference, Str(pay["paid_at"]),
             [Str(who?["company_name"]), FullName(who), abn is not null ? $"ABN {abn}" : null, Str(who?["email"])],
-            ["Store page on Tyrebiter", Str(st?["name"]), Str(st?["slug"]) is { } slug ? $"tyrebiter.com.au/stores/{slug}" : null,
+            [tier is not null ? $"{Dealers.Name(tier)} dealer package on Tyrebiter" : "Store page on Tyrebiter", Str(st?["name"]),
+                Str(st?["slug"]) is { } slug ? $"tyrebiter.com.au/stores/{slug}" : null,
                 Str(pay["period_start"]) is { } start && Str(pay["period_end"]) is { } end ? $"{Paper.Day(start)} to {Paper.Day(end)}" : null]);
         var setup = Js.Number(pay["setup"]) is var s && !double.IsNaN(s) ? s : 0;
         if (setup > 0) p.Row("Store setup (once)", Paper.Aud(setup));
-        p.Row("Store page: one month", Paper.Aud(amount - setup));
+        p.Row(tier is not null ? $"{Dealers.Name(tier)} dealer package, {limit} listings: {(Js.Truthy(pay["part"]) ? "the rest of the month" : "one month")}" : "Store page: one month",
+            Paper.Aud(amount - setup));
         p.Rule();
         p.Row("Total (AUD, includes GST)", Paper.Aud(amount), bold: true);
         p.Row("GST included", Paper.Aud(Js.Number(pay["gst"])));
@@ -96,7 +101,9 @@ public static class Invoices
         p.Row("Status", Js.String(pay["status"]) == "refunded" ? "REFUNDED" : $"PAID {Paper.Day(Str(pay["paid_at"]))}", bold: true);
         p.Line(10);
         p.Rule();
-        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.", 50, 495, 8);
+        p.Wrap(tier is not null
+            ? $"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: a dealer package on the Tyrebiter marketplace, by the month, with a branded store page. Up to {limit} listings at once list with no listing fee; any more pay their own. Tyrebiter doesn't sell the business's items or act for it."
+            : $"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: a branded store page on the Tyrebiter marketplace, by the month. Listings in the store pay their own listing fees. Tyrebiter doesn't sell the business's items or act for it.", 50, 495, 8);
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 

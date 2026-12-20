@@ -12,9 +12,13 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    step the member can add (a passkey, an authenticator app, or a code by WhatsApp or text), recovery codes, and a code
    by email when it needs to check it's them. Google's Identity Platform has no passkeys, so it's not used.
 
-Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 3, dealer package prices; 4, ads
-aimed with our own data; 5, outside ad networks; 6, the support desk (buy or build); 7, plate lookups (which
-provider); 8, a standby region in Melbourne.
+3. **Dealer packages: Trade Me's, in Australian dollars** (20 December 2026). Trade Me's five levels (Lite, Standard,
+   Enhanced, Premium, Ultimate), priced each listing a month at Trade Me's rates in Australian dollars: $43, $74, $87,
+   $148 and $213 + GST, for 10 to 500 listings at once, the store page included.
+
+Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
+outside ad networks; 6, the support desk (buy or build); 7, plate lookups (which provider); 8, a standby region in
+Melbourne.
 
 ## The stages
 
@@ -111,4 +115,16 @@ start the next day. The clock writes each change into the settings just after mi
 change, and checks every night that the settings still hold the catalogue's prices: one changed any other way shows on
 Site health, and staff put it back. A store's price is left to billing, which carries its subscription.
 
-Next: entitlements (what a purchase switches on), then billing.
+## Stage 2, part 1: dealer packages (built)
+
+Migration 75. A business's store is paid for by its plan: the store on its own, or a dealer package, one of Trade Me's
+five levels and how many listings it covers at once. Its listings list with no listing fee up to that number, each on
+its level's package (Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on
+Premium) and placed by its level in search (Ultimate first). An asking-price listing it covers stays up while the
+package does. A business chooses its package on Your store before its first month; while paying, a dearer package
+starts straight away (Stripe charges the rest of the month, and nothing changes if the card doesn't pay) and a cheaper
+one with the next month. When a package covers fewer listings or ends, the asking-price listings it no longer covers come
+down and the business is emailed; its auctions run on. Each month has its tax invoice and goes to its own account in
+the books (4160 Dealer packages). For licensed motor dealers, or a business our team clears.
+
+Next: the rest of the dealer tools (Stage 2), then entitlements in general and billing beyond a store's plan.

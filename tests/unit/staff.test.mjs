@@ -95,7 +95,7 @@ ok('menu: the red dot names how many checks are broken', STAFF_SHELL.broken(2) =
   ok('prices: a rise waits 14 full days, as the Terms promise, and members may leave before it starts', /at least 14 days.{1,3}notice of a change that.{1,3}s not in your favour/.test(terms)
     && /notice_days int not null default 14/.test(m74) && /v_today \+ case when v_rise then p\.notice_days \+ 1 else 1 end/.test(m74)
     && m74.includes("If you don''t accept the change, you can close your account before then.") && /14 full days/.test(PRICES_PAGE.notice));
-  ok("prices: a store's price is left to billing, as the Terms promise its own 30 days", /We tell you at least 30 days before the store price changes/.test(terms)
+  ok("prices: a store's price is left to billing, as the Terms promise its own 30 days", /We tell you at least 30 days before the price of a store or a dealer package changes/.test(terms)
     && /\('store\.month', [^)]*, 30, false,/.test(m74) && /store's price changes with its billing/.test(PRICES_PAGE.notice));
   ok("money: the bank's lines are left out of the file for Xero, as the page says", m73.includes("and j.source <> 'bank'") && /bank feed/.test(MONEY_PAGE.codesNote));
 }
@@ -191,7 +191,7 @@ ok('settings: parts, stores and the balance in words', SETTINGS_PAGE.partsLine(f
   && /^Top-ups of \$10 or more, with a fee of 2\.5% \(at least \$1\)/.test(SETTINGS_PAGE.balanceLine(10, 0.025, 1)) && fees.privateLimit === 3 && fees.relistDays === 90);
 ok('settings: the Terms\' notice before a price changes, so never changed from the page', /14 days/.test(SETTINGS_PAGE.changes) && /30 days/.test(SETTINGS_PAGE.changes) && /never from this page/.test(SETTINGS_PAGE.changes));
 const terms = read('src/content/marketplace.ts');
-ok('settings: the Terms say the same', /at least 14 days before a change takes effect/.test(terms) && /at least 30 days before the store price changes/.test(terms));
+ok('settings: the Terms say the same', /at least 14 days before a change takes effect/.test(terms) && /at least 30 days before the price of a store or a dealer package changes/.test(terms));
 ok('settings: the other settings\' pages are on the staff menu', SETTINGS_PAGE.ownPages.every((h) => STAFF_NAV.some(([x]) => x === h)));
 const sellPage = read('web/src/app/pages/sell/sell.ts');
 ok('settings: the sell page works its fees out the same way', /marketFees\(/.test(sellPage) && read('src/app/admin/settings/MarketSettings.tsx').includes('marketFees('));

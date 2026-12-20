@@ -8,6 +8,7 @@ import {
   type ExtraKey, type ListingPlan, type PackageKey,
 } from '@/lib/listingPlans';
 import { LIST_WORDS, PLAN_WORDS } from '@/lib/sellWords';
+import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
@@ -18,6 +19,8 @@ export interface PlanView {
   hasPaid: boolean; runDays: number | null; endHour: number | null; subtitle: string | null; balance: number; authenticated: boolean;
   /** an asking price (migration 64): it runs its set days, so there's nothing to choose but how it's shown */
   asking?: boolean;
+  /** a dealer package covering it (migration 75): its level, how much is in use, and whether it's this listing's now */
+  covered?: { tier: string; used?: number; limit?: number; now: boolean } | null;
 }
 
 /**
@@ -34,6 +37,7 @@ export interface PlanView {
   template: `
     @if (view(); as v) {
       <div style="display:flex;flex-direction:column;gap:18px" [attr.data-testid]="'plan-' + v.lotId">
+        @if (v.covered; as c) { <div class="notice ok" data-testid="plan-covered">{{ coveredLine(c.tier, c.used, c.limit, c.now) }}</div> }
         @if (!live() && v.asking) { <span class="hint" style="margin:0" data-testid="plan-asking">{{ w.askingLine(askingDays()) }}</span> }
         @if (!live() && !hideRun() && !v.asking) {
           <div style="display:flex;flex-direction:column;gap:10px">
@@ -91,7 +95,7 @@ export interface PlanView {
         <div class="plan-sum" data-testid="plan-sum">
           <div class="row"><span>{{ packages[plan().package].name }}</span><span>{{ money(packagePrice(plan().package, v.band, v.prices)) }}</span></div>
           @for (e of plan().extras; track e) { <div class="row"><span>{{ extrasInfo[e].name }}</span><span>{{ money(extraPrice(e, v.prices, v.band)) }}</span></div> }
-          @if (v.paid > 0) { <div class="row"><span>{{ w.paid }}</span><span>−{{ money(min(v.paid, price())) }}</span></div> }
+          @if (v.paid > 0) { <div class="row"><span>{{ v.covered?.now ? byPackage(v.covered.tier) : w.paid }}</span><span>−{{ money(min(v.paid, price())) }}</span></div> }
           <div class="row total"><span>{{ w.due(due()) }}</span><span data-testid="plan-due">{{ money(due()) }}</span></div>
           <span class="muted" style="font-size:13px">{{ w.gst }}@if (!live()) { {{ relistLine() }}}</span>
         </div>
@@ -161,8 +165,10 @@ export class PlanPicker {
   readonly err = signal('');
 
   readonly live = computed(() => this.view()?.status === 'live');
-  /** a paid-for or live listing is never moved down: what's chosen, plus what it already has */
-  private readonly locked = computed(() => this.live() || !!this.view()?.hasPaid);
+  /** a paid-for or live listing is never moved down: what's chosen, plus what it already has (a dealer package's level too) */
+  private readonly locked = computed(() => this.live() || !!this.view()?.hasPaid || !!this.view()?.covered?.now);
+  readonly coveredLine = coveredLine;
+  readonly byPackage = (tier: string) => DEALER_WORDS.byPackage(dealerName(tier));
   readonly plan = computed<ListingPlan>(() => {
     const v = this.view();
     const chosen = { package: this.pkg(), extras: this.extras() };
