@@ -215,6 +215,7 @@ public struct TyrebiterAPI: Sendable {
             var photos: [Photo]?
             var seller: SellerCard?
             var similar: [CardLot]?
+            var more: [CardLot]?
             var watchers: Int?
             var history: [BidRow]?
             var questions: [AnsweredQuestion]?
@@ -231,6 +232,7 @@ public struct TyrebiterAPI: Sendable {
         listing.questions = b.questions ?? []
         listing.relist = b.relist?.id
         listing.finance = b.finance
+        listing.more = b.more ?? []
         return listing
     }
 

@@ -842,7 +842,17 @@
         "favourite": "Add to Favourite Sellers",
         "favouriteOn": "In your Favourite Sellers",
         "safe": "Read our safe buying advice ›",
-        "similar": "Other listings you might like"
+        "similar": "Other listings you might like",
+        "dealer": "About the dealer",
+        "dealerOther": "View dealer's other listings ›",
+        "website": "Visit the dealer's website ›",
+        "openToday": "Open today",
+        "closedToday": "Closed today",
+        "moreFrom": "More from",
+        "seeAll": "See all",
+        "listing": "listing",
+        "listings": "listings",
+        "from": "From"
       },
       "asking": {
         "label": "Asking price",

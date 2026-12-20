@@ -7544,6 +7544,10 @@
         "a": "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
       },
       {
+        "q": "What's a branded listing page?",
+        "a": "With an Enhanced, Premium or Ultimate dealer package, while your store is on show, each of your listings has an \"About the dealer\" section in place of the usual seller box, as Trade Me's Premium Listing Page does: your store's banner, logo, name and tagline, its words (the first 450 characters), where you are, your hours for the day, your licence, and links to your store and your website. Your store's own banners take the place of our ad spot on your listings, so no one else's ads show there. It all comes from your store page: change it there. Every store's listings also show more of its listings."
+      },
+      {
         "q": "What's the dealer dashboard?",
         "a": "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, and connect your dealer software, too."
       },
@@ -7613,7 +7617,7 @@
           1,
           12,
           14,
-          52
+          53
         ]
       },
       {
@@ -7625,7 +7629,7 @@
           1,
           12,
           14,
-          52
+          53
         ]
       },
       {
@@ -7640,9 +7644,9 @@
           14,
           33,
           41,
-          46,
-          50,
-          54
+          47,
+          51,
+          55
         ]
       },
       {
@@ -7716,8 +7720,8 @@
           42,
           43,
           44,
-          47,
-          49,
+          45,
+          48,
           50
         ]
       },
@@ -8200,6 +8204,18 @@
         },
         {
           "text": " A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead, the way Trade Me’s dealer packages work: a level, and how many listings it covers at once (from 10 to 500), priced each listing a month at Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale."
+        }
+      ]
+    },
+    {
+      "html": "<b>Branded listing pages.</b> With an Enhanced, Premium or Ultimate dealer package, while your store is on show, each of your listings shows your store’s branding, the way Trade Me’s Premium Listing Page does: your banner, logo, name and tagline, your store’s words (the first 450 characters), where you are, your opening hours for the day, your licence and a link to your website. Your own banners take the place of our ad spot on those listings, so no one else’s ads show there. It all comes from your store page, so what we say above about your store applies to it: keep it true, and keep a banner’s offer true for as long as it shows. Every store’s listings also name it and show more of its listings.",
+      "runs": [
+        {
+          "text": "Branded listing pages.",
+          "bold": true
+        },
+        {
+          "text": " With an Enhanced, Premium or Ultimate dealer package, while your store is on show, each of your listings shows your store’s branding, the way Trade Me’s Premium Listing Page does: your banner, logo, name and tagline, your store’s words (the first 450 characters), where you are, your opening hours for the day, your licence and a link to your website. Your own banners take the place of our ad spot on those listings, so no one else’s ads show there. It all comes from your store page, so what we say above about your store applies to it: keep it true, and keep a banner’s offer true for as long as it shows. Every store’s listings also name it and show more of its listings."
         }
       ]
     },
@@ -15238,6 +15254,182 @@
     },
     {
       "time": "",
+      "out": ""
+    }
+  ],
+  "moreFromLine": [
+    {
+      "store": "Westside Trucks",
+      "out": "More from Westside Trucks"
+    },
+    {
+      "store": "A & B Motors",
+      "out": "More from A & B Motors"
+    }
+  ],
+  "seeAllLine": [
+    {
+      "n": 8,
+      "out": "See all 8 listings ›"
+    },
+    {
+      "n": 1,
+      "out": "See all 1 listing ›"
+    },
+    {
+      "n": 0,
+      "out": "See all 0 listings ›"
+    },
+    {
+      "n": 2.5,
+      "out": "See all 2 listings ›"
+    },
+    {
+      "n": -3,
+      "out": "See all 0 listings ›"
+    },
+    {
+      "n": null,
+      "out": "See all 0 listings ›"
+    }
+  ],
+  "todayLine": [
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "QLD",
+      "now": "2026-12-21T01:00:00Z",
+      "out": "Open today 8:30 am to 5:30 pm (Brisbane time)"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "QLD",
+      "now": "2026-12-20T13:59:00Z",
+      "out": "Closed today"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "QLD",
+      "now": "2026-12-20T14:00:00Z",
+      "out": "Open today 8:30 am to 5:30 pm (Brisbane time)"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "WA",
+      "now": "2026-12-20T15:30:00Z",
+      "out": "Closed today"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "VIC",
+      "now": "2026-12-19T23:00:00Z",
+      "out": "Closed today"
+    },
+    {
+      "hours": {
+        "mon": [
+          "08:30",
+          "17:30"
+        ],
+        "sat": [
+          "09:00",
+          "12:00"
+        ],
+        "sun": null
+      },
+      "state": "NSW",
+      "now": "2026-12-19T12:30:00Z",
+      "out": "Open today 9:00 am to 12:00 pm (Sydney time)"
+    },
+    {
+      "hours": {
+        "fri": [
+          "00:00",
+          "23:30"
+        ]
+      },
+      "state": "SA",
+      "now": "2027-01-01T00:00:00Z",
+      "out": "Open today 12:00 am to 11:30 pm (Adelaide time)"
+    },
+    {
+      "hours": {
+        "fri": [
+          "00:00",
+          "23:30"
+        ]
+      },
+      "state": null,
+      "now": "2027-01-01T00:00:00Z",
+      "out": "Open today 12:00 am to 11:30 pm (Brisbane time)"
+    },
+    {
+      "hours": {},
+      "state": "QLD",
+      "now": "2026-12-21T01:00:00Z",
+      "out": ""
+    },
+    {
+      "hours": null,
+      "state": "QLD",
+      "now": "2026-12-21T01:00:00Z",
+      "out": ""
+    },
+    {
+      "hours": {
+        "mon": null
+      },
+      "state": "QLD",
+      "now": "2026-12-21T01:00:00Z",
       "out": ""
     }
   ],

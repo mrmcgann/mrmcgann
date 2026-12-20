@@ -179,6 +179,15 @@ fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, enquiry = "viewing")
 }
 
+@PreviewTest
+@Preview(name = "Listing, about the dealer", widthDp = 412, heightDp = 2400, showBackground = true)
+@Composable
+fun DealerPreview() = Frame(Tab.Discover, members, me()) {
+    // the same business with a Premium dealer package (migration 85): Trade Me's "about the dealer", and more of its listings
+    val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
+}
+
 /** The listing Tia's winning, with two questions of her own (one answered). */
 @Composable
 private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {

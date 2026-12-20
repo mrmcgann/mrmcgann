@@ -149,6 +149,7 @@ struct ListingBody: View {
                     .padding(18)
                     .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 }
+                if let store = listing.seller?.store, !listing.more.isEmpty { more(store) }
                 if !listing.similar.isEmpty { similar }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -241,8 +242,11 @@ struct ListingBody: View {
     }
 
     private func sellerBox(_ seller: SellerCard) -> some View {
-        section(buy?.lot["seller"] ?? "") {
-            if let store = seller.store {
+        section(buy?.lot[seller.store?.branded == true ? "dealer" : "seller"] ?? "") {
+            if let store = seller.store, store.branded {
+                // a dealer's branded listing (migration 85): Trade Me's "about the dealer" section
+                DealerBox(store: store, summary: Words.feedbackLine(seller.summary), now: app.now())
+            } else if let store = seller.store {
                 // a business that sells through its store: its page
                 let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink
                 let ink = Words.textOn(store.colour) == "#FFFFFF" ? Color.white : Palette.ink
@@ -282,6 +286,26 @@ struct ListingBody: View {
                 }
             }
             if let name = seller.name { FavouriteSellerButton(name: name, hint: true) }
+        }
+    }
+
+    /// More of a business's listings (migration 85), as Trade Me's dealer's other listings: every one it has a tap away.
+    private func more(_ store: SellerStore) -> some View {
+        let words = buy?.lot ?? WordSet()
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(Words.moreFromLine(store.name, lot: words)).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(listing.more) { other in
+                        NavigationLink(value: Route.listing(id: other.id)) { MiniCardView(lot: other) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+            NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
+                Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
+            }
+            .buttonStyle(.plain)
         }
     }
 

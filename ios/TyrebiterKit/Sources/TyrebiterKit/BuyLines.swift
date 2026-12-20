@@ -17,6 +17,30 @@ extension Words {
         return n == 0 ? "" : "\(n) \(n == 1 ? lot["other"] : lot["others"]) \(lot["watchlisted"])"
     }
 
+    // ---- a business's listing (migration 85): more of its listings, and its hours today
+
+    /// "More from Westside Trucks" (moreFromLine()).
+    public static func moreFromLine(_ store: String, lot: WordSet) -> String { "\(lot["moreFrom"]) \(store)" }
+
+    /// "See all 8 listings ›" (seeAllLine()).
+    public static func seeAllLine(_ n: Double?, lot: WordSet) -> String {
+        let k = max(0, Int((n ?? 0).rounded(.down)))
+        return "\(lot["seeAll"]) \(k) \(k == 1 ? lot["listing"] : lot["listings"]) ›"
+    }
+
+    private static let dayKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+
+    /// A business's hours today on its own clock (todayLine()): "Open today 8:30 am to 5:30 pm (Brisbane time)", "Closed
+    /// today", or "" when it hasn't set its hours.
+    public static func todayLine(_ hours: [String: [String]], zone: Zone, now: Date, lot: WordSet) -> String {
+        guard !hours.isEmpty else { return "" }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: zone.tz) ?? TimeZone(identifier: "Australia/Brisbane")!
+        let day = dayKeys[cal.component(.weekday, from: now) - 1]
+        guard let h = hours[day], h.count == 2 else { return lot["closedToday"] }
+        return "\(lot["openToday"]) \(StoreLines.hoursLine(hours, day: day)) (\(zone.name) time)"
+    }
+
     // ---- a business's enquiry forms (migration 79): a viewing's day and time
 
     private static let dayLong = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]

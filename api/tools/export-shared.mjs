@@ -74,7 +74,7 @@ import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
-  ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines,
+  ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -561,6 +561,21 @@ const appCases = {
   // a viewing's day and time in words (enquiryDay(), enquiryTime(); migration 79): "Saturday 2 January", "9:30 am"
   enquiryDay: ['2027-01-02', '2026-12-25', '2028-02-29', '2027-07-04', '2027-02-29', '2027-13-01', 'not a day', '', '2027-1-2'].map((day) => ({ day, out: enquiryDay(day) })),
   enquiryTime: ['00:00', '00:30', '09:30', '11:30', '12:00', '12:30', '17:00', '23:30', '24:00', '12:60', '9:30', ''].map((time) => ({ time, out: enquiryTime(time) })),
+  // a business's listing (migration 85): "More from Westside Trucks", "See all 8 listings ›", and its hours today on its own
+  // clock ("Open today 8:30 am to 5:30 pm (Brisbane time)", "Closed today", or nothing without hours)
+  moreFromLine: ['Westside Trucks', 'A & B Motors'].map((store) => ({ store, out: moreFromLine(store) })),
+  seeAllLine: [8, 1, 0, 2.5, -3, null].map((n) => ({ n, out: seeAllLine(n) })),
+  todayLine: [
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'QLD', '2026-12-21T01:00:00Z'],
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'QLD', '2026-12-20T13:59:00Z'],
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'QLD', '2026-12-20T14:00:00Z'],
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'WA', '2026-12-20T15:30:00Z'],
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'VIC', '2026-12-19T23:00:00Z'],
+    [{ mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null }, 'NSW', '2026-12-19T12:30:00Z'],
+    [{ fri: ['00:00', '23:30'] }, 'SA', '2027-01-01T00:00:00Z'],
+    [{ fri: ['00:00', '23:30'] }, null, '2027-01-01T00:00:00Z'],
+    [{}, 'QLD', '2026-12-21T01:00:00Z'], [null, 'QLD', '2026-12-21T01:00:00Z'], [{ mon: null }, 'QLD', '2026-12-21T01:00:00Z'],
+  ].map(([hours, state, now]) => ({ hours, state, now, out: todayLine(hours, state, new Date(now)) })),
   // "18 others watchlisted" (watchedLine()): everyone watching but the member looking
   watchedLine: [[18, false], [19, true], [1, false], [2, true], [1, true], [0, false], [null, false]].map(([watchers, mine]) => ({ watchers, mine, out: watchedLine(watchers, mine) })),
   listedAgo: ['2026-12-18T01:00:00Z', '2026-12-17T13:59:00Z', '2026-12-17T14:01:00Z', '2026-12-16T05:00:00Z', '2026-11-18T05:00:00Z', '2026-11-17T05:00:00Z',

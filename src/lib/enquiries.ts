@@ -112,6 +112,12 @@ export function hoursLine(hours: StoreHours, day: string): string {
 /** Whether a business has any opening hours set (a day it's open). */
 export const hasHours = (hours: StoreHours) => !!hours && Object.values(hours).some((h) => Array.isArray(h));
 
+/** The day of the week on a business's own clock, as its hours are kept: "mon" to "sun". */
+export function dayKeyIn(state: string | null | undefined, now: Date = new Date()): string {
+  const tz = TZ[String(state || "").toUpperCase()] || TZ.QLD;
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(now).toLowerCase().slice(0, 3);
+}
+
 /** Every half hour of the day, for choosing opening hours: "00:00" to "23:30". */
 export const HALF_HOURS: string[] = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 

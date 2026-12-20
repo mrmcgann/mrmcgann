@@ -43,6 +43,21 @@ import { Site } from '../core/site';
       </section>
     }
   `,
+  // its own styles (the store page and a dealer's branded listing carry them, not the first download); a banner not
+  // showing is hidden whatever its display, and the global section spacing never applies here
+  styles: `
+    .store-promos{display:flex;flex-direction:column;gap:8px;padding:0}
+    .store-promo-slides{border-radius:24px;overflow:hidden;background:var(--panel);aspect-ratio:4/1;max-width:100%}
+    .store-promo,.store-promo a{display:block;height:100%}
+    .store-promo[hidden]{display:none}
+    .store-promo img{display:block;width:100%;height:100%;object-fit:cover}
+    .store-promo a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+    .store-promo-controls{display:flex;gap:2px;align-items:center;justify-content:center}
+    .store-promo-dot{width:28px;height:28px;border:0;padding:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .store-promo-dot::before{content:"";width:8px;height:8px;border-radius:4px;background:#C7C7CC}
+    .store-promo-dot[aria-current="true"]::before{width:20px;background:var(--ink)}
+    .store-promo-pause{width:28px;height:28px;border-radius:14px;border:1px solid var(--line);background:#FFFFFF;color:var(--ink);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:6px}
+  `,
 })
 export class StorePromos {
   readonly promos = input.required<StorePromo[]>();

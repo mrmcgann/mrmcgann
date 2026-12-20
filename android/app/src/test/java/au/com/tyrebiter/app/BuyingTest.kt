@@ -227,6 +227,31 @@ class BuyingTest {
         assertTrue(shared.words.alerts.rows.any { it.id == "watch_offer" })
     }
 
+    @Test fun aBrandedListing() {
+        // migration 85: a business with a Premium dealer package (lot-branded.json: lot-dealer.json once branded)
+        val l = TyrebiterApi.parseListing(fixture("lot-branded.json")).bundle
+        val st = l.seller?.store!!
+        assertTrue(st.branded && st.name == "Westside Trucks" && st.tagline == "Tippers, tilt trays and prime movers" && st.website == "https://westsidetrucks.example")
+        assertTrue(st.place == "Wacol, QLD" && st.listings == 8 && (st.about?.length ?: 0) <= 450 && st.about!!.startsWith("A family business"))
+        assertTrue(st.logoUrl!!.startsWith("https://photos.example/storage/store-images/") && st.bannerUrl!!.endsWith(".png"))
+        assertTrue(st.hours["mon"] == listOf("08:30", "17:30") && st.hours["sun"] == null && st.promos.size == 2 && st.promos.all { it.url != null })
+        assertEquals(listOf(10599L, 10701L, 10590L, 10704L), l.more.map { it.id })
+        // without a package that includes it: its store, not its branding, and nothing more saved before migration 85
+        val plain = TyrebiterApi.parseListing(fixture("lot-dealer.json")).bundle
+        assertTrue(plain.seller?.store?.branded == false && plain.seller?.store?.promos?.isEmpty() == true && plain.more.isEmpty())
+        // the lines, word for word with the website's
+        val lot = buy.lot
+        assertTrue(lot["dealer"] == "About the dealer" && lot["from"] == "From" && lot["website"].isNotEmpty() && lot["dealerOther"].isNotEmpty())
+        assertTrue(list("moreFromLine").size >= 2 && list("seeAllLine").size >= 5 && list("todayLine").size >= 8)
+        for (c in list("moreFromLine")) assertEquals("$c", c.str("out"), BuyLines.moreFromLine(c.str("store").orEmpty(), lot))
+        for (c in list("seeAllLine")) assertEquals("$c", c.str("out"), BuyLines.seeAllLine(c.num("n"), lot))
+        for (c in list("todayLine")) {
+            val hours = (c["hours"] as? JsonObject)?.mapValues { (_, v) -> (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } } ?: emptyMap()
+            val got = BuyLines.todayLine(hours, shared.zone(c.str("state")), java.time.Instant.parse(c.str("now")), lot)
+            assertEquals("$c", c.str("out"), got)
+        }
+    }
+
     @Test fun aListingsBiddingParts() {
         val l = TyrebiterApi.parseListing(fixture("lot-bid.json"))
         val lot = l.bundle.lot

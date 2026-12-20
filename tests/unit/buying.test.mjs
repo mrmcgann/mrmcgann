@@ -116,5 +116,18 @@ ok('offers: in the alert settings, by email only, on unless turned off, with the
   && read('src/app/api/unsubscribe/route.ts').includes('"watch_offer"') && read('api/src/Tyrebiter.Api/Endpoints/AccountEndpoints.cs').includes('"watch_offer"')
   && /when p_kind = 'watch_offer' then false/.test(m84));
 
+// a business's listing (migration 85): its store's other listings, and its hours today on its own clock, wherever the buyer is
+const hrs = { mon: ['08:30', '17:30'], sat: ['09:00', '12:00'], sun: null };
+ok('branded: more from a store, and every listing it has', buy.moreFromLine('Westside Trucks') === 'More from Westside Trucks'
+  && buy.seeAllLine(8) === 'See all 8 listings ›' && buy.seeAllLine(1) === 'See all 1 listing ›' && buy.seeAllLine(null) === 'See all 0 listings ›');
+ok("branded: today's hours on the business's clock: Monday morning in Brisbane is still Sunday night in Perth",
+  buy.todayLine(hrs, 'QLD', new Date('2026-12-20T23:00:00Z')) === 'Open today 8:30 am to 5:30 pm (Brisbane time)'
+  && buy.todayLine(hrs, 'WA', new Date('2026-12-20T15:59:00Z')) === 'Closed today' && buy.todayLine(hrs, 'WA', new Date('2026-12-20T16:00:00Z')).startsWith('Open today')
+  && buy.todayLine(hrs, 'VIC', new Date('2026-12-19T12:59:00Z')) === 'Open today 9:00 am to 12:00 pm (Melbourne time)'
+  && buy.todayLine(hrs, 'VIC', new Date('2026-12-19T13:00:00Z')) === 'Closed today');
+ok('branded: no hours set, nothing said', buy.todayLine(null, 'QLD') === '' && buy.todayLine({}, 'QLD') === '' && buy.todayLine({ mon: null }, 'QLD') === '');
+ok('branded: the words a dealer\'s listing uses, Trade Me\'s "about the dealer"', buy.LOT_WORDS.dealer === 'About the dealer' && buy.LOT_WORDS.from === 'From'
+  && !/\bvehicles?\b/i.test(JSON.stringify(buy.LOT_WORDS)));
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

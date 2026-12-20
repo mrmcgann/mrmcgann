@@ -52,7 +52,15 @@ export const STORE_SERVER_WORDS = {
 
 export interface StoreCard { slug: string; name: string; logo_path: string | null; colour: string; licence: string | null;
   /** its enquiry forms on an asking-price listing (migration 79) */
-  forms?: import("./enquiries").EnquiryForms | null }
+  forms?: import("./enquiries").EnquiryForms | null;
+  /** its logo's address (the API adds it) */
+  logo_url?: string | null;
+  /** Trade Me's Premium Listing Page (migration 85): with an Enhanced, Premium or Ultimate dealer package its listings carry
+   *  its branding, its store page's own: tagline, words (450 characters at most), banner, website, place, opening hours,
+   *  its own banners in place of the site's ad spot, and how many listings it has live */
+  branded?: boolean;
+  tagline?: string | null; about?: string | null; banner_path?: string | null; banner_url?: string | null; website?: string | null;
+  suburb?: string | null; state?: string | null; hours?: import("./enquiries").StoreHours; promos?: StorePromo[]; listings?: number }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
 export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {

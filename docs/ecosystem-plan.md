@@ -241,4 +241,16 @@ unsubscribe) and in Notifications, and the listing shows it to each of them whil
 it ends early if the listing comes down. The business sees how many it went to and the emails and calls while it ran,
 never who. Website only for sending.
 
+## Stage 2, part 9: branded listing pages (built)
+
+Migration 85. Trade Me Motors' Premium Listing Page: the dealership branding section (logo, description of up to 450
+characters, photo banner) carried from a dealer's Micro-Site onto each of its listings as "about the dealer", a link to
+its website, and, with Ad Free, its own display ads in the listing's ad spaces (Enhanced, Premium and Ultimate packages).
+Ours: with an Enhanced, Premium or Ultimate package, while its store is on show, each of a business's listings has
+"About the dealer" in place of the store's band: its store page's banner, logo, name and tagline, words (cut to 450
+characters), where it is, its hours today on its own clock, its licence, feedback, and links to its store and its
+website; its own store banners take the place of our ad spot on the website. Every store's listings show more of its
+listings ("More from …", with how many it has). The iPhone and Android apps show the branding and more of its listings.
+What each package includes now says so on the sell page and in Your store.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

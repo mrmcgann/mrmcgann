@@ -379,6 +379,26 @@ object BuyLines {
         return if (n == 0) "" else "$n ${if (n == 1) lot["other"] else lot["others"]} ${lot["watchlisted"]}"
     }
 
+    // ---- a business's listing (migration 85): more of its listings, and its hours today
+
+    /** "More from Westside Trucks" (moreFromLine()). */
+    fun moreFromLine(store: String, lot: WordSet): String = "${lot["moreFrom"]} $store"
+
+    /** "See all 8 listings ›" (seeAllLine()). */
+    fun seeAllLine(n: Double?, lot: WordSet): String {
+        val k = maxOf(0, kotlin.math.floor(n ?: 0.0).toInt())
+        return "${lot["seeAll"]} $k ${if (k == 1) lot["listing"] else lot["listings"]} ›"
+    }
+
+    /** A business's hours today on its own clock (todayLine()): "Open today 8:30 am to 5:30 pm (Brisbane time)", "Closed
+     *  today", or "" when it hasn't set its hours. */
+    fun todayLine(hours: Map<String, List<String>?>, zone: Zone, now: java.time.Instant, lot: WordSet): String {
+        if (hours.values.none { it != null }) return ""
+        val day = java.time.ZonedDateTime.ofInstant(now, java.time.ZoneId.of(zone.tz)).dayOfWeek.name.take(3).lowercase()
+        val h = hours[day]
+        return if (h != null && h.size == 2) "${lot["openToday"]} ${StoreLines.hoursLine(hours, day)} (${zone.name} time)" else lot["closedToday"]
+    }
+
     /** "Seller located in Dandenong, VIC · 40 views" (locatedLine()), from the listing words' own ("located", "view", "views"). */
     fun locatedLine(place: String, views: Int, lot: WordSet): String =
         listOf(if (place.isEmpty()) "" else "${lot["located"]} $place", "$views ${if (views == 1) lot["view"] else lot["views"]}").filter { it.isNotEmpty() }.joinToString(" · ")

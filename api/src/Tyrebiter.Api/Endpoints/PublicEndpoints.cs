@@ -176,8 +176,16 @@ public static class PublicEndpoints
               'watchers', lot_watchers(l.id),
               'videos', coalesce((select jsonb_agg(to_jsonb(v) || jsonb_build_object('url', case when v.public_path ~ '^https?:' then v.public_path else $2 || '/lot-videos/' || v.public_path end)) from lot_videos_public(l.id) v), '[]'),
               'corrections', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at) from (select field, label, before, after, created_at from lot_corrections where lot_id = l.id order by created_at limit 100) c), '[]'),
-              'seller', lot_seller_card(l.id),
+              'seller', (select case when jsonb_typeof(x.c->'store') = 'object' then jsonb_set(x.c, array['store'], (x.c->'store')
+                    || jsonb_build_object('logo_url', {StoreEndpoints.Picture("x.c->'store'->>'logo_path'")})
+                    || case when (x.c->'store'->>'branded')::boolean then jsonb_build_object('banner_url', {StoreEndpoints.Picture("x.c->'store'->>'banner_path'")},
+                         'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {StoreEndpoints.Picture("e->>'path'")}))
+                           from jsonb_array_elements(coalesce(x.c->'store'->'promos', '[]'::jsonb)) e), '[]'::jsonb)) else jsonb_build_object() end)
+                  else x.c end from (select lot_seller_card(l.id) c) x),
               'similar', coalesce((select jsonb_agg({Card("s")} order by s.ends_at) from (select * from lots where status = 'live' and category = l.category and id <> l.id order by ends_at limit 4) s), '[]'),
+              'more', case when exists (select 1 from stores st where st.owner_id = l.seller_id and store_live(st)) then coalesce((select jsonb_agg({Card("m")} order by m.promo_rank desc, m.ends_at)
+                  from (select * from lots where status = 'live' and seller_id = l.seller_id and id <> l.id and fees->>'pay_mode' = 'direct'
+                        order by promo_rank desc, ends_at limit 4) m), '[]') else '[]' end,
               'history', coalesce((select jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask, 'is_auto', h.is_auto)) from bid_history(l.id, 10) h), '[]'),
               'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end

@@ -39,7 +39,7 @@ public static partial class StoreEndpoints
     }
 
     /// <summary>A store's logo or banner: a full URL or a site path as it is, otherwise in the public store-images folder ($1).</summary>
-    private static string Picture(string col) =>
+    internal static string Picture(string col) =>
         $"case when coalesce(({col}), '') = '' then null when ({col}) ~ '^(https?:|/)' then ({col}) else $1 || '/{ImageFolder}/' || ({col}) end";
 
     /// <summary>

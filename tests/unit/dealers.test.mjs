@@ -164,5 +164,16 @@ ok('offers: the page says what Trade Me says: honour it, no contact details, can
   && W.OFFERS_PAGE.sendGo(1) === 'Send it to 1 member' && W.OFFERS_PAGE.sendGo(12) === 'Send it to 12 members' && W.OFFERS_PAGE.daysChoice(1) === 'Today and tomorrow'
   && W.OFFERS_PAGE.leads(1, 0) === '1 email, 0 calls' && Object.keys(W.OFFERS_PAGE.status).join() === 'running,ended,sold,down');
 
+// branded listing pages (migration 85): Trade Me's Premium Listing Page with Enhanced, Premium and Ultimate, as branded_levels() says
+const m85 = read('supabase/migrations/20261231000085_branded_listing_pages.sql');
+const branded = /select array\[([^\]]*)\]/.exec(fnOf(m85, 'branded_levels'))?.[1] || '';
+ok('branded: Enhanced, Premium and Ultimate packages, as branded_levels() says', D.BRANDED_LEVELS.join() === 'enhanced,premium,ultimate'
+  && branded.replace(/[\s']/g, '') === D.BRANDED_LEVELS.join(), branded);
+ok('branded: each level says what it includes, branded listing pages from Enhanced and offers from Premium, the lower levels nothing',
+  D.DEALER_TIERS.every((t) => D.DEALER_LEVELS[t].extras.startsWith('Branded listing pages') === D.BRANDED_LEVELS.includes(t)
+    && D.DEALER_LEVELS[t].extras.includes('offers') === W.OFFER_LEVELS.includes(t)), D.DEALER_TIERS.map((t) => D.DEALER_LEVELS[t].extras));
+ok('branded: a store\'s words on its listings are cut at 450 characters, Trade Me\'s limit', /char_length\(btrim\(p\)\) <= 450/.test(fnOf(m85, 'store_about_short'))
+  && fnOf(m85, 'store_about_short').includes("left(btrim(p), 449)"));
+
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

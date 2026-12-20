@@ -6,7 +6,11 @@ API running on the seed data (trimmed to a few listings). `lot-asking.json` is `
 price instead (migration 64): `method` "classified", `asking_price` (with `start_price` the same), `near_offer`,
 `show_phone`, no reserve, Buy Now, bids or run days, and 90 days from when it went up. `lot-dealer.json` is `lot-asking.json` sold by a
 business through its store, with its enquiry forms (migration 79: `seller.store.forms`, the "Arrange a viewing" form with
-what it says, the days and times it offers on its own clock, and the trade-in form). Both native apps read them in their tests and screenshots, so a change to the API's
+what it says, the days and times it offers on its own clock, and the trade-in form). `lot-branded.json` is `lot-dealer.json` as the API
+answers once the business has a Premium dealer package (migration 85): `seller.store.branded`, with its store's own tagline, words
+(450 characters at most), banner and logo (each with its `url`), website, place, opening hours and banners (`promos`, each with its
+`url`), as `store.json` has them, how many listings it has live (`listings`), and `more`: up to 4 of its other live listings as cards,
+Premium first. Both native apps read them in their tests and screenshots, so a change to the API's
 shape that would break an app shows up there first. Save them again when the shape changes on purpose.
 
 A member's own answers, as the apps get them (no `Origin` header, so the session comes in the answer), saved from the

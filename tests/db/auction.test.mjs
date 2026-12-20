@@ -6489,6 +6489,61 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set suspended = false where id = '${U.WX}'`);
 }
 
+// ---------- branded listing pages (migration 85): Trade Me's Premium Listing Page, with an Enhanced, Premium or Ultimate package ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const WAS = (await c.query(`select s.tagline, s.about, s.banner_path, s.website, s.promos, s.paid_until, p.plan, p.listing_limit
+    from stores s join store_private p on p.store_id = s.id where s.id = ${STD}`)).rows[0] || {};
+  ok('branded pages: a business\'s live listing to look at', STD > 0 && LU1 > 0 && !!WAS.plan, JSON.stringify([STD, LU1, WAS.plan]));
+  const ABOUT = 'We are a family business in Brisbane. '.repeat(20).trim();
+  const PROMOS = [{ path: `${U.DS}/promo-1.jpg`, alt: 'Summer floats sale', cat: 'horse-floats' }];
+  await c.query(`update stores set tagline = 'Floats you can trust', about = $1, banner_path = 'banner-1.jpg', website = 'https://floats.example.com.au',
+    promos = $2::jsonb where id = ${STD}`, [ABOUT, JSON.stringify(PROMOS)]);
+  const LIVE = Number((await c.query(`select count(*) n from lots where seller_id = '${U.DS}' and status = 'live' and fees->>'pay_mode' = 'direct'`)).rows[0].n);
+  const plan = (p) => c.query(p === 'store' ? `update store_private set plan = 'store', listing_limit = null where store_id = ${STD}`
+    : `update store_private set plan = '${p}', listing_limit = coalesce(listing_limit, 10) where store_id = ${STD}`);
+  const card = async () => (await as('anon', `select lot_seller_card(${LU1}) c`)).rows?.[0]?.c?.store || null;
+
+  // the store on its own and the lower packages: the store's band as before, with nothing more
+  for (const p of ['store', 'lite', 'standard']) {
+    await plan(p);
+    const st = await card();
+    const r = await as('service', `select store_branded(${STD}) b`);
+    ok(`branded pages: not with ${p === 'store' ? 'the store on its own' : `a ${p} package`}`, r.rows?.[0]?.b === false && st?.branded === false
+      && !('tagline' in st) && !('about' in st) && !('banner_path' in st) && !('promos' in st) && st.name && st.slug, JSON.stringify([r.rows, st]));
+  }
+  // Enhanced, Premium and Ultimate: the branding section, from the store's own words and pictures
+  for (const p of ['enhanced', 'premium', 'ultimate']) {
+    await plan(p);
+    const st = await card();
+    ok(`branded pages: with a ${p} package, its listings show its branding`, st?.branded === true && st.tagline === 'Floats you can trust'
+      && st.banner_path === 'banner-1.jpg' && st.website === 'https://floats.example.com.au' && Number(st.listings) === LIVE
+      && st.promos?.length === 1 && st.promos[0].path === PROMOS[0].path && st.promos[0].alt === PROMOS[0].alt && st.promos[0].cat === PROMOS[0].cat
+      && st.about.endsWith('…') && st.about.length <= 450
+      && ABOUT.startsWith(st.about.slice(0, -1).trim()), JSON.stringify(st));
+  }
+  {
+    const r = await as('service', `select branded_levels() l, store_about_short('A few words.') a, store_about_short('   ') e, char_length(store_about_short(repeat('x', 600))) n`);
+    ok('branded pages: Enhanced, Premium and Ultimate; words cut to 450 characters at a word, short ones as they are',
+      JSON.stringify(r.rows?.[0]?.l) === '["enhanced","premium","ultimate"]' && r.rows[0].a === 'A few words.' && r.rows[0].e === null && r.rows[0].n === 450, JSON.stringify(r.rows));
+  }
+  // a store that isn't on show isn't branded (and its listings don't name it)
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${STD}`);
+  let r = await as('service', `select store_branded(${STD}) b`);
+  ok('branded pages: not while the store isn\'t on show', r.rows?.[0]?.b === false && (await card()) === null, JSON.stringify(r.rows));
+  await c.query(`update stores set paid_until = $1 where id = ${STD}`, [WAS.paid_until]);
+  r = await as('anon', `select store_branded(${STD}) b`); ok('branded pages: whether a store is branded is worked out by the server only', !!r.error, r.error);
+  r = await as('DS', `select store_branded(${STD}) b`); ok('branded pages: not even by its owner', !!r.error, r.error);
+
+  // put back as the later blocks expect
+  await c.query(`update stores set tagline = $1, about = $2, banner_path = $3, website = $4, promos = $5::jsonb where id = ${STD}`,
+    [WAS.tagline, WAS.about, WAS.banner_path, WAS.website, JSON.stringify(WAS.promos ?? [])]);
+  await c.query(`update store_private set plan = $1, listing_limit = $2 where store_id = ${STD}`, [WAS.plan, WAS.listing_limit]);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

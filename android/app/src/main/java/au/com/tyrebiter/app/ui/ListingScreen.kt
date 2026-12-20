@@ -3,6 +3,7 @@ package au.com.tyrebiter.app.ui
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -57,6 +59,7 @@ import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.SellerCard
+import au.com.tyrebiter.app.data.SellerStore
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -222,6 +225,17 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
             }
         }
 
+        // more of a business's listings (migration 85), as Trade Me's dealer's other listings
+        val store = listing.bundle.seller?.store
+        if (store != null && listing.bundle.more.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(BuyLines.moreFromLine(store.name, buy.lot), style = T.h, modifier = pad.semantics { heading() })
+                LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(listing.bundle.more, key = { it.id }) { MiniCard(it, shared, { id -> nav.go(Route.Listing(id)) }) }
+                }
+                TextLink(if (store.listings > 0) BuyLines.seeAllLine(store.listings.toDouble(), buy.lot) else buy.lot["sellerOther"], { nav.go(Route.Store(store.slug)) }, pad)
+            }
+        }
         if (listing.bundle.similar.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(buy.lot["similar"], style = T.h, modifier = pad)
@@ -233,13 +247,16 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
     }
 }
 
-/** About the seller: their store (its page), or their member name (their page), feedback and favourite. */
+/** About the seller: their store (its page), or their member name (their page), feedback and favourite; a dealer's
+ *  branded listing (migration 85) has Trade Me's "about the dealer" section instead of the store's band. */
 @Composable
 private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier) {
     val buy = shared.words.buy
-    Section(buy.lot["seller"], modifier) {
+    Section(buy.lot[if (seller.store?.branded == true) "dealer" else "seller"], modifier) {
         val store = seller.store
-        if (store != null) {
+        if (store != null && store.branded) {
+            DealerBox(store, Words.feedbackLine(seller.summary), shared, nav)
+        } else if (store != null) {
             val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
             val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
             Column(
@@ -273,6 +290,40 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
         seller.name?.let { name ->
             // the member's own side of the listing says whether they've saved this seller, and whether it's them
             FavouriteSellerButton(name, me?.let { FavouriteState(it.favouriteSeller, it.isSeller) }, shared, nav, hint = true)
+        }
+    }
+}
+
+/**
+ * Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
+ * package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
+ * licence and feedback, and links to its store and its own website. Its phone stays in the asking box (calls counted).
+ */
+@Composable
+private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: Nav) {
+    val lot = shared.words.buy.lot
+    val context = LocalContext.current
+    val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
+    val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
+    val today = BuyLines.todayLine(store.hours, shared.zone(store.state), LocalNow.current(), lot)
+    val shape = RoundedCornerShape(22.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, C.line, shape).background(Color.White)) {
+        store.bannerUrl?.let { AsyncImage(it, null, Modifier.fillMaxWidth().height(64.dp).background(fill), contentScale = ContentScale.Crop) }
+        Row(Modifier.fillMaxWidth().background(fill).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            store.logoUrl?.let { AsyncImage(it, "${store.name} logo", Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentScale = ContentScale.Crop) }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(store.name, style = T.strong.copy(color = ink))
+                store.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            store.about?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOfNotNull(store.place.takeIf { it.isNotEmpty() }, today.takeIf { it.isNotEmpty() }, store.licence?.takeIf { it.isNotEmpty() }, summary)
+                    .forEach { Text(it, style = T.muted.copy(color = C.ink2)) }
+            }
+            TextLink(lot["dealerOther"], { nav.go(Route.Store(store.slug)) })
+            store.website?.takeIf { it.startsWith("https://") }?.let { site -> TextLink(lot["website"], { Browser.open(context, site) }) }
         }
     }
 }

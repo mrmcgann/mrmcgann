@@ -41,6 +41,8 @@ export interface LotBundle {
   corrections: LotCorrection[];
   watchers: number;
   similar: CardLot[];
+  /** the seller's other live listings, while they have a store on show (migration 85: Trade Me's dealer's other listings) */
+  more?: CardLot[];
   seller: SellerCard | null;
   history: { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }[];
   fees: Fees;

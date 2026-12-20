@@ -23,6 +23,68 @@ private struct Picture: View {
     }
 }
 
+/// Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
+/// package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
+/// licence and feedback, and links to its store and its own website. Its phone stays in the asking box (calls counted).
+struct DealerBox: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+    let store: SellerStore
+    /// its feedback in words ("98% positive feedback (52)")
+    let summary: String
+    let now: Date
+
+    var body: some View {
+        let lot = app.words.buy?.lot ?? WordSet()
+        let ink = storeInk(store.colour)
+        let today = Words.todayLine(store.hours, zone: app.shared.zone(store.state), now: now, lot: lot)
+        let site = store.website ?? ""
+        VStack(alignment: .leading, spacing: 0) {
+            if store.bannerURL != nil {
+                Picture(url: store.bannerURL, colour: storeFill(store.colour)).frame(height: 64).frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+            }
+            HStack(spacing: 14) {
+                if store.logoURL != nil {
+                    Picture(url: store.logoURL, colour: .white).frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityLabel(store.name + " logo")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.name).font(Txt.strong).foregroundStyle(ink)
+                    if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink.opacity(0.9)) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(storeFill(store.colour))
+            VStack(alignment: .leading, spacing: 10) {
+                if let about = store.about, !about.isEmpty { Text(about).font(Txt.body).foregroundStyle(Palette.ink) }
+                VStack(alignment: .leading, spacing: 4) {
+                    if !store.place.isEmpty { Text(store.place) }
+                    if !today.isEmpty { Text(today) }
+                    if let licence = store.licence, !licence.isEmpty { Text(licence) }
+                    Text(summary)
+                }
+                .font(Txt.muted).foregroundStyle(Palette.ink2)
+                NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
+                    Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+                .buttonStyle(.plain)
+                if site.hasPrefix("https://"), let url = URL(string: site) {
+                    Button { openURL(url) } label: { Text(lot["website"]).font(Txt.strong).foregroundStyle(Palette.blue) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.bg)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
+    }
+}
+
 @MainActor
 @Observable
 final class StoresModel {

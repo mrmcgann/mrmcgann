@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -13,8 +13,8 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, watchedLine } from '@/lib/buyWords';
-import { textOn } from '@/lib/stores';
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
+import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { money } from '@/lib/format';
 import { Api, type LotBundle } from '../core/api';
@@ -30,6 +30,8 @@ import { ReportButton } from '../shared/report-button';
 import { Session } from '../core/session';
 import { AdSlot } from '../shared/ad-slot';
 import { CompareTick } from '../shared/compare';
+import { DealerBox } from '../shared/dealer-box';
+import { StorePromos } from '../shared/store-promos';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -64,7 +66,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -147,11 +149,13 @@ function details(lot: Lot): [string, string][] {
 
             @if (b.seller; as s) {
               <div class="lotsec mlot-sec" id="seller" data-testid="lot-seller">
-                <h2 class="mlot-h">{{ lotWords.seller }}</h2>
-                @if (s.store; as st) {
+                <h2 class="mlot-h">{{ s.store?.branded ? lotWords.dealer : lotWords.seller }}</h2>
+                @if (s.store?.branded && s.store; as st) {
+                  <tb-dealer-box [store]="st" [summary]="summary(s.summary)" />
+                } @else if (s.store; as st) {
                   <a [routerLink]="['/stores', st.slug]" class="stat-row" data-testid="seller-store"
                      style="border-radius:22px;padding:10px 16px;flex-wrap:wrap;justify-content:center;gap:12px" [style.background]="st.colour" [style.color]="textOn(st.colour)">
-                    @if (st.logo_path) { <img [src]="site.storeImage(st.logo_path)" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:#FFFFFF" /> }
+                    @if (st.logo_url || (st.logo_path ? site.storeImage(st.logo_path) : ''); as logo) { <img [src]="logo" alt="" style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:#FFFFFF" /> }
                     <span>Sold by <b>{{ st.name }}</b></span>
                     <span>{{ summary(s.summary) }}</span>
                     @if (st.licence) { <span>{{ st.licence }}</span> }
@@ -176,7 +180,17 @@ function details(lot: Lot): [string, string][] {
               @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
-            <tb-ad-slot spot="lot" />
+            @if (b.seller?.store?.branded && b.seller?.store; as st) {
+              <!-- Trade Me's Premium Listing Page, ad-free: the dealer's own banners in the site's ad spot (migration 85) -->
+              @if (st.promos?.length) {
+                <div class="mlot-own" data-testid="dealer-promos">
+                  <span class="ad-tag">{{ lotWords.from }} {{ st.name }}</span>
+                  <tb-store-promos [promos]="st.promos ?? []" [slug]="st.slug" (picked)="openPromo(st.slug, $event)" />
+                </div>
+              }
+            } @else {
+              <tb-ad-slot spot="lot" />
+            }
           </div>
 
           <aside class="bidcard" id="bid">
@@ -211,6 +225,15 @@ function details(lot: Lot): [string, string][] {
           </aside>
         </div>
 
+        @if (b.more?.length && b.seller?.store; as st) {
+          <div class="mlot-similar" data-testid="lot-more">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:24px">
+              <h2 class="d3">{{ moreFrom(st.name) }}</h2>
+              <a class="more" [routerLink]="['/stores', st.slug]">{{ st.listings ? seeAll(st.listings) : lotWords.sellerOther }}</a>
+            </div>
+            <div class="grid">@for (l of b.more; track l.id) { <tb-lot-card [lot]="l" /> }</div>
+          </div>
+        }
         @if (b.similar.length) {
           <div class="mlot-similar">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:24px">
@@ -227,6 +250,7 @@ function details(lot: Lot): [string, string][] {
       <div class="wrap" style="padding:80px 16px" aria-busy="true"><div class="card" style="min-height:420px;background:var(--panel);border-radius:32px"></div></div>
     }
   `,
+  styles: `.mlot-own{display:flex;flex-direction:column;gap:8px}`,
 })
 export class LotPage {
   private readonly api = inject(Api);
@@ -311,6 +335,14 @@ export class LotPage {
   readonly rights = computed(() => consumerRights('market', this.lot()?.seller_type));
   readonly summary = summaryLine;
   readonly since = (s: { since: string }) => sinceLine(s.since);
+  readonly moreFrom = moreFromLine;
+  readonly seeAll = seeAllLine;
+  private readonly router = inject(Router);
+
+  /** A dealer's own banner on its listing: on to its store, narrowed to what the banner shows. */
+  openPromo(slug: string, p: StorePromo) {
+    void this.router.navigateByUrl(storePromoHref(slug, p) ?? `/stores/${slug}`);
+  }
 
   private notFound() {
     this.missing.set(true);

@@ -391,10 +391,35 @@ data class SellerCard(
     val store: SellerStore? = null,
 )
 
-/** A store as a listing names its seller's: its name and page (on the website), its colour, a dealer's licence, and its
- *  enquiry forms on an asking-price listing (migration 79). */
+/** A store as a listing names its seller's: its name and page (on the website), its colour and logo, a dealer's licence,
+ *  and its enquiry forms on an asking-price listing (migration 79). With an Enhanced, Premium or Ultimate dealer package
+ *  its listings carry its branding (migration 85, Trade Me's Premium Listing Page): its store page's tagline, words (450
+ *  characters at most), banner, website, place and opening hours, its own banners in place of the website's ad spot, and
+ *  how many it has live. */
 @Serializable
-data class SellerStore(val slug: String = "", val name: String = "", val colour: String? = null, val licence: String? = null, val forms: EnquiryForms? = null)
+data class SellerStore(
+    val slug: String = "",
+    val name: String = "",
+    val colour: String? = null,
+    val licence: String? = null,
+    val forms: EnquiryForms? = null,
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val branded: Boolean = false,
+    val tagline: String? = null,
+    val about: String? = null,
+    @SerialName("banner_url") val bannerUrl: String? = null,
+    val website: String? = null,
+    val suburb: String? = null,
+    val state: String? = null,
+    /** Each open day's opening and closing ("mon": ["08:30", "17:30"]), on its own state's clock; a day not there, or null, is closed. */
+    val hours: Map<String, List<String>?> = emptyMap(),
+    val promos: List<StorePage.Promo> = emptyList(),
+    /** How many listings it has live. */
+    val listings: Int = 0,
+) {
+    /** Where it is: "Wacol, QLD". */
+    val place: String get() = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")
+}
 
 /** A business's enquiry forms beside its listing (lot_seller_card()'s store.forms, migration 79): whether it takes viewing
  *  requests and what its form says, whether it takes trade-ins, its clock's state, and the days and times it offers. */
@@ -436,6 +461,8 @@ data class LotBundle(
     val photos: List<Photo> = emptyList(),
     val seller: SellerCard? = null,
     val similar: List<CardLot> = emptyList(),
+    /** The seller's other live listings while they have a store on show (migration 85: Trade Me's dealer's other listings). */
+    val more: List<CardLot> = emptyList(),
     val watchers: Int = 0,
     /** The latest bids, made-up names only. */
     val history: List<BidRow> = emptyList(),

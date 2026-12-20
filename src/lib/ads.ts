@@ -22,7 +22,7 @@ export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [Ad
   home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
   search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them.", boxes: [["300x250", 0], ["728x90", 728]] },
   rail: { label: "Beside search results", where: "Beside the search results on wide screens, kept in view while people scroll through and compare the listings.", boxes: [["300x600", 0]] },
-  lot: { label: "Listing pages", where: "On every listing's page, under its questions and well away from the bid box.", boxes: [["300x250", 0], ["728x90", 728]] },
+  lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners).", boxes: [["300x250", 0], ["728x90", 728]] },
   watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following.", boxes: [["300x250", 0], ["728x90", 728]] },
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];

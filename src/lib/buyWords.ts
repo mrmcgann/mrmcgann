@@ -3,7 +3,7 @@
 // purchase. The buyer pays the seller directly, with no buyer fees; a listing can be anything with tyres, so it's never
 // "vehicle". Pure: no Next or Node imports.
 import { dateLong, money } from "./format.ts";
-import { enquiryDay, zoneCity } from "./enquiries.ts";
+import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -343,6 +343,19 @@ export const LOT_WORDS = {
   favouriteOn: "In your Favourite Sellers",
   safe: "Read our safe buying advice ›",
   similar: "Other listings you might like",
+  // a business's listing (migration 85): Trade Me's "about the dealer" section on a dealer's Premium Listing Page, and
+  // more of a store's listings under each of its listings
+  dealer: "About the dealer",
+  dealerOther: "View dealer's other listings ›",
+  website: "Visit the dealer's website ›",
+  openToday: "Open today",
+  closedToday: "Closed today",
+  moreFrom: "More from",
+  seeAll: "See all",
+  listing: "listing",
+  listings: "listings",
+  /** above a dealer's own banners on its listing, in the site's ad spot: "From Westside Trucks" */
+  from: "From",
 };
 
 /** "18 others watchlisted" (Trade Me's): everyone watching it but the member looking, none when nobody else is. */
@@ -350,6 +363,24 @@ export const watchedLine = (watchers: number | null | undefined, mine: boolean) 
   const n = Math.max(0, (Number(watchers) || 0) - (mine ? 1 : 0));
   return n ? `${n} ${n === 1 ? LOT_WORDS.other : LOT_WORDS.others} ${LOT_WORDS.watchlisted}` : "";
 };
+
+/** "More from Westside Trucks": a store's other live listings, under each of its listings (migration 85). */
+export const moreFromLine = (store: string) => `${LOT_WORDS.moreFrom} ${store}`;
+
+/** "See all 8 listings ›": every listing a store has live. */
+export const seeAllLine = (n: number | null | undefined) => {
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  return `${LOT_WORDS.seeAll} ${k} ${k === 1 ? LOT_WORDS.listing : LOT_WORDS.listings} ›`;
+};
+
+/** A business's hours today, on its own clock: "Open today 8:30 am to 5:30 pm (Brisbane time)", "Closed today", or nothing
+ *  when it hasn't set its hours (a dealer's branded listing, migration 85). */
+export function todayLine(hours: StoreHours, state: string | null | undefined, now: Date = new Date()): string {
+  if (!hasHours(hours)) return "";
+  const day = dayKeyIn(state, now);
+  const h = hours?.[day];
+  return Array.isArray(h) && h.length === 2 ? `${LOT_WORDS.openToday} ${hoursLine(hours, day)} (${zoneCity(state)} time)` : LOT_WORDS.closedToday;
+}
 
 /** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing. */
 export const locatedLine = (where: string, views: number | null | undefined) =>

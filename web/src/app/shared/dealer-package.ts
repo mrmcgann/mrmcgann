@@ -50,6 +50,7 @@ interface Preview { when: 'now' | 'next' | 'kept' | 'set'; price: number; from_p
               <input type="radio" name="dp-plan" [checked]="pick() === t" [disabled]="!f().cleared" (change)="choose(t)" [attr.data-testid]="'dealer-' + t" />
               <span class="dp-name">{{ levels[t].name }} <span class="dp-each">{{ w.each(prices()[t]) }}</span></span>
               <span>{{ levels[t].shown }}</span><span class="muted">{{ levels[t].place }}</span>
+              @if (levels[t].extras) { <span [attr.data-testid]="'dealer-extras-' + t">{{ levels[t].extras }}</span> }
             </label>
           }
         </div>

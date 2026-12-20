@@ -206,6 +206,33 @@ struct BuyingTests {
         #expect(alerts.emailOnly == ["watch_offer", "dealer_reply"] && alerts.rows.contains { $0.value == "dealer_reply" } && alerts.rows.contains { $0.value == "watch_offer" })
     }
 
+    @Test func aBrandedListing() throws {
+        // migration 85: a business with a Premium dealer package (lot-branded.json: lot-dealer.json once branded)
+        let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-branded.json"))
+        let st = try #require(l.seller?.store)
+        #expect(st.branded && st.name == "Westside Trucks" && st.tagline == "Tippers, tilt trays and prime movers" && st.website == "https://westsidetrucks.example")
+        #expect(st.place == "Wacol, QLD" && st.listings == 8 && (st.about?.count ?? 0) <= 450 && st.about?.hasPrefix("A family business") == true)
+        #expect(st.logoURL?.hasPrefix("https://photos.example/storage/store-images/") == true && st.bannerURL?.hasSuffix(".png") == true)
+        #expect(st.hours["mon"] == ["08:30", "17:30"] && st.hours["sun"] == nil && st.promos.count == 2 && st.promos.allSatisfy { $0.url != nil })
+        #expect(l.more.map(\.id) == [10599, 10701, 10590, 10704])
+        // without a package that includes it: its store, not its branding, and nothing more saved before migration 85
+        let plain = try TyrebiterAPI.parseListing(try Fixture.api("lot-dealer.json"))
+        #expect(plain.seller?.store?.branded == false && plain.seller?.store?.promos.isEmpty == true && plain.seller?.store?.hours.isEmpty == true && plain.more.isEmpty)
+        // the lines, word for word with the website's
+        let shared = try Fixture.shared()
+        let lot = try #require(shared.words.buy).lot
+        #expect(lot["dealer"] == "About the dealer" && lot["from"] == "From" && !lot["website"].isEmpty && !lot["dealerOther"].isEmpty)
+        #expect(Self.list("moreFromLine").count >= 2 && Self.list("seeAllLine").count >= 5 && Self.list("todayLine").count >= 8)
+        for c in Self.list("moreFromLine") { #expect(Words.moreFromLine(c["store"]?.string ?? "", lot: lot) == c["out"]?.string, "\(c)") }
+        for c in Self.list("seeAllLine") { #expect(Words.seeAllLine(Self.num(c["n"]), lot: lot) == c["out"]?.string, "\(c)") }
+        for c in Self.list("todayLine") {
+            var hours: [String: [String]] = [:]
+            if case let .object(o) = c["hours"] { for (k, v) in o { if case let .array(a) = v, a.count == 2 { hours[k] = a.compactMap(\.string) } } }
+            let got = Words.todayLine(hours, zone: shared.zone(c["state"]?.string), now: Words.instant(c["now"]?.string)!, lot: lot)
+            #expect(got == c["out"]?.string, "\(c)")
+        }
+    }
+
     @Test func aListingsBiddingParts() throws {
         let l = try TyrebiterAPI.parseListing(try Fixture.api("lot-bid.json"))
         #expect(l.lot.id == 10599 && l.lot.status == "live" && l.lot.hasReserve)

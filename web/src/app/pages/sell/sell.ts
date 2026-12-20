@@ -95,7 +95,7 @@ interface SellConfig {
               <div class="msell-table dealers" role="table" aria-label="Dealer packages">
                 <div role="row" class="h"><span role="columnheader">{{ dw.levelHead }}</span><span role="columnheader">{{ dw.priceHead }}</span><span role="columnheader">{{ dw.shownHead }}</span></div>
                 @for (t of tiers; track t) {
-                  <div role="row"><span role="cell"><b>{{ levels[t].name }}</b></span><span role="cell"><b>{{ dw.eachShort(dealerPrices()[t]) }}</b></span><span role="cell">{{ levels[t].shown }}. {{ levels[t].place }}.</span></div>
+                  <div role="row"><span role="cell"><b>{{ levels[t].name }}</b></span><span role="cell"><b>{{ dw.eachShort(dealerPrices()[t]) }}</b></span><span role="cell">{{ levels[t].shown }}. {{ levels[t].place }}.{{ levels[t].extras ? ' ' + levels[t].extras + '.' : '' }}</span></div>
                 }
               </div>
               <ul class="msell-does">@for (x of dealerPerks; track x) { <li>{{ x }}</li> }</ul>

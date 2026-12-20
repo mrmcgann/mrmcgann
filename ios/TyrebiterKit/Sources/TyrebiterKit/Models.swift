@@ -248,16 +248,34 @@ public struct SellerCard: Decodable, Sendable, Hashable {
     }
 }
 
-/// A store as a listing names its seller's: its name and page, its colour, a dealer's licence, and its enquiry forms on an
-/// asking-price listing (migration 79).
+/// A store as a listing names its seller's: its name and page, its colour and logo, a dealer's licence, and its enquiry forms
+/// on an asking-price listing (migration 79). With an Enhanced, Premium or Ultimate dealer package its listings carry its
+/// branding (migration 85, Trade Me's Premium Listing Page): its store page's tagline, words (450 characters at most),
+/// banner, website, place and opening hours, its own banners in place of the website's ad spot, and how many it has live.
 public struct SellerStore: Decodable, Sendable, Hashable {
     public var slug: String
     public var name: String
     public var colour: String?
     public var licence: String?
     public var forms: EnquiryForms?
+    public var logoURL: String?
+    public var branded: Bool
+    public var tagline: String?
+    public var about: String?
+    public var bannerURL: String?
+    public var website: String?
+    public var suburb: String?
+    public var state: String?
+    /// Each open day's opening and closing ("mon": ["08:30", "17:30"]), on its own state's clock; a day not there is closed.
+    public var hours: [String: [String]]
+    public var promos: [StorePage.Promo]
+    /// How many listings it has live.
+    public var listings: Int
 
-    enum CodingKeys: String, CodingKey { case slug, name, colour, licence, forms }
+    enum CodingKeys: String, CodingKey {
+        case slug, name, colour, licence, forms, branded, tagline, about, website, suburb, state, hours, promos, listings
+        case logoURL = "logo_url", bannerURL = "banner_url"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -266,7 +284,21 @@ public struct SellerStore: Decodable, Sendable, Hashable {
         colour = c.maybe(.colour)
         licence = c.maybe(.licence)
         forms = c.maybe(.forms)
+        logoURL = c.maybe(.logoURL)
+        branded = c.or(.branded, false)
+        tagline = c.maybe(.tagline)
+        about = c.maybe(.about)
+        bannerURL = c.maybe(.bannerURL)
+        website = c.maybe(.website)
+        suburb = c.maybe(.suburb)
+        state = c.maybe(.state)
+        hours = ((try? c.decodeIfPresent([String: [String]?].self, forKey: .hours)) ?? nil)?.compactMapValues { $0 }.filter { $0.value.count == 2 } ?? [:]
+        promos = c.or(.promos, [])
+        listings = c.or(.listings, 0)
     }
+
+    /// Where it is: "Wacol, QLD".
+    public var place: String { [suburb, state].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 /// A business's enquiry forms beside its listing (lot_seller_card()'s store.forms, migration 79): whether it takes viewing
@@ -337,6 +369,8 @@ public struct Listing: Sendable {
     public var seller: SellerCard?
     public var similar: [CardLot]
     public var watchers: Int
+    /// The seller's other live listings while they have a store on show (migration 85: Trade Me's dealer's other listings).
+    public var more: [CardLot] = []
     /// What bidding and buying need beyond the card (who leads, the seller's kind, delivery and payment).
     public var trade = ListingTrade()
     /// The latest bids, made-up names only.
