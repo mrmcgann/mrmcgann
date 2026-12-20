@@ -236,9 +236,12 @@ class BuyingTest {
         assertTrue(st.logoUrl!!.startsWith("https://photos.example/storage/store-images/") && st.bannerUrl!!.endsWith(".png"))
         assertTrue(st.hours["mon"] == listOf("08:30", "17:30") && st.hours["sun"] == null && st.promos.size == 2 && st.promos.all { it.url != null })
         assertEquals(listOf(10599L, 10701L, 10590L, 10704L), l.more.map { it.id })
+        // its standard text at the end of every listing's description (migration 86)
+        assertTrue(st.standardText!!.startsWith("Westside Trucks has sold work trucks from Wacol since 1998."))
         // without a package that includes it: its store, not its branding, and nothing more saved before migration 85
         val plain = TyrebiterApi.parseListing(fixture("lot-dealer.json")).bundle
         assertTrue(plain.seller?.store?.branded == false && plain.seller?.store?.promos?.isEmpty() == true && plain.more.isEmpty())
+        assertNull(plain.seller?.store?.standardText)
         // the lines, word for word with the website's
         val lot = buy.lot
         assertTrue(lot["dealer"] == "About the dealer" && lot["from"] == "From" && lot["website"].isNotEmpty() && lot["dealerOther"].isNotEmpty())

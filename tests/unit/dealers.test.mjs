@@ -8,6 +8,8 @@ import { STORES_ADMIN } from '../../src/lib/staffWords.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
 import { storeInvoice } from '../../src/lib/paper.ts';
 import * as W from '../../src/lib/dealerWords.ts';
+import * as TW from '../../src/lib/teamWords.ts';
+import { SUBTITLE_MAX } from '../../src/lib/listingPlans.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -117,7 +119,7 @@ ok('dashboard: a business sees how many (who emailed and what was asked are in i
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
   W.INBOX_PAGE, W.LEAD_STATUS, W.OFFERS_PAGE]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order (the inbox, its offers and forms after the dashboard, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Offers,Enquiry forms,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
+ok('dashboard: the menu, in DealerBase\'s order (the inbox, its offers and forms after the dashboard, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Offers,Enquiry forms,Listing text,Stock,Stock upload,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
 
 // the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
 // number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)
@@ -174,6 +176,19 @@ ok('branded: each level says what it includes, branded listing pages from Enhanc
     && D.DEALER_LEVELS[t].extras.includes('offers') === W.OFFER_LEVELS.includes(t)), D.DEALER_TIERS.map((t) => D.DEALER_LEVELS[t].extras));
 ok('branded: a store\'s words on its listings are cut at 450 characters, Trade Me\'s limit', /char_length\(btrim\(p\)\) <= 450/.test(fnOf(m85, 'store_about_short'))
   && fnOf(m85, 'store_about_short').includes("left(btrim(p), 449)"));
+
+// standard listing text (migration 86): DealerBase's standard vehicle text and default subtitle, by a listing's own limits
+const m86 = read('supabase/migrations/20261231000086_standard_listing_text.sql');
+ok('listing text: a subtitle up to a listing\'s own (70), the text up to 1,000, as the migration keeps them',
+  W.LISTING_TEXT_MAX.subtitle === SUBTITLE_MAX && W.LISTING_TEXT_MAX.text === 1000
+  && m86.includes('char_length(standard_subtitle) between 1 and 70') && m86.includes('char_length(standard_text) between 1 and 1000')
+  && m86.includes("> 70 then 'the standard subtitle is up to 70 characters'") && m86.includes("> 1000 then 'the standard text is up to 1,000 characters'"));
+ok('listing text: on the menu after the enquiry forms, for the owner and managers', W.DEALER_NAV.some(([p, n]) => p === '/dealer/listing-text' && n === W.LISTING_TEXT_PAGE.title)
+  && TW.pageRight('/dealer/listing-text') === 'settings');
+ok('listing text: its words say a buyer\'s rights apply whatever a listing says, and never "vehicle"', W.LISTING_TEXT_PAGE.rules.includes('Australian Consumer Law')
+  && !/\bvehicles?\b/i.test(text(W.LISTING_TEXT_PAGE)) && W.LISTING_TEXT_PAGE.own(1, 8) === '1 of your 8 live listings has its own subtitle, which it keeps.'
+  && W.LISTING_TEXT_PAGE.own(3, 8) === '3 of your 8 live listings have their own subtitles, which they keep.' && W.LISTING_TEXT_PAGE.own(0, 8) === ''
+  && W.LISTING_TEXT_PAGE.count(1000, 1000) === '1,000 of 1,000');
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

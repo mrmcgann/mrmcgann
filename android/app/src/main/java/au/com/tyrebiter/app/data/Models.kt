@@ -416,6 +416,8 @@ data class SellerStore(
     val promos: List<StorePage.Promo> = emptyList(),
     /** How many listings it has live. */
     val listings: Int = 0,
+    /** Its standard text, at the end of every one of its listings' descriptions (migration 86). */
+    @SerialName("standard_text") val standardText: String? = null,
 ) {
     /** Where it is: "Wacol, QLD". */
     val place: String get() = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")

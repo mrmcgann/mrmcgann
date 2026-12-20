@@ -59,7 +59,7 @@ export interface DealerMarket {
 
 /** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/stock", "Stock"], ["/dealer/upload", "Stock upload"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -547,5 +547,39 @@ export const FORMS_PAGE = {
   notLive: "Your store isn't on show yet, so buyers won't see these until it is.",
   loading: "Getting your settings…",
   failed: "Your settings didn't load.",
+  again: "Try again",
+};
+
+/** A business's standard subtitle and text, as GET /api/dealer/listing-text gives them (store_listing_text(), migration 86). */
+export interface ListingText {
+  store: { name: string; slug: string; live: boolean };
+  subtitle: string | null; text: string | null;
+  /** its live listings, and how many of them have a subtitle of their own (which they keep) */
+  listings: number; own_subtitles: number;
+}
+/** Their limits (store_listing_text_save(): a listing's own subtitle's, SUBTITLE_MAX; the text's). */
+export const LISTING_TEXT_MAX = { subtitle: 70, text: 1000 };
+
+/** The dealer dashboard's Listing text page (/dealer/listing-text, migration 86): DealerBase's standard vehicle text and
+ *  default subtitle, the business's own words for every listing at once. */
+export const LISTING_TEXT_PAGE = {
+  title: "Listing text",
+  lede: "Words for all your listings at once, the way Trade Me's DealerBase does it: a standard subtitle for listings that don't have their own, and standard text at the end of every listing's description.",
+  subtitle: "Standard subtitle",
+  subtitleHint: "Shown under the title of each listing that doesn't have its own subtitle, and on its search card when its package includes a subtitle (every dealer package from Standard up). A listing's own subtitle always comes first.",
+  text: "Standard text",
+  textHint: "Added to the end of the description on every one of your listings. Most businesses say who they are and what every buyer gets: finance, delivery, trade-ins.",
+  rules: "No phone numbers, emails or websites (buyers contact you through Tyrebiter), and nothing that says buyers have no refunds, warranty or guarantees: their rights under the Australian Consumer Law apply whatever a listing says. Keep it true for every listing it shows on.",
+  count: (n: number, max: number) => `${n.toLocaleString("en-AU")} of ${max.toLocaleString("en-AU")}`,
+  own: (n: number, all: number) => (n > 0 ? `${n} of your ${all} live listings ${n === 1 ? "has its own subtitle, which it keeps" : "have their own subtitles, which they keep"}.` : ""),
+  preview: "How your listings show it",
+  previewDesc: "Each listing's own description comes first.",
+  previewTitle: "Your listing's title",
+  save: "Save listing text",
+  saving: "Saving…",
+  saved: "Saved. Your listings show it now.",
+  notLive: "Your listings show it once your store is on show.",
+  loading: "Getting your listing text…",
+  failed: "Your listing text didn't load.",
   again: "Try again",
 };

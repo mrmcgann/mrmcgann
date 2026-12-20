@@ -60,7 +60,9 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
    *  its own banners in place of the site's ad spot, and how many listings it has live */
   branded?: boolean;
   tagline?: string | null; about?: string | null; banner_path?: string | null; banner_url?: string | null; website?: string | null;
-  suburb?: string | null; state?: string | null; hours?: import("./enquiries").StoreHours; promos?: StorePromo[]; listings?: number }
+  suburb?: string | null; state?: string | null; hours?: import("./enquiries").StoreHours; promos?: StorePromo[]; listings?: number;
+  /** its standard text, at the end of every one of its listings' descriptions (migration 86) */
+  standard_text?: string | null }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
 export interface StoreName { slug: string; name: string; n: number }
 export interface StorePage {

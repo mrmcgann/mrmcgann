@@ -3182,7 +3182,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (20 December 2026: dealer packages), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-20' && TERMS_REAL.seller_version === '2026-12-20', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (21 December 2026: standard listing text), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-21' && TERMS_REAL.seller_version === '2026-12-21', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -5981,7 +5981,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const lines = async (source, ref) => (await c.query(`select string_agg(l.account || ' ' || trim_scale(l.amount), ', ' order by l.account, l.amount) s from ledger_lines l
     join ledger_journals j on j.id = l.journal_id where j.source = $1 and j.ref = $2`, [source, String(ref)])).rows[0].s;
   const notice = async (title) => (await c.query(`select body from notifications where user_id = '${U.BZ}' and title = $1 order by created_at desc limit 1`, [title])).rows[0]?.body || '';
-  const ver = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0].v || '2026-12-20';
+  const ver = (await c.query(`select value->>'seller_version' v from settings where key = 'terms'`)).rows[0].v || '2026-12-21';
 
   // who can: a business (its name and a valid ABN), authenticated, with a way to pay saved, the terms agreed
   let r = await as('NB', `select my_invoicing() m`); ok('invoicing: a member who isn\'t a business is told so', r.rows?.[0]?.m?.business === false && r.rows[0].m.account === null, JSON.stringify(r.rows || r.error));
@@ -6541,6 +6541,68 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update stores set tagline = $1, about = $2, banner_path = $3, website = $4, promos = $5::jsonb where id = ${STD}`,
     [WAS.tagline, WAS.about, WAS.banner_path, WAS.website, JSON.stringify(WAS.promos ?? [])]);
   await c.query(`update store_private set plan = $1, listing_limit = $2 where store_id = ${STD}`, [WAS.plan, WAS.listing_limit]);
+  await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
+}
+
+// ---------- standard listing text (migration 86): DealerBase's standard vehicle text and default subtitle ----------
+{
+  await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
+  const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
+  const LU1 = Number((await c.query(`select id from lots where seller_id = '${U.DS}' and stock_ref = 'U1' and status = 'live'`)).rows[0]?.id);
+  const OWN = (await c.query(`select subtitle from lots where id = ${LU1}`)).rows[0]?.subtitle;
+  const WAS = (await c.query(`select paid_until from stores where id = ${STD}`)).rows[0] || {};
+  ok('listing text: a business\'s live listing to show it on', STD > 0 && LU1 > 0, JSON.stringify([STD, LU1]));
+  for (const k of ['W1', 'WS', 'WK']) await c.query(`update profiles set suspended = false, deleted_at = null where id = '${U[k]}'`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${STD}, 'w1@x.example', '${U.W1}', 'manager', 'active', now()),
+    (${STD}, 'wk@x.example', '${U.WK}', 'stock', 'active', now()) on conflict do nothing`);
+  await c.query(`update lots set subtitle = null where id = ${LU1}`);
+
+  let r = await as('DS', `select store_listing_text() t`); let T = r.rows?.[0]?.t || {};
+  ok('listing text: none to start with, and the store is on show', T.subtitle === null && T.text === null && T.store?.live === true && Number(T.listings) >= 1, JSON.stringify(r.error || T));
+  // the listing's own rules, and nothing that takes away a buyer's rights
+  for (const [sub, text, words] of [['Call 0412 345 678 today', null, 'phone numbers'], [null, 'See www.dealer.example for more', 'phone numbers'],
+    ['x'.repeat(71), null, 'up to 70'], [null, 'y'.repeat(1001), 'up to 1,000'], [null, 'All our cars are sold as is, where is.', 'no refunds'],
+    ['No refunds on clearance stock', null, 'no refunds'], [null, 'Every car is sold without warranty.', 'no refunds']]) {
+    r = await as('DS', `select store_listing_text_save($1::jsonb)`, [JSON.stringify({ subtitle: sub, text })]);
+    ok(`listing text: refused (${words})`, !!r.error && r.error.includes('listing_text:') && r.error.includes(words), r.error);
+  }
+  // saved by its owner: its words on each of its listings, and in its team's activity
+  const TEXT = 'Westside Trucks has sold work trucks from Wacol since 1998.\n\nFinance, delivery Australia-wide and trade-ins welcome.';
+  r = await as('DS', `select store_listing_text_save($1::jsonb) t`, [JSON.stringify({ subtitle: '  Finance available,   trade-ins welcome ', text: TEXT + '\n\n\n\n' })]);
+  T = r.rows?.[0]?.t || {};
+  ok('listing text: saved, tidied', T.subtitle === 'Finance available, trade-ins welcome' && T.text === TEXT, JSON.stringify(r.error || T));
+  let q = await c.query(`select count(*) n from store_activity where store_id = ${STD} and action = 'listing_text'`);
+  ok('listing text: in the team\'s activity', Number(q.rows[0].n) === 1, q.rows[0].n);
+  r = await as('DS', `select store_listing_text_save($1::jsonb)`, [JSON.stringify({ subtitle: 'Finance available, trade-ins welcome', text: TEXT })]);
+  q = await c.query(`select count(*) n from store_activity where store_id = ${STD} and action = 'listing_text'`);
+  ok('listing text: saving the same again changes nothing', !r.error && Number(q.rows[0].n) === 1, r.error || q.rows[0].n);
+  r = await as('anon', `select lot_seller_card(${LU1}) c, lot_subtitle(null, '${U.DS}') a, lot_subtitle('  Its own  ', '${U.DS}') b, lot_subtitle('', '${U.DS}') e`);
+  ok('listing text: each listing shows its text, and the subtitle where it has none of its own', r.rows?.[0]?.c?.store?.standard_text === TEXT
+    && r.rows[0].a === 'Finance available, trade-ins welcome' && r.rows[0].b === 'Its own' && r.rows[0].e === 'Finance available, trade-ins welcome', JSON.stringify(r.error || r.rows));
+  q = await c.query(`select subtitle from lots where id = ${LU1}`);
+  ok('listing text: never copied into a listing (its own words, no correction logged)', q.rows[0].subtitle === null
+    && Number((await c.query(`select count(*) n from lot_corrections where lot_id = ${LU1} and created_at > now() - interval '1 minute'`)).rows[0].n) === 0, JSON.stringify(q.rows));
+  // a manager can change it; someone with stock only can't; nobody signed out
+  r = await as('W1', `select store_listing_text_save($1::jsonb) t`, [JSON.stringify({ subtitle: 'Finance available', text: TEXT })]);
+  ok('listing text: a manager on its team changes it', r.rows?.[0]?.t?.subtitle === 'Finance available', r.error);
+  r = await as('WK', `select store_listing_text()`); ok('listing text: not someone with stock only', !!r.error && r.error.includes('dealer_right'), r.error);
+  r = await as('anon', `select store_listing_text()`); ok('listing text: not signed out', !!r.error, r.error);
+  // a store not on show adds nothing to its listings
+  await c.query(`update stores set paid_until = now() - interval '1 day' where id = ${STD}`);
+  r = await as('anon', `select lot_subtitle(null, '${U.DS}') a`);
+  ok('listing text: nothing while the store isn\'t on show', r.rows?.[0]?.a === null, JSON.stringify(r.rows));
+  await c.query(`update stores set paid_until = $1 where id = ${STD}`, [WAS.paid_until]);
+  // taken away by leaving both empty
+  r = await as('DS', `select store_listing_text_save($1::jsonb) t`, [JSON.stringify({ subtitle: ' ', text: '' })]);
+  T = r.rows?.[0]?.t || {};
+  r = await as('anon', `select lot_seller_card(${LU1}) c, lot_subtitle(null, '${U.DS}') a`);
+  ok('listing text: left empty, it\'s gone', T.subtitle === null && T.text === null && r.rows?.[0]?.c?.store?.standard_text === null && r.rows[0].a === null, JSON.stringify([T, r.rows]));
+  r = await as('anon', `select listing_text_problem('Finance available', 'Ask us about finance.') p`);
+  ok('listing text: its rules are anyone\'s to check', r.rows?.[0]?.p === null, JSON.stringify(r.error || r.rows));
+
+  // put back as the later blocks expect
+  await c.query(`update lots set subtitle = $1 where id = ${LU1}`, [OWN ?? null]);
+  await c.query(`delete from store_team where store_id = ${STD} and user_id in ('${U.W1}', '${U.WK}')`);
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 

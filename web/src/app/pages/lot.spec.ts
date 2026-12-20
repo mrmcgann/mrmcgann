@@ -30,6 +30,7 @@ const branded = {
       logo_url: 'https://photos.example/storage/store-images/u/logo.png', branded: true, tagline: 'Tippers, tilt trays and prime movers',
       about: 'A family business selling work trucks out of Wacol since 1998.', banner_path: 'u/banner.png', banner_url: 'https://photos.example/storage/store-images/u/banner.png',
       website: 'https://westsidetrucks.example', suburb: 'Wacol', state: 'QLD', hours: open, listings: 8,
+      standard_text: 'Westside Trucks has sold work trucks from Wacol since 1998.\n\nFinance and delivery Australia-wide.',
       promos: [{ path: 'u/promo.png', url: 'https://photos.example/storage/store-images/u/promo.png', alt: 'Tippers ready for work', q: 'tipper' }],
     },
   },
@@ -90,6 +91,10 @@ describe('LotPage: a business listing (migration 85)', () => {
     expect(el.querySelector('tb-ad-slot')).toBeNull();
     expect(q('dealer-promos')!.querySelector('.ad-tag')!.textContent).toBe('From Westside Trucks');
     expect(q('dealer-promos')!.querySelector('img')!.getAttribute('alt')).toBe('Tippers ready for work');
+    // its standard text (migration 86) at the end of the description, after the listing's own words
+    const desc = q('lot-description')!;
+    expect(q('lot-standard')!.textContent).toBe('Westside Trucks has sold work trucks from Wacol since 1998.\n\nFinance and delivery Australia-wide.');
+    expect(desc.textContent!.indexOf('One owner, full service history.')).toBeLessThan(desc.textContent!.indexOf('Westside Trucks has sold'));
     // more of its listings, and every one it has
     const more = q('lot-more')!;
     expect(more.querySelector('h2')!.textContent).toBe('More from Westside Trucks');
@@ -102,6 +107,7 @@ describe('LotPage: a business listing (migration 85)', () => {
     const { el, q } = await page(unbranded);
     expect(q('lot-seller')!.querySelector('h2')!.textContent).toBe('About the seller');
     expect(q('lot-dealer')).toBeNull();
+    expect(q('lot-standard')).toBeNull();
     expect(q('seller-store')!.textContent).toContain('Westside Trucks');
     expect(el.querySelector('tb-ad-slot')).not.toBeNull();
     expect(q('dealer-promos')).toBeNull();

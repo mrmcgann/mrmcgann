@@ -52,7 +52,7 @@ ok('activity: who did what', line('invite', { email: 'kim@x.example', role: 'sto
   && line('lead', { title: '2019 Toyota HiLux SR5', status: 'contacted' }) === 'Sue Staff marked an email about the 2019 Toyota HiLux SR5 as Contacted'
   && line('lead', { title: '2019 Toyota HiLux SR5', note: true }) === 'Sue Staff wrote a note on an email about the 2019 Toyota HiLux SR5'
   && line('answer', { title: '2019 Toyota HiLux SR5' }) === 'Sue Staff answered a question on the 2019 Toyota HiLux SR5'
-  && line('forms') === 'Sue Staff changed the enquiry forms' && line('stock_file', { name: 'stock.csv' }) === 'Sue Staff brought in the stock file stock.csv'
+  && line('forms') === 'Sue Staff changed the enquiry forms' && line('listing_text') === 'Sue Staff changed the standard listing text' && line('stock_file', { name: 'stock.csv' }) === 'Sue Staff brought in the stock file stock.csv'
   && line('stock_file') === 'Sue Staff brought in a stock file' && line('stock_settings') === 'Sue Staff changed the stock settings'
   && line('feed_key') === 'Sue Staff made a new key for the dealer feed' && line('feed_key_remove') === 'Sue Staff took the dealer feed\'s key away'
   && line('something_new') === 'Sue Staff made a change' && T.activityLine({ who: '', action: 'decline', detail: {} }) === 'Someone declined the invitation');

@@ -180,10 +180,11 @@ fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
 }
 
 @PreviewTest
-@Preview(name = "Listing, about the dealer", widthDp = 412, heightDp = 2400, showBackground = true)
+@Preview(name = "Listing, about the dealer", widthDp = 412, heightDp = 2600, showBackground = true)
 @Composable
 fun DealerPreview() = Frame(Tab.Discover, members, me()) {
-    // the same business with a Premium dealer package (migration 85): Trade Me's "about the dealer", and more of its listings
+    // the same business with a Premium dealer package (migration 85): Trade Me's "about the dealer", and more of its listings;
+    // its standard listing text under the description (migration 86)
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
 }

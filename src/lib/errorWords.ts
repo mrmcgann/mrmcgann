@@ -192,7 +192,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // monthly invoicing (migration 82): more than an account's limit has room for
     "billing",
     // watchlist offers (migration 84): one a listing every 7 days, with when the next can go
-    "watch_offer_soon"]) {
+    "watch_offer_soon",
+    // a business's standard subtitle and text for every listing (migration 86)
+    "listing_text"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

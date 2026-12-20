@@ -183,7 +183,14 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
         if (rows.isNotEmpty()) Section(buy.lot["details"], pad) {
             rows.forEach { (k, v) -> FactRow(k, v) }
         }
-        if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad) { Text(facts.take, style = T.body) }
+        if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad) {
+            Text(facts.take, style = T.body)
+            // its business's standard text at the end of every listing's description (migration 86)
+            listing.bundle.seller?.store?.standardText?.takeIf { it.isNotBlank() }?.let {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = C.line)
+                Text(it, style = T.body)
+            }
+        }
 
         // how it gets to the buyer (and, unregistered, that it can't be driven home)
         Section(buy.lot["shipping"], pad) {

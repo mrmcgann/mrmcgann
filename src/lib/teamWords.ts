@@ -31,7 +31,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
+  ["/dealer/inbox", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/upload", "stock"], ["/dealer/software", "settings"],
 ];
 
 /** The right a dealer dashboard page needs (its numbers, for every other page). */
@@ -130,6 +130,7 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "lead": return s("status") ? `marked an email${about} as ${leadStatusName(s("status"))}` : `wrote a note on an email${about}`;
       case "answer": return `answered a question on the ${s("title") || "listing"}`;
       case "forms": return "changed the enquiry forms";
+      case "listing_text": return "changed the standard listing text";
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

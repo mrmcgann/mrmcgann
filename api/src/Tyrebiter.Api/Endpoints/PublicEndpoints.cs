@@ -24,8 +24,12 @@ public static class PublicEndpoints
     /// <summary>A photo's address: a full URL or a site path as it is, otherwise in the public photo store ($1).</summary>
     internal static string Photo(string col) => $"case when {col} is null then null when {col} ~ '^(https?:|/)' then {col} else $1 || '/lot-photos/' || {col} end";
 
-    /// <summary>A listing for a card: the listing and its cover photo's address.</summary>
-    internal static string Card(string alias) => $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}))";
+    /// <summary>
+    /// A listing for a card: the listing, its cover photo's address, and its subtitle as buyers see it (its own, else its
+    /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86).
+    /// </summary>
+    internal static string Card(string alias) =>
+        $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id)))";
 
     /// <summary>
     /// A search result's card: a card, and on a live Premium listing its next two photos (<c>more</c>), for the larger card

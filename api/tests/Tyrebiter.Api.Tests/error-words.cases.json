@@ -16737,6 +16737,90 @@
  },
  {
   "fn": "friendly",
+  "input": "listing_text",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_text",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_text",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_text",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_text:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_text:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_text:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_text:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_text:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_text:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_text:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_text:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_text:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_text:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_text:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_text:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "listing_withdrawn",
   "expect": "That listing has already been taken down.",
   "unexpected": false

@@ -26,6 +26,9 @@ namespace Tyrebiter.Api.Endpoints;
 ///    enquiry forms (migration 79): its opening hours, its "Arrange a viewing" and trade-in forms, its automatic reply
 ///    (store_forms(), store_forms_save()). Its store page and listings show them straight away here. The owner's and
 ///    managers'.
+///  - GET /api/dealer/listing-text and POST /api/dealer/listing-text { subtitle, text }: the business's standard subtitle
+///    and text for every listing (migration 86, DealerBase's standard vehicle text): store_listing_text(),
+///    store_listing_text_save(). The owner's and managers'.
 ///  - GET /api/dealer/questions and POST /api/dealer/questions { id, answer }: the questions on the business's listings,
 ///    answered for it (dealer_questions(), dealer_answer_question(): migration 80, for its owner and its team's inbox).
 /// A role that doesn't include it is 403, in words.
@@ -43,6 +46,8 @@ public static class InboxEndpoints
         app.MapPost("/api/dealer/inbox/{id:long}", Update).RequireRateLimiting("member");
         app.MapGet("/api/dealer/forms", Forms).RequireRateLimiting("member");
         app.MapPost("/api/dealer/forms", SaveForms).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/listing-text", ListingText).RequireRateLimiting("member");
+        app.MapPost("/api/dealer/listing-text", SaveListingText).RequireRateLimiting("member");
         app.MapGet("/api/dealer/questions", Questions).RequireRateLimiting("member");
         app.MapPost("/api/dealer/questions", Answer).RequireRateLimiting("member");
     }
@@ -154,6 +159,34 @@ public static class InboxEndpoints
             var saved = await db.ScalarAsync(who, "select store_forms_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted);
             cache.Forget("stores");
             // the business's page, whoever on its team saved them
+            if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
+            return Edge.Json(saved);
+        }
+        catch (PostgresException e)
+        {
+            return Refused(ctx, e);
+        }
+    }
+
+    /// <summary>GET: store_listing_text(), the business's standard subtitle and text for every listing (migration 86).</summary>
+    internal static Task<IResult> ListingText(HttpContext ctx, Db db) => Read(ctx, db, "select store_listing_text()::text", []);
+
+    /// <summary>
+    /// POST { subtitle, text }: store_listing_text_save(), which checks both by a listing's own rules; either left empty takes
+    /// it away. Its listings read them as they're shown, so this server's copies of the home page, its store page and its
+    /// cards forget what they had (the rest catch up within their few seconds).
+    /// </summary>
+    internal static async Task<IResult> SaveListingText(HttpContext ctx, Db db, PublicCache cache)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
+        static JsonNode? Text(JsonNode? n, int max) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? Js.Slice(v.GetValue<string>(), max) : null;
+        var body = new JsonObject { ["subtitle"] = Text(b["subtitle"], 500), ["text"] = Text(b["text"], 5000) };
+        try
+        {
+            var saved = await db.ScalarAsync(who, "select store_listing_text_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted);
+            cache.Forget("home");
             if (await db.ScalarAsync(who, "select dealer_access()->>'slug'", [], ctx.RequestAborted) is { } slug) cache.Forget($"store:{slug}");
             return Edge.Json(saved);
         }

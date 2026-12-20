@@ -215,9 +215,12 @@ struct BuyingTests {
         #expect(st.logoURL?.hasPrefix("https://photos.example/storage/store-images/") == true && st.bannerURL?.hasSuffix(".png") == true)
         #expect(st.hours["mon"] == ["08:30", "17:30"] && st.hours["sun"] == nil && st.promos.count == 2 && st.promos.allSatisfy { $0.url != nil })
         #expect(l.more.map(\.id) == [10599, 10701, 10590, 10704])
+        // its standard text at the end of every listing's description (migration 86)
+        #expect(st.standardText?.hasPrefix("Westside Trucks has sold work trucks from Wacol since 1998.") == true)
         // without a package that includes it: its store, not its branding, and nothing more saved before migration 85
         let plain = try TyrebiterAPI.parseListing(try Fixture.api("lot-dealer.json"))
         #expect(plain.seller?.store?.branded == false && plain.seller?.store?.promos.isEmpty == true && plain.seller?.store?.hours.isEmpty == true && plain.more.isEmpty)
+        #expect(plain.seller?.store?.standardText == nil)
         // the lines, word for word with the website's
         let shared = try Fixture.shared()
         let lot = try #require(shared.words.buy).lot

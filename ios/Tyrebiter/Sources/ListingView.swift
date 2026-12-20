@@ -114,7 +114,14 @@ struct ListingBody: View {
                 Group {
                     details
                     if let take = listing.facts.take, !take.isEmpty {
-                        section(buy?.lot["description"] ?? "") { Text(take).font(Txt.body).foregroundStyle(Palette.ink) }
+                        section(buy?.lot["description"] ?? "") {
+                            Text(take).font(Txt.body).foregroundStyle(Palette.ink)
+                            // its business's standard text at the end of every listing's description (migration 86)
+                            if let standard = listing.seller?.store?.standardText, !standard.isEmpty {
+                                Divider().padding(.vertical, 4)
+                                Text(standard).font(Txt.body).foregroundStyle(Palette.ink)
+                            }
+                        }
                     }
                     shipping
                     payment

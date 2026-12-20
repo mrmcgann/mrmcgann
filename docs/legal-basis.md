@@ -768,6 +768,22 @@ and the dealer's other listings. Migration 85.
 | Words: "About the dealer" (Trade Me's), never a promise of views, enquiries or a sale; what each package includes says so plainly (branded listing pages from Enhanced, offers to watchers from Premium). | `LOT_WORDS` (`dealer`, `dealerOther`, `website`, `moreFrom`, `seeAll`, `from`), `moreFromLine()`, `seeAllLine()`; `tests/unit/dealers.test.mjs` (no views or enquiries promised) | Australian Consumer Law s 4 (representations about future matters) |
 | Not yet: the dealer's logo on its search cards (Trade Me shows it there), video (Trade Me's comes from YouTube: we load no outside scripts), and its parts store and workshop on its listings (Trade Me's Dealer Services). The apps show the branding and more of its listings, not its banners (they have no ad spot to take). | | |
 
+## 40. Standard listing text (21 December 2026)
+
+Rory (21 December 2026, "Next" after branded listing pages): Trade Me DealerBase's words for every listing at once. In
+DealerBase a dealer can "Add and edit standard vehicle and listing subtitle text without having to apply it to each
+vehicle individually": Standard Vehicle Text is "pre-written text" added to all its vehicle listings (most dealers use it
+to advertise their business), and default subtitles (1 to 50 characters, no "<", ">" or "@") apply to every vehicle unless
+a vehicle's own subtitle overrides them. Trade Me's description rules bar contact details, websites and "anything that
+shows that you're trying to opt-out of the Consumers Guarantee Act". Migration 86.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Who: any business with a store on show, set by its owner or a manager on its team (the settings), each change in its team's activity. | `store_listing_text()`, `store_listing_text_save()` (`dealer_need('settings')`, activity `listing_text`); `/api/dealer/listing-text`; the dealer dashboard's Listing text page | Trade Me, "DealerBase" (standard vehicle and subtitle text); Trade Me, "Stock advertising" (Standard Vehicle Text in DealerBase's company details) |
+| How it shows: never copied into a listing. Each listing reads it as it's shown: the subtitle where the listing has none of its own (its own always comes first; on its search card only when its package shows a subtitle), the text at the end of its description, set apart. So changing it never changes a listing's own words, never logs a correction (the description is a key fact, section 7) and never tells anyone watching; a store that isn't on show adds nothing. | `lot_subtitle()` (every card through `PublicEndpoints.Card`), `lot_seller_card()`'s `store.standard_text`; the listing pages (website and both apps) | Trade Me, "Vehicle presentation" (a vehicle's own subtitle overrides the default) |
+| The listing's own rules: a subtitle up to a listing's own limit (70 characters, one line), text up to 1,000 characters, no phone numbers, emails or websites (buyers contact the business through Tyrebiter, as in a description), and nothing that says buyers have no refunds, returns, warranty or guarantees, or that an item is sold "as is" (where is): with consumer guarantees, a statement that they don't apply is a false or misleading representation, and a term that excludes them is void. The seller terms (section 11) make the business keep it true for every listing it shows on; the buyer terms (section 4) already say the seller writes the listing and answers for it. | `listing_text_problem()`, `listing_text_excludes_rights()`, `has_contact_details()`; `LISTING_TEXT_PAGE.rules`; seller terms section 11 ("Listing text"), Help "Can I add the same words to all my listings?" | Australian Consumer Law ss 18, 29(1)(m) (false or misleading representations about a guarantee, right or remedy), 64 (guarantees can't be excluded); Trade Me, "Stock advertising" (no contact details, websites or opting out of consumer guarantees in descriptions) |
+| Not yet: Trade Me's own subtitle rules (50 characters, no run of more than 20 characters, no "<", ">" or "@"): ours are a listing's own (70, no contact details). The same check for "no refunds" in a listing's own description. | | |
+
 ## Governing law
 
 Queensland (where the business and the auctions are run from; business days and times are Brisbane's). Each document
@@ -1001,3 +1017,6 @@ The rest of this list is for the agent model only:
 - Trade Me, "Motors Premium Listing Page - Ad Free" (the dealer's display ads take over all ad slots on its listings; Enhanced, Premium and Ultimate packages; changed no more than once every 90 days): https://www.trademe.co.nz/c/advertising/product/Motors-Ad-Free
 - Trade Me Help, "Motors Premium Listing Page - Ad Free" (no special offers on the listing display page; nothing misleading): https://help.trademe.co.nz/hc/en-us/articles/11797657266831-Motors-Premium-Listing-Page-Ad-Free
 - Trade Me, "Your new Micro-Site" (the dealership branding section, and the branded contact details box): https://www.trademe.co.nz/c/promo/motors-micro-site
+- Trade Me, "DealerBase" (add and edit standard vehicle and listing subtitle text without applying it to each vehicle): https://www.trademe.co.nz/c/dealership/article/dealerbase
+- Trade Me, "Stock advertising" (description rules: no contact details, websites or opting out of the Consumer Guarantees Act; Standard Vehicle Text added to all vehicle listings): https://www.trademe.co.nz/c/dealership/article/listing-promotions
+- Trade Me, "Vehicle presentation" (default subtitles in DealerBase, 1 to 50 characters, no "<", ">" or "@"; a vehicle's own subtitle overrides them): https://www.trademe.co.nz/c/dealership/article/vehicle-presentation

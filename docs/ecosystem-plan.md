@@ -253,4 +253,14 @@ website; its own store banners take the place of our ad spot on the website. Eve
 listings ("More from …", with how many it has). The iPhone and Android apps show the branding and more of its listings.
 What each package includes now says so on the sell page and in Your store.
 
+## Stage 2, part 10: standard listing text (built)
+
+Migration 86. DealerBase's standard vehicle and subtitle text: words a dealer sets once for all its listings. Ours: any
+business with a store on show sets, on the dealer dashboard's Listing text page (its owner or a manager), a standard
+subtitle, shown on each of its listings that doesn't have its own (on the search card too when its package shows a
+subtitle), and standard text at the end of every listing's description, with a preview. Both are read as each listing is
+shown, never copied into it, so a change never touches a listing's own words. A listing's own rules apply: no phone
+numbers, emails or websites, and nothing that says buyers have no refunds, warranty or guarantees. The website and both
+apps show them.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

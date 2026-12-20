@@ -122,6 +122,7 @@ function details(lot: Lot): [string, string][] {
               @if (lot.take) { <p class="mlot-desc">{{ lot.take }}</p> } @else { <p class="muted">The seller hasn't added a description. Ask them below.</p> }
               @if (lot.owner_note) { <p class="mlot-desc">{{ lot.owner_note }}</p> }
               @if (lot.known_faults) { <p class="mlot-desc"><b>Known faults:</b> {{ lot.known_faults }}</p> }
+              @if (b.seller?.store?.standard_text; as std) { <p class="mlot-desc mlot-std" data-testid="lot-standard">{{ std }}</p> }
               <span class="hint" style="margin:0">Written by the seller, who is responsible for it.</span>
             </div>
 
@@ -250,7 +251,7 @@ function details(lot: Lot): [string, string][] {
       <div class="wrap" style="padding:80px 16px" aria-busy="true"><div class="card" style="min-height:420px;background:var(--panel);border-radius:32px"></div></div>
     }
   `,
-  styles: `.mlot-own{display:flex;flex-direction:column;gap:8px}`,
+  styles: `.mlot-own{display:flex;flex-direction:column;gap:8px}.mlot-std{padding-top:14px;border-top:1px solid var(--line)}`,
 })
 export class LotPage {
   private readonly api = inject(Api);
