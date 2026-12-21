@@ -1,0 +1,219 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
+import { dateTime, money } from '@/lib/format';
+import { MEMBERS_PAGE } from '@/lib/staffWords';
+import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
+import { Api } from '../../core/api';
+import { privatePage } from '../../core/page';
+import { saidNote, staffData } from '../../core/staff';
+import { StaffAction } from '../../shared/staff-action';
+import { StaffState } from '../../shared/staff-state';
+
+type Someone = { id: string; name: string | null; member_name: string | null } | null;
+/** admin_member() (migration 99): a member's history for our team. */
+export interface StaffMemberHistory {
+  profile: {
+    id: string; first_name: string | null; last_name: string | null; email: string | null; mobile: string | null; mobile_verified: boolean; member_name: string | null;
+    membership: string | null; company_name: string | null; abn: string | null; suburb: string | null; state: string | null; created_at: string; authenticated_at: string | null;
+    role: string; suspended: boolean; suspended_reason: string | null; suspended_at: string | null; deleted_at: string | null; balance: number; banned: boolean;
+  };
+  links: { id: string; name: string | null; member_name: string | null; kinds: string[]; since: string; suspended: boolean; deleted: boolean }[];
+  patterns: { id: number; kind: string; status: 'open' | 'cleared'; as: 'member' | 'other'; member: Someone; other: Someone; facts: Record<string, unknown>;
+    opened_at: string; evidence_at: string; cleared_at: string | null; cleared_by: string | null; cleared_note: string | null }[];
+  listings: { id: number; title: string; status: string; method: string; created_at: string; ends_at: string | null; bids: number | null; price: number | null }[];
+  bids: { lot: number; title: string; status: string; max: number | null; at: string; removed: boolean; won: boolean; seller: Someone }[];
+  purchases: { id: string; ref: string | null; lot: number; title: string; price: number; status: string; created_at: string }[];
+  sales: { id: string; ref: string | null; lot: number; title: string; price: number; status: string; created_at: string }[];
+  topups: { id: number; amount: number; method: string; status: string; at: string; card_brand: string | null; card_last4: string | null; card_country: string | null }[];
+  cashouts: { id: number; amount: number; payout: number; status: string; at: string; paid_at: string | null; held_at: string | null; held_reason: string | null;
+    account_name: string | null; account_end: string | null; risks: CashoutRisk[] }[];
+  reports: { id: string; lot: number | null; title: string | null; type: string; status: string; at: string; by_them: boolean }[];
+  disputes: { id: number; lot: number; reason: string; status: string; outcome: string | null; as: 'buyer' | 'seller'; at: string }[];
+  feedback: { positive: number; neutral: number; negative: number };
+  audit: { action: string; outcome: string; at: string; by: string | null }[];
+}
+
+const fullName = (p: { first_name: string | null; last_name: string | null }) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || MEMBER_PAGE.title;
+const someone = (s: Someone) => (s ? s.name || s.member_name || MEMBER_PAGE.title : MEMBER_PAGE.title);
+const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
+
+/**
+ * A member's history for our team (/admin/users/:id = GET /api/admin/members/{id}, admin_member(); migration 99): who
+ * they are, who they're linked to and how (never the details themselves), the patterns the database found about them or
+ * with them, and the latest of their listings, bids, purchases, sales, top-ups (a card by its brand and last four),
+ * cash-outs, reports and dispute reports, with what our team has done. A pattern of theirs is dealt with here: "Looks
+ * fine", saying what was checked, or a bidder's bids taken off the seller's live auctions; one about someone else opens
+ * that member. Opened from the queue as ?pattern=<id>, that one is picked out.
+ */
+@Component({
+  selector: 'tb-admin-member',
+  imports: [RouterLink, StaffAction, StaffState],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .mh-head { display: flex; flex-direction: column; gap: 10px; }
+    .mh-pattern { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; border: 2px solid var(--line, #e6e6ef); }
+    .mh-pattern.picked { border-color: var(--ink, #14141f); }
+    .mh-pattern.open { background: var(--panel, #f6f6fb); }
+    .mh-links { display: flex; flex-direction: column; gap: 8px; }
+    .mh-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--sky); font-size: 13px; font-weight: 700; }
+  `,
+  template: `
+    <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
+    @if (missing()) { <div class="empty" data-testid="admin-member-missing"><b>{{ w.notFound }}</b><a class="btn btn-dark" routerLink="/admin/users">{{ w.back }}</a></div> }
+    @if (one.data(); as d) {
+      <div class="mh-head">
+        <span class="muted"><a class="blue" routerLink="/admin/users">{{ w.back }}</a></span>
+        <h1 class="d2" style="font-size:40px" data-testid="admin-member-name">{{ name(d.profile) }}</h1>
+        <span class="pill-row">
+          @if (d.profile.role === 'admin') { <span class="tag" style="background:var(--sky)">{{ m.admin }}</span> }
+          @if (d.profile.membership === 'business') { <span class="tag" style="background:var(--sun)">{{ w.business(d.profile.company_name) }}</span> }
+          @if (d.profile.deleted_at) { <span class="tag" style="background:var(--panel)">{{ w.deleted }}</span> }
+          @if (d.profile.suspended && !d.profile.deleted_at) { <span class="tag" style="background:var(--berry)" data-testid="admin-member-closed">{{ w.closed(d.profile.suspended_reason) }}</span> }
+        </span>
+        <span class="muted">{{ d.profile.email }} · {{ w.mobile(d.profile.mobile, d.profile.mobile_verified) }} · {{ w.memberName(d.profile.member_name) }}</span>
+        <span class="muted">{{ w.joined(when(d.profile.created_at)) }} · {{ w.authenticated(d.profile.authenticated_at ? when(d.profile.authenticated_at) : null) }}
+          · {{ w.balance(money(d.profile.balance, true)) }} · {{ w.feedback(d.feedback.positive, d.feedback.neutral, d.feedback.negative) }}</span>
+        @if (d.profile.banned) { <span class="hint" style="margin:0">{{ w.banned }}</span> }
+        @if (!d.profile.suspended) {
+          <span class="pill-row"><tb-staff-action action="ban" [payload]="{ userId: d.profile.id }" [label]="m.ban" [field]="{ name: 'reason', placeholder: m.banWhy }" tone="bad" testid="member-ban" (done)="after($event)" /></span>
+        }
+      </div>
+      @if (notice(); as n) { <div class="notice ok" role="status" data-testid="admin-member-notice">{{ n }}</div> }
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-patterns">
+        <h2 style="font-size:22px;font-weight:800">{{ w.patterns }}</h2>
+        @for (p of d.patterns; track p.id) {
+          <div class="mh-pattern" role="region" [attr.aria-label]="label(p.kind)" [class.open]="p.status === 'open'" [class.picked]="picked() === '' + p.id" [attr.data-testid]="'pattern-' + p.id">
+            <b>{{ label(p.kind) }}</b>
+            <span class="muted">{{ p.as === 'member' ? w.aboutThem : w.aboutOther(someone(p.member)) }}@if (p.as === 'member' && p.other; as o) { ·
+              {{ otherRole(p.kind) }}: <a class="blue" [routerLink]="['/admin/users', o.id]">{{ someone(o) }}</a> }
+              @if (p.as === 'other' && p.member; as mm) { · <a class="blue" [routerLink]="['/admin/users', mm.id]" [queryParams]="{ pattern: p.id }">{{ someone(mm) }}</a> }</span>
+            <span>{{ line(p.kind, p.facts) }}</span>
+            <span class="muted" style="font-size:14px">{{ w.found(when(p.opened_at)) }}@if (p.status === 'open' && p.cleared_at) { · {{ w.reopened }} }</span>
+            @if (p.cleared_at) { <span class="muted" style="font-size:14px" data-testid="pattern-cleared">{{ w.cleared(p.cleared_by, when(p.cleared_at), p.cleared_note) }}</span> }
+            @if (p.status === 'open' && p.as === 'member') {
+              <span class="hint" style="margin:0">{{ look(p.kind) }}</span>
+              <span class="pill-row">
+                <tb-staff-action action="pattern" [payload]="{ 'do': 'clear', patternId: p.id }" [label]="w.clear" [field]="{ name: 'note', placeholder: w.clearWhy }" tone="soft" testid="pattern-clear" (done)="after($event)" />
+                @if (bidding(p.kind) && liveBids(p.facts)) {
+                  <tb-staff-action action="pattern" [payload]="{ 'do': 'remove-bids', patternId: p.id }" [label]="w.removeBids" [field]="{ name: 'note', placeholder: w.removeWhy }" tone="bad" testid="pattern-remove-bids" (done)="after($event)" />
+                }
+              </span>
+            }
+          </div>
+        } @empty { <p class="muted" style="margin:0">{{ w.noPatterns }}</p> }
+      </div>
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-links">
+        <h2 style="font-size:22px;font-weight:800">{{ w.links }}</h2>
+        <p class="hint" style="margin:0">{{ w.linksLead }}</p>
+        <div class="mh-links">
+          @for (l of d.links; track l.id) {
+            <span [attr.data-testid]="'link-' + l.id"><a class="blue" [routerLink]="['/admin/users', l.id]"><b>{{ l.name || l.member_name || w.title }}</b></a>{{ l.member_name ? ' (' + l.member_name + ')' : '' }}
+              @for (k of l.kinds; track k) { <span class="mh-chip">{{ kind(k) }}</span>&nbsp;}
+              <span class="muted">{{ w.linkedSince(when(l.since)) }}</span>
+              @if (l.suspended && !l.deleted) { <b style="color:var(--urgent)"> · {{ m.suspended }}</b> }
+              @if (l.deleted) { <span class="muted"> · {{ w.deleted }}</span> }</span>
+          } @empty { <span class="muted">{{ w.noLinks }}</span> }
+        </div>
+      </div>
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-cashouts">
+        <h2 style="font-size:22px;font-weight:800">{{ w.cashouts }}</h2>
+        @for (c of d.cashouts; track c.id) {
+          <div style="display:flex;flex-direction:column;gap:4px" [attr.data-testid]="'cashout-' + c.id">
+            <span><b>{{ money(c.payout, true) }}</b> · {{ w.account(c.account_name, c.account_end) }} · {{ c.status }} · <span class="muted">{{ when(c.at) }}</span></span>
+            @if (c.held_at) { <span class="muted">{{ cash.held(when(c.held_at), c.held_reason || '') }}</span> }
+            @for (r of c.risks; track r.key) { <span class="hint" style="margin:0">{{ risk(r) }}</span> }
+          </div>
+        } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.topups }}</h2>
+        @for (t of d.topups; track t.id) {
+          <span>{{ money(t.amount, true) }} · {{ t.method === 'card' ? w.card(t.card_brand, t.card_last4) + (t.card_country ? ' (' + t.card_country + ')' : '') : t.method }} · {{ t.status }} · <span class="muted">{{ when(t.at) }}</span></span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
+      </div>
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
+        <h2 style="font-size:22px;font-weight:800">{{ w.bids }}</h2>
+        @for (b of d.bids; track $index) {
+          <span><a class="blue" [routerLink]="['/admin/listings', b.lot]">{{ b.title }}</a> · {{ money(b.max) }}
+            @if (b.seller) { · <a class="blue" [routerLink]="['/admin/users', b.seller.id]">{{ someone(b.seller) }}</a> }
+            @if (b.won) { · <b>{{ w.won }}</b> } @if (b.removed) { · {{ w.removed }} } · <span class="muted">{{ when(b.at) }}</span></span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.listings }}</h2>
+        @for (l of d.listings; track l.id) {
+          <span><a class="blue" [routerLink]="['/admin/listings', l.id]">{{ l.title }}</a> · {{ l.status }} · {{ money(l.price) }} · <span class="muted">{{ when(l.created_at) }}</span></span>
+        } @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.purchases }}</h2>
+        @for (s of d.purchases; track s.id) { <span>{{ s.ref }} · <a class="blue" [routerLink]="['/admin/listings', s.lot]">{{ s.title }}</a> · {{ money(s.price) }} · {{ s.status }}</span> }
+        @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.sales }}</h2>
+        @for (s of d.sales; track s.id) { <span>{{ s.ref }} · <a class="blue" [routerLink]="['/admin/listings', s.lot]">{{ s.title }}</a> · {{ money(s.price) }} · {{ s.status }}</span> }
+        @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.reports }}</h2>
+        @for (r of d.reports; track r.id) { <span>{{ r.by_them ? w.reportBy : w.reportAbout }}: {{ r.type }} · {{ r.title }} · {{ r.status }} · <span class="muted">{{ when(r.at) }}</span></span> }
+        @empty { <span class="muted">{{ w.none }}</span> }
+        <h2 style="font-size:22px;font-weight:800">{{ w.disputes }}</h2>
+        @for (x of d.disputes; track x.id) { <span><a class="blue" routerLink="/admin/disputes" [queryParams]="{ d: x.id }">{{ x.as === 'buyer' ? w.asBuyer : w.asSeller }}</a> · {{ x.status }} · <span class="muted">{{ when(x.at) }}</span></span> }
+        @empty { <span class="muted">{{ w.none }}</span> }
+        <p class="hint" style="margin:0">{{ w.latest }}</p>
+      </div>
+
+      <div class="admin-card" style="display:flex;flex-direction:column;gap:8px" data-testid="admin-member-audit">
+        <h2 style="font-size:22px;font-weight:800">{{ w.audit }}</h2>
+        @for (a of d.audit; track $index) { <span>{{ a.action }} · {{ a.outcome }} · {{ a.by }} · <span class="muted">{{ when(a.at) }}</span></span> }
+        @empty { <span class="muted">{{ w.none }}</span> }
+      </div>
+    }
+  `,
+})
+export class AdminMemberPage {
+  private readonly api = inject(Api);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap);
+  private readonly query = toSignal(this.route.queryParamMap);
+  readonly w = MEMBER_PAGE;
+  readonly m = MEMBERS_PAGE;
+  readonly cash = CASHOUT_WORDS;
+  readonly id = computed(() => this.params()?.get('id') ?? '');
+  /** opened from the queue: that pattern, picked out */
+  readonly picked = computed(() => this.query()?.get('pattern') ?? '');
+  readonly missing = signal(false);
+  readonly notice = signal<string | null>(null);
+  readonly one = staffData(async () => {
+    this.missing.set(false);
+    try {
+      return await firstValueFrom(this.api.get<StaffMemberHistory>(`/api/admin/members/${encodeURIComponent(this.id())}`));
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && (e.status === 404 || e.status === 400)) this.missing.set(true);
+      throw e;
+    }
+  });
+  readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
+  readonly when = dateTime;
+  readonly name = fullName;
+  readonly someone = someone;
+  readonly label = patternLabel;
+  readonly line = patternLine;
+  readonly risk = riskLine;
+
+  constructor() {
+    privatePage(`${MEMBER_PAGE.title} · Admin`);
+    effect(() => { if (this.id()) void this.one.load(); });
+  }
+
+  look(kind: string): string { return Object.hasOwn(PATTERN_KINDS, kind) ? PATTERN_KINDS[kind as PatternKind].look : ''; }
+  otherRole(kind: string): string { return (Object.hasOwn(PATTERN_KINDS, kind) ? PATTERN_KINDS[kind as PatternKind].other : null) ?? ''; }
+  kind(k: string): string { return Object.hasOwn(LINK_KINDS, k) ? LINK_KINDS[k as LinkKind] : k; }
+  bidding(kind: string): boolean { return BIDDING.includes(kind); }
+  /** a bidding pattern's bids can come off only while they're on a live auction */
+  liveBids(facts: Record<string, unknown>): boolean { return Number(facts['live'] ?? 0) > 0; }
+
+  after(answer: unknown): void {
+    this.notice.set(saidNote(answer));
+    void this.one.load();
+  }
+}

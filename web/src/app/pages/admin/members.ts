@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, maskMobile, money } from '@/lib/format';
@@ -21,12 +21,12 @@ export interface StaffMember {
  * Members (/admin/users?q= = GET /api/admin/members): the latest 200, or a search by email, surname or mobile, as the
  * marketplace knows them (their member name, whether a top-up has authenticated them, their balance, a business
  * membership), with ban, suspend, admin access and the membership (migration 87: a business one where it's clear they
- * sell in trade, back to personal only when nothing was sold as a business). No bidding deposit and no photo ID: those
- * are the agent model's.
+ * sell in trade, back to personal only when nothing was sold as a business). Each opens their history (member.ts:
+ * linked accounts and patterns, migration 99). No bidding deposit and no photo ID: those are the agent model's.
  */
 @Component({
   selector: 'tb-admin-members',
-  imports: [StaffAction, StaffState],
+  imports: [RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -42,7 +42,7 @@ export interface StaffMember {
           <table class="table" data-testid="members-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
             <tbody>@for (p of rows; track p.id) {
               <tr [attr.data-testid]="'member-' + p.id">
-                <td><b>{{ p.first_name }} {{ p.last_name }}</b>
+                <td><a class="blue" [routerLink]="['/admin/users', p.id]" data-testid="member-open"><b>{{ p.first_name }} {{ p.last_name }}</b></a>
                   @if (p.role === 'admin') { <span class="tag" style="background:var(--sky);height:22px;margin-left:6px">{{ w.admin }}</span> }
                   @if (p.suspended) { <span class="tag" style="background:var(--berry);height:22px;margin-left:6px" data-testid="member-suspended">{{ p.banned ? w.banned : w.suspended }}</span> }
                   @if (p.membership === 'business') { <span class="tag" style="background:var(--sun);height:22px;margin-left:6px" data-testid="member-business">{{ w.business(p.company_name ?? null) }}</span> }

@@ -153,7 +153,28 @@ public static partial class BalanceEndpoints
         var p = intent ? await payments.IntentAsync(id) : await payments.CheckoutAsync(id);
         if (p is null || !p.Paid || p.Metadata.GetValueOrDefault("kind") != "topup" || p.Metadata.GetValueOrDefault("user_id") != userId.ToString()) return false;
         if (Js.Id(Js.StringToNumber(p.Metadata.GetValueOrDefault("topup_id") ?? "")) is not { } topupId) return false;
-        return await RecordAsync(db, topupId, p.ProviderRef, p.AmountCents / 100m);
+        var recorded = await RecordAsync(db, topupId, p.ProviderRef, p.AmountCents / 100m);
+        await CardAsync(db, payments, topupId, p.ProviderRef);
+        return recorded;
+    }
+
+    /// <summary>
+    /// The card a top-up was paid with, as Stripe describes it (its code for the card, never the number: migration 99), so
+    /// our team can see two accounts topping up with one card. Kept once (topup_card()); a top-up is recorded whether or
+    /// not this works.
+    /// </summary>
+    internal static async Task CardAsync(Db db, IPayments payments, long topupId, string intentId)
+    {
+        if (!payments.Ready || !IntentId().IsMatch(intentId)) return;
+        try
+        {
+            if (await payments.CardAsync(intentId) is { } card)
+                await db.ScalarAsync(Caller.Service, "select topup_card($1, $2, $3, $4, $5)::text", [topupId, card.Fingerprint, card.Brand, card.Last4, card.Country]);
+        }
+        catch (PostgresException)
+        {
+            // the top-up stands; the card is only something staff look at
+        }
     }
 
     /// <summary>record_topup(): once per top-up, whoever gets there first (this, the member's return or the webhook).</summary>

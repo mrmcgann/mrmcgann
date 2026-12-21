@@ -15,6 +15,12 @@ export const ACTION_WORDS = {
   queueDo: "Say whether you're taking it or letting it go.",
   screenItem: "That check isn't there any more.",
   screenDo: "Say whether it looks fine or should be checked again.",
+  // patterns (migration 99): "Looks fine", or taking a bidder's bids off the seller's live auctions
+  patternItem: "That pattern isn't there any more.",
+  patternDo: "Say whether it looks fine or their bids should come off.",
+  patternCleared: "Done: it's left the queue. It comes back only if they do something new.",
+  bidsRemovedOne: "Their bids are off 1 live auction. They're told why.",
+  bidsRemoved: "Their bids are off {n} live auctions. They're told why.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",
@@ -120,6 +126,12 @@ export function topupNote(r: unknown): string {
   const o = body(r);
   if (o.already) return ACTION_WORDS.topupAlready;
   return fill(ACTION_WORDS.topupRecorded, { amount: money(Number(o.credited) || 0, true), authenticated: o.authenticated ? ACTION_WORDS.topupAuthenticated : "" });
+}
+
+/** What staff are told once a bidder's bids are taken off the seller's live auctions (admin_pattern_remove_bids()). */
+export function bidsRemovedNote(r: unknown): string {
+  const n = Math.max(0, Math.trunc(Number(body(r).removed) || 0));
+  return n === 1 ? ACTION_WORDS.bidsRemovedOne : fill(ACTION_WORDS.bidsRemoved, { n: String(n) });
 }
 
 /** What a refusal from admin_withdrawal means (null: the general words). */

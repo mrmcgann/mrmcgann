@@ -39,7 +39,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["dealerNumbers"] = "dealer numbers", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
-        ["screenPrune"] = "automatic checks tidy-up",
+        ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up",
     };
 
     /// <summary>
@@ -247,6 +247,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
+        // patterns (migration 99), hourly: bidding circles, bids withdrawn at the last minute, and accounts linked to one
+        // we've closed since (bids between linked accounts are found as they're made), each for a person to look at
+        if (minute == 33 && Left() > 120_000)
+            await Guard("patterns", async () => s["patterns"] = JsonNode.Parse(await CallAsync("pattern_sweep") ?? "null"));
 
         // 9. the weekly newsletter (only when it's switched on, at its day and hour, once a week; the marketplace's)
         if (minute < 5)
@@ -447,6 +451,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("screen_prune", 4, 40) && Left() > 60_000)
         {
             if (await Step("screenPrune", async () => JsonValue.Create(await screening.PruneAsync()))) await Done("screen_prune");
+        }
+        // patterns (migration 99): what our team dealt with, 2 years after (and the details of a deleted account we didn't close)
+        if (Due("patterns_prune", 4, 45) && Left() > 60_000)
+        {
+            if (await Step("patternsPrune", async () => JsonNode.Parse(await CallAsync("patterns_prune") ?? "null"))) await Done("patterns_prune");
         }
         // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
         // on the price

@@ -488,6 +488,14 @@ public static partial class AdminActions
     public static string GivenNote(JsonNode? r) =>
         Fill("given", ("plan", (r as JsonObject)?["name"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String && v.GetValue<string>() is { Length: > 0 } n ? n : Word("givenSomething")));
 
+    /// <summary>bidsRemovedNote(): what staff are told once a bidder's bids are taken off the seller's live auctions (migration 99).</summary>
+    public static string BidsRemovedNote(JsonNode? r)
+    {
+        var raw = Js.Number((r as JsonObject)?["removed"]);
+        var n = double.IsFinite(raw) && raw > 0 ? Math.Truncate(raw) : 0;
+        return n == 1 ? Word("bidsRemovedOne") : Fill("bidsRemoved", ("n", n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     /// <summary>correctedNote(): what staff are told once a listing is corrected.</summary>
     public static string CorrectedNote(JsonNode? r) =>
         Fill("corrected", ("extended", IsTrue((r as JsonObject)?["extended"]) ? Word("correctedExtended") : ""));

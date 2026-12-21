@@ -18,15 +18,19 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
 const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
-// the automatic checks (migration 98) added a kind: queue_days() and the claims' kinds are its now
+// the automatic checks (migration 98) added a kind, and patterns (migration 99) another: queue_days() and the claims'
+// kinds are migration 99's now
 const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
+const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_patterns.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m98.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m99.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same ten, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 10
-  && m98.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same eleven, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 11
+  && m99.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('days: a pattern, as a listing report: the next business day, or before the auction it\'s about closes', QUEUE_DAYS.pattern === QUEUE_DAYS.report
+  && /least\(business_days_from\(p\.opened_at, \(d\.j->>'pattern'\)::int\), \(p\.facts->>'ends_at'\)::timestamptz\)/.test(m99));
 ok('days: what the automatic checks flagged, as a listing report', QUEUE_DAYS.check === QUEUE_DAYS.report
   && /least\(business_days_from\(c\.checked_at, \(d\.j->>'check'\)::int\), l\.ends_at\)/.test(m98));
 ok('days: a store is checked within two business days, as businesses are told', QUEUE_DAYS.store === 2 && QUEUE_DAYS.licence === 2
@@ -119,6 +123,20 @@ ok('check: a question', queueTitle(asked) === 'A question on 2019 Toyota HiLux S
 const couldnt = item('check', { what: 'listing', lot: 10835, title: null, reasons: [], note: "Claude didn't answer (529: Overloaded).", photos: 0, failed: true });
 ok('check: one Claude couldn\'t check says why', queueTitle(couldnt) === 'Listing #10835' && queueDetail(couldnt) === "Claude couldn't check it: Claude didn't answer (529: Overloaded).",
   queueDetail(couldnt));
+// patterns (migration 99): whose it is, who the other member is, and what the database found
+const pat = item('pattern', { pattern: 'linked_bidder', member: '9a9a0002-0000-4000-8000-000000000902', reopened: false,
+  other: { id: '9a9a0001-0000-4000-8000-000000000901', name: 'Sal Seller', member: 'sals' }, facts: { kinds: ['mobile', 'address'], count: 2, live: 1, won: 0 } },
+{ who: { name: 'Bea Bidwell', member: null } });
+ok('pattern: what it is', queueTitle(pat) === "Bidding for someone they're linked to" && queueKind('pattern')?.label === 'Pattern to look at', queueTitle(pat));
+ok('pattern: who the other member is, and what was found', queueDetail(pat) === 'Seller: Sal Seller · Same mobile and address · Bid on 2 of their auctions (1 live)', queueDetail(pat));
+ok('pattern: opened on their history, the pattern picked out', JSON.stringify(queueLink(pat)) === '{"path":"/admin/users/9a9a0002-0000-4000-8000-000000000902","query":{"pattern":"7"}}'
+  && queueFromLine(pat) === 'About Bea Bidwell', JSON.stringify(queueLink(pat)));
+const bank = item('pattern', { pattern: 'bank_changed', member: 'x', other: null, facts: { open: 1, live: 4 } });
+ok('pattern: a seller\'s bank account changed', queueTitle(bank) === "A seller's bank account changed" && queueDetail(bank) === 'Changed with 1 sale waiting for payment and 4 listings live',
+  queueDetail(bank));
+const held = item('cashout', { payout: 25.9, amount: 30, held: true, held_reason: "The account isn't in your name.", risks: [{ key: 'card', amount: 50, count: 1 }, { key: 'name' }] });
+ok('cashout: held, and what to look at first', queueDetail(held) === "$30.00 off their balance, less the fee · Held: The account isn't in your name. · 2 things to look at first",
+  queueDetail(held));
 const long = item('message', { name: 'Sam', message: 'x'.repeat(400) });
 ok('message: a long one cut to a line', queueDetail(long).length === 160 && queueDetail(long).endsWith('…'));
 

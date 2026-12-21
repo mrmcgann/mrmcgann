@@ -237,7 +237,7 @@ public sealed class ListingApiTests(ApiFactory api)
         });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.True((bool)(await Json(ok))["ok"]!);
-        Assert.Equal("signed|market-2026-12-21|Sal Seller|49|no|f|individual|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
+        Assert.Equal("signed|market-2026-12-22|Sal Seller|49|no|f|individual|{owner,handover,viewings,true}|t", (string?)await api.Database.RunAsync("""
             select concat_ws('|', status, version, signed_name, fees->>'listing_fee', disclosures->>'business', gst_registered, abn, owner_type, acknowledgements, ip is not null)
             from seller_agreements where lot_id = $1
             """, id));

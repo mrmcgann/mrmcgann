@@ -88,6 +88,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("refund_live")) return say("Only the fees of a listing that never went live, or that we took down, can be refunded.");
   if (m.includes("nothing_to_refund")) return say("There's no fee to refund on that listing.");
   if (m.includes("reason_needed")) return say("Say why, in a few words.");
+  // patterns (migration 99): a cash-out held while we look into it
+  if (m.includes("withdrawal_held")) return say("That cash-out is held already: pay it or cancel it once you've looked into it.");
   // the money ledger (migration 71): Admin → Money
   if (m.includes("ledger_range")) return say("Choose up to 31 days for Xero, from the first day to the last.");
   if (m.includes("xero_code")) return say("A Xero account code is up to 10 letters and numbers.");
@@ -208,7 +210,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // problems with a trade (migration 96): cancelling one that isn't sent, its refund, and dispute reports
     "trade_cancel", "trade_refund", "trade_dispute", "queue",
     // the automatic checks (migration 98): "Looks fine" and "Check again"
-    "screen"]) {
+    "screen",
+    // patterns (migration 99): "Looks fine", and taking a bidder's bids off the seller's live auctions
+    "pattern"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");

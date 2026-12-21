@@ -89,7 +89,7 @@ public static class StripeWebhook
                 if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, session);
                 break;
             case "payment_intent.succeeded":
-                if (await PaymentSucceededAsync(db, fees, obj)) outbox.Kick(ctx);
+                if (await PaymentSucceededAsync(db, fees, obj, payments)) outbox.Kick(ctx);
                 break;
             // a direct debit (or card) for a business's monthly invoice that didn't go through (migration 82)
             case "payment_intent.payment_failed":
@@ -110,7 +110,7 @@ public static class StripeWebhook
     /// A card payment Stripe says succeeded (its webhook, or matching with Stripe when the webhook never came): an invoice's,
     /// a listing fee or a top-up, each recorded once whoever gets there first. True when it was a top-up (its notice waits).
     /// </summary>
-    internal static async Task<bool> PaymentSucceededAsync(Db db, ListingFees fees, JsonObject obj)
+    internal static async Task<bool> PaymentSucceededAsync(Db db, ListingFees fees, JsonObject obj, IPayments? payments = null)
     {
         var meta = obj["metadata"] as JsonObject ?? [];
         string? M(string key) => (string?)meta[key] is { Length: > 0 } v ? v : null;
@@ -125,6 +125,7 @@ public static class StripeWebhook
         if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
         {
             await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
+            if (payments is not null) await BalanceEndpoints.CardAsync(db, payments, topupId, intent);
             return true;
         }
         // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page

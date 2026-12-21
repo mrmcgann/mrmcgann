@@ -12,7 +12,7 @@ const none = { open: 0, overdue: 0 };
 // Monday 11 January 2027, 3:00 pm in Brisbane
 const data: QueuePageData = {
   now: '2027-01-11T05:00:00Z', total: 4, ready: 3, overdue: 1, mine: 1,
-  counts: { report: { open: 1, overdue: 0 }, check: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
+  counts: { report: { open: 1, overdue: 0 }, check: none, pattern: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
   items: [
     { kind: 'message', id: MESSAGE, came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T04:00:00Z', who: null,
       facts: { name: 'Pat Example', email: 'pat@x.example', topic: 'Selling', message: 'How do I list a box trailer?' }, claim: null },
@@ -131,5 +131,24 @@ describe('AdminQueuePage (migration 97)', () => {
     expect(q('queue-open', asked)!.getAttribute('href')).toBe(`/admin/questions?id=${QUESTION}`);
     expect(q('queue-check-90')!.textContent).toContain("Claude couldn't check it: Claude didn't answer (529: Overloaded).");
     expect(q('queue-tab-check')!.textContent).toContain('Automatic checks');
+  });
+
+  it('shows a pattern the database spotted, opened on the member\'s history with it picked out (migration 99)', async () => {
+    const BEA = '9a9a0002-0000-4000-8000-000000000902';
+    const { q } = await open({
+      ...data, total: 1, ready: 1, overdue: 0, mine: 0, counts: { ...data.counts, pattern: { open: 1, overdue: 0 } },
+      items: [
+        { kind: 'pattern', id: '41', came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-11T06:30:00Z', who: { name: 'Bea Bidwell', member: null },
+          facts: { pattern: 'linked_bidder', member: BEA, reopened: false, other: { id: 'sal', name: 'Sal Seller', member: 'sals' },
+            facts: { kinds: ['address'], count: 1, live: 1, won: 0 } }, claim: null },
+      ],
+    });
+    const it = q('queue-pattern-41')!;
+    expect(it.textContent).toContain('Pattern to look at');
+    expect(it.textContent).toContain("Bidding for someone they're linked to");
+    expect(it.textContent).toContain('Seller: Sal Seller · Same address · Bid on 1 of their auctions (1 live)');
+    expect(it.textContent).toContain('About Bea Bidwell');
+    expect(q('queue-open', it)!.getAttribute('href')).toBe(`/admin/users/${BEA}?pattern=41`);
+    expect(q('queue-tab-pattern')!.textContent).toContain('Patterns');
   });
 });

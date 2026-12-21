@@ -3182,7 +3182,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (21 December 2026: standard listing text), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-21' && TERMS_REAL.seller_version === '2026-12-21', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (22 December 2026: who can\'t bid, and how we look for shill bidding), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-22' && TERMS_REAL.seller_version === '2026-12-22', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -8106,8 +8106,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // the times each kind may wait, as the copy tells members
   q = await c.query(`select queue_days() d`);
-  // (with migration 98's automatic checks, which wait as a listing report does)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, feedback: 7, invoicing: 1 }),
+  // (with migration 98's automatic checks and migration 99's patterns, which wait as a listing report does)
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ sale: 1, check: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, pattern: 1, feedback: 7, invoicing: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -8221,7 +8221,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 10 && ['report', 'check', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 11 && ['report', 'check', 'pattern', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -8512,6 +8512,321 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('checks: versions no longer current go after 90 days, the current one stays', r.rows?.[0]?.n >= 1 && (await all('listing', L.id)).every((x) => x.id !== V1.id)
     && (await cur('listing', L.id)).length === 1, JSON.stringify(r));
   await c.query(`update settings set value = jsonb_set(value, '{photos}', '12') where key = 'screening'`);
+}
+
+// ---------- patterns (migration 99): linked accounts, shill bidding and payment fraud, for a person to look at ----------
+{
+  let r; let q;
+  const NAMES = { ZS: ['Sal', 'Seller'], ZB: ['Bea', 'Bidwell'], ZC: ['Cal', 'Circle'], ZD: ['Dee', 'Diverse'], ZX: ['Xan', 'Closed'], ZN: ['Nell', 'Newman'],
+    ZM: ['Moe', 'Mover'], ZA: ['Ava', 'After'], ZT: ['Tia', 'Team'], ZW: ['Wes', 'Winner'], ZE: ['Eve', 'Erased'] };
+  let n0 = 0;
+  for (const [k, [first, last]] of Object.entries(NAMES)) {
+    n0++;
+    const nn = String(n0).padStart(2, '0');
+    U[k] = `9a9a00${nn}-0000-4000-8000-0000000009${nn}`;
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], `${first.toLowerCase()}@patterns.example`]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = $3, terms_version = $4,
+                   created_at = case when $5 then now() else now() - interval '200 days' end where id = $1`, [U[k], first, last, TERMS_REAL.buyer_version, k === 'ZN']);
+  }
+  const keys = async (who) => (await c.query(`select kind, hash, source, first_seen from identity_keys where user_id = $1 order by kind, first_seen`, [U[who]])).rows;
+  const links = async (a, b) => (await as('service', `select member_link_kinds($1, $2) k`, [U[a], U[b]])).rows?.[0]?.k;
+  const pattern = async (kind, who, other) => (await c.query(`select * from member_patterns where kind = $1 and user_id = $2 and other_key = coalesce($3::uuid, '00000000-0000-0000-0000-000000000000')`,
+    [kind, U[who], other ? U[other] : null])).rows[0];
+  const queue = async (who = 'ADM') => (await as(who, `select admin_queue('pattern') q`)).rows?.[0]?.q || {};
+  const inQueue = (Q, p) => (Q.items || []).find((x) => x.kind === 'pattern' && x.id === String(p?.id));
+  // listings straight into the table (each blocks above lists the real way), so only what's tested here runs
+  const lot = async (seller, title, ends, more = {}) => {
+    await c.query(`set session_replication_role = replica`);
+    try {
+      return (await c.query(`insert into lots (id, title, status, method, seller_id, starts_at, ends_at, start_price, current_bid, bid_count, collect_from, category, state, winner_id, sold_price)
+        values ((select max(id) + 1 from lots), $1, $2, 'auction', $3, now() - interval '20 days', now() + $4::interval, 100, 0, 0, 'seller', 'car-parts', 'QLD', $5, $6) returning id`,
+        [title, more.status || 'live', U[seller], ends, more.winner ? U[more.winner] : null, more.winner ? 900 : null])).rows[0].id;
+    } finally { await c.query(`set session_replication_role = origin`); }
+  };
+  const near = (a, b) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 2;
+  const bid = (who, lotId, amount, at = null) => c.query(`insert into max_bids (lot_id, bidder_id, max_amount, first_set_at) values ($1, $2, $3, coalesce($4::timestamptz, now()))`,
+    [lotId, U[who], amount, at]);
+
+  // the numbers
+  q = await c.query(`select pattern_limits() l, platform_mode() m`);
+  const LIM = q.rows[0].l;
+  ok('patterns: the numbers', q.rows[0].m === true && LIM.days === 90 && LIM.circleMin === 3 && LIM.circleShare === 0.75 && LIM.shieldMin === 2 && LIM.shieldHours === 2
+    && LIM.cardDays === 30 && LIM.newDays === 30 && LIM.addressMax === 5 && LIM.keepDays === 730, JSON.stringify(q.rows[0]));
+  q = await c.query(`select address_key('2/14 Smith St', '4000') a, address_key('Unit 2, 14 Smith Street', '4000') b, address_key('214 Smith St', '4000') c,
+    address_key('14 Smith St', null) d, bank_key('064-000', '0012 3456') e, bank_key('064000', '123456') f, bank_key('06400', '123456') g,
+    name_in_account('MR B A BIDWELL', 'Bidwell', null) h, name_in_account('ACME MOTORS PTY LTD', 'Jones', 'Acme Motors Pty Ltd') i, name_in_account('Mary Brown', 'Bidwell', null) j`);
+  const K = q.rows[0];
+  ok('patterns: one address however it\'s written, and a different one isn\'t it', K.a === K.b && K.a !== K.c && K.d === null, JSON.stringify(K));
+  ok('patterns: one bank account however it\'s written', K.e === K.f && K.g === null, JSON.stringify(K));
+  ok('patterns: an account in the member\'s name, or their business\'s', K.h === true && K.i === true && K.j === false, JSON.stringify(K));
+
+  // what members give us, as one-way codes
+  await c.query(`update profiles set dob = '1980-05-01', mobile = '0491570201', mobile_verified = true, street = '2/14 Smith St', suburb = 'Brisbane City', state = 'QLD', postcode = '4000'
+                 where id = $1`, [U.ZS]);
+  await c.query(`update profiles set mobile = '0491 570 201', mobile_verified = false, street = 'Unit 2, 14 Smith Street', postcode = '4000' where id = $1`, [U.ZB]);
+  const KS = await keys('ZS'); let KB = await keys('ZB');
+  q = await c.query(`select identity_hash('mobile', '491570201') m, identity_hash('person', 'salseller|1980-05-01') p`);
+  ok('patterns: a name with a date of birth, a checked mobile and an address, kept as one-way codes the way a ban keeps them', KS.length === 3
+    && KS.find((x) => x.kind === 'mobile')?.hash === q.rows[0].m && KS.find((x) => x.kind === 'person')?.hash === q.rows[0].p
+    && KS.every((x) => x.source === 'profile' && /^[0-9a-f]{64}$/.test(x.hash)), JSON.stringify(KS));
+  ok('patterns: a mobile that isn\'t checked isn\'t kept', !KB.some((x) => x.kind === 'mobile') && KB.some((x) => x.kind === 'address'), JSON.stringify(KB));
+  ok('patterns: two members at one address are linked', JSON.stringify(await links('ZB', 'ZS')) === '["address"]');
+  await c.query(`update profiles set mobile_verified = true where id = $1`, [U.ZB]);
+  KB = await keys('ZB');
+  ok('patterns: and by their mobile once it\'s checked, either way round', JSON.stringify(await links('ZB', 'ZS')) === '["address","mobile"]'
+    && JSON.stringify(await links('ZS', 'ZB')) === '["address","mobile"]' && KB.length === 2, JSON.stringify(KB));
+  ok('patterns: nobody is linked to themselves, or to someone they share nothing with', JSON.stringify(await links('ZS', 'ZS')) === '[]' && JSON.stringify(await links('ZS', 'ZC')) === '[]');
+
+  // an address shared by more than a few accounts (a depot, a post office) links nobody
+  const MANY = [U.ZC, U.ZD, U.ZE, U.ZT, U.ZW, U.ZM];
+  for (const u of MANY.slice(0, 5)) await as('service', `select identity_key_put($1, 'address', 'po box 77|4000', 'delivery')`, [u]);
+  const fiveShare = await links('ZC', 'ZD');
+  await as('service', `select identity_key_put($1, 'address', 'po box 77|4000', 'delivery')`, [MANY[5]]);
+  ok('patterns: an address shared by five accounts links them; by six (a depot, a post office) it doesn\'t', JSON.stringify(fiveShare) === '["address"]'
+    && JSON.stringify(await links('ZC', 'ZD')) === '[]', JSON.stringify(fiveShare));
+  await c.query(`delete from identity_keys where hash = identity_hash('address', 'po box 77|4000')`);
+
+  // a business's team: its owner and its staff are linked
+  const ZST = (await c.query(`insert into stores (owner_id, slug, name, status, approval) values ($1, 'sals-spares', 'Sal''s Spares', 'active', 'approved') returning id`, [U.ZS])).rows[0].id;
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values ($1, 'tia@patterns.example', $2, 'sales', 'active', now())`, [ZST, U.ZT]);
+  ok('patterns: the people on a business\'s team are linked to its owner', JSON.stringify(await links('ZT', 'ZS')) === '["team"]' && JSON.stringify(await links('ZS', 'ZT')) === '["team"]');
+
+  // a seller's auctions, and someone else's
+  const L1 = await lot('ZS', 'Holden VE bonnet', '3 days'); const L2 = await lot('ZS', 'Holden VE grille', '4 days'); const L3 = await lot('ZS', 'Holden VE tail light', '5 days');
+  const L4 = await lot('ZS', 'Holden VE mirror', '1 hour');
+  const L5 = await lot('ZW', 'Ford BA door', '3 days'); const L6 = await lot('ZW', 'Ford BA boot lid', '3 days');
+  const L7 = await lot('ZS', 'Holden VE bumper', '-10 days', { status: 'sold', winner: 'ZW' });
+
+  // bids on a seller's auction from someone linked to them: found as the bid's made
+  await bid('ZB', L1, 500);
+  let P1 = await pattern('linked_bidder', 'ZB', 'ZS');
+  const ends1 = (await c.query(`select ends_at from lots where id = $1`, [L1])).rows[0].ends_at;
+  ok('patterns: a bid on a seller\'s auction from someone at their address, with their mobile, is found as it\'s made', P1?.status === 'open'
+    && JSON.stringify(P1.facts.kinds) === '["address","mobile"]' && P1.facts.count === 1 && P1.facts.live === 1 && near(P1.facts.ends_at, ends1)
+    && String(P1.facts.lots?.[0]?.id) === String(L1) && P1.facts.lots[0].title === 'Holden VE bonnet', JSON.stringify(P1));
+  let Q = await queue(); let it = inQueue(Q, P1);
+  r = await as('service', `select least(business_days_from($1, 1), $2::timestamptz) d`, [P1.opened_at, ends1]);
+  ok('patterns: in the queue for a person, due the next business day as a listing report is (or before the auction closes)', !!it && near(it.due, r.rows[0].d) && it.who?.name === 'Bea Bidwell'
+    && it.facts.pattern === 'linked_bidder' && it.facts.member === U.ZB && it.facts.other?.id === U.ZS && it.facts.other?.name === 'Sal Seller' && it.facts.reopened === false
+    && Q.counts?.pattern?.open >= 1, JSON.stringify([it, r.rows]));
+  await bid('ZT', L4, 300);
+  const PT = await pattern('linked_bidder', 'ZT', 'ZS');
+  const ends4 = (await c.query(`select ends_at from lots where id = $1`, [L4])).rows[0].ends_at;
+  it = inQueue(await queue(), PT);
+  ok('patterns: a bid from someone on the seller\'s team, due before the auction closes', JSON.stringify(PT?.facts?.kinds) === '["team"]' && !!it && near(it.due, ends4),
+    JSON.stringify([PT, it]));
+  await bid('ZC', L5, 200);
+  ok('patterns: a bid from someone not linked to the seller is nothing', !(await pattern('linked_bidder', 'ZC', 'ZW')));
+
+  // a person says it looks fine; it comes back only for something new
+  r = await as('ZB', `select admin_pattern($1, 'Looks fine to me.') x`, [P1.id]);
+  ok('patterns: only our team decides', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM_PW', `select admin_pattern($1, 'Looks fine to me.') x`, [P1.id]);
+  ok('patterns: and only with two-step', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_pattern($1, 'ok') x`, [P1.id]);
+  ok('patterns: "Looks fine" says what was checked', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_pattern($1, 'Called them: flatmates, didn''t know the rule.') x`, [P1.id]);
+  P1 = await pattern('linked_bidder', 'ZB', 'ZS');
+  ok('patterns: "Looks fine", with who and why', r.rows?.[0]?.x?.cleared === true && P1.status === 'cleared' && P1.cleared_by === U.ADM && P1.cleared_note.startsWith('Called them')
+    && !inQueue(await queue(), P1), JSON.stringify([r, P1]));
+  r = await as('ADM', `select admin_pattern($1, 'Again, looks fine.') x`, [P1.id]);
+  ok('patterns: once it\'s dealt with, it isn\'t waiting', !!r.error && r.error.includes("pattern:that pattern isn't waiting on anyone any more"), r.error);
+  await as('service', `select pattern_sweep()`);
+  ok('patterns: looked at again with nothing new, it stays dealt with', (await pattern('linked_bidder', 'ZB', 'ZS')).status === 'cleared');
+  await bid('ZB', L2, 450);
+  const P1b = await pattern('linked_bidder', 'ZB', 'ZS');
+  it = inQueue(await queue(), P1b);
+  ok('patterns: a new bid brings it back, as new', P1b.status === 'open' && P1b.id === P1.id && P1b.facts.count === 2 && new Date(P1b.opened_at) > new Date(P1.opened_at)
+    && it?.facts?.reopened === true, JSON.stringify([P1b, it]));
+
+  // taking their bids off the seller's live auctions
+  r = await as('ADM', `select admin_pattern_remove_bids($1, 'no') x`, [P1.id]);
+  ok('patterns: taking bids off says why', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_pattern_remove_bids($1, 'Lives with the seller.') x`, [P1.id]);
+  q = await c.query(`select count(*)::int n from max_bids where bidder_id = $1 and lot_id in ($2, $3)`, [U.ZB, L1, L2]);
+  const removed = (await c.query(`select lot_id, removed_by from bid_removals where bidder_id = $1 and lot_id in ($2, $3)`, [U.ZB, L1, L2])).rows;
+  const told = (await c.query(`select count(*)::int n from notifications where user_id = $1 and title like 'Your bids on the Holden VE%were cancelled'`, [U.ZB])).rows[0].n;
+  ok('patterns: their bids come off the seller\'s live auctions, and they\'re told', r.rows?.[0]?.x?.removed === 2 && q.rows[0].n === 0 && removed.length === 2
+    && removed.every((x) => x.removed_by === U.ADM) && told === 2, JSON.stringify([r, removed, told]));
+  r = await as('ADM', `select admin_pattern_remove_bids($1, 'Lives with the seller.') x`, [P1.id]);
+  ok('patterns: once they\'re off, there\'s nothing to take off', !!r.error && r.error.includes("pattern:they have no bids on that seller's live auctions"), r.error);
+  r = await as('ADM', `select admin_pattern($1, 'Bids taken off; told them the rule.') x`, [P1.id]);
+  await as('service', `select pattern_linked_bidder($1, $2)`, [U.ZB, U.ZS]);
+  await as('service', `select pattern_sweep()`);
+  const P1c = await pattern('linked_bidder', 'ZB', 'ZS');
+  ok('patterns: our team taking bids off isn\'t something they did, so it isn\'t found again', P1c.status === 'cleared' && P1c.facts.lots.every((x) => x.removed === true)
+    && P1c.facts.live === 0, JSON.stringify(P1c));
+
+  // a bidding circle: several of one seller's auctions, nearly all they bid on, and never a win
+  for (const l of [L1, L2, L3]) { await bid('ZC', l, 220); await bid('ZD', l, 230); await bid('ZW', l, 240); }
+  await bid('ZT', L1, 260); await bid('ZT', L2, 260);
+  await bid('ZD', L5, 210); await bid('ZD', L6, 210);
+  await bid('ZW', L7, 900, new Date(Date.now() - 12 * 864e5).toISOString());
+  r = await as('service', `select pattern_sweep() s`);
+  const PC = await pattern('bid_circle', 'ZC', 'ZS');
+  ok('patterns: someone who bids on one seller\'s auctions and nobody else\'s, and never wins', PC?.status === 'open' && PC.facts.count === 3 && PC.facts.total === 4
+    && PC.facts.live === 3 && PC.facts.lots.length === 3 && r.rows?.[0]?.s?.found >= 1, JSON.stringify([PC, r]));
+  ok('patterns: someone who bids on other sellers\' auctions too isn\'t a circle', !(await pattern('bid_circle', 'ZD', 'ZS')));
+  ok('patterns: nor is someone who\'s won one of the seller\'s auctions', !(await pattern('bid_circle', 'ZW', 'ZS')));
+  ok('patterns: someone linked to the seller is that pattern, not a circle', !(await pattern('bid_circle', 'ZT', 'ZS')) && (await pattern('linked_bidder', 'ZT', 'ZS'))?.facts?.count === 3);
+
+  // bid shielding: bids withdrawn in an auction's last hours
+  await c.query(`insert into push_devices (user_id, token, platform) values ($1, 'ExponentPushToken[patterns-one-phone]', 'ios')`, [U.ZM]);
+  await c.query(`update push_devices set user_id = $1 where token = 'ExponentPushToken[patterns-one-phone]'`, [U.ZW]);
+  ok('patterns: two accounts on one phone are linked', JSON.stringify(await links('ZM', 'ZW')) === '["device"]');
+  const L8 = await lot('ZS', 'Holden VE headlight', '-30 minutes', { status: 'passed' });
+  const L9 = await lot('ZS', 'Holden VE wheel', '-30 minutes', { status: 'sold', winner: 'ZW' });
+  await c.query(`insert into bid_removals (lot_id, bidder_id, max_amount, reason, removed_by, created_at) values
+    ($1, $3, 600, 'Withdrawn by the bidder', $3, now() - interval '50 minutes'), ($2, $3, 650, 'Withdrawn by the bidder', $3, now() - interval '20 minutes'),
+    ($4, $5, 2000, 'Withdrawn by the bidder', $5, now() - interval '90 minutes'), ($1, $6, 300, 'Withdrawn by the bidder', $6, now() - interval '5 days')`,
+  [L8, L4, U.ZD, L9, U.ZM, U.ZC]);
+  await as('service', `select pattern_sweep()`);
+  const PD = await pattern('bid_shield', 'ZD', 'ZS'); const PM = await pattern('bid_shield', 'ZM', 'ZS');
+  ok('patterns: bids withdrawn in the last hours of two of one seller\'s auctions', PD?.status === 'open' && PD.facts.count === 2 && PD.facts.linked_won === false, JSON.stringify(PD));
+  ok('patterns: or of one that someone linked to them won', PM?.status === 'open' && PM.facts.count === 1 && PM.facts.linked_won === true && String(PM.facts.lots[0].id) === String(L9),
+    JSON.stringify(PM));
+  ok('patterns: a bid withdrawn days before the close isn\'t shielding', !(await pattern('bid_shield', 'ZC', 'ZS')));
+
+  // an account linked to one we've closed
+  await c.query(`update profiles set street = '9 Long Road', postcode = '4350' where id in ($1, $2)`, [U.ZX, U.ZM]);
+  const tx = await as('ZX', `select topup_start(40, 'card') t`); await as('service', `select record_topup($1, 'pi_patterns_zx')`, [tx.rows?.[0]?.t?.id]);
+  r = await as('service', `select topup_card($1, 'fpZX11112222', 'Visa', '4242', 'au') a, topup_card($1, 'fpOTHER33334444', 'Visa', '1111', 'AU') b`, [tx.rows[0].t.id]);
+  q = await c.query(`select card_fingerprint, card_brand, card_last4, card_country from balance_topups where id = $1`, [tx.rows[0].t.id]);
+  ok('patterns: a card top-up keeps Stripe\'s code for the card (never its number), once', r.rows?.[0]?.a === true && r.rows[0].b === false
+    && q.rows[0].card_fingerprint === 'fpZX11112222' && q.rows[0].card_brand === 'visa' && q.rows[0].card_last4 === '4242' && q.rows[0].card_country === 'AU'
+    && (await keys('ZX')).some((x) => x.kind === 'card' && x.source === 'topup'), JSON.stringify([r, q.rows]));
+  r = await as('service', `select topup_card($1, 'not a code!', 'Visa', '4242', 'AU') a`, [tx.rows[0].t.id]);
+  ok('patterns: only a card code that looks like one', r.rows?.[0]?.a === false, JSON.stringify(r));
+  const wx = await as('ZX', `select request_withdrawal(20, 'Xan Closed', '062-000', '1111 2222') w`);
+  await as('ADM', `select admin_withdrawal($1, 'paid', 'REF-X-1')`, [wx.rows?.[0]?.w?.id]);
+  r = await as('ADM', `select ban_member($1, 'Stolen cards') n`, [U.ZX]);
+  ok('patterns: an account closed', !r.error, JSON.stringify(r));
+  await c.query(`update profiles set street = '9 Long Rd', postcode = '4350' where id = $1`, [U.ZA]);
+  await as('service', `select pattern_sweep()`);
+  const PA = await pattern('linked_closed', 'ZA', 'ZX');
+  ok('patterns: a new account at the address of one we\'ve closed', PA?.status === 'open' && JSON.stringify(PA.facts.kinds) === '["address"]' && PA.facts.reason === 'Stolen cards',
+    JSON.stringify(PA));
+  ok('patterns: someone who lived there before it was closed isn\'t', !(await pattern('linked_closed', 'ZM', 'ZX')));
+  const tn = await as('ZN', `select topup_start(50, 'card') t`); await as('service', `select record_topup($1, 'pi_patterns_zn')`, [tn.rows?.[0]?.t?.id]);
+  await as('service', `select topup_card($1, 'fpZX11112222', 'Visa', '4242', 'AU')`, [tn.rows[0].t.id]);
+  const PN = await pattern('linked_closed', 'ZN', 'ZX');
+  it = inQueue(await queue(), PN);
+  ok('patterns: a card used by an account we\'ve closed, found as it\'s used', PN?.status === 'open' && JSON.stringify(PN.facts.kinds) === '["card"]' && it?.facts?.other?.name === 'Xan Closed',
+    JSON.stringify([PN, it]));
+
+  // a seller's bank account changed while buyers may be paying
+  const INV = await (async () => {
+    await c.query(`set session_replication_role = replica`);
+    try {
+      return (await c.query(`insert into invoices (lot_id, buyer_id, price, premium, gst, admin_fee, subtotal, card_amount, surcharge, balance_due, total, sold_via, mode, pay_method, status)
+        values ($1, $2, 900, 0, 0, 0, 900, 0, 0, 900, 900, 'auction', 'card', 'direct', 'pending_charge') returning id`, [L7, U.ZW])).rows[0].id;
+    } finally { await c.query(`set session_replication_role = origin`); }
+  })();
+  await c.query(`update invoices set ship_to = '{"name": "Wes Winner", "line1": "Unit 3", "line2": "77 Harbour Esplanade", "suburb": "Cairns", "state": "QLD", "postcode": "4870"}' where id = $1`, [INV]);
+  q = await c.query(`select hash from identity_keys where user_id = $1 and kind = 'address' and source = 'delivery' and hash = identity_hash('address', address_key('3/77 Harbour Esp', '4870'))`, [U.ZW]);
+  ok('patterns: where a buyer has things delivered', q.rows.length === 1);
+  await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number) values ($1, 'Sal Seller', '064-000', '12345678')`, [U.ZS]);
+  ok('patterns: a seller\'s bank account is a link too; giving it is nothing', (await keys('ZS')).some((x) => x.kind === 'bank' && x.source === 'seller_bank') && !(await pattern('bank_changed', 'ZS', null)));
+  await c.query(`update seller_bank set bsb = '062-000', account_number = '99998888' where seller_id = $1`, [U.ZS]);
+  const PBK = await pattern('bank_changed', 'ZS', null);
+  ok('patterns: a seller\'s bank account changed with a sale waiting for payment and listings live', PBK?.status === 'open' && PBK.facts.open === 1 && PBK.facts.live >= 3,
+    JSON.stringify(PBK));
+  await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number) values ($1, 'Nell Newman', '064-000', '55556666')`, [U.ZE]);
+  await c.query(`update seller_bank set account_number = '55557777' where seller_id = $1`, [U.ZE]);
+  ok('patterns: changed with nothing for sale and nothing to be paid for, it\'s nothing', !(await pattern('bank_changed', 'ZE', null)));
+
+  // a cash-out: what to look at first, and a hold while we look into it
+  const wn = await as('ZN', `select request_withdrawal(30, 'J Other', '062000', '11112222') w`);
+  const WN = wn.rows?.[0]?.w?.id;
+  r = await as('service', `select cashout_risks($1) r`, [WN]);
+  const RISK = Object.fromEntries((r.rows?.[0]?.r || []).map((x) => [x.key, x]));
+  ok('patterns: a cash-out\'s risks: card top-ups just before, an account in another name and another member\'s, a new account, a first cash-out there, its patterns',
+    Number(RISK.card?.amount) === 50 && RISK.card.count === 1 && !!RISK.name && RISK.linked?.count === 1 && !!RISK.new && !!RISK.first && RISK.patterns?.count >= 1
+    && Object.keys(RISK).length === 6, JSON.stringify(r.rows?.[0]?.r));
+  const tm = await as('ZM', `select topup_start(60, 'card') t`); await as('service', `select record_topup($1, 'pi_patterns_zm')`, [tm.rows?.[0]?.t?.id]);
+  const wm1 = await as('ZM', `select request_withdrawal(20, 'Moe Mover', '062-000', '3333 4444') w`);
+  await as('ADM', `select admin_withdrawal($1, 'paid', 'REF-M-1')`, [wm1.rows?.[0]?.w?.id]);
+  const wm2 = await as('ZM', `select request_withdrawal(15, 'MR M MOVER', '062000', '33334444') w`);
+  r = await as('service', `select cashout_risks($1) r`, [wm2.rows?.[0]?.w?.id]);
+  const RM = (r.rows?.[0]?.r || []).map((x) => x.key);
+  ok('patterns: an older member cashing out to their own account again, as they have before', RM.includes('card') && RM.includes('patterns')
+    && !['first', 'name', 'new', 'linked'].some((k) => RM.includes(k)), JSON.stringify(r.rows?.[0]?.r));
+  await as('ADM', `select admin_withdrawal($1, 'paid', 'REF-M-2')`, [wm2.rows?.[0]?.w?.id]);
+  q = await c.query(`select facts from queue_items() where kind = 'cashout' and item = $1`, [String(WN)]);
+  r = await as('ADM', `select balance_totals() t`);
+  const open = (r.rows?.[0]?.t?.withdrawals_open || []).find((x) => x.id === WN);
+  ok('patterns: the queue and Balances show them', q.rows[0]?.facts?.risks?.length === 6 && q.rows[0].facts.held === false && open?.risks?.length === 6 && open.held_at === null,
+    JSON.stringify([q.rows, open]));
+  r = await as('ZN', `select admin_withdrawal($1, 'hold', 'Checking the account name.')`, [WN]);
+  ok('patterns: only our team holds a cash-out', !!r.error && r.error.includes('not_allowed'), r.error);
+  r = await as('ADM', `select admin_withdrawal($1, 'hold', 'no')`, [WN]);
+  ok('patterns: holding one says why', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_withdrawal($1, 'hold', 'The account isn''t in your name.')`, [WN]);
+  q = await c.query(`select held_at, held_reason, status from balance_withdrawals where id = $1`, [WN]);
+  const heldNote = (await c.query(`select body from notifications where user_id = $1 and title = 'We''re checking your withdrawal'`, [U.ZN])).rows;
+  ok('patterns: held while we look into it, and the member told why', !r.error && !!q.rows[0].held_at && q.rows[0].held_reason === 'The account isn\'t in your name.'
+    && q.rows[0].status === 'requested' && heldNote.length === 1 && heldNote[0].body.includes('ending 222') && heldNote[0].body.includes('The account isn\'t in your name.'),
+    JSON.stringify([r, q.rows, heldNote]));
+  r = await as('ADM', `select admin_withdrawal($1, 'hold', 'Still checking it.')`, [WN]);
+  q = await c.query(`select facts from queue_items() where kind = 'cashout' and item = $1`, [String(WN)]);
+  ok('patterns: held once; it stays in the queue, held', !!r.error && r.error.includes('withdrawal_held') && q.rows[0]?.facts?.held === true
+    && q.rows[0].facts.held_reason === 'The account isn\'t in your name.', JSON.stringify([r, q.rows]));
+  r = await as('ADM', `select admin_withdrawal($1, 'cancel', 'Not in your name: we can only pay an account in your name.')`, [WN]);
+  ok('patterns: a held cash-out can still be cancelled (or paid)', !r.error, JSON.stringify(r));
+
+  // a member's history, for our team
+  await c.query(`insert into admin_audit (actor, actor_email, action, target, detail, outcome) values ($1, 'admin@x.au', 'member', $2, '{}', 'ok')`, [U.ADM, 'userId:' + U.ZS]);
+  r = await as('ADM', `select admin_member($1) m`, [U.ZS]);
+  const M = r.rows?.[0]?.m || {};
+  const linkOf = (who) => (M.links || []).find((x) => x.id === U[who]);
+  ok('patterns: a member\'s history: who they are', M.profile?.first_name === 'Sal' && M.profile.mobile === '0491570201' && M.profile.suspended === false && M.profile.banned === false
+    && typeof M.profile.balance !== 'undefined', JSON.stringify(M.profile));
+  ok('patterns: who they\'re linked to, and how (never the details themselves)', JSON.stringify(linkOf('ZB')?.kinds) === '["address","mobile"]' && JSON.stringify(linkOf('ZT')?.kinds) === '["team"]'
+    && linkOf('ZB').name === 'Bea Bidwell' && !(await keys('ZS')).some((x) => JSON.stringify(M).includes(x.hash)), JSON.stringify(M.links));
+  const pats = M.patterns || [];
+  ok('patterns: their patterns, and those about them', pats.some((x) => x.kind === 'bank_changed' && x.as === 'member' && x.status === 'open')
+    && pats.some((x) => x.kind === 'bid_circle' && x.as === 'other' && x.member?.name === 'Cal Circle')
+    && pats.some((x) => x.kind === 'linked_bidder' && x.status === 'cleared' && x.cleared_by === 'Ada Admin' && x.cleared_note.startsWith('Bids taken off'))
+    && pats.findIndex((x) => x.status === 'cleared') > pats.findLastIndex((x) => x.status === 'open'), JSON.stringify(pats.map((x) => [x.kind, x.as, x.status])));
+  ok('patterns: what they\'ve listed, sold, and what staff have done', (M.listings || []).some((x) => String(x.id) === String(L1) && x.method === 'auction')
+    && (M.sales || []).some((x) => String(x.lot) === String(L7) && Number(x.price) === 900) && (M.audit || []).some((x) => x.action === 'member' && x.by === 'admin@x.au'), JSON.stringify([M.sales, M.audit]));
+  r = await as('ADM', `select admin_member($1) m`, [U.ZN]);
+  const MN = r.rows?.[0]?.m || {};
+  ok('patterns: a buyer\'s cards and cash-outs (the card by its brand and last four, the account by its last three)',
+    (MN.topups || []).some((x) => x.card_brand === 'visa' && x.card_last4 === '4242' && x.method === 'card') && (MN.cashouts || []).some((x) => x.id === WN && x.account_end === '222' && x.status === 'cancelled')
+    && (MN.patterns || []).some((x) => x.kind === 'linked_closed' && x.other?.name === 'Xan Closed'), JSON.stringify([MN.topups, MN.cashouts]));
+  r = await as('ADM', `select admin_member($1) m`, [U.ZW]);
+  ok('patterns: a buyer\'s purchases and bids', (r.rows?.[0]?.m?.purchases || []).some((x) => String(x.lot) === String(L7))
+    && (r.rows?.[0]?.m?.bids || []).some((x) => String(x.lot) === String(L7) && x.won === true),
+    JSON.stringify(r.rows?.[0]?.m?.bids));
+  r = await as('ZS', `select admin_member($1) m`, [U.ZS]);
+  ok('patterns: a member\'s history is our team\'s', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_member('00000000-0000-4000-8000-000000000999') m`);
+  ok('patterns: someone who isn\'t a member', !!r.error && r.error.includes('member_not_found'), r.error);
+
+  // a pattern about someone we've closed has been dealt with
+  await as('ADM', `select ban_member($1, 'Shill bidding')`, [U.ZC]);
+  ok('patterns: once we\'ve closed their account it leaves the queue', !inQueue(await queue(), PC));
+
+  // who can see what
+  for (const [who, sql] of [['ZB', 'select * from identity_keys'], ['ZB', 'select * from member_patterns'], ['ZB', 'select pattern_sweep()'],
+    ['ZB', `select topup_card(1, 'fpAAAA1111', 'visa', '1111', 'AU')`], ['ZB', `select member_links('${U.ZS}')`], ['ZB', 'select cashout_risks(1)'],
+    ['ZB', `select identity_key_put('${U.ZB}', 'mobile', '1', 'profile')`], ['anon', `select admin_member('${U.ZS}')`], ['anon', `select admin_pattern(1, 'Looks fine.')`],
+    ['ZB', 'select patterns_prune()'], ['ZB', 'select * from queue_items()']]) {
+    r = await as(who, sql);
+    ok(`patterns: never for members or visitors (${sql.slice(0, 40)})`, !!r.error && r.error.includes('permission denied'), JSON.stringify(r));
+  }
+
+  // tidying up: what a person dealt with goes after 2 years; a deleted account's details go unless we closed it
+  await c.query(`update member_patterns set cleared_at = now() - interval '731 days' where id = $1`, [P1.id]);
+  const del = await as('service', `select delete_account($1) r`, [U.ZE]);
+  const gone = (await keys('ZE')).length;
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [U.ZX]);
+  const kept = (await keys('ZX')).length;
+  r = await as('service', `select patterns_prune() n`);
+  ok('patterns: a deleted account\'s details go; one we closed keeps them, even deleted', del.rows?.[0]?.r?.ok === true && gone === 0 && kept >= 3
+    && (await keys('ZX')).length === kept, JSON.stringify([del, gone, kept]));
+  ok('patterns: dealt with 2 years ago, it goes', r.rows?.[0]?.n >= 1 && !(await pattern('linked_bidder', 'ZB', 'ZS')), JSON.stringify(r));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

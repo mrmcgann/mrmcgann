@@ -7650,6 +7650,10 @@
         "a": "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name. Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
       },
       {
+        "q": "What's shill bidding?",
+        "a": "Bidding to push up the price for a seller: the seller bidding on their own auction, or someone they know bidding for them. It's against our terms, and people who live or work with a seller (their household, or the people on their business's team) can't bid on the seller's auctions at all, though they can still use Buy Now or an asking price. We look for it, including bids between accounts that share details, take those bids off and close the accounts involved. If you think it pushed up the price you won at, tell us: you can treat the sale as fraudulent and cancel it. If you know someone is bidding on the auctions of a seller they live or work with, report the listing."
+      },
+      {
         "q": "Do you check sellers?",
         "a": "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. Listings go live without our checking them first, and we never look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
       },
@@ -7715,7 +7719,7 @@
           53,
           61,
           65,
-          69
+          70
         ]
       },
       {
@@ -8182,6 +8186,21 @@
       ]
     },
     {
+      "html": "The seller can’t bid on their own listing, or have anyone bid for them. <b>People who live or work with a seller can’t bid on the seller’s auctions</b> (their household, and the people on their business’s team): they can still use Buy Now or an asking price. Bidding to push the price up for a seller is shill bidding. We look for it, including bids between accounts that share details (see our Privacy Policy), take those bids off and close the accounts involved, and a buyer whose sale it pushed up can treat the sale as fraudulent and cancel it. A member who bids or buys without meaning to pay is banned too.",
+      "runs": [
+        {
+          "text": "The seller can’t bid on their own listing, or have anyone bid for them. "
+        },
+        {
+          "text": "People who live or work with a seller can’t bid on the seller’s auctions",
+          "bold": true
+        },
+        {
+          "text": " (their household, and the people on their business’s team): they can still use Buy Now or an asking price. Bidding to push the price up for a seller is shill bidding. We look for it, including bids between accounts that share details (see our Privacy Policy), take those bids off and close the accounts involved, and a buyer whose sale it pushed up can treat the sale as fraudulent and cancel it. A member who bids or buys without meaning to pay is banned too."
+        }
+      ]
+    },
+    {
       "html": "<b>An asking-price listing isn’t a sale on Tyrebiter.</b> It shows the seller’s asking price (“or near offer” if they’re open to offers) and runs up to 90 days. Nobody bids, buys or makes an offer on it here: you ring the seller (signed-in members see their number, if they show it) or email them from the listing, and the price, the payment and the pick-up are between you and the seller. A deal is made when you and the seller agree it, off Tyrebiter, and the seller takes the listing down once it’s sold.",
       "runs": [
         {
@@ -8301,6 +8320,18 @@
         },
         {
           "text": " We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days."
+        }
+      ]
+    },
+    {
+      "html": "<b>The people who live or work with you can’t bid on your auctions</b> (your household, and the people on your business’s team): they can still use Buy Now or an asking price. Bidding to push your price up is shill bidding. We look for it, including bids between accounts that share details, take those bids off and close the accounts involved, and the buyer of a sale it pushed up can treat the sale as fraudulent and cancel it. We look into a change to the bank account your buyers pay into, too, if it’s made while a buyer may be paying.",
+      "runs": [
+        {
+          "text": "The people who live or work with you can’t bid on your auctions",
+          "bold": true
+        },
+        {
+          "text": " (your household, and the people on your business’s team): they can still use Buy Now or an asking price. Bidding to push your price up is shill bidding. We look for it, including bids between accounts that share details, take those bids off and close the accounts involved, and the buyer of a sale it pushed up can treat the sale as fraudulent and cancel it. We look into a change to the bank account your buyers pay into, too, if it’s made while a buyer may be paying."
         }
       ]
     },

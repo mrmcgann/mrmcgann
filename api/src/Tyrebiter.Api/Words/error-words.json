@@ -211,6 +211,7 @@
    "watch_offer_suspended": "Your business's account is suspended, so it can't send offers. Call us.",
    "watch_offer_watchers": "Nobody's watching that listing yet, so there's no one to send it to.",
    "withdrawal_closed": "That withdrawal has already been paid or cancelled.",
+   "withdrawal_held": "That cash-out is held already: pay it or cancel it once you've looked into it.",
    "withdrawal_open": "You already have a withdrawal on its way. Wait for it, or cancel it first.",
    "wrong_code": "That release code doesn't match. Check it with the person collecting.",
    "xero_code": "A Xero account code is up to 10 letters and numbers."
@@ -571,6 +572,12 @@
     "trim": true
    },
    "partner": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "pattern": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

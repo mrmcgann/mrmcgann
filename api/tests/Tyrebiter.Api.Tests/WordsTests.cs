@@ -155,6 +155,7 @@ public sealed class WordsTests
                 "correctedNote" => AdminActions.CorrectedNote(input),
                 "givePlan" => Canon(AdminActions.GivePlan(input)),
                 "givenNote" => AdminActions.GivenNote(input),
+                "bidsRemovedNote" => AdminActions.BidsRemovedNote(input),
                 "correctionInput" => AdminActions.CorrectionInput(input!["lot"]!.AsObject(), input["b"]) is var (crow, cnote, cchanged, cerr)
                     ? Canon(cerr is not null ? new JsonObject { ["error"] = cerr }
                         : new JsonObject { ["row"] = crow, ["note"] = cnote, ["changed"] = new JsonArray([.. cchanged!.Select((x) => (JsonNode)x)]) }) : null,

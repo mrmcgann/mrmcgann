@@ -6,18 +6,20 @@
 import { reasonLabel } from "./disputes.ts";
 import { money } from "./format.ts";
 import { FAILED_SALE_REASONS } from "./marketplace.ts";
+import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, type PatternKind } from "./patternWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
+export type QueueKind = "report" | "check" | "pattern" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
 
-/** How long each kind may wait (queue_days(), latest in migration 98, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 99, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
   { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
   { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
+  { key: "pattern", label: "Pattern to look at", tab: "Patterns", colour: "sky", basis: "Shill bidding or payment fraud the database spotted: as a listing report, the next business day, or before the auction it's about closes if that's sooner." },
   { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
   { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
@@ -54,6 +56,7 @@ export const QUEUE_PAGE = {
   from: (who: string) => `From ${who}`,
   reportedBy: (who: string) => `Reported by ${who}`,
   listedBy: (who: string) => `Listed by ${who}`,
+  about: (who: string) => `About ${who}`,
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
   why: "Why each is due when it is",
   refresh: "Refresh",
@@ -127,6 +130,7 @@ export function queueTitle(item: QueueItem): string {
   switch (item.kind) {
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
+    case "pattern": return patternLabel(f.pattern);
     case "dispute": case "sale": return text(f.title) ?? (text(f.ref) ?? "A sale");
     case "feedback": {
       const rating = text(f.rating);
@@ -145,6 +149,7 @@ export function queueDetail(item: QueueItem): string | null {
   switch (item.kind) {
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
     case "check": return queueCheckLine(f);
+    case "pattern": return queuePatternLine(f);
     case "dispute":
       return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reasonLabel(text(f.reason))} · ${f.answered ? "The seller has answered" : "The seller hasn't answered yet"}`;
     case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
@@ -157,8 +162,19 @@ export function queueDetail(item: QueueItem): string | null {
     case "licence": return `${text(f.state) ?? ""} dealer's licence ${text(f.licence) ?? ""}`.trim();
     case "invoicing":
       return [text(f.abn) ? `ABN ${text(f.abn)}` : null, f.pay_by === "direct_debit" ? "Pays by direct debit" : f.pay_by === "card" ? "Pays by card" : null].filter(Boolean).join(" · ") || null;
-    case "cashout": return `${money(Number(f.amount ?? 0), true)} off their balance, less the fee`;
+    case "cashout":
+      return [`${money(Number(f.amount ?? 0), true)} off their balance, less the fee`, f.held === true ? CASHOUT_WORDS.heldLine(text(f.held_reason)) : null,
+        riskSummary(f.risks)].filter(Boolean).join(" · ");
   }
+}
+
+/** What the database found, and who the other member is (the seller they bid for, the account we closed). */
+function queuePatternLine(f: Record<string, unknown>): string {
+  const kind = text(f.pattern) as PatternKind | null;
+  const other = f.other && typeof f.other === "object" ? (f.other as Record<string, unknown>) : null;
+  const role = kind && Object.hasOwn(PATTERN_KINDS, kind) ? PATTERN_KINDS[kind].other : null;
+  const otherName = other ? text(other.name) ?? text(other.member) : null;
+  return [role && otherName ? `${role}: ${otherName}` : null, patternLine(kind ?? "", f.facts)].filter(Boolean).join(" · ");
 }
 
 /** What the automatic checks found (or why it couldn't check), with the question it's about. */
@@ -174,10 +190,13 @@ export function queueWho(item: QueueItem): string | null {
   return text(item.who?.name) ?? text(item.who?.member) ?? (item.kind === "message" ? text(item.facts.name) : null);
 }
 
-/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller). */
+/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller); for
+ *  a pattern, "About …" (whose it is). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
-  return who ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : QUEUE_PAGE.from(who)) : null;
+  return who
+    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who) : item.kind === "pattern" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
+    : null;
 }
 
 /** Where it's dealt with: its own staff page, showing just that one. */
@@ -187,6 +206,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "check": return item.facts.what === "question" && text(item.facts.qid)
       ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }
       : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
+    case "pattern": return { path: `/admin/users/${text(item.facts.member) ?? ""}`, query: { pattern: item.id } };
     case "dispute": return { path: "/admin/disputes", query: { d: item.id } };
     case "feedback": return { path: "/admin/feedback", query: { id: item.id } };
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };

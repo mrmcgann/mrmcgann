@@ -63,6 +63,12 @@ public sealed record ChargeOutcome(string Status, string? IntentId, string? Fail
 public sealed record IntentState(string Status, string? Failure, long AmountCents, IReadOnlyDictionary<string, string> Metadata);
 
 /// <summary>
+/// The card a payment was made with, as Stripe describes it: its code for the card (the same for one card on every
+/// account, never the number: migration 99), the brand, the last four digits and the country it was issued in.
+/// </summary>
+public sealed record CardFacts(string Fingerprint, string? Brand, string? Last4, string? Country);
+
+/// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
 /// </summary>
@@ -145,6 +151,9 @@ public interface IPayments
 
     /// <summary>A payment intent's state, or null if Stripe doesn't know it.</summary>
     Task<IntentState?> IntentStateAsync(string intentId);
+
+    /// <summary>The card a payment intent was paid with, or null (not a card, or Stripe doesn't know it).</summary>
+    Task<CardFacts?> CardAsync(string intentId);
 }
 
 /// <summary>Stripe itself (Stripe.net), with the same requests, words and idempotency keys as src/lib/balanceServer.ts.</summary>
@@ -533,6 +542,20 @@ public sealed class StripePayments(StripeClient client) : IPayments
         }
     }
 
+    public async Task<CardFacts?> CardAsync(string intentId)
+    {
+        try
+        {
+            var pi = await new PaymentIntentService(client).GetAsync(intentId, new PaymentIntentGetOptions { Expand = ["payment_method"] });
+            var card = pi.PaymentMethod?.Card;
+            return card?.Fingerprint is { Length: > 0 } fp ? new(fp, card.Brand, card.Last4, card.Country) : null;
+        }
+        catch (StripeException)
+        {
+            return null;
+        }
+    }
+
     public async Task DeleteCustomerAsync(string customerId)
     {
         try
@@ -587,4 +610,5 @@ public sealed class NoPayments : IPayments
     public Task<SavedMethod?> SetupResultAsync(string sessionId) => Task.FromResult<SavedMethod?>(null);
     public Task<ChargeOutcome> ChargeSavedAsync(SavedCharge charge) => Task.FromResult(new ChargeOutcome("error", null, null));
     public Task<IntentState?> IntentStateAsync(string intentId) => Task.FromResult<IntentState?>(null);
+    public Task<CardFacts?> CardAsync(string intentId) => Task.FromResult<CardFacts?>(null);
 }

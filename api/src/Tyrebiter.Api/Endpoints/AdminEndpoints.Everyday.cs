@@ -51,6 +51,7 @@ public static partial class AdminEndpoints
         MapDisputes(app);
         MapQueue(app);
         MapChecks(app);
+        MapPatterns(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -111,8 +112,9 @@ public static partial class AdminEndpoints
                 case "balance-withdrawal":
                     try
                     {
+                        // paid, cancelled, or held while we look into it (migration 99): the member is told why
                         await db.ScalarAsync(who, "select admin_withdrawal($1::bigint, $2::text, $3::text)::text",
-                            [Js.Id(b.Number("id")), b.Text("decision") == "cancel" ? "cancel" : "paid", Or(b, "note")], cancel);
+                            [Js.Id(b.Number("id")), b.Text("decision") is "cancel" or "hold" ? b.Text("decision") : "paid", Or(b, "note")], cancel);
                     }
                     catch (PostgresException e)
                     {
@@ -292,6 +294,10 @@ public static partial class AdminEndpoints
                 // ---- The automatic checks: "Looks fine" and "Check again" (migration 98; AdminEndpoints.Checks.cs) ----
                 case "screen":
                     return await ScreenActionAsync(ctx, db, who, b);
+
+                // ---- Patterns: "Looks fine", and a bidder's bids taken off the seller's live auctions (migration 99; AdminEndpoints.Patterns.cs) ----
+                case "pattern":
+                    return await PatternActionAsync(ctx, db, who, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

@@ -391,6 +391,22 @@ report is; it never takes anything down itself. Staff see what it found and the 
 page (and a flagged question on the questions page), and say it looks fine or have it checked again. The checks run on
 the API's clock every minute, cost less than a cent a listing, and Site health says when they're off, stopped, behind
 or failing. The terms, Privacy and Help say so. On the new website.
-Not yet: spotting shill bidding and payment fraud from patterns, and someone on call when the site breaks.
+Not yet: someone on call when the site breaks (patterns: part 3).
+
+## Stage 4, part 3: patterns (built)
+
+Migration 99. The way Trade Me's Trust & Safety team uses its shill bidding tools. The database keeps one-way codes of
+what members give us (a name with a date of birth, a checked mobile, addresses including delivery ones, bank accounts,
+the card a top-up was paid with by Stripe's code for it, the phones the app is on, an ABN) and links accounts that share
+one, and a business's owner and team. It finds bids on a seller's auctions from an account linked to theirs (as the bid
+is made), bids on one seller's auctions and hardly anyone else's with no win, bids withdrawn in an auction's last hours,
+an account linked to one we closed, and a seller's bank account changed while buyers may be paying; each goes to the
+queue for a person. Staff open the member's history (who they're linked to and how, never the details, and the latest
+of everything they've done), say it looks fine, take a bidder's bids off, or close the account. A cash-out shows what to
+look at first (card top-ups just before it, an account in someone else's name, a new account), and staff can hold one,
+the member told why. The terms now say people who live or work with a seller can't bid on the seller's auctions (Buy Now
+and asking prices are fine), and a buyer whose sale shill bidding pushed up can cancel it; Privacy says what's linked
+and how long it's kept. On the new website; both clocks look hourly.
+Not yet: risk scores weighing the patterns together, and someone on call when the site breaks.
 
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

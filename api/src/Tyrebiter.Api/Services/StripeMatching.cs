@@ -106,7 +106,7 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
                         _ => false,
                     };
                     if (!waiting) return false;
-                    await StripeWebhook.PaymentSucceededAsync(db, fees, obj);
+                    await StripeWebhook.PaymentSucceededAsync(db, fees, obj, payments);
                     log.LogWarning("Recorded {Kind} payment {Intent} from Stripe's events: its webhook never came", kind, intent);
                     return true;
                 }

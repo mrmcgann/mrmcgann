@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
 import { ENTRY_LABEL, METHOD_LABEL } from '@/lib/balance';
 import { BALANCES_PAGE, bsbText } from '@/lib/staffWords';
+import { CASHOUT_WORDS, riskLine, type CashoutRisk } from '@/lib/patternWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
@@ -16,7 +17,9 @@ type Who = { first_name: string | null; last_name: string | null; email: string 
 export interface StaffBalances {
   totals: {
     held: number; members: number; in_debt: number; topup_fees_30d: number; withdrawal_fees_30d: number;
-    withdrawals_open: { id: number; user_id: string; amount: number; payout: number; name: string; bsb: string; account: string; at: string }[];
+    withdrawals_open: { id: number; user_id: string; amount: number; payout: number; name: string; bsb: string; account: string; at: string;
+      /** held while we look into it, and what to look at first (migration 99) */
+      held_at?: string | null; held_reason?: string | null; risks?: CashoutRisk[] }[];
     topups_waiting: { id: number; user_id: string; reference: string; total: number; method: string; at: string }[];
   };
   recent: (Who & { id: number; user_id: string; kind: string; amount: number; note: string | null; lot_id: number | null; created_at: string })[];
@@ -27,8 +30,9 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
 
 /**
  * Members' Tyrebiter balances (/admin/balances; migration 50, register section 27): what's held, bank and PayID top-ups
- * to match by their TU reference, withdrawals to pay to the account the member gave, corrections, and the latest
- * movements. Card top-ups record themselves.
+ * to match by their TU reference, withdrawals to pay to the account the member gave (what to look at first, and a hold
+ * while we look into one, the member told why: migration 99), corrections, and the latest movements. Card top-ups record
+ * themselves.
  */
 @Component({
   selector: 'tb-admin-balances',
@@ -76,11 +80,19 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
               <tr [attr.data-testid]="'withdrawal-' + x.id">
                 <td><b>{{ who(d, x.user_id) }}</b></td>
                 <td><b>{{ money(x.payout, true) }}</b><br /><span class="muted">{{ w.lessFee(money(x.amount, true)) }}</span></td>
-                <td>{{ x.name }}<br />{{ w.account(bsb(x.bsb), x.account) }}</td>
+                <td>{{ x.name }}<br />{{ w.account(bsb(x.bsb), x.account) }}
+                  @if (x.held_at) { <br /><b data-testid="withdrawal-held">{{ cash.held(when(x.held_at), x.held_reason || '') }}</b> }
+                  @if (x.risks?.length) {
+                    <br /><span class="muted" style="font-size:13px">{{ cash.look }}:</span>
+                    @for (r of x.risks; track r.key) { <br /><span style="font-size:13px" [attr.data-testid]="'withdrawal-risk-' + r.key">{{ risk(r) }}</span> }
+                  }</td>
                 <td><span style="white-space:nowrap">{{ when(x.at) }}</span></td>
                 <td><span style="display:flex;gap:6px;flex-wrap:wrap">
                   <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'paid' }" [label]="w.paid" [field]="{ name: 'note', placeholder: w.paidRef }" tone="blue" testid="withdrawal-paid" (done)="after($event)" />
                   <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'cancel' }" [label]="w.cantPay" [field]="{ name: 'note', placeholder: w.cantPayWhy }" tone="bad" testid="withdrawal-cancel" (done)="after($event)" />
+                  @if (!x.held_at) {
+                    <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'hold' }" [label]="cash.hold" [field]="{ name: 'note', placeholder: cash.holdWhy }" tone="soft" testid="withdrawal-hold" (done)="after($event)" />
+                  }
                 </span></td>
               </tr>
             }</tbody></table>
@@ -128,6 +140,8 @@ export class AdminBalancesPage {
   readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
   readonly when = dateTime;
   readonly bsb = bsbText;
+  readonly cash = CASHOUT_WORDS;
+  readonly risk = riskLine;
   readonly name = nameOr;
   readonly abs = Math.abs;
   /** opened from the queue: just that cash-out */
