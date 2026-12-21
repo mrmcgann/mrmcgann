@@ -818,6 +818,26 @@
           "."
         ]
       },
+      "buyOnly": {
+        "label": "Buy Now",
+        "each": "each",
+        "quantity": "Quantity",
+        "fewer": "One fewer",
+        "more": "One more",
+        "buy": "Buy Now",
+        "pay": "You pay the seller",
+        "confirm": "Confirm purchase",
+        "buying": "Buying…",
+        "soldOut": "Sold out.",
+        "soldOutLine": "They've all sold.",
+        "closed": "This listing has closed.",
+        "closedLine": "It's no longer for sale here.",
+        "seeAll": "See your purchases",
+        "own": "This is your listing, so you can't buy it.",
+        "termsThanks": "Thanks. You can buy now.",
+        "type": "Buy Now only",
+        "ranTime": "Its listing ran its time"
+      },
       "closed": {
         "referredMine": "Your bid is with the seller.",
         "referred": "Referred to the seller.",
@@ -1102,6 +1122,11 @@
         "buyNow": "Buy Now price (optional)",
         "buyNowHint": "A price someone can pay to buy it straight away, before the first bid meets your reserve.",
         "buyNowHintLive": "Change it, or clear it to take Buy Now off.",
+        "buyOnlyPrice": "Buy Now price",
+        "buyOnlyHint": "The price for one. Buyers buy at this price straight away: there's no bidding.",
+        "quantity": "How many have you got?",
+        "quantityHint": "Identical items only, up to 1,000. Each buyer chooses how many, and it closes once they've all sold.",
+        "quantityHintLive": "Change it, or the price, until the first sale.",
         "runs": "How long it runs",
         "closesAt": "It closes at",
         "delivery": "Pick-up and payment.",
@@ -1250,8 +1275,24 @@
           "key": "classified",
           "label": "Asking price",
           "detail": "Buyers ring or email you, and you sell it between you: the price, the payment and the pick-up. It runs up to 90 days, and you take it down once it's sold."
+        },
+        {
+          "key": "buynow",
+          "label": "Buy Now only",
+          "detail": "Buyers buy it straight away at your price, with no bidding. Sell one, or several the same: each buyer chooses how many, and it closes once they've all sold."
         }
       ],
+      "kindsFor": {
+        "parts": [
+          "auction",
+          "buynow"
+        ],
+        "other": [
+          "auction",
+          "classified"
+        ]
+      },
+      "quantityMax": 1000,
       "pickups": [
         {
           "key": "allowed",
@@ -2663,6 +2704,7 @@
         "start_price": "",
         "reserve": "",
         "buy_now": "",
+        "quantity": "1",
         "run_days": "14",
         "end_hour": "19",
         "pickup": "allowed",
@@ -2812,7 +2854,11 @@
         "endedPackage": "It came down when your dealer package stopped covering it. We emailed you about it.",
         "endedLate": "It's run its time. List it again with a new listing fee.",
         "renew": "Renew it",
-        "enquiriesNote": "Buyers' emails come straight to your email: reply to them from there."
+        "enquiriesNote": "Buyers' emails come straight to your email: reply to them from there.",
+        "buyOnly": "Buy Now",
+        "quantity": "Quantity",
+        "saleCancelled": "Cancelled: they count as unsold.",
+        "noneBought": "Nobody bought it this time."
       },
       "tabs": [
         {
@@ -2928,7 +2974,8 @@
         "what": "What happened?",
         "note": "Anything we should know (optional)",
         "tell": "Tell Tyrebiter",
-        "tellHint": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free."
+        "tellHint": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free.",
+        "tellHintSome": "We ask the buyer for their side (they have 2 business days). If we cancel the sale, they go back on your listing, or you relist them with the rest."
       },
       "failedReasons": [
         {
@@ -2964,10 +3011,12 @@
         "edit_close": "How long it runs and when it closes can't change once it's live.",
         "edit_buy_now": "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
         "edit_vehicle": "It's been live for 7 days, so its make, model, year and kind can't change.",
-        "edit_method": "How it's sold (by auction or with an asking price) can't change once it's live."
+        "edit_method": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
+        "edit_sold": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes."
       },
       "editNote": "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.",
       "editNoteAsking": "You can change it while it's listed. Changes to its details are shown on the listing and sent to everyone watching it, and a lower asking price tells them too.",
+      "editNoteBuy": "You can change it until the first sale: the price, how many and the rest. Changes to its details are shown on the listing and sent to everyone watching it.",
       "editLockDays": 7,
       "editLocks": {
         "category": "It can't change once it's live.",

@@ -7,7 +7,7 @@ import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicle
 import { SELLER_TYPE } from '@/lib/listing';
 import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
-import { ASKING_WORDS, ON_SALE, listedAgo, saleLines } from '@/lib/buyWords';
+import { ASKING_WORDS, BUY_ONLY, ON_SALE, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
 import { Site } from '../core/site';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
@@ -112,7 +112,7 @@ export class FactIcon {
       @if (lot().spin) { <span class="spin-tag" data-testid="card-spin">{{ spinTag }}</span> }
     </ng-template>
     <ng-template #prices>
-      <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : null">
+      <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : buyOnly() ? 'card-buy' : null">
         <span><span>{{ priceLabel() }}</span><b>{{ price() }}</b></span>
         @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
@@ -138,6 +138,8 @@ export class LotCard {
   readonly seller = computed(() => SELLER_TYPE[this.lot().seller_type === 'business' ? 'business' : 'private']);
   readonly facts = computed(() => cardFacts(this.lot()));
   readonly asking = computed(() => this.lot().method === 'classified');
+  /** Buy Now only (migration 89): its price is the Buy Now price, and how many are left while it's listed */
+  readonly buyOnly = computed(() => this.lot().method === 'buynow');
   readonly listed = computed(() => (this.asking() && this.lot().status === 'live' ? listedAgo(this.lot().starts_at) : null));
   /** a store's sale (migration 67): how much off on the photo, the price it was under the price */
   readonly sale = computed(() => (this.asking() && this.lot().status === 'live' ? saleLines(this.lot()) : null));
@@ -147,6 +149,7 @@ export class LotCard {
   readonly label = computed(() => {
     const l = this.lot();
     if (l.status === 'live') return null;
+    if (this.buyOnly() && l.status === 'sold' && leftOf(l) === 0) return BUY_ONLY.soldOut.replace(/\.$/, '');
     return l.status === 'sold' ? 'Sold' : l.status === 'offers' ? 'Make an offer' : l.status === 'referred' ? 'Under offer' : 'Closed';
   });
   readonly soon = computed(() => {
@@ -155,7 +158,7 @@ export class LotCard {
   });
   readonly reserve = computed(() => {
     const l = this.lot();
-    if (l.status !== 'live' || this.asking()) return null;
+    if (l.status !== 'live' || this.asking() || this.buyOnly()) return null;
     return !l.has_reserve ? 'No reserve' : l.reserve_met ? 'Reserve met' : null;
   });
   readonly spec = computed(() => {
@@ -167,15 +170,17 @@ export class LotCard {
   readonly priceLabel = computed(() => {
     const l = this.lot();
     if (this.asking()) return l.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label;
+    if (this.buyOnly()) return l.status === 'live' && (Number(l.quantity) || 1) > 1 ? `${BUY_ONLY.label} · ${availableLine(leftOf(l))}` : BUY_ONLY.label;
     return l.status === 'sold' ? 'Sold for' : l.bid_count ? `Current bid · ${l.bid_count} bid${l.bid_count === 1 ? '' : 's'}` : 'Starting price';
   });
   readonly price = computed(() => {
     const l = this.lot();
     if (this.asking()) return money(l.asking_price ?? l.start_price);
+    if (this.buyOnly()) return money(l.buy_now_price ?? l.start_price);
     return money(l.status === 'sold' ? l.sold_price : Math.max(l.current_bid || 0, l.start_price || 0));
   });
   readonly buyNow = computed(() => {
     const l = this.lot();
-    return !this.asking() && l.status === 'live' && l.buy_now_price && (l.current_bid || 0) < l.buy_now_price ? money(l.buy_now_price) : null;
+    return !this.asking() && !this.buyOnly() && l.status === 'live' && l.buy_now_price && (l.current_bid || 0) < l.buy_now_price ? money(l.buy_now_price) : null;
   });
 }

@@ -37,7 +37,7 @@ export type WatchItem = {
   remind_hours?: number | null;
   /** a tender (sealed offers), an auction, or an asking price (migration 64: nobody bids, so no quick bid); in a live
    *  auction, waiting its turn or up now */
-  method?: "auction" | "tender" | "classified"; live_state?: "waiting" | "open" | "closed" | null;
+  method?: "auction" | "tender" | "classified" | "buynow"; live_state?: "waiting" | "open" | "closed" | null;
   asking_price?: number | null; near_offer?: boolean | null;
   /** the auction estimate (whole dollars), shown with its all-in amount */
   estimate_low?: number | null; estimate_high?: number | null;

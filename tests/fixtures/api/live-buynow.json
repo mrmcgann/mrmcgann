@@ -1,0 +1,22 @@
+{
+  "id": 10760,
+  "method": "buynow",
+  "status": "live",
+  "ends_at": "2026-12-31T19:00:00+10:00",
+  "quantity": 12,
+  "sold_via": null,
+  "bid_count": 0,
+  "leader_id": null,
+  "winner_id": null,
+  "live_state": null,
+  "sold_price": null,
+  "current_bid": 0.0,
+  "decision_by": null,
+  "has_reserve": false,
+  "reserve_met": true,
+  "server_time": "2026-12-18T16:00:00+10:00",
+  "reserve_near": false,
+  "tender_count": 0,
+  "buy_now_price": 289.0,
+  "quantity_sold": 2
+}

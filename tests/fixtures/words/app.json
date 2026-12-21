@@ -7384,6 +7384,10 @@
         "a": "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
       },
       {
+        "q": "How do I buy more than one?",
+        "a": "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together. Buy more later and that's a purchase of its own."
+      },
+      {
         "q": "Can I ask to see it, or offer a trade-in?",
         "a": "On an asking-price listing from a business that takes them, yes. Choose Arrange a viewing and pick a day and time the business offers (it's on the business's own clock), or Trade-in and give your trade-in's year, make, model, kilometres and rego. It isn't booked until the business replies to confirm it. Add your mobile if you'd like them to ring you, and tick Email me a copy to keep one. Anything you email a seller about goes on your watchlist."
       },
@@ -7437,7 +7441,11 @@
       },
       {
         "q": "Auction or asking price?",
-        "a": "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now."
+        "a": "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to 90 days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now only."
+      },
+      {
+        "q": "Can I sell several of the same thing?",
+        "a": "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
       },
       {
         "q": "What does it cost to sell?",
@@ -7635,9 +7643,9 @@
         ],
         "hits": [
           1,
-          13,
-          15,
-          58
+          14,
+          16,
+          60
         ]
       },
       {
@@ -7647,9 +7655,9 @@
         ],
         "hits": [
           1,
-          13,
-          15,
-          58
+          14,
+          16,
+          60
         ]
       },
       {
@@ -7660,13 +7668,13 @@
         ],
         "hits": [
           1,
-          14,
           15,
-          36,
-          44,
-          52,
-          56,
-          60
+          16,
+          38,
+          46,
+          54,
+          58,
+          62
         ]
       },
       {
@@ -7676,7 +7684,7 @@
           "met"
         ],
         "hits": [
-          17
+          18
         ]
       },
       {
@@ -7685,10 +7693,10 @@
           "pick-up"
         ],
         "hits": [
-          5,
           6,
-          30,
-          41
+          7,
+          32,
+          43
         ]
       },
       {
@@ -7698,9 +7706,9 @@
           "gst"
         ],
         "hits": [
-          15,
-          18,
-          46
+          16,
+          20,
+          48
         ]
       },
       {
@@ -7731,18 +7739,18 @@
           "store"
         ],
         "hits": [
-          15,
-          31,
-          41,
-          42,
+          16,
+          33,
           43,
           44,
           45,
           46,
           47,
+          48,
           49,
-          50,
-          53
+          51,
+          52,
+          55
         ]
       },
       {
@@ -7752,7 +7760,7 @@
           "reply"
         ],
         "hits": [
-          38
+          40
         ]
       },
       {
@@ -8070,10 +8078,10 @@
       ]
     },
     {
-      "html": "Tyrebiter is run by Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, or with an asking price that buyers ring or email them about. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong.",
+      "html": "Tyrebiter is run by Bits &amp; Bobs &lt;Pty&gt; &quot;Ltd&quot; (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, with an asking price that buyers ring or email them about, or (for parts and accessories) with a Buy Now price. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong.",
       "runs": [
         {
-          "text": "Tyrebiter is run by Bits & Bobs <Pty> \"Ltd\" (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, or with an asking price that buyers ring or email them about. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong."
+          "text": "Tyrebiter is run by Bits & Bobs <Pty> \"Ltd\" (ABN 51 824 753 556), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, with an asking price that buyers ring or email them about, or (for parts and accessories) with a Buy Now price. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong."
         }
       ]
     },
@@ -8113,6 +8121,18 @@
         },
         {
           "text": ", and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money."
+        }
+      ]
+    },
+    {
+      "html": "<b>A Buy Now only listing</b> has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own, and the listing closes once they’ve all sold or it runs its time.",
+      "runs": [
+        {
+          "text": "A Buy Now only listing",
+          "bold": true
+        },
+        {
+          "text": " has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own, and the listing closes once they’ve all sold or it runs its time."
         }
       ]
     },
@@ -8200,6 +8220,18 @@
         },
         {
           "text": " We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days."
+        }
+      ]
+    },
+    {
+      "html": "<b>Buy Now only</b> is for car parts and car stereos: buyers buy at your price straight away, with no bidding. If you have several the same, list them together on one listing with how many you’ve got (up to 1,000): only identical items, never different things on one listing, and never a quantity that isn’t real. Each buyer chooses how many, and each purchase is a binding sale of its own, with its own buyer to be paid by and its own feedback. The listing closes once they’ve all sold, or when it runs its time; you can relist what’s left from My listings. If a purchase falls through while it’s listed, its items go back on the listing.",
+      "runs": [
+        {
+          "text": "Buy Now only",
+          "bold": true
+        },
+        {
+          "text": " is for car parts and car stereos: buyers buy at your price straight away, with no bidding. If you have several the same, list them together on one listing with how many you’ve got (up to 1,000): only identical items, never different things on one listing, and never a quantity that isn’t real. Each buyer chooses how many, and each purchase is a binding sale of its own, with its own buyer to be paid by and its own feedback. The listing closes once they’ve all sold, or when it runs its time; you can relist what’s left from My listings. If a purchase falls through while it’s listed, its items go back on the listing."
         }
       ]
     },
@@ -12072,6 +12104,198 @@
         "winner_id": null,
         "current_bid": 0,
         "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "watch",
+      "t": "Buy Now",
+      "tone": "#FFFFFF",
+      "result": "Buy Now only"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Buy Now only"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "watch",
+      "t": "Buy Now",
+      "tone": "#FFFFFF",
+      "result": "Buy Now only"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": 35,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": 35,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "sold",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": 35,
+        "method": "buynow"
+      },
+      "k": "sold",
+      "t": "Sold",
+      "tone": "var(--panel2)",
+      "result": "It sold"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "passed",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Ended",
+      "tone": "var(--panel2)",
+      "result": "Its listing ran its time"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": "2026-12-18T05:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
+    },
+    {
+      "lot": {
+        "status": "cancelled",
+        "ends_at": null,
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
+        "method": "buynow"
+      },
+      "k": "passed",
+      "t": "Taken down",
+      "tone": "var(--panel2)",
+      "result": "Its seller took it down"
+    },
+    {
+      "lot": {
+        "status": "live",
+        "ends_at": "2026-12-18T07:00:00Z",
+        "my_max": null,
+        "leader_id": null,
+        "winner_id": null,
+        "current_bid": 0,
+        "sold_price": null,
         "method": "classified"
       },
       "k": "watch",
@@ -14579,8 +14803,8 @@
         "Cash"
       ],
       "gst": true,
-      "out": "No buyer fees. The price includes GST. Pay the seller directly: bank transfer, payid, cash.",
-      "buyNote": "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: bank transfer, payid, cash. Their details are on your purchase page."
+      "out": "No buyer fees. The price includes GST. Pay the seller directly: bank transfer, PayID, cash.",
+      "buyNote": "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: bank transfer, PayID, cash. Their details are on your purchase page."
     },
     {
       "ways": [],
@@ -15146,6 +15370,52 @@
       "frame": 7,
       "count": 0,
       "out": 0
+    }
+  ],
+  "buyOnly": [
+    {
+      "q": 1,
+      "total": 35,
+      "title": "Buy Now for $35?",
+      "lead": "Bosch alternator 12V 90A. It's yours straight away: there's no bidding.",
+      "available": "1 available",
+      "sold": "1 sold",
+      "bought": "You've bought 1 from this listing.",
+      "what": "Bosch alternator 12V 90A",
+      "boughtSome": "You bought 1 from rory_qld for $35 ($35 each). No buyer fees: that's the whole price, paid to the seller."
+    },
+    {
+      "q": 2,
+      "total": 70,
+      "title": "Buy 2 for $70?",
+      "lead": "2 × Bosch alternator 12V 90A. They're yours straight away: there's no bidding.",
+      "available": "2 available",
+      "sold": "2 sold",
+      "bought": "You've bought 2 from this listing.",
+      "what": "2 × Bosch alternator 12V 90A",
+      "boughtSome": "You bought 2 from rory_qld for $70 ($35 each). No buyer fees: that's the whole price, paid to the seller."
+    },
+    {
+      "q": 12,
+      "total": 1234.5,
+      "title": "Buy 12 for $1,235?",
+      "lead": "12 × Bosch alternator 12V 90A. They're yours straight away: there's no bidding.",
+      "available": "12 available",
+      "sold": "12 sold",
+      "bought": "You've bought 12 from this listing.",
+      "what": "12 × Bosch alternator 12V 90A",
+      "boughtSome": "You bought 12 from rory_qld for $1,235 ($103 each). No buyer fees: that's the whole price, paid to the seller."
+    },
+    {
+      "q": 1000,
+      "total": 35000,
+      "title": "Buy 1000 for $35,000?",
+      "lead": "1000 × Bosch alternator 12V 90A. They're yours straight away: there's no bidding.",
+      "available": "1,000 available",
+      "sold": "1,000 sold",
+      "bought": "You've bought 1,000 from this listing.",
+      "what": "1000 × Bosch alternator 12V 90A",
+      "boughtSome": "You bought 1000 from rory_qld for $35,000 ($35 each). No buyer fees: that's the whole price, paid to the seller."
     }
   ],
   "clock": [
@@ -16111,6 +16381,12 @@
         "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time. A bid in the last minutes pushes the close back a little, so nobody is sniped."
       }
     ],
+    "closesBuy": [
+      {
+        "when": "Friday 25 December at 7pm Brisbane time",
+        "out": "Listed now, it closes Friday 25 December at 7pm Brisbane time, or as soon as they've all sold."
+      }
+    ],
     "kindLive": [
       {
         "label": "Cars",
@@ -16885,6 +17161,77 @@
         "out": "Sold for $25,000. Your buyer pays you directly."
       }
     ],
+    "soldSome": [
+      {
+        "quantity": 2,
+        "price": 64,
+        "by": "2026-12-22T00:00:00Z",
+        "out": "2 sold for $64. Your buyer pays you directly by Tuesday 22 December."
+      },
+      {
+        "quantity": 12,
+        "price": 1234.5,
+        "by": null,
+        "out": "12 sold for $1,235. Your buyer pays you directly."
+      }
+    ],
+    "soldOf": [
+      {
+        "sold": 0,
+        "quantity": 5,
+        "out": "0 of 5 sold"
+      },
+      {
+        "sold": 3,
+        "quantity": 10,
+        "out": "3 of 10 sold"
+      },
+      {
+        "sold": 1000,
+        "quantity": 1000,
+        "out": "1000 of 1000 sold"
+      }
+    ],
+    "salesTitle": [
+      {
+        "n": 1,
+        "out": "Sales (1)"
+      },
+      {
+        "n": 12,
+        "out": "Sales (12)"
+      }
+    ],
+    "saleLine": [
+      {
+        "quantity": 2,
+        "price": 64,
+        "at": "2026-12-18T06:00:00Z",
+        "out": "2 for $64 · 18 Dec"
+      },
+      {
+        "quantity": 1,
+        "price": 35,
+        "at": "2026-12-18T14:30:00Z",
+        "out": "1 for $35 · 19 Dec"
+      },
+      {
+        "quantity": 12,
+        "price": 1234.5,
+        "at": null,
+        "out": "12 for $1,235"
+      }
+    ],
+    "relistLeft": [
+      {
+        "left": 1,
+        "out": "Relist the 1 left"
+      },
+      {
+        "left": 7,
+        "out": "Relist the 7 left"
+      }
+    ],
     "questionsTitle": [
       {
         "open": 0,
@@ -17058,6 +17405,42 @@
         },
         "now": "2026-12-18T06:00:00.000Z",
         "out": "bids"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 0,
+          "method": "buynow",
+          "quantity_sold": 0
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "open"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-25T09:00:00Z",
+          "bid_count": 0,
+          "method": "buynow",
+          "quantity_sold": 2
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "sold"
+      },
+      {
+        "lot": {
+          "status": "live",
+          "live_state": null,
+          "ends_at": "2026-12-18T05:59:00Z",
+          "bid_count": 0,
+          "method": "buynow",
+          "quantity_sold": 1
+        },
+        "now": "2026-12-18T06:00:00.000Z",
+        "out": "closed"
       }
     ],
     "planName": [

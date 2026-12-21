@@ -249,7 +249,8 @@ public static class PublicEndpoints
         var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, """
             select (to_jsonb(x) || jsonb_build_object('server_time', now()))::text from (
               select id, status, current_bid, bid_count, ends_at, reserve_met, reserve_near, has_reserve, leader_id, decision_by, sold_price, sold_via,
-                     winner_id, buy_now_price, method, live_state, tender_count from lots where id = $1 and status not in ('draft', 'cancelled')) x
+                     winner_id, buy_now_price, method, live_state, tender_count, quantity, quantity_sold
+                from lots where id = $1 and status not in ('draft', 'cancelled')) x
             """, [id]));
         if (json is null) return NotFound(ctx);
         ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";

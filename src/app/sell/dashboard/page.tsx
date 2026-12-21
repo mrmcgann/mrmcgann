@@ -233,7 +233,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             )}
             {market && l.status === "live" && (editState(l) === "open"
               ? <Link className="btn btn-soft" style={{ alignSelf: "flex-start", height: 44 }} href={`/sell/new?id=${l.id}&step=details`} data-testid={`edit-${l.id}`}>{MY_WORDS.edit}</Link>
-              : editState(l) === "bids" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS.edit_bids}</span> : null)}
+              : editState(l) === "bids" || editState(l) === "sold" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS[editState(l) === "sold" ? "edit_sold" : "edit_bids"]}</span> : null)}
             {asking && l.status === "live" && (storeLive || l.was_price != null) && <SalePrice lotId={l.id} price={Number(l.asking_price ?? l.start_price)} was={l.was_price ?? null} endsAt={l.sale_ends_at ?? null} from={saleFrom(l)} />}
             {asking && l.status === "live" && <span className="muted" data-testid={`enquiries-${l.id}`}>{MY_WORDS.enquiriesNote}</span>}
             {market && l.status === "live" && (asking || !l.bid_count) && <EndListing lotId={l.id} asking={asking} />}

@@ -301,7 +301,7 @@ public static partial class MemberEndpoints
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         return Edge.Json(await db.ScalarAsync(who, """
             select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id), '[]')::text from (
-              select i.id, i.ref, i.status, i.price, i.total, i.created_at, i.due_at, i.buyer_says_paid_at, i.pay_method, i.lot_id,
+              select i.id, i.ref, i.status, i.price, i.total, i.created_at, i.due_at, i.buyer_says_paid_at, i.pay_method, i.lot_id, i.quantity, i.unit_price,
                      jsonb_build_object('title', l.title, 'backdrop', l.backdrop, 'cover_path', l.cover_path, 'category', l.category, 'vehicle_type', l.vehicle_type) lots
                 from invoices i join lots l on l.id = i.lot_id
                where i.buyer_id = auth.uid() order by i.created_at desc, i.id limit 200) x

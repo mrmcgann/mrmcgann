@@ -341,6 +341,16 @@ struct WatchCard: View {
                             Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
                             Text(lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]).font(Txt.small).foregroundStyle(Palette.muted)
                             Text("Listed until \(Words.dateTime(lot.endsAt))").font(Txt.small).foregroundStyle(Palette.muted)
+                        } else if live && lot.isBuyOnly {
+                            // Buy Now only (migration 89): its price each, how many are left, and when it closes
+                            Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
+                            Text(lot.priceLabel).font(Txt.small).foregroundStyle(Palette.muted)
+                            HStack(spacing: 4) {
+                                Glyph(ico: .clock, size: 14)
+                                Countdown(endsAt: lot.endsAt)
+                            }
+                            .font(Txt.small)
+                            .foregroundStyle(Palette.muted)
                         } else if live {
                             HStack(spacing: 6) {
                                 Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
@@ -360,7 +370,7 @@ struct WatchCard: View {
                 }
             }
             .buttonStyle(.plain)
-            if live && !lot.isAsking {
+            if live && !lot.isAsking && !lot.isBuyOnly {
                 let tag = Words.reserveTag(hasReserve: lot.hasReserve, reserveMet: lot.reserveMet)
                 TagView(label: tag.t, colour: Palette.tone(tag.tone))
             }
@@ -408,6 +418,15 @@ struct WatchCard: View {
                     .background(Palette.blue, in: Capsule())
             }
             .buttonStyle(.plain)
+        } else if item.lot.isBuyOnly {
+            // bought on the listing, as many as they want (migration 89)
+            if item.lot.left > 0 {
+                NavigationLink(value: Route.listing(id: item.id)) {
+                    Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
+                        .background(Palette.blue, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
                 Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blue, in: Capsule())

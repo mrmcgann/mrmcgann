@@ -73,12 +73,19 @@ data class LiveState(
     @SerialName("sold_via") val soldVia: String? = null,
     @SerialName("buy_now_price") val buyNowPrice: Double? = null,
     @SerialName("server_time") val serverTime: String? = null,
+    /** A Buy Now only listing's (migration 89): how many, and how many have sold. */
+    val quantity: Int = 1,
+    @SerialName("quantity_sold") val quantitySold: Int = 0,
 ) {
+    /** How many can still be bought. */
+    val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
+
     companion object {
         /** What the page loaded, before the first copy from the edge. */
         fun of(lot: CardLot, trade: ListingTrade) = LiveState(
             lot.status, lot.currentBid ?: 0.0, lot.bidCount, lot.endsAt, lot.reserveMet, trade.reserveNear, lot.hasReserve,
             trade.leaderId, trade.winnerId, trade.decisionBy, lot.soldPrice, trade.soldVia, lot.buyNowPrice,
+            quantity = lot.quantity, quantitySold = lot.quantitySold,
         )
     }
 }
@@ -103,7 +110,17 @@ data class LotMe(
     @SerialName("invoice_id") val invoiceId: String? = null,
     @SerialName("last_offer") val lastOffer: LotOffer? = null,
     val questions: List<MyQuestion> = emptyList(),
-)
+    /** What the member has bought from a Buy Now only listing (migration 89), oldest first, each purchase its own; the
+     *  latest is [invoiceId]. */
+    val purchases: List<LotPurchase> = emptyList(),
+) {
+    /** How many they've bought from it, all told. */
+    val bought: Int get() = purchases.sumOf { it.quantity }
+}
+
+/** One of the member's purchases from a Buy Now only listing. */
+@Serializable
+data class LotPurchase(val id: String = "", val quantity: Int = 1, val price: Double = 0.0)
 
 @Serializable
 data class LotMeAnswer(val state: LotMe? = null)
@@ -141,8 +158,13 @@ data class PurchaseItem(
     @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
     @SerialName("lot_id") val lotId: Long = 0,
     val lots: PurchaseLot? = null,
+    /** How many, from a Buy Now only listing (migration 89), and the price of each (one, and none, otherwise). */
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: Double? = null,
 ) {
     val title: String get() = lots?.title ?: ""
+    /** "3 × Bosch alternator", or the title alone for one. */
+    val what: String get() = BuyLines.saleWhat(title, quantity)
     /** What the buyer pays: the price (no buyer fees). */
     val shownTotal: Double get() = total ?: price
     /** Waiting for the buyer to pay the seller ("deposit_paid" is how a direct sale waits). */
@@ -199,6 +221,9 @@ data class PurchaseRecord(
     @SerialName("due_at") val dueAt: String? = null,
     @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
     @SerialName("cancel_reason") val cancelReason: String? = null,
+    /** How many, from a Buy Now only listing (migration 89), and the price of each. */
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: Double? = null,
 )
 
 /** The seller (or buyer) of a sale, as the other one sees them once it's agreed. */
@@ -355,7 +380,10 @@ object BuyLines {
 
     /** How the buyer pays, after "No buyer fees." (the bid words' `noFees`). */
     fun payWays(ways: List<String>, gstInc: Boolean, noFees: String) =
-        "$noFees ${if (gstInc) "The price includes GST. " else ""}Pay the seller directly: ${ways.joinToString(", ").lowercase()}."
+        "$noFees ${if (gstInc) "The price includes GST. " else ""}Pay the seller directly: ${waysWords(ways)}."
+
+    /** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
+    private fun waysWords(ways: List<String>) = ways.joinToString(", ") { if (it == "PayID") it else it.lowercase() }
 
     // ---- confirming a bid
 
@@ -406,7 +434,7 @@ object BuyLines {
         listOf(if (place.isEmpty()) "" else "${lot["located"]} $place", "$views ${if (views == 1) lot["view"] else lot["views"]}").filter { it.isNotEmpty() }.joinToString(" · ")
     fun buyNowLead(title: String) = "$title. The auction ends straight away and it's yours."
     fun buyNowNote(ways: List<String>) =
-        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.joinToString(", ").lowercase()}. Their details are on your purchase page."
+        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${waysWords(ways)}. Their details are on your purchase page."
 
     // ---- after the close
 
@@ -434,6 +462,25 @@ object BuyLines {
 
     fun purchaseRecord(ref: String) = "Purchase $ref"
     fun purchaseBought(who: String, price: Double) = "You bought it from $who for ${money(price)}. No buyer fees: that's the whole price, paid to the seller."
+
+    // ---- Buy Now only, with a quantity (migration 89; BUY_ONLY, availableLine(), boughtLine(), saleWhat() in buyWords.ts)
+
+    /** availableLine(): "12 available", as Trade Me says beside the quantity. */
+    fun availableLine(left: Int) = "${Words.count(left)} available"
+    /** soldCountLine(): "7 sold". */
+    fun soldCountLine(sold: Int) = "${Words.count(sold)} sold"
+    /** boughtLine(): what the member has bought from the listing so far. */
+    fun boughtLine(quantity: Int) = if (quantity == 1) "You've bought 1 from this listing." else "You've bought ${Words.count(quantity)} from this listing."
+    /** saleWhat(): "3 × Bosch alternator", or the title alone for one (sale_what() in the database). */
+    fun saleWhat(title: String, quantity: Int) = if (quantity > 1) "$quantity × $title" else title
+    /** BUY_ONLY.title(): confirming one, or several. */
+    fun buyOnlyTitle(quantity: Int, total: Double) = if (quantity > 1) "Buy $quantity for ${money(total)}?" else "Buy Now for ${money(total)}?"
+    /** BUY_ONLY.lead(). */
+    fun buyOnlyLead(title: String, quantity: Int) =
+        "${saleWhat(title, quantity)}. ${if (quantity > 1) "They're" else "It's"} yours straight away: there's no bidding."
+    /** PURCHASE.boughtSome(): a purchase of several from a Buy Now only listing, on the buyer's purchase page. */
+    fun purchaseBoughtSome(who: String, quantity: Int, each: Double, price: Double) =
+        "You bought $quantity from $who for ${money(price)} (${money(each)} each). No buyer fees: that's the whole price, paid to the seller."
     fun purchaseGst(inc: Boolean) =
         if (inc) "The seller is GST-registered: the price includes GST, and they give you their tax invoice." else "A private sale: no GST on the price."
     fun purchasePay(who: String, price: Double, by: String?) = "Pay $who ${money(price)}${by?.let { " by ${MemberWords.dateLong(it)}" } ?: ""}."
@@ -560,6 +607,8 @@ data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long 
     fun apply(next: LiveState, now: Instant): BidBox {
         val skew = Words.instant(next.serverTime)?.let { it.toEpochMilli() - now.toEpochMilli() } ?: skewMs
         if (next.bidCount < live.bidCount && next.status == live.status) return copy(skewMs = skew)
+        // what's sold from a Buy Now only listing never goes backwards either (migration 89)
+        if (next.quantitySold < live.quantitySold && next.status == live.status) return copy(skewMs = skew)
         return copy(live = next.copy(serverTime = null), skewMs = skew)
     }
 }

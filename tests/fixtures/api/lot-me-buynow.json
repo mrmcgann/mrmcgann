@@ -1,0 +1,23 @@
+{
+  "state": {
+    "my_max": null,
+    "watched": false,
+    "is_leader": null,
+    "is_seller": false,
+    "purchases": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000c3",
+        "price": 578.0,
+        "quantity": 2,
+        "created_at": "2026-12-18T11:12:00+10:00"
+      }
+    ],
+    "questions": [],
+    "inspection": null,
+    "invoice_id": "00000000-0000-4000-8000-0000000000c3",
+    "last_offer": null,
+    "watch_offer": null,
+    "remind_hours": null,
+    "favourite_seller": false
+  }
+}

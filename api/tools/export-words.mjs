@@ -8,7 +8,7 @@ import { memberNameProblem, commentProblem, COMMENT_MAX, FEEDBACK_ASK } from '..
 import { describe, parseQuery, searchChips, searchHeading, suggest } from '../../src/lib/search.ts';
 import { CATEGORIES, MAKES, STATE_NAMES } from '../../src/lib/vehicles.ts';
 import { dateLong } from '../../src/lib/format.ts';
-import { buyerWonDirectLine } from '../../src/lib/marketplace.ts';
+import { buyerBoughtDirectLine, buyerWonDirectLine } from '../../src/lib/marketplace.ts';
 import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
@@ -63,6 +63,8 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
   { cat: 'motorbikes', make: 'Honda', ymin: '2018', max: '12000', lams: '1', state: 'NSW', nores: '1', ending: '1h', q: 'CBR' }];
 const dates = ['2026-12-18T09:00:00Z', '2026-12-31T14:30:00Z', '2027-01-01T13:59:59Z', '2027-06-15T00:00:00+10:00', null];
 const won = [['2018 Toyota HiLux', 20000, '2026-12-18T09:00:00Z'], ['Alloy bull bar, new', 450.5, null], ['Quintrex 420 Hornet tinny', 3000, '2027-01-04T06:00:00Z']];
+// a purchase from a Buy Now only listing (migration 89): one, or several
+const bought = [['Bosch alternator 12V 90A', 2, 64, '2026-12-18T09:00:00Z'], ['Wheel nuts, set of 20', 1, 25, null], ['LED light bar', 12, 1234.5, '2027-01-04T06:00:00Z']];
 
 // paths after paying (the balance's "back"): our own site only, read the way browsers read them
 const paths = ['/account/balance', '  /account/balance?x=1#top  ', '/sell/new?step=3', '//evil.example/x', '/\\evil.example', 'https://evil.example/', 'account', '', null,
@@ -140,7 +142,13 @@ const forms = [car, part, boat, bike, registered,
   { ...car, sale: 'classified', asking_price: '10000001' }, { ...car, sale: 'classified', asking_price: '9999.5', near_offer: 'yes', show_phone: false },
   { ...car, sale: 'classified', asking_price: '12000', start_price: '', reserve: '', buy_now: '', run_days: '', end_hour: '' }, { ...part, sale: 'classified', asking_price: '300' },
   { ...car, sale: 'classified', asking_price: 15000, show_phone: 'false' }, { ...car, sale: 'Classified', asking_price: '15000' }, { ...car, category: '', sale: 'classified', asking_price: '5' },
-  { ...boat, sale: 'classified', asking_price: '42000', show_phone: null }];
+  { ...boat, sale: 'classified', asking_price: '42000', show_phone: null },
+  // Buy Now only, with a quantity (migration 89): parts and accessories only, its price and how many
+  { ...part, sale: 'buynow', buy_now: '35', quantity: '12', start_price: '' }, { ...part, sale: 'buynow', buy_now: '', quantity: '2' }, { ...part, sale: 'buynow', buy_now: '0' },
+  { ...part, sale: 'buynow', buy_now: '6000000' }, { ...part, sale: 'buynow', buy_now: '35', quantity: '0' }, { ...part, sale: 'buynow', buy_now: '35', quantity: '1001' },
+  { ...part, sale: 'buynow', buy_now: '35', quantity: '2.5' }, { ...part, sale: 'buynow', buy_now: '35', quantity: '' }, { ...part, sale: 'buynow', buy_now: '$35', quantity: '1,000' },
+  { ...car, sale: 'buynow', buy_now: '9000', quantity: '3' }, { ...part, sale: 'buynow', buy_now: '35', quantity: '4', run_days: '31' }, { ...part, sale: 'auction', quantity: '5' },
+  { ...part, sale: 'buynow', buy_now: '35', quantity: 7 }, { ...part, sale: 'buynow', buy_now: '35', quantity: '3', end_hour: '' }];
 const steps = LIST_STEPS.map(([k]) => k);
 // editing a live listing (migration 57): which state it's in, what stays, and what a change trips
 const EDIT_NOW = Date.parse('2026-12-17T06:00:00Z'), H = 3_600_000;
@@ -154,7 +162,11 @@ const liveLots = [liveCar, { ...liveCar, bid_count: 1 }, { ...liveCar, bid_count
   { ...liveCar, category: 'car-stereos', published_at: at(-30 * 24) }, { ...liveCar, category: null, published_at: at(-30 * 24) }, { ...liveCar, category: 'trucks', published_at: at(-9 * 24) },
   { ...liveCar, published_at: '2026-12-01T00:00:00.123456+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00+00:00' }, { ...liveCar, published_at: '2026-12-10T06:00:00.001+00:00' },
   { ...liveCar, method: 'classified' }, { ...liveCar, method: 'classified', buy_now_price: 25000 }, { ...liveCar, method: 'auction', buy_now_price: '' }, { ...liveCar, method: 'Classified' },
-  { ...liveCar, method: 'classified', published_at: at(-9 * 24) }];
+  { ...liveCar, method: 'classified', published_at: at(-9 * 24) },
+  // Buy Now only (migration 89): open until the first sale, its Buy Now price never locked
+  { ...liveCar, category: 'car-parts', method: 'buynow', buy_now_price: 35, quantity_sold: 0 }, { ...liveCar, category: 'car-parts', method: 'buynow', buy_now_price: 35, quantity_sold: 2 },
+  { ...liveCar, category: 'car-parts', method: 'buynow', buy_now_price: 35, quantity_sold: '1', bid_count: 0 }, { ...liveCar, category: 'car-parts', method: 'buynow', buy_now_price: null },
+  { ...liveCar, method: 'buynow', ends_at: at(-1), quantity_sold: 0 }];
 const allLocks = ['category', 'state', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'];
 const someLocks = ['category', 'state', 'run_days', 'end_hour'];
 const edits = [{}, { odometer: '125000', title: '2018 Toyota Camry Ascent, one owner' }, { category: 'trucks' }, { category: 'cars' }, { state: 'QLD' }, { run_days: '10' },
@@ -169,7 +181,11 @@ const editPairs = [
   [{ ...car, sale: 'classified', asking_price: '20000' }, { ...car, sale: 'auction', asking_price: '20000' }, [...someLocks, 'sale']],
   [{ ...car, sale: 'classified', asking_price: '20000' }, { ...car, sale: 'classified', asking_price: '18000', near_offer: true }, [...someLocks, 'sale']],
   [car, { ...car, sale: 'classified', asking_price: '20000' }, [...someLocks, 'sale']], [car, { ...car, sale: 'classified', asking_price: '20000' }, someLocks],
-  [{ ...part, sale: 'classified', asking_price: '300' }, { ...part, sale: 'auction' }, [...allLocks, 'sale']]];
+  [{ ...part, sale: 'classified', asking_price: '300' }, { ...part, sale: 'auction' }, [...allLocks, 'sale']],
+  // Buy Now only (migration 89): its price and how many change; how it's sold doesn't
+  [{ ...part, sale: 'buynow', buy_now: '35', quantity: '5' }, { ...part, sale: 'buynow', buy_now: '30', quantity: '6' }, [...someLocks, 'sale']],
+  [{ ...part, sale: 'buynow', buy_now: '35', quantity: '5' }, { ...part, sale: 'auction', buy_now: '35' }, [...someLocks, 'sale']],
+  [part, { ...part, sale: 'buynow', buy_now: '450', quantity: '2' }, [...someLocks, 'sale']]];
 const shippings = [[{ label: ' Sydney metro ', cost: '$50' }, { label: 'X', cost: 5 }, { label: 'Free pick-up', cost: 0 }, { label: 'Too dear', cost: 20001 }, null, 'x', { label: 'Neg', cost: '-5' }],
   'x', null, [{ label: 'a'.repeat(50), cost: 12.345 }], [{ label: 'Half', cost: 0.005 }, { label: 'Up', cost: 19999.995 }]];
 const rows = [
@@ -183,7 +199,10 @@ const rows = [
   // an asking price (migration 64)
   { category: 'cars', kind: 'hatch', title: '2015 Mazda 3 Maxx', method: 'classified', asking_price: 12500, near_offer: true, show_phone: true, start_price: 12500, run_days: null, end_hour: null },
   { category: 'cars', method: 'classified', asking_price: null, near_offer: null, show_phone: false, start_price: 1 }, { category: 'trucks', method: 'auction', asking_price: 9000, show_phone: null },
-  { category: 'boats', method: 'Classified', asking_price: '42000', near_offer: 'yes' }];
+  { category: 'boats', method: 'Classified', asking_price: '42000', near_offer: 'yes' },
+  // Buy Now only (migration 89): its price and how many
+  { category: 'car-parts', kind: 'electrical', title: 'Bosch alternator 12V 90A', take: 'Tested.', condition: 'used', method: 'buynow', start_price: 35, buy_now_price: 35, quantity: 12, run_days: 7, end_hour: 19 },
+  { category: 'car-parts', method: 'buynow', buy_now_price: 35, quantity: null }, { category: 'car-stereos', method: 'buynow', buy_now_price: '120', quantity: '3' }];
 const abns = ['51 824 753 556', '51-824-753-556', '51824753557', '01824753556', '5182475355', '', 'abc', 51824753556, ' 51 824 753 556 ', '53 004 085 616'];
 
 // photos: JPEG, PNG and WebP with their metadata, broken ones, and things that aren't photos (bytes as base64)
@@ -703,6 +722,7 @@ const cases = [
     .map((input) => ({ fn: 'searchChips', input, expect: searchChips(input) })),
   ...dates.map((input) => ({ fn: 'dateLong', input, expect: dateLong(input) })),
   ...won.map(([title, price, due]) => ({ fn: 'buyerWonDirectLine', input: { title, price, due }, expect: buyerWonDirectLine(title, price, due) })),
+  ...bought.map(([title, quantity, price, due]) => ({ fn: 'buyerBoughtDirectLine', input: { title, quantity, price, due }, expect: buyerBoughtDirectLine(title, quantity, price, due) })),
   ...paths.map((input) => ({ fn: 'safePath', input, expect: safePath(input) })),
   ...paths.slice(0, 6).map((input) => ({ fn: 'safePathBalance', input, expect: safePath(input, '/account/balance') })),
   ...configs.map(([settings, env]) => ({ fn: 'appConfig', input: { settings, env }, expect: appConfig(settings, env) })),

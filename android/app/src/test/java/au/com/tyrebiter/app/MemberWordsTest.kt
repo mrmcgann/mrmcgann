@@ -95,16 +95,20 @@ class MemberWordsTest {
     }
 
     @Test fun watchlist() {
-        val asking = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText()).words.buy.asking
+        val buy = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText()).words.buy
+        val asking = buy.asking
         assertTrue(list("watchState").size > 100 && list("watchState").any { it.getValue("lot").jsonObject.str("method") == "classified" })
+        assertEquals(12, list("watchState").count { it.getValue("lot").jsonObject.str("method") == "buynow" })
+        // the board's own defaults are the website's words
+        assertTrue(buy.buyOnly["label"] == "Buy Now" && buy.buyOnly["type"] == "Buy Now only" && asking["label"] == "Asking price")
         for (c in list("watchState")) {
             val l = c.getValue("lot").jsonObject
             val s = MemberWords.watchState(l.str("status") ?: "", l.str("ends_at"), l.num("my_max"), l.str("leader_id"), l.str("winner_id"), "me", now,
-                method = l.str("method"), askingLabel = asking["label"])
+                method = l.str("method"), askingLabel = asking["label"], buyLabel = buy.buyOnly["label"])
             assertEquals("$l", c.str("k"), s.k)
             assertEquals("$l", c.str("t"), s.t)
             assertEquals("$l", c.str("tone"), s.tone)
-            assertEquals(c.str("result"), MemberWords.watchResult(l.str("status") ?: "", s.k, l.num("sold_price"), l.num("current_bid"), method = l.str("method")))
+            assertEquals(c.str("result"), MemberWords.watchResult(l.str("status") ?: "", s.k, l.num("sold_price"), l.num("current_bid"), method = l.str("method"), buyType = buy.buyOnly["type"]))
         }
         for (c in list("watchSummary")) {
             val n = c.getValue("counts").jsonObject

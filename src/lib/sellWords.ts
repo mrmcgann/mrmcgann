@@ -142,6 +142,13 @@ export const LIST_WORDS = {
   buyNow: "Buy Now price (optional)",
   buyNowHint: "A price someone can pay to buy it straight away, before the first bid meets your reserve.",
   buyNowHintLive: "Change it, or clear it to take Buy Now off.",
+  // Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings, for parts and accessories)
+  buyOnlyPrice: "Buy Now price",
+  buyOnlyHint: "The price for one. Buyers buy at this price straight away: there's no bidding.",
+  quantity: "How many have you got?",
+  quantityHint: "Identical items only, up to 1,000. Each buyer chooses how many, and it closes once they've all sold.",
+  quantityHintLive: "Change it, or the price, until the first sale.",
+  closesBuy: (when: string) => `Listed now, it closes ${when}, or as soon as they've all sold.`,
   runs: "How long it runs",
   days: (d: number, usual: number) => `${d} days${d === usual ? " (most choose this)" : ""}`,
   closesAt: "It closes at",
@@ -395,6 +402,16 @@ export const MY_WORDS = {
   endedLate: "It's run its time. List it again with a new listing fee.",
   renew: "Renew it",
   enquiriesNote: "Buyers' emails come straight to your email: reply to them from there.",
+  // Buy Now only (migration 89): each purchase is a sale of its own, listed under the listing
+  buyOnly: "Buy Now",
+  soldOf: (sold: number, quantity: number) => `${sold} of ${quantity} sold`,
+  quantity: "Quantity",
+  salesTitle: (n: number) => `Sales (${n})`,
+  saleLine: (quantity: number, price: number, at: string | null | undefined) =>
+    `${quantity} for ${money(price)}${at ? ` · ${new Date(at).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" })}` : ""}`,
+  saleCancelled: "Cancelled: they count as unsold.",
+  noneBought: "Nobody bought it this time.",
+  relistLeft: (left: number) => (left === 1 ? "Relist the 1 left" : `Relist the ${left} left`),
 };
 /** Accepting or declining the highest bid below the reserve, or an offer (asked on the page, never a pop-up). */
 export const DECIDE = {
@@ -447,6 +464,10 @@ export const SALE_WORDS = {
   note: "Anything we should know (optional)",
   tell: "Tell Tyrebiter",
   tellHint: "We ask the buyer for their side (they have 2 business days). If we cancel the sale, you list it again free.",
+  /** a purchase from a Buy Now only listing (migration 89) */
+  soldSome: (quantity: number, price: number, by: string | null | undefined) =>
+    `${quantity} sold for ${money(price)}. Your buyer pays you directly${by ? ` by ${dateLong(by)}` : ""}.`,
+  tellHintSome: "We ask the buyer for their side (they have 2 business days). If we cancel the sale, they go back on your listing, or you relist them with the rest.",
 };
 
 /** "3 bids", "1 question": counts in words. */

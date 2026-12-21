@@ -43,12 +43,14 @@ public struct MineWords: Decodable, Sendable, Hashable {
     public var edit: [String: String]
     public var editNote: String
     public var editNoteAsking: String
+    /// A Buy Now only listing's (migration 89): changed until one sells.
+    public var editNoteBuy: String
     public var editLockDays: Int
     public var editLocks: [String: String]
 
     enum CodingKeys: String, CodingKey {
         case words, tabs, status, statusAsking, decide, reserve, questions, sale, failedReasons, paidSteps, relistLine
-        case edit, editNote, editNoteAsking, editLockDays, editLocks
+        case edit, editNote, editNoteAsking, editNoteBuy, editLockDays, editLocks
     }
 
     public init(from decoder: Decoder) throws {
@@ -67,6 +69,7 @@ public struct MineWords: Decodable, Sendable, Hashable {
         edit = c.or(.edit, [:])
         editNote = c.or(.editNote, "")
         editNoteAsking = c.or(.editNoteAsking, "")
+        editNoteBuy = c.or(.editNoteBuy, "")
         editLockDays = c.or(.editLockDays, 7)
         editLocks = c.or(.editLocks, [:])
     }
@@ -153,8 +156,13 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var buyerSaysPaidAt: String?
     public var buyer: Buyer?
     public var problem: Problem?
+    /// How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise).
+    public var quantity: Int
+    public var unitPrice: Double?
 
-    enum CodingKeys: String, CodingKey { case invoice, ref, price, status, buyer, problem, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at" }
+    enum CodingKeys: String, CodingKey {
+        case invoice, ref, price, status, buyer, problem, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -166,7 +174,12 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
         buyer = c.maybe(.buyer)
         problem = c.maybe(.problem)
+        quantity = Int(c.amount(.quantity) ?? 1)
+        unitPrice = c.amount(.unitPrice)
     }
+
+    /// A purchase from a Buy Now only listing (migration 89): one of several sales.
+    public var buyOnly: Bool { unitPrice != nil }
 
     /// The buyer's money is in: arrange the pick-up.
     public var paid: Bool { status == "paid" }
@@ -200,6 +213,36 @@ public struct MyFeedback: Decodable, Sendable, Hashable {
 public struct Relisted: Decodable, Sendable, Hashable {
     public var id: Int64
     public var status: String
+}
+
+/// One purchase from a Buy Now only listing (migration 89; seller_lot_sales()), newest first: how many, for how much and
+/// when, the sale as seller_lot_sale() gives one (nothing once it's cancelled: they count as unsold), and the feedback both
+/// ways once it's paid or cancelled.
+public struct MySale: Decodable, Sendable, Hashable, Identifiable {
+    public var invoice: String
+    public var ref: String
+    public var quantity: Int
+    public var price: Double
+    public var status: String
+    public var at: String?
+    public var sale: SellerSale?
+    public var feedback: MyFeedback?
+
+    enum CodingKeys: String, CodingKey { case invoice, ref, quantity, price, status, at, sale, feedback }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        invoice = c.or(.invoice, "")
+        ref = c.or(.ref, "")
+        quantity = Int(c.amount(.quantity) ?? 1)
+        price = c.amount(.price) ?? 0
+        status = c.or(.status, "")
+        at = c.maybe(.at)
+        sale = c.maybe(.sale)
+        feedback = c.maybe(.feedback)
+    }
+
+    public var id: String { invoice }
 }
 
 /// One of the seller's listings with their side of it (GET /api/seller/listings: the listing's own row and the card's
@@ -241,9 +284,14 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var feedback: MyFeedback?
     public var ended: String?
     public var relist: Relisted?
+    /// Buy Now only (migration 89): how many, how many have sold, and each purchase.
+    public var quantity: Int
+    public var quantitySold: Int
+    public var sales: [MySale]
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, feedback, ended, relist
+        case quantity, sales, quantitySold = "quantity_sold"
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
         case relistedFrom = "relisted_from", decisionBy = "decision_by", liveState = "live_state", askingPrice = "asking_price", runDays = "run_days"
@@ -288,10 +336,17 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         feedback = c.maybe(.feedback)
         ended = c.maybe(.ended)
         relist = c.maybe(.relist)
+        quantity = Int(c.amount(.quantity) ?? 1)
+        quantitySold = Int(c.amount(.quantitySold) ?? 0)
+        sales = c.or(.sales, [])
     }
 
     /// An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time.
     public var asking: Bool { method == "classified" }
+    /// Buy Now only (migration 89): bought at its price, as many as are left; each purchase is a sale of its own.
+    public var buyOnly: Bool { method == "buynow" }
+    /// How many are left to buy, or to relist once it's closed (leftOf()).
+    public var left: Int { max(max(quantity, 1) - quantitySold, 0) }
     /// What it's shown with now.
     public var plan: ListingPlan { ListingPlan(package: package, extras: extras) }
     /// The offers still waiting on the seller.
@@ -299,6 +354,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     /// The price to show: its asking price, what it sold for, the current bid, or where it starts.
     public var shownPrice: Double? {
         if asking { return askingPrice ?? startPrice }
+        if buyOnly { return buyNowPrice ?? startPrice }
         if status == "sold" { return soldPrice }
         return bidCount > 0 ? currentBid : startPrice
     }
@@ -400,8 +456,11 @@ extension Words {
 
     /// editState(): whether a live listing can still be changed by its seller ("open"), has a bid ("bids"), or isn't
     /// live ("closed").
-    public static func editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, now: Date) -> String {
+    public static func editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, method: String? = nil,
+                                 quantitySold: Int = 0, now: Date) -> String {
         guard status == "live", liveState == nil || liveState == "", let end = instant(endsAt), end > now else { return "closed" }
+        // Buy Now only (migration 89): nothing changes once one has sold
+        if method == "buynow" { return quantitySold > 0 ? "sold" : "open" }
         return bidCount > 0 ? "bids" : "open"
     }
 
@@ -421,7 +480,7 @@ extension Words {
 extension MyListing {
     /// Whether the seller can still edit it (editState()).
     public func editState(now: Date) -> String {
-        Words.editState(status: status, liveState: liveState, endsAt: endsAt, bidCount: Double(bidCount), now: now)
+        Words.editState(status: status, liveState: liveState, endsAt: endsAt, bidCount: Double(bidCount), method: method, quantitySold: quantitySold, now: now)
     }
 }
 

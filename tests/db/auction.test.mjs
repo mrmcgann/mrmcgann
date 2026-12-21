@@ -6807,6 +6807,153 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
+// ---------- Buy Now only listings, with a quantity (migration 89): Trade Me's multiple-quantity listings for parts ----------
+{
+  Object.assign(U, { QS: 'a8a8a8a8-0000-4000-8000-0000000000a8', QB: 'a9a9a9a9-0000-4000-8000-0000000000a9', QC: 'aaaaaaa1-0000-4000-8000-0000000000aa' });
+  await c.query(`insert into auth.users (id, email) values ('${U.QS}', 'quinn@x.example'), ('${U.QB}', 'bea@x.example'), ('${U.QC}', 'cal@x.example')`);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['QS', 'Quinn', '0491570081'], ['QB', 'Bea', '0491570082'], ['QC', 'Cal', '0491570083']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Parts', mobile = $3, mobile_verified = true, authenticated_at = now(),
+      terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  // the seller's balance pays its success fees (a seller in debt can't list)
+  let t = await as('QS', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_qs_parts')`);
+  const ids = (await c.query(`select nextval('lot_number_seq')::bigint a, nextval('lot_number_seq')::bigint b, nextval('lot_number_seq')::bigint c,
+    nextval('lot_number_seq')::bigint d, nextval('lot_number_seq')::bigint e`)).rows[0];
+  const [Q1, Q2, Q3, QV, QA] = ['a', 'b', 'c', 'd', 'e'].map((k) => Number(ids[k]));
+  const draft = async (id, o = {}) => {
+    await c.query(`insert into lots (id, status, title, category, kind, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id,
+        buy_now_price, quantity, condition, run_days, end_hour)
+      values (${id}, 'draft', '${o.title || 'Bosch alternator 12V 90A'}', '${o.cat || 'car-parts'}', null, 'part', 'Toyota', 'HiLux', 'QLD', 'Eagle Farm', '4009', ${o.start ?? 1},
+        '${o.method || 'buynow'}', '${U.QS}', ${o.price ?? 35}, ${o.qty ?? 5}, ${o.cat === 'cars' ? 'null' : "'used'"}, 7, 19)`);
+    await c.query(`insert into lot_private (lot_id, seller_address) values (${id}, 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009')`);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values (${id}, '${U.QS}', 'test', 'Quinn Parts', '{}', '{}')`);
+  };
+  const publish = async (id) => {
+    await as('QS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`);
+    return as('service', `update lots set status = 'live' where id = ${id} returning status, ends_at`);
+  };
+
+  // a Buy Now only listing: its price is the Buy Now price, with no reserve; a quantity is only for one
+  await draft(Q1);
+  let q = await c.query(`select start_price, has_reserve, reserve_met, quantity, quantity_sold from lots where id = ${Q1}`);
+  ok('quantity: a Buy Now only listing\'s price is its Buy Now price, with no reserve', Number(q.rows[0].start_price) === 35 && q.rows[0].has_reserve === false
+    && q.rows[0].reserve_met === true && q.rows[0].quantity === 5 && q.rows[0].quantity_sold === 0, JSON.stringify(q.rows));
+  let r = await as('service', `insert into lots (id, status, title, category, method, seller_id, quantity) values (nextval('lot_number_seq'), 'draft', 'Five tyres', 'car-parts', 'auction', '${U.QS}', 5) returning id, quantity`);
+  ok('quantity: an auction is one thing (a draft changed back to one has its quantity put back)', r.rows?.[0]?.quantity === 1, JSON.stringify(r.error || r.rows));
+  await c.query(`delete from lots where id = ${r.rows?.[0]?.id ?? 0}`);
+  r = await as('service', `update lots set quantity = 1001 where id = ${Q1}`); ok('quantity: 1,000 at most', !!r.error && r.error.includes('lots_quantity_check'), r.error);
+  await draft(QV, { title: '2016 Toyota HiLux SR', cat: 'cars', qty: 1 });
+  r = await publish(QV); ok('quantity: Buy Now only is for parts and accessories', !!r.error && r.error.includes('Buy Now only is for parts'), r.error);
+  r = await publish(Q1); ok('quantity: a parts listing goes live Buy Now only', r.rows?.[0]?.status === 'live' && !!r.rows[0].ends_at, r.error);
+  r = await as('service', `update lots set method = 'auction' where id = ${Q1}`); ok('quantity: how it\'s sold stays once it\'s listed', !!r.error && r.error.includes('method_locked'), r.error);
+
+  // nothing to bid on
+  r = await as('QB', `select place_bid(${Q1}, 40)`); ok('quantity: no bidding on Buy Now only', !!r.error && r.error.includes('buy_now_only'), r.error);
+  r = await as('service', `select lot_live_payload(l) p from lots l where id = ${Q1}`);
+  ok('quantity: the live copy carries how many and how many are sold', r.rows?.[0]?.p?.quantity === 5 && r.rows[0].p.quantity_sold === 0, JSON.stringify(r.rows));
+
+  // the seller can change it until the first purchase: its price and how many
+  const ROW = (o) => JSON.stringify({ title: 'Bosch alternator 12V 90A', take: 'Bosch alternator, tested and working.', condition: 'used', make: 'Toyota', model: 'HiLux',
+    suburb: 'Eagle Farm', postcode: '4009', state: 'QLD', category: 'car-parts', method: 'buynow', run_days: 7, end_hour: 19, start_price: 35, buy_now_price: 35,
+    quantity: 5, pickup: 'allowed', shipping: [], ship_arrange: false, pay_methods: ['bank'], ...o });
+  r = await as('service', `select seller_edit_listing(${Q1}, '${U.QS}', '${ROW({ buy_now_price: 32, start_price: 32, quantity: 6 })}'::jsonb, 500) x`);
+  q = await c.query(`select buy_now_price, start_price, quantity from lots where id = ${Q1}`); let p = await c.query(`select reserve_price from lot_private where lot_id = ${Q1}`);
+  ok('quantity: before a sale, the price and how many change (never a reserve)', !r.error && Number(q.rows[0].buy_now_price) === 32 && Number(q.rows[0].start_price) === 32
+    && q.rows[0].quantity === 6 && p.rows[0].reserve_price === null, JSON.stringify([r.error, q.rows, p.rows]));
+  r = await as('service', `select seller_edit_listing(${Q1}, '${U.QS}', '${ROW({ buy_now_price: 32, quantity: 0 })}'::jsonb, null) x`);
+  ok('quantity: at least one', !!r.error && r.error.includes('invalid_amount'), r.error);
+
+  // buying: how many, each purchase its own sale with its own success fee, and the seller told each time
+  r = await as('QB', `select buy_now(${Q1}, 0)`); ok('quantity: buying none is refused', !!r.error && r.error.includes('buy_now_quantity'), r.error);
+  r = await as('QS', `select buy_now(${Q1}, 1)`); ok('quantity: not the seller', !!r.error && r.error.includes('own_vehicle'), r.error);
+  r = await as('QB', `select buy_now(${Q1}, 2) x`); const I1 = r.rows?.[0]?.x;
+  q = await c.query(`select i.quantity, i.unit_price, i.price, i.pay_method, l.quantity_sold, l.status from invoices i join lots l on l.id = i.lot_id where i.id = '${I1}'`);
+  ok('quantity: two bought, one purchase of $64 at $32 each, and it\'s still listed', !!I1 && q.rows[0]?.quantity === 2 && Number(q.rows[0].unit_price) === 32
+    && Number(q.rows[0].price) === 64 && q.rows[0].pay_method === 'direct' && q.rows[0].quantity_sold === 2 && q.rows[0].status === 'live', JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select title, body from notifications where user_id = '${U.QS}' and kind = 'seller' and title like 'Sold:%' order by created_at desc limit 1`);
+  ok('quantity: the seller hears of each purchase', q.rows[0]?.title === 'Sold: 2 × Bosch alternator 12V 90A for $64' && q.rows[0].body.includes("It's still listed, with 4 left.")
+    && q.rows[0].body.includes('hand it over or send it'), JSON.stringify(q.rows));
+  q = await c.query(`select amount from balance_entries where invoice_id = '${I1}' and kind = 'success_fee'`);
+  ok('quantity: the success fee is on the purchase (9.9% of $64)', Number(q.rows[0]?.amount) === -6.34, JSON.stringify(q.rows));
+  r = await as('QC', `select buy_now(${Q1}, 5)`); ok('quantity: not more than are left', !!r.error && r.error.includes("buy_now_left:there are only 4 left"), r.error);
+  r = await as('service', `select seller_edit_listing(${Q1}, '${U.QS}', '${ROW({ buy_now_price: 30 })}'::jsonb, null) x`);
+  ok('quantity: once one has sold it stays as it is', !!r.error && r.error.includes('edit_sold'), r.error);
+  r = await as('QC', `select buy_now(${Q1}, 4) x`); const I2 = r.rows?.[0]?.x;
+  q = await c.query(`select status, quantity_sold, winner_id, sold_price, notified_status, ends_at <= now() closed from lots where id = ${Q1}`);
+  ok('quantity: the last of them closes it, sold', !!I2 && q.rows[0].status === 'sold' && q.rows[0].quantity_sold === 6 && q.rows[0].winner_id === U.QC
+    && Number(q.rows[0].sold_price) === 32 && q.rows[0].notified_status === 'sold' && q.rows[0].closed === true, JSON.stringify([r.error, q.rows]));
+  q = await c.query(`select body from notifications where user_id = '${U.QS}' and kind = 'seller' and title = 'Sold: 4 × Bosch alternator 12V 90A for $128'`);
+  ok('quantity: the seller is told the last one closed it', q.rows[0]?.body?.endsWith('That was the last one, so the listing has closed.'), JSON.stringify(q.rows));
+  r = await as('QB', `select buy_now(${Q1}, 1)`); ok('quantity: nothing to buy once they\'ve all sold', !!r.error && r.error.includes('buy_now_closed'), r.error);
+
+  // what each side sees
+  r = await as('QB', `select my_lot_state(${Q1}) s`); let S = r.rows?.[0]?.s || {};
+  ok('quantity: the buyer sees their purchase from it', S.purchases?.length === 1 && S.purchases[0].quantity === 2 && Number(S.purchases[0].price) === 64 && S.invoice_id === I1, JSON.stringify(S));
+  r = await as('QS', `select seller_lot_sales(${Q1}) s`); let SS = r.rows?.[0]?.s || [];
+  ok('quantity: the seller sees every purchase, newest first, with each buyer', SS.length === 2 && SS[0].quantity === 4 && SS[1].quantity === 2
+    && SS[0].sale?.buyer?.name === 'Cal Parts' && SS[1].sale?.buyer?.name === 'Bea Parts' && SS[0].sale.quantity === 4 && Number(SS[0].sale.unit_price) === 32, JSON.stringify(SS).slice(0, 500));
+  r = await as('QB', `select seller_lot_sales(${Q1}) s`); ok('quantity: not a buyer', r.rows?.[0]?.s === null, JSON.stringify(r.rows || r.error));
+  r = await as('anon', `select seller_lot_sales(${Q1})`); ok('quantity: not signed out', !!r.error, r.error);
+  r = await as('QB', `select sale_contacts('${I1}') c`); ok('quantity: the buyer\'s purchase says how many', r.rows?.[0]?.c?.quantity === 2 && Number(r.rows[0].c.unit_price) === 32, JSON.stringify(r.rows));
+  r = await as('ADM', `select admin_listing(${Q1}) a`);
+  ok('quantity: our team sees every purchase from it', r.rows?.[0]?.a?.sales?.length === 2 && r.rows[0].a.sales[0].quantity === 4, JSON.stringify(r.error || r.rows?.[0]?.a?.sales));
+
+  // a purchase that falls through: its items come back as unsold, for the seller to relist with the rest
+  await c.query(`update invoices set status = 'deposit_paid' where id in ('${I1}', '${I2}')`);
+  r = await as('QS', `select seller_report_failed_sale('${I1}', 'pulled_out', 'They said they no longer need it') x`); const SP = r.rows?.[0]?.x;
+  r = await as('ADM', `select admin_failed_sale(${SP}, true, false, 'The buyer pulled out') x`);
+  q = await c.query(`select l.status, l.quantity_sold, i.status inv from lots l join invoices i on i.lot_id = l.id where l.id = ${Q1} and i.id = '${I1}'`);
+  ok('quantity: the purchase is cancelled and its two count as unsold; the rest stand', r.rows?.[0]?.x?.relist === null && r.rows[0].x.back === false && q.rows[0].status === 'sold'
+    && q.rows[0].quantity_sold === 4 && q.rows[0].inv === 'cancelled', JSON.stringify([r.error, r.rows, q.rows]));
+  q = await c.query(`select body from notifications where user_id = '${U.QS}' and title = 'The sale of 2 × Bosch alternator 12V 90A is cancelled'`);
+  ok('quantity: the seller can relist them', q.rows[0]?.body === "We've cancelled it. You can relist them with anything else left, from My listings.", JSON.stringify(q.rows));
+  q = await c.query(`select count(*)::int n from balance_entries where invoice_id = '${I1}' and kind = 'refund'`); ok('quantity: its success fee comes back', q.rows[0].n === 1, JSON.stringify(q.rows));
+  r = await as('QS', `select seller_relist(${Q1}) x`); const R1 = Number(r.rows?.[0]?.x);
+  q = await c.query(`select status, method, quantity, quantity_sold, relisted_from, buy_now_price from lots where id = ${R1}`);
+  ok('quantity: relisted with the two left', !!R1 && q.rows[0]?.status === 'draft' && q.rows[0].method === 'buynow' && q.rows[0].quantity === 2 && q.rows[0].quantity_sold === 0
+    && Number(q.rows[0].relisted_from) === Q1 && Number(q.rows[0].buy_now_price) === 32, JSON.stringify([r.error, q.rows]));
+  r = await as('QS', `select seller_relist(${Q1})`); ok('quantity: once', !!r.error && r.error.includes('already_relisted'), r.error);
+
+  // while it's listed, a cancelled purchase's items go back on sale
+  await draft(Q2, { title: 'Brake pads, front set', price: 60, qty: 3 }); await publish(Q2);
+  r = await as('QB', `select buy_now(${Q2}, 2) x`); const I3 = r.rows?.[0]?.x;
+  await c.query(`update invoices set status = 'deposit_paid' where id = '${I3}'`);
+  r = await as('QS', `select seller_report_failed_sale('${I3}', 'pulled_out', 'Changed their mind') x`);
+  r = await as('ADM', `select admin_failed_sale(${r.rows?.[0]?.x}, true, false, 'The buyer pulled out') x`);
+  q = await c.query(`select status, quantity_sold from lots where id = ${Q2}`);
+  ok('quantity: while it\'s listed, they go back on it for someone else', r.rows?.[0]?.x?.back === true && q.rows[0].status === 'live' && q.rows[0].quantity_sold === 0, JSON.stringify([r.error, q.rows]));
+
+  // closing when it runs its time: sold if any were bought, the seller told what's left; unsold if none were
+  r = await as('QC', `select buy_now(${Q2}, 1) x`);
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${Q2}`);
+  await draft(Q3, { title: 'Wheel nuts, set of 20', price: 25, qty: 4 }); await publish(Q3);
+  await c.query(`update lots set ends_at = now() - interval '1 minute' where id = ${Q3}`);
+  await as('service', `select close_due_lots()`);
+  q = await c.query(`select id, status, sold_price, notified_status from lots where id in (${Q2}, ${Q3}) order by id`);
+  ok('quantity: closed by time, sold with some bought, unsold with none', q.rows[0].status === 'sold' && Number(q.rows[0].sold_price) === 60 && q.rows[0].notified_status === 'sold'
+    && q.rows[1].status === 'passed' && q.rows[1].notified_status === 'passed', JSON.stringify(q.rows));
+  q = await c.query(`select title, body from notifications where user_id = '${U.QS}' and title like 'Your listing has closed:%' order by created_at`);
+  ok('quantity: the seller hears what\'s left to relist', q.rows.some((n) => n.title === 'Your listing has closed: Brake pads, front set' && n.body === "1 of 3 sold. If you've still got the 2, relist them from My listings.")
+    && q.rows.some((n) => n.title === 'Your listing has closed: Wheel nuts, set of 20' && n.body === "Nobody bought it this time. If you've still got the 4, relist them from My listings."), JSON.stringify(q.rows));
+  r = await as('service', `select queue_status_notices() n`);
+  q = await c.query(`select count(*)::int n, count(*) filter (where body like '%hand the vehicle over%')::int auction from notifications where user_id = '${U.QS}' and title like 'Sold: your Brake pads%'`);
+  ok('quantity: one sold notice for the one bought, and no auction\'s as well', q.rows[0].n === 1 && q.rows[0].auction === 0, JSON.stringify(q.rows));
+
+  // an auction's Buy Now is one, as it always was
+  await draft(QA, { title: 'Steel bull bar', method: 'auction', start: 200, price: 450, qty: 1 }); await publish(QA);
+  r = await as('service', `update lots set quantity = 3 where id = ${QA}`); ok('quantity: a live auction is one thing', !!r.error && r.error.includes('lots_quantity_check'), r.error);
+  r = await as('QB', `select buy_now(${QA}, 2)`); ok('quantity: an auction\'s Buy Now is one thing', !!r.error && r.error.includes('buy_now_quantity'), r.error);
+  r = await as('QB', `select buy_now(${QA}) x`); q = await c.query(`select l.status, i.quantity, i.unit_price from lots l join invoices i on i.lot_id = l.id where l.id = ${QA}`);
+  ok('quantity: and still closes it', q.rows[0]?.status === 'sold' && q.rows[0].quantity === 1 && q.rows[0].unit_price === null, JSON.stringify([r.error, q.rows]));
+
+  // who can call what
+  r = await as('QB', `select create_invoice(${Q2}, '${U.QB}', 60, 'buy_now', 1)`); ok('quantity: members can\'t make a sale', !!r.error && r.error.includes('permission denied'), r.error);
+  r = await as('anon', `select buy_now(${Q2}, 1)`); ok('quantity: not signed out', !!r.error, r.error);
+  r = await as('service', `select has_function_privilege('authenticated', 'public.lot_buynow_closed()', 'execute') a`); ok('quantity: the closing rule is the database\'s', r.rows?.[0]?.a === false, JSON.stringify(r.rows));
+
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

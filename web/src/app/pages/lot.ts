@@ -24,6 +24,7 @@ import { FactIcon, LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
+import { BuyBox } from '../shared/buy-box';
 import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
@@ -66,7 +67,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -197,6 +198,8 @@ function details(lot: Lot): [string, string][] {
           <aside class="bidcard" id="bid">
             @if (asking()) {
               <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
+            } @else if (buyOnly()) {
+              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" (changed)="onChanged()" (statusChanged)="reload()" />
             } @else {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" (changed)="onChanged()" (statusChanged)="reload()" />
             }
@@ -325,6 +328,8 @@ export class LotPage {
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
   /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */
   readonly asking = computed(() => this.lot()?.method === 'classified');
+  /** Buy Now only, one or several the same (migration 89): bought, not bid on */
+  readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
   readonly listed = computed(() => (this.asking() ? listedAgo(this.lot()?.starts_at) : ''));
   readonly fin = FINANCE_BOX;
   readonly money = money;

@@ -72,14 +72,15 @@ ok('editing: what changed and can\'t, in the words the database uses',
   && editProblem({ ...ute, buy_now: '' }, { ...ute, buy_now: '40000' }, late) === EDIT_WORDS.edit_buy_now && editProblem(ute, { ...ute, model: 'HiAce' }, late) === EDIT_WORDS.edit_vehicle
   && editProblem(ute, { ...ute, year: ' 2018 ' }, late) === null && editProblem(ute, { ...ute, model: 'HiAce' }, editLocks(liveUte, NOW)) === null);
 const m64 = fs.readFileSync(new URL('../../supabase/migrations/20261224000064_asking_price.sql', import.meta.url), 'utf8');
+const m89 = fs.readFileSync(new URL('../../supabase/migrations/20261231000089_quantity.sql', import.meta.url), 'utf8');
 ok('editing: the refusals say what to do, and a higher price band says what it costs',
-  Object.keys(EDIT_WORDS).every((k) => (m57.includes(`'${k}'`) || m64.includes(`'${k}'`)) && errorWords(k).text === EDIT_WORDS[k]) && editError('edit_closed') === EDIT_WORDS.edit_closed && editError('edit_close') === EDIT_WORDS.edit_close
+  Object.keys(EDIT_WORDS).every((k) => (m57.includes(`'${k}'`) || m64.includes(`'${k}'`) || m89.includes(`'${k}'`)) && errorWords(k).text === EDIT_WORDS[k]) && editError('edit_closed') === EDIT_WORDS.edit_closed && editError('edit_close') === EDIT_WORDS.edit_close
   && errorWords('edit_fee:20').text === 'That puts it in a higher price band, so it costs $20 more to list. It comes off your balance.' && /edit_fee:20\.50 /.test('edit_fee:20.50 ') && editError('edit_fee:20.5')?.includes('$20.50')
   && editError('something_else') === null && /edit_fee:%/.test(m57));
 
 // ---- asking-price listings (migration 64): the Trade Me Motors way ----
 const ask = { ...ute, sale: 'classified', asking_price: '$27,500', near_offer: true, start_price: '', reserve: '', buy_now: '', run_days: '', end_hour: '' };
-ok('asking price: two ways to sell, and parts are always an auction', SALE_KINDS.map(([k]) => k).join() === 'auction,classified' && canAsk('cars') && canAsk('boats') && !canAsk('car-parts') && !canAsk('car-stereos') && !canAsk(''));
+ok('asking price: the ways to sell (Buy Now only is parts\' own: migration 89), and parts never have an asking price', SALE_KINDS.map(([k]) => k).join() === 'auction,classified,buynow' && canAsk('cars') && canAsk('boats') && !canAsk('car-parts') && !canAsk('car-stereos') && !canAsk(''));
 ok('asking price: a whole listing passes on its asking price alone', listingProblem(ask) === null && stepProblem('price', ask) === null, JSON.stringify(listingProblem(ask)));
 ok('asking price: it needs one, a sensible one, and never on parts', stepProblem('price', { ...ask, asking_price: '' }) === 'Set the asking price.' && stepProblem('price', { ...ask, asking_price: '0' }) === 'Set the asking price.'
   && stepProblem('price', { ...ask, asking_price: '10000001' }) === 'Check the asking price.' && /Parts and accessories sell by auction/.test(stepProblem('price', { ...part, sale: 'classified', asking_price: '300' })));

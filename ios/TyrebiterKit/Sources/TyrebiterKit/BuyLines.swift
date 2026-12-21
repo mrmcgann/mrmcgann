@@ -135,8 +135,11 @@ extension Words {
 
     /// How the buyer pays, after "No buyer fees." (the bid words' `noFees`).
     public static func payWays(_ ways: [String], gstInc: Bool, noFees: String) -> String {
-        "\(noFees) \(gstInc ? "The price includes GST. " : "")Pay the seller directly: \(ways.joined(separator: ", ").lowercased())."
+        "\(noFees) \(gstInc ? "The price includes GST. " : "")Pay the seller directly: \(waysWords(ways))."
     }
+
+    /// The ways a listing takes payment in a sentence: in lower case, but PayID, a name.
+    static func waysWords(_ ways: [String]) -> String { ways.map { $0 == "PayID" ? $0 : $0.lowercased() }.joined(separator: ", ") }
 
     // ---- confirming a bid (nothing is placed until it's confirmed)
 
@@ -161,7 +164,7 @@ extension Words {
     public static func buyNowTitle(_ price: Double) -> String { "Buy Now for \(money(price))?" }
     public static func buyNowLead(_ title: String) -> String { "\(title). The auction ends straight away and it's yours." }
     public static func buyNowNote(_ ways: [String]) -> String {
-        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: \(ways.joined(separator: ", ").lowercased()). Their details are on your purchase page."
+        "No buyer fees. Shipping is extra if you choose it. Pay the seller directly: \(waysWords(ways)). Their details are on your purchase page."
     }
 
     // ---- after the close
@@ -361,6 +364,8 @@ public struct BidBox: Sendable, Equatable {
     public mutating func apply(_ next: LiveState, now: Date = Date()) -> Bool {
         if let t = Words.instant(next.serverTime) { skew = t.timeIntervalSince(now) }
         if next.bidCount < live.bidCount && next.status == live.status { return false }
+        // what's sold from a Buy Now only listing never goes backwards either (migration 89)
+        if next.quantitySold < live.quantitySold && next.status == live.status { return false }
         var merged = next
         merged.serverTime = nil
         if merged == live { return false }

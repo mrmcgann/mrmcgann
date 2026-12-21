@@ -169,6 +169,9 @@ fun ListingBody(listing: Listing, bid: BidModel, shared: Shared, nav: Nav, scrol
         if (lot.isAsking) {
             // an asking price (migration 64): contacted, not bid on
             AskingBox(listing, bid.me, shared, nav, pad, enquiry)
+        } else if (lot.isBuyOnly) {
+            // Buy Now only (migration 89): bought at its price, as many as are left
+            BuyBox(listing, bid, shared, nav, pad)
         } else {
             BidPanel(listing, bid, shared, nav, pad)
             BidHistory(bid.history, shared, pad)

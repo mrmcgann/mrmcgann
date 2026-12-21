@@ -184,6 +184,12 @@ public static partial class Words
         at is { } d ? TimeZoneInfo.ConvertTime(d, Brisbane).ToString("dddd d MMMM", Au) : "–";
 
     /// <summary>buyerWonDirectLine(): the won message for a marketplace sale (the buyer pays the seller).</summary>
+    /// <summary>buyerBoughtDirectLine(): what a buyer is told of a purchase from a Buy Now only listing (migration 89).</summary>
+    public static string BuyerBoughtDirectLine(string title, int quantity, double price, DateTimeOffset? dueAt) =>
+        $"You've bought {(quantity > 1 ? $"{quantity} × {title}" : $"the {title}")}. Pay the seller {ErrorWords.Money(price)} directly by bank transfer{(dueAt is null ? " within 3 business days" : $" by {DateLong(dueAt)}")}. "
+        + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
+        + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pick-up address, or they send it if you're having it shipped.";
+
     public static string BuyerWonDirectLine(string title, double price, DateTimeOffset? dueAt) =>
         $"You've won the {title}. Pay the seller {ErrorWords.Money(price)} directly by bank transfer{(dueAt is null ? " within 3 business days" : $" by {DateLong(dueAt)}")}. "
         + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "

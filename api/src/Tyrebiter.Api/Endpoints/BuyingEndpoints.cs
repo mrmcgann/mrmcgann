@@ -60,7 +60,7 @@ public static class BuyingEndpoints
             select jsonb_build_object(
               'purchase', jsonb_build_object('id', i.id, 'ref', i.ref, 'lot_id', i.lot_id, 'status', i.status, 'price', i.price, 'total', i.total,
                 'due_at', i.due_at, 'created_at', i.created_at, 'buyer_says_paid_at', i.buyer_says_paid_at, 'cancel_reason', i.cancel_reason,
-                'pay_method', i.pay_method),
+                'pay_method', i.pay_method, 'quantity', i.quantity, 'unit_price', i.unit_price),
               'lot', jsonb_build_object('title', l.title, 'gst_status', l.gst_status, 'category', l.category, 'state', l.state, 'registration', l.registration),
               'contacts', sale_contacts(i.id),
               'feedback', sale_feedback(i.id))::text

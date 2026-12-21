@@ -56,7 +56,9 @@ public struct WatchBoard: Sendable {
     }
 
     private func price(_ i: WatchItem) -> Double {
-        i.lot.status == "sold" ? (i.lot.soldPrice ?? 0) : i.lot.isAsking ? i.lot.price : (i.lot.currentBid ?? 0)
+        // a Buy Now only listing's is its price, sold or not (migration 89)
+        if i.lot.isBuyOnly { return i.lot.price }
+        return i.lot.status == "sold" ? (i.lot.soldPrice ?? 0) : i.lot.isAsking ? i.lot.price : (i.lot.currentBid ?? 0)
     }
 
     /// Whether a comes before b in this order: ending soonest, recently added, lowest or highest price.

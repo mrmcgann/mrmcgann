@@ -191,6 +191,9 @@ export const LISTING_PAGE = {
   via: { buy_now: "Buy Now", offer: "an offer", auction: "the auction" } as Record<string, string>,
   saleLine: (ref: string, price: string, via: string, when: string) => `${ref}: ${price} (${via}) on ${when}.`,
   buyer: "Buyer:",
+  /** a Buy Now only listing's purchases, each a sale of its own (migration 89) */
+  salesMany: (n: number) => `Sales (${n})`,
+  saleMany: (ref: string, quantity: number, price: string, when: string) => `${ref}: ${quantity} for ${price} on ${when}.`,
   fellThrough: (reason: string, when: string, status: string) => `Reported as fallen through (${reason}) on ${when}: ${status}`,
   problems: "Sales that fell through",
   reportsHeading: "Reports",

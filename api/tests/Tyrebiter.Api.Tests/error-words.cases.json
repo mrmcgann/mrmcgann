@@ -6825,6 +6825,342 @@
  },
  {
   "fn": "friendly",
+  "input": "buy_now_closed",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_closed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_closed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_closed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_closed:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_closed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_closed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_closed:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_closed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_closed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_closed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_closed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_closed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_left",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_left",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_left",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_left",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_left:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_left:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_left:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_left:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_left:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_left:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_left:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_left:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_left:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_left:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_left:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_left:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_only",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_only",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_only",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_only",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_only:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_only:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_only:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_only:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_only:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_only:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_only:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_only:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_only:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_only:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_only:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_only:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_quantity",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_quantity",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_quantity",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_quantity",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_quantity:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_quantity:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_quantity:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_quantity:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_quantity:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_quantity:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_quantity:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_quantity:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "buy_now_quantity:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "buy_now_quantity:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "buy_now_quantity:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "buy_now_quantity:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "buy_now_unavailable",
   "expect": "Buy Now is no longer available on this vehicle.",
   "unexpected": false
@@ -10774,7 +11110,7 @@
  {
   "fn": "friendly",
   "input": "edit_method",
-  "expect": "How it's sold (by auction or with an asking price) can't change once it's live.",
+  "expect": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
   "unexpected": false
  },
  {
@@ -10795,7 +11131,7 @@
  {
   "fn": "friendly",
   "input": "edit_method:123",
-  "expect": "How it's sold (by auction or with an asking price) can't change once it's live.",
+  "expect": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
   "unexpected": false
  },
  {
@@ -10816,7 +11152,7 @@
  {
   "fn": "friendly",
   "input": "edit_method:4500:1200",
-  "expect": "How it's sold (by auction or with an asking price) can't change once it's live.",
+  "expect": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
   "unexpected": false
  },
  {
@@ -10837,7 +11173,7 @@
  {
   "fn": "friendly",
   "input": "edit_method:the seller has until Friday 5pm",
-  "expect": "How it's sold (by auction or with an asking price) can't change once it's live.",
+  "expect": "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
   "unexpected": false
  },
  {
@@ -10937,6 +11273,90 @@
  {
   "fn": "balance",
   "input": "edit_not_yours:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "edit_sold",
+  "expect": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "edit_sold",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "edit_sold",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "edit_sold",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "edit_sold:123",
+  "expect": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "edit_sold:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "edit_sold:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "edit_sold:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "edit_sold:4500:1200",
+  "expect": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "edit_sold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "edit_sold:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "edit_sold:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "edit_sold:the seller has until Friday 5pm",
+  "expect": "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "edit_sold:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "edit_sold:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "edit_sold:the seller has until Friday 5pm",
   "expect": null
  },
  {

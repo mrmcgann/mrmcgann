@@ -7,8 +7,9 @@ import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR, SUBTITL
 import { moneyAuto } from "./format.ts";
 
 export type Pickup = "allowed" | "must" | "none";
-/** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified). */
-export type SaleKind = "auction" | "classified";
+/** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified); and parts
+ *  and accessories Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings). */
+export type SaleKind = "auction" | "classified" | "buynow";
 export type PayMethod = "bank" | "payid" | "cash" | "other";
 export interface ShipOption { label: string; cost: number }
 
@@ -27,6 +28,8 @@ export interface ListingForm {
   suburb: string; state: string; postcode: string;
   sale: SaleKind; asking_price: string; near_offer: boolean; show_phone: boolean;
   start_price: string; reserve: string; buy_now: string;
+  /** how many, Buy Now only (1 to QUANTITY_MAX) */
+  quantity: string;
   run_days: string; end_hour: string;
   pickup: Pickup; shipping: ShipOption[]; ship_arrange: boolean;
   pay_methods: PayMethod[]; pay_note: string;
@@ -39,7 +42,7 @@ export const BLANK_LISTING: ListingForm = {
   registration: "", rego_plate: "", rego_expiry: "",
   suburb: "", state: "", postcode: "",
   sale: "auction", asking_price: "", near_offer: false, show_phone: true,
-  start_price: "", reserve: "", buy_now: "",
+  start_price: "", reserve: "", buy_now: "", quantity: "1",
   run_days: String(DEFAULT_RUN_DAYS), end_hour: String(DEFAULT_END_HOUR),
   pickup: "allowed", shipping: [], ship_arrange: false, pay_methods: ["bank"], pay_note: "",
 };
@@ -49,13 +52,20 @@ export const LIST_STEPS: [key: "category" | "details" | "photos" | "price" | "de
   ["category", "Category"], ["details", "Details"], ["photos", "Photos"], ["price", "Price"], ["delivery", "Pick-up & payment"], ["confirm", "Promote & list"],
 ];
 
-/** The two ways to sell, with what each means (the price step shows them; parts are always an auction). */
+/** The ways to sell, with what each means (the price step shows those its category has: saleKindsFor()). */
 export const SALE_KINDS: [SaleKind, string, string][] = [
   ["auction", "Auction", "Buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. Add Buy Now and offers if you like."],
   ["classified", "Asking price", "Buyers ring or email you, and you sell it between you: the price, the payment and the pick-up. It runs up to 90 days, and you take it down once it's sold."],
+  ["buynow", "Buy Now only", "Buyers buy it straight away at your price, with no bidding. Sell one, or several the same: each buyer chooses how many, and it closes once they've all sold."],
 ];
 /** Whether a category can have an asking price: anything but parts and accessories (Trade Me's general items are auctions). */
 export const canAsk = (category: string) => !!category && !isPartsCategory(category);
+/** Whether a category can be Buy Now only, with a quantity: parts and accessories, as Trade Me's general items. */
+export const canBuyOnly = (category: string) => isPartsCategory(category);
+/** The ways a category sells, in the order the price step shows them. */
+export const saleKindsFor = (category: string): SaleKind[] => (canBuyOnly(category) ? ["auction", "buynow"] : ["auction", "classified"]);
+/** The most of one thing a Buy Now only listing holds (Trade Me's 1,000). */
+export const QUANTITY_MAX = 1000;
 
 export const PICKUP: [Pickup, string][] = [["allowed", "The buyer can pick it up"], ["must", "The buyer must pick it up"], ["none", "No pick-ups: I'll send it"]];
 export const PICKUP_LINE: Record<Pickup, string> = { allowed: "Pick-up available", must: "Buyer must pick up", none: "No pick-ups" };
@@ -139,6 +149,17 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     return null;
   }
   if (step === "price") {
+    if (f.sale === "buynow") {
+      if (!canBuyOnly(f.category)) return "Buy Now only is for parts and accessories. Choose an auction or an asking price.";
+      const price = whole(f.buy_now), qty = whole(f.quantity);
+      if (price == null || price < 1) return "Set the Buy Now price.";
+      if (price > 5_000_000) return "Check the Buy Now price.";
+      if (qty == null || qty < 1 || qty > QUANTITY_MAX || String(f.quantity).includes(".")) return `Say how many you've got, from 1 to ${QUANTITY_MAX.toLocaleString("en-AU")}.`;
+      const days = whole(f.run_days), hour = whole(f.end_hour);
+      if (days == null || days < RUN_DAYS_MIN || days > RUN_DAYS_MAX) return `It runs ${RUN_DAYS_MIN} to ${RUN_DAYS_MAX} days.`;
+      if (hour == null || hour < 0 || hour > 23) return "Choose the hour it closes.";
+      return null;
+    }
     if (f.sale === "classified") {
       if (!canAsk(f.category)) return "Parts and accessories sell by auction (or Buy Now), not with an asking price.";
       const asking = whole(f.asking_price);
@@ -184,8 +205,9 @@ export function listingRow(f: ListingForm) {
   const c = CAT[f.category];
   const reg = !parts && isRoadVehicle(f.category) ? f.registration || null : null;
   const asking = f.sale === "classified" && !parts;
+  const buyOnly = f.sale === "buynow" && parts;
   return {
-    method: asking ? "classified" : "auction",
+    method: asking ? "classified" : buyOnly ? "buynow" : "auction",
     asking_price: asking ? whole(f.asking_price) : null, near_offer: asking && !!f.near_offer, show_phone: f.show_phone !== false,
     category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
     title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
@@ -197,7 +219,8 @@ export function listingRow(f: ListingForm) {
     registration: reg, rego_plate: reg === "registered" ? f.rego_plate.trim().toUpperCase().slice(0, 10) || null : null,
     rego_state: reg === "registered" ? f.state : null, rego_expiry: reg === "registered" && /^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry) ? f.rego_expiry : null,
     suburb: f.suburb.trim(), state: f.state, postcode: f.postcode.trim(),
-    start_price: (asking ? whole(f.asking_price) : whole(f.start_price)) ?? 1, buy_now_price: asking ? null : whole(f.buy_now),
+    start_price: (asking ? whole(f.asking_price) : buyOnly ? whole(f.buy_now) : whole(f.start_price)) ?? 1, buy_now_price: asking ? null : whole(f.buy_now),
+    quantity: buyOnly ? whole(f.quantity) ?? 1 : 1,
     run_days: asking ? null : whole(f.run_days), end_hour: asking ? null : whole(f.end_hour),
     pickup: f.pickup, shipping: cleanShipping(f.shipping), ship_arrange: !!f.ship_arrange,
     pay_methods: f.pay_methods.length ? f.pay_methods : ["bank"], pay_note: f.pay_methods.includes("other") ? f.pay_note.trim().slice(0, 200) || null : null,
@@ -215,8 +238,9 @@ export function formFromRow(l: Record<string, unknown>, reserve?: number | null)
     engine_cc: s(l.engine_cc), gvm_kg: s(l.gvm_kg), berths: s(l.berths), length_m: s(l.length_m), lams: l.lams == null ? "" : l.lams ? "yes" : "no",
     registration: (s(l.registration) as ListingForm["registration"]) || "", rego_plate: s(l.rego_plate), rego_expiry: s(l.rego_expiry).slice(0, 10),
     suburb: s(l.suburb), state: s(l.state), postcode: s(l.postcode),
-    sale: l.method === "classified" ? "classified" : "auction", asking_price: s(l.asking_price), near_offer: !!l.near_offer, show_phone: l.show_phone !== false,
-    start_price: l.method === "classified" ? "" : s(l.start_price), reserve: reserve == null ? "" : String(reserve), buy_now: s(l.buy_now_price),
+    sale: l.method === "classified" ? "classified" : l.method === "buynow" ? "buynow" : "auction", asking_price: s(l.asking_price), near_offer: !!l.near_offer, show_phone: l.show_phone !== false,
+    start_price: l.method === "classified" || l.method === "buynow" ? "" : s(l.start_price), reserve: reserve == null ? "" : String(reserve), buy_now: s(l.buy_now_price),
+    quantity: s(l.quantity) || "1",
     run_days: s(l.run_days) || String(DEFAULT_RUN_DAYS), end_hour: s(l.end_hour) || String(DEFAULT_END_HOUR),
     pickup: (s(l.pickup) as Pickup) || "allowed", shipping: cleanShipping(l.shipping), ship_arrange: !!l.ship_arrange,
     pay_methods: Array.isArray(l.pay_methods) && l.pay_methods.length ? (l.pay_methods as PayMethod[]) : ["bank"], pay_note: s(l.pay_note),
@@ -257,6 +281,8 @@ export const EDIT_LOCK_DAYS = 7;
 export const EDIT_NOTE = "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.";
 /** The same for an asking-price listing: there are no bids, so it changes while it's listed. */
 export const EDIT_NOTE_ASKING = "You can change it while it's listed. Changes to its details are shown on the listing and sent to everyone watching it, and a lower asking price tells them too.";
+/** The same for Buy Now only (migration 89): until the first sale, as Trade Me's ("MQLs can't be edited after a sale has been made"). */
+export const EDIT_NOTE_BUY = "You can change it until the first sale: the price, how many and the rest. Changes to its details are shown on the listing and sent to everyone watching it.";
 
 /** The words for each refusal (the database's codes), the same from the form's own checks. */
 export const EDIT_WORDS: Record<string, string> = {
@@ -268,7 +294,8 @@ export const EDIT_WORDS: Record<string, string> = {
   edit_close: "How long it runs and when it closes can't change once it's live.",
   edit_buy_now: "A Buy Now price can't be added once it's live. If it has one, you can change it or take it off.",
   edit_vehicle: `It's been live for ${EDIT_LOCK_DAYS} days, so its make, model, year and kind can't change.`,
-  edit_method: "How it's sold (by auction or with an asking price) can't change once it's live.",
+  edit_method: "How it's sold (by auction, Buy Now only or with an asking price) can't change once it's live.",
+  edit_sold: "One has sold, so it stays as buyers saw it. You can still change the photos and answer questions. If you've got more, list them once this one closes.",
 };
 
 /** The words for a refusal of an edit, or null when it isn't one. "edit_fee:<amount>" is a higher price band's cost. */
@@ -284,18 +311,21 @@ export function editError(message: string | null | undefined): string | null {
 export interface LiveListing {
   status?: string | null; category?: string | null; bid_count?: number | string | null; ends_at?: string | null; live_state?: string | null;
   published_at?: string | null; starts_at?: string | null; buy_now_price?: number | string | null; method?: string | null;
+  quantity_sold?: number | string | null;
 }
 
-/** Whether the seller can change their listing now: "open", or why not ("bids", "closed"). Drafts aren't edited here. */
-export function editState(l: LiveListing, now = Date.now()): "open" | "bids" | "closed" {
+/** Whether the seller can change their listing now: "open", or why not ("bids", "sold" for Buy Now only once one has
+ *  sold, "closed"). Drafts aren't edited here. */
+export function editState(l: LiveListing, now = Date.now()): "open" | "bids" | "sold" | "closed" {
   if (l.status !== "live" || l.live_state || !l.ends_at || !(new Date(l.ends_at).getTime() > now)) return "closed";
+  if (l.method === "buynow") return Number(l.quantity_sold) > 0 ? "sold" : "open";
   return Number(l.bid_count) > 0 ? "bids" : "open";
 }
 
 /** The fields a live listing's seller can't change (the form shows them as they are). */
 export function editLocks(l: LiveListing, now = Date.now()): (keyof ListingForm)[] {
   const out: (keyof ListingForm)[] = ["category", "state", "sale", "run_days", "end_hour"];
-  if (l.method !== "classified" && (l.buy_now_price == null || l.buy_now_price === "")) out.push("buy_now");
+  if (l.method !== "classified" && l.method !== "buynow" && (l.buy_now_price == null || l.buy_now_price === "")) out.push("buy_now");
   const since = new Date(String(l.published_at || l.starts_at || "")).getTime();
   if (!isPartsCategory(String(l.category || "")) && Number.isFinite(since) && now - since >= EDIT_LOCK_DAYS * 86_400_000) out.push("kind", "make", "model", "year");
   return out;

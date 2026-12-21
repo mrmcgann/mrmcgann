@@ -90,6 +90,24 @@ describe('LotCard', () => {
     expect(el.textContent).not.toContain('Buy Now');
     expect(el.querySelector('tb-countdown')).toBeNull();
   });
+  it('shows a Buy Now only listing\'s price and how many are left, never a reserve or bids; sold out once they\'ve all sold (migration 89)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    const part = { ...(lot as object), category: 'car-parts', kind: 'electrical', condition: 'used', method: 'buynow', start_price: 35, buy_now_price: 35, current_bid: 0, bid_count: 0,
+      has_reserve: false, reserve_met: true, quantity: 12, quantity_sold: 4 };
+    f.componentRef.setInput('lot', part);
+    await f.whenStable();
+    let el = f.nativeElement as HTMLElement;
+    const prices = el.querySelector('[data-testid="card-buy"]')!;
+    expect(prices.textContent).toContain('Buy Now · 8 available');
+    expect(prices.textContent).toContain('$35');
+    expect(el.querySelector('[data-testid="card-buynow"]')).toBeNull();
+    expect(el.querySelector('[data-testid="card-reserve"]')).toBeNull();
+    f.componentRef.setInput('lot', { ...part, status: 'sold', quantity_sold: 12 });
+    await f.whenStable();
+    el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Sold out');
+  });
   it("shows a store's sale: how much off on the photo, and the price it was (migration 67)", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

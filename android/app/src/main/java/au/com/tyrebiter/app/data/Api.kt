@@ -298,8 +298,8 @@ class TyrebiterApi(
     suspend fun withdrawBid(lotId: Long) { call("DELETE", "/api/bid", buildJsonObject { put("lotId", lotId) }) }
 
     /** Buy Now: the auction ends and it's theirs. The purchase's id. */
-    suspend fun buyNow(lotId: Long): String =
-        json.parseToJsonElement(call("POST", "/api/buy-now", buildJsonObject { put("lotId", lotId) })).jsonObject["invoiceId"]?.jsonPrimitive?.contentOrNull
+    suspend fun buyNow(lotId: Long, quantity: Int = 1): String =
+        json.parseToJsonElement(call("POST", "/api/buy-now", buildJsonObject { put("lotId", lotId); put("quantity", quantity) })).jsonObject["invoiceId"]?.jsonPrimitive?.contentOrNull
             ?: throw ApiFailure(200, ApiFailure.FALLBACK)
 
     /** An offer, once a listing closes below its reserve and the seller declines the highest bid. */

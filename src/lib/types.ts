@@ -70,6 +70,9 @@ export interface Lot {
   /** The next bid would reach the reserve (migration 40): shown as "Next bid meets reserve", never the reserve itself. */
   reserve_near?: boolean;
   buy_now_price: number | null;
+  /** how many, and how many have sold: a Buy Now only listing's (migration 89); one otherwise */
+  quantity?: number;
+  quantity_sold?: number;
   start_price: number;
   current_bid: number;
   bid_count: number;
@@ -108,7 +111,7 @@ export interface Lot {
   sale_id?: number | null;
   /** "auction" (timed or live), "tender" (sealed, revealed at close) or "classified" (an asking price, migration 64:
    *  buyers ring or email the seller, and nothing is bought on Tyrebiter) */
-  method?: "auction" | "tender" | "classified";
+  method?: "auction" | "tender" | "classified" | "buynow";
   /** an asking-price listing's price, whether the seller is open to offers, and whether their number shows */
   asking_price?: number | null;
   /** when it was taken down (migration 58: by our team; migration 64: by its seller too) */

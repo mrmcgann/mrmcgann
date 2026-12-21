@@ -84,8 +84,9 @@ struct MyListingView: View {
                 if !mineAsked.isEmpty {
                     SellerQuestionsBox(questions: mineAsked) { await load() }
                 }
+                if l.buyOnly && !l.sales.isEmpty { salesBox(l) }
                 if !l.bids.isEmpty { bidsBox(l) }
-                if let fb = l.feedback {
+                if !l.buyOnly, let fb = l.feedback {
                     FeedbackBox(invoiceId: fb.invoice, view: fb.view, other: "the buyer") { await load() }
                 }
             }
@@ -126,6 +127,14 @@ struct MyListingView: View {
             rows.append((words["views"], Words.count(l.views)))
             let ended: String? = l.status == "cancelled" ? (l.withdrawnAt ?? l.endsAt) : l.endsAt
             rows.append((l.status == "live" ? words["runsUntil"] : words["endedOn"], Words.dateTime(ended)))
+        } else if l.buyOnly {
+            // Buy Now only (migration 89): its price each, and how many have sold
+            rows.append((words["buyOnly"], Words.money(l.shownPrice)))
+            rows.append((words["quantity"], Words.soldOf(l.quantitySold, max(l.quantity, 1))))
+            rows.append((words["watching"], String(l.watchers)))
+            rows.append((words["views"], Words.count(l.views)))
+            let ended: String? = l.status == "cancelled" ? (l.withdrawnAt ?? l.endsAt) : l.endsAt
+            rows.append((l.status == "live" ? words["ends"] : words["endedOn"], Words.dateTime(ended)))
         } else {
             let priceLabel = l.status == "sold" ? words["soldFor"] : l.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
             rows.append((priceLabel, Words.money(l.shownPrice)))
@@ -174,13 +183,18 @@ struct MyListingView: View {
                     decide(l, kind: "offer", amount: o.amount, offer: o)
                 }
             }
-        case "passed": passedBox(l)
+        case "passed": if l.buyOnly { relistRest(l) } else { passedBox(l) }
         case "cancelled":
             if let by = l.ended {
                 Text(words[by == "sold" ? "endedSold" : by == "taken" ? "endedTaken" : by == "package" ? "endedPackage" : "endedStaff"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
         case "sold":
-            if let sale = l.sale { SaleBox(sale: sale) { await load() } }
+            if l.buyOnly {
+                // each purchase is under Sales; what's left after it closed can be listed again
+                if l.left > 0 { relistRest(l) }
+            } else if let sale = l.sale {
+                SaleBox(sale: sale) { await load() }
+            }
         default: EmptyView()
         }
     }
@@ -232,8 +246,8 @@ struct MyListingView: View {
             let edit = l.editState(now: app.now())
             if edit == "open" {
                 PillButton(title: words["edit"], kind: .soft, wide: true) { nav.push(.listItem(id: l.id)) }
-            } else if edit == "bids" {
-                Text(w?.edit["edit_bids"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+            } else if edit == "bids" || edit == "sold" {
+                Text(w?.edit[edit == "sold" ? "edit_sold" : "edit_bids"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             }
             Button {
                 planOpen.toggle()
@@ -254,7 +268,7 @@ struct MyListingView: View {
     private func endBox(_ l: MyListing) -> some View {
         if let reason = ending {
             box(fill: Palette.panel) {
-                Text(reason == "sold" ? words["soldAsk"] : l.asking ? words["takeDownAsk"] : words["takeDownAuction"]).font(Txt.body).foregroundStyle(Palette.ink)
+                Text(reason == "sold" ? words["soldAsk"] : l.asking || l.buyOnly ? words["takeDownAsk"] : words["takeDownAuction"]).font(Txt.body).foregroundStyle(Palette.ink)
                 PillButton(title: busy ? "…" : reason == "sold" ? words["soldIt"] : words["takeDown"], wide: true) {
                     Task {
                         await act(ok: Words.myTakenDown(sold: reason == "sold")) { try await app.api.endListing(lotId: l.id, reason: reason) } after: { ending = nil }
@@ -287,6 +301,41 @@ struct MyListingView: View {
                 } else {
                     PillButton(title: words["listAgain"]) { Task { await relist(l) } }
                 }
+            }
+        }
+    }
+
+    /// Buy Now only (migration 89): what's left once it's closed, listed again with that many.
+    private func relistRest(_ l: MyListing) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if l.quantitySold == 0 { Text(words["noneBought"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+            if let again = l.relist {
+                relistedLink(again)
+            } else {
+                PillButton(title: Words.relistLeft(l.left)) { Task { await relist(l) } }
+            }
+        }
+    }
+
+    /// Each purchase from a Buy Now only listing, newest first, a sale of its own: the buyer, their payment, the feedback.
+    private func salesBox(_ l: MyListing) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Words.salesTitle(l.sales.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            ForEach(l.sales) { x in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(Words.saleLine(x.quantity, x.price, x.at)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    if let sale = x.sale {
+                        SaleBox(sale: sale) { await load() }
+                    } else {
+                        Text(words["saleCancelled"]).font(Txt.muted).foregroundStyle(Palette.muted)
+                    }
+                    if let fb = x.feedback {
+                        FeedbackBox(invoiceId: fb.invoice, view: fb.view, other: "the buyer") { await load() }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 2))
             }
         }
     }
@@ -470,7 +519,8 @@ struct SaleBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(sale.paid ? w["paid"] : Words.saleSold(sale.price, by: sale.dueAt)).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(sale.paid ? w["paid"] : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
+                .font(Txt.title).foregroundStyle(Palette.ink)
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)
@@ -500,7 +550,7 @@ struct SaleBox: View {
                 PillButton(title: busy ? "…" : w["tell"], wide: true) {
                     Task { await act { try await app.api.reportFailedSale(invoiceId: sale.invoice, reason: reason, note: note) } }
                 }
-                Text(w["tellHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+                Text(w[sale.buyOnly ? "tellHintSome" : "tellHint"]).font(Txt.small).foregroundStyle(Palette.muted)
             }
             if let error { NoticeBox(text: error) }
         }

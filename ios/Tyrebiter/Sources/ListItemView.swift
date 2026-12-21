@@ -4,7 +4,8 @@ import TyrebiterKit
 import UIKit
 
 /// List an item, the Trade Me way, in the app (migration 52; phase 3, part 3): a category and its kind, the details,
-/// photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the seller's promises and
+/// photos, the price (an auction, an asking price (migration 64) or, for parts, Buy Now only with a quantity (migration
+/// 89)), pick-up and payment, then the seller's promises and
 /// how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft as it's done and the
 /// API checks it in the website's words, so a draft can be finished here or on the website. And (migration 57) a change to
 /// their live listing until the first bid: every part in one place, saved together, what stays once it's live shown as it
@@ -58,6 +59,8 @@ struct ListItemView: View {
     private var at: Int { order.firstIndex(of: step) ?? 0 }
     private var parts: Bool { app.shared.category(form.category)?.parts ?? false }
     private var asking: Bool { form.text("sale") == "classified" && !parts }
+    /// Buy Now only (migration 89): parts and accessories, one or several the same.
+    private var buyOnly: Bool { form.text("sale") == "buynow" && parts }
     private var editing: Bool { editState == "open" }
     private var mine: MineWords? { app.words.mine }
     private func isLocked(_ key: String) -> Bool { editing && locks.contains(key) }
@@ -83,7 +86,7 @@ struct ListItemView: View {
         } else if !loaded {
             LoadingView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let state = editState, state != "open", let id {
-            lockedView(id, bids: state == "bids")
+            lockedView(id, state: state)
         } else if editing, let id {
             editView(id)
         } else if listed, let id {
@@ -156,6 +159,8 @@ struct ListItemView: View {
                     Button {
                         if form.category != c.key { form.set("kind", "") }
                         form.set("category", c.key)
+                        // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
+                        if w?.saleKinds(parts: c.parts).contains(where: { $0.key == form.text("sale") }) == false { form.set("sale", "auction") }
                         problem = nil
                     } label: {
                         CategoryTile(category: c, live: nil)
@@ -244,22 +249,22 @@ struct ListItemView: View {
         let usual = w?.defaultRunDays ?? 14
         let dayChoices: [(value: Int, label: String)] = Array(Set((w?.dayChips ?? []) + [days])).sorted().map { (value: $0, label: Words.listDays($0, usual: usual)) }
         let hourChoices: [(value: Int, label: String)] = Array(Set((w?.hourChips ?? []) + [hour])).sorted().map { (value: $0, label: Words.hourLabel($0)) }
-        let saleChoices: [(value: String, label: String)] = (w?.saleKinds ?? []).map { (value: $0.key, label: $0.label) }
-        let closes = Words.closeLabel(Words.closeAt(app.now(), days: days, hour: hour, zone: zone), zone: zone)
+        // the ways its category sells (saleKindsFor()): parts by auction or Buy Now only, the rest by auction or an asking price
+        let kinds = w?.saleKinds(parts: parts) ?? []
+        let saleChoices: [(value: String, label: String)] = kinds.map { (value: $0.key, label: $0.label) }
+        let sale = asking ? "classified" : buyOnly ? "buynow" : "auction"
+        // when a new listing would close; a live one's own close is `closes`
+        let closing = Words.closeLabel(Words.closeAt(app.now(), days: days, hour: hour, zone: zone), zone: zone)
         return VStack(alignment: .leading, spacing: 16) {
             Text((editing ? w?.list["priceLive"] : w?.list["price"]) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["saleHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                if parts {
-                    Text(w?.list["partsAuction"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                } else {
-                    // how it's sold stays once it's live (migration 64)
-                    ChipRow(choices: saleChoices, selected: asking ? "classified" : "auction") { form.set("sale", $0) }
-                        .disabled(isLocked("sale"))
-                        .opacity(isLocked("sale") ? 0.6 : 1)
-                    Text((isLocked("sale") ? w?.list["saleStays"] : w?.saleKinds.first { $0.key == (asking ? "classified" : "auction") }?.detail) ?? "")
-                        .font(Txt.small).foregroundStyle(Palette.muted)
-                }
+                // how it's sold stays once it's live (migration 64)
+                ChipRow(choices: saleChoices, selected: sale) { form.set("sale", $0) }
+                    .disabled(isLocked("sale"))
+                    .opacity(isLocked("sale") ? 0.6 : 1)
+                Text((isLocked("sale") ? w?.list["saleStays"] : kinds.first { $0.key == sale }?.detail) ?? "")
+                    .font(Txt.small).foregroundStyle(Palette.muted)
             }
             if asking {
                 FieldBox(label: w?.list["asking"] ?? "", text: text("asking_price"), hint: w?.list["askingHint"], kind: .number)
@@ -267,6 +272,21 @@ struct ListItemView: View {
                 Toggle(w?.list["showPhone"] ?? "", isOn: flag("show_phone")).font(Txt.body).tint(Palette.blue)
                 Text(Words.listShowPhoneHint(Words.phoneShown(member.profile?.mobile ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
                 if !editing { Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted) }
+            } else if buyOnly {
+                // Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing")
+                FieldBox(label: w?.list["buyOnlyPrice"] ?? "", text: text("buy_now"), hint: w?.list["buyOnlyHint"], kind: .number)
+                FieldBox(label: w?.list["quantity"] ?? "", text: text("quantity"), hint: w?.list[editing ? "quantityHintLive" : "quantityHint"], kind: .number)
+                if editing {
+                    Text(Words.listClosesLive(Words.closeLabel(closes, zone: zone))).font(Txt.small).foregroundStyle(Palette.muted)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(w?.list["runs"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                        ChipRow(choices: dayChoices, selected: days) { form.set("run_days", String($0)) }
+                        Text(w?.list["closesAt"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
+                        ChipRow(choices: hourChoices, selected: hour) { form.set("end_hour", String($0)) }
+                        Text(Words.closesBuy(closing)).font(Txt.small).foregroundStyle(Palette.muted)
+                    }
+                }
             } else if editing {
                 FieldBox(label: w?.list["start"] ?? "", text: text("start_price"), hint: w?.list["startHint"], kind: .number)
                 FieldBox(label: w?.list["reserve"] ?? "", text: text("reserve"), hint: w?.list["reserveHintLive"], kind: .number)
@@ -284,7 +304,7 @@ struct ListItemView: View {
                     ChipRow(choices: dayChoices, selected: days) { form.set("run_days", String($0)) }
                     Text(w?.list["closesAt"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                     ChipRow(choices: hourChoices, selected: hour) { form.set("end_hour", String($0)) }
-                    Text(Words.listClosesLine(closes)).font(Txt.small).foregroundStyle(Palette.muted)
+                    Text(Words.listClosesLine(closing)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
             }
             stepNav(next: w?.list["next"] ?? "") { await save(then: "delivery") }
@@ -375,7 +395,7 @@ struct ListItemView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(w?.page["edit"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                Text((asking ? mine?.editNoteAsking : mine?.editNote) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
+                Text((asking ? mine?.editNoteAsking : buyOnly ? mine?.editNoteBuy : mine?.editNote) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                 ChipRow(choices: Self.editSteps.map { (value: $0, label: w?.step($0) ?? $0) }, selected: step) {
                     problem = nil
                     step = $0
@@ -406,12 +426,13 @@ struct ListItemView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    /// It has a bid (or has closed), so it stays as bidders saw it: what they can still do, and where.
-    private func lockedView(_ id: Int64, bids: Bool) -> some View {
+    /// It has a bid, one has sold (Buy Now only: migration 89) or it has closed, so it stays as buyers saw it: what they
+    /// can still do, and where.
+    private func lockedView(_ id: Int64, state: String) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(w?.page["yours"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                Text(mine?.edit[bids ? "edit_bids" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                Text(mine?.edit[state == "bids" ? "edit_bids" : state == "sold" ? "edit_sold" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))

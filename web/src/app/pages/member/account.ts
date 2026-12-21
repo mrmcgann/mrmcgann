@@ -14,11 +14,14 @@ import { AccountNav } from '../../shared/account-nav';
 import { MemberNameForm } from '../../shared/member-name-form';
 import { NotifySettings } from '../../shared/notify-settings';
 import { Tick } from '../../shared/tick';
+import { saleWhat } from '@/lib/buyWords';
 
 /** A purchase as the account page lists it (GET /api/purchases). */
 export interface Purchase {
   id: string; ref: string; status: string; price: number; total: number; created_at: string; due_at: string | null;
   buyer_says_paid_at: string | null; pay_method: string; lot_id: number; lots: { title: string } | null;
+  /** how many, from a Buy Now only listing (migration 89) */
+  quantity?: number;
 }
 
 interface Row { n: number; label: string; ok: boolean; detail: string; link: { path: string; query: Record<string, string> | null; label: string } | null }
@@ -71,7 +74,7 @@ const H2 = 'font-size:36px;margin-bottom:8px';
                       @let tag = tagOf(inv);
                       <a [routerLink]="['/account/invoices', inv.id]" class="soft" style="background:#FFFFFF" [style.border]="'2px solid ' + tag[0]">
                         <span style="display:flex;justify-content:space-between;gap:8px"><b>{{ inv.ref }}</b><span class="tag" [style.background]="tag[0]">{{ tag[1] }}</span></span>
-                        <span style="font-weight:700">{{ inv.lots?.title }}</span>
+                        <span style="font-weight:700">{{ saleWhat(inv.lots?.title || '', inv.quantity || 1) }}</span>
                         <span class="muted">{{ cents(inv.total) }} · {{ dateLong(inv.created_at) }}</span>
                       </a>
                     }
@@ -183,6 +186,7 @@ export class AccountPage {
   readonly passwordMin = PASSWORD_MIN;
   readonly h2 = H2;
   readonly cents = cents;
+  readonly saleWhat = saleWhat;
   readonly dateLong = dateLong;
   readonly tagOf = purchaseTag;
 

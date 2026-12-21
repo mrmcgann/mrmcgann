@@ -160,8 +160,10 @@ export const bidOutbid = (bid: number) => `Another bidder's maximum is higher. T
 export const bidMinimum = (min: number) => `Enter ${money(min)} or more.`;
 /** Under the price: what winning means, in the marketplace (the seller is paid directly). */
 export const winAt = (price: number) => `Win at ${money(price)} and you pay the seller`;
+/** The ways a listing takes payment in a sentence: in lower case, but PayID, a name. */
+const waysWords = (ways: string[]) => ways.map((w) => (w === "PayID" ? w : w.toLowerCase())).join(", ");
 export const payWays = (ways: string[], gstInc: boolean) =>
-  `${BID_WORDS.noFees} ${gstInc ? "The price includes GST. " : ""}Pay the seller directly: ${ways.join(", ").toLowerCase()}.`;
+  `${BID_WORDS.noFees} ${gstInc ? "The price includes GST. " : ""}Pay the seller directly: ${waysWords(ways)}.`;
 
 /** Confirming a maximum bid (nothing is placed until it's confirmed). */
 export const CONFIRM_BID = {
@@ -184,9 +186,49 @@ export const BUY_NOW = {
   title: (price: number) => `Buy Now for ${money(price)}?`,
   lead: (title: string) => `${title}. The auction ends straight away and it's yours.`,
   pay: "You pay the seller",
-  note: (ways: string[]) => `No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${ways.join(", ").toLowerCase()}. Their details are on your purchase page.`,
+  note: (ways: string[]) => `No buyer fees. Shipping is extra if you choose it. Pay the seller directly: ${waysWords(ways)}. Their details are on your purchase page.`,
   ack: ["I've read the listing and accept the ", "terms", "."] as const,
 };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Buy Now only, with a quantity (migration 89; register section 43): Trade Me's multiple-quantity listings, for parts and
+// accessories. No bidding: the buyer chooses how many (as many as are left) and buys them at the Buy Now price. Each
+// purchase is a sale of its own, paid to the seller directly; the listing closes once they've all sold.
+// ---------------------------------------------------------------------------------------------------------------------
+const count = (n: number) => n.toLocaleString("en-AU");
+/** "3 × Bosch alternator", or the title alone for one: a purchase (sale_what() in the database). */
+export const saleWhat = (title: string, quantity: number) => (quantity > 1 ? `${quantity} × ${title}` : title);
+/** The box on a Buy Now only listing, its confirming step, the card and the watchlist (both apps the same). */
+export const BUY_ONLY = {
+  label: "Buy Now",
+  each: "each",
+  quantity: "Quantity",
+  fewer: "One fewer",
+  more: "One more",
+  buy: "Buy Now",
+  title: (quantity: number, total: number) => (quantity > 1 ? `Buy ${quantity} for ${money(total)}?` : `Buy Now for ${money(total)}?`),
+  lead: (title: string, quantity: number) => `${saleWhat(title, quantity)}. ${quantity > 1 ? "They're" : "It's"} yours straight away: there's no bidding.`,
+  pay: "You pay the seller",
+  confirm: "Confirm purchase",
+  buying: "Buying…",
+  soldOut: "Sold out.",
+  soldOutLine: "They've all sold.",
+  closed: "This listing has closed.",
+  closedLine: "It's no longer for sale here.",
+  seeAll: "See your purchases",
+  own: "This is your listing, so you can't buy it.",
+  termsThanks: "Thanks. You can buy now.",
+  type: "Buy Now only",
+  ranTime: "Its listing ran its time",
+} as const;
+/** "12 available", as Trade Me says beside the quantity. */
+export const availableLine = (left: number) => `${count(left)} available`;
+/** "7 sold" from a listing. */
+export const soldCountLine = (sold: number) => `${count(sold)} sold`;
+/** What a member has bought from the listing so far (their purchases from it). */
+export const boughtLine = (quantity: number) => (quantity === 1 ? "You've bought 1 from this listing." : `You've bought ${count(quantity)} from this listing.`);
+/** How many can still be bought: what's left of it. */
+export const leftOf = (l: { quantity?: number | null; quantity_sold?: number | null }) => Math.max((Number(l.quantity) || 1) - (Number(l.quantity_sold) || 0), 0);
 
 /** After the close: what the bid box says. */
 export const soldLine = (mine: boolean, price: number | null | undefined) => (mine ? "You bought it." : `Sold for ${money(price || 0)}.`);
@@ -241,6 +283,11 @@ export type WatchLot = {
   method?: string | null;
 };
 export function watchState(i: WatchLot, userId: string, now: number): { k: WatchState; t: string; tone: string } {
+  if (i.method === "buynow") {
+    const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
+    return listed ? { k: "watch", t: BUY_ONLY.label, tone: "#FFFFFF" }
+      : { k: i.status === "sold" ? "sold" : "passed", t: i.status === "sold" ? "Sold" : i.status === "cancelled" ? "Taken down" : "Ended", tone: "var(--panel2)" };
+  }
   if (i.method === "classified") {
     const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
     return listed ? { k: "watch", t: ASKING_WORDS.label, tone: "#FFFFFF" } : { k: "passed", t: i.status === "cancelled" ? "Taken down" : "Ended", tone: "var(--panel2)" };
@@ -256,7 +303,8 @@ export function watchState(i: WatchLot, userId: string, now: number): { k: Watch
   return i.leader_id === userId ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
 }
 export const watchResult = (i: WatchLot, k: WatchState) =>
-  i.method === "classified" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? "Listed with an asking price" : "Its listing ran its time")
+  i.method === "buynow" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? BUY_ONLY.type : i.status === "sold" ? "It sold" : BUY_ONLY.ranTime)
+    : i.method === "classified" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? "Listed with an asking price" : "Its listing ran its time")
     : k === "won" ? `You won it for ${money(i.sold_price || 0)}`
     : i.status === "sold" ? `Sold for ${money(i.sold_price || 0)}`
     : i.status === "referred" ? `Highest bid ${money(i.current_bid)}, with the seller`
@@ -303,6 +351,9 @@ export const PURCHASE = {
   back: "Your purchases",
   record: (ref: string) => `Purchase ${ref}`,
   bought: (who: string, price: number) => `You bought it from ${who} for ${money(price)}. No buyer fees: that's the whole price, paid to the seller.`,
+  /** from a Buy Now only listing (migration 89): how many, and the price each */
+  boughtSome: (who: string, quantity: number, each: number, price: number) =>
+    `You bought ${quantity} from ${who} for ${money(price)} (${money(each)} each). No buyer fees: that's the whole price, paid to the seller.`,
   gst: (inc: boolean) => (inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."),
   pay: (who: string, price: number, by: string | null | undefined) => `Pay ${who} ${money(price)}${by ? ` by ${dateLong(by)}` : ""}.`,
   saidPaid: "You told the seller you've paid. They confirm once it's in their account.",

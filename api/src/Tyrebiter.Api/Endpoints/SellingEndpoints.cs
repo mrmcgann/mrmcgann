@@ -53,7 +53,7 @@ public static class SellingEndpoints
     /// <summary>
     /// GET: My listings, everything the seller's dashboard shows (their latest 50, as the first website's does), each as a
     /// listing's card with their side of it: how many watch it, its bids (names hidden), offers below the reserve, the sale
-    /// (who bought it and whether they've paid), whether the listing fee is paid, its tax invoices, the feedback both ways
+    /// (who bought it and whether they've paid; from a Buy Now only listing every purchase, `sales`), whether the listing fee is paid, its tax invoices, the feedback both ways
     /// and the listing it was relisted as; for an asking price that's live and not on sale, when it can go on sale
     /// (migration 67: `sale_from`), and whether the seller has a store on show (`store`: sale prices are a store's). A
     /// relist they said no to, and a draft they deleted, aren't theirs to show. Read as the seller, so a member only ever
@@ -75,6 +75,8 @@ public static class SellingEndpoints
                 'offers', case when l.status in ('referred', 'offers')
                   then (select coalesce(jsonb_agg(to_jsonb(o) order by o.created_at), '[]'::jsonb) from seller_lot_offers(l.id) o) end,
                 'sale', case when l.status = 'sold' then seller_lot_sale(l.id) end,
+                -- each purchase from a Buy Now only listing (migration 89), newest first, with its payment, problem and feedback
+                'sales', case when l.method = 'buynow' then seller_lot_sales(l.id) end,
                 'fee_paid', case when l.status in ('draft', 'scheduled') then listing_fee_ok(l.id) else true end,
                 'fees', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'status', f.status, 'raised', coalesce(f.plan->'raised' = 'true'::jsonb, false),
                              -- on the seller's account (migration 82): its tax invoice is the month's, once it's issued

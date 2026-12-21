@@ -85,7 +85,7 @@ struct SellingTests {
         let sell = try #require(try Fixture.shared().words.sell)
         #expect(sell.steps.map(\.value) == ["category", "details", "photos", "price", "delivery", "confirm"])
         #expect(sell.step("delivery") == "Pick-up & payment")
-        #expect(sell.saleKinds.map(\.key) == ["auction", "classified"])
+        #expect(sell.saleKinds.map(\.key) == ["auction", "classified", "buynow"])
         #expect(sell.fields["cars"]?.map(\.key).contains("registration") == true)
         #expect(sell.fields["car-parts"]?.map(\.key) == ["condition", "make", "model"])
         #expect(sell.fields["cars"]?.first { $0.key == "transmission" }?.choices.isEmpty == false)

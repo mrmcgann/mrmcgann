@@ -50,6 +50,9 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var saleEndsAt: String?
     /// Whether it shows a 360° spin (migration 88): the 360° tag on its card.
     public var spin: Bool
+    /// Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise).
+    public var quantity: Int
+    public var quantitySold: Int
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
@@ -59,13 +62,13 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met"
         case coverUrl = "cover_url", soldPrice = "sold_price", engineCc = "engine_cc", lengthM = "length_m", gvmKg = "gvm_kg"
-        case cardSubtitle = "card_subtitle", spin
+        case cardSubtitle = "card_subtitle", spin, quantity, quantitySold = "quantity_sold"
     }
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
         bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
-        nearOffer = false; showPhone = true; spin = false
+        nearOffer = false; showPhone = true; spin = false; quantity = 1; quantitySold = 0
     }
 
     // Every field but the id, title and status may be missing or null: a missing one takes its default.
@@ -115,10 +118,16 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         wasPrice = try c.decodeIfPresent(Double.self, forKey: .wasPrice)
         saleEndsAt = try c.decodeIfPresent(String.self, forKey: .saleEndsAt)
         spin = (try? c.decodeIfPresent(Bool.self, forKey: .spin)) ?? false
+        quantity = (try? c.decodeIfPresent(Int.self, forKey: .quantity)) ?? 1
+        quantitySold = (try? c.decodeIfPresent(Int.self, forKey: .quantitySold)) ?? 0
     }
 
     /// Sold with an asking price (migration 64): contacted, not bid on.
     public var isAsking: Bool { method == "classified" }
+    /// Buy Now only (migration 89): bought at its price, as many as are left; never bid on.
+    public var isBuyOnly: Bool { method == "buynow" }
+    /// How many can still be bought (leftOf()).
+    public var left: Int { max(max(quantity, 1) - quantitySold, 0) }
 
     /// On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January".
     public func sale(now: Date) -> Words.Sale? {
@@ -126,28 +135,36 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     }
 
     /// What it's at now: the asking price; else the current bid, or the starting price before anyone bids.
-    public var price: Double { isAsking ? askingPrice ?? startPrice ?? 0 : max(currentBid ?? 0, startPrice ?? 0) }
+    public var price: Double {
+        if isBuyOnly { return buyNowPrice ?? startPrice ?? 0 }
+        return isAsking ? askingPrice ?? startPrice ?? 0 : max(currentBid ?? 0, startPrice ?? 0)
+    }
 
     public var reserveLabel: String? {
-        guard status == "live", !isAsking else { return nil }
+        guard status == "live", !isAsking, !isBuyOnly else { return nil }
         if !hasReserve { return "No reserve" }
         return reserveMet ? "Reserve met" : nil
     }
 
     /// Buy Now while it's live and the bidding hasn't passed it.
     public var buyNow: Double? {
-        guard status == "live", !isAsking, let b = buyNowPrice, (currentBid ?? 0) < b else { return nil }
+        guard status == "live", !isAsking, !isBuyOnly, let b = buyNowPrice, (currentBid ?? 0) < b else { return nil }
         return b
     }
 
     /// "Current bid · 3 bids", "Starting price" or "Sold for", as the website's cards say it.
     public var priceLabel: String {
+        // Buy Now only (migration 89): its price, how many are left while it's listed, and "Sold out" once they've all sold
+        if isBuyOnly {
+            if status == "sold" && left == 0 { return "Sold out" }
+            return status == "live" && quantity > 1 ? "Buy Now · \(Words.availableLine(left))" : "Buy Now"
+        }
         if status == "sold" { return "Sold for" }
         if bidCount > 0 { return "Current bid · \(bidCount) bid\(bidCount == 1 ? "" : "s")" }
         return "Starting price"
     }
 
-    public var shownPrice: Double? { status == "sold" && !isAsking ? soldPrice : price }
+    public var shownPrice: Double? { status == "sold" && !isAsking && !isBuyOnly ? soldPrice : price }
     public var place: String { [suburb, state].compactMap { $0 }.joined(separator: " ") }
 }
 

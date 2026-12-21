@@ -157,9 +157,9 @@ public static partial class TradeEndpoints
     }
 
     /// <summary>
-    /// Buy Now. The marketplace's purchase (pay_method 'direct') is finished straight away: the buyer is told to pay the
-    /// seller (finishBankInvoice() in src/lib/charges.ts). Anything else is left to the clock, which charges it within
-    /// the minute.
+    /// Buy Now { lotId, quantity? }: an auction's Buy Now, or how many from a Buy Now only listing (migration 89). The
+    /// marketplace's purchase (pay_method 'direct') is finished straight away: the buyer is told to pay the seller
+    /// (finishBankInvoice() in src/lib/charges.ts). Anything else is left to the clock, which charges it within the minute.
     /// </summary>
     internal static async Task<IResult> BuyNow(HttpContext ctx, Db db, Outbox outbox, Sales sales)
     {
@@ -169,7 +169,10 @@ public static partial class TradeEndpoints
         string? invoiceId;
         try
         {
-            invoiceId = await db.ScalarAsync(who, "select buy_now($1)::text", [Js.Id(b.Number("lotId"))]);
+            // how many, from a Buy Now only listing (migration 89): a whole number, one when it isn't sent
+            var n = b.Number("quantity");
+            var quantity = double.IsNaN(n) ? 1 : n == Math.Floor(n) && n is >= 0 and <= 100_000 ? (int)n : 0;
+            invoiceId = await db.ScalarAsync(who, "select buy_now($1, $2)::text", [Js.Id(b.Number("lotId")), quantity]);
         }
         catch (PostgresException e)
         {

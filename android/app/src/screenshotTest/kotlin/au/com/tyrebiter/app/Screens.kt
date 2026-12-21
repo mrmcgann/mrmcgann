@@ -199,6 +199,17 @@ fun SpinPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
 }
 
+@PreviewTest
+@Preview(name = "Listing, Buy Now only", widthDp = 412, heightDp = 1600, showBackground = true)
+@Composable
+fun BuyOnlyPreview() = Frame(Tab.Discover, members, me()) {
+    // twelve the same, two bought (migration 89, Trade Me's multiple-quantity listings): the price each, how many are left,
+    // how many to buy, and what the member's bought from it already
+    val listing = TyrebiterApi.parseListing(fixture("lot-buynow.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-buynow.json")).state
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
+}
+
 /** The listing Tia's winning, with two questions of her own (one answered). */
 @Composable
 private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {

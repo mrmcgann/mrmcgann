@@ -40,6 +40,9 @@ export interface StaffListing {
   corrections: { label: string; before: string; after: string; created_at: string }[];
   sale: { id: string; ref: string; status: string; price: number; sold_via: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null;
     buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null } | null;
+  /** every purchase from a Buy Now only listing (migration 89) */
+  sales?: { id: string; ref: string; status: string; price: number; quantity: number; created_at: string; buyer_says_paid_at: string | null;
+    buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null }[];
   problems: { id: number; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null }[];
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
@@ -143,7 +146,17 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         }
       </div>
 
-      @if (d.sale; as s) {
+      @if (d.lot.method === 'buynow' && d.sales?.length) {
+        <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-sales">
+          <h2 style="font-size:22px;font-weight:800">{{ w.salesMany(d.sales!.length) }}</h2>
+          @for (s of d.sales!; track s.id) {
+            <span><b>{{ w.saleMany(s.ref, s.quantity, money(s.price), when(s.created_at)) }}</b> {{ state(s) }}.@if (s.buyer; as b) { <span class="muted">{{ w.buyer }} {{ name(b) }}@if (b.member_name) { ({{ b.member_name }})} · {{ b.email }} · {{ b.mobile || w.noMobile }}</span>}</span>
+          }
+          @for (p of d.problems; track p.id) {
+            <span class="notice">{{ w.fellThrough(reason(p.reason), when(p.created_at), p.status) }}{{ p.decision_note ? ', ' + p.decision_note : '' }}. <a class="blue" routerLink="/admin/sales-problems">{{ w.problems }}</a></span>
+          }
+        </div>
+      } @else if (d.sale; as s) {
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-sale">
           <h2 style="font-size:22px;font-weight:800">{{ w.sale }}</h2>
           <span><b>{{ w.saleLine(s.ref, money(s.price), via(s.sold_via), when(s.created_at)) }}</b> {{ state(s) }}.</span>

@@ -221,7 +221,13 @@ extension Words {
 
     /// Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour.
     public static func watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Date,
-                                  method: String? = nil, askingLabel: String = "Asking price") -> (k: String, t: String, tone: String) {
+                                  method: String? = nil, askingLabel: String = "Asking price", buyLabel: String = "Buy Now") -> (k: String, t: String, tone: String) {
+        // Buy Now only (migration 89): nobody bids; it's bought until they've all sold, it ends, or its seller takes it down
+        if method == "buynow" {
+            let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
+            if listed { return ("watch", buyLabel, "#FFFFFF") }
+            return (status == "sold" ? "sold" : "passed", status == "sold" ? "Sold" : status == "cancelled" ? "Taken down" : "Ended", "var(--panel2)")
+        }
         // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
         if method == "classified" {
             let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
@@ -248,7 +254,11 @@ extension Words {
     }
 
     /// A closed listing's result on the watchlist (watchResult()).
-    public static func watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = nil) -> String {
+    public static func watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = nil,
+                                   buyType: String = "Buy Now only") -> String {
+        if method == "buynow" {
+            return status == "cancelled" ? "Its seller took it down" : status == "live" ? buyType : status == "sold" ? "It sold" : "Its listing ran its time"
+        }
         if method == "classified" {
             return status == "cancelled" ? "Its seller took it down" : status == "live" ? "Listed with an asking price" : "Its listing ran its time"
         }

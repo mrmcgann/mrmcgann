@@ -335,6 +335,14 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                     Text(Words.money(lot.shownPrice), style = T.price)
                     Text(if (lot.nearOffer) "${w["label"]}, ${w["nearOffer"]}" else w["label"], style = T.small)
                     Text("Listed until ${MemberWords.dateTime(lot.endsAt)}", style = T.small)
+                } else if (live && lot.isBuyOnly) {
+                    // Buy Now only (migration 89): its price each, how many are left, and when it closes
+                    Text(Words.money(lot.shownPrice), style = T.price)
+                    Text(lot.priceLabel, style = T.small)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Glyph(Ico.Clock, size = 14.dp, color = C.muted)
+                        Text(rememberCountdown(lot.endsAt), style = T.small)
+                    }
                 } else if (live) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Words.money(lot.shownPrice), style = T.price)
@@ -353,6 +361,10 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
         if (live && lot.isAsking) {
             if (item.side.isSeller) Text("Your listing", style = T.small)
             else PillButton(shared.words.buy.asking["contact"], { nav.go(Route.Listing(item.id)) }, height = 44.dp)
+        } else if (live && lot.isBuyOnly) {
+            // bought on the listing, as many as they want (migration 89)
+            if (item.side.isSeller) Text("Your listing", style = T.small)
+            else if (lot.left > 0) PillButton(shared.words.buy.buyOnly["buy"], { nav.go(Route.Listing(item.id)) }, height = 44.dp)
         } else if (live) {
             val (label, tone) = MemberWords.reserveTag(lot.hasReserve, lot.reserveMet)
             Tag(label, Tone.of(tone))

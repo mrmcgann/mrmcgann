@@ -266,11 +266,14 @@ private fun title(l: MyListing, shared: Shared) = l.title.ifEmpty { shared.categ
 /** The price as the facts name it ("Current bid $15,000"), or what a draft needs. */
 private fun priceLine(l: MyListing, words: WordSet): String {
     if (l.status == "draft") return words[if (l.feePaid) "draftPaid" else "draftNew"]
+    // Buy Now only (migration 89): its price each, and how many have sold
+    if (l.buyOnly) return "${words["buyOnly"]} ${Words.money(l.shownPrice)} · ${MineLines.soldOf(l.quantitySold, maxOf(l.quantity, 1))}"
     return "${priceLabel(l, words)} ${Words.money(l.shownPrice)}"
 }
 
 private fun priceLabel(l: MyListing, words: WordSet) = when {
     l.asking -> words["asking"]
+    l.buyOnly -> words["buyOnly"]
     l.status == "sold" -> words["soldFor"]
     l.bidCount > 0 -> words["currentBid"]
     else -> words["startingPrice"]
@@ -492,6 +495,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 when (l.editState(now())) {
                     "open" -> PillButton(words["edit"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
                     "bids" -> Text(w.edit["edit_bids"].orEmpty(), style = T.muted)
+                    "sold" -> Text(w.edit["edit_sold"].orEmpty(), style = T.muted)
                 }
                 LinkLine(planName(l, shared) + ". ", words["promote"]) { planOpen = !planOpen }
                 if (planOpen) plan()
@@ -500,7 +504,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                     val reason = ending
                     if (reason != null) {
                         NextBox(C.panel) {
-                            Text(if (reason == "sold") words["soldAsk"] else if (l.asking) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
+                            Text(if (reason == "sold") words["soldAsk"] else if (l.asking || l.buyOnly) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
                             PillButton(if (busy) "…" else if (reason == "sold") words["soldIt"] else words["takeDown"], {
                                 act(MineLines.takenDown(reason == "sold"), after = { ending = null }) { actions.end(l.id, reason) }
                             }, Modifier.fillMaxWidth(), enabled = !busy)
@@ -531,7 +535,9 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
             }
             "passed" -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val again = l.relist
-                if (l.asking) {
+                if (l.buyOnly) {
+                    RelistRest(l, words, nav, busy) { relist() }
+                } else if (l.asking) {
                     if (again != null) {
                         RelistedLink(again, words, nav)
                     } else {
@@ -547,15 +553,21 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
             "cancelled" -> l.ended?.let { by ->
                 Text(words[if (by == "sold") "endedSold" else if (by == "taken") "endedTaken" else if (by == "package") "endedPackage" else "endedStaff"], style = T.muted)
             }
-            "sold" -> l.sale?.let { SaleBox(it, shared, actions) }
+            "sold" -> if (l.buyOnly) {
+                // each purchase is under Sales; what's left after it closed can be listed again
+                if (l.left > 0) RelistRest(l, words, nav, busy) { relist() }
+            } else {
+                l.sale?.let { SaleBox(it, shared, actions) }
+            }
         }
+        if (l.buyOnly && l.sales.isNotEmpty()) Sales(l, words, shared, nav, actions)
 
         if (questions.isNotEmpty()) SellerQuestionsBox(questions, false, shared) { id, text ->
             actions.answer(id, text)
             actions.reload()
         }
         if (l.bids.isNotEmpty()) Bids(l, words, bidsOpen ?: (l.status == "live")) { bidsOpen = it }
-        l.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
+        if (!l.buyOnly) l.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
         Box(Modifier.heightIn(min = 40.dp))
     }
 }
@@ -600,10 +612,13 @@ private fun Header(l: MyListing, shared: Shared, nav: Nav) {
 private fun Facts(l: MyListing, words: WordSet) {
     val rows = buildList {
         add(priceLabel(l, words) to Words.money(l.shownPrice))
-        if (!l.asking) add(words["bids"] to "${l.bidCount}")
+        // Buy Now only (migration 89): how many have sold, never bids
+        if (l.buyOnly) add(words["quantity"] to MineLines.soldOf(l.quantitySold, maxOf(l.quantity, 1)))
+        else if (!l.asking) add(words["bids"] to "${l.bidCount}")
         add(words["watching"] to "${l.watchers}")
         add(words["views"] to Words.count(l.views))
         when {
+            l.buyOnly -> add((if (l.status == "live") words["ends"] else words["endedOn"]) to MemberWords.dateTime(if (l.status == "cancelled") l.withdrawnAt ?: l.endsAt else l.endsAt))
             l.asking -> add((if (l.status == "live") words["runsUntil"] else words["endedOn"]) to MemberWords.dateTime(if (l.status == "cancelled") l.withdrawnAt ?: l.endsAt else l.endsAt))
             l.status == "live" -> add(words["ends"] to MemberWords.dateTime(l.endsAt))
             else -> add(words["reserve"] to MineLines.reserveMet(if (l.hasReserve) l.reserveMet else null))
@@ -642,6 +657,36 @@ private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy:
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
                 PillButton(w.decide["no"], { ask(null) }, kind = ButtonKind.White, height = 44.dp)
+            }
+        }
+    }
+}
+
+/** Buy Now only (migration 89): what's left once it's closed, listed again with that many. */
+@Composable
+private fun RelistRest(l: MyListing, words: WordSet, nav: Nav, busy: Boolean, relist: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (l.quantitySold == 0) Text(words["noneBought"], style = T.muted)
+        val again = l.relist
+        if (again != null) RelistedLink(again, words, nav) else PillButton(MineLines.relistLeft(l.left), relist, enabled = !busy)
+    }
+}
+
+/** Each purchase from a Buy Now only listing, newest first, a sale of its own: the buyer, their payment, the feedback. */
+@Composable
+private fun Sales(l: MyListing, words: WordSet, shared: Shared, nav: Nav, actions: MineActions) {
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(MineLines.salesTitle(l.sales.size), style = T.title, modifier = Modifier.semantics { heading() })
+        l.sales.forEach { x ->
+            Column(
+                Modifier.fillMaxWidth().border(2.dp, C.line, RoundedCornerShape(18.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(MineLines.saleLine(x.quantity, x.price, x.at), style = T.strong)
+                val sale = x.sale
+                if (sale != null) SaleBox(sale, shared, actions) else Text(words["saleCancelled"], style = T.muted)
+                x.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
             }
         }
     }
@@ -733,7 +778,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
     }
 
     Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(if (sale.paid) w["paid"] else MineLines.sold(sale.price, sale.dueAt), style = T.title)
+        Text(if (sale.paid) w["paid"] else if (sale.buyOnly) MineLines.soldSome(sale.quantity, sale.price, sale.dueAt) else MineLines.sold(sale.price, sale.dueAt), style = T.title)
         sale.buyer?.let { b ->
             Text(
                 buildAnnotatedString {
@@ -766,7 +811,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions) {
             mine.failedReasons.forEach { r -> RadioRow(r.label, reason == r.id) { reason = r.id } }
             LongField(w["note"], note, { note = it.take(1000) })
             PillButton(if (busy) "…" else w["tell"], { act { actions.report(sale.invoice, reason, note) } }, Modifier.fillMaxWidth(), enabled = !busy)
-            Text(w["tellHint"], style = T.small)
+            Text(w[if (sale.buyOnly) "tellHintSome" else "tellHint"], style = T.small)
         }
         error?.let { Notice(it) }
     }

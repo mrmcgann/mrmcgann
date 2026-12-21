@@ -105,6 +105,9 @@ struct ListingBody: View {
                 if lot.isAsking {
                     // an asking price (migration 64): contacted, not bid on
                     AskingBox(listing: listing, me: bid.me, now: app.now())
+                } else if lot.isBuyOnly {
+                    // Buy Now only (migration 89): bought at its price, as many as are left
+                    BuyBox(listing: listing, model: bid)
                 } else {
                     BidPanel(listing: listing, model: bid)
                     BidHistoryView(rows: bid.history)

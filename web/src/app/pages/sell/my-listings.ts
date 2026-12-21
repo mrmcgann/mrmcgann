@@ -7,6 +7,7 @@ import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
+import { leftOf } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { Api, type CardLot } from '../../core/api';
 import { Session } from '../../core/session';
@@ -30,6 +31,9 @@ export type MyListing = CardLot & {
   sale_from?: string | null;
   /** promotions our team gave it, free (migration 83) */
   given?: { name: string; why: string }[];
+  /** every purchase from a Buy Now only listing, newest first (migration 89) */
+  sales?: { invoice: string; ref: string; quantity: number; price: number; status: string; at: string; sale: SaleView | null;
+    feedback: { invoice: string; view: SaleFeedbackView } | null }[] | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -79,6 +83,15 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
                 <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
                 <div class="fact"><span class="k">{{ l.status === 'live' ? w.runsUntil : w.endedOn }}</span><span class="v">{{ dateTime(l.status === 'cancelled' ? l.withdrawn_at || l.ends_at : l.ends_at) }}</span></div>
+              </div>
+            } @else if (buyOnly(l)) {
+              <!-- Buy Now only (migration 89): its price each, and how many have sold -->
+              <div class="facts">
+                <div class="fact"><span class="k">{{ w.buyOnly }}</span><span class="v">{{ money(l.buy_now_price ?? l.start_price) }}</span></div>
+                <div class="fact"><span class="k">{{ w.quantity }}</span><span class="v" [attr.data-testid]="'mine-sold-' + l.id">{{ w.soldOf(l.quantity_sold || 0, l.quantity || 1) }}</span></div>
+                <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
+                <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
+                <div class="fact"><span class="k">{{ l.status === 'live' ? w.ends : w.endedOn }}</span><span class="v">{{ dateTime(l.status === 'cancelled' ? l.withdrawn_at || l.ends_at : l.ends_at) }}</span></div>
               </div>
             } @else {
             <div class="facts">
@@ -140,8 +153,8 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 @let es = edit(l);
                 @if (es === 'open') {
                   <a class="btn btn-soft" style="align-self:flex-start;height:44px" routerLink="/sell/new" [queryParams]="{ id: l.id, step: 'details' }" [attr.data-testid]="'edit-' + l.id">{{ w.edit }}</a>
-                } @else if (es === 'bids') {
-                  <span class="muted" [attr.data-testid]="'edit-locked-' + l.id">{{ editBids }}</span>
+                } @else if (es === 'bids' || es === 'sold') {
+                  <span class="muted" [attr.data-testid]="'edit-locked-' + l.id">{{ es === 'sold' ? editSold : editBids }}</span>
                 }
                 <div data-testid="promote">
                   <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
@@ -152,7 +165,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 @if (asking(l) || !l.bid_count) {
                   @if (ending()?.lot === l.id) {
                     <div class="notice" style="display:flex;flex-direction:column;gap:10px" [attr.data-testid]="'end-ask-' + l.id">
-                      <span>{{ ending()!.reason === 'sold' ? w.soldAsk : asking(l) ? w.takeDownAsk : w.takeDownAuction }}</span>
+                      <span>{{ ending()!.reason === 'sold' ? w.soldAsk : asking(l) || buyOnly(l) ? w.takeDownAsk : w.takeDownAuction }}</span>
                       <span style="display:flex;gap:10px;flex-wrap:wrap">
                         <button type="button" class="btn btn-blue" style="height:44px" [disabled]="busy()" (click)="end(l, ending()!.reason)" [attr.data-testid]="'end-yes-' + l.id">{{ busy() ? '…' : ending()!.reason === 'sold' ? w.soldIt : w.takeDown }}</button>
                         <button type="button" class="btn btn-soft" style="height:44px" [disabled]="busy()" (click)="ending.set(null)">{{ decideWords.no }}</button>
@@ -192,6 +205,8 @@ type Prices = Parameters<typeof classifiedDays>[0];
                       <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="relist(l)" [attr.data-testid]="'list-again-' + l.id">{{ inTime(l) ? w.renew : w.listAgain }}</button>
                     }
                   </div>
+                } @else if (buyOnly(l)) {
+                  <ng-container *ngTemplateOutlet="relistRest; context: { $implicit: l }" />
                 } @else {
                 <div style="display:flex;flex-direction:column;gap:8px" data-testid="passed-next">
                   <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span>
@@ -207,8 +222,23 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 @if (l.ended; as by) { <span class="muted" [attr.data-testid]="'ended-by-' + l.id">{{ by === 'sold' ? w.endedSold : by === 'taken' ? w.endedTaken : by === 'package' ? w.endedPackage : w.endedStaff }}</span> }
               }
               @case ('sold') {
-                @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
+                @if (buyOnly(l)) {
+                  @if (left(l) > 0) { <ng-container *ngTemplateOutlet="relistRest; context: { $implicit: l }" /> }
+                } @else if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
               }
+            }
+            @if (buyOnly(l) && l.sales?.length) {
+              <!-- each purchase is a sale of its own: the buyer, their payment and the feedback both ways -->
+              <div style="display:flex;flex-direction:column;gap:12px" [attr.data-testid]="'sales-' + l.id">
+                <b style="font-size:17px">{{ w.salesTitle(l.sales!.length) }}</b>
+                @for (x of l.sales!; track x.invoice) {
+                  <div class="soft" style="gap:10px;background:#FFFFFF;border:2px solid var(--line)" [attr.data-testid]="'sale-' + x.invoice">
+                    <b>{{ w.saleLine(x.quantity, x.price, x.at) }}</b>
+                    @if (x.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> } @else { <span class="muted">{{ w.saleCancelled }}</span> }
+                    @if (x.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> }
+                  </div>
+                }
+              </div>
             }
 
             @if (l.bids?.length) {
@@ -222,7 +252,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 <span class="hint">{{ w.bidsHint }}</span>
               </details>
             }
-            @if (l.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> }
+            @if (!buyOnly(l)) { @if (l.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> } }
             @if (err()[l.id]; as e) { <div class="notice bad" role="alert">{{ e }}</div> }
           </div>
         }
@@ -233,6 +263,18 @@ type Prices = Parameters<typeof classifiedDays>[0];
         <div class="card" style="min-height:320px;background:var(--panel);border-radius:32px" aria-busy="true"></div>
       }
     </div>
+
+    <!-- Buy Now only (migration 89): what's left once it's closed, relisted with that many -->
+    <ng-template #relistRest let-l>
+      <div style="display:flex;flex-direction:column;gap:8px" [attr.data-testid]="'relist-rest-' + l.id">
+        @if (!l.quantity_sold) { <span class="muted">{{ w.noneBought }}</span> }
+        @if (l.relist; as again) {
+          <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
+        } @else {
+          <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="relist(l)" [attr.data-testid]="'list-again-' + l.id">{{ w.relistLeft(left(l)) }}</button>
+        }
+      </div>
+    </ng-template>
 
     <ng-template #decide let-l let-kind="kind" let-amount="amount" let-offer="offer">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -266,6 +308,7 @@ export class MyListingsPage {
   readonly tabs = MY_TABS;
   readonly relistLine = MARKET_RELIST_LINE;
   readonly editBids = EDIT_WORDS['edit_bids'];
+  readonly editSold = EDIT_WORDS['edit_sold'];
   readonly money = money;
   readonly dateTime = dateTime;
 
@@ -346,6 +389,9 @@ export class MyListingsPage {
 
   status(l: MyListing) { return (this.asking(l) && MY_STATUS_ASKING[l.status]) || MY_STATUS[l.status] || [l.status, 'var(--panel)']; }
   asking(l: MyListing) { return l.method === 'classified'; }
+  /** Buy Now only (migration 89), and how many of it are left unsold */
+  buyOnly(l: MyListing) { return l.method === 'buynow'; }
+  left(l: MyListing) { return leftOf(l); }
   /** an asking price that ran its time is renewed free within the window */
   inTime(l: MyListing) { return !!l.ends_at && Date.parse(l.ends_at) > Date.now() - this.renewWindow() * 86_400_000; }
   views(l: MyListing) { return Number((l as { views?: number }).views || 0).toLocaleString('en-AU'); }

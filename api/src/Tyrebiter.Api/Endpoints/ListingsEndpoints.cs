@@ -203,8 +203,11 @@ public static partial class ListingsEndpoints
         if ((string?)lot["status"] != "live" || !IsMarketLot(lot)) return Members.Fail(ListItem.EditWords("edit_closed"));
         var now = NowMs();
         var state = ListItem.EditState(lot, now);
-        if (state != "open") return Members.Fail(ListItem.EditWords(state == "bids" ? "edit_bids" : "edit_closed"));
-        var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
+        if (state != "open") return Members.Fail(ListItem.EditWords(state switch { "bids" => "edit_bids", "sold" => "edit_sold", _ => "edit_closed" }));
+        var sent = b.Truthy("form") ? b["form"] : null;
+        var form = ListItem.Form.From(sent);
+        // a form from before Buy Now only (migration 89) says nothing of how many: the listing keeps its own
+        if (sent is JsonObject so && !so.ContainsKey("quantity") && lot["quantity"] is { } had) form.Values["quantity"] = Js.String(had);
         foreach (var each in Order)
             if (ListItem.StepProblem(each, form) is { } problem) return Members.Fail(problem);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);

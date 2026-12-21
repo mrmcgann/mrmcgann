@@ -20,6 +20,8 @@ type Purchase = {
   purchase: {
     id: string; ref: string; lot_id: number; status: string; price: number; total: number; due_at: string | null; created_at: string;
     buyer_says_paid_at: string | null; cancel_reason: string | null; pay_method: string | null;
+    /** how many, and the price each, from a Buy Now only listing (migration 89) */
+    quantity?: number; unit_price?: number | null;
   };
   lot: { title: string; gst_status: string | null };
   contacts: Contacts;
@@ -45,7 +47,7 @@ type Purchase = {
           <h1 class="d2" style="font-size:clamp(36px,5vw,60px)">{{ d.lot.title }}.</h1>
           <div class="soft" style="background:#FFFFFF;border:1px solid var(--line);padding:28px;gap:8px" data-testid="purchase-record">
             <b style="font-size:20px">{{ w.record(p.ref) }}</b>
-            <span>{{ w.bought(who(), p.price) }}</span>
+            <span data-testid="purchase-bought">{{ (p.quantity || 1) > 1 && p.unit_price != null ? w.boughtSome(who(), p.quantity!, p.unit_price, p.price) : w.bought(who(), p.price) }}</span>
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
           </div>
 

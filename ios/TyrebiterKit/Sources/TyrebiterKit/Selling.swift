@@ -72,6 +72,10 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var page: WordSet
     public var steps: [Choice<String>]
     public var saleKinds: [SaleKindWords]
+    /// The kinds each category sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by
+    /// auction or with an asking price (migration 89), and the most a Buy Now only listing holds.
+    public var kindsFor: [String: [String]]
+    public var quantityMax: Int
     public var pickups: [Choice<String>]
     public var payMethods: [Choice<String>]
     public var states: [String]
@@ -93,8 +97,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var hourChips: [Int]
 
     enum CodingKeys: String, CodingKey {
-        case list, plan, gate, done, photos, page, steps, saleKinds, pickups, payMethods, states, kinds, ones, fields, acks, blank, packages, extras
-        case runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
+        case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, fields, acks, blank
+        case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +111,8 @@ public struct SellWords: Decodable, Sendable, Hashable {
         page = c.or(.page, WordSet())
         steps = c.or(.steps, [])
         saleKinds = c.or(.saleKinds, [])
+        kindsFor = c.or(.kindsFor, [:])
+        quantityMax = c.or(.quantityMax, 1000)
         pickups = c.or(.pickups, [])
         payMethods = c.or(.payMethods, [])
         states = c.or(.states, ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"])
@@ -132,6 +138,12 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public func included(_ package: String) -> [String] { packages.first { $0.key == package }?.includes ?? [] }
     /// A step's label ("Pick-up & payment").
     public func step(_ key: String) -> String { steps.first { $0.value == key }?.label ?? key }
+    /// How a category can be sold, in the website's order (saleKindsFor()): never an asking price for parts, and Buy Now
+    /// only for nothing else (migration 89). Whether a category is parts is the shared category's own `parts`.
+    public func saleKinds(parts: Bool) -> [SaleKindWords] {
+        let keys = kindsFor[parts ? "parts" : "other"] ?? saleKinds.map(\.key)
+        return keys.compactMap { k in saleKinds.first { $0.key == k } }
+    }
 }
 
 // MARK: a draft

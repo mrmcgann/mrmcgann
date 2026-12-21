@@ -66,28 +66,42 @@ data class CardLot(
     @SerialName("sale_ends_at") val saleEndsAt: String? = null,
     /** Whether it shows a 360° spin (migration 88): the 360° tag on its card. */
     val spin: Boolean = false,
+    /** Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise). */
+    val quantity: Int = 1,
+    @SerialName("quantity_sold") val quantitySold: Int = 0,
 ) {
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
+    /** Buy Now only (migration 89): bought at its price, as many as are left; never bid on. */
+    val isBuyOnly: Boolean get() = method == "buynow"
+    /** How many can still be bought (leftOf()). */
+    val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
 
     /** On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". */
     fun sale(now: java.time.Instant): BuyLines.Sale? = if (status == "live") BuyLines.saleLines(method, askingPrice, wasPrice, saleEndsAt, now) else null
 
     /** What it's at now: the asking price; else the current bid, or the starting price before anyone bids. */
-    val price: Double get() = if (isAsking) askingPrice ?: startPrice ?: 0.0 else maxOf(currentBid ?: 0.0, startPrice ?: 0.0)
-    val reserveLabel: String? get() = if (status != "live" || isAsking) null else if (!hasReserve) "No reserve" else if (reserveMet) "Reserve met" else null
+    val price: Double get() = when {
+        isBuyOnly -> buyNowPrice ?: startPrice ?: 0.0
+        isAsking -> askingPrice ?: startPrice ?: 0.0
+        else -> maxOf(currentBid ?: 0.0, startPrice ?: 0.0)
+    }
+    val reserveLabel: String? get() = if (status != "live" || isAsking || isBuyOnly) null else if (!hasReserve) "No reserve" else if (reserveMet) "Reserve met" else null
 
     /** Buy Now while it's live and the bidding hasn't passed it. */
-    val buyNow: Double? get() = if (status == "live" && !isAsking && buyNowPrice != null && (currentBid ?: 0.0) < buyNowPrice) buyNowPrice else null
+    val buyNow: Double? get() = if (status == "live" && !isAsking && !isBuyOnly && buyNowPrice != null && (currentBid ?: 0.0) < buyNowPrice) buyNowPrice else null
 
     /** "Current bid · 3 bids", "Starting price" or "Sold for", as the website's cards say it. */
     val priceLabel: String get() = when {
+        // Buy Now only (migration 89): its price, how many are left while it's listed, and "Sold out" once they've all sold
+        isBuyOnly && status == "sold" && left == 0 -> "Sold out"
+        isBuyOnly -> if (status == "live" && quantity > 1) "Buy Now · ${BuyLines.availableLine(left)}" else "Buy Now"
         status == "sold" -> "Sold for"
         bidCount > 0 -> "Current bid · $bidCount bid${if (bidCount == 1) "" else "s"}"
         else -> "Starting price"
     }
 
-    val shownPrice: Double? get() = if (status == "sold" && !isAsking) soldPrice else price
+    val shownPrice: Double? get() = if (status == "sold" && !isAsking && !isBuyOnly) soldPrice else price
     val place: String get() = listOfNotNull(suburb, state).joinToString(" ")
 }
 
@@ -262,6 +276,8 @@ data class BuyWords(
     val lot: WordSet = WordSet(),
     /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
     val asking: WordSet = WordSet(),
+    /** Buy Now only, with a quantity (migration 89): the listing's box and its confirming step. */
+    val buyOnly: WordSet = WordSet(),
     /** A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order. */
     val enquiry: WordSet = WordSet(),
     val enquiryKinds: List<Choice> = emptyList(),

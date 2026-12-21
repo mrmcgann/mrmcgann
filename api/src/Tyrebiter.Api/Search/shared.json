@@ -457,6 +457,7 @@
       "start_price": "",
       "reserve": "",
       "buy_now": "",
+      "quantity": "1",
       "run_days": "14",
       "end_hour": "19",
       "pickup": "allowed",
@@ -12019,7 +12020,7 @@
           "m-about",
           "1. Who we are and what we do",
           [
-            "Tyrebiter is run by {{LEGAL_NAME}} (ABN {{ABN}}), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, or with an asking price that buyers ring or email them about. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong.",
+            "Tyrebiter is run by {{LEGAL_NAME}} (ABN {{ABN}}), a Queensland company. We run a marketplace where members sell their own vehicles, boats, aircraft, parts and accessories to other members: by auction, with an asking price that buyers ring or email them about, or (for parts and accessories) with a Buy Now price. We provide the website and app, keep the record of each auction sale, pass on the emails buyers send sellers, run the Tyrebiter balance members use to pay our fees, and help when something goes wrong.",
             "<b>We don’t sell or buy anything listed, and we don’t act for the seller or the buyer.</b> We aren’t a motor dealer or an auctioneer: the seller sells, the buyer buys, and the contract for the item is between them. Nobody at Tyrebiter negotiates a price for either side.",
             "These terms apply to everyone who uses Tyrebiter to buy or sell. Sellers also agree to the seller terms when they list, and a business with a store agrees to the store terms in them. Using the website and app is covered by the website terms. Nothing in any of them takes away a right you have under the Australian Consumer Law or the law of your state."
           ]
@@ -12058,9 +12059,10 @@
           "m-sale",
           "5. How an item sells",
           [
-            "The seller chooses how they sell: by auction, or with an asking price. Each auction listing is its own online auction. The seller chooses how long it runs (2 to 30 days after it goes live) and the time it closes; the listing shows the close in the time where the item is. A bid in the last {{EXTEND}} minutes moves the close {{EXTEND}} minutes later, every time, so nobody wins by bidding in the last second.",
+            "The seller chooses how they sell: by auction, or with an asking price; car parts and car stereos sell by auction or Buy Now only. Each auction listing is its own online auction. The seller chooses how long it runs (2 to 30 days after it goes live) and the time it closes; the listing shows the close in the time where the item is. A bid in the last {{EXTEND}} minutes moves the close {{EXTEND}} minutes later, every time, so nobody wins by bidding in the last second.",
             "A bid is an offer to the seller to buy at that price. You can withdraw your bid until bidding closes (a withdrawal in the last {{EXTEND}} minutes extends the close, like a bid). When bidding closes, the highest bid that meets the reserve (or any bid, if there’s no reserve) makes a binding contract between the seller and that bidder.",
             "If bidding ends below the reserve, the highest bid goes to the seller, who has {{REFERRAL_DAYS}} business days to accept or decline it; the bid stays binding until they decide. If the seller declines it (or doesn’t answer in time), or nobody bids on a listing with a reserve, members can make offers for {{OFFER_DAYS}} business days, and a seller who accepts one has sold it. Where the seller has set a Buy Now price, using it buys the item straight away at that price.",
+            "<b>A Buy Now only listing</b> has a price and no bidding: using Buy Now buys it at that price straight away. Where the seller has several the same, the listing says how many are left, and you choose how many to buy, up to that many. Each purchase is a binding sale of its own, paid for and picked up or sent on its own, and the listing closes once they’ve all sold or it runs its time.",
             "The seller can’t bid on their own listing, or have anyone bid for them. A member who bids or buys without meaning to pay, or bids to push the price up for the seller, is banned.",
             "<b>An asking-price listing isn’t a sale on Tyrebiter.</b> It shows the seller’s asking price (“or near offer” if they’re open to offers) and runs up to {{CLASSIFIED_DAYS}} days. Nobody bids, buys or makes an offer on it here: you ring the seller (signed-in members see their number, if they show it) or email them from the listing, and the price, the payment and the pick-up are between you and the seller. A deal is made when you and the seller agree it, off Tyrebiter, and the seller takes the listing down once it’s sold."
           ]
@@ -12173,7 +12175,7 @@
           "s-what",
           "1. What you’re agreeing to",
           [
-            "You’re listing something you own on Tyrebiter’s marketplace and selling it yourself. Tyrebiter isn’t your agent and doesn’t sell it for you: it runs the auctions, shows your listing to buyers, passes on the emails buyers send you and keeps the record of an auction sale. You choose how you sell: by auction, or with an asking price. The Tyrebiter marketplace terms apply too."
+            "You’re listing something you own on Tyrebiter’s marketplace and selling it yourself. Tyrebiter isn’t your agent and doesn’t sell it for you: it runs the auctions, shows your listing to buyers, passes on the emails buyers send you and keeps the record of an auction sale. You choose how you sell: by auction, or with an asking price (car parts and car stereos: by auction, or Buy Now only). The Tyrebiter marketplace terms apply too."
           ]
         ],
         [
@@ -12189,7 +12191,7 @@
           "3. Your listing",
           [
             "What you tell buyers is true and complete: the faults you know about, any accident or write-off, whether money is owing on it, its registration, and anything a buyer would want to know. The photos and video are of this item. Your listing goes live as soon as you list it, without our checking it first, so get it right: we take down a listing that breaks these terms, telling you why. No phone numbers, emails or websites in your listing, subtitle or answers: on an asking-price listing, your mobile number shows in its own place, to signed-in members, if you choose.",
-            "With an asking price, you can change your listing yourself while it’s listed, except its category, its state and how it’s sold (and once it’s been live 7 days, a vehicle’s make, model, year and kind). Until the first bid, you can change an auction yourself, except its category, its state and when it closes (and once it’s been live 7 days, a vehicle’s make, model, year and kind). Once there’s a bid, its details stay as bidders saw them: you can lower the reserve, change the photos and answer questions, and if anything else changes before it sells, tell us straight away and we correct the listing. Either way, a change to a key fact is shown on the listing, everyone watching or bidding is told, and bidding stays open at least 24 hours after it."
+            "With an asking price, you can change your listing yourself while it’s listed, except its category, its state and how it’s sold (and once it’s been live 7 days, a vehicle’s make, model, year and kind). Until the first bid, you can change an auction yourself, except its category, its state and when it closes (and once it’s been live 7 days, a vehicle’s make, model, year and kind). A Buy Now only listing you can change, its price and how many included, until the first sale; after that, it stays as buyers saw it. Once there’s a bid, its details stay as bidders saw them: you can lower the reserve, change the photos and answer questions, and if anything else changes before it sells, tell us straight away and we correct the listing. Either way, a change to a key fact is shown on the listing, everyone watching or bidding is told, and bidding stays open at least 24 hours after it."
           ]
         ],
         [
@@ -12197,7 +12199,7 @@
           "4. Fees",
           [
             "Vehicles, boats and aircraft: you choose a package, and any extras, before your listing goes live, and pay from your Tyrebiter balance or by card (or, for a business invoiced monthly, on its account: section 12); the prices include GST, and your tax invoice is in your dashboard (or is your monthly invoice). The packages are {{LISTING_PRICES}}; with an asking price, {{ASKING_PRICES}}. Basic is shown in search results with up to 10 photos and videos; Standard comes above Basic in our default order, with up to 20 and a subtitle; Premium comes first, marked “Featured”, with up to 20, a subtitle, a highlighted card and a spot on the home page. The extras are {{LISTING_EXTRAS}}.",
-            "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance (or goes on your account, if your business is invoiced monthly); if the sale is cancelled, we refund it.",
+            "Car parts and car stereos are free to list (promoting them costs a little). When one sells, a success fee of {{SUCCESS_RATE}} of the price, at most {{SUCCESS_CAP}}, comes off your balance (or goes on your account, if your business is invoiced monthly); if the sale is cancelled, we refund it. On a Buy Now only listing each purchase is a sale, so the fee is on each purchase’s price (all the items in it together), at most {{SUCCESS_CAP}} a purchase. Packages and extras are paid once for the listing, however many it holds.",
             "Packages and extras change where and how your listing is shown. They don’t change what buyers pay, and we don’t promise any number of views, bids or a sale. You can promote a live listing later and pay only the difference; a listing is never moved down to a cheaper package. Raising the reserve (or, with no reserve, the Buy Now price), or the asking price, of a live listing into a higher price band costs the difference too, from your balance (or on your account, if your business is invoiced monthly), once you’ve agreed to it; lowering it refunds nothing. Now and then we give a listing a package or extras free (to make up for a problem on our side, say), and tell you when we do: it has no cash value, can’t be exchanged or moved to another listing, and lasts as long as that listing; upgrading it later costs only the difference.",
             "We take nothing from a vehicle’s price when it sells. If an auction doesn’t sell, you list it again free within {{FREE_RELIST_DAYS}} days of when it first went live (after that, you pay again), and if a sale falls through for a reason we accept, you list it again free. An asking-price listing runs {{CLASSIFIED_DAYS}} days; if it’s still for sale then, renew it free on Basic within {{RENEW_WINDOW}} days of ending, for {{RENEW_DAYS}} more days (Standard or Premium for the difference). After that, you pay again."
           ]
@@ -12208,6 +12210,7 @@
           [
             "You choose how long your auction runs (2 to 30 days after it goes live) and the time it closes, on the clock where the item is. Once it’s live, the close stays, except that a late bid extends it. When bidding closes, the highest bid that meets your reserve (or any bid, if you set none) is a binding sale to that bidder at that price. Below your reserve, you have {{REFERRAL_DAYS}} business days to accept or decline the highest bid. A Buy Now price you set, or an offer you accept, is a binding sale too.",
             "You can lower or remove your reserve at any time, but not raise it once bidding has started. Don’t bid on your own listing or have anyone bid for you, and don’t sell it elsewhere while it’s listed: if it’s sold or damaged before bidding closes, tell us at once so we can take it down and tell the bidders.",
+            "<b>Buy Now only</b> is for car parts and car stereos: buyers buy at your price straight away, with no bidding. If you have several the same, list them together on one listing with how many you’ve got (up to 1,000): only identical items, never different things on one listing, and never a quantity that isn’t real. Each buyer chooses how many, and each purchase is a binding sale of its own, with its own buyer to be paid by and its own feedback. The listing closes once they’ve all sold, or when it runs its time; you can relist what’s left from My listings. If a purchase falls through while it’s listed, its items go back on the listing.",
             "<b>With an asking price, there’s no bidding on Tyrebiter.</b> Buyers ring you (if you show your mobile) or email you through Tyrebiter, and you reply to them direct. Any deal is yours to make with the buyer, off Tyrebiter: agree the price, let them see it, take the payment before you hand it over, and do your part of the transfer. You can sell it anywhere you like while it’s listed, but take the listing down from My listings as soon as it’s sold."
           ]
         ],
@@ -12215,7 +12218,7 @@
           "s-paid",
           "6. Getting paid, and handing it over or sending it",
           [
-            "After an auction sale, you and your buyer each get the other’s name, mobile and email, and your buyer pays you directly, in a way your listing offers, within {{PAY_DAYS}} business days. Confirm in your dashboard once the money is in your account, and hand over or send the item, its keys and its papers only then: never on a screenshot, an email or a call saying it’s been paid. If you offered shipping, pack it properly and send it as your listing says. Tyrebiter never asks you to pay or refund anyone.",
+            "After an auction sale (or a purchase from your Buy Now only listing), you and your buyer each get the other’s name, mobile and email, and your buyer pays you directly, in a way your listing offers, within {{PAY_DAYS}} business days. Confirm in your dashboard once the money is in your account, and hand over or send the item, its keys and its papers only then: never on a screenshot, an email or a call saying it’s been paid. If you offered shipping, pack it properly and send it as your listing says. Tyrebiter never asks you to pay or refund anyone.",
             "If money is owing on it, pay it out so your buyer gets it free of it. After the handover of a registered vehicle, lodge the notice of disposal with your state’s transport department within the time it allows. Until it’s handed over or delivered, it’s your responsibility."
           ]
         ],
@@ -12459,6 +12462,10 @@
               "The seller has set a price, and you deal with them direct: ring them (sign in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of the sale, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen."
             ],
             [
+              "How do I buy more than one?",
+              "On a Buy Now only listing (car parts and car stereos) that has several the same, choose how many beside Buy Now, up to the number left, and confirm. It's yours straight away, and it's one purchase: you pay the seller for them all together and pick them up or have them sent together. Buy more later and that's a purchase of its own."
+            ],
+            [
               "Can I ask to see it, or offer a trade-in?",
               "On an asking-price listing from a business that takes them, yes. Choose Arrange a viewing and pick a day and time the business offers (it's on the business's own clock), or Trade-in and give your trade-in's year, make, model, kilometres and rego. It isn't booked until the business replies to confirm it. Add your mobile if you'd like them to ring you, and tick Email me a copy to keep one. Anything you email a seller about goes on your watchlist."
             ],
@@ -12524,7 +12531,11 @@
           [
             [
               "Auction or asking price?",
-              "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to {{CLASSIFIED_DAYS}} days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now."
+              "An auction sets a date: buyers bid, and it sells to the highest bidder when it closes, if your reserve is met. An asking price runs up to {{CLASSIFIED_DAYS}} days: buyers ring or email you, and you sell it between you, off Tyrebiter, then take it down. It costs a little less to list. Parts and accessories sell by auction or Buy Now only."
+            ],
+            [
+              "Can I sell several of the same thing?",
+              "Yes, for car parts and car stereos: list them once as Buy Now only, with your price for one and how many you've got (up to 1,000), and they all go on one listing, the way Trade Me's multiple-quantity listings work. Each buyer chooses how many, and each purchase is a sale of its own, with its own buyer, success fee and feedback. It closes once they've all sold, or when it runs its time, and you can relist what's left from My listings. Only identical items go on one listing."
             ],
             [
               "What does it cost to sell?",

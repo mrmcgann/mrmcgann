@@ -43,6 +43,17 @@ struct MineTests {
         for c in Self.list("sellAsk") { #expect(Words.reserveSellAsk(Self.num(c["bid"])) == c["out"]?.string) }
         for c in Self.list("lowered") { #expect(Words.reserveLowered(Self.num(c["to"]), met: c["met"]?.bool ?? false) == c["out"]?.string) }
         for c in Self.list("sold") { #expect(Words.saleSold(Self.num(c["price"]), by: Self.str(c["by"])) == c["out"]?.string) }
+        // Buy Now only (migration 89): each purchase a sale of its own
+        #expect(Self.list("soldSome").count == 2 && Self.list("saleLine").count == 3)
+        for c in Self.list("soldSome") {
+            #expect(Words.soldSome(Int(Self.num(c["quantity"])), Self.num(c["price"]), Self.str(c["by"])) == c["out"]?.string, "\(c)")
+        }
+        for c in Self.list("soldOf") { #expect(Words.soldOf(Int(Self.num(c["sold"])), Int(Self.num(c["quantity"]))) == c["out"]?.string) }
+        for c in Self.list("salesTitle") { #expect(Words.salesTitle(Int(Self.num(c["n"]))) == c["out"]?.string) }
+        for c in Self.list("saleLine") {
+            #expect(Words.saleLine(Int(Self.num(c["quantity"])), Self.num(c["price"]), Self.str(c["at"])) == c["out"]?.string, "\(c)")
+        }
+        for c in Self.list("relistLeft") { #expect(Words.relistLeft(Int(Self.num(c["left"]))) == c["out"]?.string) }
         for c in Self.list("questionsTitle") { #expect(Words.questionsTitle(Int(Self.num(c["open"]))) == c["out"]?.string) }
         for c in Self.list("answered") { #expect(Words.questionsAnswered(Int(Self.num(c["n"]))) == c["out"]?.string) }
         #expect(Self.list("askedDay").count == 4)
@@ -60,12 +71,13 @@ struct MineTests {
             if case let .object(o) = c["counts"] ?? .null { for (k, v) in o { counts[k] = Int(v.jsNumber) } }
             #expect(Words.myListingsTab(asked: Self.str(c["asked"]), counts: counts, tabs: tabs) == c["out"]?.string, "\(c)")
         }
-        #expect(Self.list("editState").count == 7)
+        #expect(Self.list("editState").count == 10)
         for c in Self.list("editState") {
             let l = c["lot"] ?? .null
             let now = try #require(Words.instant(c["now"]?.string))
             let got = Words.editState(status: l["status"]?.string ?? "", liveState: Self.str(l["live_state"]), endsAt: Self.str(l["ends_at"]),
-                                      bidCount: l["bid_count"]?.jsNumber ?? 0, now: now)
+                                      bidCount: l["bid_count"]?.jsNumber ?? 0, method: Self.str(l["method"]),
+                                      quantitySold: Int(l["quantity_sold"]?.jsNumber ?? 0), now: now)
             #expect(got == c["out"]?.string, "\(c)")
         }
     }

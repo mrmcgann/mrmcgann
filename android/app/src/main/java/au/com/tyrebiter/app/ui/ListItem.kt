@@ -164,6 +164,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     val at: Int get() = order.indexOf(step).coerceAtLeast(0)
     fun parts(shared: Shared): Boolean = shared.category(form.category)?.parts == true
     fun asking(shared: Shared): Boolean = form.text("sale") == "classified" && !parts(shared)
+    /** Buy Now only (migration 89): parts and accessories, one or several the same. */
+    fun buyOnly(shared: Shared): Boolean = form.text("sale") == "buynow" && parts(shared)
 
     /** Opens this opening of List an item, once: a draft of theirs, or the website's blank form with where they live. */
     fun open(key: String, draftId: Long?, profile: Profile?) {
@@ -255,9 +257,11 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         }
     }
 
-    fun pickCategory(key: String) {
+    fun pickCategory(key: String, parts: Boolean) {
         if (form.category != key) form = form.with("kind", "")
         form = form.with("category", key)
+        // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
+        if (w.saleKinds(parts).none { it.key == form.text("sale") }) form = form.with("sale", "auction")
         problem = null
     }
 
@@ -477,7 +481,7 @@ fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: Phot
                         PillButton("Continue", { nav.go(Route.Join(if (profile.detailsDone) 3 else 2)) }, Modifier.fillMaxWidth())
                     }
                 !model.loaded -> Loading()
-                model.editState != null && !model.editing && id != null -> LockedView(model, id, model.editState == "bids", shared, nav)
+                model.editState != null && !model.editing && id != null -> LockedView(model, id, model.editState ?: "closed", shared, nav)
                 model.editing && id != null -> EditView(model, id, shared, nav, photos)
                 model.listed && id != null -> Empty(w.done["live"], "") {
                     PillButton(w.done["see"], { nav.push(Route.Listing(id)) }, Modifier.fillMaxWidth())
@@ -552,7 +556,7 @@ private fun CategoryStep(model: ListItemModel, shared: Shared, nav: Nav) {
             shared.categories.forEach { c ->
                 val on = model.form.category == c.key
                 Box(Modifier.border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
-                    CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickCategory(c.key) }
+                    CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickCategory(c.key, c.parts) }
                 }
             }
         }
@@ -692,6 +696,7 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val now = LocalNow.current
     val parts = model.parts(shared)
     val asking = model.asking(shared)
+    val buyOnly = model.buyOnly(shared)
     val state = form.text("state")
     val zone = shared.zone(state.ifEmpty { null })
     val days = form.text("run_days").toIntOrNull() ?: w.defaultRunDays
@@ -701,17 +706,34 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
         StepHead(if (model.editing) w.list["priceLive"] else w.list["price"])
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(w.list["saleHow"], style = T.label)
-            if (parts) {
-                Text(w.list["partsAuction"], style = T.small)
-            } else {
-                // how it's sold stays once it's live (migration 64)
-                val kind = if (asking) "classified" else "auction"
-                val locked = model.isLocked("sale")
-                ChipRow(w.saleKinds.map { it.key to it.label }, kind, enabled = !locked) { model.form = model.form.with("sale", it) }
-                Text(if (locked) w.list["saleStays"] else w.saleKinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
-            }
+            // the ways its category sells (saleKindsFor()): parts by auction or Buy Now only, the rest by auction or an
+            // asking price; how it's sold stays once it's live (migration 64)
+            val kinds = w.saleKinds(parts)
+            val kind = if (asking) "classified" else if (buyOnly) "buynow" else "auction"
+            val locked = model.isLocked("sale")
+            ChipRow(kinds.map { it.key to it.label }, kind, enabled = !locked) { model.form = model.form.with("sale", it) }
+            Text(if (locked) w.list["saleStays"] else kinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
         }
-        if (asking) {
+        if (buyOnly) {
+            // Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing")
+            Field(w.list["buyOnlyPrice"], form.text("buy_now"), set("buy_now"), hint = w.list["buyOnlyHint"], kind = FieldKind.Number)
+            Field(w.list["quantity"], form.text("quantity"), set("quantity"), hint = w.list[if (model.editing) "quantityHintLive" else "quantityHint"], kind = FieldKind.Number)
+            if (model.editing) {
+                Text(SellLines.closesLive(Words.closeLabel(model.closes, zone)), style = T.small)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(w.list["runs"], style = T.label)
+                    ChipRow((w.dayChips + days).distinct().sorted().map { it to SellLines.days(it, w.defaultRunDays) }, days) {
+                        model.form = model.form.with("run_days", it.toString())
+                    }
+                    Text(w.list["closesAt"], style = T.label)
+                    ChipRow((w.hourChips + hour).distinct().sorted().map { it to SellLines.hourLabel(it) }, hour) {
+                        model.form = model.form.with("end_hour", it.toString())
+                    }
+                    Text(SellLines.closesBuy(Words.closeLabel(SellLines.closeAt(now(), days, hour, zone).toString(), zone)), style = T.small)
+                }
+            }
+        } else if (asking) {
             Field(w.list["asking"], form.text("asking_price"), set("asking_price"), hint = w.list["askingHint"], kind = FieldKind.Number)
             SwitchRow(w.list["nearOffer"], form.flag("near_offer")) { model.form = model.form.with("near_offer", it) }
             SwitchRow(w.list["showPhone"], form.flag("show_phone")) { model.form = model.form.with("show_phone", it) }
@@ -755,7 +777,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
     val closeLabel = { ends: String? -> Words.closeLabel(ends, shared.zone(model.form.text("state").ifEmpty { null })) }
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text(w.page["edit"], style = T.d2, modifier = Modifier.semantics { heading() })
-        Text(if (model.asking(shared)) mine.editNoteAsking else mine.editNote, style = T.muted)
+        Text(if (model.asking(shared)) mine.editNoteAsking else if (model.buyOnly(shared)) mine.editNoteBuy else mine.editNote, style = T.muted)
         ChipRow(EDIT_STEPS.map { it to w.step(it) }, model.step) { model.show(it) }
         when (model.step) {
             "photos" -> PhotosStep(model, shared, nav, photos)
@@ -784,12 +806,13 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
 
 /** It has a bid (or has closed), so it stays as bidders saw it: what they can still do, and where. */
 @Composable
-private fun LockedView(model: ListItemModel, id: Long, bids: Boolean, shared: Shared, nav: Nav) {
+private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Shared, nav: Nav) {
     val w = model.w
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(w.page["yours"], style = T.d2, modifier = Modifier.semantics { heading() })
         Text(
-            shared.words.mine.edit[if (bids) "edit_bids" else "edit_closed"].orEmpty(), style = T.body,
+            // a bid, one sold (Buy Now only: migration 89), or it's closed
+            shared.words.mine.edit[when (state) { "bids" -> "edit_bids"; "sold" -> "edit_sold"; else -> "edit_closed" }].orEmpty(), style = T.body,
             modifier = Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp),
         )
         TextLink(w.page["seeListing"], { nav.push(Route.Listing(id)) })

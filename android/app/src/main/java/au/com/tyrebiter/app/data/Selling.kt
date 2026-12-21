@@ -65,6 +65,10 @@ data class SellWords(
     val page: WordSet = WordSet(),
     val steps: List<Choice> = emptyList(),
     val saleKinds: List<SaleKindWords> = emptyList(),
+    /** The kinds each category sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by
+     *  auction or with an asking price (migration 89), and the most a Buy Now only listing holds. */
+    val kindsFor: Map<String, List<String>> = emptyMap(),
+    val quantityMax: Int = 1000,
     val pickups: List<Choice> = emptyList(),
     val payMethods: List<Choice> = emptyList(),
     val states: List<String> = listOf("QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"),
@@ -89,6 +93,10 @@ data class SellWords(
     fun included(pkg: String): List<String> = packages.firstOrNull { it.key == pkg }?.includes ?: emptyList()
     /** A step's label ("Pick-up & payment"). */
     fun step(key: String): String = steps.firstOrNull { it.id == key }?.label ?: key
+    /** How a category can be sold, in the website's order (saleKindsFor()): never an asking price for parts, and Buy Now
+     *  only for nothing else (migration 89). Whether a category is parts is the shared category's own `parts`. */
+    fun saleKinds(parts: Boolean): List<SaleKindWords> =
+        (kindsFor[if (parts) "parts" else "other"] ?: saleKinds.map { it.key }).mapNotNull { k -> saleKinds.firstOrNull { it.key == k } }
 }
 
 // ---- a draft
@@ -258,6 +266,8 @@ object SellLines {
     // a live listing, changed until the first bid (migration 57)
     fun kindLive(label: String, one: String) = "$label: what kind of $one?"
     fun closesLive(whenText: String) = "It closes $whenText. How long it runs and when it closes can't change once it's live."
+    /** LIST_WORDS.closesBuy(): when a Buy Now only listing closes, if they haven't all sold first (migration 89). */
+    fun closesBuy(whenText: String) = "Listed now, it closes $whenText, or as soon as they've all sold."
     fun saved(paid: String?, closes: String?) =
         "Saved: your listing shows the changes now.${if (paid != null) " $paid came off your balance; the tax invoice is in My listings." else ""}${if (closes != null) " It now closes $closes." else ""}"
     fun payAndSave(due: Double) = "Pay ${MemberWords.moneyAuto(due)} and save"

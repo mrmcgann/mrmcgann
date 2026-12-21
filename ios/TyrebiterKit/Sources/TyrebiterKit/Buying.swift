@@ -125,18 +125,24 @@ public struct LiveState: Decodable, Sendable, Hashable {
     public var soldVia: String?
     public var buyNowPrice: Double?
     public var serverTime: String?
+    /// A Buy Now only listing's (migration 89): how many, and how many have sold.
+    public var quantity: Int
+    public var quantitySold: Int
 
     enum CodingKeys: String, CodingKey {
-        case status
+        case status, quantity
         case currentBid = "current_bid", bidCount = "bid_count", endsAt = "ends_at", reserveMet = "reserve_met", reserveNear = "reserve_near"
         case hasReserve = "has_reserve", leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", soldPrice = "sold_price"
-        case soldVia = "sold_via", buyNowPrice = "buy_now_price", serverTime = "server_time"
+        case soldVia = "sold_via", buyNowPrice = "buy_now_price", serverTime = "server_time", quantitySold = "quantity_sold"
     }
 
     public init(status: String, currentBid: Double = 0, bidCount: Int = 0, endsAt: String? = nil) {
         self.status = status; self.currentBid = currentBid; self.bidCount = bidCount; self.endsAt = endsAt
-        reserveMet = false; reserveNear = false; hasReserve = false
+        reserveMet = false; reserveNear = false; hasReserve = false; quantity = 1; quantitySold = 0
     }
+
+    /// How many can still be bought.
+    public var left: Int { max(max(quantity, 1) - quantitySold, 0) }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -154,6 +160,8 @@ public struct LiveState: Decodable, Sendable, Hashable {
         soldVia = c.maybe(.soldVia)
         buyNowPrice = c.amount(.buyNowPrice)
         serverTime = c.maybe(.serverTime)
+        quantity = c.or(.quantity, 1)
+        quantitySold = c.or(.quantitySold, 0)
     }
 
     /// What the page loaded, before the first copy from the edge.
@@ -171,6 +179,8 @@ public struct LiveState: Decodable, Sendable, Hashable {
         soldPrice = lot.soldPrice
         soldVia = trade.soldVia
         buyNowPrice = lot.buyNowPrice
+        quantity = lot.quantity
+        quantitySold = lot.quantitySold
     }
 }
 
@@ -214,9 +224,30 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var invoiceId: String?
     public var lastOffer: Offer?
     public var questions: [Question]
+    /// What the member has bought from a Buy Now only listing (migration 89), oldest first, each purchase its own; the
+    /// latest is `invoiceId`.
+    public var purchases: [Purchase]
+
+    public struct Purchase: Decodable, Sendable, Hashable {
+        public var id: String
+        public var quantity: Int
+        public var price: Double
+
+        enum CodingKeys: String, CodingKey { case id, quantity, price }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = c.or(.id, "")
+            quantity = Int(c.amount(.quantity) ?? 1)
+            price = c.amount(.price) ?? 0
+        }
+    }
+
+    /// How many they've bought from it, all told.
+    public var bought: Int { purchases.reduce(0) { $0 + $1.quantity } }
 
     enum CodingKeys: String, CodingKey {
-        case watched, questions
+        case watched, questions, purchases
         case myMax = "my_max", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer"
     }
@@ -232,6 +263,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
         invoiceId = c.maybe(.invoiceId)
         lastOffer = c.maybe(.lastOffer)
         questions = c.or(.questions, [])
+        purchases = c.or(.purchases, [])
     }
 }
 
@@ -271,10 +303,13 @@ public struct PurchaseItem: Decodable, Sendable, Hashable, Identifiable {
     public var backdrop: String?
     public var category: String?
     public var vehicleType: String?
+    /// How many, from a Buy Now only listing (migration 89), and the price of each (one, and none, otherwise).
+    public var quantity: Int
+    public var unitPrice: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id, ref, status, price, total, lots
-        case createdAt = "created_at", dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", lotId = "lot_id"
+        case id, ref, status, price, total, lots, quantity
+        case createdAt = "created_at", dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", lotId = "lot_id", unitPrice = "unit_price"
     }
 
     enum LotKeys: String, CodingKey { case title, backdrop, category, vehicleType = "vehicle_type" }
@@ -295,7 +330,12 @@ public struct PurchaseItem: Decodable, Sendable, Hashable, Identifiable {
         backdrop = l?.maybe(.backdrop)
         category = l?.maybe(.category)
         vehicleType = l?.maybe(.vehicleType)
+        quantity = c.or(.quantity, 1)
+        unitPrice = c.amount(.unitPrice)
     }
+
+    /// "3 × Bosch alternator", or the title alone for one.
+    public var what: String { Words.saleWhat(title, quantity) }
 
     /// Waiting for the buyer to pay the seller ("deposit_paid" is how a direct sale waits), paid, or cancelled.
     public var awaiting: Bool { status == "deposit_paid" }
@@ -382,10 +422,14 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         public var dueAt: String?
         public var buyerSaysPaidAt: String?
         public var cancelReason: String?
+        /// How many, from a Buy Now only listing (migration 89), and the price of each.
+        public var quantity: Int
+        public var unitPrice: Double?
 
         enum CodingKeys: String, CodingKey {
-            case id, ref, status, price
+            case id, ref, status, price, quantity
             case lotId = "lot_id", dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", cancelReason = "cancel_reason"
+            case unitPrice = "unit_price"
         }
 
         public init(from decoder: Decoder) throws {
@@ -398,6 +442,8 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
             dueAt = c.maybe(.dueAt)
             buyerSaysPaidAt = c.maybe(.buyerSaysPaidAt)
             cancelReason = c.maybe(.cancelReason)
+            quantity = c.or(.quantity, 1)
+            unitPrice = c.amount(.unitPrice)
         }
     }
 
@@ -566,10 +612,12 @@ extension TyrebiterAPI {
 
     public func withdrawBid(_ lotId: Int64) async throws { _ = try await call("DELETE", "/api/bid", body: ["lotId": .number(Double(lotId))]) }
 
-    /// Buy Now: the auction ends and it's theirs. The purchase's id.
-    public func buyNow(_ lotId: Int64) async throws -> String {
+    /// Buy Now: the auction ends and it's theirs; from a Buy Now only listing (migration 89), as many as they choose. The
+    /// purchase's id.
+    public func buyNow(_ lotId: Int64, quantity: Int = 1) async throws -> String {
         struct Answer: Decodable { var invoiceId: String? }
-        guard let id = try decode(Answer.self, try await call("POST", "/api/buy-now", body: ["lotId": .number(Double(lotId))])).invoiceId else {
+        let body: JSON = ["lotId": .number(Double(lotId)), "quantity": .number(Double(quantity))]
+        guard let id = try decode(Answer.self, try await call("POST", "/api/buy-now", body: body)).invoiceId else {
             throw APIFailure(status: 200, message: APIFailure.fallback)
         }
         return id

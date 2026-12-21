@@ -117,6 +117,19 @@ export const sellerSoldLine = (price: number) =>
   `The buyer pays you the ${money(price)} directly, into the account in your seller dashboard, where you'll also find their name and number to arrange the pickup. `
   + "Confirm there when the money is in your account, and hand the vehicle over only once it is: never on a screenshot, an email or a call saying it's been paid.";
 
+/** Word for word with the seller's notice for each purchase from a Buy Now only listing (buy_now(), migration 89), after
+ *  "Congratulations. ": what's left, or that the last one closed it. */
+export const soldFromListingLine = (total: number, left: number) =>
+  `The buyer pays you the ${money(total)} directly, into the account in your seller dashboard, where you'll also find their name and number to arrange the pick-up or delivery. `
+  + "Confirm there when the money is in your account, and hand it over or send it only once it is: never on a screenshot, an email or a call saying it's been paid. "
+  + (left <= 0 ? "That was the last one, so the listing has closed." : left === 1 ? "It's still listed, with 1 left." : `It's still listed, with ${left} left.`);
+
+/** What a buyer is told of a purchase from a Buy Now only listing (the notice): "the Bosch alternator", or "2 × …". */
+export const buyerBoughtDirectLine = (title: string, quantity: number, price: number, dueAt?: string | null) =>
+  `You've bought ${quantity > 1 ? `${quantity} × ${title}` : `the ${title}`}. Pay the seller ${money(price)} directly by bank transfer${dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days"}. `
+  + "Their name, number and account are on your purchase page, and only there: Tyrebiter never sends bank details by email or text, and never asks you to pay anyone else. "
+  + "Check the account name matches the seller's name before you pay. Once the seller confirms the money has arrived, you get the pick-up address, or they send it if you're having it shipped.";
+
 /** What the winner is told (the notice, the purchase page). */
 export const buyerWonDirectLine = (title: string, price: number, dueAt?: string | null) =>
   `You've won the ${title}. Pay the seller ${money(price)} directly by bank transfer${dueAt ? ` by ${dateLong(dueAt)}` : " within 3 business days"}. `

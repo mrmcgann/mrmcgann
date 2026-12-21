@@ -282,4 +282,15 @@ dragging, with a 360° tag on its card, on the website and in both apps. A relis
 listing ends. Included with a dealer package for now (Trade Me's add-on price isn't published). Not yet: interior spins,
 hotspots and spins through stock files and the partner API.
 
+## Stage 2, part 13: Buy Now only, with a quantity (built)
+
+Migration 89. Trade Me's multiple-quantity listings, for parts sellers: a car part or car stereo can be listed Buy Now
+only (a price, no bidding), with how many the seller has, up to 1,000 identical items on one listing. Each buyer chooses
+how many, as many as are left, and each purchase is a sale of its own: its own record, buyer and seller details, payment,
+success fee (on each purchase, capped) and feedback. It closes once they've all sold or when it runs its time, and the
+seller relists what's left from My listings; a purchase that falls through gives its items back while it's listed. It
+can be changed until the first sale. On the new website and in both apps (List an item, the listing, the watchlist, My
+listings and purchases). Not yet: shipping per item or per order (it's per purchase), listing it through stock files and
+the partner API, and the first website (it shows such a listing's Buy Now for one).
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

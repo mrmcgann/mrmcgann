@@ -6,7 +6,8 @@ import { CAT, CATEGORIES, makesFor, modelsFor } from '@/lib/vehicles';
 import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
 import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
-  BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
+  BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
+  saleKindsFor,
   isPartsCategory, listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
@@ -29,7 +30,7 @@ type Key = keyof ListingForm;
 interface Draft {
   id: number; status: string; form: ListingForm; photos: ListPhoto[]; confirmed: boolean; address: string; addressNotes: string;
   bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
-  edit: { state: 'open' | 'bids' | 'closed'; locks: Key[]; closes: string | null } | null;
+  edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
 }
 
 /** The last step's own answers: their member name, where it is, the account their buyer pays into. */
@@ -263,11 +264,11 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
             <h2 class="d3">{{ editing() ? w.priceLive : w.price }}</h2>
             <div class="field"><span>{{ w.saleHow }}</span>
               <div class="chips" role="group" [attr.aria-label]="w.saleHow">
-                @for (k of saleKinds; track k[0]) {
-                  <button type="button" [attr.aria-pressed]="sale() === k[0]" [disabled]="isLocked('sale') || (k[0] === 'classified' && parts())" (click)="set('sale', k[0])" [attr.data-testid]="'li-sale-' + k[0]">{{ k[1] }}</button>
+                @for (k of saleKinds(); track k[0]) {
+                  <button type="button" [attr.aria-pressed]="sale() === k[0]" [disabled]="isLocked('sale')" (click)="set('sale', k[0])" [attr.data-testid]="'li-sale-' + k[0]">{{ k[1] }}</button>
                 }
               </div>
-              <span class="hint">{{ isLocked('sale') ? w.saleStays : parts() ? w.partsAuction : saleLine() }}</span>
+              <span class="hint">{{ isLocked('sale') ? w.saleStays : saleLine() }}</span>
             </div>
             @if (asking()) {
               <div class="li-grid">
@@ -284,9 +285,18 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
               @if (!editing()) { <span class="hint" style="margin-top:-6px" data-testid="li-asking-runs">{{ w.askingRuns(askingDays) }}</span> }
             } @else {
             <div class="li-grid">
-              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'start_price', label: w.start, hint: w.startHint, id: 'li-start' }" />
-              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'reserve', label: w.reserve, hint: editing() ? w.reserveHintLive : w.reserveHint, id: 'li-reserve' }" />
-              <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'buy_now', label: w.buyNow, hint: editing() ? w.buyNowHintLive : w.buyNowHint, id: 'li-buynow' }" />
+              @if (buyOnly()) {
+                <!-- Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing") -->
+                <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'buy_now', label: w.buyOnlyPrice, hint: w.buyOnlyHint, id: 'li-buy-price' }" />
+                <label class="field"><span>{{ w.quantity }}</span>
+                  <input class="input" inputmode="numeric" [value]="f().quantity" (input)="set('quantity', digits($any($event.target).value))" data-testid="li-quantity" />
+                  <span class="hint">{{ editing() ? w.quantityHintLive : w.quantityHint }}</span>
+                </label>
+              } @else {
+                <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'start_price', label: w.start, hint: w.startHint, id: 'li-start' }" />
+                <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'reserve', label: w.reserve, hint: editing() ? w.reserveHintLive : w.reserveHint, id: 'li-reserve' }" />
+                <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'buy_now', label: w.buyNow, hint: editing() ? w.buyNowHintLive : w.buyNowHint, id: 'li-buynow' }" />
+              }
             </div>
             @if (editing()) {
               <span class="hint" style="margin-top:-6px" data-testid="li-closes">{{ w.closesLive(liveCloses()) }}</span>
@@ -303,7 +313,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                   </select>
                 </label>
               </div>
-              <span class="hint" style="margin-top:-6px">{{ w.closesLine(closes()) }}</span>
+              <span class="hint" style="margin-top:-6px">{{ buyOnly() ? w.closesBuy(closes()) : w.closesLine(closes()) }}</span>
             }
             }
           </div>
@@ -418,8 +428,9 @@ export class ListItemPage {
 
   readonly w = LIST_WORDS;
   readonly page = LIST_PAGE;
-  readonly editNote = computed(() => (this.before()?.sale === 'classified' ? EDIT_NOTE_ASKING : EDIT_NOTE));
-  readonly saleKinds = SALE_KINDS;
+  readonly editNote = computed(() => (this.before()?.sale === 'classified' ? EDIT_NOTE_ASKING : this.before()?.sale === 'buynow' ? EDIT_NOTE_BUY : EDIT_NOTE));
+  /** the ways its category sells (saleKindsFor()): parts by auction or Buy Now only, the rest by auction or an asking price */
+  readonly saleKinds = computed(() => SALE_KINDS.filter(([k]) => saleKindsFor(this.f().category).includes(k)));
   readonly askingDays = classifiedDays();
   readonly mineLabel = LIST_PAGE.mine.replace(' ›', '');
   readonly steps = LIST_STEPS;
@@ -465,7 +476,7 @@ export class ListItemPage {
 
   readonly at = computed(() => LIST_STEPS.findIndex(([k]) => k === this.step()));
   readonly editing = computed(() => this.edit()?.state === 'open');
-  readonly locked = computed(() => { const e = this.edit(); return e && e.state !== 'open' ? EDIT_WORDS[e.state === 'bids' ? 'edit_bids' : 'edit_closed'] : null; });
+  readonly locked = computed(() => { const e = this.edit(); return e && e.state !== 'open' ? EDIT_WORDS[e.state === 'bids' ? 'edit_bids' : e.state === 'sold' ? 'edit_sold' : 'edit_closed'] : null; });
   readonly planStep = computed(() => !!this.id() && this.confirmed() && this.step() === 'confirm' && !this.editing());
   readonly cat = computed(() => CAT[this.f().category as keyof typeof CAT] || null);
   readonly parts = computed(() => isPartsCategory(this.f().category));
@@ -478,7 +489,9 @@ export class ListItemPage {
   /** how it's sold (migration 64): an auction, or an asking price (never for parts); the seller gives a buyer their address
    *  and account themselves on an asking price, so neither is asked for */
   readonly asking = computed(() => this.f().sale === 'classified' && !this.parts());
-  readonly sale = computed<SaleKind>(() => (this.asking() ? 'classified' : 'auction'));
+  /** Buy Now only, one or several the same (migration 89): parts and accessories */
+  readonly buyOnly = computed(() => this.f().sale === 'buynow' && this.parts());
+  readonly sale = computed<SaleKind>(() => (this.asking() ? 'classified' : this.buyOnly() ? 'buynow' : 'auction'));
   readonly saleLine = computed(() => SALE_KINDS.find(([k]) => k === this.sale())?.[2] ?? '');
   readonly mobile = computed(() => { const m = this.me()?.profile?.mobile; return m ? phoneShown(String(m)) : ''; });
   readonly needsBank = computed(() => !this.asking() && this.f().pay_methods.some((m) => m === 'bank' || m === 'payid'));
@@ -540,7 +553,10 @@ export class ListItemPage {
   lockHint(k: Key) { return editLockHint(k); }
   digits(s: string) { return s.replace(/[^0-9]/g, ''); }
   label(k: Step) { return LIST_STEPS.find(([x]) => x === k)?.[1] || ''; }
-  pickCategory(key: string) { this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '' })); }
+  pickCategory(key: string) {
+    // a way of selling the new category doesn't have (Buy Now only is parts': migration 89) goes back to an auction
+    this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
+  }
   shipCost(o: ShipOption) { return Number.isFinite(o.cost) ? String(o.cost) : ''; }
   shipNumber(s: string) { return Number(s.replace(/[^0-9.]/g, '') || 0); }
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }

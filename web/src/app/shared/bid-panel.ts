@@ -27,6 +27,8 @@ export interface LotMe {
   questions: { question: string; answer: string | null; status: string }[];
   /** a business's offer to the members watching it, for a member who got it (migration 84) */
   watch_offer?: WatchOfferView | null;
+  /** what they've bought from a Buy Now only listing, each its own purchase (migration 89) */
+  purchases?: { id: string; quantity: number; price: number; created_at: string }[];
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 

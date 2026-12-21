@@ -13,6 +13,8 @@ export type SaleView = {
   invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
   buyer: { name: string; company: string | null; mobile: string | null; email: string | null } | null;
   problem: { id: number; reason: string; status: string; at: string } | null;
+  /** how many, from a Buy Now only listing (migration 89) */
+  quantity?: number; unit_price?: number | null;
 };
 
 /** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
@@ -157,7 +159,7 @@ export class SellerReserve {
   template: `
     @let s = sale();
     <div class="notice" style="display:flex;flex-direction:column;gap:10px" data-testid="market-sale">
-      <b>{{ paid() ? w.paid : w.sold(s.price, s.due_at) }}</b>
+      <b>{{ paid() ? w.paid : s.unit_price != null ? w.soldSome(s.quantity || 1, s.price, s.due_at) : w.sold(s.price, s.due_at) }}</b>
       @if (s.buyer; as b) {
         <span>{{ w.buyer }} <b>{{ b.company || b.name }}</b>{{ b.company ? ' (' + b.name + ')' : '' }}@if (b.mobile) { · <a class="blue" [href]="'tel:' + b.mobile">{{ b.mobile }}</a>}@if (b.email) { · {{ b.email }}}</span>
       }
@@ -177,7 +179,7 @@ export class SellerReserve {
           </label>
           <label class="field"><span>{{ w.note }}</span><textarea class="input" [value]="note()" (input)="note.set($any($event.target).value)" maxlength="1000"></textarea></label>
           <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="act({ action: 'report', invoiceId: s.invoice, reason: reason(), note: note() })" data-testid="report-send">{{ w.tell }}</button>
-          <span class="hint">{{ w.tellHint }}</span>
+          <span class="hint">{{ s.unit_price != null ? w.tellHintSome : w.tellHint }}</span>
         </div>
       }
       @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }

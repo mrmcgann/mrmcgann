@@ -29,7 +29,7 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
   const id = Number(sp.id) || null;
   const admin = supabaseAdmin();
   let lot: Record<string, unknown> | null = null;
-  let editing: "open" | "bids" | "closed" | null = null;
+  let editing: "open" | "bids" | "sold" | "closed" | null = null;
   if (id) {
     const { data } = await admin.from("lots").select("*").eq("id", id).maybeSingle();
     if (!data || data.seller_id !== user.id) redirect("/sell/new");
@@ -42,7 +42,7 @@ export default async function ListAnItem({ searchParams }: { searchParams: Promi
     return (
       <div className="wrap" style={{ maxWidth: 980, padding: "clamp(32px,5vw,64px) 16px", display: "flex", flexDirection: "column", gap: 24 }}>
         <h1 className="d2">{LIST_PAGE.yours}</h1>
-        <div className="notice" data-testid="li-edit-locked">{EDIT_WORDS[editing === "bids" ? "edit_bids" : "edit_closed"]}</div>
+        <div className="notice" data-testid="li-edit-locked">{EDIT_WORDS[editing === "bids" ? "edit_bids" : editing === "sold" ? "edit_sold" : "edit_closed"]}</div>
         <span style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <Link className="more" href={`/lot/${id}`}>{LIST_PAGE.seeListing}</Link>
           <Link className="more" href="/sell/dashboard">{LIST_PAGE.mine}</Link>

@@ -251,6 +251,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var lot: WordSet
     /// An asking-price listing's (migration 64): its price, contacting the seller, buying safely.
     public var asking: WordSet
+    /// Buy Now only, with a quantity (migration 89): the listing's box and its confirming step.
+    public var buyOnly: WordSet
     /// A business's enquiry forms (migration 79): a viewing request and a trade-in, and the kinds in the form's order.
     public var enquiry: WordSet
     public var enquiryKinds: [Choice<String>]
@@ -266,7 +268,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var rightsLine: [String: String]
 
     enum CodingKeys: String, CodingKey {
-        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
+        case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
     }
 
     public init(from decoder: Decoder) throws {
@@ -282,6 +284,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         purchase = c.or(.purchase, WordSet())
         lot = c.or(.lot, WordSet())
         asking = c.or(.asking, WordSet())
+        buyOnly = c.or(.buyOnly, WordSet())
         enquiry = c.or(.enquiry, WordSet())
         enquiryKinds = c.or(.enquiryKinds, [])
         onSale = c.or(.onSale, "")

@@ -46,6 +46,8 @@ data class MineWords(
     val edit: Map<String, String> = emptyMap(),
     val editNote: String = "",
     val editNoteAsking: String = "",
+    /** A Buy Now only listing's (migration 89): changed until one sells. */
+    val editNoteBuy: String = "",
     val editLockDays: Int = 7,
     val editLocks: Map<String, String> = emptyMap(),
 ) {
@@ -80,7 +82,13 @@ data class SellerSale(
     @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
     val buyer: Buyer? = null,
     val problem: Problem? = null,
+    /** How many, from a Buy Now only listing (migration 89), and the price each (one, and none, otherwise). */
+    val quantity: Int = 1,
+    @SerialName("unit_price") val unitPrice: Double? = null,
 ) {
+    /** A purchase from a Buy Now only listing (migration 89): one of several sales. */
+    val buyOnly: Boolean get() = unitPrice != null
+
     @Serializable
     data class Buyer(val name: String = "", val company: String? = null, val mobile: String? = null, val email: String? = null)
 
@@ -104,6 +112,23 @@ data class MyFeedback(val invoice: String = "", val view: SaleFeedback = SaleFee
 /** A listing listed again from this one: the draft, or the listing once it's live. */
 @Serializable
 data class Relisted(val id: Long = 0, val status: String = "")
+
+/**
+ * One purchase from a Buy Now only listing (migration 89; seller_lot_sales()), newest first: how many, for how much and
+ * when, the sale as seller_lot_sale() gives one (nothing once it's cancelled: they count as unsold), and the feedback both
+ * ways once it's paid or cancelled.
+ */
+@Serializable
+data class MySale(
+    val invoice: String = "",
+    val ref: String = "",
+    val quantity: Int = 1,
+    val price: Double = 0.0,
+    val status: String = "",
+    val at: String? = null,
+    val sale: SellerSale? = null,
+    val feedback: MyFeedback? = null,
+)
 
 /**
  * One of the seller's listings with their side of it (GET /api/seller/listings: the listing's own row and the card's
@@ -147,9 +172,17 @@ data class MyListing(
     val feedback: MyFeedback? = null,
     val ended: String? = null,
     val relist: Relisted? = null,
+    /** Buy Now only (migration 89): how many, how many have sold, and each purchase. */
+    val quantity: Int = 1,
+    @SerialName("quantity_sold") val quantitySold: Int = 0,
+    val sales: List<MySale> = emptyList(),
 ) {
     /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
     val asking: Boolean get() = method == "classified"
+    /** Buy Now only (migration 89): bought at its price, as many as are left; each purchase is a sale of its own. */
+    val buyOnly: Boolean get() = method == "buynow"
+    /** How many are left to buy, or to relist once it's closed (leftOf()). */
+    val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
     /** What it's shown with now. */
     val plan: ListingPlan get() = ListingPlan(pkg, extras)
     /** The offers still waiting on the seller. */
@@ -157,13 +190,14 @@ data class MyListing(
     /** The price to show: its asking price, what it sold for, the current bid, or where it starts. */
     val shownPrice: Double? get() = when {
         asking -> askingPrice ?: startPrice
+        buyOnly -> buyNowPrice ?: startPrice
         status == "sold" -> soldPrice
         bidCount > 0 -> currentBid
         else -> startPrice
     }
 
     /** Whether the seller can still edit it (editState()). */
-    fun editState(now: Instant): String = MineLines.editState(status, liveState, endsAt, bidCount.toDouble(), now)
+    fun editState(now: Instant): String = MineLines.editState(status, liveState, endsAt, bidCount.toDouble(), now, method, quantitySold)
 }
 
 /** A question a buyer asked on one of the seller's listings (seller_questions(), migration 51). */
@@ -223,6 +257,15 @@ object MineLines {
 
     // the sale (SALE_WORDS) and buyers' questions (SELLER_Q)
     fun sold(price: Double, by: String?) = "Sold for ${money(price)}. Your buyer pays you directly${if (by != null) " by ${MemberWords.dateLong(by)}" else ""}."
+    /** SALE_WORDS.soldSome(): a purchase from a Buy Now only listing (migration 89), waiting on the buyer's payment. */
+    fun soldSome(quantity: Int, price: Double, by: String?) =
+        "$quantity sold for ${money(price)}. Your buyer pays you directly${if (by != null) " by ${MemberWords.dateLong(by)}" else ""}."
+
+    // Buy Now only (migration 89; MY_WORDS): each purchase a sale of its own
+    fun soldOf(sold: Int, quantity: Int) = "$sold of $quantity sold"
+    fun salesTitle(n: Int) = "Sales ($n)"
+    fun saleLine(quantity: Int, price: Double, at: String?) = "$quantity for ${money(price)}${if (at != null) " · ${askedDay(at)}" else ""}"
+    fun relistLeft(left: Int) = if (left == 1) "Relist the 1 left" else "Relist the $left left"
     fun questionsTitle(open: Int) = "Questions from buyers${if (open > 0) " ($open to answer)" else ""}"
     fun answered(n: Int) = "Answered in the last 30 days ($n)"
     fun asked(day: String) = "asked $day"
@@ -236,9 +279,11 @@ object MineLines {
     }
 
     /** editState(): whether a live listing can still be changed by its seller ("open"), has a bid ("bids"), or isn't live. */
-    fun editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, now: Instant): String {
+    fun editState(status: String, liveState: String?, endsAt: String?, bidCount: Double, now: Instant, method: String? = null, quantitySold: Int = 0): String {
         val end = Words.instant(endsAt)
         if (status != "live" || !liveState.isNullOrEmpty() || end == null || !end.isAfter(now)) return "closed"
+        // Buy Now only (migration 89): nothing changes once one has sold
+        if (method == "buynow") return if (quantitySold > 0) "sold" else "open"
         return if (bidCount > 0) "bids" else "open"
     }
 

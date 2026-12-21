@@ -206,8 +206,14 @@ object MemberWords {
     /** Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour. */
     fun watchState(
         status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Instant,
-        method: String? = null, askingLabel: String = "Asking price",
+        method: String? = null, askingLabel: String = "Asking price", buyLabel: String = "Buy Now",
     ): State {
+        // Buy Now only (migration 89): nobody bids; it's bought until they've all sold, it ends, or its seller takes it down
+        if (method == "buynow") {
+            val listed = status == "live" && (endsAt == null || (Words.instant(endsAt)?.isAfter(now) ?: false))
+            if (listed) return State("watch", buyLabel, "#FFFFFF")
+            return State(if (status == "sold") "sold" else "passed", if (status == "sold") "Sold" else if (status == "cancelled") "Taken down" else "Ended", "var(--panel2)")
+        }
         // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down
         if (method == "classified") {
             val listed = status == "live" && (endsAt == null || (Words.instant(endsAt)?.isAfter(now) ?: false))
@@ -229,7 +235,10 @@ object MemberWords {
     }
 
     /** A closed listing's result on the watchlist (watchResult()). */
-    fun watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = null): String {
+    fun watchResult(status: String, k: String, soldPrice: Double?, currentBid: Double?, method: String? = null, buyType: String = "Buy Now only"): String {
+        if (method == "buynow") {
+            return if (status == "cancelled") "Its seller took it down" else if (status == "live") buyType else if (status == "sold") "It sold" else "Its listing ran its time"
+        }
         if (method == "classified") {
             return if (status == "cancelled") "Its seller took it down" else if (status == "live") "Listed with an asking price" else "Its listing ran its time"
         }
@@ -381,7 +390,8 @@ class WatchBoard(val items: List<WatchItem>, private val userId: String?, val no
 
     fun shown(tab: String) = visible.filter { tab == "all" || (if (tab == "soon") soon(it) else state(it).k == tab) }
 
-    private fun price(i: WatchItem) = if (i.lot.status == "sold") i.lot.soldPrice ?: 0.0 else if (i.lot.isAsking) i.lot.price else i.lot.currentBid ?: 0.0
+    // a Buy Now only listing's is its price, sold or not (migration 89)
+    private fun price(i: WatchItem) = if (i.lot.isBuyOnly) i.lot.price else if (i.lot.status == "sold") i.lot.soldPrice ?: 0.0 else if (i.lot.isAsking) i.lot.price else i.lot.currentBid ?: 0.0
 
     private fun order(sort: String): Comparator<WatchItem> = when (sort) {
         "added" -> compareByDescending { it.side.addedAt ?: "" }

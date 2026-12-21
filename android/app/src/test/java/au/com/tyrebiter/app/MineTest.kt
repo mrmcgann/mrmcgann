@@ -84,6 +84,13 @@ class MineTest {
         for (c in list("sellAsk")) assertEquals(c.str("out"), MineLines.sellAsk(c.num("bid")))
         for (c in list("lowered")) assertEquals(c.str("out"), MineLines.lowered(c.num("to"), c.bool("met")!!))
         for (c in list("sold")) assertEquals(c.str("out"), MineLines.sold(c.num("price"), c.str("by")))
+        // Buy Now only (migration 89): each purchase a sale of its own
+        assertTrue(list("soldSome").size == 2 && list("saleLine").size == 3)
+        for (c in list("soldSome")) assertEquals("$c", c.str("out"), MineLines.soldSome(c.int("quantity")!!, c.num("price"), c.str("by")))
+        for (c in list("soldOf")) assertEquals(c.str("out"), MineLines.soldOf(c.int("sold")!!, c.int("quantity")!!))
+        for (c in list("salesTitle")) assertEquals(c.str("out"), MineLines.salesTitle(c.int("n")!!))
+        for (c in list("saleLine")) assertEquals("$c", c.str("out"), MineLines.saleLine(c.int("quantity")!!, c.num("price"), c.str("at")))
+        for (c in list("relistLeft")) assertEquals(c.str("out"), MineLines.relistLeft(c.int("left")!!))
         for (c in list("questionsTitle")) assertEquals(c.str("out"), MineLines.questionsTitle(c.int("open")!!))
         for (c in list("answered")) assertEquals(c.str("out"), MineLines.answered(c.int("n")!!))
         assertEquals(4, list("askedDay").size)
@@ -99,10 +106,11 @@ class MineTest {
             val counts = c.getValue("counts").jsonObject.mapValues { (it.value as JsonPrimitive).doubleOrNull!!.toInt() }
             assertEquals("$c", c.str("out"), MineLines.tab(c.str("asked"), counts, tabs))
         }
-        assertEquals(7, list("editState").size)
+        assertEquals(10, list("editState").size)
         for (c in list("editState")) {
             val l = c.getValue("lot").jsonObject
-            assertEquals("$c", c.str("out"), MineLines.editState(l.str("status")!!, l.str("live_state"), l.str("ends_at"), l.num("bid_count"), Instant.parse(c.str("now"))))
+            assertEquals("$c", c.str("out"), MineLines.editState(l.str("status")!!, l.str("live_state"), l.str("ends_at"), l.num("bid_count"), Instant.parse(c.str("now")),
+                l.str("method"), l.int("quantity_sold") ?: 0))
         }
     }
 

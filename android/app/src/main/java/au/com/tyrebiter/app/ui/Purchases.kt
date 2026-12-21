@@ -97,7 +97,7 @@ fun PurchasesContent(list: List<PurchaseItem>?, failed: Boolean, shared: Shared,
                             Text(p.ref, style = T.strong, modifier = Modifier.weight(1f))
                             Tag(words, Tone.of(tone), ink = Tone.on(tone))
                         }
-                        Text(p.title, style = T.title)
+                        Text(p.what, style = T.title)
                         Text("${MemberWords.moneyAuto(p.shownTotal)} · ${MemberWords.dateLong(p.createdAt)}", style = T.muted)
                     }
                 }
@@ -166,7 +166,9 @@ fun PurchaseContent(d: PurchaseDetail, shared: Shared, nav: Nav, saidPaid: suspe
         Text("${d.lot.title}.", style = T.d2, modifier = Modifier.semantics { heading() })
         Panel {
             Text(BuyLines.purchaseRecord(p.ref), style = T.title)
-            Text(BuyLines.purchaseBought(d.who, p.price), style = T.body)
+            // several from a Buy Now only listing (migration 89): how many, and the price each
+            val each = p.unitPrice
+            Text(if (p.quantity > 1 && each != null) BuyLines.purchaseBoughtSome(d.who, p.quantity, each, p.price) else BuyLines.purchaseBought(d.who, p.price), style = T.body)
             Text("${BuyLines.purchaseGst(d.lot.gstStatus == "inc")} Listing #${p.lotId}.", style = T.small)
             TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
         }

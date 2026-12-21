@@ -60,7 +60,7 @@ struct PurchasesView: View {
                 Spacer()
                 TagView(label: tag.text, colour: Palette.tone(tag.tone), ink: Palette.onTone(tag.tone))
             }
-            Text(p.title).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+            Text(p.what).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
             Text("\(Words.moneyAuto(p.total)) · \(Words.dateLong(p.createdAt))").font(Txt.muted).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,7 +129,10 @@ struct PurchaseView: View {
                 Text("\(d.title).").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Words.purchaseRecord(p.ref)).font(Txt.title).foregroundStyle(Palette.ink)
-                    Text(Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
+                    // several from a Buy Now only listing (migration 89): how many, and the price each
+                    Text(p.quantity > 1 && p.unitPrice != nil
+                         ? Words.purchaseBoughtSome(d.who, quantity: p.quantity, each: p.unitPrice ?? 0, price: p.price)
+                         : Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
                     Text("\(Words.purchaseGst(d.gstStatus == "inc")) Listing #\(p.lotId).").font(Txt.small).foregroundStyle(Palette.muted)
                     NavigationLink(value: Route.listing(id: p.lotId)) { Text("See the listing").font(Txt.strong).foregroundStyle(Palette.blue) }
                         .buttonStyle(.plain)

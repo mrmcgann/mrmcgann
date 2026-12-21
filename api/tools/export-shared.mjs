@@ -78,18 +78,19 @@ import {
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, bidHelp, bidLeading, bidMinimum, bidOutbid,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   bidUntilClose, bigJumpLine, isBigJump, payWays, quickBidHint, quickBidResult, referredLine, soldLine, winAt,
+  BUY_ONLY, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
 import { consumerRights, rightsLine } from '../../src/lib/listing.ts';
 import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REMOVED, FEEDBACK_RULES, RATINGS, RATING_KEYS, REPORT_PROMISE, commentProblem, sinceLine, summaryLine } from '../../src/lib/feedback.ts';
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
 import { nextBid } from '../../src/lib/live.ts';
-import { SALE_KINDS, detailFields, suggestTitle } from '../../src/lib/listItem.ts';
+import { QUANTITY_MAX, SALE_KINDS, detailFields, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
 import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
-import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
+import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
 import {
@@ -203,6 +204,8 @@ const apps = {
       gate: BID_GATE, bid: BID_WORDS,
       confirm: { binding: CONFIRM_BID.binding, pay: CONFIRM_BID.pay, payNote: CONFIRM_BID.payNote, ack: CONFIRM_BID.ack },
       buyNow: { label: BUY_NOW.label, pay: BUY_NOW.pay, ack: BUY_NOW.ack },
+      // Buy Now only, with a quantity (migration 89): the listing's box and its confirming step
+      buyOnly: statics(BUY_ONLY),
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
       purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
@@ -222,6 +225,9 @@ const apps = {
       list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS, page: LIST_PAGE,
       steps: LIST_STEPS.map(([key, label]) => ({ key, label })),
       saleKinds: SALE_KINDS.map(([key, label, detail]) => ({ key, label, detail })),
+      // the kinds each sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by auction or
+      // with an asking price; and the most a Buy Now only listing holds (migration 89)
+      kindsFor: { parts: saleKindsFor('car-parts'), other: saleKindsFor('cars') }, quantityMax: QUANTITY_MAX,
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
       kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
       ones: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].one])),
@@ -239,7 +245,7 @@ const apps = {
       status: statusWords(MY_STATUS), statusAsking: statusWords(MY_STATUS_ASKING),
       decide: statics(DECIDE), reserve: statics(RESERVE_WORDS), questions: statics(SELLER_Q), sale: statics(SALE_WORDS),
       failedReasons: FAILED_SALE_REASONS.map(([key, label]) => ({ key, label })), paidSteps: SELLER_PAID_STEPS, relistLine: MARKET_RELIST_LINE,
-      edit: EDIT_WORDS, editNote: EDIT_NOTE, editNoteAsking: EDIT_NOTE_ASKING, editLockDays: EDIT_LOCK_DAYS,
+      edit: EDIT_WORDS, editNote: EDIT_NOTE, editNoteAsking: EDIT_NOTE_ASKING, editNoteBuy: EDIT_NOTE_BUY, editLockDays: EDIT_LOCK_DAYS,
       editLocks: Object.fromEntries(['category', 'state', 'sale', 'run_days', 'end_hour', 'buy_now', 'kind', 'make', 'model', 'year'].map((k) => [k, editLockHint(k)])),
     },
     // search (search.ts): the orders, every filter's choices and words, what each category shows (filterGroups() from
@@ -318,6 +324,12 @@ for (const status of ['live', 'sold', 'referred', 'offers', 'passed', 'cancelled
     for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
       watchLots.push({ status, ends_at: ends, my_max: mine, leader_id: lead, winner_id: win, current_bid: 650, sold_price: status === 'sold' ? 720 : null });
     }
+  }
+}
+// Buy Now only (migration 89): listed, sold, unsold or taken down by its seller
+for (const status of ['live', 'sold', 'passed', 'cancelled']) {
+  for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
+    watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: status === 'sold' ? 35 : null, method: 'buynow' });
   }
 }
 // an asking price (migration 64): listed, ended, or taken down by its seller
@@ -562,6 +574,11 @@ const appCases = {
     [5, 486, 13.5, 36, false], [5, -486, 13.5, 36, true], [10, 6.7, 13.5, 36, false], [10, 6.8, 13.5, 36, false], [3, 100, 0, 12, false], [0, 50, 10, 0, false], [71, 1000, 4, 72, true]]
     .map(([start, dx, step, count, reverse]) => ({ start, dx, step, count, reverse, out: spinFrame(start, dx, step, count, reverse) })),
   spinAngle: [[0, 36], [9, 36], [35, 36], [36, 36], [-1, 36], [5, 24], [7, 0]].map(([frame, count]) => ({ frame, count, out: spinAngle(frame, count) })),
+  // Buy Now only, with a quantity (buyWords.ts, migration 89): the box's lines, confirming, and a purchase's words
+  buyOnly: [[1, 35], [2, 70], [12, 1234.5], [1000, 35000]].map(([q, total]) => ({
+    q, total, title: BUY_ONLY.title(q, total), lead: BUY_ONLY.lead('Bosch alternator 12V 90A', q), available: availableLine(q), sold: soldCountLine(q), bought: boughtLine(q),
+    what: saleWhat('Bosch alternator 12V 90A', q), boughtSome: PURCHASE.boughtSome('rory_qld', q, total / q, total),
+  })),
   // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
   clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
     .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),
@@ -627,6 +644,7 @@ const appCases = {
     days: [[14, 14], [7, 14], [30, 14]].map(([d, usual]) => ({ d, usual, out: LIST_WORDS.days(d, usual) })),
     takeTitle: ['2018 Toyota HiLux SR5'].map((t) => ({ t, out: LIST_WORDS.takeTitle(t) })),
     closesLine: ['Friday 25 December at 7pm Brisbane time'].map((when) => ({ when, out: LIST_WORDS.closesLine(when) })),
+    closesBuy: ['Friday 25 December at 7pm Brisbane time'].map((when) => ({ when, out: LIST_WORDS.closesBuy(when) })),
     // a live listing, changed until the first bid (migration 57)
     kindLive: [['Cars', 'car'], ['Car parts', 'part']].map(([label, one]) => ({ label, one, out: LIST_WORDS.kindLive(label, one) })),
     closesLive: ['Saturday 26 December at 7pm Melbourne time'].map((when) => ({ when, out: LIST_WORDS.closesLive(when) })),
@@ -688,6 +706,12 @@ const appCases = {
     sellAsk: [16000].map((bid) => ({ bid, out: RESERVE_WORDS.sellAsk(bid) })),
     lowered: [[18000, false], [16000, true]].map(([to, met]) => ({ to, met, out: RESERVE_WORDS.lowered(to, met) })),
     sold: [[25000, '2026-12-22T00:00:00Z'], [25000, null]].map(([price, by]) => ({ price, by, out: SALE_WORDS.sold(price, by) })),
+    // Buy Now only (migration 89): each purchase a sale of its own
+    soldSome: [[2, 64, '2026-12-22T00:00:00Z'], [12, 1234.5, null]].map(([quantity, price, by]) => ({ quantity, price, by, out: SALE_WORDS.soldSome(quantity, price, by) })),
+    soldOf: [[0, 5], [3, 10], [1000, 1000]].map(([sold, quantity]) => ({ sold, quantity, out: MY_WORDS.soldOf(sold, quantity) })),
+    salesTitle: [1, 12].map((n) => ({ n, out: MY_WORDS.salesTitle(n) })),
+    saleLine: [[2, 64, '2026-12-18T06:00:00Z'], [1, 35, '2026-12-18T14:30:00Z'], [12, 1234.5, null]].map(([quantity, price, at]) => ({ quantity, price, at, out: MY_WORDS.saleLine(quantity, price, at) })),
+    relistLeft: [1, 7].map((left) => ({ left, out: MY_WORDS.relistLeft(left) })),
     questionsTitle: [0, 1, 3].map((open) => ({ open, out: SELLER_Q.title(open) })),
     answered: [2].map((n) => ({ n, out: SELLER_Q.answered(n) })),
     askedDay: ['2026-12-18T06:00:00Z', '2026-12-18T14:30:00Z', '2026-01-01T13:59:00Z', null].map((iso) => ({ iso, out: askedDay(iso) })),
@@ -701,6 +725,10 @@ const appCases = {
       { status: 'live', live_state: null, ends_at: '2026-12-18T05:59:00Z', bid_count: 0 }, { status: 'live', live_state: 'open', ends_at: '2026-12-25T09:00:00Z', bid_count: 0 },
       { status: 'sold', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 0 }, { status: 'live', live_state: null, ends_at: null, bid_count: 0 },
       { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: '3' },
+      // Buy Now only (migration 89): open until the first sale
+      { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 0, method: 'buynow', quantity_sold: 0 },
+      { status: 'live', live_state: null, ends_at: '2026-12-25T09:00:00Z', bid_count: 0, method: 'buynow', quantity_sold: 2 },
+      { status: 'live', live_state: null, ends_at: '2026-12-18T05:59:00Z', bid_count: 0, method: 'buynow', quantity_sold: 1 },
     ].map((lot) => ({ lot, now: NOW, out: editState(lot, nowMs) })),
     planName: [{ package: 'basic', extras: [] }, { package: 'premium', extras: ['highlight', 'feature'] }, { package: 'standard', extras: ['subtitle', 'highlight'] },
       { package: 'nope', extras: ['feature', 'feature', 'nope'] }, {}].map((plan) => ({ plan, out: planName(plan) })),

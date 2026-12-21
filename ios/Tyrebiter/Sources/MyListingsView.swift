@@ -136,6 +136,8 @@ struct MyListingRow: View {
     private var line: String {
         let words = w?.words ?? WordSet()
         if listing.status == "draft" { return words[listing.feePaid ? "draftPaid" : "draftNew"] }
+        // Buy Now only (migration 89): its price each, and how many have sold
+        if listing.buyOnly { return "\(words["buyOnly"]) \(Words.money(listing.shownPrice)) · \(Words.soldOf(listing.quantitySold, max(listing.quantity, 1)))" }
         let label = listing.asking ? words["asking"] : listing.status == "sold" ? words["soldFor"] : listing.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
         return "\(label) \(Words.money(listing.shownPrice))"
     }

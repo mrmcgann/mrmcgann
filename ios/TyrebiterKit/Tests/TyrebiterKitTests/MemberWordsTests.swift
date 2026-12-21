@@ -73,16 +73,20 @@ struct MemberWordsTests {
     }
 
     @Test func watchlist() throws {
-        let asking = try #require(try Fixture.shared().words.buy).asking
+        let buy = try #require(try Fixture.shared().words.buy)
+        let asking = buy.asking
         #expect(Self.list("watchState").count > 100 && Self.list("watchState").contains { $0["lot"]?["method"]?.string == "classified" })
+        #expect(Self.list("watchState").filter { $0["lot"]?["method"]?.string == "buynow" }.count == 12)
+        // the board's own defaults are the website's words
+        #expect(buy.buyOnly["label"] == "Buy Now" && buy.buyOnly["type"] == "Buy Now only" && asking["label"] == "Asking price")
         for c in Self.list("watchState") {
             let l = c["lot"]
             let s = Words.watchState(status: l?["status"]?.string ?? "", endsAt: l?["ends_at"]?.string, myMax: Self.num(l?["my_max"]),
                                      leaderId: l?["leader_id"]?.string, winnerId: l?["winner_id"]?.string, userId: "me", now: Self.now,
-                                     method: l?["method"]?.string, askingLabel: asking["label"])
+                                     method: l?["method"]?.string, askingLabel: asking["label"], buyLabel: buy.buyOnly["label"])
             #expect(s.k == c["k"]?.string && s.t == c["t"]?.string && s.tone == c["tone"]?.string, "\(l ?? .null)")
             #expect(Words.watchResult(status: l?["status"]?.string ?? "", k: s.k, soldPrice: Self.num(l?["sold_price"]), currentBid: Self.num(l?["current_bid"]),
-                                      method: l?["method"]?.string) == c["result"]?.string)
+                                      method: l?["method"]?.string, buyType: buy.buyOnly["type"]) == c["result"]?.string)
         }
         for c in Self.list("watchSummary") {
             let n = c["counts"]
