@@ -12112,10 +12112,13 @@
       "bannerId",
       "account",
       "product",
-      "disputeId"
+      "disputeId",
+      "queueItem"
     ],
     "actions": {
       "words": {
+        "queueItem": "That isn't in the queue.",
+        "queueDo": "Say whether you're taking it or letting it go.",
         "topupAmount": "Enter the amount that arrived.",
         "topupNotFound": "No PayID or bank top-up has that reference.",
         "topupClosed": "That top-up was cancelled. Ask the member to start a new one, or correct their balance.",

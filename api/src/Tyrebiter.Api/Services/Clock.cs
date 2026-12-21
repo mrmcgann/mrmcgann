@@ -429,6 +429,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("disputesPrune", async () => JsonNode.Parse(await CallAsync("disputes_prune") ?? "null"))) await Done("disputes_prune");
         }
+        // the queue (migration 97): who was on things that aren't waiting any more
+        if (Due("queue_prune", 4, 35) && Left() > 60_000)
+        {
+            if (await Step("queuePrune", async () => JsonNode.Parse(await CallAsync("queue_claims_prune") ?? "null"))) await Done("queue_prune");
+        }
         // a business's success fee on a part still waiting a week on for how its buyer's getting it (migration 92): taken
         // on the price
         if (Due("success_due", 4, 15) && Left() > 60_000)

@@ -10,6 +10,9 @@ import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
 
 export const ACTION_WORDS = {
+  // the queue (migration 97): an item is "kind:id", taken or let go
+  queueItem: "That isn't in the queue.",
+  queueDo: "Say whether you're taking it or letting it go.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

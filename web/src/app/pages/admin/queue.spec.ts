@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { QUEUE_PAGE, type QueuePageData } from '@/lib/queueWords';
+import { Api } from '../../core/api';
+import { AdminQueuePage } from './queue';
+
+const wait = () => new Promise((r) => setTimeout(r, 0));
+const MESSAGE = 'c0ffee00-0000-4000-8000-000000000001';
+const none = { open: 0, overdue: 0 };
+// Monday 11 January 2027, 3:00 pm in Brisbane
+const data: QueuePageData = {
+  now: '2027-01-11T05:00:00Z', total: 4, ready: 3, overdue: 1, mine: 1,
+  counts: { report: { open: 1, overdue: 0 }, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, invoicing: none, cashout: { open: 1, overdue: 0 } },
+  items: [
+    { kind: 'message', id: MESSAGE, came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T04:00:00Z', who: null,
+      facts: { name: 'Pat Example', email: 'pat@x.example', topic: 'Selling', message: 'How do I list a box trailer?' }, claim: null },
+    { kind: 'report', id: '7', came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-11T06:30:00Z', who: { name: 'Bea Buyer', member: 'bea' },
+      facts: { type: 'Wrong category', details: "It's a trailer, not a car.", lot: 10700, title: 'Swift 6x4 box trailer', live: true },
+      claim: { name: 'Ada Admin', me: false, at: '2027-01-11T04:30:00Z' } },
+    { kind: 'cashout', id: '12', came: '2027-01-11T02:00:00Z', ready: null, due: '2027-01-12T05:00:00Z', who: { name: 'Dot Trader', member: 'dot' },
+      facts: { payout: 15.9, amount: 20 }, claim: { name: 'Quinn Staff', me: true, at: '2027-01-11T04:45:00Z' } },
+    { kind: 'sale', id: '5', came: '2027-01-08T05:00:00Z', ready: '2027-01-12T05:00:00Z', due: '2027-01-13T05:00:00Z', who: { name: 'Tia Template', member: 'tia' },
+      facts: { reason: 'no_pay', ref: 'TB-9', title: 'Holden ute tray', note: null }, claim: null },
+  ],
+};
+
+async function open() {
+  const asked: { path: string; params: unknown }[] = [];
+  const sent: { path: string; body: Record<string, unknown> }[] = [];
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), {
+      provide: Api,
+      useValue: {
+        get: (path: string, params?: unknown) => { asked.push({ path, params }); return of(data); },
+        post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return of({ queue: { taken: true } }); },
+      },
+    }],
+  });
+  const f = TestBed.createComponent(AdminQueuePage);
+  const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
+  f.detectChanges();
+  await settle();
+  const el = f.nativeElement as HTMLElement;
+  const q = (id: string, from: ParentNode = el) => from.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  return { el, q, asked, sent, settle, f };
+}
+
+describe('AdminQueuePage (migration 97)', () => {
+  it('lists what the team owes members, most urgent first, then what waits on a member', async () => {
+    const { q, asked } = await open();
+    expect(asked[0]).toEqual({ path: '/api/admin/queue', params: {} });
+    expect(q('queue-summary')!.textContent).toBe(QUEUE_PAGE.summary(3, 1, 1));
+    const ready = q('queue-ready')!;
+    expect(Array.from(ready.querySelectorAll('li')).map((li) => li.getAttribute('data-testid'))).toEqual([`queue-message-${MESSAGE}`, 'queue-report-7', 'queue-cashout-12']);
+    const message = q(`queue-message-${MESSAGE}`)!;
+    expect(message.classList).toContain('late');
+    expect(q('queue-due', message)!.textContent).toBe('Overdue by 1 hour');
+    expect(message.textContent).toContain('Pat Example · Selling');
+    expect(message.textContent).toContain('How do I list a box trailer?');
+    expect(q('queue-open', message)!.getAttribute('href')).toBe(`/admin/messages?id=${MESSAGE}`);
+    const report = q('queue-report-7')!;
+    expect(q('queue-due', report)!.textContent).toBe('Due today by 4:30 pm');
+    expect(q('queue-due', report)!.classList).toContain('soon');
+    expect(q('queue-claim', report)!.textContent).toBe('Ada Admin is on it (since Mon 11 Jan, 2:30 pm)');
+    expect(q('queue-claim', q('queue-cashout-12')!)!.textContent).toBe("You're on it (since Mon 11 Jan, 2:45 pm)");
+    expect(q('queue-due', q('queue-cashout-12')!)!.textContent).toBe('Due tomorrow by 3:00 pm');
+    const waiting = q('queue-waiting')!;
+    expect(q('queue-due', q('queue-sale-5', waiting)!)!.textContent).toBe("Waiting for the buyer's side until Tue 12 Jan, 3:00 pm");
+    // a tab for each kind that has something waiting
+    expect(q('queue-tab-message')!.textContent).toContain('(1)');
+    expect(q('queue-tab-dispute')).toBeNull();
+  });
+
+  it("takes one, lets one go, and asks on the page before taking over someone else's", async () => {
+    const { q, sent, settle, f, asked } = await open();
+    // a button that asks nothing goes straight away
+    (q('queue-take-open', q(`queue-message-${MESSAGE}`)!)!.querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toEqual({ path: '/api/admin/queue', body: { do: 'take', queueItem: `message:${MESSAGE}` } });
+    expect(asked.length).toBe(2);
+    (q('queue-release-open', q('queue-cashout-12')!)!.querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[1]).toEqual({ path: '/api/admin/queue', body: { do: 'release', queueItem: 'cashout:12' } });
+    (q('queue-take-over', q('queue-report-7')!) as HTMLButtonElement).click();
+    f.detectChanges();
+    const asking = q('queue-take-over-open', q('queue-report-7')!)!;
+    expect(asking.textContent).toContain(QUEUE_PAGE.takeOverAsk('Ada Admin'));
+    expect(sent.length).toBe(2);
+    (Array.from(asking.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Confirm') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[2]).toEqual({ path: '/api/admin/queue', body: { do: 'take', queueItem: 'report:7', force: true } });
+  });
+
+  it('shows just what is overdue, or one kind', async () => {
+    const { q, settle, asked } = await open();
+    await TestBed.inject(Router).navigateByUrl('/?show=overdue');
+    await settle();
+    expect(Array.from(q('queue-ready')!.querySelectorAll('li')).length).toBe(1);
+    expect(q('queue-waiting')).toBeNull();
+    expect(q('queue-tab-overdue')!.getAttribute('aria-selected')).toBe('true');
+    await TestBed.inject(Router).navigateByUrl('/?kind=report');
+    await settle();
+    expect(asked.at(-1)).toEqual({ path: '/api/admin/queue', params: { kind: 'report' } });
+  });
+});

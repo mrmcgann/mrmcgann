@@ -368,4 +368,16 @@ ourselves. A report's pictures stay in the database, seen only by the two member
 after 2 years. On the new website; the apps cancel and record the refund in place and open the reports on the website.
 Not yet: Trade Me's Buyer Protection (refunds through its own payments) and a seller's on-time record.
 
+## Stage 4, part 1: the queue (built)
+
+Migration 97. One staff list of everything members are waiting on our team for: listing reports, dispute reports,
+reported feedback, sales that fell through, Contact us messages, stores asking to go live, dealers' licences to check,
+businesses asking for monthly invoicing and cash-outs to pay. Each is due by the time our own words give members (a store
+within two business days, Contact us within one, a feedback report within 7 days, a dispute report within 5 business
+days), most urgent first, a report about a live listing before it closes. A sale that fell through waits on the buyer's 2
+business days first. Staff say "I'm on it" so two people never answer the same member, and each item opens on its own
+page showing just that one. The dashboard shows how many are waiting and how many are overdue. Nothing is copied: an item
+leaves the queue as soon as it's dealt with on its own page. On the new website.
+Not yet: automatic screening of new listings, questions and photos, and someone on call when the site breaks.
+
 Next: the rest of stage 2. Orders and one refund flow, the money engine's last pieces, come with the products that need them.

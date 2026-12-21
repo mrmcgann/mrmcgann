@@ -49,6 +49,7 @@ public static partial class AdminEndpoints
         MapPrices(app);
         MapInvoicing(app);
         MapDisputes(app);
+        MapQueue(app);
     }
 
     private static bool IsTrue(JsonNode? v) => v is JsonValue j && j.GetValueKind() == JsonValueKind.True;
@@ -282,6 +283,10 @@ public static partial class AdminEndpoints
                 // ---- Dispute reports: a message to either side, or closing one with how it ended (migration 96; AdminEndpoints.Disputes.cs) ----
                 case "dispute":
                     return await DisputeActionAsync(ctx, db, who, b);
+
+                // ---- The queue: "I'm on it", taking one over, letting it go (migration 97; AdminEndpoints.Queue.cs) ----
+                case "queue":
+                    return await QueueActionAsync(ctx, db, who, b);
 
                 // ---- Partner leads (finance, insurance, mobile inspections) ----
                 case "lead-update":

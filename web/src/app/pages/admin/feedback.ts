@@ -8,6 +8,7 @@ import { FEEDBACK_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -23,7 +24,7 @@ export interface StaffFeedback {
  */
 @Component({
   selector: 'tb-admin-feedback',
-  imports: [NgTemplateOutlet, RouterLink, StaffAction, StaffState],
+  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -32,6 +33,11 @@ export interface StaffFeedback {
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="feedback-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as d) {
+      @if (only()) {
+        @let it = one(d);
+        <tb-only-one [found]="!!it" />
+        @if (it) { <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="feedback-one"><ng-container *ngTemplateOutlet="row; context: { $implicit: it }" /></div> }
+      } @else {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="feedback-reported">
         <h2 style="font-size:22px;font-weight:800">{{ w.reported(d.reported.length) }}</h2>
         @for (f of d.reported; track f.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: f }" /> }
@@ -41,6 +47,7 @@ export interface StaffFeedback {
         <h2 style="font-size:22px;font-weight:800">{{ w.latest }}</h2>
         @for (f of d.recent; track f.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: f }" /> }
       </div>
+      }
     }
     <ng-template #row let-f>
       <div class="vw-row" [attr.data-testid]="'feedback-' + f.id">
@@ -69,10 +76,18 @@ export class AdminFeedbackPage {
   readonly page = staffData(() => firstValueFrom(this.api.get<{ reported: StaffFeedback[]; recent: StaffFeedback[]; names: Record<string, string> }>('/api/admin/feedback')));
   readonly notice = signal<string | null>(null);
   readonly when = dateTime;
+  /** opened from the queue: just that one */
+  readonly only = onlyOneId();
 
   constructor() {
     privatePage(`${FEEDBACK_PAGE.title} · Admin`);
     void this.page.load();
+  }
+
+  /** the one from the queue, reported or since decided */
+  one(d: { reported: StaffFeedback[]; recent: StaffFeedback[] }): StaffFeedback | null {
+    const id = this.only();
+    return id ? d.reported.find((f) => String(f.id) === id) ?? d.recent.find((f) => String(f.id) === id) ?? null : null;
   }
 
   rating(r: Rating) {

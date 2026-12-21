@@ -1,0 +1,191 @@
+// The queue (migration 97): everything members are waiting on our team for, most urgent first (Admin → Queue). The
+// database works out what's waiting and when it's due (queue_items(), admin_queue()); these are the page's words, and
+// how each item is put. Brisbane's clock, as every staff time is; fixed day and month names, so they never depend on a
+// browser's own.
+
+import { reasonLabel } from "./disputes.ts";
+import { money } from "./format.ts";
+import { FAILED_SALE_REASONS } from "./marketplace.ts";
+
+export type QueueKind = "report" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "invoicing" | "cashout";
+
+/** How long each kind may wait (queue_days() in migration 97, held by unit staff): business days, but a feedback
+ *  report's are calendar days; a sale that fell through first waits the buyer's 2 business days to give their side. */
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, invoicing: 1, cashout: 1 };
+
+/** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
+export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
+  { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
+  { key: "dispute", label: "Dispute report", tab: "Dispute reports", colour: "berry", basis: "We tell members our team looks at both sides within 5 business days." },
+  { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
+  { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "The buyer has 2 business days to give their side, then we decide the next business day." },
+  { key: "message", label: "Message", tab: "Messages", colour: "panel", basis: "Contact us says we reply within 1 business day." },
+  { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
+  { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
+  { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
+  { key: "cashout", label: "Cash-out to pay", tab: "Cash-outs", colour: "lilac", basis: "We tell members we usually pay it the next business day." },
+];
+
+export const QUEUE_PAGE = {
+  title: "Queue",
+  heading: "The queue.",
+  lede: "Everything members are waiting on our team for, most urgent first, each by the time we told them. An item leaves the queue as soon as it's dealt with on its own page.",
+  summary: (ready: number, overdue: number, mine: number) =>
+    `${ready === 1 ? "1 waiting on the team" : `${ready} waiting on the team`}${overdue ? ` · ${overdue} overdue` : ""}${mine ? ` · ${mine} taken by you` : ""}`,
+  all: "Everything",
+  overdue: "Overdue",
+  mine: "Taken by you",
+  ready: "Ready now",
+  waiting: "Waiting on a member",
+  waitingLead: "Nothing to do yet: these come back to the team when the member's time is up.",
+  none: "Nothing's waiting on the team.",
+  noneHere: "Nothing here.",
+  more: (shown: number, total: number) => `Showing the ${shown} most urgent of ${total}.`,
+  open: "Open",
+  take: "I'm on it",
+  release: "Let it go",
+  takeOver: "Take it over",
+  takeOverAsk: (name: string) => `${name} is on it. Take it over?`,
+  you: (when: string) => `You're on it (since ${when})`,
+  on: (name: string, when: string) => `${name} is on it (since ${when})`,
+  came: (when: string) => `Came in ${when}`,
+  from: (who: string) => `From ${who}`,
+  reportedBy: (who: string) => `Reported by ${who}`,
+  waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
+  why: "Why each is due when it is",
+  refresh: "Refresh",
+  /** on a staff page opened from the queue: just that one */
+  onlyOne: "Showing the one from the queue.",
+  showAll: "Show everything",
+  gone: "That's been dealt with, or isn't on this page any more.",
+};
+
+/** An item as admin_queue() sends it. */
+export interface QueueItem {
+  kind: QueueKind;
+  id: string;
+  came: string;
+  ready: string | null;
+  due: string;
+  who: { name: string | null; member: string | null } | null;
+  facts: Record<string, unknown>;
+  claim: { name: string; me: boolean; at: string } | null;
+}
+
+export interface QueuePageData {
+  now: string;
+  total: number;
+  ready: number;
+  overdue: number;
+  mine: number;
+  counts: Record<QueueKind, { open: number; overdue: number }>;
+  items: QueueItem[];
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const BRISBANE = 10 * 3600_000; // Brisbane keeps no daylight saving
+
+const local = (ms: number) => new Date(ms + BRISBANE);
+const clock = (d: Date) => `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${d.getUTCHours() < 12 ? "am" : "pm"}`;
+const dayKey = (d: Date) => `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** "Mon 11 Jan, 3:00 pm" on Brisbane's clock. */
+export function queueWhen(iso: string): string {
+  const d = local(Date.parse(iso));
+  return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${clock(d)}`;
+}
+
+/** When it's due, against now: overdue (by how long), soon (within 2 hours), or later. */
+export function queueDue(due: string, now: string | Date): { text: string; state: "late" | "soon" | "later" } {
+  const at = Date.parse(due);
+  const nowMs = typeof now === "string" ? Date.parse(now) : now.getTime();
+  if (at <= nowMs) {
+    const minutes = Math.max(1, Math.floor((nowMs - at) / 60_000));
+    const late = minutes < 60 ? plural(minutes, "minute") : minutes < 1440 ? plural(Math.floor(minutes / 60), "hour") : plural(Math.floor(minutes / 1440), "day");
+    return { text: `Overdue by ${late}`, state: "late" };
+  }
+  const d = local(at);
+  const today = local(nowMs);
+  const tomorrow = local(nowMs + 86_400_000);
+  const day = dayKey(d) === dayKey(today) ? "today" : dayKey(d) === dayKey(tomorrow) ? "tomorrow" : `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return { text: `Due ${day} by ${clock(d)}`, state: at - nowMs <= 2 * 3600_000 ? "soon" : "later" };
+}
+
+const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+const cut = (s: string, n = 160) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+export const queueKind = (key: string) => QUEUE_KINDS.find((k) => k.key === key) ?? null;
+
+/** What it's about, in a line. */
+export function queueTitle(item: QueueItem): string {
+  const f = item.facts;
+  switch (item.kind) {
+    case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
+    case "dispute": case "sale": return text(f.title) ?? (text(f.ref) ?? "A sale");
+    case "feedback": {
+      const rating = text(f.rating);
+      return `${rating ? rating[0].toUpperCase() + rating.slice(1) : "Some"} feedback${text(f.from) ? ` from ${text(f.from)}` : ""}`;
+    }
+    case "message": return `${text(f.name) ?? "Someone"}${text(f.topic) ? ` · ${text(f.topic)}` : ""}`;
+    case "store": case "licence": return text(f.name) ?? "A store";
+    case "invoicing": return text(f.company) ?? "A business";
+    case "cashout": return `${money(Number(f.payout ?? 0), true)} to pay out`;
+  }
+}
+
+/** What they said, or what's to decide. */
+export function queueDetail(item: QueueItem): string | null {
+  const f = item.facts;
+  switch (item.kind) {
+    case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
+    case "dispute":
+      return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reasonLabel(text(f.reason))} · ${f.answered ? "The seller has answered" : "The seller hasn't answered yet"}`;
+    case "feedback": return `"${cut(text(f.comment) ?? "")}"${text(f.note) ? ` · Their report: ${cut(text(f.note)!)}` : ""}`;
+    case "sale": {
+      const reason = FAILED_SALE_REASONS.find(([k]) => k === f.reason)?.[1] ?? text(f.reason) ?? "";
+      return `${text(f.ref) ? `${text(f.ref)} · ` : ""}${reason}${text(f.note) ? `: ${cut(text(f.note)!)}` : ""}`;
+    }
+    case "message": return text(f.message) ? cut(text(f.message)!) : null;
+    case "store": return f.licence ? "Asking to go live, with a dealer's licence to check" : "Asking to go live";
+    case "licence": return `${text(f.state) ?? ""} dealer's licence ${text(f.licence) ?? ""}`.trim();
+    case "invoicing":
+      return [text(f.abn) ? `ABN ${text(f.abn)}` : null, f.pay_by === "direct_debit" ? "Pays by direct debit" : f.pay_by === "card" ? "Pays by card" : null].filter(Boolean).join(" · ") || null;
+    case "cashout": return `${money(Number(f.amount ?? 0), true)} off their balance, less the fee`;
+  }
+}
+
+/** Who's waiting: a member's name (or member name), or the name a message came with. */
+export function queueWho(item: QueueItem): string | null {
+  return text(item.who?.name) ?? text(item.who?.member) ?? (item.kind === "message" ? text(item.facts.name) : null);
+}
+
+/** "From …" or, for feedback, "Reported by …" (the member it's about). */
+export function queueFromLine(item: QueueItem): string | null {
+  const who = queueWho(item);
+  return who ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : QUEUE_PAGE.from(who)) : null;
+}
+
+/** Where it's dealt with: its own staff page, showing just that one. */
+export function queueLink(item: QueueItem): { path: string; query: Record<string, string> } {
+  switch (item.kind) {
+    case "report": return { path: "/admin/reports", query: { id: item.id } };
+    case "dispute": return { path: "/admin/disputes", query: { d: item.id } };
+    case "feedback": return { path: "/admin/feedback", query: { id: item.id } };
+    case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };
+    case "message": return { path: "/admin/messages", query: { id: item.id } };
+    case "store": case "licence": return { path: "/admin/stores", query: { id: item.id } };
+    case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };
+    case "cashout": return { path: "/admin/balances", query: { id: item.id } };
+  }
+}
+
+/** Who's on it, if anyone. */
+export function queueClaimLine(claim: QueueItem["claim"]): string | null {
+  if (!claim) return null;
+  return claim.me ? QUEUE_PAGE.you(queueWhen(claim.at)) : QUEUE_PAGE.on(claim.name, queueWhen(claim.at));
+}
+
+/** Whether it's waiting on a member (a sale that fell through, in the buyer's 2 business days). */
+export const queueWaiting = (item: QueueItem, now: string) => item.ready !== null && Date.parse(item.ready) > Date.parse(now);

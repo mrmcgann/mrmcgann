@@ -7,6 +7,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -31,7 +32,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
  */
 @Component({
   selector: 'tb-admin-balances',
-  imports: [StaffAction, StaffState],
+  imports: [OnlyOne, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -39,6 +40,8 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="balances-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as d) {
+      @let open = cashOuts(d);
+      @if (only()) { <tb-only-one [found]="open.length > 0" /> } @else {
       <div class="kpis" data-testid="balance-totals">
         <div class="kpi"><span class="l">{{ w.held }}</span><span class="v">{{ money(d.totals.held, true) }}</span><small class="muted" style="font-size:13px">{{ w.members(d.totals.members) }}</small></div>
         <div class="kpi"><span class="l">{{ w.toPay }}</span><span class="v">{{ d.totals.withdrawals_open.length }}</span><small class="muted" style="font-size:13px">{{ money(owed(d), true) }}</small></div>
@@ -62,12 +65,14 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
             }</tbody></table>
         }
       </div>
+      }
 
+      @if (open.length || !only()) {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
-        <h2 style="font-size:22px;font-weight:800">{{ w.withdrawals(d.totals.withdrawals_open.length) }}</h2>
-        @if (d.totals.withdrawals_open.length) {
+        <h2 style="font-size:22px;font-weight:800">{{ w.withdrawals(open.length) }}</h2>
+        @if (open.length) {
           <table class="table"><thead><tr>@for (c of w.withdrawalColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
-            <tbody>@for (x of d.totals.withdrawals_open; track x.id) {
+            <tbody>@for (x of open; track x.id) {
               <tr [attr.data-testid]="'withdrawal-' + x.id">
                 <td><b>{{ who(d, x.user_id) }}</b></td>
                 <td><b>{{ money(x.payout, true) }}</b><br /><span class="muted">{{ w.lessFee(money(x.amount, true)) }}</span></td>
@@ -81,7 +86,9 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
             }</tbody></table>
         } @else { <p class="muted" style="margin:0">{{ w.nothing }}</p> }
       </div>
+      }
 
+      @if (!only()) {
       <details class="admin-card" data-testid="correct-balance">
         <summary style="font-size:18px;font-weight:800;cursor:pointer">{{ w.correct }}</summary>
         <form (submit)="adjust($event)" novalidate style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
@@ -106,6 +113,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
             </tr>
           }</tbody></table>
       </div>
+      }
     }
   `,
 })
@@ -122,10 +130,18 @@ export class AdminBalancesPage {
   readonly bsb = bsbText;
   readonly name = nameOr;
   readonly abs = Math.abs;
+  /** opened from the queue: just that cash-out */
+  readonly only = onlyOneId();
 
   constructor() {
     privatePage(`${BALANCES_PAGE.title} · Admin`);
     void this.page.load();
+  }
+
+  /** the cash-outs to pay: every one, or the one from the queue */
+  cashOuts(d: StaffBalances): StaffBalances['totals']['withdrawals_open'] {
+    const id = this.only();
+    return id ? d.totals.withdrawals_open.filter((x) => String(x.id) === id) : d.totals.withdrawals_open;
   }
 
   owed(d: StaffBalances): number {

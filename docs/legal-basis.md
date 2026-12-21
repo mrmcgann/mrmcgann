@@ -1057,6 +1057,24 @@ Tyrebiter's record and accounts, as for a sale that falls through (section 27). 
 Not done yet: Trade Me's Buyer Protection (refunds it pays through Ping or Afterpay: we hold no member's money), a
 seller's on-time record, and the first website's and the Expo app's pages (they show neither the cancel nor the report).
 
+## 51. The queue: everything members wait on our team for, in one list (21 December 2026)
+
+Rory (21 December 2026, "Next" after dispute reports): the one moderation queue the plan lists ("One queue, most urgent
+first"). Trade Me has a Trust & Safety team that watches its site around the clock and works through what members report
+(Community Watch on every listing, dispute reports, feedback reports). Ours is a small team, so what matters most is that
+nothing members are waiting on is missed, and that each is answered by the time our own words told them. Migration 97.
+Nothing members see changes, so no legal copy changes.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| One staff list of everything members are waiting on our team for: listing reports, dispute reports, reported feedback, sales that fell through, Contact us messages, stores asking to go live, dealers' licences to check, businesses asking for monthly invoicing and cash-outs to pay. Each is due by the time our own words give members: a store "usually within two business days", monthly invoicing "usually within a business day", Contact us "within 1 business day", a cash-out "usually ... the next business day" (buyer terms s 3), a feedback report "within 7 days" (buyer terms s 13, section 26), a dispute report within 5 business days (section 50). A listing report has our own target of the next business day, or before the listing closes if that's sooner (a report about a live listing matters most before anyone buys it). Most urgent first; business days are Brisbane's, without national or Queensland public holidays. A dealer's licence counts from when the business gave it. | `queue_items()`, `queue_days()` = `QUEUE_DAYS`, `admin_queue()`, `store_private.licence_given_at`; `/admin/queue` (the new website), and the dashboard's "Waiting on the team" and "Overdue" (`admin_today()`) | Trade Me, "Trade Me reminds Kiwis to watch out for scumbags" (Scoop, September 2020: a Trust & Safety team of 30 watching the site around the clock); Trade Me, "Concerned about a member, listing or both? Let us know" (reports go straight to a team working 24/7); ACL s 18 (what we tell members about when we'll answer has to be true) |
+| A sale that fell through waits on the buyer first (their 2 business days to give their side, buyer terms s 7, section 27), so it's listed apart as waiting on a member until then; it comes back to the team for one more business day. | `queue_items()` (`ready`), `queueWaiting()` in `src/lib/queueWords.ts` | Section 27 |
+| One person on each item at a time: "I'm on it" takes it, "Let it go" gives it back (only the person on it can), and taking over someone else's is asked on the page first. An item that comes back (a store asking again, a licence changed) is nobody's until someone takes it again, and what's dealt with is cleared each night. Every take, take-over and let-go is in the admin log. Each item opens on its own staff page showing just that one, where it's dealt with exactly as before: the queue decides nothing itself. | `queue_claims`, `admin_queue_take()`, `admin_queue_release()`, `queue_claims_prune()` (the API's clock, daily); `audit_admin` (target `queueItem`); `?id=` on Reports, Feedback, Sales that fell through, Messages, Stores and Balances (`OnlyOne`) | Trade Me Help community, "Community Watch: how to make a great report" (a specialist team reviews reports; several reports about one listing slow it down) |
+| Privacy: the queue reads each item live from where it's kept and keeps no copy; it shows staff only what that item's own staff page shows, and only to an admin who has passed two-step sign-in (`is_admin()`). A claim holds only which staff member and when, and goes once the item is dealt with. | `queue_items()` (server only), `admin_queue()` | Privacy Act 1988 (Cth), APP 6 (used only to deal with what the member asked us) and APP 11.1 (reasonable steps to protect it) |
+
+Not done yet: automatic screening of new listings, questions and photos (the plan's stage 4), someone on call when the
+site breaks, and how long members waited, over time.
+
 ## Sources
 
 - Stripe, "Place a hold on a payment method" (authorisation validity windows): https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
@@ -1284,3 +1302,7 @@ seller's on-time record, and the first website's and the Expo app's pages (they 
 - Trade Me Help, "Make a Disputes Tribunal claim" (when the dispute process hasn't sorted it out): https://help.trademe.co.nz/hc/en-us/articles/360016383732
 - QCAT, "Consumer and trader disputes" (contracts for the supply of goods or services, up to and including $25,000): https://www.qcat.qld.gov.au/matter-types/consumer-and-trader-disputes
 - QCAT, "Minor debt disputes" (a fixed or agreed sum, up to and including $25,000, with another person, business or company): https://www.qcat.qld.gov.au/case-types/debt-disputes
+- Trade Me, "Trade Me reminds Kiwis to watch out for scumbags" (Scoop, September 2020: a dedicated Trust & Safety team of 30 monitoring the site around the clock; Community Watch on every listing): https://www.scoop.co.nz/stories/BU2009/S00454.htm
+- Trade Me, "Concerned about a member, listing or both? Let us know" (a report goes straight to its Fraud Prevention team, which operates 24/7): https://www.trademe.co.nz/c/trust-safety/news/concerned-about-a-member-listing-or-both-let-us-know
+- Trade Me Help community, "Community Watch: how to make a great report" (a specialist team reviews reports; several about one listing slow it down): https://help.trademe.co.nz/hc/en-us/community/posts/4494632143129-Community-Watch-How-to-Make-a-Great-Report
+- Trade Me, "Seller protection" (its Trust & Safety team works behind the scenes all day, every day; its Disputes team works with both sides): https://www.trademe.co.nz/sellerprotection

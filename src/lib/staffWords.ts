@@ -8,14 +8,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The marketplace's staff menu, in order (the first website's MARKET_NAV). Every page is on both websites but NEW_STAFF_PAGES. */
 export const STAFF_NAV: [href: string, label: string][] = [
-  ["/admin", "Dashboard"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
+  ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/settings", "Fees & settings"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -63,10 +63,12 @@ export const TWO_STEP_PAGE = {
 
 // ---- The dashboard ----
 
-export type TodayKey = "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "disputes" | "reports" | "feedback" | "stores" | "messages" | "leads" | "invoicing";
+export type TodayKey = "queue" | "queue_overdue" | "live" | "closing" | "listed" | "joined" | "topups" | "withdrawals" | "sales_problems" | "disputes" | "reports" | "feedback" | "stores" | "messages" | "leads" | "invoicing";
 
 /** What's waiting on the team (admin_today(), migration 58): each tile's words, number, page and colour. */
 export const TODAY_TILES: [label: string, key: TodayKey, href: string, colour: string][] = [
+  // the queue (migration 97): what's ready for the team, and what's past the time we told members
+  ["Waiting on the team", "queue", "/admin/queue", "sky"], ["Overdue", "queue_overdue", "/admin/queue?show=overdue", "coral"],
   ["Live listings", "live", "/admin/listings?status=live", "sky"], ["Closing in 24 hours", "closing", "/admin/listings?status=live", "tangerine"], ["Listed in 24 hours", "listed", "/admin/listings", "lime"],
   ["Joined in 24 hours", "joined", "/admin/users", "panel"], ["Top-ups to match", "topups", "/admin/balances", "lilac"], ["Withdrawals to pay", "withdrawals", "/admin/balances", "lilac"],
   ["Sales that fell through", "sales_problems", "/admin/sales-problems", "berry"], ["Dispute reports", "disputes", "/admin/disputes", "berry"], ["Open reports", "reports", "/admin/reports", "coral"], ["Feedback reports", "feedback", "/admin/feedback", "coral"],

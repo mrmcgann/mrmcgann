@@ -8085,6 +8085,194 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('disputes: 2 years after it\'s closed, it goes with its pictures', r.rows?.[0]?.n === 1 && q.rows[0].d === 0 && q.rows[0].p === 0, JSON.stringify([r.rows, q.rows]));
 }
 
+// ---------- the queue (migration 97): everything members are waiting on our team for, most urgent first ----------
+{
+  Object.assign(U, { QA: 'fcfcdddd-0000-4000-8000-0000000000fc' });
+  await c.query(`insert into auth.users (id, email) values ('${U.QA}', 'quinn@x.example')`);
+  await c.query(`update profiles set first_name = 'Quinn', last_name = 'Staff', role = 'admin' where id = $1`, [U.QA]);
+  await c.query(`update profiles set first_name = 'Ada', last_name = 'Admin' where id = $1`, [U.ADM]);
+  // a second admin, signed in with two-step
+  const asQA = async (sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.QA, role: 'authenticated', aal: 'aal2' })]);
+      const res = await c.query(sql, params); await c.query('commit'); return { rows: res.rows };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const T = '2027-01-08 15:00+10', OLD = '2026-11-02 09:00+10';
+  const at = (s) => Date.parse(s);
+  let r; let q;
+
+  // the times each kind may wait, as the copy tells members
+  q = await c.query(`select queue_days() d`);
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ sale: 1, store: 2, report: 1, cashout: 1, dispute: 5, licence: 2, message: 1, feedback: 7, invoicing: 1 }),
+    JSON.stringify(q.rows[0].d));
+
+  // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
+  const LS = (await c.query(`select id from lots where status = 'sold' order by id limit 1`)).rows[0]?.id;
+  const LIVE = (await c.query(`select id, ends_at from lots where status = 'live' and ends_at > now() order by ends_at desc, id limit 1`)).rows[0];
+  const R_OFF = (await c.query(`insert into reports (lot_id, user_id, type, details, status, created_at)
+    values ($1, $2, 'Listing is inaccurate', 'The photos are of a different one.', 'open', $3) returning id`, [LS, U.DX, T])).rows[0].id;
+  const R_LIVE = (await c.query(`insert into reports (lot_id, user_id, type, details, status, created_at)
+    values ($1, $2, 'Suspicious bidding', null, 'open', $3::timestamptz - interval '3 hours') returning id`, [LIVE.id, U.DX, LIVE.ends_at])).rows[0].id;
+  const INV = (await c.query(`select i.id, i.lot_id, i.buyer_id, l.seller_id from invoices i join lots l on l.id = i.lot_id
+    where l.seller_id is not null and i.buyer_id <> l.seller_id
+      and not exists (select 1 from trade_disputes t where t.invoice_id = i.id and t.status = 'open')
+      and not exists (select 1 from sale_problems p where p.invoice_id = i.id and p.status = 'open')
+    order by i.created_at desc, i.id limit 1`)).rows[0];
+  const D = (await c.query(`insert into trade_disputes (invoice_id, lot_id, buyer_id, seller_id, reason, created_at)
+    values ($1, $2, $3, $4, 'faulty', $5) returning id`, [INV.id, INV.lot_id, INV.buyer_id, INV.seller_id, T])).rows[0].id;
+  const P = (await c.query(`insert into sale_problems (invoice_id, lot_id, reported_by, reason, note, created_at)
+    values ($1, $2, $3, 'no_pay', 'No word since it sold.', $4) returning id`, [INV.id, INV.lot_id, INV.seller_id, T])).rows[0].id;
+  const F = (await c.query(`select id, to_id from member_feedback where reported_at is null and removed_at is null order by id limit 1`)).rows[0];
+  await c.query(`update member_feedback set reported_at = $2, report_note = 'That isn''t what happened.' where id = $1`, [F.id, T]);
+  const M_NEW = (await c.query(`insert into contact_messages (user_id, name, email, topic, message, created_at)
+    values ($1, 'Dot Trader', 'dot@x.example', 'Selling', 'How do I change my listing?', $2) returning id`, [U.DX, T])).rows[0].id;
+  const M_OLD = (await c.query(`insert into contact_messages (name, email, topic, message, created_at)
+    values ('Sam Visitor', 'sam@x.example', 'Buying', 'Is the ute on page two still for sale?', $1) returning id`, [OLD])).rows[0].id;
+  const S1 = (await c.query(`insert into stores (owner_id, slug, name, approval, asked_at) values ($1, 'dot-spares', 'Dot Spares', 'asked', $2) returning id`, [U.DX, T])).rows[0].id;
+  await c.query(`insert into store_private (store_id, dealer_licence, dealer_licence_state) values ($1, 'MD 40123', 'QLD')`, [S1]);
+  const S2 = (await c.query(`insert into stores (owner_id, slug, name, approval, decided_at, status) values ($1, 'dan-motors', 'Dan Motors', 'approved', now(), 'active') returning id`, [U.DB])).rows[0].id;
+  await c.query(`insert into store_private (store_id, dealer_licence, dealer_licence_state) values ($1, 'MD 77001', 'NSW')`, [S2]);
+
+  // a licence given has the time it was given, again when it changes, and never when anything else does
+  q = await c.query(`select licence_given_at > now() - interval '1 minute' fresh, licence_given_at g from store_private where store_id = $1`, [S2]);
+  const GIVEN = q.rows[0].g;
+  ok('queue: a dealer licence records when it was given', q.rows[0].fresh === true, JSON.stringify(q.rows));
+  await c.query(`update store_private set note = 'Rang them' where store_id = $1`, [S2]);
+  q = await c.query(`select licence_given_at g from store_private where store_id = $1`, [S2]);
+  ok('queue: not again when something else about the store changes', String(q.rows[0].g) === String(GIVEN), JSON.stringify([q.rows, GIVEN]));
+  await c.query(`update store_private set dealer_licence = 'MD 77002' where store_id = $1`, [S2]);
+  q = await c.query(`select licence_given_at >= $2::timestamptz changed from store_private where store_id = $1`, [S2, GIVEN]);
+  ok('queue: given again when the licence changes', q.rows[0].changed === true, JSON.stringify(q.rows));
+  await c.query(`update store_private set licence_given_at = $2 where store_id = $1`, [S2, T]);
+  q = await c.query(`update store_private set dealer_licence = null, dealer_licence_state = null where store_id = $1 returning licence_given_at g`, [S1]);
+  ok('queue: no licence, no time it was given', q.rows[0].g === null, JSON.stringify(q.rows));
+  await c.query(`update store_private set dealer_licence = 'MD 40123', dealer_licence_state = 'QLD' where store_id = $1`, [S1]);
+
+  await c.query(`insert into billing_accounts (user_id, status, asked_at, pay_by) values ($1, 'asked', $2, 'card')`, [U.DS, T]);
+  const BA = (await c.query(`select id from billing_accounts where user_id = $1`, [U.DS])).rows[0].id;
+  const t1 = await as('DX', `select topup_start(50, 'card') t`); await as('service', `select record_topup(${t1.rows?.[0]?.t?.id}, 'pi_queue_dx')`);
+  r = await as('DX', `select request_withdrawal(20, 'Dot Trader', '062000', '12345678') w`);
+  const W = (await c.query(`select id from balance_withdrawals where user_id = $1 and status = 'requested' order by id desc limit 1`, [U.DX])).rows[0]?.id;
+  ok('queue: a cash-out asked for', !r.error && !!W, r.error);
+  await c.query(`update balance_withdrawals set requested_at = $2 where id = $1`, [W, T]);
+
+  // who may see it
+  r = await as('DB', `select admin_queue() q`); ok('queue: our team\'s only', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM_PW', `select admin_queue() q`); ok('queue: not for an admin without two-step', !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('anon', `select admin_queue() q`); ok('queue: never signed out', !!r.error && r.error.includes('permission denied'), r.error);
+  for (const [who, sql] of [['DB', 'select * from queue_items()'], ['ADM', 'select * from queue_items()'], ['ADM', 'select * from queue_claims'], ['ADM', 'select queue_claims_prune()']]) {
+    r = await as(who, sql); ok(`queue: ${sql} is the server's`, !!r.error && r.error.includes('permission denied'), r.error);
+  }
+
+  // each kind, due by the time it was promised
+  const page = async (kind, asWho = as) => { const x = await (asWho === as ? as('ADM', `select admin_queue($1) q`, [kind]) : asWho(`select admin_queue($1) q`, [kind])); return x.rows?.[0]?.q || {}; };
+  const one = (pg, kind, id) => (pg.items || []).find((x) => x.kind === kind && x.id === String(id));
+  let Q = await page('report');
+  let it = one(Q, 'report', R_OFF);
+  ok('queue: a listing report, due the next business day', !!it && at(it.came) === at(T) && it.ready === null && at(it.due) === at('2027-01-11T15:00:00+10:00')
+    && it.facts.type === 'Listing is inaccurate' && it.facts.details === 'The photos are of a different one.' && it.facts.lot === Number(LS) && it.facts.live === false
+    && it.who?.name === 'Dot Trader' && it.claim === null, JSON.stringify(it));
+  it = one(Q, 'report', R_LIVE);
+  ok('queue: a report on a listing that closes sooner, due before it closes', !!it && Math.abs(at(it.due) - LIVE.ends_at.getTime()) < 1 && it.facts.live === true && it.facts.details === null,
+    JSON.stringify([it, LIVE]));
+  Q = await page('dispute'); it = one(Q, 'dispute', D);
+  ok('queue: a dispute report, due in 5 business days, with no answer yet', !!it && at(it.due) === at('2027-01-15T15:00:00+10:00') && it.facts.reason === 'faulty'
+    && it.facts.answered === false && !!it.facts.ref, JSON.stringify(it));
+  await c.query(`insert into trade_dispute_messages (dispute_id, author, role, body) values ($1, $2, 'seller', 'It worked when it left.')`, [D, INV.seller_id]);
+  Q = await page('dispute'); it = one(Q, 'dispute', D);
+  ok('queue: and once the seller has answered', it?.facts.answered === true, JSON.stringify(it));
+  Q = await page('feedback'); it = one(Q, 'feedback', F.id);
+  ok('queue: reported feedback, due in 7 days', !!it && at(it.came) === at(T) && at(it.due) === at('2027-01-15T15:00:00+10:00') && it.facts.note === "That isn't what happened."
+    && !!it.facts.rating && !!it.who, JSON.stringify(it));
+  Q = await page('sale'); it = one(Q, 'sale', P);
+  ok('queue: a sale that fell through waits the buyer\'s 2 business days, then is due the next', !!it && at(it.ready) === at('2027-01-12T15:00:00+10:00')
+    && at(it.due) === at('2027-01-13T15:00:00+10:00') && it.facts.reason === 'no_pay' && it.facts.note === 'No word since it sold.', JSON.stringify(it));
+  Q = await page('message');
+  it = one(Q, 'message', M_NEW);
+  ok('queue: a message, due the next business day', !!it && at(it.due) === at('2027-01-11T15:00:00+10:00') && it.facts.topic === 'Selling' && it.who?.name === 'Dot Trader', JSON.stringify(it));
+  it = one(Q, 'message', M_OLD);
+  ok('queue: one from weeks ago is overdue, from someone without an account', !!it && at(it.due) === at('2026-11-03T09:00:00+10:00') && it.who === null && it.facts.email === 'sam@x.example'
+    && Q.counts.message.overdue >= 1, JSON.stringify([it, Q.counts?.message]));
+  ok('queue: a kind on its own lists only that kind', (Q.items || []).length > 0 && Q.items.every((x) => x.kind === 'message'), JSON.stringify((Q.items || []).map((x) => x.kind)));
+  Q = await page('store'); it = one(Q, 'store', S1);
+  ok('queue: a store asking to go live, due in 2 business days, with its licence', !!it && at(it.due) === at('2027-01-12T15:00:00+10:00') && it.facts.name === 'Dot Spares' && it.facts.licence === true,
+    JSON.stringify(it));
+  Q = await page('licence');
+  ok('queue: a licence on a store still asking is part of checking the store', !one(Q, 'licence', S1), JSON.stringify((Q.items || []).map((x) => x.id)));
+  it = one(Q, 'licence', S2);
+  ok('queue: a licence on an approved store, due in 2 business days', !!it && at(it.due) === at('2027-01-12T15:00:00+10:00') && it.facts.licence === 'MD 77002' && it.facts.state === 'NSW'
+    && it.facts.name === 'Dan Motors', JSON.stringify(it));
+  Q = await page('invoicing'); it = one(Q, 'invoicing', BA);
+  ok('queue: monthly invoicing asked for, due the next business day', !!it && at(it.due) === at('2027-01-11T15:00:00+10:00') && it.facts.company === 'Dee Parts Pty Ltd' && it.facts.pay_by === 'card',
+    JSON.stringify(it));
+  Q = await page('cashout'); it = one(Q, 'cashout', W);
+  const PAYOUT = Number((await c.query(`select payout from balance_withdrawals where id = $1`, [W])).rows[0].payout);
+  ok('queue: a cash-out, due the next business day', !!it && at(it.due) === at('2027-01-11T15:00:00+10:00') && Number(it.facts.payout) === PAYOUT && PAYOUT < 20 && Number(it.facts.amount) === 20
+    && it.who?.name === 'Dot Trader', JSON.stringify(it));
+
+  // everything together: what's ready first, each by when it's due, then what's waiting on a member; the counts add up
+  const ALL = await page(null);
+  const now = at(ALL.now);
+  const waits = (ALL.items || []).map((x) => x.ready !== null && at(x.ready) > now);
+  const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
+  ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
+  const kinds = Object.keys(ALL.counts || {});
+  ok('queue: a count for every kind', kinds.length === 9 && ['report', 'dispute', 'feedback', 'sale', 'message', 'store', 'licence', 'invoicing', 'cashout'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
+    && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
+  r = await as('ADM', `select admin_queue('banana') q`);
+  ok('queue: a kind there isn\'t is everything', r.rows?.[0]?.q?.total === ALL.total, JSON.stringify(r.rows?.[0]?.q?.total));
+  r = await as('ADM', `select admin_today() t`);
+  ok('queue: the dashboard counts what\'s ready and what\'s overdue', r.rows?.[0]?.t?.queue === ALL.ready && r.rows?.[0]?.t?.queue_overdue === ALL.overdue,
+    JSON.stringify([r.rows?.[0]?.t?.queue, r.rows?.[0]?.t?.queue_overdue, ALL.ready, ALL.overdue]));
+
+  // who's on it: taken, seen by everyone on the team, taken over only when asked, let go only by the person on it
+  r = await as('ADM', `select admin_queue_take('message', $1) t`, [String(M_OLD)]);
+  ok('queue: "I\'m on it"', r.rows?.[0]?.t?.taken === true, JSON.stringify(r));
+  Q = await page('message'); it = one(Q, 'message', M_OLD);
+  ok('queue: the person on it sees it\'s theirs', it?.claim?.me === true && it?.claim?.name === 'Ada Admin' && !!it?.claim?.at && Q.mine >= 1, JSON.stringify(it?.claim));
+  Q = await page('message', asQA); it = one(Q, 'message', M_OLD);
+  ok('queue: and the rest of the team sees who', it?.claim?.me === false && it?.claim?.name === 'Ada Admin', JSON.stringify(it?.claim));
+  r = await asQA(`select admin_queue_take('message', $1) t`, [String(M_OLD)]);
+  ok('queue: someone else on it is said, not taken over', !!r.error && r.error.includes('queue:Ada Admin is on it already'), r.error);
+  r = await asQA(`select admin_queue_take('message', $1, true) t`, [String(M_OLD)]);
+  ok('queue: taken over when asked', r.rows?.[0]?.t?.taken === true, JSON.stringify(r));
+  Q = await page('message'); it = one(Q, 'message', M_OLD);
+  ok('queue: it\'s theirs now', it?.claim?.me === false && it?.claim?.name === 'Quinn Staff', JSON.stringify(it?.claim));
+  r = await as('ADM', `select admin_queue_release('message', $1) t`, [String(M_OLD)]);
+  ok('queue: only the person on it lets it go', !!r.error && r.error.includes('queue:only the person on it can let it go'), r.error);
+  r = await asQA(`select admin_queue_release('message', $1) t`, [String(M_OLD)]);
+  Q = await page('message'); it = one(Q, 'message', M_OLD);
+  ok('queue: "Let it go"', r.rows?.[0]?.t?.released === true && it?.claim === null, JSON.stringify([r, it?.claim]));
+  r = await as('ADM', `select admin_queue_release('message', $1) t`, [String(M_OLD)]);
+  ok('queue: letting go of nothing changes nothing', r.rows?.[0]?.t?.released === false, JSON.stringify(r));
+  await c.query(`update contact_messages set status = 'done' where id = $1`, [M_NEW]);
+  r = await as('ADM', `select admin_queue_take('message', $1) t`, [String(M_NEW)]);
+  ok('queue: something dealt with can\'t be taken', !!r.error && r.error.includes("queue:that's been dealt with, or isn't waiting any more"), r.error);
+  Q = await page('message');
+  ok('queue: and it\'s left the queue', !one(Q, 'message', M_NEW), JSON.stringify((Q.items || []).map((x) => x.id)));
+  for (const [who, sql] of [['DB', `select admin_queue_take('message', '${M_OLD}')`], ['DB', `select admin_queue_release('message', '${M_OLD}')`]]) {
+    r = await as(who, sql); ok('queue: taking and letting go are our team\'s', !!r.error && r.error.includes('not_admin'), r.error);
+  }
+  r = await as('anon', `select admin_queue_take('message', '${M_OLD}')`); ok('queue: never signed out', !!r.error && r.error.includes('permission denied'), r.error);
+
+  // a claim from before the item came in is nobody's (a store that asks again), and claims on what's done are tidied away
+  r = await as('ADM', `select admin_queue_take('store', $1) t`, [String(S1)]);
+  await c.query(`update stores set asked_at = clock_timestamp() where id = $1`, [S1]);
+  Q = await page('store'); it = one(Q, 'store', S1);
+  ok('queue: a claim from before it came in again is nobody\'s', r.rows?.[0]?.t?.taken === true && it?.claim === null, JSON.stringify([r, it?.claim]));
+  r = await asQA(`select admin_queue_take('store', $1) t`, [String(S1)]);
+  ok('queue: so it can be taken without taking it over', r.rows?.[0]?.t?.taken === true, JSON.stringify(r));
+  r = await as('ADM', `select admin_queue_take('report', $1) t`, [String(R_OFF)]);
+  await c.query(`update reports set status = 'reviewed' where id = $1`, [R_OFF]);
+  r = await as('service', `select queue_claims_prune() n`);
+  q = await c.query(`select kind, item from queue_claims where (kind, item) in (('report', $1), ('store', $2))`, [String(R_OFF), String(S1)]);
+  ok('queue: claims on what\'s dealt with are tidied away, the rest kept', r.rows?.[0]?.n >= 1 && q.rows.length === 1 && q.rows[0].kind === 'store', JSON.stringify([r, q.rows]));
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

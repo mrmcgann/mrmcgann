@@ -3,6 +3,7 @@ import type { Routes } from '@angular/router';
 /** The staff pages, inside the shell (pages/admin/shell.ts), each loaded on first use. */
 export const STAFF_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./today').then((m) => m.AdminTodayPage) },
+  { path: 'queue', loadComponent: () => import('./queue').then((m) => m.AdminQueuePage) },
   { path: 'listings', loadComponent: () => import('./listings').then((m) => m.AdminListingsPage) },
   { path: 'listings/:id', loadComponent: () => import('./listing').then((m) => m.AdminListingPage) },
   { path: 'balances', loadComponent: () => import('./balances').then((m) => m.AdminBalancesPage) },

@@ -8,6 +8,7 @@ import { PROBLEMS_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -27,23 +28,28 @@ type Person = { first_name: string | null; last_name: string | null; mobile: str
  */
 @Component({
   selector: 'tb-admin-problems',
-  imports: [NgTemplateOutlet, RouterLink, StaffAction, StaffState],
+  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
     <p class="lede" style="margin:0;font-size:18px">{{ w.lede }}</p>
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="problems-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
-    @if (page.data(); as d) {
+    @if (page.data()) {
+      @if (only()) { <tb-only-one [found]="open().length + decided().length > 0" /> }
+      @if (open().length || !only()) {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="problems-open">
         <h2 style="font-size:22px;font-weight:800">{{ w.toDecide(open().length) }}</h2>
         @for (p of open(); track p.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: p }" /> }
         @if (!open().length) { <span class="muted">{{ w.nothing }}</span> }
       </div>
+      }
+      @if (decided().length || !only()) {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="problems-decided">
         <h2 style="font-size:22px;font-weight:800">{{ w.decided }}</h2>
         @for (p of decided(); track p.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: p }" /> }
       </div>
+      }
     }
     <ng-template #row let-p>
       <div class="vw-row" [attr.data-testid]="'problem-' + p.id">
@@ -70,8 +76,11 @@ export class AdminProblemsPage {
   private readonly api = inject(Api);
   readonly w = PROBLEMS_PAGE;
   readonly page = staffData(() => firstValueFrom(this.api.get<{ rows: SaleProblem[]; people: Record<string, Person> }>('/api/admin/sales-problems')));
-  readonly open = computed(() => (this.page.data()?.rows ?? []).filter((p) => p.status === 'open'));
-  readonly decided = computed(() => (this.page.data()?.rows ?? []).filter((p) => p.status !== 'open'));
+  /** opened from the queue: just that one */
+  readonly only = onlyOneId();
+  private readonly rows = computed(() => { const all = this.page.data()?.rows ?? []; const id = this.only(); return id ? all.filter((p) => String(p.id) === id) : all; });
+  readonly open = computed(() => this.rows().filter((p) => p.status === 'open'));
+  readonly decided = computed(() => this.rows().filter((p) => p.status !== 'open'));
   readonly notice = signal<string | null>(null);
   readonly money = (n: number | null | undefined) => money(n);
   readonly when = dateTime;

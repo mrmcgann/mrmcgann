@@ -9,6 +9,7 @@ import { dealerName, isDealerTier } from '@/lib/dealers';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -29,7 +30,7 @@ export interface StaffStore {
  */
 @Component({
   selector: 'tb-admin-stores',
-  imports: [NgTemplateOutlet, RouterLink, StaffAction, StaffState],
+  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -37,6 +38,11 @@ export interface StaffStore {
     @if (notice(); as n) { <div class="notice ok" role="status" data-testid="stores-notice">{{ n }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as rows) {
+      @if (only()) {
+        @let it = one(rows);
+        <tb-only-one [found]="!!it" />
+        @if (it) { <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-one"><ng-container *ngTemplateOutlet="row; context: { $implicit: it }" /></div> }
+      } @else {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-approve">
         <h2 style="font-size:22px;font-weight:800">{{ w.toApprove(toApprove().length) }}</h2>
         <p class="muted" style="margin:0">{{ w.approveLede }}</p>
@@ -52,6 +58,7 @@ export interface StaffStore {
         <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
         @for (s of rows; track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
       </div>
+      }
     }
     <ng-template #row let-s>
       <div class="vw-row" [attr.data-testid]="'store-' + s.id">
@@ -94,10 +101,17 @@ export class AdminStoresPage {
   readonly notice = signal<string | null>(null);
   readonly abn = formatAbn;
   readonly long = dateLong;
+  /** opened from the queue: just that one */
+  readonly only = onlyOneId();
 
   constructor() {
     privatePage(`${STORES_ADMIN.title} · Admin`);
     void this.page.load();
+  }
+
+  one(rows: StaffStore[]): StaffStore | null {
+    const id = this.only();
+    return id ? rows.find((s) => String(s.id) === id) ?? null : null;
   }
 
   state(s: StaffStore): string {

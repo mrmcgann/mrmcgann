@@ -1,0 +1,129 @@
+// The queue (migration 97): everything members are waiting on our team for, most urgent first. The times each kind may
+// wait are the database's (queue_days()) and the ones we told members (Contact us, the terms, the store, invoicing and
+// balance pages, dispute reports); the words put each item, and its due time on Brisbane's clock.
+import fs from 'fs';
+import {
+  QUEUE_DAYS, QUEUE_KINDS, QUEUE_PAGE, queueClaimLine, queueDetail, queueDue, queueFromLine, queueKind, queueLink, queueTitle, queueWaiting, queueWhen, queueWho,
+} from '../../src/lib/queueWords.ts';
+import { STAFF_NAV, TODAY_TILES, NEW_STAFF_PAGES } from '../../src/lib/staffWords.ts';
+import { STORE_WORDS } from '../../src/lib/stores.ts';
+import { INVOICING_PAGE } from '../../src/lib/billing.ts';
+import { CONTACT_PAGE } from '../../src/lib/pageWords.ts';
+import { DISPUTE_WORDS } from '../../src/lib/disputes.ts';
+import { MARKET_TERMS } from '../../src/content/marketplace.ts';
+import { ACTION_WORDS } from '../../src/lib/adminActions.ts';
+import { AUDIT_TARGETS, auditTarget } from '../../src/lib/adminWords.ts';
+import { errorWords } from '../../src/lib/errorWords.ts';
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
+const m97 = fs.readFileSync(new URL('../../supabase/migrations/20261231000097_staff_queue.sql', import.meta.url), 'utf8');
+const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
+
+// ----- the times are the database's, and what members were told -----
+const days = JSON.parse(m97.match(/select '(\{[^']+\})'::jsonb/)[1]);
+ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
+ok('kinds: the same nine, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join()
+  && m97.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('days: a store is checked within two business days, as businesses are told', QUEUE_DAYS.store === 2 && QUEUE_DAYS.licence === 2
+  && STORE_WORDS.approvalLine.includes('usually within two business days') && STORE_WORDS.asked.includes('usually within two business days'));
+ok('days: monthly invoicing within a business day, as businesses are told', QUEUE_DAYS.invoicing === 1 && INVOICING_PAGE.asked.includes('usually within a business day'));
+ok('days: a message within 1 business day, as Contact us says', QUEUE_DAYS.message === 1 && CONTACT_PAGE.lede(null).includes('reply within 1 business day')
+  && CONTACT_PAGE.lede('1300 000 000').includes('reply within 1 business day'));
+ok('days: a dispute report within 5 business days, as members are told', QUEUE_DAYS.dispute === 5 && DISPUTE_WORDS.formLead.includes('within 5 business days')
+  && /our team looks at both sides within 5 business days/.test(terms));
+ok('days: reported feedback within 7 days, as the terms say', QUEUE_DAYS.feedback === 7 && /decide within 7 days/.test(terms));
+ok('days: a cash-out the next business day, as the terms say', QUEUE_DAYS.cashout === 1 && /we usually pay it the next business day/.test(terms));
+ok('days: a sale that fell through waits the buyer\'s 2 business days, as the terms say', QUEUE_DAYS.sale === 1 && /who has 2 business days to give us their side/.test(terms)
+  && /business_days_from\(p\.created_at, 2\),\s+business_days_from\(p\.created_at, 2 \+ \(d\.j->>'sale'\)::int\)/.test(m97));
+ok('days: each kind says why it\'s due when it is', QUEUE_KINDS.every((k) => k.basis.length > 20 && k.label && k.tab && k.colour));
+
+// ----- the menu, the dashboard and the admin log -----
+ok('menu: the queue, on the new website only', STAFF_NAV.some(([h, l]) => h === '/admin/queue' && l === 'Queue') && NEW_STAFF_PAGES.includes('/admin/queue'));
+ok('dashboard: what\'s waiting and what\'s overdue', TODAY_TILES.some(([, k, h]) => k === 'queue' && h === '/admin/queue')
+  && TODAY_TILES.some(([, k, h]) => k === 'queue_overdue' && h === '/admin/queue?show=overdue'));
+ok('admin log: the item is the target', AUDIT_TARGETS.includes('queueItem') && auditTarget({ do: 'take', queueItem: 'message:abc' }) === 'queueItem:message:abc');
+ok('words: the action\'s own refusals', !!ACTION_WORDS.queueItem && !!ACTION_WORDS.queueDo);
+const passed = errorWords('queue:Ada Admin is on it already');
+ok('words: the database\'s refusals pass through in its words', passed.text.startsWith('Ada Admin is on it already') && !passed.unexpected, JSON.stringify(passed));
+
+// ----- when it's due, on Brisbane's clock -----
+const NOW = '2027-01-11T02:00:00Z'; // Monday 11 January, 12:00 pm in Brisbane
+for (const [what, due, want, state] of [
+  ['25 minutes late', '2027-01-11T01:35:00Z', 'Overdue by 25 minutes', 'late'],
+  ['a minute late at the least', '2027-01-11T02:00:00Z', 'Overdue by 1 minute', 'late'],
+  ['3 hours late', '2027-01-10T23:00:00Z', 'Overdue by 3 hours', 'late'],
+  ['1 hour late', '2027-01-11T00:59:00Z', 'Overdue by 1 hour', 'late'],
+  ['2 days late', '2027-01-09T01:00:00Z', 'Overdue by 2 days', 'late'],
+  ['1 day late', '2027-01-10T01:00:00Z', 'Overdue by 1 day', 'late'],
+  ['due soon today', '2027-01-11T03:15:00Z', 'Due today by 1:15 pm', 'soon'],
+  ['due later today', '2027-01-11T07:00:00Z', 'Due today by 5:00 pm', 'later'],
+  ['due tomorrow morning', '2027-01-11T23:30:00Z', 'Due tomorrow by 9:30 am', 'later'],
+  ['due later in the week', '2027-01-14T05:00:00Z', 'Due Thu 14 Jan by 3:00 pm', 'later'],
+  ['due just after midnight', '2027-01-11T14:05:00Z', 'Due tomorrow by 12:05 am', 'later'],
+]) {
+  const d = queueDue(due, NOW);
+  ok(`due: ${what}`, d.text === want && d.state === state, JSON.stringify(d));
+}
+ok('due: from a date as well as a time', queueDue('2027-01-11T03:15:00Z', new Date(NOW)).text === 'Due today by 1:15 pm');
+ok('when: Brisbane\'s clock, fixed names', queueWhen('2027-01-08T05:00:00Z') === 'Fri 8 Jan, 3:00 pm' && queueWhen('2026-12-31T14:30:00Z') === 'Fri 1 Jan, 12:30 am'
+  && queueWhen('2027-01-08T02:07:00+10:00') === 'Fri 8 Jan, 2:07 am', queueWhen('2026-12-31T14:30:00Z'));
+
+// ----- each kind, put in a line or two -----
+const item = (kind, facts, extra = {}) => ({ kind, id: '7', came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T05:00:00Z', who: null, facts, claim: null, ...extra });
+const cases = [
+  [item('report', { type: 'Listing is inaccurate', details: 'The photos are of a different one.', lot: 10835, title: '2019 Toyota HiLux SR5', live: true }),
+    '2019 Toyota HiLux SR5', 'Listing is inaccurate: The photos are of a different one.', '/admin/reports', { id: '7' }],
+  [item('report', { type: 'Suspicious bidding', details: null, lot: 10835, title: null }), 'Listing #10835', 'Suspicious bidding', '/admin/reports', { id: '7' }],
+  [item('dispute', { reason: 'faulty', ref: 'TB-100231', title: 'Bosch wiper blade 22in', answered: false }),
+    'Bosch wiper blade 22in', "TB-100231 · It's faulty · The seller hasn't answered yet", '/admin/disputes', { d: '7' }],
+  [item('dispute', { reason: 'not_arrived', ref: 'TB-100231', title: 'Bosch wiper blade 22in', answered: true }),
+    'Bosch wiper blade 22in', "TB-100231 · It hasn't arrived · The seller has answered", '/admin/disputes', { d: '7' }],
+  [item('feedback', { rating: 'negative', comment: 'Never sent it.', note: "That isn't what happened.", from: 'dan_t' }),
+    'Negative feedback from dan_t', `"Never sent it." · Their report: That isn't what happened.`, '/admin/feedback', { id: '7' }],
+  [item('sale', { reason: 'no_pay', note: 'No word since it sold.', ref: 'TB-100231', title: 'Ironman snorkel kit' }),
+    'Ironman snorkel kit', null, '/admin/sales-problems', { id: '7' }],
+  [item('message', { name: 'Sam Visitor', email: 'sam@x.example', topic: 'Buying', message: 'Is the ute on page two still for sale?' }),
+    'Sam Visitor · Buying', 'Is the ute on page two still for sale?', '/admin/messages', { id: '7' }],
+  [item('store', { name: 'Dot Spares', slug: 'dot-spares', licence: true }), 'Dot Spares', "Asking to go live, with a dealer's licence to check", '/admin/stores', { id: '7' }],
+  [item('store', { name: 'Dot Spares', slug: 'dot-spares', licence: false }), 'Dot Spares', 'Asking to go live', '/admin/stores', { id: '7' }],
+  [item('licence', { name: 'Dan Motors', licence: 'MD 77002', state: 'NSW' }), 'Dan Motors', "NSW dealer's licence MD 77002", '/admin/stores', { id: '7' }],
+  [item('invoicing', { company: 'Dee Parts Pty Ltd', abn: '53004085616', pay_by: 'direct_debit' }), 'Dee Parts Pty Ltd', 'ABN 53004085616 · Pays by direct debit', '/admin/invoicing', { a: '7' }],
+  [item('cashout', { payout: 16.5, amount: 20 }), '$16.50 to pay out', '$20.00 off their balance, less the fee', '/admin/balances', { id: '7' }],
+];
+for (const [it, title, detail, path, query] of cases) {
+  const d = queueDetail(it);
+  ok(`${it.kind}: what it's about`, queueTitle(it) === title, queueTitle(it));
+  if (detail !== null) ok(`${it.kind}: what's to decide`, d === detail, d);
+  const l = queueLink(it);
+  ok(`${it.kind}: opened on its own page, just that one`, l.path === path && JSON.stringify(l.query) === JSON.stringify(query) && STAFF_NAV.some(([h]) => h === l.path), JSON.stringify(l));
+  ok(`${it.kind}: has its name`, !!queueKind(it.kind)?.label);
+}
+ok('sale: the reason in the failed sale\'s own words, with the note', queueDetail(cases[5][0]).startsWith('TB-100231 · ') && queueDetail(cases[5][0]).endsWith(': No word since it sold.'),
+  queueDetail(cases[5][0]));
+const long = item('message', { name: 'Sam', message: 'x'.repeat(400) });
+ok('message: a long one cut to a line', queueDetail(long).length === 160 && queueDetail(long).endsWith('…'));
+
+// ----- who's waiting, and who's on it -----
+ok('who: a member\'s name', queueWho(item('cashout', {}, { who: { name: 'Dot Trader', member: 'dot_t' } })) === 'Dot Trader'
+  && queueFromLine(item('cashout', {}, { who: { name: 'Dot Trader', member: 'dot_t' } })) === 'From Dot Trader');
+ok('who: their member name when that\'s all there is', queueWho(item('report', {}, { who: { name: null, member: 'dot_t' } })) === 'dot_t');
+ok('who: a message without an account, by the name it came with', queueWho(item('message', { name: 'Sam Visitor' })) === 'Sam Visitor');
+ok('who: feedback is reported by the member it\'s about', queueFromLine(item('feedback', {}, { who: { name: 'Dee Trader', member: null } })) === 'Reported by Dee Trader');
+ok('who: nobody named, nothing said', queueFromLine(item('store', {})) === null);
+ok('claim: nobody on it', queueClaimLine(null) === null);
+ok('claim: you', queueClaimLine({ name: 'Ada Admin', me: true, at: '2027-01-11T00:12:00Z' }) === "You're on it (since Mon 11 Jan, 10:12 am)");
+ok('claim: someone else', queueClaimLine({ name: 'Quinn Staff', me: false, at: '2027-01-11T00:12:00Z' }) === 'Quinn Staff is on it (since Mon 11 Jan, 10:12 am)');
+ok('waiting: a sale in the buyer\'s 2 business days waits on a member', queueWaiting(item('sale', {}, { ready: '2027-01-12T05:00:00Z' }), NOW) === true
+  && queueWaiting(item('sale', {}, { ready: '2027-01-10T05:00:00Z' }), NOW) === false && queueWaiting(item('message', {}), NOW) === false);
+
+// ----- the page's words -----
+ok('page: the summary', QUEUE_PAGE.summary(1, 0, 0) === '1 waiting on the team' && QUEUE_PAGE.summary(12, 2, 3) === '12 waiting on the team · 2 overdue · 3 taken by you');
+ok('page: taking over is asked on the page', QUEUE_PAGE.takeOverAsk('Ada Admin') === 'Ada Admin is on it. Take it over?' && !!QUEUE_PAGE.takeOver);
+ok('page: a sale waiting on the buyer says until when', QUEUE_PAGE.waitingLine('Tue 12 Jan, 3:00 pm') === "Waiting for the buyer's side until Tue 12 Jan, 3:00 pm");
+const AGENT = /\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|consultant|auction estimate|\bBID reference/i;
+const said = JSON.stringify([QUEUE_PAGE, QUEUE_KINDS, Object.fromEntries(Object.entries(QUEUE_PAGE).filter(([, v]) => typeof v === 'function').map(([k, f]) => [k, f('X', 'Y', 1)]))]);
+ok('words: never the agent model\'s words, and a listing is never a lot', !AGENT.test(said) && !/\blots?\b/i.test(said), said.match(AGENT)?.[0] || said.match(/\blots?\b/i)?.[0]);
+
+console.log(`queue: ${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

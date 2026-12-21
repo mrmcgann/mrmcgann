@@ -26197,6 +26197,90 @@
  },
  {
   "fn": "friendly",
+  "input": "queue",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "queue",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "queue",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "queue",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "queue:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "queue:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "queue:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "queue:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "queue:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "queue:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "queue:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "queue:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "queue:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "queue:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "queue:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "queue:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "reason_needed",
   "expect": "Say why, in a few words.",
   "unexpected": false

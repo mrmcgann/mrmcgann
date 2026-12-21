@@ -35,7 +35,9 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-four pages, each under /admin', STAFF_NAV.length === 24 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s twenty-five pages, each under /admin', STAFF_NAV.length === 25 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the queue, straight after the dashboard, on the new website only (migration 97)', STAFF_NAV.findIndex(([h]) => h === '/admin/queue') === 1
+  && STAFF.NEW_STAFF_PAGES.includes('/admin/queue') && !fs.existsSync(new URL('../../src/app/admin/queue', import.meta.url)));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
 ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
 ok('menu: Prices, after Money, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/prices') === STAFF_NAV.findIndex(([h]) => h === '/admin/money') + 1
@@ -112,7 +114,8 @@ for (const [label, key, href] of TODAY_TILES) {
   ok(`today: "${label}" is one of admin_today()'s numbers`, todayFn.includes(`'${key}'`), key);
   ok(`today: "${label}" goes to a staff page`, STAFF_NAV.some(([h]) => h === href.split('?')[0]), href);
 }
-ok('today: fourteen tiles, and the latest sales', TODAY_TILES.length === 14 && TODAY_PAGE.columns.length === 5);
+ok('today: sixteen tiles, the queue\'s first, and the latest sales', TODAY_TILES.length === 16 && TODAY_TILES[0][1] === 'queue' && TODAY_TILES[1][1] === 'queue_overdue'
+  && TODAY_PAGE.columns.length === 5);
 ok("today: the first website's dashboard leaves out the tiles for pages only the new website has",
   /MARKET_TILES = TODAY_TILES\.filter\(\(\[, , href\]\) => !NEW_STAFF_PAGES\.includes\(href\.split\("\?"\)\[0\]\)\)/.test(read('src/app/admin/page.tsx'))
   && !/\{TODAY_TILES\.map/.test(read('src/app/admin/page.tsx')) && TODAY_TILES.some(([, k, h]) => k === 'invoicing' && STAFF.NEW_STAFF_PAGES.includes(h)));
